@@ -7,7 +7,6 @@ import type { DomainActor } from "../../../platform/domain-actor";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppError, ERR_SYNC_TRANSPORT_UNAVAILABLE } from "@read-aware/core";
 import { i18n } from "../../../i18n";
-import { isTauri } from "../../../platform/environment";
 import {
   establishEncryption,
   establishEncryptionWithStore,
@@ -34,7 +33,7 @@ import {
   syncNow,
   syncRelayClient,
 } from "../../../platform/sync/sync-scheduler";
-import { getSyncProfile, type SyncProfile } from "../../../platform/sync/sync-store";
+import { getSyncProfileSnapshot, subscribeSyncProfile } from "../../../platform/sync/sync-store";
 import {
   findSyncTransport,
   listSyncTransports,
@@ -58,19 +57,9 @@ export const MIN_PASSPHRASE_LENGTH = 8;
 export function useSyncConnection() {
   const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatusSnapshot);
   const busy = useSyncExternalStore(subscribeSyncConnectionBusy, getSyncConnectionBusy, getSyncConnectionBusy);
-  const [profile, setProfile] = useState<SyncProfile | null>(null);
-
-  const reloadProfile = useCallback(async () => {
-    if (!isTauri()) return;
-    setProfile(await getSyncProfile());
-  }, []);
-
-  useEffect(() => {
-    // A panel can mount while another instance's connect/disconnect command is
-    // still holding the process-wide gate. Wait for that command to settle,
-    // then load the profile it committed instead of keeping a stale snapshot.
-    if (!busy) void reloadProfile();
-  }, [busy, reloadProfile]);
+  // One snapshot for every panel showing the connection; the commands below
+  // publish what they persist (see sync-store).
+  const profile = useSyncExternalStore(subscribeSyncProfile, getSyncProfileSnapshot, getSyncProfileSnapshot);
 
   const connected = Boolean(profile?.syncEnabled && profile.remoteAccountId);
   /** Non-null when the connection is a plugin transport, not the relay. */
@@ -132,18 +121,16 @@ export function useSyncConnection() {
           },
           origin,
         );
-        await reloadProfile();
       }, source),
-    [reloadProfile],
+    [],
   );
 
   const disconnect = useCallback(
     (source?: DomainActor): Promise<void> =>
       runSyncConnectionOperation(async (origin) => {
         await disconnectSync(origin);
-        await reloadProfile();
       }, source),
-    [reloadProfile],
+    [],
   );
 
   const deleteAccount = useCallback(
@@ -152,9 +139,8 @@ export function useSyncConnection() {
         // Keep the account/session stable through both remote deletion and local disconnect.
         await syncRelayClient().deleteAccount();
         await disconnectSync(origin);
-        await reloadProfile();
       }, source),
-    [reloadProfile],
+    [],
   );
 
   const openTransport = async (ref: string) => {
@@ -198,9 +184,8 @@ export function useSyncConnection() {
           },
           origin,
         );
-        await reloadProfile();
       }, source),
-    [reloadProfile],
+    [],
   );
 
   const requestSyncNow = useCallback(async (): Promise<void> => {

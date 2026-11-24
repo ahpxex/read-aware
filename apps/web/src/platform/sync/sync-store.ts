@@ -6,6 +6,8 @@
  * before later network work can fail and hide an already-committed merge.
  */
 import { invoke } from "../ipc";
+import { isTauri } from "../environment";
+import { createLogger } from "../logger";
 import { emitAppEvent } from "../app-events";
 import { localDeviceId } from "../domain-events";
 import type { HlcStamp } from "@read-aware/core";
@@ -109,8 +111,46 @@ export type SyncProfile = {
   lastPullAt: string | null;
 };
 
-export const getSyncProfile = () => invoke<SyncProfile>("sync_profile_get");
-export const setSyncProfile = (profile: SyncProfile) => invoke("sync_profile_set", { profile });
+/**
+ * The persisted profile as every view of it sees it: one snapshot, published
+ * whenever a read finds it changed or a write lands, so the panels that show
+ * the connection (the relay and transport groups in Data & Sync, the AI
+ * panel's ReadAware account) never hold copies of their own. Null until the
+ * first read, and in a browser build, which has no profile.
+ */
+let profileSnapshot: SyncProfile | null = null;
+const profileListeners = new Set<() => void>();
+const log = createLogger("sync");
+
+function publishSyncProfile(profile: SyncProfile) {
+  const previous = profileSnapshot;
+  if (previous && (Object.keys(profile) as (keyof SyncProfile)[]).every((key) => previous[key] === profile[key]))
+    return;
+  profileSnapshot = profile;
+  for (const listener of profileListeners) listener();
+}
+
+export const getSyncProfile = async (): Promise<SyncProfile> => {
+  const profile = await invoke<SyncProfile>("sync_profile_get");
+  publishSyncProfile(profile);
+  return profile;
+};
+export const setSyncProfile = async (profile: SyncProfile): Promise<void> => {
+  await invoke("sync_profile_set", { profile });
+  publishSyncProfile(profile);
+};
+
+export const getSyncProfileSnapshot = (): SyncProfile | null => profileSnapshot;
+
+/** Watch the profile snapshot; the first watcher has it read. */
+export function subscribeSyncProfile(listener: () => void): () => void {
+  profileListeners.add(listener);
+  if (profileListeners.size === 1 && isTauri())
+    getSyncProfile().catch((error: unknown) => log.error("could not read the sync profile", error));
+  return () => {
+    profileListeners.delete(listener);
+  };
+}
 
 /**
  * Bind the local push/pull bookkeeping to this account — a connect to a

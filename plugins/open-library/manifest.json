@@ -1,0 +1,23 @@
+{
+  "id": "open-library",
+  "name": "Open Library",
+  "version": "0.1.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.3.0",
+  "requires": {
+    "contributions": {
+      "metadataProviders": "^1.0.0"
+    },
+    "services": {
+      "network": "^2.0.0"
+    }
+  },
+  "description": "Look books up in Open Library, the Internet Archive's open catalogue: publisher, publication date, subjects, description, page count and readers' ratings for the books you ask about.",
+  "author": "ReadAware",
+  "permissions": [
+    "library:metadata",
+    "service:network"
+  ],
+  "networkAccess": { "origins": ["https://openlibrary.org"] },
+  "main": "main.js"
+}

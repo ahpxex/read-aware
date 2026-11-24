@@ -17,7 +17,8 @@
     "@read-aware/plugin-rss-reader": "workspace:*",
     "@read-aware/plugin-sentence-reader": "workspace:*",
     "@read-aware/plugin-tts": "workspace:*",
-    "@read-aware/plugin-image-background": "workspace:*"
+    "@read-aware/plugin-image-background": "workspace:*",
+    "@read-aware/plugin-open-library": "workspace:*"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4"

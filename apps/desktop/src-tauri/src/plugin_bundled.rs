@@ -32,6 +32,8 @@ static BUNDLED_SENTENCE_READER: Dir =
 static BUNDLED_TTS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/tts/dist");
 static BUNDLED_IMAGE_BACKGROUND: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/image-background/dist");
+static BUNDLED_OPEN_LIBRARY: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/open-library/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -40,6 +42,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("sentence-reader", &BUNDLED_SENTENCE_READER),
     ("tts", &BUNDLED_TTS),
     ("image-background", &BUNDLED_IMAGE_BACKGROUND),
+    ("open-library", &BUNDLED_OPEN_LIBRARY),
 ];
 
 /// Where the built-in set lives at runtime.

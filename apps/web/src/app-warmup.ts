@@ -1,5 +1,7 @@
+import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
+
 /**
- * Idle-time warmup for the lazily-split surfaces (see App.tsx).
+ * Idle-time warmup for the lazily-split surfaces (see App.tsx, app-surfaces.tsx).
  *
  * The shelf renders from a lean critical chunk; everything else is fetched
  * once the main thread goes idle, so by the time a human clicks a book or
@@ -22,15 +24,18 @@ function onIdle(work: () => void, timeout: number): void {
   }
 }
 
+// A failed prefetch is harmless: the surface's own render retries the import.
+const prefetch = (surface: { preload(): Promise<unknown> }) => void surface.preload().catch(() => {});
+
 export function scheduleIdleWarmup(): void {
   onIdle(() => {
-    void import("./features/agent/components/AgentWorkspace");
-    void import("./features/annotations/components/AnnotationsWorkspace");
+    prefetch(agentWorkspace);
+    prefetch(annotationsWorkspace);
 
     onIdle(() => {
-      void import("./features/reader/components/ReaderWorkspace");
-      void import("./features/stats/components/StatsWorkspace");
-      void import("./features/settings/SettingsDialog");
+      prefetch(readerWorkspace);
+      prefetch(statsWorkspace);
+      prefetch(settingsDialog);
       void import("./features/reader/lib/foliate-engine").then((engine) => {
         engine.preloadFoliateEngine();
       });

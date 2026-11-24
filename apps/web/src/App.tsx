@@ -1,8 +1,9 @@
-import { Activity, Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Activity, Suspense, useCallback, useEffect, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { ScrollArea, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { scheduleIdleWarmup } from "./app-warmup";
+import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
 import { dismissBootSplash } from "./boot-splash";
 import { createLogger } from "./platform/logger";
 import { DropImportOverlay } from "./features/library/components/DropImportOverlay";
@@ -54,18 +55,13 @@ import { useWorkspaceShell } from "./hooks/useWorkspaceShell";
 import { WorkspaceCommit } from "./components/WorkspaceCommit";
 
 // The shelf is the boot-critical surface; everything below is split out of its
-// chunk and prefetched on idle (see app-warmup.ts), so cold start parses less
-// JS but the panels still open instantly.
-const ReaderWorkspace = lazy(() =>
-  import("./features/reader/components/ReaderWorkspace").then((m) => ({
-    default: m.ReaderWorkspace,
-  })),
-);
-const AgentWorkspace = lazy(() =>
-  import("./features/agent/components/AgentWorkspace").then((m) => ({
-    default: m.AgentWorkspace,
-  })),
-);
+// chunk and prefetched on idle (see app-warmup.ts and app-surfaces.tsx), so
+// cold start parses less JS but the panels still open instantly.
+const ReaderWorkspace = readerWorkspace.Surface;
+const AgentWorkspace = agentWorkspace.Surface;
+const StatsWorkspace = statsWorkspace.Surface;
+const AnnotationsWorkspace = annotationsWorkspace.Surface;
+const SettingsDialog = settingsDialog.Surface;
 
 /** 懒面冷加载时的占位：安静的居中 spinner，而不是一片空白。 */
 function SurfaceFallback() {
@@ -75,21 +71,6 @@ function SurfaceFallback() {
     </div>
   );
 }
-const StatsWorkspace = lazy(() =>
-  import("./features/stats/components/StatsWorkspace").then((m) => ({
-    default: m.StatsWorkspace,
-  })),
-);
-const AnnotationsWorkspace = lazy(() =>
-  import("./features/annotations/components/AnnotationsWorkspace").then((m) => ({
-    default: m.AnnotationsWorkspace,
-  })),
-);
-const SettingsDialog = lazy(() =>
-  import("./features/settings/SettingsDialog").then((m) => ({
-    default: m.SettingsDialog,
-  })),
-);
 import {
   activeCollectionAtom,
   commandSearchOpenAtom,

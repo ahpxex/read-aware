@@ -1,6 +1,5 @@
-import { useRef, useEffect, useId, useCallback, type ReactNode } from "react";
+import { useRef, useEffect, useId, useCallback, type ReactNode, useState } from "react";
 import { Check } from "@phosphor-icons/react";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { cn } from "./lib/cn";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 
@@ -44,10 +43,10 @@ export function DropdownMenu({
   open: controlledOpen,
   onOpenChange,
 }: DropdownMenuProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useLocalAtom(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
-  const [activeIndex, setActiveIndex] = useLocalAtom(-1);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);

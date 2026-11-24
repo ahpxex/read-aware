@@ -8,7 +8,6 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { cn } from "./lib/cn";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { Tooltip } from "./Tooltip";
@@ -75,7 +74,7 @@ export function Popover({
   open: openProp,
   onOpenChange,
 }: PopoverProps) {
-  const [internalOpen, setInternalOpen] = useLocalAtom(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);

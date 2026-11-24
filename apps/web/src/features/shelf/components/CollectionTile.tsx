@@ -1,7 +1,6 @@
-import { useRef, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import { useRef, type CSSProperties, type DragEvent, type ReactNode, useState } from "react";
 import { CaretRight, FolderSimple } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { useTranslation } from "../../../i18n";
 import { dragCarriesBooks, readBookDragPayload } from "../lib/book-drag";
 import { COLLECTION_STACK_DEPTH, type CollectionCover, type CollectionTileData } from "../lib/collection-tile-data";
@@ -180,7 +179,7 @@ function StackBand({ name, count }: { name: string; count: string }) {
 export function CollectionTile({ data, layout, onOpen, onDropBooks }: CollectionTileProps) {
   const { t } = useTranslation("shelf");
   const countLabel = t("books", { count: data.count });
-  const [dragOver, setDragOver] = useLocalAtom(false);
+  const [dragOver, setDragOver] = useState(false);
   // enter/leave fire per DOM node crossed; the counter nets them out so the
   // highlight survives moving across the montage's children.
   const dragDepth = useRef(0);

@@ -1,6 +1,6 @@
+import { useState } from "react";
 import { Plus, Prohibit } from "@phosphor-icons/react";
 import { Button, Dialog, TextField } from "@read-aware/ui";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
 
@@ -25,8 +25,8 @@ export function AddToCollectionDialog({
   onCreate,
 }: AddToCollectionDialogProps) {
   const { t } = useTranslation("shelf");
-  const [name, setName] = useLocalAtom("");
-  const [creating, setCreating] = useLocalAtom(false);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
 
   function assign(collectionId: string | null) {
     onAssign(collectionId);

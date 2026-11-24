@@ -1,8 +1,7 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Check, DotsThreeVertical, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { useLongPress } from "../hooks/useLongPress";
@@ -48,11 +47,11 @@ export const BookCover = memo(function BookCover({
   const { t } = useTranslation("shelf");
   const { t: tp } = useTranslation("plugins");
   const pluginItems = usePluginContextItems({ surface: "book", book });
-  const [infoOpen, setInfoOpen] = useLocalAtom(false);
-  const [removeOpen, setRemoveOpen] = useLocalAtom(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
   // Touch: no hover to reveal the action overlay, so a long press opens the
   // same actions as a floating menu instead (mouse input never triggers it).
-  const [menuOpen, setMenuOpen] = useLocalAtom(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const longPress = useLongPress(() => {
     if (!selecting) setMenuOpen(true);
   });

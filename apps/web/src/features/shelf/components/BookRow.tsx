@@ -1,8 +1,7 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Check, Info, Star, Trash } from "@phosphor-icons/react";
 import { IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { setBookDragPayload } from "../lib/book-drag";
@@ -45,8 +44,8 @@ export const BookRow = memo(function BookRow({
   className,
 }: BookRowProps) {
   const { t } = useTranslation("shelf");
-  const [infoOpen, setInfoOpen] = useLocalAtom(false);
-  const [removeOpen, setRemoveOpen] = useLocalAtom(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
 
   return (
     <div

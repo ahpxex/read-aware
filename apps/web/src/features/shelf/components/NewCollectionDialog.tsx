@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { Button, Dialog, TextField } from "@read-aware/ui";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { useTranslation } from "../../../i18n";
 
 type NewCollectionDialogProps = {
@@ -17,8 +17,8 @@ type NewCollectionDialogProps = {
  */
 export function NewCollectionDialog({ open, count, onClose, onCreate }: NewCollectionDialogProps) {
   const { t } = useTranslation("shelf");
-  const [name, setName] = useLocalAtom("");
-  const [creating, setCreating] = useLocalAtom(false);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
 
   async function submit() {
     const trimmed = name.trim();

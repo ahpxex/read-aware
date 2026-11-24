@@ -1,8 +1,7 @@
-import { useRef, useEffect, useLayoutEffect, useId, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useId, useCallback, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CaretDown } from "@phosphor-icons/react";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { cn } from "./lib/cn";
 import { ScrollArea } from "./ScrollArea";
 
@@ -75,14 +74,14 @@ export function Select({
 }: SelectProps) {
   const id = useId();
   const hasError = !!error;
-  const [open, setOpen] = useLocalAtom(false);
-  const [internalValue, setInternalValue] = useLocalAtom(defaultValue ?? "");
+  const [open, setOpen] = useState(false);
+  const [internalValue, setInternalValue] = useState(defaultValue ?? "");
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const listboxRef = useRef<HTMLUListElement>(null);
-  const [activeIndex, setActiveIndex] = useLocalAtom(-1);
-  const [position, setPosition] = useLocalAtom<MenuPosition | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [position, setPosition] = useState<MenuPosition | null>(null);
 
   const currentValue = controlledValue !== undefined ? controlledValue : internalValue;
   const selectedOption = options.find((o) => o.value === currentValue);

@@ -1,5 +1,5 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { Toggle } from "./Toggle";
 
 const meta = {
@@ -11,7 +11,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function InteractiveToggle({ label, checked: initial }: { label?: string; checked: boolean }) {
-  const [checked, setChecked] = useLocalAtom(initial);
+  const [checked, setChecked] = useState(initial);
   return <Toggle label={label} checked={checked} onChange={setChecked} />;
 }
 

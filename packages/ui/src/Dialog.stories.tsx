@@ -1,6 +1,6 @@
+import { useState } from "react";
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { Dialog } from "./Dialog";
 import { Button } from "./Button";
 
@@ -43,7 +43,7 @@ export const Interactive: Story = {
 };
 
 function DialogDemo(args: ComponentProps<typeof Dialog>) {
-  const [open, setOpen] = useLocalAtom(args.open);
+  const [open, setOpen] = useState(args.open);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open dialog</Button>

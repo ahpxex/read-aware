@@ -1,8 +1,7 @@
-import { useRef, type DragEvent, type ReactNode } from "react";
+import { useRef, type DragEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { FolderSimple, FolderSimplePlus, Prohibit, Trash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
 import { dragCarriesBooks, readBookDragPayload } from "../lib/book-drag";
@@ -19,7 +18,7 @@ type DockTargetProps = {
  * counter nets them out — the highlight must survive moving over the icon.
  */
 function DockTarget({ icon, label, danger = false, onDropBooks }: DockTargetProps) {
-  const [over, setOver] = useLocalAtom(false);
+  const [over, setOver] = useState(false);
   const depth = useRef(0);
 
   return (

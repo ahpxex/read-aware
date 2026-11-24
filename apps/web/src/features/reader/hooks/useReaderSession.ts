@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { describeError, useTranslation } from "../../../i18n";
-import { useLocalAtom } from "@read-aware/ui/state";
 import {
   acquireBookContent,
   BookSourceMissingError,
@@ -95,25 +94,25 @@ export function useReaderSession({
   const { controls, visible: shellVisible, origin: overlayOrigin, setVisible: setShellVisible } = useReaderControls();
   const controlsBinding = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => controlsBinding.current?.(), []);
-  const [readerPage, setReaderPage] = useLocalAtom({ current: 0, total: 0 });
-  const [readerToc, setReaderToc] = useLocalAtom<TocEntry[]>([]);
-  const [currentChapterHref, setCurrentChapterHref] = useLocalAtom<string | null>(null);
-  const [chapterNavigationRequest, setChapterNavigationRequest] = useLocalAtom<{
+  const [readerPage, setReaderPage] = useState({ current: 0, total: 0 });
+  const [readerToc, setReaderToc] = useState<TocEntry[]>([]);
+  const [currentChapterHref, setCurrentChapterHref] = useState<string | null>(null);
+  const [chapterNavigationRequest, setChapterNavigationRequest] = useState<{
     href: string;
     requestId: number;
   } | null>(null);
-  const [annotationNavigationRequest, setAnnotationNavigationRequest] = useLocalAtom<{
+  const [annotationNavigationRequest, setAnnotationNavigationRequest] = useState<{
     cfiRange: string;
     requestId: number;
   } | null>(null);
-  const [fractionNavigationRequest, setFractionNavigationRequest] = useLocalAtom<{
+  const [fractionNavigationRequest, setFractionNavigationRequest] = useState<{
     fraction: number;
     requestId: number;
   } | null>(null);
   // The engine's exact reading fraction. The persisted progress only carries a
   // rounded percentage, which is too coarse to paint (or seek from) the
   // header's progress bar.
-  const [readerFraction, setReaderFraction] = useLocalAtom<number | null>(null);
+  const [readerFraction, setReaderFraction] = useState<number | null>(null);
   const readerLoadRequestIdRef = useRef(0);
   // The lease on the open book's prepared content, held from the moment the
   // book is chosen until another is, or the reader closes.

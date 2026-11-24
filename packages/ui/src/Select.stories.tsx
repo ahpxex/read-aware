@@ -1,5 +1,5 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { expect, userEvent, within } from "storybook/test";
 import { Select } from "./Select";
 
@@ -11,7 +11,7 @@ const sampleOptions = [
 ];
 
 function ControlledSelect() {
-  const [value, setValue] = useLocalAtom("title");
+  const [value, setValue] = useState("title");
   return (
     <div className="flex flex-col gap-4">
       <Select label="Sort by" options={sampleOptions} value={value} onChange={setValue} />

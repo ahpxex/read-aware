@@ -1,6 +1,6 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { Sidebar } from "./Sidebar";
 import { Button } from "./Button";
 
@@ -16,7 +16,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function SidebarDemo({ side, label, children }: { side?: "left" | "right"; label: string; children: ReactNode }) {
-  const [open, setOpen] = useLocalAtom(false);
+  const [open, setOpen] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open sidebar</Button>

@@ -1,7 +1,7 @@
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { FolderPlus, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Tooltip } from "@read-aware/ui";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
@@ -39,8 +39,8 @@ export function ShelfSelectionToolbar({
   onDone,
 }: ShelfSelectionToolbarProps) {
   const { t } = useTranslation("shelf");
-  const [removeOpen, setRemoveOpen] = useLocalAtom(false);
-  const [collectionOpen, setCollectionOpen] = useLocalAtom(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [collectionOpen, setCollectionOpen] = useState(false);
   const allSelected = total > 0 && count === total;
   const disabled = count === 0;
 

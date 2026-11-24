@@ -1,6 +1,5 @@
-import { Activity, useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Activity, useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { cn } from "./lib/cn";
 
 type TabItem = {
@@ -46,11 +45,11 @@ export function Tabs({
   trailing,
 }: TabsProps) {
   const { t } = useTranslation("ui");
-  const [internalIndex, setInternalIndex] = useLocalAtom(defaultIndex);
+  const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const isControlled = controlledIndex != null;
   const activeIndex = isControlled ? controlledIndex : internalIndex;
-  const [transitionDirection, setTransitionDirection] = useLocalAtom<"forward" | "backward">("forward");
-  const [indicatorStyle, setIndicatorStyle] = useLocalAtom({
+  const [transitionDirection, setTransitionDirection] = useState<"forward" | "backward">("forward");
+  const [indicatorStyle, setIndicatorStyle] = useState({
     x: 0,
     width: 0,
     ready: false,

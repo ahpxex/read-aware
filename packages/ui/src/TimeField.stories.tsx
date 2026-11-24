@@ -1,6 +1,6 @@
+import { useState } from "react";
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { TimeField } from "./TimeField";
 
 const meta = {
@@ -12,7 +12,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function ControlledTimeField(args: ComponentProps<typeof TimeField>) {
-  const [value, setValue] = useLocalAtom(args.value ?? "");
+  const [value, setValue] = useState(args.value ?? "");
   return <TimeField {...args} value={value} onChange={setValue} />;
 }
 

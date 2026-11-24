@@ -1,6 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
-import { useLocalAtom } from "./lib/useLocalAtom";
 import { cn } from "./lib/cn";
 
 type AccordionItemData = {
@@ -16,7 +15,7 @@ type AccordionProps = {
 };
 
 export function Accordion({ items, type = "single", defaultOpen = [], className }: AccordionProps) {
-  const [openIndices, setOpenIndices] = useLocalAtom<Set<number>>(new Set(defaultOpen));
+  const [openIndices, setOpenIndices] = useState<Set<number>>(new Set(defaultOpen));
 
   function toggle(index: number) {
     setOpenIndices((prev) => {

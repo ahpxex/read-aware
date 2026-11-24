@@ -1,6 +1,6 @@
+import { useState } from "react";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { Body, Button, Dialog, Heading, IconButton, TextField, Tooltip } from "@read-aware/ui";
-import { useLocalAtom } from "@read-aware/ui/state";
 import { Trans, useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
 import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
@@ -19,9 +19,9 @@ type CollectionHeaderProps = {
  */
 export function CollectionHeader({ collection, count, onRename, onDelete }: CollectionHeaderProps) {
   const { t } = useTranslation("shelf");
-  const [editing, setEditing] = useLocalAtom(false);
-  const [draft, setDraft] = useLocalAtom(collection.name);
-  const [deleteOpen, setDeleteOpen] = useLocalAtom(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(collection.name);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   function commit() {
     const next = draft.trim();

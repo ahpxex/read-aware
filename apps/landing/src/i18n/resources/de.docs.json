@@ -155,6 +155,10 @@
         "purpose": "Fakten, Präferenzen, Erkenntnisse oder Zusammenfassungen zur Speicherannahme vorschlagen.",
         "hostOwns": "Bereichsvalidierung, Deduplizierung, Annahme und dauerhafte Schreibvorgänge."
       },
+      "contributions__metadataProviders": {
+        "purpose": "Bücher in einer externen Quelle nachschlagen und Metadatenwerte oder neue Felder im eigenen Namensraum liefern.",
+        "hostOwns": "Welche Bücher ein Anbieter sehen darf, Wertprüfung, Rangfolge der Quellen, Zeitlimits und Speicherung als Werte des Anbieters."
+      },
       "contributions__themes": {
         "purpose": "Semantische App- und Reader-Theme-Auswahlen im Manifest deklarieren.",
         "hostOwns": "Tokenvalidierung, CSS-Erzeugung und Anwendung erst nach der Auswahl."
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} muss exakte Pfade oder section.*-Gruppen enthalten.",
     "sectionGrantWarning": "{{value}} gewährt einen ganzen Settings-Bereich; bevorzugen Sie nach Möglichkeit exakte Pfade.",
     "permissionDescriptions": {
+      "library__metadata": "Metadaten für Bücher liefern, die das Plugin sehen darf; die Werte werden als eigene Quelle des Plugins gespeichert.",
       "library__read": "Bücher, Quelltext, Metadaten, Inhaltsverzeichnisse und Sammlungen lesen.",
       "library__write": "Bibliothek ändern; Schreiben schließt Lesen ein.",
       "reading__read": "Aktive Sitzung, Position, Fortschritt und Lesezeit lesen.",

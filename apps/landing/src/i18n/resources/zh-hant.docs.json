@@ -194,6 +194,10 @@
         "purpose": "提出供記憶接納的事實、偏好、洞察或摘要。",
         "hostOwns": "範圍驗證、去重、接納與持久寫入。"
       },
+      "contributions__metadataProviders": {
+        "purpose": "在外部來源中查找書籍，提供中繼資料值或帶命名空間的新欄位。",
+        "hostOwns": "提供者可見的書籍範圍、取值驗證、來源優先順序、逾時，以及作為該提供者的值儲存。"
+      },
       "contributions__themes": {
         "purpose": "在 manifest 中宣告語意化應用程式與閱讀器主題選項。",
         "hostOwns": "權杖驗證、CSS 產生，以及只在選取後套用。"
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} 必須包含精確路徑或 section.* 分組。",
     "sectionGrantWarning": "{{value}} 授予整個設定分類；請盡可能使用精確路徑。",
     "permissionDescriptions": {
+      "library__metadata": "為外掛可見的書籍提供中繼資料；這些值作為該外掛自己的來源儲存。",
       "library__read": "讀取書籍、原文、元資料、目錄和集合。",
       "library__write": "更改書庫；寫入包含讀取。",
       "reading__read": "讀取目前會話、位置、進度和閱讀時間。",

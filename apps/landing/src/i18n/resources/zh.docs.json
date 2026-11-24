@@ -155,6 +155,10 @@
         "purpose": "提出供记忆接纳的事实、偏好、洞察或摘要。",
         "hostOwns": "范围验证、去重、接纳与持久写入。"
       },
+      "contributions__metadataProviders": {
+        "purpose": "在外部来源中查找书籍，提供元数据值或带命名空间的新字段。",
+        "hostOwns": "提供者可见的书籍范围、取值校验、来源优先级、超时，以及作为该提供者的值保存。"
+      },
       "contributions__themes": {
         "purpose": "在 manifest 中声明语义化应用与阅读器主题选项。",
         "hostOwns": "权杖验证、CSS 产生，以及只在选取后套用。"
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} 必须包含精确路径或 section.* 分组。",
     "sectionGrantWarning": "{{value}} 授予整个设置分类；请尽可能使用精确路径。",
     "permissionDescriptions": {
+      "library__metadata": "为插件可见的书籍提供元数据；这些值作为该插件自己的来源保存。",
       "library__read": "读取书籍、原文、元数据、目录和集合。",
       "library__write": "更改书库；写入包含读取。",
       "reading__read": "读取目前会话、位置、进度和阅读时间。",

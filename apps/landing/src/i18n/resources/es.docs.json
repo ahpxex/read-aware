@@ -155,6 +155,10 @@
         "purpose": "Aportar la contribución de plugin memoryCandidateProviders mediante el contrato público.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
       },
+      "contributions__metadataProviders": {
+        "purpose": "Buscar libros en una fuente externa y aportar valores de metadatos o campos nuevos con su propio espacio de nombres.",
+        "hostOwns": "Qué libros puede ver un proveedor, la validación de valores, la prioridad de las fuentes, los tiempos límite y el guardado como valores del proveedor."
+      },
       "contributions__themes": {
         "purpose": "Aportar la contribución de plugin themes mediante el contrato público.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} debe contener rutas exactas o grupos section.*.",
     "sectionGrantWarning": "{{value}} concede una sección completa de Settings; prefiere rutas exactas cuando sea posible.",
     "permissionDescriptions": {
+      "library__metadata": "Aportar metadatos de los libros que el complemento puede ver; los valores se guardan como fuente propia del complemento.",
       "library__read": "Leer y gestionar library read según la autorización del host.",
       "library__write": "Leer y gestionar library write según la autorización del host.",
       "reading__read": "Leer y gestionar reading read según la autorización del host.",

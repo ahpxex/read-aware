@@ -155,6 +155,10 @@
         "purpose": "Proposer des faits, préférences, observations ou résumés pour acceptation par la mémoire.",
         "hostOwns": "Validation de portée, déduplication, acceptation et écritures durables."
       },
+      "contributions__metadataProviders": {
+        "purpose": "Rechercher des livres dans une source externe et fournir des valeurs de métadonnées ou de nouveaux champs dans son espace de noms.",
+        "hostOwns": "Les livres qu'un fournisseur peut voir, la validation des valeurs, la priorité des sources, les délais et l'enregistrement comme valeurs du fournisseur."
+      },
       "contributions__themes": {
         "purpose": "Déclarer dans le manifeste les choix de thème sémantique de l’application et du lecteur.",
         "hostOwns": "Validation des tokens, génération CSS et application uniquement après sélection."
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} doit contenir des chemins exacts ou des groupes section.*.",
     "sectionGrantWarning": "{{value}} accorde toute une section de réglages ; préférez les chemins exacts lorsque possible.",
     "permissionDescriptions": {
+      "library__metadata": "Fournir des métadonnées pour les livres que l'extension peut voir ; les valeurs sont enregistrées comme source propre de l'extension.",
       "library__read": "Lire les livres, textes sources, métadonnées, sommaires et collections.",
       "library__write": "Modifier la bibliothèque ; l’écriture inclut la lecture.",
       "reading__read": "Lire la session active, la position, la progression et le temps de lecture.",

@@ -155,6 +155,10 @@
         "purpose": "Propose facts, preferences, insights or summaries for memory acceptance.",
         "hostOwns": "Scope validation, deduplication, acceptance and durable writes."
       },
+      "contributions__metadataProviders": {
+        "purpose": "Look books up in an outside source and supply metadata values or new namespaced fields.",
+        "hostOwns": "Which books a provider may see, value validation, source precedence, timeouts and storage as the provider's values."
+      },
       "contributions__themes": {
         "purpose": "Declare semantic app and reader theme choices in the manifest.",
         "hostOwns": "Token validation, CSS generation and application only after selection."
@@ -322,6 +326,7 @@
     "invalidSettingsGrant": "{{value}} must contain exact paths or section.* groups.",
     "sectionGrantWarning": "{{value}} grants a whole Settings section; prefer exact paths when possible.",
     "permissionDescriptions": {
+      "library__metadata": "Supply metadata for books the plugin can see; values are stored as the plugin's own source.",
       "library__read": "Read books, source text, metadata, TOCs, and collections.",
       "library__write": "Change the library; write includes read.",
       "reading__read": "Read the active session, location, progress, and reading time.",

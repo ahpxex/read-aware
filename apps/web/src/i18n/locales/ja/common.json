@@ -181,6 +181,7 @@
     "bookContentBudget": "このセクションは読み取り上限を超えています。",
     "aiOutputBudget": "AI出力の上限に達しました。依頼を絞るか上限を増やしてください。",
     "aiInputBudget": "AIへの入力が長すぎます。範囲を狭めてください。",
+    "bookContentUnavailable": "この本の内容はこのデバイスでは利用できません。",
     "pluginServiceUnavailable": "プラグインサービスが変更または停止しました。一覧を更新してください。",
     "pluginServiceForbidden": "この呼び出しは両プラグインの共有権限または本のアクセス範囲を超えています。",
     "pluginServiceCycle": "呼び出しが循環するため停止しました。",

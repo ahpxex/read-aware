@@ -181,6 +181,7 @@
     "bookContentBudget": "Esta sección supera el límite de lectura.",
     "aiOutputBudget": "Se alcanzó el límite de salida de IA. Reduce la petición o aumenta el límite.",
     "aiInputBudget": "La petición contiene demasiado texto. Reduce la selección.",
+    "bookContentUnavailable": "El contenido de este libro no está disponible en este dispositivo.",
     "pluginServiceUnavailable": "El servicio ha cambiado o se ha detenido. Actualiza la lista.",
     "pluginServiceForbidden": "La llamada supera los permisos compartidos o el acceso al libro.",
     "pluginServiceCycle": "La llamada se detuvo para evitar un ciclo.",

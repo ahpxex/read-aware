@@ -181,6 +181,7 @@
     "bookContentBudget": "本節內容超過查詢讀取上限。",
     "aiOutputBudget": "AI 輸出已達到本次上限，請縮小請求或提高預算。",
     "aiInputBudget": "AI 請求文字過多，請縮小讀取範圍。",
+    "bookContentUnavailable": "這本書的內容在這台裝置上無法使用。",
     "pluginServiceUnavailable": "此外掛服務已變更或停止，請重新整理清單後繼續。",
     "pluginServiceForbidden": "此服務呼叫超出兩個外掛共同擁有的權限或書籍範圍。",
     "pluginServiceCycle": "此服務呼叫會重複目前的呼叫鏈，已被阻止。",

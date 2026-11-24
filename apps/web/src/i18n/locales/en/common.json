@@ -181,6 +181,7 @@
     "bookContentBudget": "This section exceeds the content query limit.",
     "aiOutputBudget": "The AI output limit was reached. Reduce the request or increase its budget.",
     "aiInputBudget": "The AI request contains too much text. Use a smaller selection.",
+    "bookContentUnavailable": "This book's content isn't available on this device.",
     "pluginServiceUnavailable": "This plugin service changed or stopped. Refresh its list before continuing.",
     "pluginServiceForbidden": "This service call exceeds the plugins’ shared permissions or book access.",
     "pluginServiceCycle": "This service call would repeat an existing call chain and was stopped.",

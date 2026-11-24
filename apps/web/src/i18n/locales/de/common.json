@@ -181,6 +181,7 @@
     "bookContentBudget": "Dieser Abschnitt überschreitet das Leselimit.",
     "aiOutputBudget": "KI-Ausgabelimit erreicht. Verkleinern Sie die Anfrage oder erhöhen Sie das Limit.",
     "aiInputBudget": "Die KI-Anfrage enthält zu viel Text. Verkleinern Sie die Auswahl.",
+    "bookContentUnavailable": "Der Inhalt dieses Buchs ist auf diesem Gerät nicht verfügbar.",
     "pluginServiceUnavailable": "Dieser Plugin-Dienst wurde geändert oder beendet. Aktualisiere die Liste.",
     "pluginServiceForbidden": "Dieser Aufruf überschreitet die gemeinsamen Berechtigungen oder den Buchzugriff.",
     "pluginServiceCycle": "Dieser Aufruf wurde gestoppt, um eine Aufrufschleife zu vermeiden.",

@@ -226,6 +226,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "ai/invalid-image": { key: "aiImageInvalid", retryable: false },
   "ai/image-budget-exceeded": { key: "aiImageBudget", retryable: false },
   "library/content-budget-exceeded": { key: "bookContentBudget", retryable: false },
+  "library/content-unavailable": { key: "bookContentUnavailable", retryable: false },
   [ERR_AI_BUSY]: { key: "aiBusy", retryable: true },
   "ai/invalid-interaction": { key: "aiInvalidInteraction", retryable: false },
   "plugin/network-closed": { key: "pluginNetworkClosed", retryable: false },

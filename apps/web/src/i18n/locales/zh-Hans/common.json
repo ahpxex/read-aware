@@ -181,6 +181,7 @@
     "bookContentBudget": "本节内容超过查询读取上限。",
     "aiOutputBudget": "AI 输出已达到本次上限，请缩小请求或提高预算。",
     "aiInputBudget": "AI 请求文本过多，请缩小读取范围。",
+    "bookContentUnavailable": "这本书的内容在这台设备上不可用。",
     "pluginServiceUnavailable": "此插件服务已变更或停止，请刷新列表后继续。",
     "pluginServiceForbidden": "此服务调用超出两个插件共同拥有的权限或书籍范围。",
     "pluginServiceCycle": "此服务调用会重复当前调用链，已被阻止。",

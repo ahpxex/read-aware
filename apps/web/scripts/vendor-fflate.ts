@@ -1,5 +1,5 @@
 // Rebuilds public/foliate-js/vendor/fflate.js from the locked `fflate`
-// devDependency: exactly the exports foliate uses (`unzlibSync` for MOBI
+// dependency: exactly the exports foliate uses (`unzlibSync` for MOBI
 // dictionaries, `Inflate` for the DecompressionStream fallback used on
 // engines without it, e.g. iOS 16.0–16.3 — issue #41), browser ESM, minified.
 // Run via `bun run vendor:fflate` from apps/web.
@@ -12,10 +12,10 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const entry = resolve(web, "scripts/.vendor-fflate-entry.mjs");
 const output = resolve(web, "public/foliate-js/vendor/fflate.js");
 const manifest = JSON.parse(await Bun.file(resolve(web, "package.json")).text()) as {
-  devDependencies: Record<string, string>;
+  dependencies: Record<string, string>;
 };
-const version = manifest.devDependencies.fflate;
-if (!version) throw new Error("fflate is not an apps/web devDependency");
+const version = manifest.dependencies.fflate;
+if (!version) throw new Error("fflate is not an apps/web dependency");
 
 writeFileSync(entry, 'export { unzlibSync, Inflate } from "fflate";\n');
 try {

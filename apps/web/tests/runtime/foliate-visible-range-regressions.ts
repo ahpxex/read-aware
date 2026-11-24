@@ -132,7 +132,6 @@ export async function runVisibleRangeRegressions(geometry: typeof Geometry): Pro
     map: RectMapper;
     page: number;
     paginated: boolean;
-    vertical?: boolean;
     rtl?: boolean;
   };
   const layouts: Layout[] = [
@@ -157,7 +156,6 @@ export async function runVisibleRangeRegressions(geometry: typeof Geometry): Pro
       map: ({ top, bottom }) => ({ left: top, right: bottom }),
       page: 800,
       paginated: true,
-      vertical: true,
     },
     {
       name: "scrolled",
@@ -165,7 +163,6 @@ export async function runVisibleRangeRegressions(geometry: typeof Geometry): Pro
       map: ({ top, bottom }) => ({ left: top, right: bottom }),
       page: 800,
       paginated: false,
-      vertical: true,
     },
   ];
   /** Every page and two-page spread, or scroll positions half a screen apart. */
@@ -203,8 +200,11 @@ export async function runVisibleRangeRegressions(geometry: typeof Geometry): Pro
         async () => {
           const { doc, dispose } = await frame(chapter(deferred), layout.root, layout.rtl);
           try {
-            const root = doc.documentElement;
-            const full = layout.vertical ? root.scrollHeight : root.scrollWidth;
+            // Where the laid-out text ends along the flow: WebKit counts a
+            // trailing empty column into the root's scroll extent.
+            const content = doc.createRange();
+            content.selectNodeContents(doc.body);
+            const full = layout.map(content.getBoundingClientRect()).right;
             const windows = windowsOf(layout, full);
             for (const [start, end] of windows) {
               const expected = walkedVisibleRange(doc, start, end, layout.map);

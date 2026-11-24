@@ -12,10 +12,12 @@ use std::{fs::File, io::Read, path::Path};
 use quick_xml::{escape::resolve_xml_entity, events::Event, name::ResolveResult, NsReader};
 use zip::ZipArchive;
 
-use crate::metadata::{clean, cover_image, BookMetadata};
+use crate::metadata::{clean, cover_image, plain_text, BookMetadata, DescriptiveFields};
 
 const DUBLIN_CORE: &[u8] = b"http://purl.org/dc/elements/1.1/";
 const ODF_META: &[u8] = b"urn:oasis:names:tc:opendocument:xmlns:meta:1.0";
+const OFFICE_CORE_PROPERTIES: &[u8] =
+    b"http://schemas.openxmlformats.org/package/2006/metadata/core-properties";
 const PACKAGE_RELATIONSHIPS: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
 const THUMBNAIL_RELATIONSHIP: &str =
     "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail";
@@ -37,9 +39,9 @@ pub fn extract_docx_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
             .map(|(_, target)| target.trim_start_matches('/').to_owned())
     };
     let core = target(CORE_RELATIONSHIP).unwrap_or_else(|| "docProps/core.xml".into());
-    let (title, author) = match read_part(&mut archive, &core, MAX_PART_BYTES)? {
+    let (title, author, fields) = match read_part(&mut archive, &core, MAX_PART_BYTES)? {
         Some(xml) => dublin_core(&xml, false),
-        None => (None, None),
+        None => (None, None, DescriptiveFields::default()),
     };
     let cover = match target(THUMBNAIL_RELATIONSHIP) {
         Some(thumbnail) => {
@@ -51,14 +53,15 @@ pub fn extract_docx_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
         title,
         author,
         cover,
+        fields,
     })
 }
 
 pub fn extract_odt_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
     let mut archive = open(path)?;
-    let (title, author) = match read_part(&mut archive, "meta.xml", MAX_PART_BYTES)? {
+    let (title, author, fields) = match read_part(&mut archive, "meta.xml", MAX_PART_BYTES)? {
         Some(xml) => dublin_core(&xml, true),
-        None => (None, None),
+        None => (None, None, DescriptiveFields::default()),
     };
     let cover = read_part_bytes(&mut archive, "Thumbnails/thumbnail.png", MAX_COVER_BYTES)?
         .and_then(cover_image);
@@ -66,6 +69,7 @@ pub fn extract_odt_metadata_from_path(path: &Path) -> Result<BookMetadata, Strin
         title,
         author,
         cover,
+        fields,
     })
 }
 
@@ -140,14 +144,20 @@ fn package_relationships(xml: &str) -> Vec<(String, String)> {
     relationships
 }
 
-/// `dc:title` and the first `dc:creator`; an OpenDocument without a creator
-/// names its author as `meta:initial-creator`.
-fn dublin_core(xml: &str, opendocument: bool) -> (Option<String>, Option<String>) {
+/// The package's core properties: `dc:title`, `dc:creator` (an OpenDocument
+/// without one names `meta:initial-creator`), and the descriptive fields —
+/// subject and keywords as subjects, description, language. Office writes
+/// several authors as one `;`-separated creator.
+fn dublin_core(
+    xml: &str,
+    opendocument: bool,
+) -> (Option<String>, Option<String>, DescriptiveFields) {
     let mut reader = NsReader::from_str(xml);
     reader.config_mut().trim_text(false);
     let mut title: Option<String> = None;
     let mut creator: Option<String> = None;
     let mut initial_creator: Option<String> = None;
+    let mut fields = DescriptiveFields::default();
     let mut field: Option<&'static str> = None;
     let mut text = String::new();
     loop {
@@ -157,9 +167,14 @@ fn dublin_core(xml: &str, opendocument: bool) -> (Option<String>, Option<String>
                 field = match (namespace.as_ref(), local.as_ref()) {
                     (DUBLIN_CORE, b"title") if title.is_none() => Some("title"),
                     (DUBLIN_CORE, b"creator") if creator.is_none() => Some("creator"),
+                    (DUBLIN_CORE, b"subject") => Some("subject"),
+                    (DUBLIN_CORE, b"description") => Some("description"),
+                    (DUBLIN_CORE, b"language") => Some("language"),
                     (ODF_META, b"initial-creator") if opendocument && initial_creator.is_none() => {
                         Some("initial-creator")
                     }
+                    (ODF_META, b"keyword") => Some("keyword"),
+                    (OFFICE_CORE_PROPERTIES, b"keywords") => Some("keywords"),
                     _ => field,
                 };
                 if field.is_some() {
@@ -187,8 +202,18 @@ fn dublin_core(xml: &str, opendocument: bool) -> (Option<String>, Option<String>
             Ok((_, Event::End(_))) => {
                 match field.take() {
                     Some("title") => title = clean(&text),
-                    Some("creator") => creator = clean(&text),
+                    Some("creator") => {
+                        creator = clean(&text);
+                        fields.authors.extend(text.split(';').filter_map(clean));
+                    }
                     Some("initial-creator") => initial_creator = clean(&text),
+                    Some("subject") => fields.subjects.extend(clean(&text)),
+                    Some("keyword") => fields.subjects.extend(clean(&text)),
+                    Some("keywords") => fields
+                        .subjects
+                        .extend(text.split([',', ';']).filter_map(clean)),
+                    Some("description") => fields.description = plain_text(&text),
+                    Some("language") => fields.language = clean(&text),
                     _ => {}
                 }
                 text.clear();
@@ -197,7 +222,16 @@ fn dublin_core(xml: &str, opendocument: bool) -> (Option<String>, Option<String>
             _ => {}
         }
     }
-    (title, creator.or(initial_creator))
+    if fields.authors.is_empty() {
+        fields.authors.extend(initial_creator.clone());
+    }
+    // The shelf shows the authors as one line, separated the way the shelf separates them.
+    let author = if fields.authors.is_empty() {
+        creator.or(initial_creator)
+    } else {
+        Some(fields.authors.join(", "))
+    };
+    (title, author, fields)
 }
 
 #[cfg(test)]
@@ -232,14 +266,18 @@ mod tests {
                 ),
                 (
                     "docProps/core.xml",
-                    "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>平凡的世界 &amp; more</dc:title><dc:creator>路遥</dc:creator></cp:coreProperties>".as_bytes(),
+                    "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>平凡的世界 &amp; more</dc:title><dc:creator>路遥; 某编者</dc:creator><dc:subject>小说</dc:subject><cp:keywords>农村, 奋斗</cp:keywords><dc:description>&lt;p&gt;三部曲&lt;/p&gt;</dc:description><dc:language>zh-CN</dc:language></cp:coreProperties>".as_bytes(),
                 ),
                 ("docProps/thumbnail.png", PNG),
             ],
         );
         let metadata = extract_docx_metadata_from_path(&path).unwrap();
         assert_eq!(metadata.title.as_deref(), Some("平凡的世界 & more"));
-        assert_eq!(metadata.author.as_deref(), Some("路遥"));
+        assert_eq!(metadata.author.as_deref(), Some("路遥, 某编者"));
+        assert_eq!(metadata.fields.authors, vec!["路遥", "某编者"]);
+        assert_eq!(metadata.fields.subjects, vec!["小说", "农村", "奋斗"]);
+        assert_eq!(metadata.fields.description.as_deref(), Some("三部曲"));
+        assert_eq!(metadata.fields.language.as_deref(), Some("zh-CN"));
         assert_eq!(
             metadata.cover.map(|cover| cover.mime),
             Some("image/png".into())

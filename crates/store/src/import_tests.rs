@@ -89,9 +89,18 @@ fn a_text_file_imports_with_its_file_name_and_a_settled_verdict() {
         .iter()
         .map(|event| event.event_type.as_str())
         .collect();
-    assert_eq!(types, ["book.imported", "book.coverExtracted"]);
+    // Plain text carries no metadata, and that is settled too: no device extracts it again.
+    assert_eq!(
+        types,
+        [
+            "book.imported",
+            "book.coverExtracted",
+            "book.metadataExtracted"
+        ]
+    );
+    assert_eq!(events[2].payload["fields"], serde_json::json!({}));
     assert_eq!(count(&lib, "SELECT COUNT(*) FROM book_import_cleanup"), 0);
-    assert_eq!(count(&lib, "SELECT COUNT(*) FROM event_sync_state"), 2);
+    assert_eq!(count(&lib, "SELECT COUNT(*) FROM event_sync_state"), 3);
     assert!(lib
         .dir
         .path()
@@ -246,5 +255,5 @@ fn native_stamps_follow_a_frontier_from_the_future() {
         .iter()
         .map(|event| (event.hlc.wall_ms, event.hlc.counter))
         .collect();
-    assert_eq!(stamps, [(future, 5), (future, 6)]);
+    assert_eq!(stamps, [(future, 5), (future, 6), (future, 7)]);
 }

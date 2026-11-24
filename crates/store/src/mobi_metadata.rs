@@ -13,7 +13,10 @@ use std::{
     path::Path,
 };
 
-use crate::metadata::{clean, cover_image, unescape_entities, BookMetadata};
+use crate::metadata::{
+    clean, cover_image, plain_text, published_date, unescape_entities, BookMetadata,
+    DescriptiveFields,
+};
 
 /// Headers plus EXTH; well short of where the text records begin.
 const MAX_RECORD_BYTES: u64 = 256 * 1024;
@@ -25,6 +28,14 @@ const EXTH_BOUNDARY: u32 = 121;
 const EXTH_COVER_OFFSET: u32 = 201;
 const EXTH_THUMBNAIL_OFFSET: u32 = 202;
 const EXTH_TITLE: u32 = 503;
+const EXTH_PUBLISHER: u32 = 101;
+const EXTH_DESCRIPTION: u32 = 103;
+const EXTH_ISBN: u32 = 104;
+const EXTH_SUBJECT: u32 = 105;
+const EXTH_PUBLISHED: u32 = 106;
+const EXTH_ASIN: u32 = 113;
+const EXTH_LANGUAGE: u32 = 524;
+const EXTH_ASIN_ALT: u32 = 504;
 
 struct Palm {
     file: File,
@@ -42,6 +53,7 @@ struct Headers {
     resource_start: u32,
     boundary: Option<u32>,
     cover_offset: Option<u32>,
+    fields: DescriptiveFields,
 }
 
 impl Palm {
@@ -129,6 +141,7 @@ fn parse_headers(record: &[u8]) -> Result<Headers, String> {
         resource_start,
         boundary: None,
         cover_offset: None,
+        fields: DescriptiveFields::default(),
     };
 
     if exth_flag & 0b100_0000 != 0 {
@@ -163,8 +176,34 @@ fn read_exth(record: &[u8], start: usize, encoding: u32, headers: &mut Headers) 
         };
         match kind {
             EXTH_TITLE => headers.title = clean(unescape_entities(&decode(data, encoding))),
-            EXTH_AUTHOR if headers.author.is_none() => {
-                headers.author = clean(unescape_entities(&decode(data, encoding)));
+            EXTH_AUTHOR => {
+                let author = clean(unescape_entities(&decode(data, encoding)));
+                if headers.author.is_none() {
+                    headers.author.clone_from(&author);
+                }
+                headers.fields.authors.extend(author);
+            }
+            EXTH_PUBLISHER if headers.fields.publisher.is_none() => {
+                headers.fields.publisher = clean(unescape_entities(&decode(data, encoding)));
+            }
+            EXTH_DESCRIPTION if headers.fields.description.is_none() => {
+                headers.fields.description = plain_text(&decode(data, encoding));
+            }
+            EXTH_ISBN => headers
+                .fields
+                .add_identifier("isbn", &decode(data, encoding)),
+            EXTH_ASIN | EXTH_ASIN_ALT => headers
+                .fields
+                .add_identifier("asin", &decode(data, encoding)),
+            EXTH_SUBJECT => headers
+                .fields
+                .subjects
+                .extend(clean(unescape_entities(&decode(data, encoding)))),
+            EXTH_PUBLISHED if headers.fields.published.is_none() => {
+                headers.fields.published = published_date(&decode(data, encoding));
+            }
+            EXTH_LANGUAGE if headers.fields.language.is_none() => {
+                headers.fields.language = clean(decode(data, encoding));
             }
             EXTH_BOUNDARY => headers.boundary = read_u32(data, 0),
             EXTH_COVER_OFFSET => headers.cover_offset = read_u32(data, 0),
@@ -259,6 +298,7 @@ pub fn extract_mobi_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
         title: headers.title,
         author: headers.author,
         cover,
+        fields: headers.fields,
     })
 }
 

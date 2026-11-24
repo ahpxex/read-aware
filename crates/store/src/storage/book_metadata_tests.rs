@@ -1,0 +1,372 @@
+use super::super::{
+    apply_connection_pragmas, commit_events_inner, events::verify_inner, get_book_inner,
+    register_sql_functions, run_migrations, Db, EventRow, Hlc,
+};
+use super::*;
+use serde_json::json;
+
+fn conn() -> Connection {
+    let mut conn = Connection::open_in_memory().unwrap();
+    apply_connection_pragmas(&conn).unwrap();
+    register_sql_functions(&conn).unwrap();
+    run_migrations(&mut conn).unwrap();
+    conn
+}
+
+fn event(counter: i64, kind: &str, payload: Value) -> EventRow {
+    EventRow {
+        id: format!("e{counter}"),
+        event_type: kind.into(),
+        hlc: Hlc {
+            wall_ms: 1_780_000_000_000,
+            counter,
+            device_id: "test".into(),
+        },
+        schema_version: None,
+        aggregate_type: None,
+        aggregate_id: None,
+        actor_id: None,
+        origin: None,
+        created_at: None,
+        payload,
+    }
+}
+
+fn import(counter: i64, book: &str) -> EventRow {
+    event(
+        counter,
+        "book.imported",
+        json!({ "bookId": book, "title": book, "format": "epub", "fileName": "b.epub" }),
+    )
+}
+
+fn field<'a>(record: &'a BookMetadataRecord, key: &str) -> Option<&'a MetadataField> {
+    record.fields.iter().find(|field| field.field == key)
+}
+
+fn assert_replays(conn: Connection) {
+    let report = verify_inner(&Db::new(conn)).unwrap();
+    assert!(report.consistent, "{:?}", report.drift);
+}
+
+#[test]
+fn sources_resolve_user_then_file_then_providers_and_a_user_null_empties_the_field() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "b1"),
+            event(
+                1,
+                "book.metadataExtracted",
+                json!({ "bookId": "b1", "version": 1,
+                "fields": { "series": "Dune", "seriesIndex": 1, "publisher": "Ace" } }),
+            ),
+            event(
+                2,
+                "book.metadataProvided",
+                json!({ "bookId": "b1", "providerId": "open-library",
+                "fields": { "publisher": "Chilton", "description": "Desert planet.",
+                            "open-library.rating": 4.2 } }),
+            ),
+            event(
+                3,
+                "book.metadataEdited",
+                json!({ "bookId": "b1",
+                "fields": { "series": "Dune Chronicles", "description": null } }),
+            ),
+        ],
+    )
+    .unwrap();
+    let record = get_book_metadata_inner(&conn, "b1").unwrap().unwrap();
+    let series = field(&record, "series").unwrap();
+    assert_eq!(
+        (series.value.clone(), series.source.as_str()),
+        (json!("Dune Chronicles"), "user")
+    );
+    assert_eq!(series.candidates.len(), 2);
+    assert_eq!(field(&record, "publisher").unwrap().value, json!("Ace"));
+    assert_eq!(
+        field(&record, "publisher").unwrap().candidates[1].source,
+        "plugin:open-library"
+    );
+    // The user's explicit empty does not fall back to the provider.
+    assert_eq!(field(&record, "description").unwrap().value, Value::Null);
+    assert_eq!(
+        field(&record, "open-library.rating").unwrap().value,
+        json!(4.2)
+    );
+    assert_eq!(record.extracted_version, Some(1));
+
+    // The shelf row resolves series the same way.
+    let book = get_book_inner(&conn, "b1").unwrap().unwrap();
+    assert_eq!(book.series.as_deref(), Some("Dune Chronicles"));
+    assert_eq!(book.series_index, Some(1.0));
+
+    // Resetting the user's values returns to automatic resolution; a new
+    // extraction replaces the file's values as a whole.
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                4,
+                "book.metadataEdited",
+                json!({ "bookId": "b1", "reset": ["series", "description"] }),
+            ),
+            event(
+                5,
+                "book.metadataExtracted",
+                json!({ "bookId": "b1", "version": 1,
+                "fields": { "series": "Dune" } }),
+            ),
+        ],
+    )
+    .unwrap();
+    let record = get_book_metadata_inner(&conn, "b1").unwrap().unwrap();
+    assert_eq!(field(&record, "series").unwrap().value, json!("Dune"));
+    assert_eq!(
+        field(&record, "description").unwrap().source,
+        "plugin:open-library"
+    );
+    assert_eq!(field(&record, "publisher").unwrap().value, json!("Chilton"));
+    assert!(field(&record, "seriesIndex").is_none());
+    assert_replays(conn);
+}
+
+#[test]
+fn malformed_metadata_never_commits() {
+    let mut conn = conn();
+    commit_events_inner(&mut conn, &[import(0, "b1")]).unwrap();
+    for (kind, payload) in [
+        // A provider writing another provider's namespace.
+        (
+            "book.metadataProvided",
+            json!({ "bookId": "b1", "providerId": "a", "fields": { "b.x": 1 } }),
+        ),
+        (
+            "book.metadataProvided",
+            json!({ "bookId": "b1", "providerId": "Bad Id", "fields": {} }),
+        ),
+        // A file has no extension fields, and records its extractor generation.
+        (
+            "book.metadataExtracted",
+            json!({ "bookId": "b1", "version": 1, "fields": { "a.x": 1 } }),
+        ),
+        (
+            "book.metadataExtracted",
+            json!({ "bookId": "b1", "fields": {} }),
+        ),
+        (
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "fields": { "bad key": "x" } }),
+        ),
+        (
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "fields": { "plugin.x": "y".repeat(5000) } }),
+        ),
+        ("book.rated", json!({ "bookId": "b1", "rating": 4.3 })),
+        ("book.rated", json!({ "bookId": "b1", "rating": 6 })),
+        ("book.tagsChanged", json!({ "bookId": "b1", "add": [" "] })),
+        (
+            "book.tagsChanged",
+            json!({ "bookId": "b1", "add": ["x".repeat(65)] }),
+        ),
+    ] {
+        assert!(
+            commit_events_inner(&mut conn, &[event(9, kind, payload.clone())]).is_err(),
+            "{kind} {payload}"
+        );
+    }
+    assert!(get_book_metadata_inner(&conn, "b1")
+        .unwrap()
+        .unwrap()
+        .fields
+        .is_empty());
+}
+
+#[test]
+fn tags_are_identified_by_normalized_name_and_rename_merges() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "b1"),
+            import(1, "b2"),
+            event(
+                2,
+                "book.tagsChanged",
+                json!({ "bookId": "b1", "add": ["Science  Fiction", "to read"] }),
+            ),
+            // Another spelling of the same tag keeps the first spelling.
+            event(
+                3,
+                "book.tagsChanged",
+                json!({ "bookId": "b2", "add": [" science fiction", "SF"] }),
+            ),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        book_tags_inner(&conn, "b2").unwrap(),
+        vec!["Science Fiction", "SF"]
+    );
+    assert_eq!(
+        list_tags_inner(&conn).unwrap(),
+        vec![
+            TagSummary {
+                name: "Science Fiction".into(),
+                book_count: 2
+            },
+            TagSummary {
+                name: "SF".into(),
+                book_count: 1
+            },
+            TagSummary {
+                name: "to read".into(),
+                book_count: 1
+            },
+        ]
+    );
+    commit_events_inner(
+        &mut conn,
+        &[
+            // Renaming onto an existing tag merges: b2 held both.
+            event(
+                4,
+                "tag.renamed",
+                json!({ "from": "sf", "to": "Science fiction" }),
+            ),
+            event(5, "tag.removed", json!({ "name": "TO READ" })),
+            event(
+                6,
+                "book.tagsChanged",
+                json!({ "bookId": "b1", "remove": ["science fiction"] }),
+            ),
+        ],
+    )
+    .unwrap();
+    assert!(book_tags_inner(&conn, "b1").unwrap().is_empty());
+    assert_eq!(
+        book_tags_inner(&conn, "b2").unwrap(),
+        vec!["Science fiction"]
+    );
+    assert_eq!(
+        get_book_inner(&conn, "b2").unwrap().unwrap().tags,
+        vec!["Science fiction"]
+    );
+    assert_replays(conn);
+}
+
+#[test]
+fn rating_metadata_and_tags_follow_merge_and_removal() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "keep"),
+            import(1, "dup"),
+            import(2, "gone"),
+            event(
+                3,
+                "book.metadataExtracted",
+                json!({ "bookId": "keep", "version": 1, "fields": { "publisher": "K" } }),
+            ),
+            event(
+                4,
+                "book.metadataExtracted",
+                json!({ "bookId": "dup", "version": 1,
+                "fields": { "publisher": "D", "language": "en" } }),
+            ),
+            event(
+                5,
+                "book.tagsChanged",
+                json!({ "bookId": "keep", "add": ["a"] }),
+            ),
+            event(
+                6,
+                "book.tagsChanged",
+                json!({ "bookId": "dup", "add": ["a", "b"] }),
+            ),
+            event(7, "book.rated", json!({ "bookId": "dup", "rating": 4.5 })),
+            event(
+                8,
+                "book.tagsChanged",
+                json!({ "bookId": "gone", "add": ["c"] }),
+            ),
+            event(9, "book.rated", json!({ "bookId": "gone", "rating": 1 })),
+            event(
+                10,
+                "book.merged",
+                json!({ "keepId": "keep", "mergedId": "dup" }),
+            ),
+            event(11, "book.removed", json!({ "bookId": "gone" })),
+            // A late event for the merged-away id reaches the keeper.
+            event(
+                12,
+                "book.tagsChanged",
+                json!({ "bookId": "dup", "add": ["late"] }),
+            ),
+        ],
+    )
+    .unwrap();
+    let record = get_book_metadata_inner(&conn, "keep").unwrap().unwrap();
+    assert_eq!(field(&record, "publisher").unwrap().value, json!("K"));
+    assert_eq!(field(&record, "language").unwrap().value, json!("en"));
+    assert_eq!(record.tags, vec!["a", "b", "late"]);
+    assert_eq!(record.rating, Some(4.5));
+    assert!(get_book_metadata_inner(&conn, "dup").unwrap().is_none());
+    let leftovers: i64 = conn
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM book_metadata WHERE book_id IN ('dup', 'gone'))
+                  + (SELECT COUNT(*) FROM book_tags WHERE book_id IN ('dup', 'gone'))",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(leftovers, 0);
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            13,
+            "book.rated",
+            json!({ "bookId": "keep", "rating": null }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(get_book_inner(&conn, "keep").unwrap().unwrap().rating, None);
+    assert_replays(conn);
+}
+
+#[test]
+fn books_whose_file_values_are_older_than_the_extractors_are_listed() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "old"),
+            import(1, "new"),
+            event(
+                2,
+                "book.metadataExtracted",
+                json!({ "bookId": "new", "version": METADATA_EXTRACTOR_VERSION, "fields": {} }),
+            ),
+        ],
+    )
+    .unwrap();
+    assert_eq!(books_needing_extraction_inner(&conn).unwrap(), vec!["old"]);
+}
+
+#[test]
+fn field_keys() {
+    for key in [
+        "series",
+        "seriesIndex",
+        "open-library.rating",
+        "douban.rating_count",
+    ] {
+        assert!(valid_field_key(key), "{key}");
+    }
+    for key in ["", "Series", "series index", "Bad.x", "a.", "a.b.c", "-a.x"] {
+        assert!(!valid_field_key(key), "{key}");
+    }
+}

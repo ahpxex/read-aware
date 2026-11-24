@@ -197,6 +197,8 @@ export async function importBook(source: BookImportSource, options: ImportBookOp
           bookId,
           cover: outcome.cover === "deferred",
           metadata: outcome.metadataDeferred,
+          // Settled natively, the fields came with the import; deferred, the engine reads them.
+          fields: outcome.metadataDeferred,
         });
       }
       return { status: "imported", book };

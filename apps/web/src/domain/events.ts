@@ -15,6 +15,12 @@ const log = createLogger("domain");
 export const LIBRARY_EVENTS = [
   "book.imported",
   "book.metadataEdited",
+  "book.metadataExtracted",
+  "book.metadataProvided",
+  "book.tagsChanged",
+  "book.rated",
+  "tag.renamed",
+  "tag.removed",
   "book.coverExtracted",
   "book.merged",
   "book.starred",

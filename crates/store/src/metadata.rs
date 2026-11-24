@@ -13,6 +13,216 @@ pub struct BookMetadata {
     pub title: Option<String>,
     pub author: Option<String>,
     pub cover: Option<CoverImage>,
+    /// Everything else the file says about itself: the `file` source of the
+    /// book's descriptive fields (docs/features/book-metadata.md).
+    pub fields: DescriptiveFields,
+}
+
+/// The standard descriptive fields, as a file carries them. Empty values are
+/// absent; `to_fields` gives the `book.metadataExtracted` payload object.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct DescriptiveFields {
+    pub subtitle: Option<String>,
+    pub authors: Vec<String>,
+    /// `(name, MARC relator)`: translators, editors, illustrators.
+    pub contributors: Vec<(String, String)>,
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
+    pub description: Option<String>,
+    pub publisher: Option<String>,
+    pub published: Option<String>,
+    pub language: Option<String>,
+    /// `(scheme, value)`, scheme lowercase.
+    pub identifiers: Vec<(String, String)>,
+    pub subjects: Vec<String>,
+}
+
+impl DescriptiveFields {
+    pub fn to_fields(&self) -> serde_json::Map<String, serde_json::Value> {
+        use serde_json::{json, Value};
+        let text = |value: &Option<String>| value.clone().map(Value::from).unwrap_or(Value::Null);
+        crate::storage::book_metadata::fields_object([
+            ("subtitle", text(&self.subtitle)),
+            ("authors", json!(dedupe(&self.authors))),
+            (
+                "contributors",
+                Value::Array(
+                    self.contributors
+                        .iter()
+                        .map(|(name, role)| json!({ "name": name, "role": role }))
+                        .collect(),
+                ),
+            ),
+            ("series", text(&self.series)),
+            (
+                "seriesIndex",
+                self.series_index
+                    .filter(|index| index.is_finite())
+                    .map(Value::from)
+                    .unwrap_or(Value::Null),
+            ),
+            ("description", text(&self.description)),
+            ("publisher", text(&self.publisher)),
+            ("published", text(&self.published)),
+            ("language", text(&self.language)),
+            (
+                "identifiers",
+                Value::Array(
+                    self.identifiers
+                        .iter()
+                        .map(|(scheme, value)| json!({ "scheme": scheme, "value": value }))
+                        .collect(),
+                ),
+            ),
+            ("subjects", json!(dedupe(&self.subjects))),
+        ])
+    }
+
+    /// Record an identifier once; ISBNs are normalized and validated.
+    pub fn add_identifier(&mut self, scheme: &str, value: &str) {
+        let scheme = scheme.trim().to_ascii_lowercase();
+        let value = value.trim();
+        let (scheme, value) =
+            if scheme == "isbn" || value.to_ascii_lowercase().starts_with("urn:isbn:") {
+                match normalize_isbn(value) {
+                    Some(isbn) => ("isbn".to_owned(), isbn),
+                    None => return,
+                }
+            } else if let Some(uuid) = value.strip_prefix("urn:uuid:") {
+                ("uuid".to_owned(), uuid.to_owned())
+            } else if scheme.is_empty() {
+                return;
+            } else {
+                (scheme, value.to_owned())
+            };
+        if !value.is_empty()
+            && !self
+                .identifiers
+                .iter()
+                .any(|(s, v)| *s == scheme && *v == value)
+        {
+            self.identifiers.push((scheme, value));
+        }
+    }
+}
+
+/// Keep the first of each case-insensitively equal entry.
+fn dedupe(values: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    values
+        .iter()
+        .filter_map(clean)
+        .filter(|value| seen.insert(value.to_lowercase()))
+        .collect()
+}
+
+/// An ISBN-10 or ISBN-13 without separators or prefix; None when the digits
+/// are not one.
+pub fn normalize_isbn(value: &str) -> Option<String> {
+    let lower = value.trim().to_ascii_lowercase();
+    let bare = lower
+        .strip_prefix("urn:isbn:")
+        .or_else(|| lower.strip_prefix("isbn:"))
+        .or_else(|| lower.strip_prefix("isbn"))
+        .unwrap_or(&lower);
+    let digits: String = bare
+        .chars()
+        .filter(|c| !matches!(c, '-' | ' ' | '\u{2010}' | '\u{2011}'))
+        .map(|c| c.to_ascii_uppercase())
+        .collect();
+    let valid = match digits.len() {
+        13 => digits.chars().all(|c| c.is_ascii_digit()),
+        10 => {
+            digits[..9].chars().all(|c| c.is_ascii_digit())
+                && digits[9..].chars().all(|c| c.is_ascii_digit() || c == 'X')
+        }
+        _ => false,
+    };
+    valid.then_some(digits)
+}
+
+/// A date as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, from ISO strings, PDF
+/// `D:YYYYMMDD…` dates and bare years; None when the value names no year.
+pub fn published_date(value: &str) -> Option<String> {
+    let value = value.trim();
+    let value = value.strip_prefix("D:").unwrap_or(value);
+    let digits: Vec<char> = value.chars().collect();
+    let year: String = digits.iter().take(4).collect();
+    if year.len() != 4
+        || !year.chars().all(|c| c.is_ascii_digit())
+        || year == "0101"
+        || year == "0000"
+    {
+        return None;
+    }
+    let rest: String = digits[4..].iter().collect();
+    let parts: Vec<&str> = if let Some(dashed) = rest.strip_prefix('-') {
+        dashed.splitn(3, ['-', 'T', ' ']).take(2).collect()
+    } else {
+        // Compact PDF form: YYYYMMDD…
+        let compact: Vec<char> = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        let month: String = compact.iter().take(2).collect();
+        let day: String = compact.iter().skip(2).take(2).collect();
+        return Some(match (month.len(), day.len()) {
+            (2, 2) if valid_month_day(&month, Some(&day)) => format!("{year}-{month}-{day}"),
+            (2, _) if valid_month_day(&month, None) => format!("{year}-{month}"),
+            _ => year,
+        });
+    };
+    let month = parts
+        .first()
+        .filter(|m| m.len() == 2 && m.chars().all(|c| c.is_ascii_digit()));
+    let day = parts
+        .get(1)
+        .filter(|d| d.len() >= 2)
+        .map(|d| &d[..2])
+        .filter(|d| d.chars().all(|c| c.is_ascii_digit()));
+    Some(match (month, day) {
+        (Some(month), Some(day)) if valid_month_day(month, Some(day)) => {
+            format!("{year}-{month}-{day}")
+        }
+        (Some(month), _) if valid_month_day(month, None) => format!("{year}-{month}"),
+        _ => year,
+    })
+}
+
+fn valid_month_day(month: &str, day: Option<&str>) -> bool {
+    let month_ok = month.parse::<u8>().is_ok_and(|m| (1..=12).contains(&m));
+    let day_ok = day.is_none_or(|d| d.parse::<u8>().is_ok_and(|d| (1..=31).contains(&d)));
+    month_ok && day_ok
+}
+
+/// Plain text from an HTML or plain description: tags dropped, block ends
+/// become paragraph breaks, entities resolved, whitespace tidied.
+pub fn plain_text(value: &str) -> Option<String> {
+    let mut text = String::with_capacity(value.len());
+    let mut rest = value;
+    while let Some(start) = rest.find('<') {
+        text.push_str(&rest[..start]);
+        let Some(end) = rest[start..].find('>') else {
+            text.push_str(&rest[start..]);
+            rest = "";
+            break;
+        };
+        let tag = rest[start + 1..start + end]
+            .trim_start_matches('/')
+            .to_ascii_lowercase();
+        let name: String = tag
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect();
+        if matches!(
+            name.as_str(),
+            "p" | "br" | "div" | "li" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "tr"
+        ) {
+            text.push('\n');
+        }
+        rest = &rest[start + end + 1..];
+    }
+    text.push_str(rest);
+    let text = unescape_entities(&text);
+    let paragraphs: Vec<String> = text.split('\n').filter_map(clean).collect();
+    (!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
 }
 
 /// An image as the book carried it, with the MIME its magic number reveals.
@@ -131,6 +341,59 @@ mod tests {
         assert_eq!(unescape_entities("dash &#8212; here"), "dash — here");
         assert_eq!(unescape_entities("&unknown; stays"), "&unknown; stays");
         assert_eq!(unescape_entities("no entities"), "no entities");
+    }
+
+    #[test]
+    fn normalizes_isbns_dates_and_descriptions() {
+        assert_eq!(
+            normalize_isbn("urn:isbn:978-7-02-000220-7").as_deref(),
+            Some("9787020002207")
+        );
+        assert_eq!(
+            normalize_isbn("0-306-40615-x").as_deref(),
+            Some("030640615X")
+        );
+        assert_eq!(normalize_isbn("12345"), None);
+        assert_eq!(
+            published_date("2001-05-06T00:00:00Z").as_deref(),
+            Some("2001-05-06")
+        );
+        assert_eq!(published_date("1998").as_deref(), Some("1998"));
+        assert_eq!(published_date("1998-13").as_deref(), Some("1998"));
+        assert_eq!(
+            published_date("D:20010506120000+08'00'").as_deref(),
+            Some("2001-05-06")
+        );
+        assert_eq!(published_date("0101-01-01").as_deref(), None);
+        assert_eq!(published_date("unknown"), None);
+        assert_eq!(
+            plain_text("<p>One &amp; <b>two</b></p><p>Three</p>").as_deref(),
+            Some("One & two\n\nThree")
+        );
+        assert_eq!(plain_text("  "), None);
+    }
+
+    #[test]
+    fn fields_drop_empties_and_duplicates() {
+        let mut fields = DescriptiveFields {
+            authors: vec!["Ann".into(), "ann".into(), " ".into()],
+            series_index: Some(2.0),
+            ..DescriptiveFields::default()
+        };
+        fields.add_identifier("ISBN", "978-0-306-40615-7");
+        fields.add_identifier("", "urn:uuid:abc");
+        fields.add_identifier("", "no scheme");
+        assert_eq!(
+            serde_json::Value::Object(fields.to_fields()),
+            serde_json::json!({
+                "authors": ["Ann"],
+                "seriesIndex": 2.0,
+                "identifiers": [
+                    { "scheme": "isbn", "value": "9780306406157" },
+                    { "scheme": "uuid", "value": "abc" }
+                ]
+            })
+        );
     }
 
     #[test]

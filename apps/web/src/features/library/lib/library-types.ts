@@ -99,6 +99,13 @@ export interface LibraryBookRow {
    */
   narrativity?: "narrative" | "expository" | null;
   spoilerSensitive?: boolean | null;
+  /** The user's own rating, 0.5 to 5 stars (`book.rated`); null = unrated. */
+  rating?: number | null;
+  /** The book's tags by display name (`book.tagsChanged`). */
+  tags?: string[];
+  /** Resolved `series` / `seriesIndex` (docs/features/book-metadata.md). */
+  series?: string | null;
+  seriesIndex?: number | null;
 }
 
 /**

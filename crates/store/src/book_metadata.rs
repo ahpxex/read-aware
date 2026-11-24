@@ -8,7 +8,9 @@ use quick_xml::{
 };
 use zip::ZipArchive;
 
-use crate::metadata::{BookMetadata, CoverImage};
+use crate::metadata::{
+    clean, plain_text, published_date, BookMetadata, CoverImage, DescriptiveFields,
+};
 
 const MAX_XML_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_COVER_BYTES: u64 = 20 * 1024 * 1024;
@@ -468,7 +470,259 @@ pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, Stri
         title,
         author,
         cover,
+        fields: package_fields(&package),
     })
+}
+
+/// One `<metadata>` child of the package document.
+#[derive(Debug, Default)]
+struct OpfEntry {
+    name: String,
+    /// Attributes by local name (`opf:role` → `role`).
+    attributes: Vec<(String, String)>,
+    text: String,
+}
+
+impl OpfEntry {
+    fn attribute(&self, name: &str) -> Option<&str> {
+        self.attributes
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    }
+}
+
+/// The descriptive fields of an OPF package: Dublin Core, EPUB 2 attributes
+/// (`opf:role`, `opf:scheme`, `opf:event`), EPUB 3 refinements (`role`,
+/// `title-type`, `belongs-to-collection` with `group-position`) and calibre's
+/// series metadata. A malformed package yields what was read before the error.
+fn package_fields(opf: &str) -> DescriptiveFields {
+    let entries = metadata_entries(opf);
+    let refinements = |id: Option<&str>, property: &str| -> Option<String> {
+        let id = id?;
+        entries
+            .iter()
+            .find(|entry| {
+                entry.name == "meta"
+                    && entry.attribute("refines") == Some(&format!("#{id}"))
+                    && entry.attribute("property") == Some(property)
+            })
+            .and_then(|entry| clean(&entry.text))
+    };
+    let mut fields = DescriptiveFields::default();
+    for entry in &entries {
+        let id = entry.attribute("id");
+        match entry.name.as_str() {
+            "title" => {
+                let kind = refinements(id, "title-type")
+                    .or_else(|| entry.attribute("type").map(str::to_owned));
+                if kind.as_deref() == Some("subtitle") && fields.subtitle.is_none() {
+                    fields.subtitle = clean(&entry.text);
+                }
+            }
+            "creator" | "contributor" => {
+                let Some(name) = clean(&entry.text) else {
+                    continue;
+                };
+                let role = refinements(id, "role")
+                    .or_else(|| entry.attribute("role").map(str::to_owned))
+                    .unwrap_or_else(|| {
+                        if entry.name == "creator" {
+                            "aut".into()
+                        } else {
+                            String::new()
+                        }
+                    });
+                if role == "aut" {
+                    fields.authors.push(name);
+                } else if !role.is_empty() {
+                    fields.contributors.push((name, role));
+                }
+            }
+            "publisher" if fields.publisher.is_none() => fields.publisher = clean(&entry.text),
+            "language" if fields.language.is_none() => fields.language = clean(&entry.text),
+            "description" if fields.description.is_none() => {
+                fields.description = plain_text(&entry.text)
+            }
+            "subject" => fields.subjects.extend(clean(&entry.text)),
+            "date" => {
+                let event = entry.attribute("event");
+                if fields.published.is_none() || event == Some("publication") {
+                    if let Some(date) = published_date(&entry.text) {
+                        if event.is_none_or(|event| event == "publication") {
+                            fields.published = Some(date);
+                        }
+                    }
+                }
+            }
+            "identifier" => {
+                let scheme = entry
+                    .attribute("scheme")
+                    .map(str::to_owned)
+                    .or_else(|| refinements(id, "identifier-type"))
+                    .unwrap_or_default();
+                fields.add_identifier(&scheme, &entry.text);
+            }
+            "meta" => match (entry.attribute("name"), entry.attribute("property")) {
+                (Some("calibre:series"), _) if fields.series.is_none() => {
+                    fields.series = entry.attribute("content").and_then(clean);
+                }
+                (Some("calibre:series_index"), _) if fields.series_index.is_none() => {
+                    fields.series_index = entry
+                        .attribute("content")
+                        .and_then(|value| value.trim().parse().ok());
+                }
+                (_, Some("belongs-to-collection")) if fields.series.is_none() => {
+                    let kind = refinements(id, "collection-type");
+                    if kind.as_deref().is_none_or(|kind| kind == "series") {
+                        fields.series = clean(&entry.text);
+                        fields.series_index =
+                            refinements(id, "group-position").and_then(|value| value.parse().ok());
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    fields
+}
+
+fn metadata_entries(opf: &str) -> Vec<OpfEntry> {
+    let mut reader = Reader::from_str(opf);
+    reader.config_mut().trim_text(false);
+    let mut entries = Vec::new();
+    let mut in_metadata = false;
+    let mut current: Option<OpfEntry> = None;
+    let open = |element: &BytesStart<'_>, reader: &Reader<&[u8]>| OpfEntry {
+        name: String::from_utf8_lossy(element.local_name().as_ref()).into_owned(),
+        attributes: element
+            .attributes()
+            .with_checks(false)
+            .flatten()
+            .filter_map(|attribute| {
+                let value = attribute.decode_and_unescape_value(reader.decoder()).ok()?;
+                Some((
+                    String::from_utf8_lossy(attribute.key.local_name().as_ref()).into_owned(),
+                    value.into_owned(),
+                ))
+            })
+            .collect(),
+        text: String::new(),
+    };
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(element)) if element.local_name().as_ref() == b"metadata" => {
+                in_metadata = true
+            }
+            Ok(Event::End(element)) if element.local_name().as_ref() == b"metadata" => break,
+            Ok(Event::Start(element)) if in_metadata && current.is_none() => {
+                current = Some(open(&element, &reader));
+            }
+            Ok(Event::Empty(element)) if in_metadata && current.is_none() => {
+                entries.push(open(&element, &reader))
+            }
+            Ok(Event::Text(text)) => {
+                if let (Some(entry), Ok(value)) = (current.as_mut(), text.decode()) {
+                    entry.text.push_str(&value);
+                }
+            }
+            Ok(Event::CData(text)) => {
+                if let (Some(entry), Ok(value)) = (current.as_mut(), text.decode()) {
+                    entry.text.push_str(&value);
+                }
+            }
+            Ok(Event::GeneralRef(reference)) => {
+                if let Some(entry) = current.as_mut() {
+                    let resolved = match reference.resolve_char_ref() {
+                        Ok(Some(character)) => Some(character.to_string()),
+                        _ => reference
+                            .decode()
+                            .ok()
+                            .and_then(|name| resolve_xml_entity(&name).map(str::to_owned)),
+                    };
+                    entry.text.push_str(&resolved.unwrap_or_default());
+                }
+            }
+            Ok(Event::End(element)) => {
+                if let Some(entry) =
+                    current.take_if(|entry| entry.name.as_bytes() == element.local_name().as_ref())
+                {
+                    entries.push(entry);
+                }
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    entries
+}
+
+#[cfg(test)]
+mod fields_tests {
+    use super::*;
+
+    #[test]
+    fn epub_two_and_three_package_fields() {
+        let opf = r##"<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+          <metadata>
+            <dc:title>Dune</dc:title>
+            <dc:title id="t2">Book One</dc:title>
+            <meta refines="#t2" property="title-type">subtitle</meta>
+            <dc:creator opf:role="aut" opf:file-as="Herbert, Frank">Frank Herbert</dc:creator>
+            <dc:creator id="c2">Ann Translator</dc:creator>
+            <meta refines="#c2" property="role" scheme="marc:relators">trl</meta>
+            <dc:contributor opf:role="edt">Ed Itor</dc:contributor>
+            <dc:publisher>Chilton &amp; Co</dc:publisher>
+            <dc:date opf:event="modification">2020-01-01</dc:date>
+            <dc:date opf:event="publication">1965-08-01</dc:date>
+            <dc:language>en</dc:language>
+            <dc:description>&lt;p&gt;Desert &lt;b&gt;planet&lt;/b&gt;.&lt;/p&gt;</dc:description>
+            <dc:subject>Science fiction</dc:subject>
+            <dc:subject>Ecology</dc:subject>
+            <dc:identifier opf:scheme="ISBN">978-0-441-17271-9</dc:identifier>
+            <dc:identifier>urn:uuid:1234</dc:identifier>
+            <meta property="belongs-to-collection" id="s">Dune Chronicles</meta>
+            <meta refines="#s" property="collection-type">series</meta>
+            <meta refines="#s" property="group-position">1</meta>
+            <meta name="calibre:series" content="Ignored"/>
+          </metadata>
+          <manifest/>
+        </package>"##;
+        let fields = package_fields(opf);
+        assert_eq!(fields.subtitle.as_deref(), Some("Book One"));
+        assert_eq!(fields.authors, vec!["Frank Herbert"]);
+        assert_eq!(
+            fields.contributors,
+            vec![
+                ("Ann Translator".into(), "trl".into()),
+                ("Ed Itor".into(), "edt".into())
+            ]
+        );
+        assert_eq!(fields.publisher.as_deref(), Some("Chilton & Co"));
+        assert_eq!(fields.published.as_deref(), Some("1965-08-01"));
+        assert_eq!(fields.description.as_deref(), Some("Desert planet."));
+        assert_eq!(fields.subjects, vec!["Science fiction", "Ecology"]);
+        assert_eq!(
+            fields.identifiers,
+            vec![
+                ("isbn".into(), "9780441172719".into()),
+                ("uuid".into(), "1234".into())
+            ]
+        );
+        assert_eq!(fields.series.as_deref(), Some("Dune Chronicles"));
+        assert_eq!(fields.series_index, Some(1.0));
+    }
+
+    #[test]
+    fn calibre_series_in_an_epub_two_package() {
+        let opf = r#"<package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <meta name="calibre:series" content="Foundation"/><meta name="calibre:series_index" content="2.5"/>
+        </metadata></package>"#;
+        let fields = package_fields(opf);
+        assert_eq!(fields.series.as_deref(), Some("Foundation"));
+        assert_eq!(fields.series_index, Some(2.5));
+    }
 }
 
 #[cfg(test)]

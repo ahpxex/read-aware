@@ -8,7 +8,8 @@ import {
   type DomainActor,
 } from "../../../platform/domain-actor";
 import { onAppEvent } from "../../../platform/app-events";
-import { scheduleCatchUpEnrichment } from "../lib/book-enrichment";
+import { createLogger } from "../../../platform/logger";
+import { scheduleCatchUpEnrichment, scheduleMetadataBackfill } from "../lib/book-enrichment";
 import { getBookRecord, listCollections, listLibraryBooks } from "../lib/library-db";
 import { createProgressPatch } from "../lib/library-progress";
 import type { BookProgress, LibraryBook } from "../lib/library-types";
@@ -20,6 +21,8 @@ import {
   removeBooks,
   upsertBook,
 } from "../state/library-store";
+
+const log = createLogger("library");
 
 type LibraryStoreOptions = {
   reportError: (error: unknown) => void;
@@ -85,6 +88,9 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
               setBooks(books, source);
               setCollections(loadedCollections, source);
               scheduleCatchUpEnrichment(books);
+              scheduleMetadataBackfill().catch((error: unknown) =>
+                log.warn("Unable to schedule metadata extraction", error),
+              );
             } else {
               setBooks(
                 (current) =>

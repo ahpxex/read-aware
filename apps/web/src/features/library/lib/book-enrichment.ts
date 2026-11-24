@@ -10,6 +10,14 @@ import { parseFileName } from "./book-file-name";
 import { getBookRecord, openLocalBookFile } from "./library-db";
 import type { BookFormat, LibraryBook } from "./library-types";
 import { EnrichmentQueue, type EnrichmentRequest, type EnrichmentOutcome } from "./enrichment-queue";
+import { METADATA_EXTRACTOR_VERSION } from "@read-aware/core";
+import { fieldsFromEngineMetadata } from "./engine-metadata";
+import {
+  booksNeedingExtraction,
+  extractFileMetadata,
+  getBookMetadata,
+  recordExtractedMetadata,
+} from "./library-metadata";
 export type { EnrichmentRequest } from "./enrichment-queue";
 
 const log = createLogger("book-enrichment");
@@ -176,7 +184,21 @@ async function runJob(request: EnrichmentRequest): Promise<EnrichmentOutcome> {
   if (!book) return { reason: "book-removed" };
   const needsCover = request.cover && coverNeedsWork(book);
   const needsMetadata = request.metadata;
-  if (!needsCover && !needsMetadata) return { reason: "not-needed" };
+  // The file's fields: the native extractors first; the engine only for the
+  // formats they leave to it.
+  let needsFields = false;
+  let recordedFields = false;
+  if (request.fields && (await fileFieldsOutdated(book.id))) {
+    const extracted = await extractFileMetadata(book.id);
+    if (extracted.status === "native") {
+      await runDomainWrite(() =>
+        recordExtractedMetadata(book.id, extracted.fields, extracted.version, request.origin ?? "system"),
+      );
+      emitAppEvent("book-changed", { bookId: book.id }, request.origin);
+      recordedFields = true;
+    } else if (extracted.status === "engine") needsFields = true;
+  }
+  if (!needsCover && !needsMetadata && !needsFields) return { reason: recordedFields ? null : "not-needed" };
   if (!ENRICHMENT_FORMATS.has(book.format)) return { reason: "unsupported-format" };
   const file = await openLocalBookFile(book);
   if (!file) {
@@ -186,9 +208,35 @@ async function runJob(request: EnrichmentRequest): Promise<EnrichmentOutcome> {
   }
   const parsed = await parseBookFile(file);
   try {
-    return await applyParsedBook({ ...request, cover: needsCover, metadata: needsMetadata }, parsed);
+    return await applyParsedBook(
+      { ...request, cover: needsCover, metadata: needsMetadata, fields: needsFields },
+      parsed,
+    );
   } finally {
     await parsed.destroy?.();
+  }
+}
+
+/** Whether the book's file fields predate this build's extractors. */
+async function fileFieldsOutdated(bookId: string): Promise<boolean> {
+  const record = await getBookMetadata(bookId);
+  return record !== null && (record.extractedVersion ?? 0) < METADATA_EXTRACTOR_VERSION;
+}
+
+/** Books this session already queued for field extraction (their file may not be here). */
+const backfillTried = new Set<string>();
+
+/**
+ * Books whose file fields predate this build's extractors (imported before
+ * the extractors knew a field, or by a build without them) are extracted
+ * again where their file is on this device; the rest wait for their file.
+ */
+export async function scheduleMetadataBackfill(): Promise<void> {
+  if (!isTauri()) return;
+  for (const bookId of await booksNeedingExtraction()) {
+    if (backfillTried.has(bookId)) continue;
+    backfillTried.add(bookId);
+    scheduleBookEnrichment({ bookId, cover: false, metadata: false, fields: true });
   }
 }
 
@@ -202,6 +250,18 @@ async function applyParsedBook(request: EnrichmentRequest, parsed: FoliateBook):
     if (!current) return { reason: "book-removed" };
     const events = [];
     let restored = false;
+
+    if (request.fields) {
+      events.push({
+        type: "book.metadataExtracted" as const,
+        payload: {
+          bookId: request.bookId,
+          fields: fieldsFromEngineMetadata(parsed.metadata),
+          version: METADATA_EXTRACTOR_VERSION,
+        },
+        origin: request.origin ?? ("system" as const),
+      });
+    }
 
     if (request.metadata) {
       const title = foliateTitle(parsed);

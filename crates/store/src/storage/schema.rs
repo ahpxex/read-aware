@@ -1021,6 +1021,26 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     // recently read member. `collection.opened` (projected by apply.rs)
     // keeps it; a collection never opened since has none.
     (63, "collection_last_opened", "ALTER TABLE collections ADD COLUMN last_opened_at TEXT;"),
+    // Descriptive metadata by source, tags and the user's rating
+    // (book_metadata.rs, docs/features/book-metadata.md). `metadata_extracted`
+    // is the extractor generation of the book's `file` values; NULL = never.
+    (64, "book_metadata_tags_rating", "CREATE TABLE book_metadata (
+        book_id TEXT NOT NULL,
+        field TEXT NOT NULL,
+        source TEXT NOT NULL,
+        value_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (book_id, field, source)
+    );
+    CREATE TABLE book_tags (
+        book_id TEXT NOT NULL,
+        tag_key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        PRIMARY KEY (book_id, tag_key)
+    );
+    CREATE INDEX ix_book_tags_key ON book_tags (tag_key);
+    ALTER TABLE books ADD COLUMN rating REAL;
+    ALTER TABLE books ADD COLUMN metadata_extracted INTEGER;"),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1039,7 +1059,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 63;
+pub const SCHEMA_VERSION: i64 = 64;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

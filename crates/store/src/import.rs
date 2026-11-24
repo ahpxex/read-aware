@@ -100,6 +100,10 @@ pub struct StagedImport {
     /// Title/author still need the reading engine (every PDF, RAR comics,
     /// containers the native extractor could not parse).
     pub metadata_deferred: bool,
+    /// The file's descriptive fields when the native extractors settled
+    /// them (`book.metadataExtracted`); None when the engine still will.
+    #[serde(skip)]
+    pub fields: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// Where staging reads the book from.
@@ -135,6 +139,7 @@ pub fn stage_inner(
         author: None,
         cover: CoverOutcome::Deferred,
         metadata_deferred: false,
+        fields: None,
     };
 
     // ── 1–3: bytes into the store, or a duplicate verdict ─────────────────
@@ -277,6 +282,9 @@ pub fn stage_inner(
         sha256,
         byte_size,
         duplicate_of: None,
+        // Settled natively: the file's fields are known now; deferred ones
+        // come from the engine pass that settles the title.
+        fields: (!metadata_deferred).then(|| metadata.fields.to_fields()),
         title: metadata.title,
         author: metadata.author,
         cover,
@@ -466,6 +474,16 @@ fn stage_and_commit(
         )),
         CoverOutcome::Deferred => {}
     }
+    if let Some(fields) = &staged.fields {
+        drafts.push((
+            "book.metadataExtracted",
+            serde_json::json!({
+                "bookId": book_id,
+                "fields": fields,
+                "version": crate::storage::book_metadata::METADATA_EXTRACTOR_VERSION,
+            }),
+        ));
+    }
 
     let mut conn = db.0.lock()?;
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -506,3 +524,69 @@ fn stage_and_commit(
 #[cfg(test)]
 #[path = "import_tests.rs"]
 mod tests;
+
+// --- Extracting again: books imported before an extractor knew a field ----
+
+/// What extracting a book's descriptive fields from its local file found.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", tag = "status")]
+pub enum FileMetadataOutcome {
+    /// The native extractors read the file: the `book.metadataExtracted`
+    /// fields, at this generation.
+    Native {
+        fields: serde_json::Map<String, serde_json::Value>,
+        version: i64,
+    },
+    /// Only the reading engine parses this format (or the native parser
+    /// could not): the caller extracts with it.
+    Engine,
+    /// The book or its file is not on this device.
+    Unavailable,
+}
+
+/// Extract the file's descriptive fields again, without committing: the
+/// caller records `book.metadataExtracted` through the event log.
+pub fn extract_file_metadata(
+    db: &Db,
+    data_dir: &Path,
+    book_id: &str,
+) -> Result<FileMetadataOutcome, CommandError> {
+    let source = {
+        let conn = db.0.lock()?;
+        let format: Option<String> = conn
+            .query_row(
+                "SELECT format FROM books WHERE id = ?1",
+                params![book_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        match format {
+            Some(format) => get_blob_record_inner(&conn, data_dir, &format!("bookfile:{book_id}"))?
+                .map(|(path, _)| (path, format)),
+            None => None,
+        }
+    };
+    let Some((path, format)) = source else {
+        return Ok(FileMetadataOutcome::Unavailable);
+    };
+    let version = crate::storage::book_metadata::METADATA_EXTRACTOR_VERSION;
+    Ok(match extractor_for(&format) {
+        Extractor::NoCover => FileMetadataOutcome::Native {
+            fields: serde_json::Map::new(),
+            version,
+        },
+        // PDF title and fields are the engine's even where PDFKit renders the cover.
+        Extractor::Native(_) if format == "pdf" => FileMetadataOutcome::Engine,
+        Extractor::Native(extract) => match extract(&path) {
+            Ok(metadata) => FileMetadataOutcome::Native {
+                fields: metadata.fields.to_fields(),
+                version,
+            },
+            Err(error) => {
+                log::warn!("native {format} metadata extraction failed for {book_id}: {error}");
+                FileMetadataOutcome::Engine
+            }
+        },
+        Extractor::EngineOnly => FileMetadataOutcome::Engine,
+    })
+}

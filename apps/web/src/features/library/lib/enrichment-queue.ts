@@ -8,7 +8,14 @@ import {
 } from "../../../platform/domain-actor";
 import { AppError, errorCode, type BookEnrichmentJob } from "@read-aware/core";
 
-export type EnrichmentRequest = { bookId: string; cover: boolean; metadata: boolean; origin?: DomainActor };
+export type EnrichmentRequest = {
+  bookId: string;
+  cover: boolean;
+  metadata: boolean;
+  /** The file's descriptive fields need extracting (docs/features/book-metadata.md). */
+  fields?: boolean;
+  origin?: DomainActor;
+};
 export type EnrichmentOutcome = { reason: BookEnrichmentJob["reason"] };
 type Entry = { request: EnrichmentRequest; job: BookEnrichmentJob; done: Promise<BookEnrichmentJob> };
 const idle = (): BookEnrichmentJob => ({
@@ -56,7 +63,10 @@ export class EnrichmentQueue {
     const existing = this.entries.get(request.bookId);
     if (existing && (existing.job.phase === "queued" || existing.job.phase === "running")) {
       if (existing.job.phase === "queued") {
-        const expanded = (request.cover && !existing.request.cover) || (request.metadata && !existing.request.metadata);
+        const expanded =
+          (request.cover && !existing.request.cover) ||
+          (request.metadata && !existing.request.metadata) ||
+          (Boolean(request.fields) && !existing.request.fields);
         if (expanded) {
           existing.request.origin = actorFromEvent(
             mergeEventCauses(
@@ -69,6 +79,7 @@ export class EnrichmentQueue {
           );
           existing.request.cover ||= request.cover;
           existing.request.metadata ||= request.metadata;
+          existing.request.fields ||= request.fields;
           this.changed(existing);
         }
       }

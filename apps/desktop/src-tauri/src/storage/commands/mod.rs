@@ -13,6 +13,8 @@ mod blobs;
 pub use blobs::*;
 mod bookmarks;
 pub use bookmarks::*;
+mod book_metadata;
+pub use book_metadata::*;
 mod book_classification;
 pub use book_classification::*;
 mod book_context;

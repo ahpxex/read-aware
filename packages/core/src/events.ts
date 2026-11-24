@@ -1,4 +1,5 @@
 import type { BookmarkKind, BookmarkTarget } from "./bookmarks";
+import type { MetadataFields } from "./book-metadata";
 import type { BookTextRange } from "./book-range";
 // Event-sourced foundation. `raw events` are the unit of sync; every higher
 // layer (core projections, working / long-term memory, context bundles, the
@@ -131,7 +132,31 @@ export type DomainEvent =
         metadataStatus?: "deferred" | "settled";
       }
     >
-  | DomainEventEnvelope<"book.metadataEdited", { bookId: Id; title?: string; author?: string }>
+  /**
+   * A user (or the agent on their behalf, or the engine filling in a title)
+   * edited the book. `fields` sets the user's value of descriptive fields
+   * (`null` = explicitly empty), `reset` drops them so the field resolves
+   * from the file and providers again (docs/features/book-metadata.md).
+   */
+  | DomainEventEnvelope<
+      "book.metadataEdited",
+      { bookId: Id; title?: string; author?: string; fields?: Record<string, unknown>; reset?: string[] }
+    >
+  /**
+   * The book file's descriptive fields, replacing the previous file values as
+   * a whole. `version` is the extractor generation (METADATA_EXTRACTOR_VERSION).
+   */
+  | DomainEventEnvelope<"book.metadataExtracted", { bookId: Id; fields: MetadataFields; version: number }>
+  /** One metadata provider's values for a book, replacing its previous ones as a whole. */
+  | DomainEventEnvelope<"book.metadataProvided", { bookId: Id; providerId: string; fields: MetadataFields }>
+  /** Tags added to / removed from a book; a tag is identified by its normalized name. */
+  | DomainEventEnvelope<"book.tagsChanged", { bookId: Id; add?: string[]; remove?: string[] }>
+  /** A tag renamed on every book; a name that already exists absorbs it. */
+  | DomainEventEnvelope<"tag.renamed", { from: string; to: string }>
+  /** A tag taken off every book. */
+  | DomainEventEnvelope<"tag.removed", { name: string }>
+  /** The user's own rating: 0.5 to 5 stars in half stars, or null to clear. */
+  | DomainEventEnvelope<"book.rated", { bookId: Id; rating: number | null }>
   /**
    * The reading engine finished its metadata pass for a book imported with
    * `metadataStatus: "deferred"`, whether or not it found anything to edit

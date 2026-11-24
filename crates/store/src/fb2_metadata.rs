@@ -12,7 +12,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use quick_xml::{escape::resolve_xml_entity, events::Event, Reader};
 use zip::ZipArchive;
 
-use crate::metadata::{clean, cover_image, BookMetadata};
+use crate::metadata::{clean, cover_image, published_date, BookMetadata, DescriptiveFields};
 
 /// FB2 books are single XML documents; a very large one is still bounded.
 const MAX_XML_BYTES: u64 = 96 * 1024 * 1024;
@@ -226,7 +226,121 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
         title: clean(&info.title),
         author: clean(info.author_parts.join(" ")),
         cover: cover.or(fallback).and_then(cover_image),
+        fields: description_fields(xml),
     })
+}
+
+/// The `<description>` block's descriptive fields: authors and translators,
+/// genres and keywords, the annotation, language and series from
+/// `<title-info>`; publisher, year and ISBN from `<publish-info>`.
+fn description_fields(xml: &str) -> DescriptiveFields {
+    let mut reader = Reader::from_str(xml);
+    reader.config_mut().trim_text(false);
+    let mut fields = DescriptiveFields::default();
+    let mut path: Vec<String> = Vec::new();
+    let mut text = String::new();
+    let mut person: Vec<String> = Vec::new();
+    let mut annotation: Vec<String> = Vec::new();
+    let mut written_year: Option<String> = None;
+    let sequence = |element: &quick_xml::events::BytesStart<'_>, fields: &mut DescriptiveFields| {
+        if fields.series.is_none() {
+            fields.series = attribute(element, b"name").and_then(|name| clean(&name));
+            fields.series_index =
+                attribute(element, b"number").and_then(|number| number.trim().parse().ok());
+        }
+    };
+    loop {
+        let in_section = |section: &str, path: &[String]| path.iter().any(|name| name == section);
+        match reader.read_event() {
+            Ok(Event::Start(element)) => {
+                let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
+                if name == "sequence" && in_section("description", &path) {
+                    sequence(&element, &mut fields);
+                }
+                path.push(name);
+                text.clear();
+            }
+            Ok(Event::Empty(element)) if element.local_name().as_ref() == b"sequence" => {
+                if in_section("description", &path) {
+                    sequence(&element, &mut fields);
+                }
+            }
+            Ok(Event::Text(value)) => {
+                if let Ok(value) = value.decode() {
+                    text.push_str(&value);
+                }
+            }
+            Ok(Event::GeneralRef(reference)) => {
+                let resolved = match reference.resolve_char_ref() {
+                    Ok(Some(character)) => Some(character.to_string()),
+                    _ => reference
+                        .decode()
+                        .ok()
+                        .and_then(|name| resolve_xml_entity(&name).map(str::to_owned)),
+                };
+                text.push_str(&resolved.unwrap_or_default());
+            }
+            Ok(Event::End(_)) => {
+                let Some(name) = path.pop() else { break };
+                let parent = path.last().map(String::as_str);
+                let in_title = in_section("title-info", &path);
+                let in_publish = in_section("publish-info", &path);
+                let value = clean(&text);
+                match (name.as_str(), parent) {
+                    ("description", _) => break,
+                    (
+                        "first-name" | "middle-name" | "last-name" | "nickname",
+                        Some("author" | "translator"),
+                    ) => {
+                        person.extend(value);
+                    }
+                    ("author", _) if in_title => {
+                        fields.authors.extend(clean(person.join(" ")));
+                        person.clear();
+                    }
+                    ("translator", _) if in_title => {
+                        if let Some(name) = clean(person.join(" ")) {
+                            fields.contributors.push((name, "trl".into()));
+                        }
+                        person.clear();
+                    }
+                    ("author" | "translator", _) => person.clear(),
+                    ("genre", _) if in_title => fields.subjects.extend(value),
+                    ("keywords", _) if in_title => fields
+                        .subjects
+                        .extend(text.split([',', ';']).filter_map(clean)),
+                    ("p", _) if in_section("annotation", &path) && in_title => {
+                        annotation.extend(value)
+                    }
+                    ("lang", _) if in_title => fields.language = fields.language.take().or(value),
+                    ("date", _) if in_title => written_year = written_year.take().or(value),
+                    ("publisher", _) if in_publish => {
+                        fields.publisher = fields.publisher.take().or(value)
+                    }
+                    ("year", _) if in_publish => {
+                        fields.published =
+                            fields.published.take().or_else(|| published_date(&text));
+                    }
+                    ("isbn", _) if in_publish => fields.add_identifier("isbn", &text),
+                    ("id", _) if in_section("document-info", &path) => {
+                        fields.add_identifier("fb2", &text)
+                    }
+                    _ => {}
+                }
+                text.clear();
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    if !annotation.is_empty() {
+        fields.description = Some(annotation.join("\n\n"));
+    }
+    // Without a publication year, the title info's date is the best year there is.
+    if fields.published.is_none() {
+        fields.published = written_year.and_then(|date| published_date(&date));
+    }
+    fields
 }
 
 fn attribute(element: &quick_xml::events::BytesStart<'_>, wanted: &[u8]) -> Option<String> {
@@ -341,5 +455,40 @@ mod tests {
         let metadata = extract_fb2_metadata_from_path(&path).unwrap();
         assert_eq!(metadata.title.as_deref(), Some("Отцы & дети"));
         assert!(metadata.cover.is_some());
+    }
+
+    #[test]
+    fn description_fields_cover_title_and_publish_info() {
+        let xml = r#"<FictionBook><description><title-info>
+            <genre>sf_space</genre><author><first-name>Isaac</first-name><last-name>Asimov</last-name></author>
+            <book-title>Foundation</book-title>
+            <annotation><p>The fall of an empire.</p><p>And after.</p></annotation>
+            <keywords>empire, psychohistory</keywords><date>1951</date><lang>en</lang>
+            <translator><first-name>Ann</first-name><last-name>Lee</last-name></translator>
+            <sequence name="Foundation" number="1"/>
+          </title-info>
+          <document-info><id>abc-1</id></document-info>
+          <publish-info><publisher>Gnome</publisher><year>1951</year><isbn>0-553-29335-4</isbn></publish-info>
+        </description><body/></FictionBook>"#;
+        let fields = description_fields(xml);
+        assert_eq!(fields.authors, vec!["Isaac Asimov"]);
+        assert_eq!(fields.contributors, vec![("Ann Lee".into(), "trl".into())]);
+        assert_eq!(fields.subjects, vec!["sf_space", "empire", "psychohistory"]);
+        assert_eq!(
+            fields.description.as_deref(),
+            Some("The fall of an empire.\n\nAnd after.")
+        );
+        assert_eq!(fields.language.as_deref(), Some("en"));
+        assert_eq!(fields.series.as_deref(), Some("Foundation"));
+        assert_eq!(fields.series_index, Some(1.0));
+        assert_eq!(fields.publisher.as_deref(), Some("Gnome"));
+        assert_eq!(fields.published.as_deref(), Some("1951"));
+        assert_eq!(
+            fields.identifiers,
+            vec![
+                ("fb2".into(), "abc-1".into()),
+                ("isbn".into(), "0553293354".into())
+            ]
+        );
     }
 }

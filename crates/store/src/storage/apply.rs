@@ -267,6 +267,25 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                   WHERE id = ?1",
                 params![id, str_of(p, "title"), str_of(p, "author"), at],
             )?;
+            super::book_metadata::apply_edited(tx, &id, p, &at)?;
+        }
+        "book.metadataExtracted" => {
+            let id = require(p, "bookId", t)?;
+            super::book_metadata::apply_extracted(tx, &id, p, &at)?;
+        }
+        "book.metadataProvided" => {
+            let id = require(p, "bookId", t)?;
+            super::book_metadata::apply_provided(tx, &id, p, &at)?;
+        }
+        "book.tagsChanged" => {
+            let id = require(p, "bookId", t)?;
+            super::book_metadata::apply_tags_changed(tx, &id, p)?;
+        }
+        "tag.renamed" => super::book_metadata::apply_tag_renamed(tx, p)?,
+        "tag.removed" => super::book_metadata::apply_tag_removed(tx, p)?,
+        "book.rated" => {
+            let id = require(p, "bookId", t)?;
+            super::book_metadata::apply_rated(tx, &id, p)?;
         }
         "book.opened" => {
             let id = require(p, "bookId", t)?;
@@ -317,6 +336,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 "DELETE FROM chapter_digests WHERE book_id = ?1",
                 params![id],
             )?;
+            super::book_metadata::remove(tx, &id)?;
             tx.execute("DELETE FROM books WHERE id = ?1", params![id])?;
         }
         // Two records, one content (same source sha256): everything the merged
@@ -445,6 +465,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 params![merged, keep],
             )
             ?;
+            super::book_metadata::merge(tx, &merged, &keep)?;
             tx.execute("DELETE FROM books WHERE id = ?1", params![merged])?;
         }
         // Membership changes leave updated_at alone for the same reason as
@@ -1273,6 +1294,8 @@ pub const DERIVED_TABLES: &[&str] = &[
     "user_profile",
     "annotations",
     "bookmarks",
+    "book_metadata",
+    "book_tags",
     "books",
     "collections",
     "ai_messages",
@@ -1330,6 +1353,16 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
     },
     DiffSpec {
         table: "bookmarks",
+        local_columns: &[],
+        domain_rows: None,
+    },
+    DiffSpec {
+        table: "book_metadata",
+        local_columns: &[],
+        domain_rows: None,
+    },
+    DiffSpec {
+        table: "book_tags",
         local_columns: &[],
         domain_rows: None,
     },

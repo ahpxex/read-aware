@@ -143,10 +143,11 @@ pub fn extract_pdf_metadata_from_path(path: &Path) -> Result<BookMetadata, Strin
             if let Some(error) = thumbnail_error {
                 return Err(error);
             }
+            // Title, author and the descriptive fields come from the
+            // reading engine's PDF parser (the metadata stays deferred).
             Ok(BookMetadata {
-                title: None,
-                author: None,
                 cover,
+                ..BookMetadata::default()
             })
         })();
         pool.drain();

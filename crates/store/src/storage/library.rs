@@ -76,6 +76,17 @@ pub struct LibraryBook {
     /// Read-only (events own it).
     #[serde(default)]
     pub metadata_status: Option<String>,
+    /// The user's own rating, 0.5 to 5 stars (`book.rated`). Read-only.
+    #[serde(default)]
+    pub rating: Option<f64>,
+    /// The book's tags, by display name (`book.tagsChanged`). Read-only.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Resolved `series` / `seriesIndex` (book_metadata.rs). Read-only.
+    #[serde(default)]
+    pub series: Option<String>,
+    #[serde(default)]
+    pub series_index: Option<f64>,
 }
 
 fn default_cover_status() -> String {
@@ -127,6 +138,19 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
         spoiler_sensitive: row.get("spoiler_sensitive")?,
         source_path: row.get("source_path")?,
         metadata_status: row.get("metadata_status")?,
+        rating: row.get("rating")?,
+        tags: row
+            .get::<_, Option<String>>("tags_json")?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default(),
+        series: row
+            .get::<_, Option<String>>("series_json")?
+            .and_then(|json| serde_json::from_str::<Value>(&json).ok())
+            .and_then(|value| value.as_str().map(str::to_owned)),
+        series_index: row
+            .get::<_, Option<String>>("series_index_json")?
+            .and_then(|json| serde_json::from_str::<Value>(&json).ok())
+            .and_then(|value| value.as_f64()),
     })
 }
 
@@ -134,21 +158,29 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
 /// the book's own file, the cover hash, and the annotation count. Explicit
 /// columns: the payload is exactly what the shelf lists, and never carries
 /// image bytes.
-pub const BOOK_SELECT: &str = "SELECT b.id, b.title, b.author, b.format, b.file_name, b.mime_type,
+pub static BOOK_SELECT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    format!(
+        "SELECT b.id, b.title, b.author, b.format, b.file_name, b.mime_type,
         b.file_size, b.cover_status, b.cover_blob_key,
         (bo.storage_uri IS NOT NULL) AS cover_local, bo.sha256 AS cover_version,
         (bf.storage_uri IS NOT NULL) AS file_local,
         (SELECT COUNT(*) FROM annotations a WHERE a.book_id = b.id) AS annotation_count,
         b.created_at, b.updated_at, b.last_opened_at, b.progress_percent,
         b.reading_status, b.progress_json, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
-        b.source_path, b.metadata_status
+        b.source_path, b.metadata_status, b.rating,
+        {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json
    FROM books b
    LEFT JOIN blob_objects bo ON bo.key = b.cover_blob_key AND bo.deleted_at IS NULL
-   LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id AND bf.deleted_at IS NULL";
+   LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id AND bf.deleted_at IS NULL",
+        tags = super::book_metadata::TAGS_SQL,
+        series = super::book_metadata::resolved_field_sql("series"),
+        series_index = super::book_metadata::resolved_field_sql("seriesIndex"),
+    )
+});
 
 /// Every shelf book, in no particular order.
 pub fn list_books_inner(conn: &Connection) -> Result<Vec<LibraryBook>, CommandError> {
-    let mut statement = conn.prepare(BOOK_SELECT)?;
+    let mut statement = conn.prepare(&BOOK_SELECT)?;
     let rows = statement.query_map([], row_to_library_book)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
@@ -157,7 +189,7 @@ pub fn list_books_inner(conn: &Connection) -> Result<Vec<LibraryBook>, CommandEr
 pub fn get_book_inner(conn: &Connection, id: &str) -> Result<Option<LibraryBook>, CommandError> {
     Ok(conn
         .query_row(
-            &format!("{BOOK_SELECT} WHERE b.id = ?1"),
+            &format!("{} WHERE b.id = ?1", *BOOK_SELECT),
             params![id],
             row_to_library_book,
         )

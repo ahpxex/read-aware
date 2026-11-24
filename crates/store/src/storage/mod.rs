@@ -26,6 +26,7 @@ pub mod import_cleanup;
 pub use import_cleanup::*;
 pub mod annotation_range;
 pub mod annotations;
+pub mod book_metadata;
 pub mod bookmarks;
 pub use annotations::*;
 pub use bookmarks::{

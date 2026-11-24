@@ -604,6 +604,70 @@ export async function runOpenLayoutRegressions(ViewClass: typeof View): Promise<
         }
       });
 
+      await run("entered at its end from the next section, the file's last chapter is laid out alone", async () => {
+        const three = [...urls, page(`<h1>After</h1><p>The next section.</p>`)];
+        const windowed = await openChapters(three, columns);
+        const whole = await openChapters(three, columns);
+        try {
+          await whole.view.goTo({ index: 1, anchor: 0.5 });
+          await whole.view.goTo({ index: 1, anchor: 1 });
+          await windowed.view.goTo(2);
+          // What is laid out when the long file first shows its last page:
+          // the turn waits out a rate limit, idle time enough to complete it.
+          let entered: { lastChapter: boolean; before: boolean } | undefined;
+          windowed.view.addEventListener("relocate", () => {
+            const content = windowed.renderer.getContents().find((item) => item.index === 1);
+            if (entered || !content) return;
+            const doc = content.doc;
+            entered = {
+              lastChapter: !doc.getElementById("c3")!.hasAttribute(DEFER),
+              before: !doc.getElementById("p399")!.hasAttribute(DEFER),
+            };
+          });
+          // Back from the next section's first page: the long file's last page.
+          await windowed.renderer.prev();
+          assert(windowed.view.lastLocation?.section.current === 1, "The turn did not reach the long file");
+          assert(
+            !!entered?.lastChapter && !entered.before,
+            `The file was laid out before its last chapter to enter it at its end: ${JSON.stringify(entered)}`,
+          );
+          same(windowed.view, whole.view, "The last page");
+          let crossed = false;
+          for (let turn = 0; turn < 80 && !crossed; turn++) {
+            await windowed.renderer.prev();
+            await whole.renderer.prev();
+            same(windowed.view, whole.view, `Turn back ${turn}`);
+            crossed = visible(windowed.view).includes("Paragraph 399.");
+          }
+          assert(crossed, "The turns never reached the chapter before");
+        } finally {
+          await close(windowed.view, whole.view);
+          URL.revokeObjectURL(three[2]!);
+        }
+      });
+
+      await run("a place in an earlier chapter is gone to before the file is complete", async () => {
+        const { windowed, whole } = await pair();
+        try {
+          await windowed.view.goTo(at("p450"));
+          assert(
+            windowed.doc().getElementById("p250")!.closest(`[${DEFER}]`) !== null,
+            "The earlier chapter is laid out",
+          );
+          await whole.view.goTo(at("p250"));
+          await windowed.view.goTo(at("p250"));
+          same(windowed.view, whole.view, "The page gone to");
+          assert(windowed.renderer.page === whole.renderer.page, "The place is on another page of its chapter");
+          for (let turn = 0; turn < 6; turn++) {
+            await windowed.renderer.next();
+            await whole.renderer.next();
+            same(windowed.view, whole.view, `Turn on ${turn}`);
+          }
+        } finally {
+          await close(windowed.view, whole.view);
+        }
+      });
+
       await run("a highlight in a chapter before the target is drawn once that chapter joins", async () => {
         const windowed = await openChapters(urls, columns);
         try {

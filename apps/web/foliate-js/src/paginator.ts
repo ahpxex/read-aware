@@ -1427,7 +1427,7 @@ export class Paginator extends HTMLElement {
     const reach = this.size * Paginator.#PREFETCH;
     if (!reach) return;
     if (!this.scrolled) {
-      // Pages are laid out in order: only later ones are missing, and they move nothing.
+      // Only later pages are covered, and they move nothing (see SectionView.cover).
       const view = this.#view;
       if (!view?.windowed) return;
       const size = this.#rtl ? -this.size : this.size;
@@ -1483,11 +1483,21 @@ export class Paginator extends HTMLElement {
         settle();
       }
     } else {
+      // Paginated, content joins before the reader only ahead of a chapter
+      // that opens on a forced break, which leaves its pages as they were
+      // (see LayoutWindow.breakStarts). Should the page shown change all the
+      // same, the reader is put back on their place.
+      const before = this.#getVisibleRange();
       this.#windowing++;
       try {
         grow();
       } finally {
         this.#windowing--;
+      }
+      const after = this.#getVisibleRange();
+      if (before && after && before.compareBoundaryPoints(Range.START_TO_START, after) !== 0) {
+        console.warn("Laying out a section moved the page being read; re-anchoring");
+        this.#reanchor();
       }
     }
     return true;
@@ -1836,7 +1846,16 @@ export class Paginator extends HTMLElement {
       this.#reanchor();
       return;
     }
-    if (edge?.view.turnChapter(dir)) {
+    // Turning back may lay out the chapter turned to first; the turn
+    // anchors itself, so that layout must not re-anchor on the way.
+    this.#windowing++;
+    let turned: boolean | undefined;
+    try {
+      turned = edge?.view.turnChapter(dir);
+    } finally {
+      this.#windowing--;
+    }
+    if (turned && edge) {
       const navigation = ++this.#navigation;
       this.#building = navigation;
       // Same-file chapter turns swap the scroll surface too; keep the

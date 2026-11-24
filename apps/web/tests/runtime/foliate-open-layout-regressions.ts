@@ -1,5 +1,5 @@
 import type { Book } from "../../foliate-js/src/book";
-import type { View } from "../../foliate-js/src/view";
+import type { DrawAnnotationDetail, View } from "../../foliate-js/src/view";
 import type { LoadDetail } from "../../foliate-js/src/renderer";
 
 type Result = { name: string; passed: boolean; details?: string };
@@ -436,6 +436,199 @@ export async function runOpenLayoutRegressions(ViewClass: typeof View): Promise<
       results.push({ name, passed: false, details: String(error) });
     } finally {
       await close(windowed.view);
+    }
+  }
+  // ---- paginated: a source file of several chapters, each opening on a forced column break ----
+  //
+  // Columns fill in order, but nothing after a forced break depends on what
+  // precedes it: a later chapter is laid out from its own start, and the
+  // chapters before it join while the reader is idle without moving a page.
+  {
+    const chaptered = () =>
+      page(
+        `<h1 id="c1">Chapter one</h1>${numbered(0, 200)}<h1 id="c2" class="next">Chapter two</h1>${numbered(200, 400)}<h1 id="c3" class="next">Chapter three</h1>${numbered(400, 600)}`,
+      );
+    const starts = new Map([
+      [1, ["c1", "c2", "c3"].map((id) => ({ index: 1, anchor: (doc: Document) => doc.getElementById(id) }))],
+    ]);
+    // The reader's own stylesheet pads the body: on the section's first page only.
+    const css = (size: number) =>
+      `body {font:${size}px/1.55 serif !important; padding:2rem 1em 4rem !important} p {margin:0 0 14px} h1.next {break-before: column}`;
+    const openChapters = async (urls: string[], columns: 1 | 2) => {
+      const view = mount();
+      await view.open(bookOf(urls));
+      const renderer = view.renderer;
+      if (!renderer || !("whenLaidOut" in renderer)) throw new Error("Missing paginator");
+      renderer.setChapterStarts(starts);
+      renderer.setLayoutAttributes({
+        flow: "paginated",
+        "max-inline-size": columns === 2 ? "400px" : "600px",
+        "max-column-count": String(columns),
+      });
+      renderer.setStyles(css(18));
+      const doc = () => renderer.getContents().find((content) => content.index === 1)!.doc;
+      const deferred = () => doc().querySelectorAll(`[${DEFER}]`).length;
+      return { view, renderer, doc, deferred };
+    };
+    const same = (a: View, b: View, step: string) => {
+      const shown = visible(a),
+        expected = visible(b);
+      assert(
+        shown === expected,
+        `${step} shows "${shown.slice(0, 30)} … ${shown.slice(-30)}" (${shown.length}) instead of "${expected.slice(0, 30)} … ${expected.slice(-30)}" (${expected.length})`,
+      );
+    };
+    for (const columns of [1, 2] as const) {
+      const urls = [page(`<h1>Short</h1><p>Opening page.</p>`), chaptered()];
+      const run = async (name: string, test: () => Promise<void>) => {
+        const full = `paginated, ${columns} column${columns === 2 ? "s" : ""}: ${name}`;
+        try {
+          await test();
+          results.push({ name: full, passed: true });
+        } catch (error) {
+          results.push({ name: full, passed: false, details: String(error) });
+        }
+      };
+      const pair = async () => {
+        const windowed = await openChapters(urls, columns);
+        const whole = await openChapters(urls, columns);
+        await whole.view.goTo({ index: 1, anchor: 0.5 });
+        assert(whole.deferred() === 0, "The reference was not laid out whole");
+        return { windowed, whole };
+      };
+
+      await run("a later chapter is laid out from its own start, the ones before it after", async () => {
+        const { windowed, whole } = await pair();
+        try {
+          await whole.view.goTo(at("p450"));
+          const relocations: (string | null | undefined)[] = [];
+          windowed.view.addEventListener("relocate", (event) =>
+            relocations.push((event as CustomEvent<{ reason?: string | null }>).detail.reason),
+          );
+          await windowed.view.goTo(at("p450"));
+          const doc = windowed.doc();
+          assert(!doc.getElementById("c3")!.hasAttribute(DEFER), "The chapter's start is not laid out");
+          assert(
+            doc.getElementById("p399")!.hasAttribute(DEFER) && doc.getElementById("p20")!.hasAttribute(DEFER),
+            "The chapters before the target were laid out to open it",
+          );
+          same(windowed.view, whole.view, "The opening page");
+          assert(windowed.renderer.page === whole.renderer.page, "The opening page is another page of the chapter");
+          assert(doc.body.hasAttribute("data-foliate-edge"), "The body's first-page padding was left on the chapter");
+          await windowed.renderer.whenLaidOut();
+          await frames(3);
+          assert(windowed.deferred() === 0, "The section was not completed");
+          assert(!doc.querySelector("[data-foliate-edge]"), "A completed section still has its edges taken away");
+          same(windowed.view, whole.view, "Once complete, the page");
+          assert(windowed.renderer.page === whole.renderer.page, "Completing the section turned the page");
+          assert(
+            Math.abs((windowed.view.lastLocation?.fraction ?? -1) - (whole.view.lastLocation?.fraction ?? -2)) < 1e-6,
+            `Progress was left an estimate: ${windowed.view.lastLocation?.fraction} vs ${whole.view.lastLocation?.fraction}`,
+          );
+          assert(
+            relocations.join() === "navigation,anchor",
+            `Opening and completing were reported as: ${relocations.join()}`,
+          );
+        } finally {
+          await close(windowed.view, whole.view);
+        }
+      });
+
+      await run("turning back across a chapter's start shows the earlier chapter's pages", async () => {
+        const { windowed, whole } = await pair();
+        try {
+          await whole.view.goTo(at("p402"));
+          await windowed.view.goTo(at("p402"));
+          assert(windowed.doc().getElementById("p399")!.hasAttribute(DEFER), "The earlier chapter is laid out already");
+          // Faster than the idle completion: each page must be the whole layout's.
+          let crossed = false;
+          for (let turn = 0; turn < 6; turn++) {
+            await windowed.renderer.prev();
+            await whole.renderer.prev();
+            same(windowed.view, whole.view, `Turn back ${turn}`);
+            crossed ||= visible(windowed.view).includes("Paragraph 399.");
+          }
+          assert(crossed, "The turns never reached the end of the earlier chapter");
+          for (let turn = 0; turn < 8; turn++) {
+            await windowed.renderer.next();
+            await whole.renderer.next();
+            same(windowed.view, whole.view, `Turn on ${turn}`);
+          }
+        } finally {
+          await close(windowed.view, whole.view);
+        }
+      });
+
+      await run("a stylesheet change before completion keeps the reader's page right", async () => {
+        const { windowed, whole } = await pair();
+        try {
+          await whole.view.goTo(at("p450"));
+          await windowed.view.goTo(at("p450"));
+          for (const { renderer } of [windowed, whole]) renderer.setStyles(css(22));
+          await frames(3);
+          assert(windowed.deferred() > 0, "The section completed before the change");
+          same(windowed.view, whole.view, "After the change, the page");
+          await windowed.renderer.whenLaidOut();
+          await frames(3);
+          same(windowed.view, whole.view, "Once complete, the page");
+        } finally {
+          await close(windowed.view, whole.view);
+        }
+      });
+
+      await run("a chapter a page break runs into is not laid out from its own start", async () => {
+        // Publishers put an empty page break before chapters. In columns a page
+        // break breaks nothing, and met with the column break Blink breaks no
+        // column at all: the chapter goes on from the page before.
+        const broken = [
+          urls[0]!,
+          page(
+            `<h1 id="c1">Chapter one</h1>${numbered(0, 200)}<h1 id="c2" class="next">Chapter two</h1>${numbered(200, 400)}<div style="page-break-after:always"></div><h1 id="c3" class="next">Chapter three</h1>${numbered(400, 600)}`,
+          ),
+        ];
+        const windowed = await openChapters(broken, columns);
+        const whole = await openChapters(broken, columns);
+        try {
+          await whole.view.goTo({ index: 1, anchor: 0.5 });
+          await whole.view.goTo(at("p450"));
+          await windowed.view.goTo(at("p450"));
+          assert(
+            !windowed.doc().getElementById("p399")!.hasAttribute(DEFER),
+            "The chapter after the page break was laid out from its own start",
+          );
+          same(windowed.view, whole.view, "The opening page");
+          assert(windowed.renderer.page === whole.renderer.page, "The opening page is another page of the chapter");
+        } finally {
+          await close(windowed.view, whole.view);
+          URL.revokeObjectURL(broken[1]!);
+        }
+      });
+
+      await run("a highlight in a chapter before the target is drawn once that chapter joins", async () => {
+        const windowed = await openChapters(urls, columns);
+        try {
+          await windowed.view.goTo(at("p450"));
+          const doc = windowed.doc();
+          const target = doc.getElementById("p250")!;
+          assert(target.closest(`[${DEFER}]`) !== null, "The highlighted chapter is laid out already");
+          const range = doc.createRange();
+          range.selectNodeContents(target);
+          let drawn = -1;
+          windowed.view.addEventListener("draw-annotation", (event) =>
+            (event as CustomEvent<DrawAnnotationDetail>).detail.draw((rects) => {
+              drawn = [...rects].length;
+              return document.createElementNS("http://www.w3.org/2000/svg", "g");
+            }),
+          );
+          await windowed.view.addAnnotation({ value: windowed.view.getCFI(1, range) });
+          assert(drawn === 0, `A highlight in content not laid out was drawn over ${drawn} rects`);
+          await windowed.renderer.whenLaidOut();
+          await frames(2);
+          assert(drawn > 0, "The highlight was not drawn when its chapter joined");
+        } finally {
+          await close(windowed.view);
+        }
+      });
     }
   }
   return results;

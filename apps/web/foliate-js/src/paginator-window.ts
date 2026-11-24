@@ -17,8 +17,10 @@
 // What the callers rely on:
 //
 // - Paginated flow fills columns in order, so a page is only right when
-//   everything before it is laid out: there the window starts at the
-//   document's first chunk and grows forward only.
+//   everything before it since the last forced column break is laid out:
+//   there a run starts at the document's first chunk or at a chapter that
+//   opens on such a break (see `breakStarts`), and grows backward only from
+//   one of those to the one before it.
 // - In scrolled flow blocks do not depend on what precedes them, so the
 //   window may start anywhere and grow both ways. Growing it backward moves
 //   what is on screen; the paginator holds the reader's place across it.
@@ -26,8 +28,17 @@
 //   to the whole), and neither is a container that mixes text with blocks.
 
 const DEFER = "data-foliate-defer";
+/**
+ * On the containers of a paginated run that starts at a chapter break: their
+ * block-start padding, border and margin belong to the document's first page,
+ * which content after a forced break never sees (see `breakStarts`). Layered,
+ * so it overrides a reader or publisher stylesheet's `!important` too.
+ */
+const EDGE = "data-foliate-edge";
+const EDGE_PROPERTIES = ["padding-block-start", "border-block-start-width", "margin-block-start"];
 const SHEET_ID = "foliate-defer";
-const SHEET = `[${DEFER}] { display: none !important; }`;
+const SHEET = `[${DEFER}] { display: none !important; }
+@layer foliate-edge { [${EDGE}] { ${EDGE_PROPERTIES.map((property) => `${property}: 0 !important;`).join(" ")} } }`;
 
 /** Containers whose block children may be laid out separately. */
 const CONTAINERS = new Set(["body", "div", "section", "article", "main"]);
@@ -47,6 +58,57 @@ const blockLevel = (display: string) =>
   display === "grid";
 
 const hasText = (node: Node) => node.nodeType === 3 || node.nodeType === 4;
+
+/**
+ * A break before a block-level box (it does not apply to inline ones) that
+ * forces one between columns. Only `column` does: `page` and `always` break
+ * no column, in Blink or WebKit.
+ */
+const forcesBreak = (style: CSSStyleDeclaration) =>
+  blockLevel(style.display) &&
+  (style.breakBefore || style.getPropertyValue("-webkit-column-break-before")) === "column";
+/** `break-after` values that ask for a page. Met by a column break, Blink then breaks no column at all. */
+const PAGE_BREAKS = new Set(["always", "page", "left", "right", "recto", "verso"]);
+/** A block in the flow, or one only deferred: what the content before a break ends with. */
+const flowBlock = (element: Element, win: Window) => {
+  if (element.hasAttribute(DEFER)) return true;
+  const style = win.getComputedStyle(element);
+  return (
+    blockLevel(style.display) && style.float === "none" && style.position !== "absolute" && style.position !== "fixed"
+  );
+};
+/**
+ * Whether what precedes `element` ends asking for a page break: the break
+ * point before it also holds the `break-after` of the previous block (and of
+ * that block's last ones, which propagate to its end); when `element` is the
+ * first block of its container, the break point is the container's start.
+ */
+const followsPageBreak = (element: Element, win: Window) => {
+  const body = element.ownerDocument.body;
+  for (let node: Element = element; node !== body; ) {
+    let previous = node.previousElementSibling;
+    while (previous && !flowBlock(previous, win)) previous = previous.previousElementSibling;
+    if (previous) {
+      for (let last: Element | null = previous; last; ) {
+        if (PAGE_BREAKS.has(win.getComputedStyle(last).breakAfter)) return true;
+        let child: Element | null = last.lastElementChild;
+        while (child && !flowBlock(child, win)) child = child.previousElementSibling;
+        last = child;
+      }
+      return false;
+    }
+    if (!node.parentElement) return false;
+    node = node.parentElement;
+  }
+  return false;
+};
+/** Whether nothing at all is laid out between the start of `from` and the start of `to`, which follows it. */
+const startsTogether = (from: Element, to: Element) => {
+  const range = from.ownerDocument.createRange();
+  range.setStartBefore(from);
+  range.setEndBefore(to);
+  return !range.toString().trim() && !range.cloneContents().querySelector(MEDIA);
+};
 
 /**
  * Collect the chunks of `root`: its block children, descending into block
@@ -94,6 +156,10 @@ export class LayoutWindow {
   /** The laid-out run is `[#from, #to)`. */
   #from = 0;
   #to = 0;
+  /** The chunks a run may start at, ascending; any chunk when undefined. */
+  #starts: number[] | undefined;
+  /** The containers whose block-start edges are taken away (see EDGE). */
+  #edges: Element[] = [];
 
   private constructor(chunks: Element[], weights: number[]) {
     this.#chunks = chunks;
@@ -207,8 +273,65 @@ export class LayoutWindow {
   }
 
   /**
+   * The chunks after which paginated layout does not depend on what precedes
+   * them: the first, and those `elements` (chapter starts) that open on a
+   * forced column break. The break must be forced in the computed style, not
+   * merely in the markup, and not be met by a page break the content before
+   * it asks for (see followsPageBreak); nothing may be laid out between the
+   * chunk's start and the element's. A run starting at one lays it out as the
+   * document's first content; what that adds (its containers' block-start
+   * edges) is taken away while it does (see EDGE).
+   */
+  breakStarts(elements: readonly Element[]): number[] {
+    const starts = new Set([0]);
+    for (const element of elements) {
+      const index = this.indexOf(element);
+      const chunk = this.#chunks[index];
+      const win = element.ownerDocument.defaultView;
+      if (!chunk || !win || index === 0) continue;
+      // The outer of the two starts with the other; the forced break may sit
+      // on either, or on anything between them (it propagates to the start
+      // of the container whose first child carries it).
+      const outer = chunk.contains(element) ? chunk : element;
+      const inner = outer === chunk ? element : chunk;
+      if (!outer.contains(inner) || (inner !== outer && !startsTogether(outer, inner))) continue;
+      let forced = false;
+      for (let node: Element | null = inner; node && !forced; node = node === outer ? null : node.parentElement)
+        forced = forcesBreak(win.getComputedStyle(node));
+      if (forced && !followsPageBreak(outer, win)) starts.add(index);
+    }
+    return [...starts].sort((a, b) => a - b);
+  }
+  /**
+   * Allow a run to start only at `starts` (ascending, the first chunk among
+   * them), or anywhere when undefined. A run that does not start at one
+   * grows back to the one before it; what joined is returned.
+   */
+  restrictStarts(starts: number[] | undefined): Element[] {
+    this.#starts = starts;
+    const from = this.#snap(this.#from);
+    return this.#admit(from, this.#from);
+  }
+  /** Whether the run starts where it may (see `restrictStarts`). */
+  get startsAtBreak(): boolean {
+    return this.#snap(this.#from) === this.#from;
+  }
+  /** The last chunk at or before `index` a run may start at. */
+  #snap(index: number): number {
+    const starts = this.#starts;
+    if (!starts) return index;
+    let start = 0;
+    for (const candidate of starts) {
+      if (candidate > index) break;
+      start = candidate;
+    }
+    return start;
+  }
+
+  /**
    * Open the window on the chunks around `index`: `before` and `after` are
-   * the weights to lay out on each side of it. Everything else is deferred.
+   * the weights to lay out on each side of it, the run then reaching back to
+   * where it may start (see `restrictStarts`). Everything else is deferred.
    * A window opens once, over a document that is laid out whole.
    */
   open(index: number, before: number, after: number) {
@@ -217,11 +340,13 @@ export class LayoutWindow {
     let from = at,
       to = at + 1;
     while (from > 0 && this.#before[at]! - this.#before[from]! < before) from--;
+    from = this.#snap(from);
     while (to < count && this.#before[to]! - this.#before[at + 1]! < after) to++;
     for (let i = 0; i < from; i++) this.#chunks[i]!.setAttribute(DEFER, "");
     for (let i = to; i < count; i++) this.#chunks[i]!.setAttribute(DEFER, "");
     this.#from = from;
     this.#to = to;
+    this.#settleStart();
   }
 
   /**
@@ -240,7 +365,7 @@ export class LayoutWindow {
     const to = this.#from;
     let from = to;
     while (from > 0 && (from === to || this.#before[to]! - this.#before[from]! < weight)) from--;
-    return this.#admit(from, to);
+    return this.#admit(this.#snap(from), to);
   }
 
   /** Grow the window until it holds chunk `index`, with `margin` more weight beyond it. */
@@ -255,7 +380,7 @@ export class LayoutWindow {
     if (at < this.#from) {
       let from = at;
       while (from > 0 && this.#before[at]! - this.#before[from]! < margin) from--;
-      return this.#admit(from, this.#from);
+      return this.#admit(this.#snap(from), this.#from);
     }
     return [];
   }
@@ -266,10 +391,45 @@ export class LayoutWindow {
   }
 
   #admit(from: number, to: number): Element[] {
+    const joined = this.#take(from, to);
+    return [...joined, ...this.#settleStart()];
+  }
+  #take(from: number, to: number): Element[] {
+    if (from >= to) return [];
     const joined = this.#chunks.slice(from, to);
     for (const chunk of joined) chunk.removeAttribute(DEFER);
     this.#from = Math.min(this.#from, from);
     this.#to = Math.max(this.#to, to);
     return joined;
+  }
+  /**
+   * Take the block-start edges of the run's containers away while it starts
+   * at a chapter break, and give them back once it does not. A container
+   * whose edge stays (an inline style the sheet cannot override) makes that
+   * start no break: the run reaches back to the one before it. Returns what
+   * joined for that.
+   */
+  #settleStart(): Element[] {
+    const joined: Element[] = [];
+    for (;;) {
+      for (const edge of this.#edges) edge.removeAttribute(EDGE);
+      this.#edges = [];
+      const first = this.#chunks[this.#from];
+      const win = first?.ownerDocument.defaultView;
+      if (!this.#starts || this.#from === 0 || !first || !win) return joined;
+      const body = first.ownerDocument.body;
+      for (let node = first.parentElement; node; node = node === body ? null : node.parentElement) {
+        node.setAttribute(EDGE, "");
+        this.#edges.push(node);
+      }
+      const cleared = this.#edges.every((edge) => {
+        const style = win.getComputedStyle(edge);
+        return EDGE_PROPERTIES.every((property) => !parseFloat(style.getPropertyValue(property)));
+      });
+      if (cleared) return joined;
+      const from = this.#from;
+      this.#starts = this.#starts.filter((start) => start !== from);
+      joined.push(...this.#take(this.#snap(from), from));
+    }
   }
 }

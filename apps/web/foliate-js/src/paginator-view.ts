@@ -247,10 +247,11 @@ export class SectionView {
     if (this.#destroyed || !doc) return;
     this.#column = layout.flow !== "scrolled";
     this.#layout = layout;
-    // Columns fill in order: a window opened in scrolled flow may have left
-    // the document's start out, and every page depends on it.
-    if (this.#column && this.#window?.waits(-1)) {
-      const joined = this.#window.grow(-1, Infinity);
+    // Columns fill in order: a page depends on everything before it since
+    // the last forced break. A run that does not start at one (opened in
+    // scrolled flow, or one whose break a stylesheet took away) reaches back.
+    if (this.#window) {
+      const joined = this.#window.restrictStarts(this.#column ? this.#breakStarts(this.#window) : undefined);
       if (this.#window.complete) this.#window = undefined;
       if (joined.length) this.onEnterLayout?.(doc, joined);
     }
@@ -346,16 +347,29 @@ export class SectionView {
     const window = LayoutWindow.over(doc, screenful * WINDOW_LEAST);
     if (!window) return;
     const node = typeof at === "number" ? null : "startContainer" in at ? at.startContainer : at;
-    // Entered at its end, a paginated document needs every page before the last.
-    if (this.#column && at === 1) return;
+    // Paginated, the run starts at the chapter break before the place (the
+    // document's start when there is none), whatever lies between.
+    if (this.#column) window.restrictStarts(this.#breakStarts(window));
     window.open(
       node ? window.indexOf(node) : at === 1 ? Infinity : 0,
-      this.#column ? Infinity : at === 0 ? 0 : screenful * (at === 1 ? WINDOW_AHEAD : WINDOW_BEHIND),
+      this.#column || at === 0 ? 0 : screenful * (at === 1 ? WINDOW_AHEAD : WINDOW_BEHIND),
       at === 1 ? 0 : screenful * WINDOW_AHEAD,
     );
     if (window.complete) return;
     this.#window = window;
     this.#screenful = screenful;
+  }
+  /** Where a paginated run may start: the document's start, and chapters that open on a forced break. */
+  #breakStarts(window: LayoutWindow): number[] {
+    const starts = this.#chapters?.starts.filter((start): start is Element => start !== null) ?? [];
+    return window.breakStarts(starts);
+  }
+  /** Lay out the selected chapter from its start, when part of it before the run is still deferred. */
+  #revealChapterStart() {
+    const window = this.#window;
+    if (!window?.waits(-1)) return;
+    const start = this.#chapters?.starts[this.#chapters.index] ?? null;
+    if (!start || window.side(start) < 0) this.#join(window.growTo(start ? window.indexOf(start) : 0, 0));
   }
   /** Whether part of the document is still to be laid out. */
   get windowed() {
@@ -395,13 +409,18 @@ export class SectionView {
    * positions `from` and `to`, as `mapRect` places the document's rects.
    * Returns whether a batch joined: the caller asks again until none does,
    * since a batch joining before the viewport moves the positions it asks about.
+   *
+   * Paginated, only what follows is covered: a run starts at a chapter
+   * break, so what precedes it is another chapter, laid out when the reader
+   * turns back to it (see turnChapter) or while they are idle.
    */
   cover(from: number, to: number, mapRect: RectMapper): boolean {
     const window = this.#window;
     if (!window) return false;
     const { first, last } = window;
     if (window.waits(1) && last && mapRect(last.getBoundingClientRect()).right < to) return this.grow(1);
-    if (window.waits(-1) && first && mapRect(first.getBoundingClientRect()).left > from) return this.grow(-1);
+    if (!this.#column && window.waits(-1) && first && mapRect(first.getBoundingClientRect()).left > from)
+      return this.grow(-1);
     return false;
   }
   /**
@@ -551,6 +570,8 @@ export class SectionView {
   turnChapter(dir: -1 | 1) {
     if (!this.#chapters?.hasAdjacent(dir)) return false;
     this.#chapters.index += dir;
+    // A paginated run may start at this very chapter's successor.
+    if (dir < 0) this.#revealChapterStart();
     this.#applyChapterWindow();
     return true;
   }
@@ -564,6 +585,8 @@ export class SectionView {
     if (anchor === this.document?.body || anchor === this.document?.documentElement) anchor = 0;
     // A fraction is resolved against the source's whole extent.
     if (typeof anchor === "number" && anchor > 0 && anchor < 1) this.layOutAll();
+    // The source's start: chapters before the run have no extent to choose by.
+    if (anchor === 0 && this.#window?.waits(-1)) this.#join(this.#window.growTo(0, 0));
     if (!this.#chapters || this.#chapters.starts.length === 1) return anchor;
     const sourceOffset =
       typeof anchor === "number"

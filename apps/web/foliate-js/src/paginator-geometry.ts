@@ -61,6 +61,13 @@ const getBoundingClientRect = (target: Range | Element): DOMRect => {
   return new DOMRect(left, top, right - left, bottom - top);
 };
 
+/** The rect of what is laid out, or null when nothing is: an all-zero rect is then no place at all. */
+const boxOf = (target: Element | Range): DOMRect | null => {
+  const rect = target.getBoundingClientRect();
+  if (rect.width || rect.height || rect.x || rect.y) return rect;
+  return target.getClientRects().length ? rect : null;
+};
+
 export const getVisibleRange = (doc: Document, start: number, end: number, mapRect: RectMapper): Range => {
   // first get all visible nodes
   const acceptNode = (node: Node): number => {
@@ -70,7 +77,13 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
     if (isElement(node)) {
       // Not laid out yet: no box, so nothing of it can be on screen.
       if (LayoutWindow.defers(node)) return FILTER_REJECT;
-      const { left, right } = mapRect(node.getBoundingClientRect());
+      const rect = boxOf(node);
+      // READAWARE: no box of its own (display: none, or contents): what
+      // shows of it is its children's. An all-zero rect is not a place, and
+      // read as one it pulled a hidden element far down the chapter onto the
+      // first page.
+      if (!rect) return FILTER_SKIP;
+      const { left, right } = mapRect(rect);
       // no need to check child nodes if it's completely out of view
       if (right < start || left > end) return FILTER_REJECT;
       // elements must be completely in view to be considered visible
@@ -85,7 +98,9 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
       // create range to get rect
       const range = doc.createRange();
       range.selectNodeContents(node);
-      const { left, right } = mapRect(range.getBoundingClientRect());
+      const rect = boxOf(range);
+      if (!rect) return FILTER_SKIP;
+      const { left, right } = mapRect(rect);
       // it's visible if any part of it is in view
       if (right >= start && left <= end) return FILTER_ACCEPT;
     }

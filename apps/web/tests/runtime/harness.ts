@@ -16,6 +16,7 @@
 import type * as CFI from "../../foliate-js/src/epubcfi";
 import type * as ViewModule from "../../foliate-js/src/view";
 import type * as PaginatorModule from "../../foliate-js/src/paginator";
+import type * as GeometryModule from "../../foliate-js/src/paginator-geometry";
 import { runChapterRegressions } from "./foliate-chapter-regressions";
 import { runEPUBRegressions } from "./foliate-epub-regressions";
 import { runLayoutRegressions } from "./foliate-layout-regressions";
@@ -29,6 +30,7 @@ import { runZoomRegressions } from "./foliate-zoom-regressions";
 import { runFoliateRegressions } from "./foliate-regressions";
 import { runScrollChapterRegressions } from "./foliate-scroll-chapter-regressions";
 import { runViewRegressions } from "./foliate-view-regressions";
+import { runVisibleRangeRegressions } from "./foliate-visible-range-regressions";
 import { runDocumentLayoutRegressions } from "./reader-document-layout-regressions";
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
 import { runEvalBookParityRegressions } from "./eval-book-parity-regressions";
@@ -53,8 +55,8 @@ function engine<T>(name: string): Promise<T> {
 async function run(report: RuntimeReport): Promise<void> {
   if (!("__TAURI_INTERNALS__" in window))
     Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
-  const [cfi, view, paginator, epub, fixed, fb2, pdf, footnotes, media, search, walker, tts, quote] = await Promise.all(
-    [
+  const [cfi, view, paginator, epub, fixed, fb2, pdf, footnotes, media, search, walker, tts, quote, geometry] =
+    await Promise.all([
       engine<typeof CFI>("epubcfi"),
       engine<typeof ViewModule>("view"),
       engine<typeof PaginatorModule>("paginator"),
@@ -68,8 +70,8 @@ async function run(report: RuntimeReport): Promise<void> {
       engine<typeof import("../../foliate-js/src/text-walker")>("text-walker"),
       engine<typeof import("../../foliate-js/src/tts")>("tts"),
       engine<typeof import("../../foliate-js/src/quote-image")>("quote-image"),
-    ],
-  );
+      engine<typeof GeometryModule>("paginator-geometry"),
+    ]);
   const suites: [string, () => Promise<{ name: string; passed: boolean; details?: string }[]>][] = [
     ["foundation", () => runFoliateRegressions(cfi, { search, walker, tts, quote })],
     ["epub", () => runEPUBRegressions({ epub, view })],
@@ -79,6 +81,7 @@ async function run(report: RuntimeReport): Promise<void> {
     ["mobi", () => runMOBIRegressions({ view })],
     ["view", () => runViewRegressions({ view, footnotes, media })],
     ["paginator", () => runPaginatorRegressions(paginator.Paginator)],
+    ["visible-range", () => runVisibleRangeRegressions(geometry)],
     ["media", () => runMediaRegressions(paginator.Paginator)],
     ["chapter", () => runChapterRegressions(view.View)],
     ["scroll-chapter", () => runScrollChapterRegressions(view.View)],

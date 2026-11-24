@@ -76,6 +76,8 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   // dialog; the pending drop lives here until the dialog resolves it.
   const [dragAction, setDragAction] = useState<{ kind: "new-collection" | "remove"; ids: string[] } | null>(null);
 
+  const toggleBook = useCallback((book: LibraryBook) => toggle(book.id), [toggle]);
+
   // A selected card drags the whole selection; anything else drags itself.
   const dragIdsFor = useCallback(
     (book: LibraryBook) => (active && selectedIds.has(book.id) && ids.length > 0 ? ids : [book.id]),
@@ -265,7 +267,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               onRemove={onRemoveBook}
               onToggleStar={onToggleStar}
               onUpdateMetadata={onUpdateBookMetadata}
-              onToggleSelect={(book) => toggle(book.id)}
+              onToggleSelect={toggleBook}
             />
           )}
         </div>

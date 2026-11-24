@@ -90,15 +90,15 @@ function SectionBody({
       <Card
         key={book.id}
         book={book}
-        getDragIds={getDragIds ? () => getDragIds(book) : undefined}
+        getDragIds={getDragIds}
         selecting={selecting}
         selected={selectedIds?.has(book.id) ?? false}
         opening={book.id === openingBookId}
-        onClick={() => onSelect?.(book)}
-        onRemove={() => onRemove?.(book)}
-        onToggleStar={() => onToggleStar?.(book)}
-        onUpdateMetadata={(patch) => onUpdateMetadata?.(book, patch)}
-        onToggleSelect={() => onToggleSelect?.(book)}
+        onClick={onSelect}
+        onRemove={onRemove}
+        onToggleStar={onToggleStar}
+        onUpdateMetadata={onUpdateMetadata}
+        onToggleSelect={onToggleSelect}
       />
     );
   });

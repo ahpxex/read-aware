@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Check, DotsThreeVertical, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -14,22 +15,24 @@ type BookCoverProps = {
   book: LibraryBook;
   selecting?: boolean;
   selected?: boolean;
-  onClick?: () => void;
-  onRemove?: () => void;
-  onToggleStar?: () => void;
-  onUpdateMetadata?: (patch: BookMetadataPatch) => void;
-  onToggleSelect?: () => void;
+  // The callbacks take the book, so the shelf hands every card the same
+  // functions and an unchanged card is not rendered again (see memo below).
+  onClick?: (book: LibraryBook) => void;
+  onRemove?: (book: LibraryBook) => void;
+  onToggleStar?: (book: LibraryBook) => void;
+  onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
+  onToggleSelect?: (book: LibraryBook) => void;
   /**
    * Ids this card drags (selection-aware — a selected card drags the whole
    * selection). Absence leaves the card non-draggable.
    */
-  getDragIds?: () => string[];
+  getDragIds?: (book: LibraryBook) => string[];
   /** This book is being opened: show a quiet spinner over the cover. */
   opening?: boolean;
   className?: string;
 };
 
-export function BookCover({
+export const BookCover = memo(function BookCover({
   book,
   selecting = false,
   selected = false,
@@ -69,12 +72,12 @@ export function BookCover({
           event.preventDefault();
           setMenuOpen(true);
         }}
-        onClick={selecting ? onToggleSelect : onClick}
+        onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
         aria-pressed={selecting ? selected : undefined}
         className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-fill"
         draggable={Boolean(getDragIds)}
         onDragStart={(event) => {
-          const ids = getDragIds?.();
+          const ids = getDragIds?.(book);
           if (!ids || ids.length === 0) {
             event.preventDefault();
             return;
@@ -137,7 +140,7 @@ export function BookCover({
                 label={book.starred ? t("book.unstar", { title: book.title }) : t("book.star", { title: book.title })}
                 size="sm"
                 aria-pressed={book.starred ?? false}
-                onClick={() => onToggleStar?.()}
+                onClick={() => onToggleStar?.(book)}
                 className="text-white/70 hover:text-white focus-visible:ring-white"
                 icon={<Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />}
               />
@@ -195,7 +198,7 @@ export function BookCover({
               {
                 label: book.starred ? t("book.menu.unstar") : t("book.menu.star"),
                 icon: <Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />,
-                onClick: () => onToggleStar?.(),
+                onClick: () => onToggleStar?.(book),
               },
               {
                 label: t("book.menu.info"),
@@ -240,7 +243,7 @@ export function BookCover({
         book={book}
         open={infoOpen}
         onClose={() => setInfoOpen(false)}
-        onUpdateMetadata={onUpdateMetadata}
+        onUpdateMetadata={onUpdateMetadata && ((patch) => onUpdateMetadata(book, patch))}
       />
       <BookRemoveDialog
         book={book}
@@ -248,9 +251,9 @@ export function BookCover({
         onClose={() => setRemoveOpen(false)}
         onConfirm={() => {
           setRemoveOpen(false);
-          onRemove?.();
+          onRemove?.(book);
         }}
       />
     </div>
   );
-}
+});

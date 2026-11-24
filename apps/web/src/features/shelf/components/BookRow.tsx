@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Check, Info, Star, Trash } from "@phosphor-icons/react";
 import { IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -13,22 +14,24 @@ type BookRowProps = {
   book: LibraryBook;
   selecting?: boolean;
   selected?: boolean;
-  onClick?: () => void;
-  onRemove?: () => void;
-  onToggleStar?: () => void;
-  onUpdateMetadata?: (patch: BookMetadataPatch) => void;
-  onToggleSelect?: () => void;
+  // The callbacks take the book, so the shelf hands every card the same
+  // functions and an unchanged card is not rendered again (see memo below).
+  onClick?: (book: LibraryBook) => void;
+  onRemove?: (book: LibraryBook) => void;
+  onToggleStar?: (book: LibraryBook) => void;
+  onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
+  onToggleSelect?: (book: LibraryBook) => void;
   /**
    * Ids this row drags (selection-aware — a selected row drags the whole
    * selection). Absence leaves the row non-draggable.
    */
-  getDragIds?: () => string[];
+  getDragIds?: (book: LibraryBook) => string[];
   /** This book is being opened: show a quiet spinner over the thumbnail. */
   opening?: boolean;
   className?: string;
 };
 
-export function BookRow({
+export const BookRow = memo(function BookRow({
   book,
   selecting = false,
   selected = false,
@@ -56,12 +59,12 @@ export function BookRow({
       {/* oxlint-disable-next-line react/forbid-elements -- book list row with drag and selection */}
       <button
         type="button"
-        onClick={selecting ? onToggleSelect : onClick}
+        onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
         aria-pressed={selecting ? selected : undefined}
         className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg rounded-control"
         draggable={Boolean(getDragIds)}
         onDragStart={(event) => {
-          const ids = getDragIds?.();
+          const ids = getDragIds?.(book);
           if (!ids || ids.length === 0) {
             event.preventDefault();
             return;
@@ -126,7 +129,7 @@ export function BookRow({
             label={book.starred ? t("book.unstar", { title: book.title }) : t("book.star", { title: book.title })}
             size="sm"
             aria-pressed={book.starred ?? false}
-            onClick={() => onToggleStar?.()}
+            onClick={() => onToggleStar?.(book)}
             className={cn(
               "transition-opacity",
               book.starred
@@ -158,7 +161,7 @@ export function BookRow({
         book={book}
         open={infoOpen}
         onClose={() => setInfoOpen(false)}
-        onUpdateMetadata={onUpdateMetadata}
+        onUpdateMetadata={onUpdateMetadata && ((patch) => onUpdateMetadata(book, patch))}
       />
       <BookRemoveDialog
         book={book}
@@ -166,9 +169,9 @@ export function BookRow({
         onClose={() => setRemoveOpen(false)}
         onConfirm={() => {
           setRemoveOpen(false);
-          onRemove?.();
+          onRemove?.(book);
         }}
       />
     </div>
   );
-}
+});

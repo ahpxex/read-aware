@@ -160,6 +160,37 @@ describe("CFI DOM round trips", () => {
     expect(CFI.fromRange(range, filter)).toBe("epubcfi(/4/2[sample],/1:3,/1:8)");
   });
 
+  test("a point names its chunk by the siblings before it, merging text runs across ignored nodes", () => {
+    const doc = xhtml('<p>a<em>b</em>c<span class="skip">d</span>e<!--x-->f</p><p/><p/>');
+    const filter: CFI.CFIFilter = (node) =>
+      node.nodeType === 1 && node instanceof dom.window.Element && node.classList.contains("skip")
+        ? NodeFilter.FILTER_SKIP
+        : NodeFilter.FILTER_ACCEPT;
+    const at = (node: Node, offset: number, withFilter?: CFI.CFIFilter) => {
+      const range = doc.createRange();
+      range.setStart(node, offset);
+      range.collapse(true);
+      return CFI.fromRange(range, withFilter);
+    };
+    const [a, , c, , e, , f] = Array.from(doc.querySelector("p")!.childNodes);
+    expect([a, c, e, f].map((node) => at(node!, 1))).toEqual([
+      "epubcfi(/4/2/1:1)",
+      "epubcfi(/4/2/3:1)",
+      "epubcfi(/4/2/5:1)",
+      // A comment between two text nodes leaves them one chunk.
+      "epubcfi(/4/2/5:2)",
+    ]);
+    // A skipped wrapper's text joins the run around it.
+    expect([a, c, e, f].map((node) => at(node!, 1, filter))).toEqual([
+      "epubcfi(/4/2/1:1)",
+      "epubcfi(/4/2/3:1)",
+      "epubcfi(/4/2/3:3)",
+      "epubcfi(/4/2/3:4)",
+    ]);
+    // Element after element: the empty chunk between them is counted.
+    expect(at(doc.querySelectorAll("p")[2]!, 0)).toBe("epubcfi(/4/6/1:0)");
+  });
+
   test("rejects injected elements without changing original text coordinates", () => {
     const doc = xhtml("<aside>Ignored</aside><p>0123456789</p>");
     const filter: CFI.CFIFilter = (node) =>

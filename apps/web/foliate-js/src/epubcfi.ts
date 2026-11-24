@@ -234,18 +234,20 @@ const isElementNode = (node: Node): node is Element => node.nodeType === 1;
 type ContentNode = Element | Text | CDATASection;
 type IndexedNode = ContentNode | (Text | CDATASection)[] | null | "first" | "last" | "before" | "after";
 
-const getChildNodes = (node: Node, filter?: CFIFilter): ContentNode[] => {
-  const nodes = Array.from(node.childNodes)
+// READAWARE: the child nodes one at a time, so a caller that only needs the
+// ones before a given node stops there instead of listing every sibling.
+function* childNodesOf(node: Node, filter?: CFIFilter): Generator<ContentNode, void, undefined> {
+  for (let child = node.firstChild; child; child = child.nextSibling) {
     // "content other than element and character data is ignored"
-    .filter((node) => isTextNode(node) || isElementNode(node));
-  if (!filter) return nodes;
-  return nodes.flatMap((node) => {
-    const accept = filter(node);
-    if (accept === NodeFilter.FILTER_REJECT) return [];
-    if (accept === NodeFilter.FILTER_SKIP) return getChildNodes(node, filter);
-    return [node];
-  });
-};
+    if (!isTextNode(child) && !isElementNode(child)) continue;
+    const accept = filter?.(child);
+    if (accept === NodeFilter.FILTER_REJECT) continue;
+    if (accept === NodeFilter.FILTER_SKIP) yield* childNodesOf(child, filter);
+    else yield child;
+  }
+}
+
+const getChildNodes = (node: Node, filter?: CFIFilter): ContentNode[] => [...childNodesOf(node, filter)];
 
 // child nodes are organized such that the result is always
 //     [element, text, element, text, ..., element],
@@ -278,6 +280,61 @@ const indexChildNodes = (node: Node, filter?: CFIFilter): IndexedNode[] => {
   nodes.unshift("before"); // "0 is a valid index"
   nodes.push("after"); // "n+2 is a valid index"
   return nodes;
+};
+
+/**
+ * Where `node` sits in `indexChildNodes(parent, filter)`, found by walking only
+ * the children before it (READAWARE: a turn of the page asks this of a body
+ * with thousands of children). Null when `node` is not one of them. `merged`
+ * says whether its chunk joins several text nodes, and `before` how much text
+ * precedes it in that chunk: what an offset into it is shifted by.
+ */
+const locateChild = (
+  parent: Node,
+  node: Node,
+  filter?: CFIFilter,
+): { index: number; merged: boolean; before: number } | null => {
+  // Mirrors indexChildNodes: entries so far, and the kind of the last one.
+  let entries = 0;
+  let last: "text" | "element" | null = null;
+  let firstIsElement = false;
+  /** Text nodes in the current run, and their length before the one being looked for. */
+  let run = 0;
+  let runLength = 0;
+  const children = childNodesOf(parent, filter);
+  for (let step = children.next(); !step.done; step = children.next()) {
+    const child = step.value;
+    if (isTextNode(child)) {
+      if (last === "text") run++;
+      else {
+        entries++;
+        run = 1;
+        runLength = 0;
+      }
+      last = "text";
+    } else {
+      // "there is one chunk between each pair of child elements"
+      entries += last === "element" ? 2 : 1;
+      if (entries === 1) firstIsElement = true;
+      last = "element";
+    }
+    if (child === node) {
+      // A text node's chunk is a merged run when another text node joins it,
+      // before it or right after it.
+      let merged = false;
+      if (last === "text") {
+        merged = run > 1;
+        if (!merged) {
+          const next = children.next();
+          merged = !next.done && isTextNode(next.value);
+        }
+      }
+      // "before" (and "first" when the first chunk is an element) come first.
+      return { index: entries + (firstIsElement ? 1 : 0), merged, before: runLength };
+    }
+    if (last === "text") runLength += (child as Text | CDATASection).length;
+  }
+  return null;
 };
 
 type Boundary = { node: Node; offset: number; before?: boolean; after?: boolean };
@@ -339,20 +396,10 @@ const nodeToParts = (node: Node, offset: number | null = null, filter?: CFIFilte
     filter(parentNode) === NodeFilter.FILTER_SKIP
   )
     parentNode = parentNode.parentNode;
-  const indexed = indexChildNodes(parentNode, filter);
-  const index = indexed.findIndex((x) => (Array.isArray(x) ? x.some((x) => x === node) : x === node));
+  const located = locateChild(parentNode, node, filter);
+  const index = located?.index ?? -1;
   // adjust offset as if merging the text nodes in the chunk
-  const chunk = indexed[index];
-  if (Array.isArray(chunk)) {
-    let sum = 0;
-    for (const x of chunk) {
-      if (x === node) {
-        sum += offset ?? 0;
-        break;
-      } else sum += x.length;
-    }
-    offset = sum;
-  }
+  if (located?.merged) offset = located.before + (offset ?? 0);
   const part = { id, index, offset };
   return (
     (parentNode !== doc.documentElement ? nodeToParts(parentNode, null, filter).concat(part) : [part])

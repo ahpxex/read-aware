@@ -76,6 +76,12 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 
 - Components render; hooks own React state, effects and orchestration; pure
   transformations belong in reusable modules. Keep these responsibilities separate.
+- State lives where its readers are. State one component owns (drafts, open,
+  busy and error flags) is `useState`. UI state several components read is a
+  Jotai atom in `apps/web/src/state` or the feature's `state/`. Business data
+  comes from its domain or platform store through that store's subscription
+  (`useSyncExternalStore`). Never copy shared data into a component's own
+  state, and never give a single component a private atom.
 - Use `@read-aware/ui` components, `@read-aware/ui/cn`, and
   `@phosphor-icons/react` icons for UI. Shared components and their co-located
   Storybook stories live in `packages/ui/src`. Check `TextField`, `SearchField`,

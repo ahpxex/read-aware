@@ -88,10 +88,15 @@ fn read_part_bytes(
     if entry.size() > limit {
         return Ok(None);
     }
+    // The declared size is the archive's claim: bound the read itself.
     let mut bytes = Vec::with_capacity(entry.size() as usize);
-    entry
+    (&mut entry)
+        .take(limit + 1)
         .read_to_end(&mut bytes)
         .map_err(|error| error.to_string())?;
+    if bytes.len() as u64 > limit {
+        return Ok(None);
+    }
     Ok(Some(bytes))
 }
 

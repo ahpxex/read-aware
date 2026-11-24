@@ -53,7 +53,7 @@ export async function parseBookFile(file: StoredBookSource): Promise<FoliateBook
   if (converter) {
     const [convert, { buildDocumentFoliateBook }] = await Promise.all([converter.load(), import("./document-book")]);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    return buildDocumentFoliateBook(convert(bytes), file.name ?? "");
+    return buildDocumentFoliateBook(convert(bytes));
   }
   if (HTML_EXTENSIONS.some((ext) => name.endsWith(ext)) || type === "text/html") {
     const bytes = new Uint8Array(await file.arrayBuffer());

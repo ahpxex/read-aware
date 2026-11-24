@@ -86,7 +86,8 @@ export async function buildComicArchiveBook(file: File): Promise<FoliateBook> {
   };
 
   return {
-    metadata: { title: file.name, author: "" },
+    // An archive of pages names no title; the file name is the library's fallback, not metadata.
+    metadata: { title: "", author: "" },
     rendition: { layout: "pre-paginated" },
     sections: pages.map((path, index) => ({
       id: path,

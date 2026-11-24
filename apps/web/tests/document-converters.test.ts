@@ -32,17 +32,15 @@ const p = (text: string, properties = "") =>
 describe("document book assembly", () => {
   test("splits at top-level headings, links across sections and keeps notes out of the reading order", async () => {
     await withDom(async () => {
-      const book = buildDocumentFoliateBook(
-        {
-          language: "en",
-          bodyHtml:
-            '<h1>One</h1><p>See <a href="#target">there</a><a href="#fn-1" role="doc-noteref"><sup>1</sup></a>.</p><h1>Two</h1><p id="target">Here <img src="ra-resource:0" alt="dot"></p>',
-          notesHtml: '<aside id="fn-1" role="doc-footnote"><p>A note.</p></aside>',
-          resources: [{ mime: "image/png", read: async () => PNG }],
-        },
-        "Sample.docx",
-      );
-      expect(book.metadata?.title).toBe("Sample");
+      const book = buildDocumentFoliateBook({
+        language: "en",
+        bodyHtml:
+          '<h1>One</h1><p>See <a href="#target">there</a><a href="#fn-1" role="doc-noteref"><sup>1</sup></a>.</p><h1><a id="two"></a>Two</h1><p id="target">Here <img src="ra-resource:0" alt="dot"></p>',
+        notesHtml: '<aside id="fn-1" role="doc-footnote"><p>A note.</p></aside>',
+        resources: [{ mime: "image/png", read: async () => PNG }],
+      });
+      // No title of its own: the file name is the library's fallback, not the document's metadata.
+      expect(book.metadata?.title).toBe("");
       expect(book.sections.map((section) => [section.id, section.linear])).toEqual([
         ["html-0", "yes"],
         ["html-1", "yes"],
@@ -58,7 +56,13 @@ describe("document book assembly", () => {
       const anchor = resolved?.anchor;
       expect(typeof anchor === "function" ? anchor(target) : null).toBe(target.getElementById("target"));
       expect((await book.resolveHref!(book.sections[0]!.resolveHref!("#fn-1")))?.index).toBe(2);
+      // A heading's own anchor survives its re-rendering as the section title: the link lands at the start.
+      const toHeading = await book.resolveHref!("#two");
+      expect(toHeading?.index).toBe(1);
       expect(book.isExternal!("https://example.com")).toBe(true);
+      // Other schemes neither leave the book nor move within it.
+      expect(book.isExternal!("javascript:alert(1)")).toBe(false);
+      expect(await book.resolveHref!("file:///etc/passwd")).toBeUndefined();
       expect(book.isExternal!("html-1#target")).toBe(false);
 
       // Embedded media arrive as data URLs, the only local image source the section CSP admits.
@@ -324,6 +328,23 @@ describe("Markdown", () => {
       expect(result.bodyHtml).toContain("<h1>One</h1>");
       expect(result.bodyHtml).toContain("<table>");
       expect(result.bodyHtml).not.toContain("Field Notes");
+    });
+  });
+
+  test("GitHub-style footnotes become notes, numbered by first reference", async () => {
+    await withDom(() => {
+      const result = convertMarkdown(
+        strToU8(
+          "Second[^b] first[^a] again[^b] missing[^x].\n\n[^a]: Note *a*.\n[^b]: Note b,\n    continued.\n\n`[^a]` in code.\n",
+        ),
+      );
+      expect(result.bodyHtml).toBe(
+        '<p>Second<a href="#footnote-b" role="doc-noteref"><sup>1</sup></a> first<a href="#footnote-a" role="doc-noteref"><sup>2</sup></a> again<a href="#footnote-b" role="doc-noteref"><sup>1</sup></a> missing[^x].</p>\n<p><code>[^a]</code> in code.</p>\n',
+      );
+      expect(result.notesHtml).toBe(
+        '<aside id="footnote-b" role="doc-footnote"><p class="note-label">1</p><p>Note b,\ncontinued.</p>\n</aside>' +
+          '<aside id="footnote-a" role="doc-footnote"><p class="note-label">2</p><p>Note <em>a</em>.</p>\n</aside>',
+      );
     });
   });
 

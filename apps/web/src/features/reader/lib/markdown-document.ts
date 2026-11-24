@@ -7,14 +7,73 @@
  * author's disk, not in the library; they stay unresolved, as in a lone HTML
  * file. Raw HTML in the source is sanitized with every other section.
  */
-import { Marked } from "marked";
+import { Marked, type Token, type TokenizerAndRendererExtension } from "marked";
 import { inferBookLanguage } from "./book-language";
 import { decodeTextBook } from "./decode-text";
-import type { ConvertedDocument } from "./document-book";
+import { noteHtml, noteReferenceHtml, type ConvertedDocument } from "./document-book";
 import { DOCUMENT_STYLE } from "./document-markup";
 
-/** One renderer per module: options must not leak between callers of the shared `marked` instance. */
-const markdown = new Marked({ gfm: true, breaks: false, async: false });
+/** A footnote definition's continuation lines are indented; a blank line between them keeps the note going. */
+const FOOTNOTE_DEFINITION = /^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?:[ \t]+[^\n]*|[ \t]*(?=\n[ \t]+\S)))*)(?:\n|$)/;
+const FOOTNOTE_REFERENCE = /^\[\^([^\]\s]+)\]/;
+
+/**
+ * A renderer for one document. GitHub-style footnotes (`[^id]` and their
+ * `[^id]: text` definitions) are gathered into notes like every other
+ * converted document's, numbered in order of first reference.
+ */
+function documentRenderer() {
+  const definitions = new Map<string, Token[]>();
+  const order: string[] = [];
+  const noteId = (id: string) => `footnote-${id}`;
+  const extensions: TokenizerAndRendererExtension[] = [
+    {
+      name: "footnoteDefinition",
+      level: "block",
+      start: (src) => /^\[\^[^\]\s]+\]:/m.exec(src)?.index,
+      tokenizer(src) {
+        const match = FOOTNOTE_DEFINITION.exec(src);
+        if (!match) return undefined;
+        const body = match[2]!.replace(/^(?: {1,4}|\t)/gm, "");
+        if (!definitions.has(match[1]!)) definitions.set(match[1]!, this.lexer.blockTokens(body, []));
+        return { type: "footnoteDefinition", raw: match[0] };
+      },
+      renderer: () => "",
+    },
+    {
+      name: "footnoteReference",
+      level: "inline",
+      start: (src) => {
+        const index = src.indexOf("[^");
+        return index < 0 ? undefined : index;
+      },
+      tokenizer(src) {
+        const match = FOOTNOTE_REFERENCE.exec(src);
+        return match ? { type: "footnoteReference", raw: match[0], id: match[1]! } : undefined;
+      },
+      renderer(token) {
+        const id = String(token.id);
+        // A reference without a definition stays the text it was.
+        if (!definitions.has(id)) return token.raw;
+        if (!order.includes(id)) order.push(id);
+        return noteReferenceHtml(noteId(id), String(order.indexOf(id) + 1));
+      },
+    },
+  ];
+  const markdown = new Marked({ gfm: true, breaks: false, async: false, extensions });
+  return {
+    body: (source: string) => markdown.parse(source) as string,
+    notes: () => {
+      let html = "";
+      // Rendering a note can reference further notes: the order grows while it is walked.
+      for (let index = 0; index < order.length; index++) {
+        const id = order[index]!;
+        html += noteHtml(noteId(id), "footnote", String(index + 1), markdown.parser(definitions.get(id)!));
+      }
+      return html;
+    },
+  };
+}
 
 export type FrontMatter = { title?: string; author?: string; language?: string };
 
@@ -60,12 +119,14 @@ const unquote = (value: string) =>
 export function convertMarkdown(bytes: Uint8Array): ConvertedDocument {
   const text = decodeTextBook(bytes);
   const { matter, body } = splitFrontMatter(text);
-  const bodyHtml = markdown.parse(body) as string;
+  const renderer = documentRenderer();
+  const bodyHtml = renderer.body(body);
   return {
     title: matter.title,
     author: matter.author,
     language: matter.language || inferBookLanguage(body) || "und",
     bodyHtml,
+    notesHtml: renderer.notes(),
     style: DOCUMENT_STYLE,
   };
 }

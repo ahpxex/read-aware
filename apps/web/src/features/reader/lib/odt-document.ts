@@ -370,8 +370,9 @@ class OdtConverter {
     const href = attr(image, "xlink", "href");
     if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
     const path = resolvePackagePath("", href);
-    const mime = attr(image, "draw", "mime-type") ?? displayableImageType(path);
-    if (!mime || !displayableImageType(path) || !this.zip.has(path)) return null;
+    // The declared `draw:mime-type` is the file's claim; the type comes from the extension allow-list.
+    const mime = displayableImageType(path);
+    if (!mime || !this.zip.has(path)) return null;
     let index = this.resourceIndex.get(path);
     if (index === undefined) {
       index = this.resources.length;

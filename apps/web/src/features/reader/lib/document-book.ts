@@ -45,23 +45,35 @@ export type BuiltSection = {
   /** What the table of contents shows — falls back to the title. */
   label?: string;
   html: string;
+  /**
+   * Ids the section's heading carried. The heading is re-rendered from its
+   * text, so links to these land at the section's start.
+   */
+  anchors?: string[];
 };
 
 /** Placeholder scheme for embedded media; see `DocumentResource`. */
 export const resourceSrc = (index: number) => `ra-resource:${index}`;
 const RESOURCE_PATTERN = /ra-resource:(\d+)/g;
 
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const EXTERNAL = /^(https?:|mailto:)/i;
+/** The media types a resource may declare: an image type, nothing that could close the attribute it lands in. */
+const IMAGE_TYPE = /^image\/[a-z0-9.+-]+$/;
+
 /** Id of the section that collects a document's notes. */
 const NOTES_SECTION_ID = "notes";
 
-export function buildDocumentFoliateBook(document: ConvertedDocument, fileName: string): FoliateBook {
+export function buildDocumentFoliateBook(document: ConvertedDocument): FoliateBook {
   const parsed = new DOMParser().parseFromString(
     `<!DOCTYPE html><html><head></head><body>${document.bodyHtml}</body></html>`,
     "text/html",
   );
   const sections = splitHtmlBody(parsed);
   return assembleBook(sections, {
-    title: document.title || stripExtension(fileName),
+    // A document without a title of its own has none: the file name is the
+    // library's fallback, not metadata the engine should report.
+    title: document.title ?? "",
     author: document.author,
     language: document.language,
     sectionStyle: document.style ?? "",
@@ -87,13 +99,14 @@ export function splitHtmlBody(doc: Document): BuiltSection[] {
   }
 
   const sections: BuiltSection[] = [];
-  let current: { title?: string; parts: string[] } | null = null;
+  let current: { title?: string; parts: string[]; anchors: string[] } | null = null;
   const flush = () => {
     if (current && (current.title || current.parts.some((part) => part.trim()))) {
       sections.push({
         id: `html-${sections.length}`,
         title: current.title,
         html: current.parts.join(""),
+        ...(current.anchors.length ? { anchors: current.anchors } : {}),
       });
     }
     current = null;
@@ -103,10 +116,11 @@ export function splitHtmlBody(doc: Document): BuiltSection[] {
     const heading = headingAt(child);
     if (heading !== null) {
       flush();
-      current = { title: heading, parts: [] };
+      const anchors = [child, ...Array.from(child.querySelectorAll("[id]"))].map((node) => node.id).filter(Boolean);
+      current = { title: heading, parts: [], anchors };
       continue;
     }
-    current ??= { parts: [] };
+    current ??= { parts: [], anchors: [] };
     current.parts.push(child.outerHTML);
   }
   flush();
@@ -135,6 +149,9 @@ export function assembleBook(built: BuiltSection[], options: AssemblyOptions): F
   );
   const ids = all.map((section) => section.id);
   const fragmentSections = indexFragments(docs);
+  all.forEach((section, index) => {
+    for (const anchor of section.anchors ?? []) if (!fragmentSections.has(anchor)) fragmentSections.set(anchor, index);
+  });
 
   const withResources = async (html: string) => {
     const wanted = new Set(Array.from(html.matchAll(RESOURCE_PATTERN), (match) => Number(match[1])));
@@ -182,6 +199,8 @@ export function assembleBook(built: BuiltSection[], options: AssemblyOptions): F
       }))
       .filter(() => linear.length > 1 || Boolean(linear[0]!.title)),
     resolveHref: (href: string) => {
+      // A URL with a scheme is not a place in this book.
+      if (SCHEME.test(href)) return undefined;
       const [base = "", rawFragment] = href.split("#");
       const fragment = rawFragment ? safeDecode(rawFragment) : "";
       const byFragment = fragment ? fragmentSections.get(fragment) : undefined;
@@ -194,7 +213,8 @@ export function assembleBook(built: BuiltSection[], options: AssemblyOptions): F
     },
     splitTOCHref: (href: string) => [href.split("#")[0], null],
     getTOCFragment: (doc: Document) => doc.documentElement,
-    isExternal: (href: string) => /^[a-z][a-z0-9+.-]*:/i.test(href),
+    // Only web and mail addresses leave the book; any other scheme goes nowhere.
+    isExternal: (href: string) => EXTERNAL.test(href),
   };
 }
 
@@ -225,6 +245,7 @@ const safeDecode = (value: string) => {
 };
 
 async function dataUrl(resource: DocumentResource): Promise<string> {
+  if (!IMAGE_TYPE.test(resource.mime)) return "";
   const bytes = await resource.read();
   let binary = "";
   const chunk = 0x8000;

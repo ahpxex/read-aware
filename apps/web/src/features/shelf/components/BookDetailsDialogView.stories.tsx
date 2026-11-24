@@ -5,6 +5,44 @@ import { seed, withAtoms } from "../../../story-support/atoms";
 import { emptyHourBuckets } from "../../reader/lib/reading-stats";
 import { BookDetailsDialogView } from "./BookDetailsDialogView";
 import { book, marksState } from "./book-dialogs.fixtures";
+import type { BookMetadataState } from "../hooks/useBookMetadata";
+
+/** A book whose file named its series and publisher, the user rated and tagged it, and a provider added its score. */
+const metadataState = (overrides: Partial<BookMetadataState> = {}): BookMetadataState => ({
+  record: {
+    bookId: book.id,
+    rating: 4.5,
+    tags: ["Science fiction", "To reread"],
+    extractedVersion: 1,
+    fields: [
+      { field: "series", value: "Dune Chronicles", source: "file", candidates: [] },
+      { field: "seriesIndex", value: 1, source: "file", candidates: [] },
+      { field: "publisher", value: "Chilton Books", source: "user", candidates: [] },
+      { field: "published", value: "1965-08-01", source: "file", candidates: [] },
+      { field: "language", value: "en", source: "file", candidates: [] },
+      { field: "identifiers", value: [{ scheme: "isbn", value: "9780441172719" }], source: "file", candidates: [] },
+      { field: "contributors", value: [{ name: "Ann Lee", role: "trl" }], source: "file", candidates: [] },
+      { field: "subjects", value: ["Ecology", "Politics"], source: "file", candidates: [] },
+      {
+        field: "description",
+        value:
+          "Set on the desert planet Arrakis, Dune is the story of Paul Atreides, heir to a noble family tasked with ruling an inhospitable world where the only thing of value is the spice melange. A stunning blend of adventure and mysticism, environmentalism and politics.",
+        source: "file",
+        candidates: [],
+      },
+      { field: "open-library.rating", value: 4.2, source: "plugin:open-library", candidates: [] },
+    ],
+  },
+  loading: false,
+  loadFailure: null,
+  retry: () => {},
+  tagSuggestions: ["Science fiction", "History", "To reread"],
+  saving: false,
+  saveFields: async () => true,
+  setRating: () => {},
+  setTags: () => {},
+  ...overrides,
+});
 
 /** 14h 20m of reading against this book, so the stat strip isn't all zeroes. */
 const withReadingTime = withAtoms(
@@ -55,6 +93,32 @@ export const DetailsEditing: Story = {
   args: { onUpdateMetadata: () => {} },
   play: async ({ canvasElement }) => {
     await userEvent.click(await page(canvasElement).findByRole("button", { name: "Edit" }));
+  },
+};
+
+/** Rating, tags and the information the sources resolved, with a provider's declared field. */
+export const WithMetadata: Story = {
+  args: {
+    onUpdateMetadata: () => {},
+    metadata: metadataState(),
+    extensionFields: { "open-library.rating": { label: "Open Library rating", type: "rating", max: 5 } },
+    providerName: () => "Open Library",
+  },
+};
+
+/** Editing every standard field; a field the user edited offers its automatic value back. */
+export const MetadataEditing: Story = {
+  args: { onUpdateMetadata: () => {}, metadata: metadataState() },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await page(canvasElement).findByRole("button", { name: "Edit" }));
+    await page(canvasElement).findByRole("button", { name: "Use the automatic value" });
+  },
+};
+
+/** The information could not be read: the section says so and offers retry when it may help. */
+export const MetadataFailed: Story = {
+  args: {
+    metadata: metadataState({ record: null, loadFailure: { body: "The library could not be read.", retryable: true } }),
   },
 };
 

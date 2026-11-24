@@ -4,6 +4,7 @@ import { useBookAnnotations } from "../../annotations/hooks/useBookAnnotations";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import { useBookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
+import { useBookMetadata } from "../hooks/useBookMetadata";
 import { BookDetailsDialogFrame, BookDetailsPanel } from "./BookDetailsDialogView";
 
 type BookDetailsDialogProps = {
@@ -33,6 +34,7 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
   const observed = useBookAnnotations(open ? book.id : null);
   const marks = useBookDetailsMarks(book.id, open, onClose, observed);
   const spoilerProtection = useBookSpoilerProtection(book);
+  const metadata = useBookMetadata(book.id, open);
   return (
     <BookDetailsPanel
       book={book}
@@ -41,6 +43,7 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
       onUpdateMetadata={onUpdateMetadata}
       marks={marks}
       spoilerProtection={spoilerProtection}
+      metadata={metadata}
     />
   );
 }

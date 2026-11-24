@@ -52,6 +52,13 @@ export interface BookSummary {
   narrativity?: "narrative" | "expository";
   /** Independent protection for fictional plot revelations. */
   spoilerSensitive?: boolean;
+  /** Library 1.37: the user's own rating, 0.5 to 5 stars; absent = unrated. */
+  rating?: number;
+  /** Library 1.37: the book's tags by display name. */
+  tags?: string[];
+  /** Library 1.37: resolved series and position in it. */
+  series?: string;
+  seriesIndex?: number;
 }
 
 export interface CollectionSummary {

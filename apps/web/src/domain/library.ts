@@ -65,6 +65,15 @@ import {
   type ExtractedChapter,
 } from "../features/library/lib/book-text-store";
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
+import {
+  changeBookTags,
+  editBookMetadataFields,
+  getBookMetadata,
+  listTags,
+  rateBook,
+  removeTag,
+  renameTag,
+} from "../features/library/lib/library-metadata";
 
 export function toBookSummary(book: LibraryBook): BookSummary {
   return {
@@ -84,6 +93,10 @@ export function toBookSummary(book: LibraryBook): BookSummary {
     sourcePath: book.sourcePath ?? undefined,
     narrativity: book.narrativity ?? undefined,
     spoilerSensitive: book.spoilerSensitive ?? undefined,
+    rating: book.rating ?? undefined,
+    tags: book.tags?.length ? [...book.tags] : undefined,
+    series: book.series ?? undefined,
+    seriesIndex: book.seriesIndex ?? undefined,
   };
 }
 
@@ -177,6 +190,11 @@ export type LibraryQueries = {
       allowedHrefs?: readonly string[],
     ): Promise<import("@read-aware/core").BookReferencePreview>;
     searchText(input: BookTextSearch, signal?: AbortSignal): Promise<BookTextHit[]>;
+    /** Resolved descriptive metadata with every source's candidate, tags and rating. */
+    getMetadata(bookId: string): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+  };
+  tags: {
+    list(): Promise<import("@read-aware/core").TagSummary[]>;
   };
   collections: {
     list(): Promise<CollectionSummary[]>;
@@ -212,6 +230,14 @@ export type LibraryCommands = {
       signal?: AbortSignal,
     ): Promise<BookSummary>;
     editMetadata(bookId: string, patch: { title?: string; author?: string }): Promise<void>;
+    /** Set (null = explicitly empty) or reset the user's value of descriptive fields. */
+    editFields(
+      bookId: string,
+      change: { fields?: Record<string, unknown>; reset?: string[] },
+    ): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+    /** Add and remove tags on up to 100 books. */
+    changeTags(bookIds: string[], change: { add?: string[]; remove?: string[] }): Promise<void>;
+    rate(bookId: string, rating: number | null): Promise<void>;
     setStarred(bookId: string, starred: boolean): Promise<void>;
     remove(bookId: string): Promise<void>;
     removeMany(bookIds: string[]): Promise<BookRemovalReceipt>;
@@ -222,6 +248,11 @@ export type LibraryCommands = {
       binding: import("../features/plugins/lib/virtual-books").VirtualBookBinding;
     }): Promise<BookSummary>;
     updateVirtualBookTitle(bookId: string, title: string, author?: string): Promise<void>;
+  };
+  tags: {
+    /** Rename on every book; renaming onto an existing tag merges them. */
+    rename(from: string, to: string): Promise<void>;
+    remove(name: string): Promise<void>;
   };
   collections: {
     create(name: string): Promise<CollectionSummary>;
@@ -307,7 +338,9 @@ export function createLibraryDomain(
         })),
       getChapterText: async (bookId, chapterIndex) =>
         (await getExtractedChapters(bookId, origin))[Number(chapterIndex)]?.text ?? null,
+      getMetadata: (bookId) => getBookMetadata(String(bookId)),
     },
+    tags: { list: listTags },
     collections: {
       list: async () =>
         (await listCollections()).map((collection) => ({
@@ -344,6 +377,19 @@ export function createLibraryDomain(
         await updateBookMetadata(String(bookId), { title: patch.title, author: patch.author }, origin);
         notifyLibraryChanged(origin);
       },
+      editFields: async (bookId, change) => {
+        const record = await editBookMetadataFields(String(bookId), change, origin);
+        notifyLibraryChanged(origin);
+        return record;
+      },
+      changeTags: async (bookIds, change) => {
+        await changeBookTags(bookIds.map(String), change, origin);
+        notifyLibraryChanged(origin);
+      },
+      rate: async (bookId, rating) => {
+        await rateBook(String(bookId), rating, origin);
+        notifyLibraryChanged(origin);
+      },
       setStarred: async (bookId, starred) => {
         await setLibraryBookStarred(String(bookId), starred === true, origin);
         notifyLibraryChanged(origin);
@@ -369,6 +415,16 @@ export function createLibraryDomain(
       },
       updateVirtualBookTitle: async (bookId, title, author) => {
         await updateVirtualLibraryBookTitle(String(bookId), String(title), author, origin);
+        notifyLibraryChanged(origin);
+      },
+    },
+    tags: {
+      rename: async (from, to) => {
+        await renameTag(String(from), String(to), origin);
+        notifyLibraryChanged(origin);
+      },
+      remove: async (name) => {
+        await removeTag(String(name), origin);
         notifyLibraryChanged(origin);
       },
     },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { CaretRight } from "@phosphor-icons/react";
 import { Body, Button, Caption, Dialog, InlineError, Progress, TextField, Toggle } from "@read-aware/ui";
@@ -9,6 +9,9 @@ import type { BookMetadataPatch, LibraryBook } from "../../library";
 import { formatReadingDuration, getBookReadingStats } from "../../reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import type { BookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
+import type { BookMetadataState } from "../hooks/useBookMetadata";
+import { BookMetadataForm, type BookMetadataEdit } from "./BookMetadataForm";
+import { BookMetadataSection, type ExtensionFieldDeclaration } from "./BookMetadataSection";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookMarksPage, type BookMarksFilter } from "./BookMarksPage";
 
@@ -22,6 +25,11 @@ export type BookDetailsDialogViewProps = {
   marks: BookDetailsMarks;
   /** The reader's spoiler-protection choice for this book; omitted where it cannot be saved. */
   spoilerProtection?: BookSpoilerProtection;
+  /** Descriptive metadata, tags and rating; omitted where the library cannot be read. */
+  metadata?: BookMetadataState;
+  /** Extension fields providers declared, by key. */
+  extensionFields?: Readonly<Record<string, ExtensionFieldDeclaration>>;
+  providerName?: (providerId: string) => string;
 };
 
 /** A single labelled figure in the stat strip. */
@@ -120,6 +128,9 @@ export function BookDetailsPanel({
   onUpdateMetadata,
   marks,
   spoilerProtection,
+  metadata,
+  extensionFields,
+  providerName,
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
@@ -135,6 +146,7 @@ export function BookDetailsPanel({
   const [page, setPage] = useState<Page>({ kind: "details" });
   const [filter, setFilter] = useState<BookMarksFilter>("all");
   const [query, setQuery] = useState("");
+  const formId = useId();
   const backRef = useRef<HTMLButtonElement | null>(null);
   const statRefs = useRef<Partial<Record<"highlight" | "note", HTMLButtonElement | null>>>({});
   /** Where focus goes after a page change; consumed by the effect below. */
@@ -175,6 +187,14 @@ export function BookDetailsPanel({
 
   function handleSave() {
     onUpdateMetadata?.({ title, author });
+    setEditing(false);
+  }
+
+  function handleEdit(edit: BookMetadataEdit) {
+    // The authors line follows the authors field (book.metadataEdited carries both).
+    if (edit.title !== book.title) onUpdateMetadata?.({ title: edit.title });
+    if (Object.keys(edit.fields).length || edit.reset.length)
+      void metadata?.saveFields({ fields: edit.fields, reset: edit.reset });
     setEditing(false);
   }
 
@@ -221,7 +241,7 @@ export function BookDetailsPanel({
         <div className="space-y-5">
           {/* Cover + identity (editable) */}
           <div className="flex gap-4">
-            <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-mark shadow-md">
+            <div className="relative aspect-[2/3] w-24 shrink-0 self-start overflow-hidden rounded-mark shadow-md">
               {book.coverUrl ? (
                 <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -229,7 +249,7 @@ export function BookDetailsPanel({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              {editing ? (
+              {editing && !metadata ? (
                 <div className="space-y-3">
                   <TextField
                     label={t("details.fieldTitle")}
@@ -248,11 +268,28 @@ export function BookDetailsPanel({
                     {book.title}
                   </Body>
                   <Body className="mt-1 break-words text-sm text-fg-muted">{book.author}</Body>
+                  {book.series && (
+                    <Caption className="mt-1 block text-fg-muted">
+                      {typeof book.seriesIndex === "number"
+                        ? t("metadata.seriesEntry", { series: book.series, index: formatNumber(book.seriesIndex) })
+                        : book.series}
+                    </Caption>
+                  )}
                   <Caption className="mt-2 block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
                 </>
               )}
             </div>
           </div>
+
+          {editing && metadata && (
+            <BookMetadataForm
+              formId={formId}
+              title={book.title}
+              author={book.author}
+              record={metadata.record}
+              onSubmit={handleEdit}
+            />
+          )}
 
           {/* Reading progress */}
           <div className="space-y-1.5">
@@ -281,6 +318,19 @@ export function BookDetailsPanel({
             </InlineError>
           )}
 
+          {metadata && !editing && (
+            <BookMetadataSection
+              record={metadata.record}
+              loadFailure={metadata.loadFailure}
+              onRetry={metadata.retry}
+              onRate={metadata.setRating}
+              onTagsChange={metadata.setTags}
+              tagSuggestions={metadata.tagSuggestions}
+              extensions={extensionFields}
+              providerName={providerName}
+            />
+          )}
+
           {spoilerProtection && (
             <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
               <div className="min-w-0">
@@ -305,9 +355,15 @@ export function BookDetailsPanel({
                 <Button variant="ghost" size="sm" onClick={handleCancel}>
                   {t("actions.cancel")}
                 </Button>
-                <Button variant="solid" size="sm" onClick={handleSave}>
-                  {t("details.save")}
-                </Button>
+                {metadata ? (
+                  <Button variant="solid" size="sm" type="submit" form={formId} disabled={metadata.saving}>
+                    {t("details.save")}
+                  </Button>
+                ) : (
+                  <Button variant="solid" size="sm" onClick={handleSave}>
+                    {t("details.save")}
+                  </Button>
+                )}
               </>
             ) : (
               <>

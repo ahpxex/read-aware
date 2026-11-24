@@ -43,6 +43,7 @@ const TOPICS: Record<CapabilityKey, CapabilityTopic[]> = {
   "contributions:agentContextProviders": ["intelligence"],
   "contributions:agentRetrievalProviders": ["intelligence"],
   "contributions:memoryCandidateProviders": ["intelligence"],
+  "contributions:metadataProviders": ["library", "integration"],
   "contributions:themes": ["interface"],
   "contributions:fonts": ["interface", "reading"],
   "contributions:syncTransports": ["integration"],

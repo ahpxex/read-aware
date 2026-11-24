@@ -60,7 +60,7 @@ export async function lookUp(network: Network, book: PluginMetadataBook): Promis
     }
   }
   // Open Library refuses queries shorter than three characters.
-  if ([...book.title.trim()].length < 3) return {};
+  if (Array.from(book.title.trim()).length < 3) return {};
   const query: Record<string, string> = { title: book.title, limit: "1", fields: SEARCH_FIELDS };
   if (book.authors[0]) query.author = book.authors[0];
   const doc = searchMatch(await getJson(network, "/search.json", query), book);

@@ -4,5 +4,8 @@
   "tabs": "分頁",
   "breadcrumb": "麵包屑導覽",
   "avatar": "頭像",
-  "remove": "移除 {{name}}"
+  "remove": "移除 {{name}}",
+  "ratingNone": "未評分",
+  "ratingValue_one": "{{count}} 星",
+  "ratingValue_other": "{{count}} 星"
 }

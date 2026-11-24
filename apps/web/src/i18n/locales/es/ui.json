@@ -4,5 +4,8 @@
   "tabs": "Pestañas",
   "breadcrumb": "Ruta de navegación",
   "avatar": "Avatar",
-  "remove": "Quitar {{name}}"
+  "remove": "Quitar {{name}}",
+  "ratingNone": "Sin valorar",
+  "ratingValue_one": "{{count}} estrella",
+  "ratingValue_other": "{{count}} estrellas"
 }

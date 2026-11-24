@@ -4,5 +4,10 @@
   "tabs": "Вкладки",
   "breadcrumb": "Навигационная цепочка",
   "avatar": "Аватар",
-  "remove": "Удалить {{name}}"
+  "remove": "Удалить {{name}}",
+  "ratingNone": "Без оценки",
+  "ratingValue_one": "{{count}} звезда",
+  "ratingValue_other": "{{count}} звезды",
+  "ratingValue_few": "{{count}} звезды",
+  "ratingValue_many": "{{count}} звёзд"
 }

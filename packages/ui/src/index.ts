@@ -47,6 +47,8 @@ export { Alert } from "./Alert";
 export { InlineError } from "./InlineError";
 export { ToastProvider, useToast, type ToastOptions } from "./Toast";
 export { Tag } from "./Tag";
+export { TagInput } from "./TagInput";
+export { RatingInput } from "./RatingInput";
 export { DropdownMenu } from "./DropdownMenu";
 export { Popover } from "./Popover";
 export { Palette, PaletteGroup, PaletteOption } from "./Palette";

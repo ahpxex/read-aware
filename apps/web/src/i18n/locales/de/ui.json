@@ -4,5 +4,8 @@
   "tabs": "Tabs",
   "breadcrumb": "Navigationspfad",
   "avatar": "Avatar",
-  "remove": "{{name}} entfernen"
+  "remove": "{{name}} entfernen",
+  "ratingNone": "Nicht bewertet",
+  "ratingValue_one": "{{count}} Stern",
+  "ratingValue_other": "{{count}} Sterne"
 }

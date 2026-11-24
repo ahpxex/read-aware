@@ -4,5 +4,8 @@
   "tabs": "标签页",
   "breadcrumb": "面包屑导航",
   "avatar": "头像",
-  "remove": "移除 {{name}}"
+  "remove": "移除 {{name}}",
+  "ratingNone": "未评分",
+  "ratingValue_one": "{{count}} 星",
+  "ratingValue_other": "{{count}} 星"
 }

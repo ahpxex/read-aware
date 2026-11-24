@@ -35,7 +35,7 @@ import { usePluginCommandShortcuts } from "./features/plugins/hooks/usePluginCom
 import { useSurfaceHandoff } from "./hooks/useSurfaceHandoff";
 import { startSyncScheduler } from "./platform/sync/sync-scheduler";
 import { watchExternalStoreChanges } from "./platform/external-store-changes";
-import { startAutomaticMetadataLookups } from "./features/plugins/lib/metadata-lookup";
+import { startMetadataProviders } from "./features/plugins/lib/metadata-lookup";
 import { BACK_REQUEST_EVENT, sendAppToBackground } from "./platform/back-navigation";
 import { CommandPalette } from "./features/command/components/CommandPalette";
 import { FeatureErrorBoundary } from "./components/FeatureErrorBoundary";
@@ -107,8 +107,8 @@ function App() {
     const stopSync = startSyncScheduler();
     // The `ra` CLI may write this library while the app runs.
     const stopExternalChanges = watchExternalStoreChanges();
-    // Plugin metadata providers that look up every newly imported book.
-    const stopMetadataLookups = startAutomaticMetadataLookups();
+    // Plugin metadata providers: offered to the agent, and run on new imports when automatic.
+    const stopMetadataLookups = startMetadataProviders();
     // Off the boot path: plugin updates read the installed list, so they wait
     // for initialization as well as the delay.
     const updateCheck = window.setTimeout(

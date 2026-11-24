@@ -9,7 +9,8 @@ import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam } from "./current-book";
 import { textResult } from "./tool-result";
-import { bool, int, nullable, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { presentBookMetadata } from "./book-metadata-tools";
+import { bool, int, nullable, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import {
   BOOK_LIST_DEFAULT_LIMIT,
   BOOK_LIST_MAX_LIMIT,
@@ -25,11 +26,16 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
     name: "list_books",
     label: "List books",
     description:
-      "List the user's shelf: {books,total,nextOffset}. Each book has title, author, format, collection, reading progress and status, fileSize in bytes, annotationCount, and fileOnDevice. fileOnDevice=false means only the shelf entry is here (title, cover, progress) and the file is not on this device; whether it can still be fetched is answered by check_book_files, so never call such a book lost or deletable from this field alone. Two entries can be the same book imported twice: entries of one format with the same fileSize are likely one file, so say so before treating either as a leftover (get_book_overview adds the original fileName). Filter instead of scanning the whole shelf (search, status, format, starred, collectionId, fileOnDevice, hasAnnotations); follow nextOffset with the same filters and sort. Books imported from a folder carry sourcePath (the picked folder's name plus the path below it, e.g. Books/Sci-fi/Dune.epub): use it to group them by their original folders with manage_collection when the user asks.",
+      "List the user's shelf: {books,total,nextOffset}. Each book has title, author, format, collection, reading progress and status, fileSize in bytes, annotationCount, fileOnDevice, and when present the user's rating (stars), tags and series with its index. fileOnDevice=false means only the shelf entry is here (title, cover, progress) and the file is not on this device; whether it can still be fetched is answered by check_book_files, so never call such a book lost or deletable from this field alone. Two entries can be the same book imported twice: entries of one format with the same fileSize are likely one file, so say so before treating either as a leftover (get_book_overview adds the original fileName). Filter instead of scanning the whole shelf (search, tag, minRating, status, format, starred, collectionId, fileOnDevice, hasAnnotations); follow nextOffset with the same filters and sort. Books imported from a folder carry sourcePath (the picked folder's name plus the path below it, e.g. Books/Sci-fi/Dune.epub): use it to group them by their original folders with manage_collection when the user asks.",
     parameters: obj({
       search: opt(
-        str({ maxLength: 200, description: "Case-insensitive part of the title, author or original file name" }),
+        str({
+          maxLength: 200,
+          description: "Case-insensitive part of the title, author, series, a tag or the original file name",
+        }),
       ),
+      tag: opt(str({ minLength: 1, maxLength: 64, description: "Books carrying this tag (any capitalization)" })),
+      minRating: opt(num({ minimum: 0.5, maximum: 5, description: "Books the user rated at least this many stars" })),
       status: opt(oneOf(["unread", "reading", "finished"])),
       format: opt(oneOf([...BOOK_IMPORT_FORMATS.map((entry) => entry.format), "virtual"])),
       starred: opt(bool()),
@@ -43,7 +49,7 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
       sort: opt(
         oneOf(BOOK_LIST_SORTS, {
           description:
-            "recent = last opened first; added = newest first; progress and size = largest first. Omit for shelf order.",
+            "recent = last opened first; added = newest first; progress, size and rating = largest first (unrated last). Omit for shelf order.",
         }),
       ),
       offset: opt(int({ minimum: 0 })),
@@ -62,8 +68,8 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
     label: "Book overview",
     description:
       scope.kind === "book"
-        ? 'Get one book\'s metadata and reading progress. For the CURRENT book this adds nothing: the system prompt\'s "Current book" and "Reading position" lines already carry everything (including an explicit note when the position is not recorded). Call it only for another book or when the user asks about status. bookId defaults to the current book.'
-        : "Get one book's metadata and reading progress. bookId is required; resolve it with list_books first.",
+        ? 'Get one book\'s metadata and reading progress, with its full descriptive information (subtitle, all authors and contributors, series, publisher, publication date, language, identifiers, subjects, description, provider fields), tags and rating; values not from the file name their source. For the CURRENT book this adds nothing: the system prompt\'s "Current book" and "Reading position" lines already carry everything (including an explicit note when the position is not recorded). Call it only for another book or when the user asks about status. bookId defaults to the current book.'
+        : "Get one book's metadata and reading progress, with its full descriptive information (subtitle, all authors and contributors, series, publisher, publication date, language, identifiers, subjects, description, provider fields), tags and rating; values not from the file name their source. bookId is required; resolve it with list_books first.",
     parameters:
       scope.kind === "book"
         ? obj({
@@ -78,7 +84,8 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
       if (!target) throw new Error("bookId is required in the global thread");
       const book = await deps.library.getBook(target);
       if (!book) throw new Error(`unknown book: ${target}`);
-      return textResult(book);
+      const metadata = await deps.library.getBookMetadata(target);
+      return textResult(metadata ? { ...book, metadata: presentBookMetadata(metadata) } : book);
     },
   };
 

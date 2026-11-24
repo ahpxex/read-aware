@@ -178,7 +178,14 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   get_reading_stats: {},
   get_reading_time: {},
   get_reading_insights: {},
-  update_book: { bookId: BOOK_ID, starred: true },
+  update_book: { bookId: BOOK_ID, starred: true, rating: 4.5 },
+  edit_book_metadata: {
+    bookId: BOOK_ID,
+    fields: { series: "Dune Chronicles", seriesIndex: 1, isbn: "978-0-441-17271-9" },
+  },
+  tag_books: { add: ["Science fiction"] },
+  manage_tags: { action: "list" },
+  look_up_book_metadata: {},
   manage_collection: { action: "create", name: "New shelf" },
   delete_book: { bookId: BOOK_ID },
   delete_books: { bookIds: [BOOK_ID] },
@@ -589,6 +596,8 @@ describe("tool surface contract", () => {
           for (const change of params.changes as Record<string, unknown>[])
             change.expectedRevision = (await deps.annotations.inspectAnnotation(String(change.annotationId)))!.revision;
         }
+        // The global thread names its books; a book thread tags its own.
+        if (name === "tag_books" && scope.kind === "global") params.bookIds = [BOOK_ID];
         if (name === "update_user_profile") params.expectedRevision = (await deps.profile.readProfile()).revision;
         if (name === "manage_entity") params.expectedRevision = (await deps.entityRegistry.query()).revision;
         if (name === "export_context_bundle" || name === "read_context_bundle") {

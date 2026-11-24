@@ -16,7 +16,38 @@ export interface ToolDiscoveryHint {
 export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> = {
   // Shelf
   update_book: {
-    keywords: ["favorite", "favourite", "unstar", "rename", "retitle", "mark finished", "unread", "several books"],
+    keywords: [
+      "favorite",
+      "favourite",
+      "unstar",
+      "rename",
+      "retitle",
+      "mark finished",
+      "unread",
+      "several books",
+      "rate",
+      "stars",
+      "score",
+    ],
+  },
+  edit_book_metadata: {
+    keywords: [
+      "publisher",
+      "isbn",
+      "series",
+      "volume",
+      "subtitle",
+      "translator",
+      "description",
+      "blurb",
+      "correct",
+      "fix",
+    ],
+  },
+  tag_books: { keywords: ["tag", "label", "categorize", "organize", "genre"], companions: ["manage_tags"] },
+  manage_tags: { keywords: ["tags", "labels", "rename tag", "merge tags", "untag"] },
+  look_up_book_metadata: {
+    keywords: ["douban", "goodreads", "open library", "fetch", "online", "rating", "missing information", "enrich"],
   },
   delete_book: { keywords: ["remove", "shelf", "trash"] },
   delete_books: { keywords: ["remove", "shelf", "trash", "bulk", "several", "many"] },

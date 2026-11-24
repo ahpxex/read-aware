@@ -14,6 +14,8 @@ import { recordProvidedMetadata } from "../../../domain/library-metadata";
 import { onDomainEventBroadcast } from "../../../platform/domain-events";
 import { createLogger } from "../../../platform/logger";
 import { listMetadataProviders } from "../state/plugin-store";
+import { provideMetadataProviders } from "../../../domain/metadata-providers";
+import { contributionText } from "./plugin-i18n";
 
 const log = createLogger("plugins");
 
@@ -66,9 +68,23 @@ export function lookUpBookMetadata(pluginId: string, bookId: string, signal?: Ab
   return result;
 }
 
-/** Newly imported books go to every automatic provider; an import from a plugin goes too. */
-export function startAutomaticMetadataLookups(): () => void {
-  return onDomainEventBroadcast((event) => {
+/**
+ * While the app runs: the providers are offered to host consumers outside
+ * this feature (the agent), and newly imported books go to every automatic
+ * provider whose plugin's grant reaches them; an import from a plugin goes too.
+ */
+export function startMetadataProviders(): () => void {
+  const withdraw = provideMetadataProviders({
+    list: () =>
+      listMetadataProviders().map((provider) => ({
+        providerId: provider.pluginId,
+        name: contributionText(provider.name),
+        fields: provider.fields.map((field) => field.key),
+        automatic: provider.automatic,
+      })),
+    lookUp: lookUpBookMetadata,
+  });
+  const stopAutomatic = onDomainEventBroadcast((event) => {
     if (event.type !== "book.imported") return;
     const bookId = (event.payload as { bookId: string }).bookId;
     for (const provider of listMetadataProviders()) {
@@ -78,4 +94,8 @@ export function startAutomaticMetadataLookups(): () => void {
       );
     }
   });
+  return () => {
+    stopAutomatic();
+    withdraw();
+  };
 }

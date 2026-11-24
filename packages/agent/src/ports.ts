@@ -76,9 +76,24 @@ export interface BookOverview {
   fileOnDevice?: boolean;
   /** How many highlights, notes and questions the book carries. */
   annotationCount?: number;
+  /** The user's own rating, 0.5 to 5 stars. */
+  rating?: number;
+  tags?: string[];
+  series?: string;
+  seriesIndex?: number;
   addedAt?: string;
   updatedAt?: string;
   lastOpenedAt?: string;
+}
+
+/** An active plugin metadata provider the agent can look books up with. */
+export interface MetadataProviderSummary {
+  providerId: string;
+  name: string;
+  /** Extension field keys it declares (`<providerId>.<key>`). */
+  fields: string[];
+  /** Whether it already looks up every newly imported book. */
+  automatic: boolean;
 }
 
 export interface TurnAttachment {
@@ -164,6 +179,21 @@ export interface LibraryPort {
   listBookStats(): Promise<BookStats[]>;
   getStatsOverview(): Promise<StatsOverview>;
   editBookMetadata(bookId: Id, patch: { title?: string; author?: string }): Promise<void>;
+  /** Resolved descriptive metadata, tags and rating (docs/features/book-metadata.md). */
+  getBookMetadata(bookId: Id): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+  /** The user's values: set (null = explicitly empty) or reset to automatic. */
+  editBookFields(
+    bookId: Id,
+    change: { fields?: Record<string, unknown>; reset?: string[] },
+  ): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+  changeBookTags(bookIds: Id[], change: { add?: string[]; remove?: string[] }): Promise<void>;
+  rateBook(bookId: Id, rating: number | null): Promise<void>;
+  listTags(): Promise<import("@read-aware/core").TagSummary[]>;
+  renameTag(from: string, to: string): Promise<void>;
+  removeTag(name: string): Promise<void>;
+  listMetadataProviders(): Promise<MetadataProviderSummary[]>;
+  /** Look a book up with a provider and record what it found; resolves to the number of fields found. */
+  lookUpBookMetadata(providerId: string, bookId: Id, signal?: AbortSignal): Promise<number>;
   setBookStarred(bookId: Id, starred: boolean): Promise<void>;
   setBookFinished(bookId: Id, finished: boolean): Promise<void>;
   /**

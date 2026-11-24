@@ -10,7 +10,7 @@ import { requestUserInteraction } from "./user-interaction";
 import { buildDeleteBooksTool, buildListBookRemovalCleanupTool } from "./delete-books";
 import { buildReadingTimeTool } from "./reading-time";
 import { buildReadingInsightsTool } from "./reading-insights";
-import { arr, bool, nul, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
+import { arr, bool, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
 /** Books one update may name; each is its own committed change. */
 const MAX_BOOKS_PER_UPDATE = 100;
@@ -74,8 +74,8 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     label: "Update book",
     description:
       scope.kind === "global"
-        ? "Update shelf books when the user explicitly asks: change one book's title or author, star or unstar, mark finished or back to reading. Pass only the fields the user asked to change. For several books at once pass bookIds (up to 100) with starred and/or finished; the receipt lists what each book now has and which failed. Titles and authors change one book at a time."
-        : "Update this book when the user explicitly asks: change title/author, star or unstar it, mark it finished or back to reading. Pass only the fields the user asked to change. bookId defaults to the current book.",
+        ? "Update shelf books when the user explicitly asks: change one book's title or author, star or unstar, mark finished or back to reading, rate it (0.5-5 stars in half stars; null clears). Pass only the fields the user asked to change. For several books at once pass bookIds (up to 100) with starred, finished and/or rating; the receipt lists what each book now has and which failed. Titles and authors change one book at a time; other descriptive information goes through edit_book_metadata."
+        : "Update this book when the user explicitly asks: change title/author, star or unstar it, mark it finished or back to reading, rate it (0.5-5 stars in half stars; null clears). Pass only the fields the user asked to change. bookId defaults to the current book; other descriptive information goes through edit_book_metadata.",
     parameters: obj({
       bookId: opt(str()),
       ...(scope.kind === "global"
@@ -84,7 +84,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
               arr(str({ minLength: 1, maxLength: 256 }), {
                 minItems: 1,
                 maxItems: MAX_BOOKS_PER_UPDATE,
-                description: "Several books to star/unstar or mark finished together; do not combine with bookId",
+                description: "Several books to star/unstar, mark finished or rate together; do not combine with bookId",
               }),
             ),
           }
@@ -93,19 +93,31 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
       author: opt(str({ description: "New author" })),
       starred: opt(bool({ description: "Add to / remove from favorites" })),
       finished: opt(bool({ description: "Mark finished, or false to resume reading" })),
+      rating: opt(
+        union([num({ minimum: 0.5, maximum: 5, multipleOf: 0.5 }), nul()], {
+          description: "The user's rating in stars; null clears it",
+        }),
+      ),
     }),
     executionMode: "sequential",
     execute: async (_id, params, signal) => {
-      const { bookId, bookIds, title, author, starred, finished } = params as {
+      const { bookId, bookIds, title, author, starred, finished, rating } = params as {
         bookId?: string;
         bookIds?: string[];
         title?: string;
         author?: string;
         starred?: boolean;
         finished?: boolean;
+        rating?: number | null;
       };
-      if (title === undefined && author === undefined && starred === undefined && finished === undefined) {
-        throw new Error("pass at least one of title, author, starred, finished");
+      if (
+        title === undefined &&
+        author === undefined &&
+        starred === undefined &&
+        finished === undefined &&
+        rating === undefined
+      ) {
+        throw new Error("pass at least one of title, author, starred, finished, rating");
       }
       const normalizedTitle = title?.trim();
       if (title !== undefined && !normalizedTitle) {
@@ -127,6 +139,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
           try {
             if (starred !== undefined) await deps.library.setBookStarred(target, starred);
             if (finished !== undefined) await deps.library.setBookFinished(target, finished);
+            if (rating !== undefined) await deps.library.rateBook(target, rating);
           } catch (error) {
             // One book's failure does not undo the others; the receipt names it.
             deps.log?.warn("shelf update failed for a book", error);
@@ -140,13 +153,15 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
             bookId: target,
             ...(starred !== undefined ? { starred: book?.starred ?? false } : {}),
             ...(finished !== undefined ? { finished: book?.status === "finished" } : {}),
+            ...(rating !== undefined ? { rating: book?.rating ?? null } : {}),
           };
         });
         return textResult({
           updated: books.filter(
             (book) =>
               (starred === undefined || book.starred === starred) &&
-              (finished === undefined || book.finished === finished),
+              (finished === undefined || book.finished === finished) &&
+              (rating === undefined || book.rating === rating),
           ).length,
           requested: targets.length,
           books,
@@ -160,6 +175,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
       }
       if (starred !== undefined) await deps.library.setBookStarred(target, starred);
       if (finished !== undefined) await deps.library.setBookFinished(target, finished);
+      if (rating !== undefined) await deps.library.rateBook(target, rating);
       const saved = await deps.library.getBook(target);
       if (!saved) throw new AppError("reader/book-not-found", "Book was removed while updating");
       return textResult({
@@ -167,12 +183,14 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
           (title === undefined || saved.title === normalizedTitle) &&
           (author === undefined || saved.author === author.trim()) &&
           (starred === undefined || saved.starred === starred) &&
-          (finished === undefined || (saved.status === "finished") === finished),
+          (finished === undefined || (saved.status === "finished") === finished) &&
+          (rating === undefined || (saved.rating ?? null) === rating),
         bookId: target,
         ...(title !== undefined ? { title: saved.title } : {}),
         ...(author !== undefined ? { author: saved.author } : {}),
         ...(starred !== undefined ? { starred: saved.starred } : {}),
         ...(finished !== undefined ? { finished: saved.status === "finished" } : {}),
+        ...(rating !== undefined ? { rating: saved.rating ?? null } : {}),
       });
     },
   };

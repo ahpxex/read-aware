@@ -2,15 +2,19 @@
  * Filter, order and page the shelf for list_books. Pure: the port returns the
  * whole shelf, and what the model sees of it is decided here.
  */
-import type { BookFormat, ReadingStatus } from "@read-aware/core";
+import { tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
 import type { BookOverview } from "../ports";
 
-export const BOOK_LIST_SORTS = ["recent", "added", "title", "progress", "size"] as const;
+export const BOOK_LIST_SORTS = ["recent", "added", "title", "progress", "size", "rating"] as const;
 export type BookListSort = (typeof BOOK_LIST_SORTS)[number];
 
 export interface BookListQuery {
-  /** Case-insensitive substring of the title, author or original file name. */
+  /** Case-insensitive substring of the title, author, series, a tag or the original file name. */
   search?: string;
+  /** Books carrying this tag (any spelling of it). */
+  tag?: string;
+  /** Books the user rated at least this many stars. */
+  minRating?: number;
   status?: ReadingStatus;
   format?: BookFormat;
   starred?: boolean;
@@ -45,13 +49,21 @@ const ORDER: Record<BookListSort, (a: BookOverview, b: BookOverview) => number> 
   title: (a, b) => a.title.localeCompare(b.title),
   progress: (a, b) => (b.progressPercent ?? 0) - (a.progressPercent ?? 0),
   size: (a, b) => (b.fileSize ?? 0) - (a.fileSize ?? 0),
+  // Unrated books follow rated ones.
+  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
 };
 
 export function queryBookList(books: readonly BookOverview[], query: BookListQuery = {}): BookListPage {
   const needle = query.search?.trim().toLowerCase();
+  const tag = query.tag === undefined ? undefined : tagKey(query.tag);
   const matching = books.filter(
     (book) =>
-      (!needle || [book.title, book.author, book.fileName].some((field) => field?.toLowerCase().includes(needle))) &&
+      (!needle ||
+        [book.title, book.author, book.fileName, book.series, ...(book.tags ?? [])].some((field) =>
+          field?.toLowerCase().includes(needle),
+        )) &&
+      (tag === undefined || (book.tags ?? []).some((name) => tagKey(name) === tag)) &&
+      (query.minRating === undefined || (book.rating ?? 0) >= query.minRating) &&
       (query.status === undefined || (book.status ?? "unread") === query.status) &&
       (query.format === undefined || book.format === query.format) &&
       (query.starred === undefined || (book.starred ?? false) === query.starred) &&

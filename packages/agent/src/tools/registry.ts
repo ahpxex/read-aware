@@ -40,6 +40,7 @@ import { buildBookContentTools } from "./book-content-tools";
 import { buildBookMergeTools } from "./book-merge-tools";
 import { buildScheduleTools } from "./schedule-tools";
 import { buildShelfTools } from "./shelf-tools";
+import { buildBookMetadataTools } from "./book-metadata-tools";
 import { buildReadingAiTools } from "./reading-ai-tools";
 import { buildContextBundleTools } from "./context-bundle-tools";
 import { buildOnboardingTool } from "./onboarding-tool";
@@ -120,6 +121,7 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildScheduleTools(scope, deps),
     ...buildThreadTools(scope, deps),
     ...buildShelfTools(scope, deps),
+    ...buildBookMetadataTools(scope, deps),
     ...buildAnnotationTools(scope, deps, turnState),
     ...buildBookmarkTools(scope, deps),
     ...buildMemoryTools(scope, deps),

@@ -12,7 +12,15 @@ import { createBookClassificationFixture } from "./book-classification";
 import { createBookMemoryFixture } from "./book-memory";
 import { BookGraphTaskOwner } from "../memory/book-graph-tasks";
 import { createMemoryMaintenanceFixture } from "./memory-maintenance";
-import { AppError, pageSettingOptions } from "@read-aware/core";
+import {
+  AppError,
+  checkedMetadataFields,
+  checkedRating,
+  checkedTagName,
+  pageSettingOptions,
+  tagKey,
+  type MetadataSource,
+} from "@read-aware/core";
 import { createProfileFixture } from "./user-profile";
 import { createEntityRegistryFixture } from "./entity-registry";
 import { createIdentityConsolidationFixture } from "./identity-consolidation";
@@ -22,6 +30,7 @@ import type {
   AnnotationItem,
   BookOverview,
   BookTextHit,
+  MetadataProviderSummary,
   ChapterDigest,
   ChapterRef,
   MemoryRecord,
@@ -108,6 +117,10 @@ export interface InMemorySeed {
   collections?: CollectionSummary[];
   bookStats?: BookStats[];
   statsOverview?: StatsOverview;
+  /** bookId → the file's descriptive fields (the `file` source). */
+  bookMetadata?: Record<string, Record<string, unknown>>;
+  /** Active plugin metadata providers and what each finds, by book. */
+  metadataProviders?: Array<MetadataProviderSummary & { results: Record<string, Record<string, unknown>> }>;
   settings?: AgentSettingsSnapshot;
   /**
    * The reader's answer to a spoiler-access card. Declined unless a scenario
@@ -348,6 +361,22 @@ export function seedMemory(
   };
 }
 
+function setFieldValue(
+  metadata: Map<string, Map<string, Map<string, unknown>>>,
+  bookId: string,
+  field: string,
+  source: string,
+  value: unknown,
+) {
+  const fields = metadata.get(bookId) ?? new Map<string, Map<string, unknown>>();
+  metadata.set(bookId, fields);
+  const sources = fields.get(field) ?? new Map<string, unknown>();
+  fields.set(field, sources);
+  sources.set(source, value);
+}
+
+const sourceRank = (source: string) => (source === "user" ? 0 : source === "file" ? 1 : 2);
+
 export function createInMemoryDeps(seed: InMemorySeed = {}): {
   deps: RuntimeDeps;
   stores: InMemoryStores;
@@ -355,6 +384,11 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
   // 深拷贝：种子对象会被端口实现就地修改（starred、note.body、reinforce…），
   // 浅拷贝会让同一 seed 的多次 createInMemoryDeps（eval repetitions）互相污染
   const books = structuredClone(seed.books ?? []);
+  // Descriptive metadata by book, field and source, resolved user → file → providers.
+  const metadata = new Map<string, Map<string, Map<string, unknown>>>();
+  for (const [bookId, fields] of Object.entries(seed.bookMetadata ?? {}))
+    for (const [field, value] of Object.entries(fields)) setFieldValue(metadata, bookId, field, "file", value);
+  const providers = structuredClone(seed.metadataProviders ?? []);
   const annotations = structuredClone(seed.annotations ?? []);
   const annotationMutations = createAnnotationMutationFixture(annotations);
   const collections = structuredClone(seed.collections ?? []);
@@ -685,6 +719,89 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         if (patch.title !== undefined) book.title = patch.title;
         if (patch.author !== undefined) book.author = patch.author;
         book.updatedAt = new Date().toISOString();
+      },
+      getBookMetadata: async (bookId) => {
+        const book = books.find((entry) => entry.id === bookId);
+        if (!book) return null;
+        const fields = [...(metadata.get(bookId)?.entries() ?? [])].map(([field, sources]) => {
+          const candidates = [...sources.entries()]
+            .sort(([a], [b]) => sourceRank(a) - sourceRank(b) || a.localeCompare(b))
+            .map(([source, value]) => ({ source: source as MetadataSource, value, updatedAt: "2026-01-01T00:00:00Z" }));
+          return { field, value: candidates[0]!.value, source: candidates[0]!.source, candidates };
+        });
+        return { bookId, fields, tags: [...(book.tags ?? [])], rating: book.rating ?? null, extractedVersion: 1 };
+      },
+      editBookFields: async (bookId, change) => {
+        const book = books.find((entry) => entry.id === bookId);
+        if (!book) throw new AppError("library/book-not-found", `unknown book id: ${bookId}`);
+        for (const [field, value] of Object.entries(checkedMetadataFields(change.fields ?? {}, { allowNull: true }))) {
+          setFieldValue(metadata, bookId, field, "user", value);
+          if (field === "series") book.series = (value as string | null) ?? undefined;
+          if (field === "seriesIndex") book.seriesIndex = (value as number | null) ?? undefined;
+          if (field === "authors" && Array.isArray(value)) book.author = value.join(", ");
+        }
+        for (const field of change.reset ?? []) metadata.get(bookId)?.get(field)?.delete("user");
+        return deps.library.getBookMetadata(bookId);
+      },
+      changeBookTags: async (bookIds, change) => {
+        for (const bookId of bookIds) {
+          const book = books.find((entry) => entry.id === bookId);
+          if (!book) throw new AppError("library/book-not-found", `unknown book id: ${bookId}`);
+          const remove = new Set((change.remove ?? []).map(tagKey));
+          const tags = (book.tags ?? []).filter((name) => !remove.has(tagKey(name)));
+          for (const raw of change.add ?? []) {
+            const name = checkedTagName(raw);
+            if (tags.some((existing) => tagKey(existing) === tagKey(name))) continue;
+            const spelled = books.flatMap((entry) => entry.tags ?? []).find((other) => tagKey(other) === tagKey(name));
+            tags.push(spelled ?? name);
+          }
+          book.tags = tags.sort((a, b) => a.localeCompare(b));
+        }
+      },
+      rateBook: async (bookId, rating) => {
+        const book = books.find((entry) => entry.id === bookId);
+        if (!book) throw new AppError("library/book-not-found", `unknown book id: ${bookId}`);
+        book.rating = checkedRating(rating) ?? undefined;
+      },
+      listTags: async () => {
+        const counts = new Map<string, { name: string; bookCount: number }>();
+        for (const name of books.flatMap((book) => book.tags ?? [])) {
+          const entry = counts.get(tagKey(name)) ?? { name, bookCount: 0 };
+          entry.bookCount++;
+          counts.set(tagKey(name), entry);
+        }
+        return [...counts.values()].sort((a, b) => a.name.localeCompare(b.name));
+      },
+      renameTag: async (from, to) => {
+        const target = checkedTagName(to);
+        for (const book of books) {
+          if (!(book.tags ?? []).some((name) => tagKey(name) === tagKey(from))) continue;
+          const kept = (book.tags ?? []).filter(
+            (name) => tagKey(name) !== tagKey(from) && tagKey(name) !== tagKey(target),
+          );
+          book.tags = [...kept, target].sort((a, b) => a.localeCompare(b));
+        }
+        for (const book of books)
+          book.tags = book.tags?.map((name) => (tagKey(name) === tagKey(target) ? target : name));
+      },
+      removeTag: async (name) => {
+        for (const book of books) book.tags = book.tags?.filter((tag) => tagKey(tag) !== tagKey(name));
+      },
+      listMetadataProviders: async () =>
+        providers.map(({ providerId, name, fields, automatic }) => ({ providerId, name, fields, automatic })),
+      lookUpBookMetadata: async (providerId, bookId) => {
+        const provider = providers.find((entry) => entry.providerId === providerId);
+        if (!provider) throw new AppError("plugin/service-unavailable", `No active metadata provider ${providerId}`);
+        if (!books.some((book) => book.id === bookId))
+          throw new AppError("library/book-not-found", `unknown book id: ${bookId}`);
+        const found = checkedMetadataFields(provider.results[bookId] ?? {}, {
+          allowNull: false,
+          namespace: providerId,
+        });
+        for (const sources of metadata.get(bookId)?.values() ?? []) sources.delete(`plugin:${providerId}`);
+        for (const [field, value] of Object.entries(found))
+          setFieldValue(metadata, bookId, field, `plugin:${providerId}`, value);
+        return Object.keys(found).length;
       },
       setBookStarred: async (bookId, starred) => {
         const book = books.find((entry) => entry.id === bookId);

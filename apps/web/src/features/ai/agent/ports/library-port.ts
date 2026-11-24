@@ -11,6 +11,7 @@ import { checkBookFiles } from "../../../library";
 import { agentBookImportTasks } from "../../../../domain/library-import-tasks";
 import { inspectResourceBook } from "../../../../domain/book-inspection";
 import { agentResources } from "../../../../services/resources";
+import { metadataProviders } from "../../../../domain/metadata-providers";
 
 function toOverview(book: BookSummary, state: BookStats | undefined): BookOverview {
   return {
@@ -29,6 +30,10 @@ function toOverview(book: BookSummary, state: BookStats | undefined): BookOvervi
     fileSize: book.fileSize,
     fileOnDevice: book.fileOnDevice,
     annotationCount: book.annotationCount,
+    rating: book.rating,
+    tags: book.tags,
+    series: book.series,
+    seriesIndex: book.seriesIndex,
     addedAt: book.addedAt,
     updatedAt: book.updatedAt,
     lastOpenedAt: book.lastOpenedAt,
@@ -73,6 +78,16 @@ export function createLibraryPort(): LibraryPort {
     getReadingTime: (query) => reading.queries.stats.time(query),
     getReadingInsights: (query) => reading.queries.stats.insights(query),
     editBookMetadata: (bookId, patch) => library.commands.books.editMetadata(String(bookId), patch),
+    getBookMetadata: (bookId) => library.queries.books.getMetadata(String(bookId)),
+    editBookFields: (bookId, change) => library.commands.books.editFields(String(bookId), change),
+    changeBookTags: (bookIds, change) => library.commands.books.changeTags(bookIds.map(String), change),
+    rateBook: (bookId, rating) => library.commands.books.rate(String(bookId), rating),
+    listTags: () => library.queries.tags.list(),
+    renameTag: (from, to) => library.commands.tags.rename(from, to),
+    removeTag: (name) => library.commands.tags.remove(name),
+    // Host composition, like file checks: plugin providers are not a library domain method.
+    listMetadataProviders: async () => metadataProviders().list(),
+    lookUpBookMetadata: (providerId, bookId, signal) => metadataProviders().lookUp(providerId, String(bookId), signal),
     setBookStarred: (bookId, starred) => library.commands.books.setStarred(String(bookId), starred),
     setBookFinished: (bookId, finished) => reading.commands.setFinished(String(bookId), finished),
     classifyBookIfUnclassified,

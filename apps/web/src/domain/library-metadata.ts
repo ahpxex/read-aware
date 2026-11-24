@@ -17,11 +17,13 @@ import {
   type MetadataFields,
   type TagSummary,
 } from "@read-aware/core";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { commitDomainEvents, type DomainEventDraft } from "../../../platform/domain-events";
-import { isTauri } from "../../../platform/environment";
-import { invoke } from "../../../platform/ipc";
-import { getBookRecord } from "./library-db";
+import type { DomainActor } from "../platform/domain-actor";
+import { commitDomainEvents, type DomainEventDraft } from "../platform/domain-events";
+import { isTauri } from "../platform/environment";
+import { invoke } from "../platform/ipc";
+
+/** The parts of the shelf row these writes check. */
+type BookRow = { id: string; tags?: string[]; rating?: number | null };
 
 /** How many books one tagging call may touch. */
 export const MAX_BOOKS_PER_TAGGING = 100;
@@ -56,8 +58,8 @@ export async function extractFileMetadata(bookId: string): Promise<FileMetadataO
   return invoke<FileMetadataOutcome>("library_extract_file_metadata", { bookId });
 }
 
-async function requireBook(bookId: string) {
-  const book = await getBookRecord(bookId);
+async function requireBook(bookId: string): Promise<BookRow> {
+  const book = await invoke<BookRow | null>("library_get_book", { id: bookId });
   if (!book) throw new AppError("library/book-not-found", `No book ${bookId}`);
   return book;
 }

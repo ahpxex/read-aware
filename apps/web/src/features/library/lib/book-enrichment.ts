@@ -17,7 +17,7 @@ import {
   extractFileMetadata,
   getBookMetadata,
   recordExtractedMetadata,
-} from "./library-metadata";
+} from "../../../domain/library-metadata";
 export type { EnrichmentRequest } from "./enrichment-queue";
 
 const log = createLogger("book-enrichment");

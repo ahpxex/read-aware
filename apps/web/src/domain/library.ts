@@ -73,7 +73,7 @@ import {
   rateBook,
   removeTag,
   renameTag,
-} from "../features/library/lib/library-metadata";
+} from "./library-metadata";
 
 export function toBookSummary(book: LibraryBook): BookSummary {
   return {

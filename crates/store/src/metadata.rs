@@ -126,6 +126,9 @@ impl DescriptiveFields {
                 }
             } else if let Some(uuid) = value.strip_prefix("urn:uuid:") {
                 ("uuid".to_owned(), uuid.to_owned())
+            } else if matches!(scheme.as_str(), "mobi-asin" | "amazon") {
+                // calibre's names for the Amazon identifier.
+                ("asin".to_owned(), value.to_owned())
             } else if scheme.is_empty() {
                 return;
             } else {

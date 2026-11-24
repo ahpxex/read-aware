@@ -93,6 +93,7 @@ function identifiers(metadata: EngineMetadata): Array<{ scheme: string; value: s
         entry = null;
       }
     } else if (/^urn:uuid:/i.test(value)) entry = { scheme: "uuid", value: value.slice(9) };
+    else if (/^(mobi-asin|amazon)$/i.test(scheme) && value.trim()) entry = { scheme: "asin", value: value.trim() };
     else if (scheme && value.trim()) entry = { scheme: scheme.toLowerCase(), value: value.trim() };
     if (entry && !out.some((known) => known.scheme === entry.scheme && known.value === entry.value)) out.push(entry);
   }

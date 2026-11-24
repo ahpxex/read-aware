@@ -535,7 +535,8 @@ fn package_fields(opf: &str) -> DescriptiveFields {
                     });
                 if role == "aut" {
                     fields.authors.push(name);
-                } else if !role.is_empty() {
+                } else if !role.is_empty() && role != "bkp" {
+                    // `bkp` is the book producer: the software that built the file.
                     fields.contributors.push((name, role));
                 }
             }
@@ -673,6 +674,7 @@ mod fields_tests {
             <dc:creator id="c2">Ann Translator</dc:creator>
             <meta refines="#c2" property="role" scheme="marc:relators">trl</meta>
             <dc:contributor opf:role="edt">Ed Itor</dc:contributor>
+            <dc:contributor opf:role="bkp">calibre (4.23.0) [https://calibre-ebook.com]</dc:contributor>
             <dc:publisher>Chilton &amp; Co</dc:publisher>
             <dc:date opf:event="modification">2020-01-01</dc:date>
             <dc:date opf:event="publication">1965-08-01</dc:date>
@@ -682,6 +684,7 @@ mod fields_tests {
             <dc:subject>Ecology</dc:subject>
             <dc:identifier opf:scheme="ISBN">978-0-441-17271-9</dc:identifier>
             <dc:identifier>urn:uuid:1234</dc:identifier>
+            <dc:identifier opf:scheme="MOBI-ASIN">B000FC1PJI</dc:identifier>
             <meta property="belongs-to-collection" id="s">Dune Chronicles</meta>
             <meta refines="#s" property="collection-type">series</meta>
             <meta refines="#s" property="group-position">1</meta>
@@ -707,7 +710,8 @@ mod fields_tests {
             fields.identifiers,
             vec![
                 ("isbn".into(), "9780441172719".into()),
-                ("uuid".into(), "1234".into())
+                ("uuid".into(), "1234".into()),
+                ("asin".into(), "B000FC1PJI".into())
             ]
         );
         assert_eq!(fields.series.as_deref(), Some("Dune Chronicles"));

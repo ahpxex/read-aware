@@ -15,6 +15,16 @@ export const BOOK_IMPORT_FORMATS: readonly BookFormatCapability[] = [
   { format: "fb2", extensions: ["fb2", "fb2.zip", "fbz"], mimeTypes: ["application/x-fictionbook+xml"] },
   { format: "cbz", extensions: ["cbz"], mimeTypes: ["application/vnd.comicbook+zip"] },
   { format: "cbr", extensions: ["cbr"], mimeTypes: ["application/vnd.comicbook-rar"] },
+  { format: "cb7", extensions: ["cb7"], mimeTypes: ["application/x-cb7"] },
+  { format: "cbt", extensions: ["cbt"], mimeTypes: ["application/x-cbt"] },
+  { format: "md", extensions: ["md", "markdown"], mimeTypes: ["text/markdown"] },
+  {
+    format: "docx",
+    extensions: ["docx"],
+    mimeTypes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  },
+  { format: "odt", extensions: ["odt"], mimeTypes: ["application/vnd.oasis.opendocument.text"] },
+  { format: "rtf", extensions: ["rtf"], mimeTypes: ["application/rtf", "text/rtf"] },
   { format: "txt", extensions: ["txt", "text"], mimeTypes: ["text/plain"] },
   { format: "html", extensions: ["html", "htm", "xhtml"], mimeTypes: ["text/html"] },
 ];

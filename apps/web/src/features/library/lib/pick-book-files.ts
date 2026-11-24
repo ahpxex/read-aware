@@ -38,11 +38,18 @@ export const BOOK_FILE_EXTENSIONS = [
   "zip",
   "cbz",
   "cbr",
+  "cb7",
+  "cbt",
   "txt",
   "text",
   "html",
   "htm",
   "xhtml",
+  "md",
+  "markdown",
+  "docx",
+  "odt",
+  "rtf",
   "pdf",
 ] as const;
 
@@ -54,8 +61,15 @@ export const BOOK_FILE_ACCEPT = [
   "application/x-fictionbook+xml",
   "application/vnd.comicbook+zip",
   "application/vnd.comicbook-rar",
+  "application/x-cb7",
+  "application/x-cbt",
   "text/plain",
   "text/html",
+  "text/markdown",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.oasis.opendocument.text",
+  "application/rtf",
+  "text/rtf",
 ].join(",");
 
 /**

@@ -232,7 +232,7 @@ export function foliateAuthor(book: Pick<FoliateBook, "metadata">): string {
  * stays on the reflowable axis.
  */
 export function isFixedLayoutFormat(format: string | null | undefined): boolean {
-  return format === "pdf" || format === "cbz" || format === "cbr";
+  return format === "pdf" || format === "cbz" || format === "cbr" || format === "cb7" || format === "cbt";
 }
 
 /** A book is fixed-layout (PDF/CBZ) when its rendition layout is pre-paginated. */

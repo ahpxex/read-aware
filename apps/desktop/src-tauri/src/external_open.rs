@@ -15,9 +15,9 @@ use tauri::{AppHandle, Emitter, Manager};
 
 /// Simple book suffixes registered with the OS. The file picker additionally
 /// admits ZIP candidates; external opening only admits the `.fb2.zip` suffix.
-const BOOK_EXTENSIONS: [&str; 16] = [
-    "epub", "mobi", "prc", "azw3", "azw", "kf8", "fb2", "fbz", "cbz", "cbr", "txt", "html", "htm",
-    "pdf", "text", "xhtml",
+const BOOK_EXTENSIONS: [&str; 23] = [
+    "epub", "mobi", "prc", "azw3", "azw", "kf8", "fb2", "fbz", "cbz", "cbr", "cb7", "cbt", "txt",
+    "html", "htm", "pdf", "text", "xhtml", "md", "markdown", "docx", "odt", "rtf",
 ];
 
 #[derive(serde::Serialize, Debug)]
@@ -360,7 +360,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let book = dir.path().join("story.EPUB");
         std::fs::write(&book, b"x").unwrap();
-        let other = dir.path().join("notes.docx");
+        let other = dir.path().join("budget.xlsx");
         std::fs::write(&other, b"x").unwrap();
 
         let collected = collect_book_paths(

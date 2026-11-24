@@ -138,7 +138,7 @@
   },
   "errors": {
     "generic": "Something went wrong while updating your library.",
-    "unsupportedFormat": "Unsupported file type: {{name}}. Supported formats: EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, PDF."
+    "unsupportedFormat": "Unsupported file type: {{name}}. Supported formats: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
   },
   "dragDock": {
     "newCollectionTitle_one": "New collection for {{count}} book",

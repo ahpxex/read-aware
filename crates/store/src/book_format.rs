@@ -52,6 +52,36 @@ pub const BOOK_IMPORT_FORMATS: &[FormatCapability] = &[
         mime_types: &["application/vnd.comicbook-rar"],
     },
     FormatCapability {
+        format: "cb7",
+        extensions: &["cb7"],
+        mime_types: &["application/x-cb7"],
+    },
+    FormatCapability {
+        format: "cbt",
+        extensions: &["cbt"],
+        mime_types: &["application/x-cbt"],
+    },
+    FormatCapability {
+        format: "md",
+        extensions: &["md", "markdown"],
+        mime_types: &["text/markdown"],
+    },
+    FormatCapability {
+        format: "docx",
+        extensions: &["docx"],
+        mime_types: &["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    },
+    FormatCapability {
+        format: "odt",
+        extensions: &["odt"],
+        mime_types: &["application/vnd.oasis.opendocument.text"],
+    },
+    FormatCapability {
+        format: "rtf",
+        extensions: &["rtf"],
+        mime_types: &["application/rtf", "text/rtf"],
+    },
+    FormatCapability {
         format: "txt",
         extensions: &["txt", "text"],
         mime_types: &["text/plain"],
@@ -149,13 +179,21 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
     if contains(window(&head, 0, 1024), b"%PDF-") {
         return Ok(Some("pdf"));
     }
-    // ZIP container: decided from the first local file header alone.
+    // ZIP container: decided from the first local file header alone. A Word
+    // document's first entry is shared with spreadsheets and slides, so a
+    // `.docx` needs its extension.
     if head.starts_with(&[0x50, 0x4b, 0x03, 0x04]) {
         let name_length = usize::from(head[26]) | (usize::from(head[27]) << 8);
         let first_entry = window(&head, 30, 30 + name_length);
         let lower = first_entry.to_ascii_lowercase();
         if first_entry == b"mimetype" && contains(window(&head, 38, 88), b"application/epub+zip") {
             return Ok(Some("epub"));
+        }
+        if first_entry == b"mimetype" {
+            let size = u32::from_le_bytes([head[18], head[19], head[20], head[21]]) as usize;
+            if window(&head, 38, 38 + size) == b"application/vnd.oasis.opendocument.text" {
+                return Ok(Some("odt"));
+            }
         }
         if lower.ends_with(b".fb2") {
             return Ok(Some("fb2"));
@@ -168,9 +206,15 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
         }
         return Ok(None);
     }
-    // RAR: comic archives are the only RAR files this app reads.
+    // RAR, 7z and tar: comic archives are the only such files this app reads.
     if head.starts_with(b"Rar!") {
         return Ok(Some("cbr"));
+    }
+    if head.starts_with(&[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]) {
+        return Ok(Some("cb7"));
+    }
+    if window(&head, 257, 262) == b"ustar" {
+        return Ok(Some("cbt"));
     }
     // PalmDB type/creator code at offset 60.
     let palm_type = window(&head, 60, 68);
@@ -183,6 +227,10 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
     // Bare FictionBook XML (optionally after a BOM / XML declaration).
     if contains(&head, b"<FictionBook") {
         return Ok(Some("fb2"));
+    }
+    // RTF is 7-bit text that opens with its own group: `{\rtf1`.
+    if head.starts_with(b"{\\rtf") {
+        return Ok(Some("rtf"));
     }
     Ok(sniff_textual_format(&head))
 }

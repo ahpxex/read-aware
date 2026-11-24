@@ -9,7 +9,8 @@
  */
 
 /** Known book extensions, stripped repeatedly so "book.fb2.zip" fully bares. */
-const EXTENSION_RE = /\.(?:pdf|epub|mobi|azw3?|kf8|prc|fb2|fbz|zip|cbz|cbr|txt|text|html?|xhtml)$/i;
+const EXTENSION_RE =
+  /\.(?:pdf|epub|mobi|azw3?|kf8|prc|fb2|fbz|zip|cbz|cbr|cb7|cbt|txt|text|html?|xhtml|md|markdown|docx|odt|rtf)$/i;
 
 /** A domain-looking token ("www.site.com", "z-lib.org/..."), wherever it sits. */
 const DOMAIN_TOKEN_RE =

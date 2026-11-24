@@ -144,7 +144,7 @@
   },
   "errors": {
     "generic": "Algo salió mal al actualizar tu biblioteca.",
-    "unsupportedFormat": "Tipo de archivo no compatible: {{name}}. Formatos compatibles: EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, PDF."
+    "unsupportedFormat": "Tipo de archivo no compatible: {{name}}. Formatos compatibles: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
   },
   "dragDock": {
     "newCollectionTitle_one": "Nueva colección para {{count}} libro",

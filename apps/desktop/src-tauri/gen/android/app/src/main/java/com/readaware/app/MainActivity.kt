@@ -37,7 +37,8 @@ class MainActivity : TauriActivity() {
      *  real book formats, not the picker's broader ZIP candidates). */
     private val FOLDER_BOOK_SUFFIXES = listOf(
       ".epub", ".mobi", ".prc", ".azw3", ".azw", ".kf8", ".fb2", ".fb2.zip", ".fbz",
-      ".cbz", ".cbr", ".txt", ".text", ".html", ".htm", ".xhtml", ".pdf",
+      ".cbz", ".cbr", ".cb7", ".cbt", ".txt", ".text", ".html", ".htm", ".xhtml", ".pdf",
+      ".md", ".markdown", ".docx", ".odt", ".rtf",
     )
   }
 
@@ -290,8 +291,15 @@ class MainActivity : TauriActivity() {
               "application/x-fictionbook+xml",
               "application/vnd.comicbook+zip",
               "application/vnd.comicbook-rar",
+              "application/x-cb7",
+              "application/x-cbt",
               "text/plain",
               "text/html",
+              "text/markdown",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "application/vnd.oasis.opendocument.text",
+              "application/rtf",
+              "text/rtf",
               "application/octet-stream",
             ),
           )

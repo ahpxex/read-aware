@@ -41,6 +41,12 @@ export const ENRICHMENT_FORMATS: ReadonlySet<BookFormat> = new Set([
   "fb2",
   "cbz",
   "cbr",
+  "cb7",
+  "cbt",
+  "docx",
+  "odt",
+  "rtf",
+  "md",
   "pdf",
 ]);
 

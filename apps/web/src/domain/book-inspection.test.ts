@@ -38,7 +38,7 @@ async function fixture() {
 
 test("format catalog uses the import routing table, without leaking mutable catalog arrays", async () => {
   const formats = await listBookFormats();
-  expect(formats).toHaveLength(9);
+  expect(formats).toHaveLength(15);
   for (const entry of formats) {
     for (const extension of entry.extensions)
       expect(formatFromName("book." + extension.toUpperCase())).toBe(entry.format);

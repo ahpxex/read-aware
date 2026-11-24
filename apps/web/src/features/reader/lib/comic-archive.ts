@@ -1,8 +1,8 @@
 /**
- * RAR comic archives (`.cbr`) as foliate books.
+ * Comic archives libarchive reads — RAR (`.cbr`), 7z (`.cb7`), tar (`.cbt`) — as foliate books.
  *
- * The vendored engine reads `.cbz` because a ZIP reader is already in it; RAR
- * needs a decoder of its own, so this builds the same fixed-layout book shape
+ * The vendored engine reads `.cbz` because a ZIP reader is already in it; RAR,
+ * 7z and tar need a decoder of their own, so this builds the same fixed-layout book shape
  * `comic-book.js` produces — page images and all — on top of libarchive (WASM,
  * in a worker, so decoding never blocks the reader).
  *

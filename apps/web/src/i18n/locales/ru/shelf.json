@@ -150,7 +150,7 @@
   },
   "errors": {
     "generic": "Что-то пошло не так при обновлении библиотеки.",
-    "unsupportedFormat": "Неподдерживаемый тип файла: {{name}}. Поддерживаемые форматы: EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, PDF."
+    "unsupportedFormat": "Неподдерживаемый тип файла: {{name}}. Поддерживаемые форматы: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
   },
   "dragDock": {
     "newCollectionTitle_one": "Новая коллекция для {{count}} книги",

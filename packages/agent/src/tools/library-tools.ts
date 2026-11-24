@@ -4,7 +4,7 @@
  * 落地时加在这里的兄弟模块里。
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, type Id } from "@read-aware/core";
+import { AppError, BOOK_IMPORT_FORMATS, type Id } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam } from "./current-book";
@@ -31,7 +31,7 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
         str({ maxLength: 200, description: "Case-insensitive part of the title, author or original file name" }),
       ),
       status: opt(oneOf(["unread", "reading", "finished"])),
-      format: opt(oneOf(["epub", "mobi", "azw3", "fb2", "cbz", "cbr", "txt", "html", "pdf", "virtual"])),
+      format: opt(oneOf([...BOOK_IMPORT_FORMATS.map((entry) => entry.format), "virtual"])),
       starred: opt(bool()),
       collectionId: opt(
         nullable(str({ minLength: 1, maxLength: 256 }), {

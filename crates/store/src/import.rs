@@ -40,7 +40,11 @@ pub fn extractor_for(format: &str) -> Extractor {
         "fb2" => Extractor::Native(crate::fb2_metadata::extract_fb2_metadata_from_path),
         "cbz" => Extractor::Native(crate::comic_metadata::extract_comic_metadata_from_path),
         "pdf" => Extractor::Native(crate::pdf_metadata::extract_pdf_metadata_from_path),
+        "docx" => Extractor::Native(crate::office_metadata::extract_docx_metadata_from_path),
+        "odt" => Extractor::Native(crate::office_metadata::extract_odt_metadata_from_path),
         "txt" | "html" => Extractor::NoCover,
+        // RAR/7z/tar comics need an archive decoder, RTF and Markdown a text
+        // decoder for their code pages: the reading engine settles them.
         _ => Extractor::EngineOnly,
     }
 }

@@ -52,7 +52,8 @@ static BOOL ra_is_book_name(NSString *name) {
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     suffixes = @[ @".epub", @".mobi", @".prc", @".azw3", @".azw", @".kf8", @".fb2", @".fb2.zip", @".fbz",
-                  @".cbz", @".cbr", @".txt", @".text", @".html", @".htm", @".xhtml", @".pdf" ];
+                  @".cbz", @".cbr", @".cb7", @".cbt", @".txt", @".text", @".html", @".htm", @".xhtml", @".pdf",
+                  @".md", @".markdown", @".docx", @".odt", @".rtf" ];
   });
   NSString *lower = name.lowercaseString;
   for (NSString *suffix in suffixes) {

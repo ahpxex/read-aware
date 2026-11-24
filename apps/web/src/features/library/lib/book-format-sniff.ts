@@ -20,12 +20,14 @@ export async function sniffBookFormat(file: File): Promise<BookFormat | null> {
   // PDF — the spec allows junk before the header, within the first 1024 bytes.
   if (ascii.slice(0, 1024).includes("%PDF-")) return "pdf";
 
-  // ZIP container: EPUB (OCF requires an uncompressed first entry named
-  // "mimetype" containing "application/epub+zip"), a zipped FictionBook, or a
-  // comic archive. Only the FIRST local file header is reachable here — the
-  // second one sits past the first entry's data — so a comic archive whose
-  // first entry is a directory stays undetectable by content and needs its
-  // `.cbz` extension. Every other case is decided from this one header.
+  // ZIP container: EPUB or OpenDocument text (both require an uncompressed
+  // first entry named "mimetype" holding the media type), a zipped
+  // FictionBook, or a comic archive. Only the FIRST local file header is
+  // reachable here — the second one sits past the first entry's data — so a
+  // comic archive whose first entry is a directory stays undetectable by
+  // content and needs its `.cbz` extension. A Word document's first entry is
+  // `[Content_Types].xml`, which spreadsheets and slides share: a `.docx`
+  // needs its extension too. Every other case is decided from this one header.
   if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04) {
     const firstEntryNameLength = head[26]! | (head[27]! << 8);
     const firstEntryName = ascii.slice(30, 30 + firstEntryNameLength);
@@ -33,13 +35,19 @@ export async function sniffBookFormat(file: File): Promise<BookFormat | null> {
     if (firstEntryName === "mimetype" && ascii.slice(38, 88).includes("application/epub+zip")) {
       return "epub";
     }
+    if (firstEntryName === "mimetype") {
+      const size = head[18]! | (head[19]! << 8) | (head[20]! << 16) | (head[21]! << 24);
+      if (ascii.slice(38, 38 + size) === "application/vnd.oasis.opendocument.text") return "odt";
+    }
     if (lowerName.endsWith(".fb2")) return "fb2";
     if (IMAGE_EXTENSIONS.some((ext) => lowerName.endsWith(ext))) return "cbz";
     return null;
   }
 
-  // RAR: comic archives are the only RAR files this app reads.
+  // RAR, 7z and tar: comic archives are the only such files this app reads.
   if (ascii.startsWith("Rar!")) return "cbr";
+  if (ascii.startsWith("7z\xbc\xaf\x27\x1c")) return "cb7";
+  if (ascii.slice(257, 262) === "ustar") return "cbt";
 
   // PalmDB: the type/creator code sits at offset 60. "BOOKMOBI" covers both
   // MOBI 6 and the KF8 (AZW3) family, so the record-0 headers decide which one
@@ -51,8 +59,12 @@ export async function sniffBookFormat(file: File): Promise<BookFormat | null> {
   // Bare FictionBook XML (optionally after a BOM / XML declaration).
   if (ascii.includes("<FictionBook")) return "fb2";
 
-  // Plain text and single-file HTML carry no magic number. HTML is recognized
-  // by its markup; text is whatever decodes cleanly as UTF-8 prose.
+  // RTF is 7-bit text that opens with its own group: `{\rtf1`.
+  if (ascii.startsWith("{\\rtf")) return "rtf";
+
+  // Plain text, Markdown and single-file HTML carry no magic number. HTML is
+  // recognized by its markup; text is whatever decodes cleanly as UTF-8 prose,
+  // Markdown included: only its extension tells it apart.
   return sniffTextualFormat(head, ascii);
 }
 

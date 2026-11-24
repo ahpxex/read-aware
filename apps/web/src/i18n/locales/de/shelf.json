@@ -138,7 +138,7 @@
   },
   "errors": {
     "generic": "Beim Aktualisieren deiner Bibliothek ist etwas schiefgelaufen.",
-    "unsupportedFormat": "Nicht unterstützter Dateityp: {{name}}. Unterstützte Formate: EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, PDF."
+    "unsupportedFormat": "Nicht unterstützter Dateityp: {{name}}. Unterstützte Formate: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
   },
   "dragDock": {
     "newCollectionTitle_one": "Neue Sammlung für {{count}} Buch",

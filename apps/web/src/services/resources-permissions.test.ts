@@ -67,7 +67,7 @@ test("resource handles expose no raw paths and book acquisition requires library
     await expect(resources.stat("foreign-id")).rejects.toMatchObject({ code: "fs/not-found" });
     await expect(resources.openAssociated("foreign-id")).rejects.toMatchObject({ code: "fs/not-found" });
     if (plugin.context.domains.library) {
-      expect(await plugin.context.domains.library.queries.books.listFormats()).toHaveLength(9);
+      expect(await plugin.context.domains.library.queries.books.listFormats()).toHaveLength(15);
       await expect(plugin.context.domains.library.queries.books.inspectResource("foreign-id")).rejects.toMatchObject({
         code: "fs/not-found",
       });

@@ -1,26 +1,13 @@
 /**
- * foliate-compatible books for the two formats the engine does not parse:
- * plain text and single-file HTML.
- *
- * Both are assembled app-side into the same section/toc contract `view.open()`
- * expects (the plugin-served virtual books use it too), so they read with the
- * same pagination, selection, CFI-anchored annotations, and progress model as
- * an EPUB. Nothing here touches the vendored engine.
+ * foliate-compatible books for plain text and single-file HTML, assembled
+ * through `document-book.ts` like the other documents the engine does not parse.
  */
 import { decodeTextBook } from "./decode-text";
 import { inferBookLanguage } from "./book-language";
+import { assembleBook, splitHtmlBody, stripExtension, type BuiltSection } from "./document-book";
 import type { FoliateBook } from "./foliate-engine";
-import { escapeHtml, wrapSectionHtml } from "./section-document";
+import { escapeHtml } from "./section-document";
 import { labelFromOpeningWords, linesToParagraphs, splitTextIntoChapters } from "./text-chapters";
-
-type BuiltSection = {
-  id: string;
-  /** The heading the text carried, rendered at the top of the section. */
-  title?: string;
-  /** What the table of contents shows — falls back to the opening words. */
-  label?: string;
-  html: string;
-};
 
 /** Plain text arrives with no styling of its own; give it readable defaults. */
 const TEXT_SECTION_STYLE = "p { margin: 0 0 1em; text-indent: 2em; }";
@@ -63,100 +50,4 @@ export function buildHtmlFoliateBook(bytes: Uint8Array, fileName: string): Folia
       .map((style) => style.textContent ?? "")
       .join("\n"),
   });
-}
-
-/**
- * Cut an HTML body at its top-level headings. A document with fewer than two
- * of them stays one section — splitting it would invent structure the author
- * did not write.
- */
-function splitHtmlBody(doc: Document): BuiltSection[] {
-  const body = doc.body ?? doc.documentElement;
-  const children = Array.from(body.children);
-  const headingAt = (element: Element) =>
-    /^h[12]$/i.test(element.tagName) ? element.textContent?.trim() || undefined : null;
-
-  const headingCount = children.filter((child) => headingAt(child) !== null).length;
-  if (headingCount < 2) {
-    return [{ id: "html-0", html: body.innerHTML }];
-  }
-
-  const sections: BuiltSection[] = [];
-  let current: { title?: string; parts: string[] } | null = null;
-  const flush = () => {
-    if (current && (current.title || current.parts.some((part) => part.trim()))) {
-      sections.push({
-        id: `html-${sections.length}`,
-        title: current.title,
-        html: current.parts.join(""),
-      });
-    }
-    current = null;
-  };
-
-  for (const child of children) {
-    const heading = headingAt(child);
-    if (heading !== null) {
-      flush();
-      current = { title: heading, parts: [] };
-      continue;
-    }
-    current ??= { parts: [] };
-    current.parts.push(child.outerHTML);
-  }
-  flush();
-  return sections.length ? sections : [{ id: "html-0", html: body.innerHTML }];
-}
-
-function assembleBook(
-  built: BuiltSection[],
-  meta: { title: string; author?: string; language: string; sectionStyle: string },
-): FoliateBook {
-  const sections = built.length ? built : [{ id: "text-0", html: "" }];
-  const docs = sections.map((section) =>
-    wrapSectionHtml(section.html, section.title, meta.language, meta.sectionStyle),
-  );
-  const ids = sections.map((section) => section.id);
-
-  return {
-    metadata: {
-      title: meta.title,
-      author: meta.author ?? "",
-      language: meta.language,
-    },
-    sections: sections.map((section, index) => {
-      let url: string | null = null;
-      return {
-        id: section.id,
-        linear: "yes",
-        size: docs[index]!.length,
-        load: async () => (url ??= URL.createObjectURL(new Blob([docs[index]!], { type: "text/html" }))),
-        unload: () => {
-          if (url) {
-            URL.revokeObjectURL(url);
-            url = null;
-          }
-        },
-        createDocument: async () => new DOMParser().parseFromString(docs[index]!, "text/html"),
-      };
-    }),
-    // A single untitled section means the book has no navigation worth
-    // showing; `ensureUsableToc` would otherwise synthesize one per chunk.
-    toc: sections
-      .map((section, index) => ({
-        label: section.label || section.title || `${index + 1}`,
-        href: section.id,
-      }))
-      .filter(() => sections.length > 1 || Boolean(sections[0]!.title)),
-    resolveHref: (href: string) => {
-      const index = ids.indexOf(href.split("#")[0]!);
-      return { index: index < 0 ? 0 : index, anchor: () => null };
-    },
-    splitTOCHref: (href: string) => [href.split("#")[0], null],
-    getTOCFragment: (doc: Document) => doc.documentElement,
-  };
-}
-
-function stripExtension(fileName: string): string {
-  return fileName.replace(/\.[^./\\]+$/, "") || fileName;
 }

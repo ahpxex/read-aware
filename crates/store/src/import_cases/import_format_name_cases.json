@@ -90,6 +90,46 @@
   "format": "html"
  },
  {
+  "name": "a.cb7",
+  "mime": "",
+  "format": "cb7"
+ },
+ {
+  "name": "a.cbt",
+  "mime": "",
+  "format": "cbt"
+ },
+ {
+  "name": "a.md",
+  "mime": "",
+  "format": "md"
+ },
+ {
+  "name": "a.markdown",
+  "mime": "",
+  "format": "md"
+ },
+ {
+  "name": "a.docx",
+  "mime": "",
+  "format": "docx"
+ },
+ {
+  "name": "a.odt",
+  "mime": "",
+  "format": "odt"
+ },
+ {
+  "name": "a.rtf",
+  "mime": "",
+  "format": "rtf"
+ },
+ {
+  "name": "A.DOCX",
+  "mime": "",
+  "format": "docx"
+ },
+ {
   "name": "a.zip",
   "mime": "",
   "format": null
@@ -133,6 +173,46 @@
   "name": "a",
   "mime": "text/html",
   "format": "html"
+ },
+ {
+  "name": "a",
+  "mime": "application/x-cb7",
+  "format": "cb7"
+ },
+ {
+  "name": "a",
+  "mime": "application/x-cbt",
+  "format": "cbt"
+ },
+ {
+  "name": "a",
+  "mime": "text/markdown",
+  "format": "md"
+ },
+ {
+  "name": "a",
+  "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "format": "docx"
+ },
+ {
+  "name": "a",
+  "mime": "application/vnd.oasis.opendocument.text",
+  "format": "odt"
+ },
+ {
+  "name": "a",
+  "mime": "application/rtf",
+  "format": "rtf"
+ },
+ {
+  "name": "a",
+  "mime": "text/rtf",
+  "format": "rtf"
+ },
+ {
+  "name": "a.doc",
+  "mime": "",
+  "format": null
  },
  {
   "name": "a",

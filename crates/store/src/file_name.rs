@@ -20,7 +20,9 @@ fn regex(pattern: &str) -> Regex {
 
 /// Known book extensions, stripped repeatedly so "book.fb2.zip" fully bares.
 static EXTENSION: LazyLock<Regex> = LazyLock::new(|| {
-    regex(r"(?i)\.(?:pdf|epub|mobi|azw3?|kf8|prc|fb2|fbz|zip|cbz|cbr|txt|text|html?|xhtml)$")
+    regex(
+        r"(?i)\.(?:pdf|epub|mobi|azw3?|kf8|prc|fb2|fbz|zip|cbz|cbr|cb7|cbt|txt|text|html?|xhtml|md|markdown|docx|odt|rtf)$",
+    )
 });
 
 /// A domain-looking token ("www.site.com", "z-lib.org/..."), wherever it sits.

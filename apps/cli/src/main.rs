@@ -42,7 +42,7 @@ enum Command {
     Books(BooksCommand),
     /// Import book files into the library
     Import {
-        /// Book files (EPUB, PDF, MOBI/AZW3, FB2, CBZ/CBR, TXT, HTML)
+        /// Book files (EPUB, PDF, MOBI/AZW3, FB2, CBZ/CBR/CB7/CBT, TXT, HTML, Markdown, DOCX, ODT, RTF)
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
     },

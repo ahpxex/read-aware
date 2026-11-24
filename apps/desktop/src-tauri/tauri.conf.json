@@ -100,6 +100,24 @@
       },
       {
         "ext": [
+          "cb7"
+        ],
+        "name": "CB7",
+        "description": "Comic book archive",
+        "mimeType": "application/x-cb7",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "cbt"
+        ],
+        "name": "CBT",
+        "description": "Comic book archive",
+        "mimeType": "application/x-cbt",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
           "pdf"
         ],
         "name": "PDF",
@@ -127,6 +145,47 @@
         "description": "HTML document",
         "mimeType": "text/html",
         "role": "Viewer"
+      },
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown",
+        "description": "Markdown document",
+        "mimeType": "text/markdown",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "docx"
+        ],
+        "name": "DOCX",
+        "description": "Word document",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "odt"
+        ],
+        "name": "ODT",
+        "description": "OpenDocument text",
+        "mimeType": "application/vnd.oasis.opendocument.text",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "rtf"
+        ],
+        "name": "RTF",
+        "description": "Rich Text document",
+        "mimeType": "application/rtf",
+        "role": "Viewer",
+        "rank": "Alternate"
       }
     ],
     "android": {

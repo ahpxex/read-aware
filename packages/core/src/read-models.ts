@@ -24,6 +24,7 @@ export interface BookSummary {
   id: Id;
   title: string;
   author?: string;
+  /** Library 1.36 adds `cb7`, `cbt`, `md`, `docx`, `odt` and `rtf`. */
   format: BookFormat;
   starred: boolean;
   /** Single-membership collection, or null when ungrouped. */

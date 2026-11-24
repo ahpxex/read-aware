@@ -20,12 +20,15 @@ export function useOutdatedPluginUpdates(
     (plugin) =>
       !plugin.builtin && plugin.installSource !== "local" && errorCode(plugin.error) === ERR_PLUGIN_UPDATE_REQUIRED,
   );
-  const { state } = useMarketplaceRegistry({ enabled: enabled && outdated });
+  const offering = enabled && outdated;
+  const { state } = useMarketplaceRegistry({ enabled: offering });
   const { busyId, install } = useMarketplaceInstall(books);
 
   return (plugin: InstalledPlugin): PluginUpdateOffer | undefined => {
     // A local folder or zip is not the marketplace listing's plugin, even with the same id.
-    if (plugin.builtin || plugin.installSource === "local" || state.status !== "ready") return undefined;
+    // The registry is shared with the marketplace tab: it may be loaded while
+    // nothing here asked for it, which offers nothing.
+    if (!offering || plugin.builtin || plugin.installSource === "local" || state.status !== "ready") return undefined;
     const entry = state.entries.find(
       (candidate) => candidate.id === plugin.manifest.id && versionNewer(candidate.version, plugin.manifest.version),
     );

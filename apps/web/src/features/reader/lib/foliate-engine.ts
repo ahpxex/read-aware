@@ -18,6 +18,7 @@ export type {
 export type {
   RelocateReason as FoliateRelocateReason,
   LoadDetail as FoliateLoadDetail,
+  EnterLayoutDetail as FoliateEnterLayoutDetail,
   Content as FoliateContent,
   EdgeDetail as FoliateEdgeDetail,
 } from "../../../../foliate-js/src/renderer";

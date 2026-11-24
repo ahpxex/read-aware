@@ -55,6 +55,8 @@ export function waitForDocumentFonts(doc: Document, timeoutMs: number): Promise<
 export class SectionView {
   readonly container: HTMLElement;
   readonly onExpand: () => void;
+  /** Content enters the layout for the first time; called before it is measured (see EnterLayoutDetail). */
+  readonly onEnterLayout: ((doc: Document, content: Element[]) => void) | undefined;
 
   // An observer's first report is the size it starts from, which the layout
   // pass has just measured: only a size that differs from it is an expansion.
@@ -85,6 +87,8 @@ export class SectionView {
   #fontsAwaited: Promise<unknown> | undefined;
   /** The place this view was loaded to show; its layout window opens around it. */
   #openingAt: Anchor | undefined;
+  /** Whether the loaded document's first layout announced its content (see onEnterLayout). */
+  #entered = false;
   /** The part of a long document that is laid out so far; undefined when that is all of it. */
   #window: LayoutWindow | undefined;
   /** The weight of one screenful of text, as the window counts it. */
@@ -101,10 +105,17 @@ export class SectionView {
   constructor({
     container,
     onExpand,
+    onEnterLayout,
     chapterStarts = [],
-  }: { container: HTMLElement; onExpand: () => void; chapterStarts?: readonly ResolvedNavigation[] }) {
+  }: {
+    container: HTMLElement;
+    onExpand: () => void;
+    onEnterLayout?: (doc: Document, content: Element[]) => void;
+    chapterStarts?: readonly ResolvedNavigation[];
+  }) {
     this.container = container;
     this.onExpand = onExpand;
+    this.onEnterLayout = onEnterLayout;
     this.chapterStarts = chapterStarts;
     this.#iframe.setAttribute("part", "filter");
     this.#element.append(this.#iframe);
@@ -183,6 +194,7 @@ export class SectionView {
           if (!doc) throw new Error("Page document is inaccessible");
           if (!doc.body) throw new Error("Page document has no body");
           this.#loaded = doc;
+          this.#entered = false;
           // In the layout tree from here on, and revealed only once the fonts
           // its text uses have arrived. visibility, not display: styles are
           // computed and the page is laid out exactly once on the way there,
@@ -231,14 +243,16 @@ export class SectionView {
     // hold a half-parsed document without a body while a resize arrives)
     // or no longer (torn down while the next book opens) has nothing to lay
     // out; the load path renders once its document is complete.
-    if (this.#destroyed || !this.document) return;
+    const doc = this.document;
+    if (this.#destroyed || !doc) return;
     this.#column = layout.flow !== "scrolled";
     this.#layout = layout;
     // Columns fill in order: a window opened in scrolled flow may have left
     // the document's start out, and every page depends on it.
     if (this.#column && this.#window?.waits(-1)) {
-      this.#window.grow(-1, Infinity);
+      const joined = this.#window.grow(-1, Infinity);
       if (this.#window.complete) this.#window = undefined;
+      if (joined.length) this.onEnterLayout?.(doc, joined);
     }
     if (this.#column) this.columnize(layout);
     else this.scrolled(layout);
@@ -309,6 +323,10 @@ export class SectionView {
    */
   #layOut(doc: Document) {
     this.#openWindow(doc);
+    if (!this.#entered) {
+      this.#entered = true;
+      this.onEnterLayout?.(doc, this.#window?.laidOutChunks ?? [doc.body]);
+    }
     this.setImageSize();
     fitWideContent(doc);
     this.expand();
@@ -420,6 +438,7 @@ export class SectionView {
     if (this.#window?.complete) this.#window = undefined;
     const doc = this.document;
     if (!joined.length || !doc) return false;
+    this.onEnterLayout?.(doc, joined);
     fitWideContent(doc, joined);
     // The observer reports this growth on the next frame; it is measured here.
     this.#measuredSinceReport = true;

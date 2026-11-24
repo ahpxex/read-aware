@@ -28,6 +28,7 @@ import {
   foliateTitle,
   isFixedLayout,
   type FoliateBook,
+  type FoliateEnterLayoutDetail,
   type FoliateLoadDetail,
   type FoliateResolved,
   type FoliateTocItem,
@@ -434,7 +435,11 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
       const { doc, index } = (event as CustomEvent<FoliateLoadDetail>).detail;
       markReaderChapterStarts(doc, index, chapterStarts);
       markReaderInlineMedia(doc);
-      normalizeReaderTextSizes(doc);
+    });
+    next.addEventListener("enter-layout", (event) => {
+      if (fixedLayout) return;
+      const { doc, content } = (event as CustomEvent<FoliateEnterLayoutDetail>).detail;
+      normalizeReaderTextSizes(doc, content);
     });
     await next.open(parsed);
     const renderer = next.renderer;

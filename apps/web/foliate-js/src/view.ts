@@ -8,7 +8,7 @@ import { textWalker } from "./text-walker.js";
 import type { Paginator } from "./paginator.js";
 import type { FixedLayout } from "./fixed-layout.js";
 import type { TTS } from "./tts.js";
-import type { Content, LoadDetail, RelocateDetail, CreateOverlayerDetail } from "./renderer.js";
+import type { Content, LoadDetail, RelocateDetail, CreateOverlayerDetail, EnterLayoutDetail } from "./renderer.js";
 import type { SearchMatcherOptions } from "./search.js";
 import { History, type HistoryDetail } from "./history.js";
 import { CursorAutohider } from "./cursor-autohider.js";
@@ -125,6 +125,11 @@ export class View extends HTMLElement {
       renderer.setAttribute("exportparts", "head,foot,filter");
       const options = { signal: this.#events.signal };
       renderer.addEventListener("load", (event) => this.#onLoad((event as CustomEvent<LoadDetail>).detail), options);
+      renderer.addEventListener(
+        "enter-layout",
+        (event) => this.#emit<EnterLayoutDetail>("enter-layout", (event as CustomEvent<EnterLayoutDetail>).detail),
+        options,
+      );
       renderer.addEventListener(
         "relocate",
         (event) => this.#onRelocate((event as CustomEvent<RelocateDetail>).detail),

@@ -45,6 +45,7 @@ import {
   type FoliateFootnoteRenderDetail,
   type FoliateBook,
   type FoliateLinkDetail,
+  type FoliateEnterLayoutDetail,
   type FoliateLoadDetail,
   type FoliateRelocateDetail,
   type FoliateRenderer,
@@ -2648,7 +2649,6 @@ export function FoliateReaderView({
           if (!fixedLayout) {
             markReaderChapterStarts(doc, index, chapterStarts);
             markReaderInlineMedia(doc);
-            normalizeReaderTextSizes(doc);
           }
           // The fixed-layout renderer keeps section documents alive in its
           // spread cache and re-announces 'load' whenever one becomes current
@@ -2661,6 +2661,14 @@ export function FoliateReaderView({
             // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
             attachDocListeners(doc, index);
           }
+        };
+
+        // Small type is evened out as content enters the layout, before it
+        // is measured: a long section's later parts as they join it.
+        const onEnterLayout = (event: Event) => {
+          if (session.closed || fixedLayout) return;
+          const { doc, content } = (event as CustomEvent<FoliateEnterLayoutDetail>).detail;
+          normalizeReaderTextSizes(doc, content);
         };
 
         const onCreateOverlay = (event: Event) => {
@@ -2706,11 +2714,13 @@ export function FoliateReaderView({
 
         view.addEventListener("relocate", onRelocate);
         view.addEventListener("load", onLoad);
+        view.addEventListener("enter-layout", onEnterLayout);
         view.addEventListener("create-overlay", onCreateOverlay);
         view.addEventListener("show-annotation", onShowAnnotation);
         view.addEventListener("link", onLink);
         defer(() => view?.removeEventListener("relocate", onRelocate));
         defer(() => view?.removeEventListener("load", onLoad));
+        defer(() => view?.removeEventListener("enter-layout", onEnterLayout));
         defer(() => view?.removeEventListener("create-overlay", onCreateOverlay));
         defer(() => view?.removeEventListener("show-annotation", onShowAnnotation));
         defer(() => view?.removeEventListener("link", onLink));

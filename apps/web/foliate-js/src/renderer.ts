@@ -14,6 +14,14 @@ export type EdgeDetail = { dir: -1 | 1; context?: object };
 export type Content = { doc: Document; index: number; overlayer?: Overlayer };
 export type LoadDetail = { doc: Document; index: number; context?: object };
 export type CreateOverlayerDetail = LoadDetail & { attach: (overlayer: Overlayer) => void };
+/**
+ * READAWARE: content of a section document entering the layout for the first
+ * time: what its first layout holds (the body, or the part of a long section
+ * laid out first), then each part joining it later. Dispatched synchronously
+ * before that content is measured, so a listener may restyle it without
+ * costing another layout.
+ */
+export type EnterLayoutDetail = { doc: Document; index: number; content: Element[] };
 
 /** Host-only provenance for browser feedback. Contexts remain opaque to the
  * renderer; this is not exposed to books or plugins. */

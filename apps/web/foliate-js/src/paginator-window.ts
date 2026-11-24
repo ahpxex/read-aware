@@ -160,6 +160,10 @@ export class LayoutWindow {
   get complete() {
     return this.#from === 0 && this.#to === this.#chunks.length;
   }
+  /** The chunks laid out, in document order. */
+  get laidOutChunks(): Element[] {
+    return this.#chunks.slice(this.#from, this.#to);
+  }
   /** The first and last chunks laid out: where the window ends in the document. */
   get first(): Element | undefined {
     return this.#chunks[this.#from];

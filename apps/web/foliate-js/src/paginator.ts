@@ -14,7 +14,15 @@ import type { Overlayer } from "./overlayer.js";
 import { discreteSwipeStep, swipePageStep, type SwipeSample } from "./page-swipe.js";
 import { RendererResizeObserver } from "./resize-observer.js";
 
-import type { Content, EdgeDetail, LoadDetail, RelocateDetail, RelocateReason, NativeInputBridge } from "./renderer.js";
+import type {
+  Content,
+  EdgeDetail,
+  EnterLayoutDetail,
+  LoadDetail,
+  RelocateDetail,
+  RelocateReason,
+  NativeInputBridge,
+} from "./renderer.js";
 
 type Styles = string | [string, string] | null | undefined;
 
@@ -585,6 +593,8 @@ export class Paginator extends HTMLElement {
     const view = new SectionView({
       container: this,
       chapterStarts: this.#chapterStarts.get(index),
+      onEnterLayout: (doc, content) =>
+        this.dispatchEvent(new CustomEvent<EnterLayoutDetail>("enter-layout", { detail: { doc, index, content } })),
       onExpand: () => {
         // A build lays its own sections out and anchors them itself;
         // only an expansion outside a build needs deferring while the

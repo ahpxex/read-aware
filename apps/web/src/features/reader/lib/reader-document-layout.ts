@@ -1,4 +1,5 @@
 import type { Book, ResolvedNavigation } from "../../../../foliate-js/src/book";
+import { LayoutWindow } from "../../../../foliate-js/src/paginator-window";
 import type { ChapterMap } from "../../../../foliate-js/src/chapter-map";
 
 const chapterBlocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
@@ -218,17 +219,37 @@ const scriptOrGraphic = "sup, sub, rt, rp, svg, math, pre, code, kbd, samp";
 
 /** Keep publisher emphasis and larger type, but do not let malformed relative
  * sizes make reading text microscopic. Measure before writing any markers so
- * nested spans cannot compound the correction. Called after each stylesheet. */
-export function normalizeReaderTextSizes(doc: Document): void {
+ * nested spans cannot compound the correction.
+ *
+ * `roots` are the parts to look at, the whole body when omitted. Content the
+ * engine has not laid out yet (a long section is laid out a part at a time)
+ * is skipped: its styles are not computed until it is, and the engine's
+ * `enter-layout` event hands it over before it is measured. Called for that
+ * event and again after each stylesheet. */
+export function normalizeReaderTextSizes(doc: Document, roots: readonly Element[] = doc.body ? [doc.body] : []): void {
   const win = doc.defaultView;
   if (!win || !doc.body) return;
-  for (const el of doc.querySelectorAll("[data-ra-small-text]")) el.removeAttribute("data-ra-small-text");
+  for (const root of roots) {
+    root.removeAttribute("data-ra-small-text");
+    for (const el of root.querySelectorAll("[data-ra-small-text]")) el.removeAttribute("data-ra-small-text");
+  }
   const minimum = parseFloat(win.getComputedStyle(doc.body).fontSize) * 0.85;
   if (!Number.isFinite(minimum) || minimum <= 0) return;
   const parents = new Set<Element>();
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_CDATA_SECTION);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.textContent?.trim() && node.parentElement) parents.add(node.parentElement);
+  const filter = {
+    acceptNode: (node: Node) =>
+      node.nodeType === 1 && LayoutWindow.defers(node as Element) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  };
+  for (const root of roots) {
+    if (LayoutWindow.defers(root)) continue;
+    const walker = doc.createTreeWalker(
+      root,
+      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_CDATA_SECTION,
+      filter,
+    );
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType !== 1 && node.textContent?.trim() && node.parentElement) parents.add(node.parentElement);
+    }
   }
   const styles = new Map<Element, CSSStyleDeclaration>();
   const style = (el: Element) => {

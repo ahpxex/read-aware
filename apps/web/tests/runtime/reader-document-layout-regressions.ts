@@ -1,7 +1,7 @@
 import type { Book } from "../../foliate-js/src/book";
 import { buildChapterMap } from "../../foliate-js/src/chapter-map";
 import type { View } from "../../foliate-js/src/view";
-import type { LoadDetail } from "../../foliate-js/src/renderer";
+import type { EnterLayoutDetail, LoadDetail } from "../../foliate-js/src/renderer";
 import {
   markReaderChapterStarts,
   markReaderInlineMedia,
@@ -69,7 +69,10 @@ export async function runDocumentLayoutRegressions(ViewClass: typeof View): Prom
         cfiBefore = view.getCFI(index, quoteRange(doc));
         markReaderChapterStarts(doc, index, starts);
         markReaderInlineMedia(doc);
-        normalizeReaderTextSizes(doc);
+      });
+      view.addEventListener("enter-layout", (event) => {
+        const { doc, content } = (event as CustomEvent<EnterLayoutDetail>).detail;
+        normalizeReaderTextSizes(doc, content);
       });
       await view.open(book);
       const renderer = view.renderer;
@@ -162,6 +165,66 @@ export async function runDocumentLayoutRegressions(ViewClass: typeof View): Prom
       });
     } catch (error) {
       results.push({ name: mode, passed: false, details: String(error) });
+    } finally {
+      await view.close();
+      view.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // A long section is laid out a part at a time: small type in a part that
+  // joins later is evened out as it joins, not before.
+  const long = `<!doctype html><html><head><style>.tiny {font-size:.41667em}</style></head><body>
+    <p class="tiny" id="early">Small print at the start.</p>
+    ${Array.from({ length: 900 }, (_, index) => `<p>Paragraph ${index}. ${"Reading content runs on. ".repeat(8)}</p>`).join("")}
+    <p class="tiny" id="late">Small print at the end.</p>
+  </body></html>`;
+  for (const mode of ["paginated-single", "scroll"] as const) {
+    const view = new ViewClass();
+    view.style.cssText =
+      "display:block;position:fixed;left:0;top:0;width:600px;height:800px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.append(view);
+    const url = URL.createObjectURL(new Blob([long], { type: "text/html" }));
+    const book: Book = {
+      sections: [{ id: "file", size: long.length, load: () => url }],
+      toc: [],
+      resolveHref: async () => ({ index: 0 }),
+      splitTOCHref: (href) => ["file", href],
+      getTOCFragment: () => null,
+    };
+    try {
+      view.addEventListener("enter-layout", (event) => {
+        const { doc, content } = (event as CustomEvent<EnterLayoutDetail>).detail;
+        normalizeReaderTextSizes(doc, content);
+      });
+      await view.open(book);
+      const renderer = view.renderer;
+      if (!renderer || !("setStyles" in renderer)) throw new Error("Missing paginator");
+      renderer.setLayoutAttributes({ flow: mode === "scroll" ? "scrolled" : "paginated", "max-column-count": "1" });
+      renderer.setStyles(
+        buildReaderContentCss(
+          { ...DEFAULT_READER_SETTINGS, fontFamily: "system:serif", readingMode: mode },
+          { palette: BUILTIN_READER_PALETTES.warm },
+        ),
+      );
+      await view.goTo(0);
+      const doc = renderer.getContents()[0]!.doc,
+        win = doc.defaultView!;
+      const el = (id: string) => doc.getElementById(id)!;
+      const floor = () => parseFloat(win.getComputedStyle(doc.body).fontSize) * 0.85 - 0.02;
+      assert(el("early").hasAttribute("data-ra-small-text"), "Small print on the opening page was not evened out");
+      assert(el("late").closest("[data-foliate-defer]") !== null, "The section was laid out whole at once");
+      assert(!el("late").hasAttribute("data-ra-small-text"), "Content not laid out yet was styled ahead of time");
+      await renderer.whenLaidOut();
+      assert(el("late").hasAttribute("data-ra-small-text"), "Small print in a part that joined later was missed");
+      assert(parseFloat(win.getComputedStyle(el("late")).fontSize) >= floor(), "Late small print stayed unreadable");
+      results.push({ name: `${mode}: a long section evens out small type as its parts join`, passed: true });
+    } catch (error) {
+      results.push({
+        name: `${mode}: a long section evens out small type as its parts join`,
+        passed: false,
+        details: String(error),
+      });
     } finally {
       await view.close();
       view.remove();

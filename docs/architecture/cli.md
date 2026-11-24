@@ -157,7 +157,7 @@ desktop → store ← cli
 ra [--data-dir <path> | --dev] [--json] [-v] <command>
 
   books list            列出书架（标题、作者、格式、阅读进度、封面状态）
-  books show <id>       单本详情
+  books show <id>       单本详情（含评分、标签与按来源解析的全部元数据）
   import <path>...      导入一个或多个文件，逐个报告：新增 / 重复 / 补齐空壳 / 失败
   init                  在指定目录创建新书库
 ```

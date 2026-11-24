@@ -5,6 +5,7 @@ use read_aware_store::error::CommandError;
 use read_aware_store::import::{
     import_book, ImportBookOutcome, ImportBookRequest, ImportIntent, StageFrom,
 };
+use read_aware_store::storage::book_metadata::{get_book_metadata_inner, MetadataField};
 use read_aware_store::storage::{get_book_inner, list_books_inner, LibraryBook};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -38,38 +39,51 @@ pub fn books_list(dir: &Path, out: &Output) -> Result<ExitCode, CommandError> {
 /// `books show <id>`: one book, by its id or a unique id prefix.
 pub fn books_show(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, CommandError> {
     let library = library::open(dir)?;
-    let book = {
+    let (book, metadata) = {
         let conn = library.db.0.lock()?;
-        match get_book_inner(&conn, id)? {
+        let book = match get_book_inner(&conn, id)? {
             Some(book) => book,
             None => by_prefix(list_books_inner(&conn)?, id)?,
-        }
+        };
+        let metadata = get_book_metadata_inner(&conn, &book.id)?;
+        (book, metadata)
     };
-    out.emit(&json!({ "book": book }), || {
+    out.emit(&json!({ "book": book, "metadata": metadata }), || {
         println!("{}", plain(&book.title));
-        println!("  author    {}", plain(&book.author));
-        println!("  id        {}", plain(&book.id));
-        println!("  format    {}", plain(&book.format));
+        println!("  author      {}", plain(&book.author));
+        println!("  id          {}", plain(&book.id));
+        println!("  format      {}", plain(&book.format));
         println!(
-            "  file      {} ({} bytes)",
+            "  file        {} ({} bytes)",
             plain(&book.file_name),
             book.file_size
         );
         if let Some(source_path) = &book.source_path {
-            println!("  folder    {}", plain(source_path));
+            println!("  folder      {}", plain(source_path));
         }
         println!(
-            "  status    {}, {:.0}% read",
+            "  status      {}, {:.0}% read",
             plain(&book.reading_status),
             book.progress_percent
         );
-        println!("  cover     {}", plain(&book.cover_status));
+        println!("  cover       {}", plain(&book.cover_status));
         if book.metadata_status.as_deref() == Some("deferred") {
-            println!("  metadata  waiting for the ReadAware app to read it");
+            println!("  metadata    waiting for the ReadAware app to read it");
         }
-        println!("  added     {}", plain(&book.created_at));
+        println!("  added       {}", plain(&book.created_at));
         if let Some(opened) = &book.last_opened_at {
-            println!("  opened    {}", plain(opened));
+            println!("  opened      {}", plain(opened));
+        }
+        if let Some(rating) = book.rating {
+            println!("  rating      {rating} / 5");
+        }
+        if !book.tags.is_empty() {
+            println!("  tags        {}", plain(book.tags.join(", ")));
+        }
+        for field in metadata.iter().flat_map(|record| &record.fields) {
+            if let Some(line) = field_line(field) {
+                println!("  {line}");
+            }
         }
     });
     Ok(ExitCode::SUCCESS)
@@ -255,4 +269,53 @@ fn summary(book: &LibraryBook) -> String {
         plain(&book.author),
         plain(&book.format)
     )
+}
+
+/// One resolved descriptive field as a `show` line: its value, and its
+/// source when that is not the file. None for a field the user emptied.
+fn field_line(field: &MetadataField) -> Option<String> {
+    let text = |value: &serde_json::Value| match value {
+        serde_json::Value::String(text) => text.clone(),
+        serde_json::Value::Array(items) => items
+            .iter()
+            .map(|item| match item {
+                serde_json::Value::String(text) => text.clone(),
+                serde_json::Value::Object(entry) => {
+                    let name = entry.get("name").or(entry.get("value"));
+                    let role = entry.get("role").or(entry.get("scheme"));
+                    match (name.and_then(|v| v.as_str()), role.and_then(|v| v.as_str())) {
+                        (Some(name), Some(role)) => format!("{name} ({role})"),
+                        (Some(name), None) => name.to_owned(),
+                        _ => item.to_string(),
+                    }
+                }
+                other => other.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
+        other => other.to_string(),
+    };
+    if field.value.is_null() {
+        return None;
+    }
+    let mut value = text(&field.value);
+    if field.field == "description" {
+        value = value
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .take(160)
+            .collect();
+    }
+    let source = if field.source == "file" {
+        String::new()
+    } else {
+        format!("  [{}]", field.source)
+    };
+    Some(format!(
+        "{:<12}{}{source}",
+        format!("{} ", field.field),
+        plain(&value)
+    ))
 }

@@ -31,3 +31,5 @@ export { formatReadingDuration, getBookReadingStats } from "./lib/reading-stats"
 export { ReaderNotesList } from "./components/ReaderNotesList";
 export { chapterAnchorsFromToc, type ChapterAnchor } from "./lib/notes-grouping";
 export { MarksBrowser, type MarksFilter } from "./components/MarksBrowser";
+// Library queries read a book's prepared content with the engine's content navigation.
+export { loadContentNavigation } from "./lib/foliate-engine";

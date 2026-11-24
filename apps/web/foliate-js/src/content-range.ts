@@ -7,7 +7,8 @@ import {
 import type { Book, ResolvedNavigation } from "./book.js";
 import * as CFI from "./epubcfi.js";
 import { contentCFI, type TextQuote } from "./content-navigation.js";
-import { textWalker } from "./text-walker.js";
+import { collectTextAsync, textWalker } from "./text-walker.js";
+import { cooperativeCheckpoint } from "./cooperative.js";
 
 export class ContentRangeError extends Error {
   constructor(readonly reason: "not-found" | "unsupported" | "ambiguous" | "invalid-offset") {
@@ -281,4 +282,130 @@ export async function readContentRange(
     nextOffset: end < text.length ? end : null,
     context: { before: before.slice(startContext), after: after.slice(0, endContext) },
   };
+}
+
+/** One place a quote occurs, addressed the way readContentRange reads it back. */
+export type QuoteLocation = {
+  sectionIndex: number;
+  cfi: string;
+  /** Text sections (PDF pages) address a passage by quote inside the page. */
+  textQuote?: TextQuote;
+  /** The book's own text of the passage, exactly as readContentRange returns it. */
+  text: string;
+  /** Where the passage starts in its section's whitespace-free text, for ordering. */
+  offset: number;
+};
+export type QuoteLocations = {
+  matches: QuoteLocation[];
+  /** Some occurrences are not listed: more than the cap, or not addressable on their own. */
+  incomplete: boolean;
+};
+
+/**
+ * Where each quote occurs in the book, reading every section once.
+ *
+ * Quotes come from other reading apps, which keep the book's characters but
+ * not its whitespace, so text is compared without whitespace or soft hyphens,
+ * as resolveTextQuote and quoteOffsets compare. A section beyond the query
+ * budget is skipped and counted; a quote of any length is found, since the
+ * comparison runs over the section's whole text.
+ */
+export async function locateContentQuotes(
+  book: Book,
+  quotes: readonly string[],
+  options: { maxMatches: number },
+  signal?: AbortSignal,
+): Promise<{ results: QuoteLocations[]; skippedSections: number }> {
+  const checkpoint = cooperativeCheckpoint(signal);
+  const needles = quotes.map(compact);
+  const results: QuoteLocations[] = quotes.map(() => ({ matches: [], incomplete: false }));
+  let skippedSections = 0;
+  const record = (quote: number, location: () => QuoteLocation | null) => {
+    const result = results[quote];
+    if (result.matches.length >= options.maxMatches) {
+      result.incomplete = true;
+      return false;
+    }
+    const found = location();
+    if (found) result.matches.push(found);
+    else result.incomplete = true;
+    return true;
+  };
+  for (const [index, section] of book.sections.entries()) {
+    const pending = checkpoint();
+    if (pending) await pending;
+    try {
+      if (section.createDocument) {
+        if (section.size > CONTENT_QUERY_MAX_SOURCE_BYTES) throw new ContentBudgetError();
+        const doc = await section.createDocument();
+        signal?.throwIfAborted();
+        checkContentDocument(doc);
+        const { strings, makeRange } = await collectTextAsync(doc, undefined, signal);
+        const positions: Array<{ node: number; offset: number }> = [];
+        let text = "";
+        for (const [node, value] of strings.entries())
+          for (let offset = 0; offset < value.length; offset++)
+            if (compact(value[offset])) {
+              text += value[offset];
+              positions.push({ node, offset });
+            }
+        for (const [quote, needle] of needles.entries()) {
+          if (!needle) continue;
+          for (let start = text.indexOf(needle); start !== -1; start = text.indexOf(needle, start + 1)) {
+            const first = positions[start],
+              last = positions[start + needle.length - 1];
+            const more = record(quote, () => {
+              const range = makeRange(first.node, first.offset, last.node, last.offset + 1);
+              return { sectionIndex: index, cfi: contentCFI(book, index, range), text: readText(range), offset: start };
+            });
+            if (!more) break;
+          }
+        }
+      } else if (section.getText) {
+        const source = checkContentText(await section.getText(signal));
+        signal?.throwIfAborted();
+        const positions: number[] = [];
+        let text = "";
+        for (let i = 0; i < source.length; i++)
+          if (compact(source[i])) {
+            positions.push(i);
+            text += source[i];
+          }
+        for (const [quote, needle] of needles.entries()) {
+          if (!needle) continue;
+          for (let start = text.indexOf(needle); start !== -1; start = text.indexOf(needle, start + 1)) {
+            const from = positions[start],
+              to = positions[start + needle.length - 1] + 1;
+            const more = record(quote, () => {
+              const textQuote = {
+                exact: source.slice(from, to),
+                prefix: source.slice(Math.max(0, from - 80), from),
+                suffix: source.slice(to, to + 80),
+              };
+              // A page repeating the passage with the same surroundings cannot
+              // address one of them; readContentRange would refuse it.
+              try {
+                quoteOffsets(source, textQuote);
+              } catch (error) {
+                if (error instanceof ContentRangeError) return null;
+                throw error;
+              }
+              return {
+                sectionIndex: index,
+                cfi: contentCFI(book, index),
+                textQuote,
+                text: textQuote.exact,
+                offset: start,
+              };
+            });
+            if (!more) break;
+          }
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof ContentBudgetError)) throw error;
+      skippedSections++;
+    }
+  }
+  return { results, skippedSections };
 }

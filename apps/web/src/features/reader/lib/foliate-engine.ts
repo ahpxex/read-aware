@@ -88,12 +88,30 @@ function loadEngine(): Promise<EngineAPI> {
 export async function loadContentNavigation(): Promise<
   Pick<
     EngineAPI,
-    "contentCFI" | "searchContentSection" | "resolveTextQuote" | "readContentRange" | "locateContentRange"
+    | "contentCFI"
+    | "searchContentSection"
+    | "resolveTextQuote"
+    | "readContentRange"
+    | "locateContentRange"
+    | "locateContentQuotes"
   >
 > {
-  const { contentCFI, searchContentSection, resolveTextQuote, readContentRange, locateContentRange } =
-    await loadEngine();
-  return { contentCFI, searchContentSection, resolveTextQuote, readContentRange, locateContentRange };
+  const {
+    contentCFI,
+    searchContentSection,
+    resolveTextQuote,
+    readContentRange,
+    locateContentRange,
+    locateContentQuotes,
+  } = await loadEngine();
+  return {
+    contentCFI,
+    searchContentSection,
+    resolveTextQuote,
+    readContentRange,
+    locateContentRange,
+    locateContentQuotes,
+  };
 }
 
 /**

@@ -14,3 +14,6 @@ export type { BookMetadataPatch, LibraryBook } from "./lib/library-types";
 export { contentInvalidationRevision, observeContentInvalidation } from "./lib/content-invalidation";
 // The assistant asks whether books can still be opened before proposing to remove shelf entries.
 export { checkBookFiles } from "./lib/book-file-check";
+// Annotation import anchors passages quoted by other reading apps.
+export { locateBookQuotes, MAX_QUOTE_MATCHES } from "./lib/book-quote-location";
+export type { BookQuoteLocations, BookQuoteMatch, BookQuoteResult } from "./lib/book-quote-location";

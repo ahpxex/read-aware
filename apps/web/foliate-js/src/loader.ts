@@ -11,7 +11,7 @@ import type { EngineAPI } from "./engine-api.js";
 import { Overlayer } from "./overlayer.js";
 import { FootnoteHandler } from "./footnotes.js";
 import { contentCFI, searchContentSection, resolveTextQuote } from "./content-navigation.js";
-import { locateContentRange, readContentRange } from "./content-range.js";
+import { locateContentQuotes, locateContentRange, readContentRange } from "./content-range.js";
 
 globalThis.__readawareFoliate = {
   makeBook,
@@ -23,4 +23,5 @@ globalThis.__readawareFoliate = {
   resolveTextQuote,
   readContentRange,
   locateContentRange,
+  locateContentQuotes,
 } satisfies EngineAPI;

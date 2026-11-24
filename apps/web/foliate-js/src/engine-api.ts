@@ -2,7 +2,7 @@ import type { makeBook, View } from "./view.js";
 import type { Overlayer } from "./overlayer.js";
 import type { FootnoteHandler } from "./footnotes.js";
 import type { contentCFI, searchContentSection, resolveTextQuote } from "./content-navigation.js";
-import type { locateContentRange, readContentRange } from "./content-range.js";
+import type { locateContentQuotes, locateContentRange, readContentRange } from "./content-range.js";
 
 export type EngineAPI = {
   makeBook: typeof makeBook;
@@ -14,6 +14,7 @@ export type EngineAPI = {
   resolveTextQuote: typeof resolveTextQuote;
   readContentRange: typeof readContentRange;
   locateContentRange: typeof locateContentRange;
+  locateContentQuotes: typeof locateContentQuotes;
 };
 
 declare global {

@@ -39,9 +39,7 @@ const firstMatchingOffset = (length: number, matches: (offset: number) => boolea
   return start;
 };
 
-const { SHOW_ELEMENT, SHOW_TEXT, SHOW_CDATA_SECTION, FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP } = NodeFilter;
-
-const filter = SHOW_ELEMENT | SHOW_TEXT | SHOW_CDATA_SECTION;
+const { FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP } = NodeFilter;
 
 // needed cause there seems to be a bug in `getBoundingClientRect()` in Firefox
 // where it fails to include rects that have zero width and non-zero height
@@ -68,8 +66,16 @@ const boxOf = (target: Element | Range): DOMRect | null => {
   return target.getClientRects().length ? rect : null;
 };
 
+/**
+ * READAWARE: children a container must have before they are searched rather
+ * than walked. A page turn asks for the visible range of a body that can hold
+ * thousands of blocks; measuring each of them was most of the turn's script.
+ */
+const SEARCHED_CHILDREN = 32;
+
 export const getVisibleRange = (doc: Document, start: number, end: number, mapRect: RectMapper): Range => {
-  // first get all visible nodes
+  // Which nodes are visible: what a walk in document order accepts. An element
+  // must be wholly in view (offsets cannot point inside it), a text node only partly.
   const acceptNode = (node: Node): number => {
     const name = isElement(node) ? node.localName.toLowerCase() : null;
     // ignore all scripts, styles, and their children
@@ -106,13 +112,133 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
     }
     return FILTER_SKIP;
   };
-  const walker = doc.createTreeWalker(doc.body, filter, { acceptNode });
-  const nodes: Node[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+  const shown = (node: Node) => node.nodeType === 1 || node.nodeType === 3 || node.nodeType === 4;
+
+  /** Where a child lies along the flow, or null when it has no box to say. */
+  const extent = (node: Node): { left: number; right: number } | null => {
+    if (isElement(node)) {
+      if (LayoutWindow.defers(node)) return null;
+      const rect = boxOf(node);
+      return rect && mapRect(rect);
+    }
+    if (!shown(node) || !node.nodeValue?.trim()) return null;
+    const range = doc.createRange();
+    range.selectNodeContents(node);
+    const rect = boxOf(range);
+    return rect && mapRect(rect);
+  };
+  /**
+   * Whether `node` takes its place in the flow after its preceding siblings:
+   * text, or an element neither floated nor positioned out of the flow.
+   */
+  const inFlow = (node: Node) => {
+    if (!isElement(node)) return true;
+    const style = doc.defaultView?.getComputedStyle(node);
+    return !style || (style.float === "none" && style.position !== "absolute" && style.position !== "fixed");
+  };
+  /** Wholly before the viewport (wholly after it, `fromEnd`); null without a box. */
+  const outsideOf = (node: Node, fromEnd: boolean): boolean | null => {
+    const at = extent(node);
+    return at && (fromEnd ? at.left > end : at.right < start);
+  };
+  /**
+   * The first index (from the end: the last index) of `children` worth
+   * visiting. Blocks in the flow follow one another along it, so in a long
+   * run of children the ones wholly before the viewport (wholly after it,
+   * `fromEnd`) form a prefix (a suffix) that a binary search skips; a child
+   * without a box borrows the place of the nearest one with a box on the
+   * searching side.
+   *
+   * A float is placed no higher than anything before it, yet its margins do
+   * not collapse with its neighbours': it can start below the paragraph that
+   * follows it and mislead the search. So the boundary found is carried on
+   * past it until a child in the flow lies outside. What this cannot see is
+   * a float taller than the blocks after it reaching back into view from
+   * the skipped run, or an absolutely positioned box placed far from its
+   * source; there the range is the visible content in the flow.
+   */
+  const searchFrom = (children: NodeListOf<ChildNode>, fromEnd: boolean): number => {
+    const count = children.length;
+    if (count < SEARCHED_CHILDREN) return fromEnd ? count - 1 : 0;
+    const step = fromEnd ? -1 : 1;
+    // Child `index`, or the nearest boxed child after it toward `bound`, lies outside.
+    const outside = (index: number, bound: number): boolean => {
+      for (let i = index; i !== bound; i += step) {
+        const out = outsideOf(children[i]!, fromEnd);
+        if (out !== null) return out;
+      }
+      return false;
+    };
+    let boundary: number;
+    if (!fromEnd) {
+      let low = 0,
+        high = count;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (outside(middle, high)) low = middle + 1;
+        else high = middle;
+      }
+      boundary = low;
+    } else {
+      let low = -1,
+        high = count - 1;
+      while (low < high) {
+        const middle = (low + high + 1) >> 1;
+        if (outside(middle, low)) high = middle - 1;
+        else low = middle;
+      }
+      boundary = high;
+    }
+    // Carry the boundary over what lies outside only by being out of the flow.
+    for (let i = boundary - step; fromEnd ? i < count : i >= 0; i -= step) {
+      const child = children[i]!;
+      const out = outsideOf(child, fromEnd);
+      if (out === false) boundary = i;
+      else if (out && inFlow(child)) break;
+    }
+    return boundary;
+  };
+  /** A child in the flow past the viewport on the far side: no later sibling (earlier, `fromEnd`) is visible. */
+  const beyond = (node: Node, fromEnd: boolean) => !!outsideOf(node, !fromEnd) && inFlow(node);
+
+  /** The first node a walk in document order would accept under `container`. */
+  const firstVisible = (container: Node): Node | null => {
+    const children = container.childNodes;
+    const searched = children.length >= SEARCHED_CHILDREN;
+    for (let i = searchFrom(children, false); i < children.length; i++) {
+      const child = children[i]!;
+      if (!shown(child)) continue;
+      const accept = acceptNode(child);
+      if (accept === FILTER_ACCEPT) return child;
+      if (accept === FILTER_SKIP && child.firstChild) {
+        const found = firstVisible(child);
+        if (found) return found;
+      }
+      if (searched && beyond(child, false)) return null;
+    }
+    return null;
+  };
+  /** The last node a walk in document order would accept under `container`: an accepted element's own children follow it. */
+  const lastVisible = (container: Node): Node | null => {
+    const children = container.childNodes;
+    const searched = children.length >= SEARCHED_CHILDREN;
+    for (let i = searchFrom(children, true); i >= 0; i--) {
+      const child = children[i]!;
+      if (!shown(child)) continue;
+      const accept = acceptNode(child);
+      if (accept !== FILTER_REJECT && child.firstChild) {
+        const found = lastVisible(child);
+        if (found) return found;
+      }
+      if (accept === FILTER_ACCEPT) return child;
+      if (searched && beyond(child, true)) return null;
+    }
+    return null;
+  };
 
   // we're only interested in the first and last visible nodes
-  const from = nodes[0] ?? doc.body;
-  const to = nodes[nodes.length - 1] ?? from;
+  const from = firstVisible(doc.body) ?? doc.body;
+  const to = (from === doc.body ? null : lastVisible(doc.body)) ?? from;
 
   // Compare glyph extents, not collapsed carets: every character on a scrolled
   // line has the same top, and choosing its last caret drifts on every restore.

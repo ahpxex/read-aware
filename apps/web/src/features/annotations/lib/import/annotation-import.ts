@@ -29,6 +29,8 @@ export type ImportDeps = {
     origin: DomainActor,
     source: { signal?: AbortSignal; beforeDispatch?: () => Promise<void> },
   ): Promise<void>;
+  /** Whether a failed read means the book has no text here (no file on this device, …), as opposed to a failure. */
+  isTextUnavailable(error: unknown): boolean;
   warn(message: string, error: unknown): void;
 };
 
@@ -110,11 +112,17 @@ export async function importBookAnnotations(
       beforeDispatch = await deps.captureSource(bookId, signal);
       const found = await deps.locate(bookId, quotes, signal);
       sectionIds = found.sectionIds;
-      const byQuote = new Map(quotes.map((quote, index) => [quote, found.results[index]]));
+      // An unread section may hold another occurrence: no passage is proven unique.
+      const results = found.skippedSections
+        ? found.results.map((result) => ({ ...result, incomplete: true }))
+        : found.results;
+      const byQuote = new Map(quotes.map((quote, index) => [quote, results[index]]));
       for (const annotation of annotations)
         if (annotation.quote) located.set(annotation, byQuote.get(annotation.quote)!);
     } catch (error) {
       signal?.throwIfAborted();
+      // Any other failed read fails this book's import, rather than leaving it unplaced.
+      if (!deps.isTextUnavailable(error)) throw error;
       // The annotations are still the user's: they are kept, unplaced.
       deps.warn("Annotation import could not read the book's text", error);
       outcome.textUnavailable = errorCode(error) ?? "internal";
@@ -123,6 +131,10 @@ export async function importBookAnnotations(
   const placements = placeAnnotations(annotations, located, sectionIds);
 
   const known = new Set((await deps.existing(bookId)).map(existingIdentity).filter((key) => key !== null));
+  // An annotation imported unplaced before (the book's file was not here, …)
+  // is the same one when its passage can be placed now.
+  const unplacedBefore = (kind: string, quote: string | undefined, body?: string) =>
+    known.has(identity(kind, "", quote, body));
   const records: ImportedAnnotationRecord[] = [];
   for (const [index, annotation] of annotations.entries()) {
     const placement = placements[index];
@@ -132,7 +144,13 @@ export async function importBookAnnotations(
       next.kind === "highlight"
         ? identity("highlight", next.range?.cfi, next.text)
         : identity("note", next.range?.cfi, next.quotedText, next.body);
-    if (known.has(key)) {
+    const quote = annotation.quote ? clip(annotation.quote, MAX_QUOTE_CHARS) : undefined;
+    if (
+      known.has(key) ||
+      (next.range &&
+        (unplacedBefore(next.kind, quote, next.kind === "note" ? next.body : undefined) ||
+          unplacedBefore(next.kind, match?.text, next.kind === "note" ? next.body : undefined)))
+    ) {
       outcome.duplicates++;
       continue;
     }

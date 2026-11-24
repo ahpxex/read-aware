@@ -126,3 +126,21 @@ test("dates are read only where day and month are certain", () => {
   expect(parseKindleDate("Added on Monday, February 30, 2019 10:00:00 AM")).toBeUndefined();
   expect(parseKindleDate("Added on Monday, May 3, 2100 10:00:00 AM")).toBeUndefined();
 });
+
+test("a note keeps the passage it was written on after that highlight is extended", () => {
+  const entry = (meta: string, text: string) => ["Emma (Jane Austen)", meta, "", text, "=========="].join("\n");
+  const source = parseKindleClippings(
+    [
+      entry("- Your Highlight on Location 477-480 | Added on Friday, 5 March 2021 10:00:00", "Short passage."),
+      entry("- Your Note on Location 480 | Added on Friday, 5 March 2021 10:01:00", "On the short one"),
+      entry(
+        "- Your Highlight on Location 475-483 | Added on Friday, 5 March 2021 10:05:00",
+        "Before. Short passage. After.",
+      ),
+    ].join("\n"),
+  );
+  expect(source.books[0].annotations.map(({ kind, quote, body }) => ({ kind, quote, body }))).toEqual([
+    { kind: "highlight", quote: "Before. Short passage. After.", body: undefined },
+    { kind: "note", quote: "Short passage.", body: "On the short one" },
+  ]);
+});

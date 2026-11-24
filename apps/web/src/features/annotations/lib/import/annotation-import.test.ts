@@ -45,6 +45,7 @@ function library(text: Record<string, Array<{ cfi: string; text: string }>>) {
           updatedAt: record.createdAt ?? "now",
         } as Annotation);
     },
+    isTextUnavailable: (error) => (error as { code?: string }).code === "library/content-unavailable",
     warn: () => {},
   };
   return { deps, stored, commits };
@@ -100,7 +101,7 @@ test("placed annotations take the book's text and range; the rest are kept unpla
 test("a book whose text cannot be read keeps every annotation, unplaced, and says why", async () => {
   const { deps, commits } = library({});
   deps.locate = async () => {
-    throw new AppError("library/book-file-missing", "File is not on this device");
+    throw new AppError("library/content-unavailable", "File is not on this device");
   };
   const outcome = await importBookAnnotations("dune", book, deps, "user");
   expect(outcome).toEqual({
@@ -108,9 +109,37 @@ test("a book whose text cannot be read keeps every annotation, unplaced, and say
     placed: 0,
     unplaced: 4,
     duplicates: 0,
-    textUnavailable: "library/book-file-missing",
+    textUnavailable: "library/content-unavailable",
   });
   expect(commits[0].guarded).toBe(false);
+  // Once the file is here, the same passages placed are not imported again.
+  deps.locate = library({
+    "Fear is the mind-killer.": [{ cfi: "epubcfi(/6/2!/4/2,/1:0,/1:24)", text: "Fear is the mind-killer." }],
+    "I will face my fear.": [{ cfi: "epubcfi(/6/2!/4/4,/1:0,/1:22)", text: "I will face my\n  fear." }],
+  }).deps.locate;
+  expect(await importBookAnnotations("dune", book, deps, "user")).toMatchObject({
+    placed: 0,
+    unplaced: 0,
+    duplicates: 4,
+  });
+});
+
+test("any other failed read fails the book instead of importing it unplaced", async () => {
+  const { deps, commits } = library({});
+  deps.locate = async () => {
+    throw new AppError("db/locked", "Busy");
+  };
+  await expect(importBookAnnotations("dune", book, deps, "user")).rejects.toMatchObject({ code: "db/locked" });
+  expect(commits).toHaveLength(0);
+});
+
+test("a section left unread means no passage is proven unique", async () => {
+  const { deps } = library({
+    "Fear is the mind-killer.": [{ cfi: "epubcfi(/6/2!/4/2,/1:0,/1:24)", text: "Fear is the mind-killer." }],
+  });
+  const locate = deps.locate;
+  deps.locate = async (...args) => ({ ...(await locate(...args)), skippedSections: 1 });
+  expect(await importBookAnnotations("dune", book, deps, "user")).toMatchObject({ placed: 0, unplaced: 4 });
 });
 
 test("a failed write stops the book's import and reports it; cancelling is not a failure", async () => {

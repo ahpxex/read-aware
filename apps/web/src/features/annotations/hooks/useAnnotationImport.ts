@@ -14,11 +14,17 @@ import { isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
 import { nativeResourceFiles } from "../../../platform/resource-files";
 import { resourceAdapter } from "../../../services/resources";
-import { locateBookQuotes, type LibraryBook } from "../../library";
+import { BookSourceMissingError, locateBookQuotes, type LibraryBook } from "../../library";
 import { commitImportedAnnotations, listAnnotations } from "../lib/annotation-db";
-import { importBookAnnotations, type BookImportOutcome, type ImportDeps } from "../lib/import/annotation-import";
+import { importBookAnnotations, type ImportDeps } from "../lib/import/annotation-import";
 import { matchShelfBook } from "../lib/import/book-matching";
-import { addSkips, noSkips, type ImportedBook, type ImportSkips } from "../lib/import/imported-annotations";
+import {
+  addSkips,
+  noSkips,
+  type ImportedBook,
+  type ImportedSource,
+  type ImportSkips,
+} from "../lib/import/imported-annotations";
 import { readAnnotationSource } from "../lib/import/read-annotation-source";
 
 const log = createLogger("annotation-import");
@@ -40,7 +46,7 @@ export type ImportReport = {
   duplicates: number;
   /** Books whose text could not be read, so nothing of theirs was placed. */
   textUnavailable: Array<{ title: string; code: string }>;
-  /** Books whose import stopped on a failed write. */
+  /** Books whose import stopped on a failure. */
   failed: Array<{ title: string; code: string }>;
 };
 
@@ -52,15 +58,38 @@ export type AnnotationImportState =
   | { step: "importing"; done: number; total: number }
   | { step: "done"; report: ImportReport; skipped: ImportSkips };
 
-const deps: ImportDeps = {
-  locate: locateBookQuotes,
-  existing: (bookId) => listAnnotations({ bookId }),
-  captureSource: captureAnnotationSource,
-  commit: commitImportedAnnotations,
-  warn: (message, error) => log.warn(message, error),
+/** Where the flow picks, reads and writes: the native app's, or a test's. */
+export type AnnotationImportServices = {
+  pick(signal: AbortSignal): Promise<Array<{ id: string; size: number }>>;
+  read(file: { id: string; size: number }): Promise<ImportedSource>;
+  release(id: string): Promise<void>;
+  deps: ImportDeps;
 };
 
-export function useAnnotationImport(library: readonly LibraryBook[]) {
+const nativeServices: AnnotationImportServices = {
+  pick: (signal) => resourceAdapter.pick({ multiple: true, extensions: ANNOTATION_SOURCE_EXTENSIONS }, signal),
+  read: (file) =>
+    readAnnotationSource({
+      ...file,
+      read: (offset, length) => nativeResourceFiles.read(file.id, offset, length),
+    }),
+  release: (id) => nativeResourceFiles.release(id),
+  deps: {
+    locate: locateBookQuotes,
+    existing: (bookId) => listAnnotations({ bookId }),
+    captureSource: captureAnnotationSource,
+    commit: commitImportedAnnotations,
+    // The book has no text here: its file is not on this device, or its content provider is gone.
+    isTextUnavailable: (error) =>
+      error instanceof BookSourceMissingError || errorCode(error) === "library/content-unavailable",
+    warn: (message, error) => log.warn(message, error),
+  },
+};
+
+export function useAnnotationImport(
+  library: readonly LibraryBook[],
+  services: AnnotationImportServices = nativeServices,
+) {
   const { t } = useTranslation("reader");
   const { toast } = useToast();
   const [state, setState] = useState<AnnotationImportState>({ step: "closed" });
@@ -82,25 +111,19 @@ export function useAnnotationImport(library: readonly LibraryBook[]) {
   const choose = useCallback(async () => {
     const controller = new AbortController();
     running.current = controller;
-    let picked: Awaited<ReturnType<typeof resourceAdapter.pick>> = [];
+    let picked: Array<{ id: string; size: number }> = [];
     try {
-      picked = await resourceAdapter.pick(
-        { multiple: true, extensions: ANNOTATION_SOURCE_EXTENSIONS },
-        controller.signal,
-      );
-      if (!picked.length) return;
+      picked = await services.pick(controller.signal);
+      if (!picked.length || controller.signal.aborted) return;
       setState({ step: "reading" });
       const found = new Map<string, ImportedBook>();
       const skips = noSkips();
       for (const file of picked) {
-        const source = await readAnnotationSource({
-          id: file.id,
-          size: file.size,
-          read: (offset, length) => nativeResourceFiles.read(file.id, offset, length),
-        });
+        const source = await services.read(file);
         addSkips(skips, source.skipped);
         for (const [index, book] of source.books.entries()) found.set(`${file.id}:${index}`, book);
       }
+      // Closed while reading: nothing to show.
       if (controller.signal.aborted) return;
       books.current = found;
       skipped.current = skips;
@@ -123,12 +146,10 @@ export function useAnnotationImport(library: readonly LibraryBook[]) {
       setState({ step: "choose" });
     } finally {
       for (const file of picked)
-        nativeResourceFiles
-          .release(file.id)
-          .catch((error: unknown) => log.warn("releasing a picked file failed", error));
+        services.release(file.id).catch((error: unknown) => log.warn("releasing a picked file failed", error));
       if (running.current === controller) running.current = null;
     }
-  }, [library, t, toast]);
+  }, [library, services, t, toast]);
 
   const setTarget = useCallback((key: string, bookId: string | null) => {
     setState((current) =>
@@ -147,28 +168,20 @@ export function useAnnotationImport(library: readonly LibraryBook[]) {
     const total = work.reduce((sum, item) => sum + item.book.annotations.length, 0);
     const controller = new AbortController();
     running.current = controller;
-    const report: ImportReport = {
-      placed: 0,
-      unplaced: 0,
-      duplicates: 0,
-      textUnavailable: [],
-      failed: [],
-    };
+    const report: ImportReport = { placed: 0, unplaced: 0, duplicates: 0, textUnavailable: [], failed: [] };
     let done = 0;
-    setState({ step: "importing", done, total });
+    // A commit already dispatched when the dialog closed still resolves:
+    // nothing may reopen the dialog after that.
+    const show = (next: AnnotationImportState) => {
+      if (!controller.signal.aborted) setState(next);
+    };
+    show({ step: "importing", done, total });
     for (const { row, bookId, book } of work) {
       try {
-        const outcome: BookImportOutcome = await importBookAnnotations(
-          bookId,
-          book,
-          deps,
-          "user",
-          controller.signal,
-          (count) => {
-            done += count;
-            setState({ step: "importing", done, total });
-          },
-        );
+        const outcome = await importBookAnnotations(bookId, book, services.deps, "user", controller.signal, (count) => {
+          done += count;
+          show({ step: "importing", done, total });
+        });
         report.placed += outcome.placed;
         report.unplaced += outcome.unplaced;
         report.duplicates += outcome.duplicates;
@@ -181,12 +194,13 @@ export function useAnnotationImport(library: readonly LibraryBook[]) {
         log.error("annotation import failed for a book", error);
         report.failed.push({ title: row.title, code: errorCode(error) ?? "internal" });
       }
-      setState({ step: "importing", done, total });
+      if (controller.signal.aborted) return;
+      show({ step: "importing", done, total });
     }
     if (running.current === controller) running.current = null;
     books.current = new Map();
-    setState({ step: "done", report, skipped: skipped.current });
-  }, [state]);
+    show({ step: "done", report, skipped: skipped.current });
+  }, [services, state]);
 
   const shelfOptions = useMemo(
     () => library.map((book) => ({ value: book.id, label: book.title, description: book.author ?? undefined })),

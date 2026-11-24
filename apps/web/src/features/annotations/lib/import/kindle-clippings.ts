@@ -151,8 +151,9 @@ function reconcile(entries: Entry[]): ImportedAnnotation[] {
   const result: Array<ImportedAnnotation & { sequence: number }> = [];
   for (const note of entries.filter((entry) => entry.kind === "note")) {
     // A note sits at the end of the passage it was written on; the nearest
-    // such highlight in the file is the one made with it.
-    const target = kept
+    // such highlight in the file is the one made with it. That passage may
+    // since have been extended: the note still quotes what it was written on.
+    const target = highlights
       .filter(
         (entry) =>
           note.start !== undefined && entry.end !== undefined && entry.start !== undefined && entry.end === note.start,

@@ -21,6 +21,7 @@ import type {
   HighlightColor,
   HighlightStyle,
   Id,
+  IsoDate,
   MemoryFeedbackSignal,
   ReadingStatus,
   UserFontFormat,
@@ -368,6 +369,12 @@ export type DomainEvent =
         text: string;
         color?: HighlightColor;
         style?: HighlightStyle;
+        /**
+         * When the annotation was made, for one imported from another reading
+         * app (docs/features/annotation-import.md); the projection takes it
+         * when it is a UTC `toISOString` timestamp no later than the event.
+         */
+        createdAt?: IsoDate;
       }
     >
   | DomainEventEnvelope<"highlight.recolored", { highlightId: Id; color: HighlightColor; style?: HighlightStyle }>
@@ -383,6 +390,12 @@ export type DomainEvent =
         chapterHref?: string;
         quotedText?: string;
         body: string;
+        /**
+         * When the annotation was made, for one imported from another reading
+         * app (docs/features/annotation-import.md); the projection takes it
+         * when it is a UTC `toISOString` timestamp no later than the event.
+         */
+        createdAt?: IsoDate;
       }
     >
   | DomainEventEnvelope<"note.updated", { noteId: Id; body: string }>

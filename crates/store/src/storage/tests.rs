@@ -4551,3 +4551,65 @@ fn chat_image_references_survive_event_projection_without_pixels() {
     assert_eq!(attachments[1]["kind"], "selection");
     assert!(!raw.contains("base64"));
 }
+
+#[test]
+fn an_imported_annotation_keeps_the_time_it_was_made_but_never_a_later_one() {
+    let mut conn = migrated_conn();
+    let at = 1_767_225_600_000;
+    let wall = std::cell::Cell::new(at);
+    // Every event was recorded at 2026-01-01T00:00:00.000Z.
+    let stamped = |id: &str, kind: &str, payload: serde_json::Value| {
+        wall.set(wall.get() + 1);
+        EventRow {
+            created_at: Some("2026-01-01T00:00:00.000Z".to_string()),
+            ..ev(id, wall.get(), kind, payload)
+        }
+    };
+    let created = |id: &str, created_at: &str| {
+        stamped(
+            id,
+            "highlight.created",
+            serde_json::json!({ "highlightId": id, "bookId": "b1", "text": "片段", "createdAt": created_at }),
+        )
+    };
+    commit_events_inner(
+        &mut conn,
+        &[
+            imported("e0", at - 1, "b1", "沙丘"),
+            created("h-past", "2019-04-17T00:44:37.000Z"),
+            created("h-future", "2030-01-01T00:00:00.000Z"),
+            created("h-shape", "2019-04-17 08:44:37"),
+            created("h-month", "2019-13-17T00:44:37.000Z"),
+            stamped(
+                "n1",
+                "note.created",
+                serde_json::json!({ "noteId": "n1", "bookId": "b1", "body": "注", "createdAt": "2020-02-02T02:02:02.002Z" }),
+            ),
+        ],
+    )
+    .unwrap();
+    let times = |id: &str| -> (String, String) {
+        conn.query_row(
+            "SELECT created_at, updated_at FROM annotations WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap()
+    };
+    let event_time = "2026-01-01T00:00:00.000Z".to_string();
+    assert_eq!(
+        times("h-past"),
+        (
+            "2019-04-17T00:44:37.000Z".into(),
+            "2019-04-17T00:44:37.000Z".into()
+        )
+    );
+    assert_eq!(times("n1").0, "2020-02-02T02:02:02.002Z");
+    for rejected in ["h-future", "h-shape", "h-month"] {
+        assert_eq!(
+            times(rejected),
+            (event_time.clone(), event_time.clone()),
+            "{rejected}"
+        );
+    }
+}

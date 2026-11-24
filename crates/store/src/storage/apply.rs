@@ -1226,6 +1226,48 @@ fn ensure_blob_manifest(
     Ok(())
 }
 
+/// When an annotation was made, for one imported from another reading app:
+/// the payload's `createdAt` when it is a UTC timestamp in the form
+/// `toISOString` writes and not later than the event; the event's own time
+/// otherwise. The event keeps its own time either way.
+fn recorded_time(payload: &Value, at: &str) -> String {
+    let Some(value) = payload.get("createdAt").and_then(Value::as_str) else {
+        return at.to_string();
+    };
+    let b = value.as_bytes();
+    let digits = |range: std::ops::Range<usize>| -> Option<u32> {
+        b.get(range.clone())
+            .filter(|part| part.iter().all(u8::is_ascii_digit))
+            .map(|_| value[range].parse().unwrap_or(u32::MAX))
+    };
+    let shaped = b.len() == 24
+        && [
+            (4, b'-'),
+            (7, b'-'),
+            (10, b'T'),
+            (13, b':'),
+            (16, b':'),
+            (19, b'.'),
+            (23, b'Z'),
+        ]
+        .iter()
+        .all(|(i, c)| b[*i] == *c);
+    let valid = shaped
+        && digits(0..4).is_some_and(|y| y >= 1990)
+        && digits(5..7).is_some_and(|m| (1..=12).contains(&m))
+        && digits(8..10).is_some_and(|d| (1..=31).contains(&d))
+        && digits(11..13).is_some_and(|h| h < 24)
+        && digits(14..16).is_some_and(|m| m < 60)
+        && digits(17..19).is_some_and(|s| s < 60)
+        && digits(20..23).is_some();
+    // Both are fixed-width UTC timestamps, so they compare as text.
+    if valid && at.len() == 24 && at.ends_with('Z') && value <= at {
+        value.to_string()
+    } else {
+        at.to_string()
+    }
+}
+
 /// Shared upsert for the three annotation kinds. `text` is the anchored passage;
 /// `content` carries a note's body (None for highlights/asks).
 #[allow(clippy::too_many_arguments)]
@@ -1240,6 +1282,11 @@ fn upsert_annotation(
     at: &str,
 ) -> Result<(), CommandError> {
     let range = super::annotation_range::source_json(payload, book_id)?;
+    let created = if kind == "ask" {
+        at.to_string()
+    } else {
+        recorded_time(payload, at)
+    };
     tx.execute(
         "INSERT INTO annotations
             (id, book_id, type, cfi_range, chapter_href, text, color, style,
@@ -1260,7 +1307,7 @@ fn upsert_annotation(
             str_of(payload, "color"),
             str_of(payload, "style"),
             content,
-            at,
+            created,
             range,
         ],
     )?;

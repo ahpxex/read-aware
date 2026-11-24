@@ -4,7 +4,7 @@ import { useBookAnnotations } from "../../annotations/hooks/useBookAnnotations";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import { useBookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
-import { BookDetailsDialogView } from "./BookDetailsDialogView";
+import { BookDetailsDialogFrame, BookDetailsPanel } from "./BookDetailsDialogView";
 
 type BookDetailsDialogProps = {
   book: LibraryBook;
@@ -17,15 +17,24 @@ type BookDetailsDialogProps = {
 /**
  * Book details — the container half. It observes the book's highlights and
  * notes while the dialog is open (`useBookDetailsMarks`); the dialog itself is
- * `BookDetailsDialogView`.
+ * `BookDetailsDialogView`. All of it lives inside the dialog's frame, so a
+ * closed dialog (one per cover on the shelf) runs none of it.
  */
-export function BookDetailsDialog({ book, open, onClose, onUpdateMetadata }: BookDetailsDialogProps) {
+export function BookDetailsDialog(props: BookDetailsDialogProps) {
+  return (
+    <BookDetailsDialogFrame open={props.open} onClose={props.onClose}>
+      <BookDetailsContent {...props} />
+    </BookDetailsDialogFrame>
+  );
+}
+
+function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetailsDialogProps) {
   // Only observe annotations while the dialog is open.
   const observed = useBookAnnotations(open ? book.id : null);
   const marks = useBookDetailsMarks(book.id, open, onClose, observed);
   const spoilerProtection = useBookSpoilerProtection(book);
   return (
-    <BookDetailsDialogView
+    <BookDetailsPanel
       book={book}
       open={open}
       onClose={onClose}

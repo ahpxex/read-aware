@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { CaretRight } from "@phosphor-icons/react";
 import { Body, Button, Caption, Dialog, InlineError, Progress, TextField, Toggle } from "@read-aware/ui";
@@ -69,6 +69,31 @@ function OpenableStat({
 
 type Page = { kind: "details" } | { kind: "marks"; from: "highlight" | "note" };
 
+/** The details dialog's shell. Its content renders only while the dialog is
+ * present: every cover on the shelf has one, and a closed one must cost
+ * nothing when what the content observes changes. */
+export function BookDetailsDialogFrame({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("shelf");
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      aria-label={t("details.title")}
+      className="max-w-lg max-h-[85vh] overflow-y-auto p-6"
+    >
+      {children}
+    </Dialog>
+  );
+}
+
 /**
  * Book details: cover and identity (with inline title/author editing for
  * correcting auto-detected metadata), reading progress and headline figures.
@@ -79,7 +104,16 @@ type Page = { kind: "details" } | { kind: "marks"; from: "highlight" | "note" };
  * No visible title: the cover and the book's own title already say what the
  * dialog is; the accessible name still does.
  */
-export function BookDetailsDialogView({
+export function BookDetailsDialogView(props: BookDetailsDialogViewProps) {
+  return (
+    <BookDetailsDialogFrame open={props.open} onClose={props.onClose}>
+      <BookDetailsPanel {...props} />
+    </BookDetailsDialogFrame>
+  );
+}
+
+/** The dialog's content (see BookDetailsDialogView); mounted only while it is present. */
+export function BookDetailsPanel({
   book,
   open,
   onClose,
@@ -165,12 +199,7 @@ export function BookDetailsDialogView({
     );
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      aria-label={t("details.title")}
-      className="max-w-lg max-h-[85vh] overflow-y-auto p-6"
-    >
+    <>
       {page.kind === "marks" ? (
         <BookMarksPage
           marks={marks.marks}
@@ -295,6 +324,6 @@ export function BookDetailsDialogView({
           </div>
         </div>
       )}
-    </Dialog>
+    </>
   );
 }

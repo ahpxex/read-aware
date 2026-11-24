@@ -5751,7 +5751,7 @@ Unknown books and failed reads reject; these reads never parse/download.
 
 Retry returns queued/already-running/not-needed/unavailable plus the snapshot.
 It only fills unchecked covers and eligible metadata from local EPUB/MOBI/AZW3/
-FB2/CBZ/CBR/PDF sources, without model calls, forced cover replacement or remote
+FB2/CBZ/CBR/CB7/CBT/DOCX/ODT/RTF/Markdown/PDF sources, without model calls, forced cover replacement or remote
 downloads. Automatic work, explicit retries and open-reader reuse share same-book
 deduplication; queued flags coalesce. Background parses remain serial; an existing
 parsed reader can settle immediately without waiting behind unrelated parses.
@@ -5778,7 +5778,10 @@ integrated Tauri verification.
 [代码] Library 1.11 adds `queries.books.listFormats()` and
 `queries.books.inspectResource(id)` under library read/write grants.
 The format catalog and import routing share extension/MIME rules for EPUB, PDF,
-MOBI/PRC, AZW3/AZW/KF8, FB2/FB2.ZIP/FBZ, CBZ, CBR, TXT/TEXT and HTML/HTM/XHTML.
+MOBI/PRC, AZW3/AZW/KF8, FB2/FB2.ZIP/FBZ, CBZ, CBR, TXT/TEXT and HTML/HTM/XHTML;
+Library 1.36 adds CB7, CBT, MD/MARKDOWN, DOCX, ODT and RTF. DOCX, ODT, RTF and
+Markdown are converted to sections when read (`document-book.ts`); the stored
+file is never rewritten.
 Extensions are routing hints, not proof arbitrary matching bytes are readable;
 compound extensions such as fb2.zip must not be passed unchanged to the native
 picker's simple-extension filter (use zip there). Existing import routing order

@@ -136,7 +136,7 @@ desktop → store ← cli
 
 ## 6. 元数据补全：持久化"待补"状态（已确认）
 
-- CLI 跑不了 foliate，凡是推迟给阅读引擎补的项（所有 PDF 的标题和作者、非 macOS 上的 PDF 封面、cbr 漫画）都要等 app 补。
+- CLI 跑不了 foliate，凡是推迟给阅读引擎补的项（所有 PDF 的标题和作者、非 macOS 上的 PDF 封面、cbr/cb7/cbt 漫画、RTF 与 Markdown 的标题和作者）都要等 app 补。
 - 封面没有问题：追补扫描按持久化的 `cover_status='unchecked'` 选书。
 - 元数据靠启发式判断：只挑"标题仍等于文件名推断出的标题"的 PDF。于是 cbr 的元数据永远不补，PDF 提取出了标题但没提取出作者时也不补。app 内导入时会立刻补，所以这原本只是中途退出时的兜底；而 CLI 导入的书每次都会落进这个缺口。
 - **决定**：持久化元数据状态。在 `book.imported` 里加一个可选字段 `metadataStatus`（新增字段，旧事件视为已完成），投影到 `books.metadata_status`。追补扫描改为按这个状态选书，补全结束（无论有没有找到新信息）提交一条结论事件把它清掉。具体事件形状在实施时对照 `book.metadataEdited` 定。该改动随第 3 阶段（统一导入）落地。

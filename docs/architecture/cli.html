@@ -241,7 +241,7 @@
 <section id="enrich">
   <div class="wrap">
     <h2>6. 元数据补全</h2>
-    <p>有些格式要靠阅读引擎才能拿到书名、作者或封面：所有 PDF 的书名和作者、非 macOS 上的 PDF 封面、cbr 漫画。CLI 没有阅读引擎，只能等 app 打开时补。</p>
+    <p>有些格式要靠阅读引擎才能拿到书名、作者或封面：所有 PDF 的书名和作者、非 macOS 上的 PDF 封面、cbr/cb7/cbt 漫画、RTF 与 Markdown 的书名和作者。CLI 没有阅读引擎，只能等 app 打开时补。</p>
     <ul>
       <li><span class="tag ok">没问题</span>封面：app 按数据库里记录的"封面待检查"状态挑书去补。</li>
       <li><span class="tag risk">有缺口</span>书名和作者：app 只挑"书名仍等于文件名"的 PDF 去补，所以 cbr 漫画的元数据永远补不上，PDF 拿到书名但缺作者时也补不上。在 app 里导入时会当场补，这条规则只是兜底；而 CLI 导入的书每次都会落进这个缺口。</li>

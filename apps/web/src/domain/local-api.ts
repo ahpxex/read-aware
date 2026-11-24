@@ -63,7 +63,12 @@ export async function queryLocalApi(
         offset = q.integer("offset", 0, 1_000_000),
         limit = q.integer("limit", 20, 100, 1);
       const books = (await reads.library.books.list()).filter(
-        (book) => !query || `${book.title} ${book.author ?? ""}`.toLocaleLowerCase().includes(query),
+        (book) =>
+          !query ||
+          [book.title, book.author ?? "", book.series ?? "", ...(book.tags ?? [])]
+            .join("\n")
+            .toLocaleLowerCase()
+            .includes(query),
       );
       return ok(
         page(
@@ -93,7 +98,7 @@ export async function queryLocalApi(
       );
       return ok({ items: hits, coverage: bookId ? "book" : "locally-indexed-books" });
     }
-    const bookRoute = /^\/v1\/books\/([^/]+)(?:\/(toc|progress|chapters\/\d+))?$/u.exec(path);
+    const bookRoute = /^\/v1\/books\/([^/]+)(?:\/(toc|progress|metadata|chapters\/\d+))?$/u.exec(path);
     if (bookRoute) {
       const bookId = decodeURIComponent(bookRoute[1]!);
       if (!bookId.trim() || bookId.length > 256) throw invalid();
@@ -104,6 +109,7 @@ export async function queryLocalApi(
       if (!suffix) return ok(book);
       if (suffix === "progress") return ok(await reads.reading.stats.forBook(bookId));
       if (suffix === "toc") return ok({ items: await reads.library.books.getToc(bookId) });
+      if (suffix === "metadata") return ok(await reads.library.books.getMetadata(bookId));
       const chapterIndex = Number(suffix.slice("chapters/".length));
       if (!Number.isSafeInteger(chapterIndex) || chapterIndex > 1_000_000) throw invalid();
       const offset = q.integer("offset", 0, Number.MAX_SAFE_INTEGER),

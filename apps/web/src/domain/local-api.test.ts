@@ -9,7 +9,7 @@ function fixture() {
     return Promise.resolve(result);
   };
   const books = [
-    { id: "b", title: "习惯", author: "Author" },
+    { id: "b", title: "习惯", author: "Author", tags: ["Self help"], series: "Habits" },
     { id: "a", title: "Elsewhere" },
   ];
   const reads = {
@@ -20,6 +20,8 @@ function fixture() {
         getToc: (id: string) => record("toc", id, [{ index: 0, title: "Chapter", chars: 6 }]),
         getChapterText: (_id: string, index: number) => record("chapter", index, index === 0 ? "abcdef" : null),
         searchText: (input: unknown) => record("search", input, [{ bookId: "b", chapterIndex: 0, text: "habit" }]),
+        getMetadata: (id: string) =>
+          record("metadata", id, { bookId: id, fields: [], tags: ["Self help"], rating: 4, extractedVersion: 1 }),
       },
     },
     reading: {
@@ -51,6 +53,16 @@ function fixture() {
 }
 
 describe("external agent read API", () => {
+  test("a book's metadata has its own read; the shelf query matches tags and series", async () => {
+    const f = fixture();
+    expect((await f.get("/v1/books/b/metadata")).body).toMatchObject({ data: { bookId: "b", rating: 4 } });
+    expect((await f.get("/v1/books/missing/metadata")).status).toBe(404);
+    expect((await f.get("/v1/books", "q=self%20help")).body).toMatchObject({
+      data: { items: [{ id: "b" }], total: 1 },
+    });
+    expect((await f.get("/v1/books", "q=habits")).body).toMatchObject({ data: { total: 1 } });
+  });
+
   test("health does not query user data; metadata search and pages have stable ordering", async () => {
     const f = fixture();
     expect((await f.get("/v1/health")).status).toBe(200);

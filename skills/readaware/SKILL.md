@@ -30,8 +30,9 @@ Use `GET` only. URL-encode query parameters and book IDs; with curl, use `--get 
 
 | Endpoint | Parameters | Result inside `data` |
 | --- | --- | --- |
-| `/v1/books` | `q` optional title/author substring, `limit` 1–100 (default 20), `offset` default 0 | `items` containing book IDs, titles, authors, formats and metadata; `total`, `nextOffset` |
+| `/v1/books` | `q` optional title/author/series/tag substring, `limit` 1–100 (default 20), `offset` default 0 | `items` containing book IDs, titles, authors, formats, the user's `rating`, `tags`, `series`/`seriesIndex` and other metadata; `total`, `nextOffset` |
 | `/v1/books/{id}` | none | One book's metadata |
+| `/v1/books/{id}/metadata` | none | Every descriptive field (`subtitle`, `authors`, `contributors`, `series`, `seriesIndex`, `description`, `publisher`, `published`, `language`, `identifiers`, `subjects`, and plugin fields such as `douban.rating`) with its resolved `value`, its `source` (`user`, `file` or `plugin:<id>`) and every source's `candidates`; `tags`, `rating` |
 | `/v1/books/{id}/toc` | none | `items`: chapters with zero-based `index`, `title`, `chars` |
 | `/v1/books/{id}/chapters/{index}` | `offset` in UTF-16 text units (default 0), `limit` 1–32000 (default 8000) | `text`, `bookId`, `chapterIndex`, `offset`, `totalChars`, `nextOffset` |
 | `/v1/search` | required `q` (literal case-sensitive text, up to 1024 chars), optional `bookId`, `throughChapterIndex` (inclusive, requires bookId), `limit` 1–100 (default 16) | `items`: matching passages and chapter positions; `coverage` |

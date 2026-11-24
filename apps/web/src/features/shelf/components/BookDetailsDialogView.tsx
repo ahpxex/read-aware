@@ -30,6 +30,8 @@ export type BookDetailsDialogViewProps = {
   /** Extension fields providers declared, by key. */
   extensionFields?: Readonly<Record<string, ExtensionFieldDeclaration>>;
   providerName?: (providerId: string) => string;
+  /** Active metadata providers the book can be looked up with. */
+  providers?: Array<{ pluginId: string; name: string }>;
 };
 
 /** A single labelled figure in the stat strip. */
@@ -131,6 +133,7 @@ export function BookDetailsPanel({
   metadata,
   extensionFields,
   providerName,
+  providers,
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
@@ -328,6 +331,9 @@ export function BookDetailsPanel({
               tagSuggestions={metadata.tagSuggestions}
               extensions={extensionFields}
               providerName={providerName}
+              providers={providers}
+              onLookUp={metadata.lookUp}
+              lookingUp={metadata.lookingUp}
             />
           )}
 

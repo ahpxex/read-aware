@@ -41,6 +41,8 @@ const metadataState = (overrides: Partial<BookMetadataState> = {}): BookMetadata
   saveFields: async () => true,
   setRating: () => {},
   setTags: () => {},
+  lookingUp: null,
+  lookUp: () => {},
   ...overrides,
 });
 
@@ -103,6 +105,7 @@ export const WithMetadata: Story = {
     metadata: metadataState(),
     extensionFields: { "open-library.rating": { label: "Open Library rating", type: "rating", max: 5 } },
     providerName: () => "Open Library",
+    providers: [{ pluginId: "open-library", name: "Open Library" }],
   },
 };
 

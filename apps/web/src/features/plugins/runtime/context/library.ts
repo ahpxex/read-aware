@@ -148,6 +148,9 @@ export function installLibraryDomain(
           importTasks.start(input, callSignal(options), operationActor),
         cancelImportTask: async (id: string) => importTasks.cancel(id, operationActor),
         editMetadata: library.commands.books.editMetadata,
+        editFields: library.commands.books.editFields,
+        changeTags: library.commands.books.changeTags,
+        rate: library.commands.books.rate,
         setStarred: library.commands.books.setStarred,
         remove: library.commands.books.remove,
         removeMany: library.commands.books.removeMany,
@@ -216,6 +219,10 @@ export function installLibraryDomain(
             lifecycle.signal,
             operationActor,
           ),
+      },
+      tags: {
+        rename: library.commands.tags.rename,
+        remove: library.commands.tags.remove,
       },
       // The plugin contract's four collection commands, named one by one:
       // passing the host's object through would hand plugins every command
@@ -324,6 +331,36 @@ export function installLibraryDomain(
               false,
             ),
           ),
+          editFields: restricted.command((bookId, change) =>
+            scopedCommand(
+              bookId,
+              "library.commands.books.editFields",
+              () => commandBooks.editFields(bookId, change),
+              undefined,
+              false,
+            ),
+          ),
+          // A book grant tags its one book; tagging across the shelf needs the whole library.
+          changeTags: restricted.command((bookIds, change) => {
+            const operation = "library.commands.books.changeTags";
+            if (!Array.isArray(bookIds) || bookIds.length !== 1) throw pluginObjectAccessDenied(operation);
+            return scopedCommand(
+              bookIds[0]!,
+              operation,
+              () => commandBooks.changeTags(bookIds, change),
+              undefined,
+              false,
+            );
+          }),
+          rate: restricted.command((bookId, rating) =>
+            scopedCommand(
+              bookId,
+              "library.commands.books.rate",
+              () => commandBooks.rate(bookId, rating),
+              undefined,
+              false,
+            ),
+          ),
           setStarred: restricted.command((bookId, starred) =>
             scopedCommand(
               bookId,
@@ -341,6 +378,10 @@ export function installLibraryDomain(
           addVirtualBook: restricted.deny,
           removeVirtualBook: restricted.deny,
           invalidateVirtualBook: restricted.deny,
+        },
+        tags: {
+          rename: restricted.deny,
+          remove: restricted.deny,
         },
         collections: {
           create: restricted.deny,
@@ -387,6 +428,15 @@ export function installLibraryDomain(
           ),
           getToc: restricted.read((bookId) =>
             scopedRead(bookId, "library.books.getToc", () => queryBooks.getToc(bookId)),
+          ),
+          getMetadata: restricted.read((bookId) =>
+            scopedRead(
+              bookId,
+              "library.books.getMetadata",
+              () => queryBooks.getMetadata(bookId),
+              undefined,
+              verifyBookId("library.books.getMetadata"),
+            ),
           ),
           getTextState: restricted.read((bookId) =>
             scopedRead(
@@ -536,6 +586,10 @@ export function installLibraryDomain(
               },
             );
           }),
+        },
+        // Tags describe the whole shelf.
+        tags: {
+          list: restricted.deny,
         },
         collections: {
           list: restricted.deny,

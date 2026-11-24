@@ -178,6 +178,9 @@
     "ratingFailed": "保存评分失败",
     "tagsFailed": "保存标签失败",
     "loadFailed": "读取书籍信息失败",
+    "lookUp": "用 {{name}} 查询",
+    "lookUpFailed": "无法用 {{name}} 查询这本书",
+    "lookUpEmpty": "{{name}} 没有找到这本书的信息",
     "role": {
       "trl": "译者",
       "edt": "编者",

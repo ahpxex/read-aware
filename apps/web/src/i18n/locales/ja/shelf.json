@@ -178,6 +178,9 @@
     "ratingFailed": "評価を保存できませんでした",
     "tagsFailed": "タグを保存できませんでした",
     "loadFailed": "書籍情報を読み込めませんでした",
+    "lookUp": "{{name}} で調べる",
+    "lookUpFailed": "{{name}} でこの本を調べられませんでした",
+    "lookUpEmpty": "{{name}} ではこの本の情報が見つかりませんでした",
     "role": {
       "trl": "翻訳",
       "edt": "編集",

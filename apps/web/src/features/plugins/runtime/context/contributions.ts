@@ -26,6 +26,7 @@ import {
 } from "../../state/plugin-store";
 import { registerPluginVoiceProvider } from "../plugin-voice-provider";
 import { registerPluginContentProvider } from "../plugin-content-provider";
+import { registerPluginMetadataProvider } from "../plugin-metadata-provider";
 import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
 import { NAMESPACE_KEY, normalizeDefaultShortcut } from "./helpers";
 import type { PluginActorKit } from "./kit";
@@ -227,6 +228,16 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       register: (provider) =>
         trackContribution((source) => registerPluginContentProvider(manifest.id, provider, lifecycle.signal, source)),
     },
+    ...(canUseContribution("metadataProviders", permissions)
+      ? {
+          metadataProviders: {
+            register: (provider) =>
+              trackContribution((source) =>
+                registerPluginMetadataProvider(manifest.id, provider, lifecycle.signal, source),
+              ),
+          },
+        }
+      : {}),
     readerModes: canUseContribution("readerModes", permissions)
       ? {
           register: (mode) => {

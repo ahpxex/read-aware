@@ -19,6 +19,7 @@ export const CONTRIBUTION_CATALOG = {
   themes: { version: "1.2.0", permission: "ui:themes" },
   fonts: { version: "1.0.0", permission: "ui:themes" },
   syncTransports: { version: "2.0.0", permission: "sync:transport" },
+  metadataProviders: { version: "1.0.0", permission: "library:metadata" },
 } as const;
 
 export type ContributionId = keyof typeof CONTRIBUTION_CATALOG;

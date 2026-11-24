@@ -28,6 +28,7 @@ describe("plugin capability catalog", () => {
       "agent:memory",
       "ui:themes",
       "sync:transport",
+      "library:metadata",
       "service:diagnostics",
       "service:sync",
       "service:network",

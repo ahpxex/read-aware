@@ -5,6 +5,7 @@ import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-t
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import { useBookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import { useBookMetadata } from "../hooks/useBookMetadata";
+import { useMetadataProviders } from "../../plugins";
 import { BookDetailsDialogFrame, BookDetailsPanel } from "./BookDetailsDialogView";
 
 type BookDetailsDialogProps = {
@@ -34,7 +35,8 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
   const observed = useBookAnnotations(open ? book.id : null);
   const marks = useBookDetailsMarks(book.id, open, onClose, observed);
   const spoilerProtection = useBookSpoilerProtection(book);
-  const metadata = useBookMetadata(book.id, open);
+  const providers = useMetadataProviders();
+  const metadata = useBookMetadata(book.id, open, providers.lookUp);
   return (
     <BookDetailsPanel
       book={book}
@@ -44,6 +46,9 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
       marks={marks}
       spoilerProtection={spoilerProtection}
       metadata={metadata}
+      extensionFields={providers.fields}
+      providerName={providers.providerName}
+      providers={providers.providers}
     />
   );
 }

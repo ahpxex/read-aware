@@ -104,7 +104,8 @@
       "service_network": "Network",
       "service_llm": "AI requests",
       "service_clipboard": "Clipboard",
-      "sync_transport": "Sync backend"
+      "sync_transport": "Sync backend",
+      "library_metadata": "Book information"
     },
     "permission": {
       "service_diagnostics": "Read integrity-check counts and request diagnostic export or sending after your preview and confirmation; no direct access to logs, record contents or repairs",
@@ -128,7 +129,8 @@
       "service_network": "Access the network",
       "service_llm": "Make AI requests with your configured model",
       "service_clipboard": "Write to the clipboard",
-      "sync_transport": "Provide a sync backend that stores your end-to-end encrypted sync data on a server you choose"
+      "sync_transport": "Provide a sync backend that stores your end-to-end encrypted sync data on a server you choose",
+      "library_metadata": "Supply book information, such as ratings or publication details, for the books you look up"
     },
     "numberInvalid": "Enter a number.",
     "numberRange": "Enter a number from {{min}} to {{max}}.",

@@ -192,6 +192,9 @@
     "ratingFailed": "No se pudo guardar la valoración",
     "tagsFailed": "No se pudieron guardar las etiquetas",
     "loadFailed": "No se pudo leer la información del libro",
+    "lookUp": "Buscar con {{name}}",
+    "lookUpFailed": "No se pudo buscar este libro con {{name}}",
+    "lookUpEmpty": "{{name}} no encontró nada sobre este libro",
     "role": {
       "trl": "Traducción",
       "edt": "Edición",

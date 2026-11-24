@@ -99,7 +99,8 @@
       "service_network": "Réseau",
       "service_llm": "Requêtes IA",
       "service_clipboard": "Presse-papiers",
-      "sync_transport": "Backend de synchronisation"
+      "sync_transport": "Backend de synchronisation",
+      "library_metadata": "Informations sur les livres"
     },
     "permission": {
       "service_diagnostics": "Lire les totaux de vérification et demander un export ou envoi après aperçu et confirmation ; aucun accès direct aux journaux, données ou réparations",
@@ -123,7 +124,8 @@
       "service_network": "Accéder au réseau",
       "service_llm": "Envoyer des requêtes IA avec votre modèle configuré",
       "service_clipboard": "Écrire dans le presse-papiers",
-      "sync_transport": "Fournir un backend de synchronisation qui stocke vos données chiffrées de bout en bout sur un serveur de votre choix"
+      "sync_transport": "Fournir un backend de synchronisation qui stocke vos données chiffrées de bout en bout sur un serveur de votre choix",
+      "library_metadata": "Fournir des informations sur les livres consultés, comme des notes ou des détails de publication"
     },
     "numberInvalid": "Saisissez un nombre.",
     "numberRange": "Saisissez un nombre entre {{min}} et {{max}}.",

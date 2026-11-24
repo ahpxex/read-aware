@@ -99,7 +99,8 @@
       "service_network": "網路",
       "service_llm": "AI 請求",
       "service_clipboard": "剪貼簿",
-      "sync_transport": "同步後端"
+      "sync_transport": "同步後端",
+      "library_metadata": "書籍資訊"
     },
     "permission": {
       "service_diagnostics": "讀取一致性檢查計數，並請求由你預覽確認後匯出或傳送診斷包；不直接讀取日誌、記錄內容或修復資料",
@@ -123,7 +124,8 @@
       "service_network": "存取網路",
       "service_llm": "使用你設定的模型發起 AI 請求",
       "service_clipboard": "寫入剪貼簿",
-      "sync_transport": "提供同步後端，把端對端加密的同步資料儲存到你選擇的伺服器"
+      "sync_transport": "提供同步後端，把端對端加密的同步資料儲存到你選擇的伺服器",
+      "library_metadata": "為你查詢的書籍提供評分、出版資訊等書籍資訊"
     },
     "numberInvalid": "請輸入數字。",
     "numberRange": "請輸入 {{min}} 到 {{max}} 之間的數字。",

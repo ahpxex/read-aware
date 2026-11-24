@@ -185,6 +185,9 @@
     "ratingFailed": "Couldn't save the rating",
     "tagsFailed": "Couldn't save the tags",
     "loadFailed": "Couldn't read the book information",
+    "lookUp": "Look up with {{name}}",
+    "lookUpFailed": "Couldn't look this book up with {{name}}",
+    "lookUpEmpty": "{{name}} found nothing for this book",
     "role": {
       "trl": "Translator",
       "edt": "Editor",

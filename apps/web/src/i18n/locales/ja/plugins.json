@@ -99,7 +99,8 @@
       "service_network": "ネットワーク",
       "service_llm": "AI リクエスト",
       "service_clipboard": "クリップボード",
-      "sync_transport": "同期バックエンド"
+      "sync_transport": "同期バックエンド",
+      "library_metadata": "書籍情報"
     },
     "permission": {
       "service_diagnostics": "整合性の集計数を取得し、プレビューと確認後の診断の書き出し・送信を要求します。ログや記録内容の直接取得、修復は行いません",
@@ -123,7 +124,8 @@
       "service_network": "ネットワークへのアクセス",
       "service_llm": "設定済みモデルでの AI リクエスト",
       "service_clipboard": "クリップボードへの書き込み",
-      "sync_transport": "エンドツーエンド暗号化された同期データを任意のサーバーに保存する同期バックエンドを提供"
+      "sync_transport": "エンドツーエンド暗号化された同期データを任意のサーバーに保存する同期バックエンドを提供",
+      "library_metadata": "調べた本に評価や出版情報などの書籍情報を提供します"
     },
     "numberInvalid": "数値を入力してください。",
     "numberRange": "{{min}}〜{{max}} の数値を入力してください。",

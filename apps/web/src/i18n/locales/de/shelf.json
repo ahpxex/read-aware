@@ -185,6 +185,9 @@
     "ratingFailed": "Die Bewertung konnte nicht gespeichert werden",
     "tagsFailed": "Die Schlagwörter konnten nicht gespeichert werden",
     "loadFailed": "Die Buchangaben konnten nicht gelesen werden",
+    "lookUp": "Mit {{name}} nachschlagen",
+    "lookUpFailed": "Das Buch konnte nicht mit {{name}} nachgeschlagen werden",
+    "lookUpEmpty": "{{name}} hat zu diesem Buch nichts gefunden",
     "role": {
       "trl": "Übersetzung",
       "edt": "Herausgabe",

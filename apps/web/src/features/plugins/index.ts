@@ -29,3 +29,6 @@ export { renderPluginIcon } from "./lib/plugin-icons";
 export { contributionText, resolvePluginText } from "./lib/plugin-i18n";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
 export type { RegisteredHeaderAction } from "./lib/plugin-types";
+
+// Book details show provider fields and look books up with active providers.
+export { useMetadataProviders, type MetadataProviders } from "./hooks/useMetadataProviders";

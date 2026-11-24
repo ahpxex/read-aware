@@ -29,6 +29,10 @@ export type BookMetadataSectionProps = {
   extensions?: Readonly<Record<string, ExtensionFieldDeclaration>>;
   /** A provider's display name for `plugin:<id>` sources. */
   providerName?: (providerId: string) => string;
+  /** Active metadata providers the book can be looked up with. */
+  providers?: Array<{ pluginId: string; name: string }>;
+  onLookUp?: (pluginId: string, name: string) => void;
+  lookingUp?: string | null;
 };
 
 const DESCRIPTION_PREVIEW_CHARS = 280;
@@ -57,6 +61,9 @@ export function BookMetadataSection({
   tagSuggestions,
   extensions = {},
   providerName = (id) => id,
+  providers = [],
+  onLookUp,
+  lookingUp = null,
 }: BookMetadataSectionProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const [expanded, setExpanded] = useState(false);
@@ -165,6 +172,22 @@ export function BookMetadataSection({
               </Tag>
             ))}
           </div>
+        </div>
+      )}
+      {onLookUp && providers.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {providers.map((provider) => (
+            <Button
+              key={provider.pluginId}
+              variant="ghost"
+              size="sm"
+              disabled={lookingUp !== null}
+              aria-busy={lookingUp === provider.pluginId}
+              onClick={() => onLookUp(provider.pluginId, provider.name)}
+            >
+              {t("metadata.lookUp", { name: provider.name })}
+            </Button>
+          ))}
         </div>
       )}
       {typeof shown === "string" && shown && (

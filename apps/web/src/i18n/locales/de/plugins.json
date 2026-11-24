@@ -99,7 +99,8 @@
       "service_network": "Netzwerk",
       "service_llm": "KI-Anfragen",
       "service_clipboard": "Zwischenablage",
-      "sync_transport": "Sync-Backend"
+      "sync_transport": "Sync-Backend",
+      "library_metadata": "Buchangaben"
     },
     "permission": {
       "service_diagnostics": "Aggregierte Prüfergebnisse lesen und Diagnoseexport oder Versand nach deiner Vorschau und Bestätigung anfordern; kein direkter Zugriff auf Protokolle, Datensätze oder Reparaturen",
@@ -123,7 +124,8 @@
       "service_network": "Auf das Netzwerk zugreifen",
       "service_llm": "KI-Anfragen mit deinem konfigurierten Modell stellen",
       "service_clipboard": "In die Zwischenablage schreiben",
-      "sync_transport": "Ein Sync-Backend bereitstellen, das Ende-zu-Ende-verschlüsselte Sync-Daten auf einem Server deiner Wahl speichert"
+      "sync_transport": "Ein Sync-Backend bereitstellen, das Ende-zu-Ende-verschlüsselte Sync-Daten auf einem Server deiner Wahl speichert",
+      "library_metadata": "Buchangaben wie Bewertungen oder Erscheinungsdaten für die Bücher liefern, die du nachschlägst"
     },
     "numberInvalid": "Gib eine Zahl ein.",
     "numberRange": "Gib eine Zahl von {{min}} bis {{max}} ein.",

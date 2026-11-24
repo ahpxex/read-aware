@@ -178,6 +178,9 @@
     "ratingFailed": "儲存評分失敗",
     "tagsFailed": "儲存標籤失敗",
     "loadFailed": "讀取書籍資訊失敗",
+    "lookUp": "用 {{name}} 查詢",
+    "lookUpFailed": "無法用 {{name}} 查詢這本書",
+    "lookUpEmpty": "{{name}} 沒有找到這本書的資訊",
     "role": {
       "trl": "譯者",
       "edt": "編者",

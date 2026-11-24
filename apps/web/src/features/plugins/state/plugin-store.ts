@@ -201,6 +201,38 @@ export function getContentProvider(pluginId: string, providerId: string): Regist
   );
 }
 
+/** A book-information source: one per plugin, its values kept as `plugin:<pluginId>`. */
+export type RegisteredMetadataProvider = {
+  key: ContributionKey;
+  pluginId: string;
+  /** Display name, as the source of the values it provides. */
+  name: import("@read-aware/plugin-types").PluginText;
+  /** Declared extension fields, by full key (`<pluginId>.<key>`). */
+  fields: Array<{
+    key: string;
+    label: import("@read-aware/plugin-types").PluginText;
+    type: import("@read-aware/plugin-types").PluginMetadataField["type"];
+    max?: number;
+  }>;
+  automatic: boolean;
+  lookup: (
+    book: import("@read-aware/plugin-types").PluginMetadataBook,
+    signal: AbortSignal,
+  ) => Promise<import("@read-aware/core").MetadataFields>;
+};
+
+const metadataProvidersRegistry = createContributionRegistry<RegisteredMetadataProvider>("metadataProviders");
+
+export const metadataProvidersAtom = metadataProvidersRegistry.atom;
+
+export function registerMetadataProviderContribution(provider: RegisteredMetadataProvider, source?: DomainActor) {
+  return metadataProvidersRegistry.register(provider, source);
+}
+
+export function listMetadataProviders(): RegisteredMetadataProvider[] {
+  return metadataProvidersRegistry.list();
+}
+
 /** Refresh one provider's voice snapshot in place (settings changed). */
 export function updateVoiceProviderVoices(
   key: ContributionKey,

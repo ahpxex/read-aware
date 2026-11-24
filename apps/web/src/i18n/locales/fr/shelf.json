@@ -192,6 +192,9 @@
     "ratingFailed": "Impossible d'enregistrer la note",
     "tagsFailed": "Impossible d'enregistrer les étiquettes",
     "loadFailed": "Impossible de lire les informations du livre",
+    "lookUp": "Rechercher avec {{name}}",
+    "lookUpFailed": "Impossible de rechercher ce livre avec {{name}}",
+    "lookUpEmpty": "{{name}} n'a rien trouvé pour ce livre",
     "role": {
       "trl": "Traduction",
       "edt": "Édition",

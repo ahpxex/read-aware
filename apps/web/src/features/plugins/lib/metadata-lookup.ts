@@ -1,0 +1,81 @@
+/**
+ * Looking a book up with a plugin's metadata provider and recording what it
+ * found as that provider's values (docs/features/book-metadata.md).
+ *
+ * On request (book details, the agent) any provider runs; providers that
+ * declare `automatic` also run for every book imported while they are
+ * active. Lookups go one at a time: they are network calls on the user's
+ * behalf, and a folder import must not fan out into hundreds at once.
+ */
+import { AppError, resolvedMetadataValue, type MetadataIdentifier, type EventOrigin } from "@read-aware/core";
+import type { PluginMetadataBook } from "@read-aware/plugin-types";
+import { userDomain } from "../../../domain";
+import { recordProvidedMetadata } from "../../../domain/library-metadata";
+import { onDomainEventBroadcast } from "../../../platform/domain-events";
+import { createLogger } from "../../../platform/logger";
+import { listMetadataProviders } from "../state/plugin-store";
+
+const log = createLogger("plugins");
+
+/** A lookup is a network call; one that does not answer in this long has failed. */
+const LOOKUP_TIMEOUT_MS = 60_000;
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** What the host tells a provider: the book's identity as its sources resolve it. */
+export async function metadataLookupInput(bookId: string): Promise<PluginMetadataBook> {
+  const library = userDomain.library.queries;
+  const [book, record] = await Promise.all([library.books.get(bookId), library.books.getMetadata(bookId)]);
+  if (!book || !record) throw new AppError("library/book-not-found", `No book ${bookId}`);
+  const authors = resolvedMetadataValue(record, "authors");
+  const identifiers = (resolvedMetadataValue(record, "identifiers") as MetadataIdentifier[] | null | undefined) ?? [];
+  const text = (key: "language" | "publisher" | "published" | "series") =>
+    resolvedMetadataValue(record, key) ?? undefined;
+  return {
+    id: book.id,
+    title: book.title,
+    authors: Array.isArray(authors) && authors.length ? authors : book.author ? [book.author] : [],
+    language: text("language"),
+    publisher: text("publisher"),
+    published: text("published"),
+    series: text("series"),
+    identifiers: identifiers.filter((identifier) => identifier.scheme !== "uuid"),
+  };
+}
+
+/**
+ * Look one book up with one provider and record the result, replacing that
+ * provider's earlier values. Resolves to how many fields it found.
+ */
+export function lookUpBookMetadata(pluginId: string, bookId: string, signal?: AbortSignal): Promise<number> {
+  const run = async () => {
+    signal?.throwIfAborted();
+    const provider = listMetadataProviders().find((entry) => entry.pluginId === pluginId);
+    if (!provider) throw new AppError("plugin/service-unavailable", `No active metadata provider ${pluginId}`);
+    const input = await metadataLookupInput(bookId);
+    const timeout = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
+    // An abandoned lookup rejects here, so nothing it finds later is recorded.
+    const fields = await provider.lookup(input, signal ? AbortSignal.any([signal, timeout]) : timeout);
+    signal?.throwIfAborted();
+    await recordProvidedMetadata(bookId, pluginId, fields, `plugin:${pluginId}` as EventOrigin);
+    return Object.keys(fields).length;
+  };
+  const result = queue.then(run, run);
+  // The queue only orders lookups; each caller handles its own lookup's failure.
+  queue = result.catch(() => undefined);
+  return result;
+}
+
+/** Newly imported books go to every automatic provider; an import from a plugin goes too. */
+export function startAutomaticMetadataLookups(): () => void {
+  return onDomainEventBroadcast((event) => {
+    if (event.type !== "book.imported") return;
+    const bookId = (event.payload as { bookId: string }).bookId;
+    for (const provider of listMetadataProviders()) {
+      if (!provider.automatic) continue;
+      lookUpBookMetadata(provider.pluginId, bookId).catch((error: unknown) =>
+        log.warn(`Automatic metadata lookup with ${provider.pluginId} failed`, error),
+      );
+    }
+  });
+}

@@ -20,7 +20,13 @@ export interface BookMetadataState {
   saveFields(change: { fields?: Record<string, unknown>; reset?: string[] }): Promise<boolean>;
   setRating(rating: number | null): void;
   setTags(tags: string[]): void;
+  /** The provider a lookup is running with, if any. */
+  lookingUp: string | null;
+  /** Look the book up with a metadata provider; what it finds shows as that provider's values. */
+  lookUp(pluginId: string, providerName: string): void;
 }
+
+type LookUp = (pluginId: string, bookId: string) => Promise<number>;
 
 /**
  * A book's descriptive metadata, tags and rating while its details are open
@@ -28,7 +34,7 @@ export interface BookMetadataState {
  * provider or an extraction landing meanwhile shows at once; a failed write
  * keeps the last read and says so.
  */
-export function useBookMetadata(bookId: string, open: boolean): BookMetadataState {
+export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookUp): BookMetadataState {
   const { t } = useTranslation("shelf");
   const { toast } = useToast();
   const [record, setRecord] = useState<BookMetadataRecord | null>(null);
@@ -37,6 +43,7 @@ export function useBookMetadata(bookId: string, open: boolean): BookMetadataStat
   const [loadFailure, setLoadFailure] = useState<ErrorDescription | null>(null);
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [lookingUp, setLookingUp] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -125,7 +132,23 @@ export function useBookMetadata(bookId: string, open: boolean): BookMetadataStat
     [bookId, fail, record?.tags, t],
   );
 
+  const lookUp = useCallback(
+    (pluginId: string, providerName: string) => {
+      if (!runLookUp) return;
+      setLookingUp(pluginId);
+      runLookUp(pluginId, bookId)
+        .then((found) => {
+          if (found === 0) toast({ description: t("metadata.lookUpEmpty", { name: providerName }) });
+        })
+        .catch((error: unknown) => fail(t("metadata.lookUpFailed", { name: providerName }), error))
+        .finally(() => setLookingUp(null));
+    },
+    [bookId, fail, runLookUp, t, toast],
+  );
+
   return {
+    lookingUp,
+    lookUp,
     record,
     loading,
     loadFailure,

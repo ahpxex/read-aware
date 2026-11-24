@@ -1501,6 +1501,12 @@ export type DomainSubscribe<E extends DomainEventType> = <K extends E>(
 export type LibraryDomainEventType =
   | "book.imported"
   | "book.metadataEdited"
+  | "book.metadataExtracted"
+  | "book.metadataProvided"
+  | "book.tagsChanged"
+  | "book.rated"
+  | "tag.renamed"
+  | "tag.removed"
   | "book.coverExtracted"
   | "book.merged"
   | "book.starred"
@@ -1668,6 +1674,13 @@ export type PluginLibraryDomain = {
         input: import("@read-aware/core").BookTextSearch,
         options?: PluginCallOptions,
       ): Promise<import("@read-aware/core").BookTextHit[]>;
+      /** Library 1.37: every descriptive field as its sources resolve it (user, file,
+       * then providers), with each source's candidate, plus tags and the user's rating. */
+      getMetadata(bookId: string): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+    };
+    /** Library 1.37: tags, identified by their normalized name. */
+    tags: {
+      list(): Promise<import("@read-aware/core").TagSummary[]>;
     };
     collections: {
       list(): Promise<PluginCollection[]>;
@@ -1733,6 +1746,22 @@ export type PluginLibraryDomain = {
       /** Announce already-saved source changes. Does not reload or move the reader.
        * revision is a process-local invalidation fence, not a content hash. Library 1.15. */
       invalidateVirtualBook(input: { providerId: string; key: string }): Promise<{ bookId: string; revision: string }>;
+      /** Library 1.37: set the user's value of descriptive fields (null = explicitly
+       * empty) or reset them to automatic resolution. Standard keys and any declared
+       * extension key; values are checked like the host's own edits. */
+      editFields(
+        bookId: string,
+        change: { fields?: Record<string, unknown>; reset?: string[] },
+      ): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+      /** Library 1.37: add and remove tags on 1-100 books in one commit. */
+      changeTags(bookIds: string[], change: { add?: string[]; remove?: string[] }): Promise<void>;
+      /** Library 1.37: the user's rating, 0.5 to 5 in half stars; null clears. */
+      rate(bookId: string, rating: number | null): Promise<void>;
+    };
+    /** Library 1.37: renaming onto an existing tag merges the two. */
+    tags: {
+      rename(from: string, to: string): Promise<void>;
+      remove(name: string): Promise<void>;
     };
     collections: {
       create(name: string): Promise<PluginCollection>;
@@ -2578,6 +2607,45 @@ export type PluginReaderThemeBase = {
   reader: NonNullable<PluginThemeContribution["reader"]>;
 };
 
+/** An extension field a metadata provider declares, under its own namespace. */
+export type PluginMetadataField = {
+  /** The part after `<plugin id>.`: 1-64 of A-Z, a-z, 0-9, `_` and `-`. */
+  key: string;
+  label: PluginText;
+  type: "text" | "number" | "rating" | "url" | "date" | "list";
+  /** A rating's scale (10 for a score out of ten); shown as stars out of five. Default 5. */
+  max?: number;
+};
+
+/** What the host tells a provider about the book it looks up. */
+export type PluginMetadataBook = {
+  id: string;
+  title: string;
+  authors: string[];
+  language?: string;
+  publisher?: string;
+  published?: string;
+  series?: string;
+  identifiers: Array<{ scheme: string; value: string }>;
+};
+
+/**
+ * A source of book information (docs/features/book-metadata.md). Its values are
+ * kept as `plugin:<plugin id>` and resolve after the user's and the file's own;
+ * a lookup's result replaces this provider's previous values for that book.
+ */
+export type PluginMetadataProvider = {
+  /** Shown where its values are, as their source. */
+  name: PluginText;
+  fields?: PluginMetadataField[];
+  /** Look up every newly imported book as well as on request. Default: on request only. */
+  automatic?: boolean;
+  /** Standard keys (`publisher`, `description`, `identifiers`, …) and this plugin's
+   * own `<plugin id>.<key>` fields. Return `{}` when nothing was found. Rejecting
+   * records nothing; a lookup that takes longer than a minute is abandoned. */
+  lookup(book: PluginMetadataBook): Promise<import("@read-aware/core").MetadataFields>;
+};
+
 export type PluginContributions = {
   /** One custom settings page per plugin. Uses the ordinary declarative view
    * renderer, with the same activation/callback ownership as header actions. */
@@ -2618,6 +2686,10 @@ export type PluginContributions = {
   };
   contentProviders: {
     register(provider: { id: string; load(key: string): Promise<PluginBookContent> }): PluginDisposable;
+  };
+  /** metadataProviders 1.0 (`library:metadata`): one book-information source per plugin. */
+  metadataProviders?: {
+    register(provider: PluginMetadataProvider): PluginDisposable;
   };
   readerModes?: {
     register(mode: PluginReaderMode): PluginDisposable;

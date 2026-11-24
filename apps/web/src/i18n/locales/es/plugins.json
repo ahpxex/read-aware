@@ -99,7 +99,8 @@
       "service_network": "Red",
       "service_llm": "Solicitudes de IA",
       "service_clipboard": "Portapapeles",
-      "sync_transport": "Backend de sincronización"
+      "sync_transport": "Backend de sincronización",
+      "library_metadata": "Información de libros"
     },
     "permission": {
       "service_diagnostics": "Leer totales de integridad y solicitar exportar o enviar diagnósticos tras tu revisión y confirmación; sin acceso directo a registros, datos o reparaciones",
@@ -123,7 +124,8 @@
       "service_network": "Acceder a la red",
       "service_llm": "Hacer solicitudes de IA con tu modelo configurado",
       "service_clipboard": "Escribir en el portapapeles",
-      "sync_transport": "Proporcionar un backend de sincronización que almacena tus datos cifrados de extremo a extremo en un servidor de tu elección"
+      "sync_transport": "Proporcionar un backend de sincronización que almacena tus datos cifrados de extremo a extremo en un servidor de tu elección",
+      "library_metadata": "Aportar información de los libros que consultes, como valoraciones o datos de publicación"
     },
     "numberInvalid": "Introduce un número.",
     "numberRange": "Introduce un número entre {{min}} y {{max}}.",

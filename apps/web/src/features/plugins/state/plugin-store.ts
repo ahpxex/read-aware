@@ -215,6 +215,8 @@ export type RegisteredMetadataProvider = {
     max?: number;
   }>;
   automatic: boolean;
+  /** Whether the plugin's book grant reaches this book; a provider sees no other. */
+  covers: (bookId: string) => boolean;
   lookup: (
     book: import("@read-aware/plugin-types").PluginMetadataBook,
     signal: AbortSignal,

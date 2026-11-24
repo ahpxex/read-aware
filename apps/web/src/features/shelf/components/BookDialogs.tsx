@@ -35,7 +35,7 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
   const observed = useBookAnnotations(open ? book.id : null);
   const marks = useBookDetailsMarks(book.id, open, onClose, observed);
   const spoilerProtection = useBookSpoilerProtection(book);
-  const providers = useMetadataProviders();
+  const providers = useMetadataProviders(book.id);
   const metadata = useBookMetadata(book.id, open, providers.lookUp);
   return (
     <BookDetailsPanel

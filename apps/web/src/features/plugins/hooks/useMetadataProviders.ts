@@ -14,7 +14,7 @@ export type MetadataFieldDeclaration = {
 };
 
 export type MetadataProviders = {
-  /** Active providers, by plugin, with their display names. */
+  /** Active providers whose book grant reaches this book, with their display names. */
   providers: Array<{ pluginId: string; name: string }>;
   /** Declared extension fields of active providers, by full key. */
   fields: Record<string, MetadataFieldDeclaration>;
@@ -28,12 +28,15 @@ const textIn = (value: PluginText, locale: string) =>
   typeof value === "string" ? value : resolvePluginText(value, locale);
 
 /** The plugin metadata providers active now, as surfaces show and run them. */
-export function useMetadataProviders(): MetadataProviders {
+export function useMetadataProviders(bookId: string): MetadataProviders {
   const registered = useAtomValue(metadataProvidersAtom);
   const locale = useLocale();
   const providers = useMemo(
-    () => registered.map((provider) => ({ pluginId: provider.pluginId, name: textIn(provider.name, locale) })),
-    [registered, locale],
+    () =>
+      registered
+        .filter((provider) => provider.covers(bookId))
+        .map((provider) => ({ pluginId: provider.pluginId, name: textIn(provider.name, locale) })),
+    [registered, locale, bookId],
   );
   const fields = useMemo(() => {
     const declared: Record<string, MetadataFieldDeclaration> = {};
@@ -43,8 +46,11 @@ export function useMetadataProviders(): MetadataProviders {
     return declared;
   }, [registered, locale]);
   const providerName = useCallback(
-    (pluginId: string) => providers.find((provider) => provider.pluginId === pluginId)?.name ?? pluginId,
-    [providers],
+    (pluginId: string) => {
+      const provider = registered.find((entry) => entry.pluginId === pluginId);
+      return provider ? textIn(provider.name, locale) : pluginId;
+    },
+    [registered, locale],
   );
   return { providers, fields, providerName, lookUp: lookUpBookMetadata };
 }

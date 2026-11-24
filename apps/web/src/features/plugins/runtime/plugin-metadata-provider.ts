@@ -55,6 +55,8 @@ export function registerPluginMetadataProvider(
   pluginId: string,
   provider: PluginMetadataProvider,
   signal: AbortSignal,
+  /** The plugin's book grant: throws for a book outside it. */
+  assertBook: (bookId: string) => void,
   source?: DomainActor,
 ) {
   if (!provider || typeof provider.lookup !== "function")
@@ -74,8 +76,19 @@ export function registerPluginMetadataProvider(
       name: provider.name,
       fields,
       automatic: provider.automatic === true,
+      covers: (bookId) => {
+        try {
+          assertBook(bookId);
+          return true;
+        } catch {
+          // Outside the grant is a plain answer here, not a failure.
+          return false;
+        }
+      },
       lookup: async (book, lookupSignal) => {
         check();
+        // A book-scoped plugin is told about its own book only.
+        assertBook(book.id);
         // A signal cannot cross into the sandbox: the host stops waiting instead.
         const abandoned = new Promise<never>((_, reject) => {
           const stop = () => reject(lookupSignal.reason ?? new AppError("plugin/service-timeout", "Lookup abandoned"));

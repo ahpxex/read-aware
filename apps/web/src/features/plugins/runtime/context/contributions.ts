@@ -233,7 +233,13 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
           metadataProviders: {
             register: (provider) =>
               trackContribution((source) =>
-                registerPluginMetadataProvider(manifest.id, provider, lifecycle.signal, source),
+                registerPluginMetadataProvider(
+                  manifest.id,
+                  provider,
+                  lifecycle.signal,
+                  (bookId) => objectAccess.assertBook(bookId, "contributions.metadataProviders.lookup"),
+                  source,
+                ),
               ),
           },
         }

@@ -72,7 +72,7 @@ export function startAutomaticMetadataLookups(): () => void {
     if (event.type !== "book.imported") return;
     const bookId = (event.payload as { bookId: string }).bookId;
     for (const provider of listMetadataProviders()) {
-      if (!provider.automatic) continue;
+      if (!provider.automatic || !provider.covers(bookId)) continue;
       lookUpBookMetadata(provider.pluginId, bookId).catch((error: unknown) =>
         log.warn(`Automatic metadata lookup with ${provider.pluginId} failed`, error),
       );

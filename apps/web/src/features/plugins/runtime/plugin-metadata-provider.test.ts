@@ -10,11 +10,15 @@ afterEach(() => {
 
 const book = { id: "b1", title: "Dune", authors: ["Frank Herbert"], identifiers: [] };
 
+/** The grant used by most tests reaches every book; one test narrows it. */
+let assertBook = (_bookId: string) => {};
+
 function register(provider: Partial<PluginMetadataProvider>, signal = new AbortController().signal) {
   const registration = registerPluginMetadataProvider(
     "douban",
     { name: "Douban", lookup: async () => ({}), ...provider } as PluginMetadataProvider,
     signal,
+    assertBook,
   );
   registrations.push(registration);
   return registration;
@@ -64,6 +68,28 @@ test("a lookup the host stops waiting for is abandoned", async () => {
   const pending = listMetadataProviders()[0]!.lookup(book, stop.signal);
   stop.abort(new Error("timed out"));
   await expect(pending).rejects.toThrow("timed out");
+});
+
+test("a book-scoped plugin's provider is not told about other books", async () => {
+  let lookedUp = false;
+  assertBook = (bookId) => {
+    if (bookId !== "granted") throw Object.assign(new Error("denied"), { code: "plugin/object-access-denied" });
+  };
+  try {
+    register({
+      lookup: async () => {
+        lookedUp = true;
+        return {};
+      },
+    });
+    const [provider] = listMetadataProviders();
+    expect(provider!.covers("granted")).toBe(true);
+    expect(provider!.covers("b1")).toBe(false);
+    await expect(provider!.lookup(book, new AbortController().signal)).rejects.toThrow("denied");
+    expect(lookedUp).toBe(false);
+  } finally {
+    assertBook = () => {};
+  }
 });
 
 test("a retired activation's provider answers nothing", async () => {

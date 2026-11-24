@@ -2646,21 +2646,22 @@ export function FoliateReaderView({
         const onLoad = (event: Event) => {
           if (session.closed) return;
           const { doc, index } = (event as CustomEvent<FoliateLoadDetail>).detail;
+          // A document is announced again whenever it becomes current once
+          // more: the fixed-layout renderer's spread cache, and resident
+          // source files of a continuous chapter as the reader crosses them.
+          // Its markers and listeners belong to the document, so they are set
+          // up once (a duplicate keydown listener would turn one keypress into
+          // two page turns). Navigator ownership follows relocate: load also
+          // announces offscreen source continuations and cached pages that
+          // aren't the reading position.
+          if (docsWithListenersRef.current.has(doc)) return;
+          docsWithListenersRef.current.add(doc);
           if (!fixedLayout) {
             markReaderChapterStarts(doc, index, chapterStarts);
             markReaderInlineMedia(doc);
           }
-          // The fixed-layout renderer keeps section documents alive in its
-          // spread cache and re-announces 'load' whenever one becomes current
-          // again — listeners attach once per document (a duplicate keydown
-          // listener would turn one keypress into two page turns). Navigator
-          // ownership follows relocate: load also announces offscreen source
-          // continuations and cached pages that aren't the reading position.
-          if (!docsWithListenersRef.current.has(doc)) {
-            docsWithListenersRef.current.add(doc);
-            // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
-            attachDocListeners(doc, index);
-          }
+          // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
+          attachDocListeners(doc, index);
         };
 
         // Small type is evened out as content enters the layout, before it

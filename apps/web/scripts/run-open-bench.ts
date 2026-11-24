@@ -46,6 +46,8 @@ const [viewportWidth, viewportHeight] = (flags.get("--viewport") ?? "412x915").s
 const json = flags.has("--json");
 /** Attribute the largest section's open to the functions that ran (and forced layout). */
 const profile = flags.has("--profile");
+/** Also turn this many pages through the largest section, once it is laid out whole. */
+const turns = Math.max(0, Number(flags.get("--turns") ?? 0));
 
 const files = readdirSync(resolve(dir))
   .filter((name) => /\.(epub|mobi|azw3|fb2|txt)$/i.test(name))
@@ -278,11 +280,63 @@ async function bench(chrome: HeadlessChrome, origin: string, path: string, id: s
             `  ${mode.padEnd(17)} ${label.padEnd(8)} #${String(row.index).padEnd(4)} ${String(row.kB).padStart(5)} kB ${String(row.elements).padStart(6)} el | goTo ${String(row.goToMs).padStart(5)}  painted ${String(row.paintedMs).padStart(5)} | task ${String(row.taskMs).padStart(5)} = layout ${String(row.layoutMs).padStart(5)} (${row.layouts}×) + style ${String(row.styleMs).padStart(4)} (${row.styles}×) + script ${String(row.scriptMs).padStart(5)}`,
           );
       }
+      if (turns) await benchTurns(mode, picks.get("largest")!);
     }
   } finally {
     await chrome
       .closePage(targetId)
       .catch((error: unknown) => console.warn(`closing the page for ${basename(path)} failed`, error));
+  }
+
+  /**
+   * What one page turn costs inside a long section: the engine's relocation
+   * (the visible range and its CFI) with the reader's load handlers attached.
+   * The section is laid out whole first, so no batch of deferred layout is
+   * charged to a turn; turns start a third of the way in, away from its edges.
+   */
+  async function benchTurns(mode: string, section: { index: number; size: number }) {
+    await send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await evaluate(`(async () => {
+      const view = document.querySelector("foliate-view");
+      await view.goTo(${section.index});
+      await view.renderer.whenLaidOut?.();
+      await view.goToFraction(view.lastLocation.fraction + (1 - view.lastLocation.fraction) / 3);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    })()`);
+    await send("Emulation.setCPUThrottlingRate", { rate: cpu });
+    if (profile) {
+      await send("Profiler.enable");
+      await send("Profiler.setSamplingInterval", { interval: 100 });
+      await send("Profiler.start");
+    }
+    const before = await metrics();
+    const result = await evaluate<{ turns: number[]; relocations: number; ranges: number }>(`(async () => {
+      const view = document.querySelector("foliate-view");
+      const turns = [];
+      let relocations = 0;
+      const count = () => relocations++;
+      view.addEventListener("relocate", count);
+      for (let turn = 0; turn < ${turns}; turn++) {
+        const started = performance.now();
+        await view.next();
+        turns.push(performance.now() - started);
+        // Let the turn's own late work (overlay, idle maintenance) run outside the next measurement.
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
+      view.removeEventListener("relocate", count);
+      return { turns, relocations, ranges: 0 };
+    })()`);
+    const after = await metrics();
+    if (profile) {
+      const { profile: cpuProfile } = await send<{ profile: CpuProfile }>("Profiler.stop");
+      console.log(`    ${mode} turns: profile`);
+      printProfile(cpuProfile);
+    }
+    const delta = (name: string) => ((after[name]! - before[name]!) * 1000) / result.turns.length;
+    // The fixed 100 ms wait between non-animated turns is a rate limit, not work: it is reported apart.
+    console.log(
+      `  ${mode.padEnd(17)} turns    #${String(section.index).padEnd(4)} ${String(Math.round(section.size / 1024)).padStart(5)} kB ${String(result.turns.length).padStart(6)} × | turn median ${median(result.turns).toFixed(1).padStart(6)} ms | per turn: script ${delta("ScriptDuration").toFixed(1)}  layout ${delta("LayoutDuration").toFixed(1)}  style ${delta("RecalcStyleDuration").toFixed(1)}  task ${delta("TaskDuration").toFixed(1)} | relocations ${result.relocations}`,
+    );
   }
 }
 

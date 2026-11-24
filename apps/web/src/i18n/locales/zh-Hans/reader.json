@@ -279,6 +279,35 @@
     "search": "搜索高亮和笔记",
     "closeSearch": "关闭搜索",
     "noMatches": "没有与“{{query}}”匹配的内容。",
-    "nothingToShow": "暂无内容。"
+    "nothingToShow": "暂无内容。",
+    "import": {
+      "action": "从其他应用导入",
+      "title": "导入标注与笔记",
+      "intro": "选择 Kindle 的“My Clippings.txt”、KOReader 的书籍设置文件（metadata.*.lua）或 Kobo 的“KoboReader.sqlite”。",
+      "choose": "选择文件…",
+      "reading": "正在读取…",
+      "readFailed": "无法读取这个文件",
+      "nothingFound": "这个文件里没有可导入的标注或笔记。",
+      "target": "导入到",
+      "pick": "选择一本书",
+      "skip": "不导入",
+      "searchBooks": "搜索书库",
+      "noBooks": "没有匹配的书",
+      "count_other": "{{count}} 条标注或笔记",
+      "skippedBookmarks_other": "{{count}} 个书签没有对应的段落，不会导入。",
+      "skippedPlaceholders_other": "{{count}} 条摘录被出版商的摘录上限截断，不会导入。",
+      "skippedUnrecognized_other": "{{count}} 条记录无法识别。",
+      "start": "导入",
+      "cancel": "取消",
+      "importing": "正在导入…",
+      "progress": "{{done}} / {{total}}",
+      "placed_other": "{{count}} 条已定位到书中",
+      "unplaced_other": "{{count}} 条未能定位到正文：书中找不到对应段落，或该段落出现了不止一次",
+      "duplicates_other": "{{count}} 条已在书库中",
+      "textUnavailable": "《{{title}}》：无法读取这本书的正文，它的标注与笔记没有定位到正文。{{reason}}",
+      "bookFailed": "《{{title}}》：导入中止。{{reason}}此前已导入的内容会保留。",
+      "stopped": "导入已停止。此前已导入的内容会保留。",
+      "close": "关闭"
+    }
   }
 }

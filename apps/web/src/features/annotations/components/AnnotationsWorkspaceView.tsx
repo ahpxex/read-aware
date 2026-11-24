@@ -10,8 +10,8 @@
  * belong to the container (`useAnnotationsWorkspace`).
  */
 import type { ReactNode } from "react";
-import { Books } from "@phosphor-icons/react";
-import { Body, ScrollArea, Select } from "@read-aware/ui";
+import { Books, DownloadSimple } from "@phosphor-icons/react";
+import { Body, IconButton, ScrollArea, Select } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { formatNumber, useTranslation } from "../../../i18n";
@@ -34,6 +34,8 @@ export type AnnotationsWorkspaceViewProps = {
   onQueryChange: (query: string) => void;
   onOpenPassage: (bookId: string, cfi: string) => void;
   onDelete: (id: string) => void;
+  /** Opens the import from other reading apps; absent where files cannot be picked. */
+  onImport?: () => void;
 };
 
 export function AnnotationsWorkspaceView({
@@ -51,6 +53,7 @@ export function AnnotationsWorkspaceView({
   onQueryChange,
   onOpenPassage,
   onDelete,
+  onImport,
 }: AnnotationsWorkspaceViewProps) {
   const { t } = useTranslation("reader");
   const isPhone = usePhoneViewport();
@@ -61,6 +64,14 @@ export function AnnotationsWorkspaceView({
   // rather than jumping elsewhere under the reader's pointer.
   const scopeMarks = selectedBookId ? (selected?.marks ?? []) : allMarks;
   const heading = selectedBookId ? (selected ? titleOf(selected) : t("marks.removedBook")) : t("marks.allBooks");
+  const importButton = onImport && (
+    <IconButton
+      icon={<DownloadSimple size={18} aria-hidden="true" />}
+      label={t("marks.import.action")}
+      title={t("marks.import.action")}
+      onClick={onImport}
+    />
+  );
 
   const browser = (
     <MarksBrowser
@@ -103,20 +114,23 @@ export function AnnotationsWorkspaceView({
   if (isPhone) {
     return (
       <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-4 pt-4">
-        <Select
-          ariaLabel={t("marks.books")}
-          className="mb-3"
-          value={selectedBookId ?? ""}
-          onChange={(value) => onSelectBook(value || null)}
-          options={[
-            { value: "", label: t("marks.allBooks"), accessory: <Count value={allMarks.length} /> },
-            ...books.map((entry) => ({
-              value: entry.bookId,
-              label: titleOf(entry),
-              accessory: <Count value={entry.marks.length} />,
-            })),
-          ]}
-        />
+        <div className="mb-3 flex items-end gap-2">
+          <Select
+            ariaLabel={t("marks.books")}
+            className="min-w-0 flex-1"
+            value={selectedBookId ?? ""}
+            onChange={(value) => onSelectBook(value || null)}
+            options={[
+              { value: "", label: t("marks.allBooks"), accessory: <Count value={allMarks.length} /> },
+              ...books.map((entry) => ({
+                value: entry.bookId,
+                label: titleOf(entry),
+                accessory: <Count value={entry.marks.length} />,
+              })),
+            ]}
+          />
+          {importButton}
+        </div>
         {browser}
       </div>
     );
@@ -125,7 +139,10 @@ export function AnnotationsWorkspaceView({
   return (
     <div className="ra-motion-page-enter flex h-full min-h-0">
       <nav aria-label={t("marks.books")} className="flex w-64 shrink-0 flex-col border-r border-border">
-        <h1 className="shrink-0 px-5 pt-6 pb-3 font-serif text-xl leading-display text-fg">{t("marks.title")}</h1>
+        <div className="flex shrink-0 items-center justify-between gap-2 pt-6 pr-3 pb-3 pl-5">
+          <h1 className="min-w-0 truncate font-serif text-xl leading-display text-fg">{t("marks.title")}</h1>
+          {importButton}
+        </div>
         <ScrollArea className="min-h-0 flex-1 px-2 pb-6">
           <ul className="flex flex-col gap-px">
             <BookRow

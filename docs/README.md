@@ -27,6 +27,7 @@
 - [本地 API 与 Agent Skill](./features/local-api.md)：其他 AI 通过本机只读 HTTP 访问阅读数据。
 - [阅读 AI 动作](./features/reading-ai-actions.md)：解释、查词、翻译和章节总结。
 - [书籍元数据、标签与评分](./features/book-metadata.md)：按来源解析的描述字段、插件扩展字段、标签和评分。
+- [从其他阅读应用导入标注](./features/annotation-import.md)：Kindle、KOReader、Kobo 的划线与笔记如何读取、对应到书、定位到正文并去重。
 - [完整备份](./features/full-backup.md)：数据覆盖、选择、合并及失败恢复。
 - [桌面系统集成](./features/desktop-integration.md)：开机启动、文件关联和系统文件接收。
 

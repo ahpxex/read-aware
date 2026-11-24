@@ -1,0 +1,377 @@
+//! Highlights and notes from a Kobo e-reader's `KoboReader.sqlite`, for the
+//! annotation import (docs/features/annotation-import.md).
+//!
+//! The database is the user's file from another device, so it is untrusted:
+//! it is opened read-only and immutable, with the schema treated as untrusted
+//! and defensive mode on, and every column this reads is probed first, since
+//! firmware versions differ (`Type`, `Color` and `Hidden` arrived late).
+//! Rows and text are capped. Matching a book and placing a passage are the
+//! host's work; this only reports what the device recorded.
+use crate::error::CommandError;
+use rusqlite::config::DbConfig;
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
+
+pub const CODE_IMPORT_UNRECOGNIZED: &str = "annotations/import-unrecognized";
+
+/// Bookmarks read at most; a device holds a few thousand.
+const MAX_ROWS: usize = 100_000;
+/// The longest passage a highlight event accepts (`annotation_range`).
+const MAX_TEXT_CHARS: usize = 48_000;
+/// The longest note body the annotation commands accept.
+const MAX_NOTE_CHARS: usize = 100_000;
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct KoboAnnotation {
+    /// The highlighted passage, as the device rendered it.
+    pub text: String,
+    pub note: Option<String>,
+    /// `DateCreated` verbatim; the device writes UTC.
+    pub created: Option<String>,
+    /// The chapter document's `ContentID`, naming the book file and the
+    /// document inside it.
+    pub content_id: String,
+    /// The chapter's place in the book plus the progress through it: orders
+    /// a book's passages when the device recorded both.
+    pub position: Option<f64>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct KoboBook {
+    pub volume_id: String,
+    pub title: Option<String>,
+    pub author: Option<String>,
+    pub annotations: Vec<KoboAnnotation>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct KoboExport {
+    pub books: Vec<KoboBook>,
+    /// Dog-ears and handwriting: places without a passage, which the import
+    /// does not bring over.
+    pub bookmarks: u32,
+}
+
+fn unrecognized(message: &str) -> CommandError {
+    CommandError::new(CODE_IMPORT_UNRECOGNIZED, message)
+}
+
+fn clip(value: String, max: usize) -> String {
+    match value.char_indices().nth(max) {
+        Some((end, _)) => value[..end].to_string(),
+        None => value,
+    }
+}
+
+fn columns(conn: &Connection, table: &str) -> Result<HashSet<String>, CommandError> {
+    let kind: Option<String> = conn
+        .query_row(
+            "SELECT type FROM sqlite_schema WHERE name = ?1 COLLATE NOCASE",
+            [table],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if kind.as_deref() != Some("table") {
+        return Ok(HashSet::new());
+    }
+    let mut statement = conn.prepare("SELECT name FROM pragma_table_info(?1)")?;
+    let names = statement
+        .query_map([table], |row| row.get::<_, String>(0))?
+        .collect::<Result<HashSet<_>, _>>()?;
+    Ok(names)
+}
+
+/// A column the query reads when this firmware has it, `NULL` otherwise.
+fn optional(columns: &HashSet<String>, alias: &str, name: &str) -> String {
+    if columns.contains(name) {
+        format!("{alias}.\"{name}\"")
+    } else {
+        "NULL".to_string()
+    }
+}
+
+fn open(path: &Path) -> Result<Connection, CommandError> {
+    let mut uri = url_path(path);
+    uri.push_str("?immutable=1");
+    let conn = Connection::open_with_flags(
+        uri,
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(|_| unrecognized("Not a readable SQLite database"))?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, false)?;
+    // The header is read lazily: a file that is not SQLite fails here.
+    conn.query_row("SELECT count(*) FROM sqlite_schema", [], |row| {
+        row.get::<_, i64>(0)
+    })
+    .map_err(|_| unrecognized("Not a readable SQLite database"))?;
+    Ok(conn)
+}
+
+/// `file:` URI of a path, percent-encoding what a URI would read as syntax.
+fn url_path(path: &Path) -> String {
+    let mut uri = String::from("file:");
+    let text = path.to_string_lossy();
+    // A Windows drive path (`C:\\...`) needs the root slash a URI path has.
+    if !text.starts_with(['/', '\\']) {
+        uri.push('/');
+    }
+    for byte in text.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
+                uri.push(byte as char)
+            }
+            // Windows drive paths read as `file:/C:/...`.
+            b'\\' => uri.push('/'),
+            b':' => uri.push(':'),
+            _ => uri.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    uri
+}
+
+fn text_of(value: Option<String>) -> Option<String> {
+    value
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
+pub fn read_kobo_annotations(path: &Path) -> Result<KoboExport, CommandError> {
+    let conn = open(path)?;
+    let bookmark = columns(&conn, "Bookmark")?;
+    let content = columns(&conn, "content")?;
+    if !["VolumeID", "ContentID", "Text"]
+        .iter()
+        .all(|name| bookmark.contains(*name))
+        || !["ContentID", "Title"]
+            .iter()
+            .all(|name| content.contains(*name))
+    {
+        return Err(unrecognized("Not a Kobo e-reader database"));
+    }
+    let hidden = if bookmark.contains("Hidden") {
+        // Kobo keeps an annotation the reader deleted as a hidden row.
+        "WHERE coalesce(b.\"Hidden\", 'false') <> 'true'"
+    } else {
+        ""
+    };
+    // The chapter's place in the book orders its passages; a chapter row
+    // carries it in VolumeIndex.
+    let position = if content.contains("VolumeIndex") && bookmark.contains("ChapterProgress") {
+        "(SELECT c.\"VolumeIndex\" FROM content c WHERE c.\"ContentID\" = b.\"ContentID\" LIMIT 1) + b.\"ChapterProgress\""
+    } else {
+        "NULL"
+    };
+    let date = optional(&bookmark, "b", "DateCreated");
+    let sql = format!(
+        "SELECT b.\"VolumeID\", b.\"ContentID\", b.\"Text\", {annotation}, {date}, {position}
+           FROM Bookmark b {hidden}
+          ORDER BY b.\"VolumeID\", {position}, {date}
+          LIMIT {limit}",
+        annotation = optional(&bookmark, "b", "Annotation"),
+        limit = MAX_ROWS + 1,
+    );
+    let mut statement = conn.prepare(&sql)?;
+    let mut rows = statement.query([])?;
+    let mut books: BTreeMap<String, Vec<KoboAnnotation>> = BTreeMap::new();
+    let mut bookmarks = 0u32;
+    let mut read = 0usize;
+    while let Some(row) = rows.next()? {
+        read += 1;
+        if read > MAX_ROWS {
+            return Err(CommandError::new(
+                "annotations/import-too-large",
+                "The database holds more bookmarks than one import reads",
+            ));
+        }
+        // Columns are declared loosely in SQLite; read them as text whatever
+        // their storage class, and skip a row whose identity is not text.
+        let volume: Option<String> = row.get(0).ok();
+        let content_id: Option<String> = row.get(1).ok();
+        let (Some(volume), Some(content_id)) = (volume, content_id) else {
+            continue;
+        };
+        let text = text_of(row.get(2).ok().flatten());
+        let Some(text) = text else {
+            bookmarks += 1;
+            continue;
+        };
+        let note = text_of(row.get(3).ok().flatten()).map(|note| clip(note, MAX_NOTE_CHARS));
+        books.entry(volume).or_default().push(KoboAnnotation {
+            text: clip(text, MAX_TEXT_CHARS),
+            note,
+            created: text_of(row.get(4).ok().flatten()),
+            content_id,
+            position: row
+                .get::<_, Option<f64>>(5)
+                .ok()
+                .flatten()
+                .filter(|value| value.is_finite()),
+        });
+    }
+    drop(rows);
+    let kind = if content.contains("ContentType") {
+        " AND \"ContentType\" = 6"
+    } else {
+        ""
+    };
+    let author = optional(&content, "content", "Attribution");
+    let mut book_row = conn.prepare(&format!(
+        "SELECT \"Title\", {author} FROM content WHERE \"ContentID\" = ?1{kind} LIMIT 1"
+    ))?;
+    let mut result = Vec::with_capacity(books.len());
+    for (volume_id, annotations) in books {
+        let (title, author) = book_row
+            .query_row([&volume_id], |row| {
+                Ok((
+                    text_of(row.get(0).ok().flatten()),
+                    text_of(row.get(1).ok().flatten()),
+                ))
+            })
+            .optional()?
+            .unwrap_or((None, None));
+        result.push(KoboBook {
+            volume_id,
+            title,
+            author,
+            annotations,
+        });
+    }
+    Ok(KoboExport {
+        books: result,
+        bookmarks,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn device(dir: &Path, modern: bool) -> std::path::PathBuf {
+        let path = dir.join("Kobo Reader.sqlite");
+        let conn = Connection::open(&path).unwrap();
+        if modern {
+            conn.execute_batch(
+                "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, VolumeIndex INTEGER);
+                 CREATE TABLE Bookmark (BookmarkID TEXT, VolumeID TEXT, ContentID TEXT, Text TEXT, Annotation TEXT,
+                   DateCreated TEXT, ChapterProgress REAL, Hidden TEXT, Type TEXT, Color INTEGER);
+                 INSERT INTO content VALUES
+                   ('file:///mnt/onboard/dune.epub', 6, 'Dune', 'Frank Herbert', -1),
+                   ('file:///mnt/onboard/dune.epub#(2)OEBPS/ch2.xhtml', 9, 'Chapter 2', NULL, 2),
+                   ('file:///mnt/onboard/dune.epub#(1)OEBPS/ch1.xhtml', 9, 'Chapter 1', NULL, 1);
+                 INSERT INTO Bookmark VALUES
+                   ('b1', 'file:///mnt/onboard/dune.epub', 'file:///mnt/onboard/dune.epub#(2)OEBPS/ch2.xhtml',
+                    '  Fear is the mind-killer.  ', 'The litany', '2024-03-01T10:00:00.000', 0.5, 'false', 'note', 0),
+                   ('b2', 'file:///mnt/onboard/dune.epub', 'file:///mnt/onboard/dune.epub#(1)OEBPS/ch1.xhtml',
+                    'A beginning is the time', NULL, '2024-03-01T09:00:00.000', 0.1, 'false', 'highlight', 1),
+                   ('b3', 'file:///mnt/onboard/dune.epub', 'file:///mnt/onboard/dune.epub#(1)OEBPS/ch1.xhtml',
+                    NULL, NULL, '2024-03-01T09:30:00.000', 0.2, 'false', 'dogear', NULL),
+                   ('b4', 'file:///mnt/onboard/dune.epub', 'file:///mnt/onboard/dune.epub#(1)OEBPS/ch1.xhtml',
+                    'Deleted on the device', NULL, '2024-03-01T09:40:00.000', 0.3, 'true', 'highlight', NULL),
+                   ('b5', 'orphan-volume', 'orphan-volume!OEBPS!x.html', 'No book row', NULL, NULL, NULL, 'false', 'highlight', NULL);",
+            )
+            .unwrap();
+        } else {
+            conn.execute_batch(
+                "CREATE TABLE content (ContentID TEXT, Title TEXT);
+                 CREATE TABLE Bookmark (VolumeID TEXT, ContentID TEXT, Text TEXT);
+                 INSERT INTO content VALUES ('vol', 'Old Firmware');
+                 INSERT INTO Bookmark VALUES ('vol', 'vol!ch1', 'Passage'), ('vol', 'vol!ch1', '');",
+            )
+            .unwrap();
+        }
+        path
+    }
+
+    #[test]
+    fn reads_passages_and_notes_in_book_order_and_counts_places_without_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let export = read_kobo_annotations(&device(dir.path(), true)).unwrap();
+        assert_eq!(export.bookmarks, 1);
+        assert_eq!(export.books.len(), 2);
+        let dune = &export.books[0];
+        assert_eq!(dune.title.as_deref(), Some("Dune"));
+        assert_eq!(dune.author.as_deref(), Some("Frank Herbert"));
+        let texts: Vec<_> = dune.annotations.iter().map(|a| a.text.as_str()).collect();
+        // Chapter 1 before chapter 2, whatever order they were made in; the
+        // hidden (deleted) row is not read.
+        assert_eq!(
+            texts,
+            ["A beginning is the time", "Fear is the mind-killer."]
+        );
+        assert_eq!(dune.annotations[1].note.as_deref(), Some("The litany"));
+        assert_eq!(
+            dune.annotations[1].created.as_deref(),
+            Some("2024-03-01T10:00:00.000")
+        );
+        assert_eq!(dune.annotations[1].position, Some(2.5));
+        // A bookmark whose book row is gone is still reported, untitled.
+        assert_eq!(export.books[1].title, None);
+    }
+
+    #[test]
+    fn early_firmware_without_late_columns_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let export = read_kobo_annotations(&device(dir.path(), false)).unwrap();
+        assert_eq!(export.bookmarks, 1);
+        assert_eq!(export.books[0].title.as_deref(), Some("Old Firmware"));
+        assert_eq!(export.books[0].annotations[0].position, None);
+    }
+
+    #[test]
+    fn other_files_are_refused_as_unrecognized() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = dir.path().join("notes.sqlite");
+        std::fs::write(&text, "==========\nnot a database").unwrap();
+        assert_eq!(
+            read_kobo_annotations(&text).unwrap_err().code,
+            CODE_IMPORT_UNRECOGNIZED
+        );
+        let other = dir.path().join("other.sqlite");
+        Connection::open(&other)
+            .unwrap()
+            .execute_batch("CREATE TABLE t (x);")
+            .unwrap();
+        assert_eq!(
+            read_kobo_annotations(&other).unwrap_err().code,
+            CODE_IMPORT_UNRECOGNIZED
+        );
+    }
+
+    #[test]
+    fn a_view_posing_as_the_bookmark_table_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("view.sqlite");
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE content (ContentID TEXT, Title TEXT);
+                 CREATE VIEW Bookmark AS SELECT 'v' AS VolumeID, 'c' AS ContentID, 't' AS Text;",
+            )
+            .unwrap();
+        assert_eq!(
+            read_kobo_annotations(&path).unwrap_err().code,
+            CODE_IMPORT_UNRECOGNIZED
+        );
+    }
+
+    #[test]
+    fn uri_paths_escape_query_and_fragment_syntax() {
+        assert_eq!(
+            url_path(Path::new("/tmp/a b?#.sqlite")),
+            "file:/tmp/a%20b%3F%23.sqlite"
+        );
+        assert_eq!(
+            url_path(Path::new("C:\\data\\k.sqlite")),
+            "file:/C:/data/k.sqlite"
+        );
+    }
+}

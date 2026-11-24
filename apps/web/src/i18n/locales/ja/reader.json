@@ -279,6 +279,35 @@
     "search": "ハイライトとメモを検索",
     "closeSearch": "検索を閉じる",
     "noMatches": "「{{query}}」に一致するものはありません。",
-    "nothingToShow": "表示するものがありません。"
+    "nothingToShow": "表示するものがありません。",
+    "import": {
+      "action": "ほかのアプリから読み込む",
+      "title": "ハイライトとメモを読み込む",
+      "intro": "Kindle の「My Clippings.txt」、KOReader の本の設定ファイル（metadata.*.lua）、Kobo の「KoboReader.sqlite」を選んでください。",
+      "choose": "ファイルを選択…",
+      "reading": "読み込み中…",
+      "readFailed": "このファイルを読み込めませんでした",
+      "nothingFound": "このファイルには読み込めるハイライトやメモがありません。",
+      "target": "読み込み先",
+      "pick": "本を選択",
+      "skip": "読み込まない",
+      "searchBooks": "ライブラリを検索",
+      "noBooks": "一致する本がありません",
+      "count_other": "ハイライト・メモ {{count}} 件",
+      "skippedBookmarks_other": "本文のないブックマーク {{count}} 件は読み込みません。",
+      "skippedPlaceholders_other": "出版社のクリップ上限で途切れた {{count}} 件は読み込みません。",
+      "skippedUnrecognized_other": "{{count}} 件は読み取れませんでした。",
+      "start": "読み込む",
+      "cancel": "キャンセル",
+      "importing": "読み込み中…",
+      "progress": "{{done}} / {{total}}",
+      "placed_other": "{{count}} 件を本文に配置",
+      "unplaced_other": "{{count}} 件は本文に配置せずに保存：該当する箇所が見つからないか、複数あります",
+      "duplicates_other": "{{count}} 件はすでにライブラリにあります",
+      "textUnavailable": "「{{title}}」：本文を読み取れなかったため、ハイライトとメモは本文に配置されていません。{{reason}}",
+      "bookFailed": "「{{title}}」：読み込みが中断されました。{{reason}}それまでに読み込んだ分は残ります。",
+      "stopped": "読み込みを中止しました。それまでに読み込んだ分は残ります。",
+      "close": "閉じる"
+    }
   }
 }

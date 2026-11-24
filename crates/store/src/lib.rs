@@ -16,6 +16,7 @@ pub mod error;
 pub mod fb2_metadata;
 pub mod file_name;
 pub mod import;
+pub mod kobo_annotations;
 pub mod metadata;
 pub mod mobi_metadata;
 pub mod office_metadata;

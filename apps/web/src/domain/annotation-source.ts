@@ -49,11 +49,23 @@ export async function prepareAnnotationSource(
     if (page.nextOffset === null) break;
     offset = page.nextOffset;
   } while (true);
-  // Virtual providers are host-owned, not SQLite content. Recheck their
-  // binding/activation/invalidation at dispatch; files also get a native CAS.
-  const beforeDispatch = async () => {
+  const beforeDispatch = sourceCheck(range.bookId, source, signal);
+  await beforeDispatch();
+  return { range: resolved, signal, beforeDispatch };
+}
+
+/**
+ * Virtual providers are host-owned, not SQLite content. Recheck their
+ * binding/activation/invalidation at dispatch; files also get a native CAS.
+ */
+function sourceCheck(
+  bookId: string,
+  source: Awaited<ReturnType<typeof getBookContentState>>,
+  signal?: AbortSignal,
+): () => Promise<void> {
+  return async () => {
     signal?.throwIfAborted();
-    const current = await getBookContentState(range.bookId, signal);
+    const current = await getBookContentState(bookId, signal);
     if (
       current.sourceRevision !== source.sourceRevision ||
       current.source !== source.source ||
@@ -62,6 +74,13 @@ export async function prepareAnnotationSource(
       throw new AppError("reader/stale-location", "Annotation source changed before dispatch");
     }
   };
-  await beforeDispatch();
-  return { range: resolved, signal, beforeDispatch };
+}
+
+/**
+ * For a writer that resolves many ranges itself (the annotation import):
+ * capture the book's source before reading it, and get the check that its
+ * writes run just before dispatch, as prepareAnnotationSource's do.
+ */
+export async function captureAnnotationSource(bookId: string, signal?: AbortSignal): Promise<() => Promise<void>> {
+  return sourceCheck(bookId, await getBookContentState(bookId, signal), signal);
 }

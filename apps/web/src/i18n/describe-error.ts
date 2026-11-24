@@ -265,6 +265,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "annotations/cancelled": { key: "annotationCancelled", retryable: false },
   "annotations/not-found": { key: "annotationNotFound", retryable: false },
   "annotations/invalid-input": { key: "annotationInvalidInput", retryable: false },
+  "annotations/import-unrecognized": { key: "annotationImportUnrecognized", retryable: false },
+  "annotations/import-too-large": { key: "annotationImportTooLarge", retryable: false },
   "annotations/invalid-cursor": { key: "annotationInvalidInput", retryable: false },
   "annotations/forbidden": { key: "annotationForbidden", retryable: false },
   "bookmarks/invalid-input": { key: "bookmarkInvalidInput", retryable: false },

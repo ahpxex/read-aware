@@ -279,6 +279,35 @@
     "search": "搜尋螢光標示和筆記",
     "closeSearch": "關閉搜尋",
     "noMatches": "沒有與「{{query}}」相符的內容。",
-    "nothingToShow": "沒有可顯示的內容。"
+    "nothingToShow": "沒有可顯示的內容。",
+    "import": {
+      "action": "從其他應用程式匯入",
+      "title": "匯入標註與筆記",
+      "intro": "選擇 Kindle 的「My Clippings.txt」、KOReader 的書籍設定檔（metadata.*.lua）或 Kobo 的「KoboReader.sqlite」。",
+      "choose": "選擇檔案…",
+      "reading": "正在讀取…",
+      "readFailed": "無法讀取這個檔案",
+      "nothingFound": "這個檔案裡沒有可匯入的標註或筆記。",
+      "target": "匯入到",
+      "pick": "選擇一本書",
+      "skip": "不匯入",
+      "searchBooks": "搜尋書庫",
+      "noBooks": "沒有相符的書",
+      "count_other": "{{count}} 則標註或筆記",
+      "skippedBookmarks_other": "{{count}} 個書籤沒有對應的段落，不會匯入。",
+      "skippedPlaceholders_other": "{{count}} 則摘錄被出版商的摘錄上限截斷，不會匯入。",
+      "skippedUnrecognized_other": "{{count}} 則記錄無法辨識。",
+      "start": "匯入",
+      "cancel": "取消",
+      "importing": "正在匯入…",
+      "progress": "{{done}} / {{total}}",
+      "placed_other": "{{count}} 則已定位到書中",
+      "unplaced_other": "{{count}} 則未能定位到正文：書中找不到對應段落，或該段落出現了不只一次",
+      "duplicates_other": "{{count}} 則已在書庫中",
+      "textUnavailable": "《{{title}}》：無法讀取這本書的正文，它的標註與筆記沒有定位到正文。{{reason}}",
+      "bookFailed": "《{{title}}》：匯入中止。{{reason}}先前已匯入的內容會保留。",
+      "stopped": "匯入已停止。先前已匯入的內容會保留。",
+      "close": "關閉"
+    }
   }
 }

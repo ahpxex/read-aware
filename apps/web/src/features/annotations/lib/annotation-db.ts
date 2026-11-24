@@ -122,6 +122,73 @@ export async function createHighlight(
   return requireStored(highlightId) as Promise<Highlight>;
 }
 
+/** One annotation brought in from another reading app (docs/features/annotation-import.md). */
+export type ImportedAnnotationRecord =
+  | {
+      kind: "highlight";
+      bookId: string;
+      /** Absent when the passage could not be placed in the book's text. */
+      range?: BookTextRange;
+      text: string;
+      color: Highlight["color"];
+      style: NonNullable<Highlight["style"]>;
+      createdAt?: string;
+    }
+  | {
+      kind: "note";
+      bookId: string;
+      range?: BookTextRange;
+      quotedText?: string;
+      body: string;
+      createdAt?: string;
+    };
+
+/**
+ * Record imported annotations as one atomic batch, created like the
+ * reader's own: a ranged one keeps its range and anchor, and the caller
+ * proves before dispatch that the book's source is the one it read
+ * (`captureAnnotationSource`).
+ */
+export async function commitImportedAnnotations(
+  records: readonly ImportedAnnotationRecord[],
+  origin: DomainActor,
+  source: { signal?: AbortSignal; beforeDispatch?: () => Promise<void> },
+): Promise<void> {
+  assertDesktop("Importing annotations");
+  if (!records.length) return;
+  const drafts: DomainEventDraft[] = records.map((record) => {
+    const placed = record.range ? { range: record.range, anchor: record.range.cfi } : {};
+    const when = record.createdAt ? { createdAt: record.createdAt } : {};
+    return record.kind === "highlight"
+      ? {
+          type: "highlight.created",
+          payload: {
+            highlightId: crypto.randomUUID(),
+            bookId: record.bookId,
+            ...placed,
+            text: record.text,
+            color: record.color,
+            style: record.style,
+            ...when,
+          },
+          origin,
+        }
+      : {
+          type: "note.created",
+          payload: {
+            noteId: crypto.randomUUID(),
+            bookId: record.bookId,
+            ...placed,
+            ...(record.quotedText ? { quotedText: record.quotedText } : {}),
+            body: record.body,
+            ...when,
+          },
+          origin,
+        };
+  });
+  await commitDomainEventBatch(drafts, source);
+}
+
 export async function listHighlights(bookId?: string): Promise<Highlight[]> {
   const annotations = await listAnnotations({ bookId, type: "highlight" });
   return annotations as Highlight[];

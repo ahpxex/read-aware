@@ -3,6 +3,7 @@ mod android_jni;
 #[cfg(test)]
 mod android_jni_keep_tests;
 mod android_update;
+mod annotation_import;
 mod app_environment;
 mod book_archive;
 mod book_files;
@@ -1414,6 +1415,7 @@ pub fn run() {
             export_file::export_choose_target,
             export_file::write_export_file,
             resources::resource_open_file,
+            annotation_import::annotations_read_kobo,
             resources::external::resource_open_associated,
             resources::directories::resource_open_directory,
             resources::directories::resource_list_directory,

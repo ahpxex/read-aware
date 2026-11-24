@@ -43,6 +43,17 @@ test("the engine's metadata maps onto the standard fields, empties dropped", asy
   });
 });
 
+test("oversized file metadata is clipped, never rejected", async () => {
+  await withDom(() => {
+    const fields = fieldsFromEngineMetadata({
+      description: "界".repeat(30_000),
+      subject: Array.from({ length: 200 }, (_, index) => `s${index}`),
+    });
+    expect(Array.from(fields.description!).length).toBe(20_000);
+    expect(fields.subjects).toHaveLength(64);
+  });
+});
+
 test("dates keep what they name", () => {
   expect(publishedDate("D:20010506120000")).toBe("2001-05-06");
   expect(publishedDate("1998-13")).toBe("1998");

@@ -41,7 +41,9 @@ pub const CORE_FIELDS: &[&str] = &[
 ];
 
 const FIELDS_PER_EVENT: usize = 128;
-const CORE_VALUE_MAX_BYTES: usize = 64 * 1024;
+/// Enough for the longest value a writer produces (20 000 characters,
+/// each at most six bytes once JSON-escaped).
+pub const CORE_VALUE_MAX_BYTES: usize = 128 * 1024;
 const EXTENSION_VALUE_MAX_BYTES: usize = 4 * 1024;
 pub const TAG_MAX_CHARS: usize = 64;
 pub const TAGS_PER_BOOK: usize = 64;

@@ -37,19 +37,46 @@ pub struct DescriptiveFields {
     pub subjects: Vec<String>,
 }
 
+/// What one extracted value may hold: file metadata is untrusted, and the
+/// projector rejects an oversized event (`book_metadata.rs`), which would fail
+/// the whole import. Mirrors `engine-metadata.ts`.
+pub const TEXT_MAX_CHARS: usize = 2000;
+pub const DESCRIPTION_MAX_CHARS: usize = 20_000;
+pub const LIST_MAX_ITEMS: usize = 64;
+pub const LIST_ITEM_MAX_CHARS: usize = 500;
+
+fn clip(value: &str, max: usize) -> String {
+    value.chars().take(max).collect()
+}
+
 impl DescriptiveFields {
     pub fn to_fields(&self) -> serde_json::Map<String, serde_json::Value> {
         use serde_json::{json, Value};
-        let text = |value: &Option<String>| value.clone().map(Value::from).unwrap_or(Value::Null);
+        let text = |value: &Option<String>| {
+            value
+                .as_deref()
+                .map(|value| Value::from(clip(value, TEXT_MAX_CHARS)))
+                .unwrap_or(Value::Null)
+        };
+        let items = |values: Vec<String>| -> Vec<String> {
+            values
+                .iter()
+                .take(LIST_MAX_ITEMS)
+                .map(|value| clip(value, LIST_ITEM_MAX_CHARS))
+                .collect()
+        };
         crate::storage::book_metadata::fields_object([
             ("subtitle", text(&self.subtitle)),
-            ("authors", json!(dedupe(&self.authors))),
+            ("authors", json!(items(dedupe(&self.authors)))),
             (
                 "contributors",
                 Value::Array(
                     self.contributors
                         .iter()
-                        .map(|(name, role)| json!({ "name": name, "role": role }))
+                        .take(LIST_MAX_ITEMS)
+                        .map(|(name, role)| {
+                            json!({ "name": clip(name, LIST_ITEM_MAX_CHARS), "role": clip(role, 16) })
+                        })
                         .collect(),
                 ),
             ),
@@ -61,7 +88,13 @@ impl DescriptiveFields {
                     .map(Value::from)
                     .unwrap_or(Value::Null),
             ),
-            ("description", text(&self.description)),
+            (
+                "description",
+                self.description
+                    .as_deref()
+                    .map(|value| Value::from(clip(value, DESCRIPTION_MAX_CHARS)))
+                    .unwrap_or(Value::Null),
+            ),
             ("publisher", text(&self.publisher)),
             ("published", text(&self.published)),
             ("language", text(&self.language)),
@@ -70,11 +103,14 @@ impl DescriptiveFields {
                 Value::Array(
                     self.identifiers
                         .iter()
-                        .map(|(scheme, value)| json!({ "scheme": scheme, "value": value }))
+                        .take(LIST_MAX_ITEMS)
+                        .map(|(scheme, value)| {
+                            json!({ "scheme": clip(scheme, 32), "value": clip(value, 200) })
+                        })
                         .collect(),
                 ),
             ),
-            ("subjects", json!(dedupe(&self.subjects))),
+            ("subjects", json!(items(dedupe(&self.subjects)))),
         ])
     }
 
@@ -130,6 +166,10 @@ pub fn normalize_isbn(value: &str) -> Option<String> {
         .filter(|c| !matches!(c, '-' | ' ' | '\u{2010}' | '\u{2011}'))
         .map(|c| c.to_ascii_uppercase())
         .collect();
+    // Byte slicing below needs ASCII; a full-width digit is not an ISBN digit.
+    if !digits.is_ascii() {
+        return None;
+    }
     let valid = match digits.len() {
         13 => digits.chars().all(|c| c.is_ascii_digit()),
         10 => {
@@ -175,7 +215,7 @@ pub fn published_date(value: &str) -> Option<String> {
     let day = parts
         .get(1)
         .filter(|d| d.len() >= 2)
-        .map(|d| &d[..2])
+        .and_then(|d| d.get(..2))
         .filter(|d| d.chars().all(|c| c.is_ascii_digit()));
     Some(match (month, day) {
         (Some(month), Some(day)) if valid_month_day(month, Some(day)) => {
@@ -394,6 +434,27 @@ mod tests {
                 ]
             })
         );
+    }
+
+    #[test]
+    fn untrusted_values_never_panic_and_are_clipped_to_what_the_projector_admits() {
+        assert_eq!(normalize_isbn("９７８０３０６４０６１５７"), None);
+        assert_eq!(normalize_isbn("978030640615é"), None);
+        assert_eq!(published_date("2001-05-0é"), Some("2001-05".into()));
+        assert_eq!(published_date("2001-é"), Some("2001".into()));
+        let fields = DescriptiveFields {
+            description: Some("界".repeat(50_000)),
+            subjects: (0..500).map(|index| format!("s{index}")).collect(),
+            ..DescriptiveFields::default()
+        }
+        .to_fields();
+        assert_eq!(
+            fields["description"].as_str().unwrap().chars().count(),
+            DESCRIPTION_MAX_CHARS
+        );
+        assert_eq!(fields["subjects"].as_array().unwrap().len(), LIST_MAX_ITEMS);
+        let size = serde_json::to_string(&fields["description"]).unwrap().len();
+        assert!(size <= crate::storage::book_metadata::CORE_VALUE_MAX_BYTES);
     }
 
     #[test]

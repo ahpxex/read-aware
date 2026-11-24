@@ -74,7 +74,8 @@ export type TagSummary = { name: string; bookCount: number };
 
 export const TAG_MAX_CHARS = 64;
 export const TAGS_PER_BOOK = 64;
-const CORE_VALUE_MAX_BYTES = 64 * 1024;
+/** Mirrors `CORE_VALUE_MAX_BYTES` in Rust: room for the longest value a writer produces. */
+const CORE_VALUE_MAX_BYTES = 128 * 1024;
 const EXTENSION_VALUE_MAX_BYTES = 4 * 1024;
 
 const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;

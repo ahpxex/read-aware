@@ -29,6 +29,19 @@ const localized = (value: string | FoliateLanguageMap | undefined | null): strin
 
 const clean = (value: string | undefined | null) => value?.replace(/\s+/g, " ").trim() ?? "";
 
+/**
+ * What one value may hold. File metadata is untrusted and the writer rejects
+ * oversized values, which would lose the whole extraction; mirrors the native
+ * extractors (crates/store/src/metadata.rs).
+ */
+const TEXT_MAX_CHARS = 2000;
+const DESCRIPTION_MAX_CHARS = 20_000;
+const LIST_MAX_ITEMS = 64;
+const LIST_ITEM_MAX_CHARS = 500;
+const clip = (value: string, max: number) => Array.from(value).slice(0, max).join("");
+const clipItems = (values: string[]) =>
+  values.slice(0, LIST_MAX_ITEMS).map((value) => clip(value, LIST_ITEM_MAX_CHARS));
+
 const names = (value: unknown): string[] =>
   (Array.isArray(value) ? value : value == null ? [] : [value])
     .map((item: Contributor) => clean(typeof item === "string" ? item : localized(item?.name)))
@@ -103,30 +116,37 @@ const unique = (values: string[]) => {
 export function fieldsFromEngineMetadata(metadata: EngineMetadata | undefined): MetadataFields {
   if (!metadata) return {};
   const fields: MetadataFields = {};
-  const subtitle = clean(metadata.subtitle);
+  const subtitle = clip(clean(metadata.subtitle), TEXT_MAX_CHARS);
   if (subtitle) fields.subtitle = subtitle;
-  const authors = unique(names(metadata.author));
+  const authors = clipItems(unique(names(metadata.author)));
   if (authors.length) fields.authors = authors;
-  const contributors = Object.entries(ROLE_RELATORS).flatMap(([role, relator]) =>
-    names((metadata as Record<string, unknown>)[role]).map((name) => ({ name, role: relator })),
-  );
+  const contributors = Object.entries(ROLE_RELATORS)
+    .flatMap(([role, relator]) =>
+      names((metadata as Record<string, unknown>)[role]).map((name) => ({
+        name: clip(name, LIST_ITEM_MAX_CHARS),
+        role: relator,
+      })),
+    )
+    .slice(0, LIST_MAX_ITEMS);
   if (contributors.length) fields.contributors = contributors;
   const found = series(metadata);
   if (found) {
-    fields.series = found.name;
+    fields.series = clip(found.name, TEXT_MAX_CHARS);
     if (found.index !== null) fields.seriesIndex = found.index;
   }
-  const description = metadata.description ? plainDescription(metadata.description) : "";
+  const description = metadata.description ? clip(plainDescription(metadata.description), DESCRIPTION_MAX_CHARS) : "";
   if (description) fields.description = description;
   const publisher = names(metadata.publisher)[0];
-  if (publisher) fields.publisher = publisher;
+  if (publisher) fields.publisher = clip(publisher, TEXT_MAX_CHARS);
   const published = metadata.published ? publishedDate(metadata.published) : null;
   if (published) fields.published = published;
   const language = clean(Array.isArray(metadata.language) ? metadata.language[0] : metadata.language);
-  if (language && language !== "und") fields.language = language;
-  const ids = identifiers(metadata);
+  if (language && language !== "und") fields.language = clip(language, TEXT_MAX_CHARS);
+  const ids = identifiers(metadata)
+    .slice(0, LIST_MAX_ITEMS)
+    .map((id) => ({ scheme: clip(id.scheme, 32), value: clip(id.value, 200) }));
   if (ids.length) fields.identifiers = ids;
-  const subjects = unique(names(metadata.subject));
+  const subjects = clipItems(unique(names(metadata.subject)));
   if (subjects.length) fields.subjects = subjects;
   return fields;
 }

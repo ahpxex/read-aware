@@ -305,6 +305,10 @@
             <p>1–12 个查询变体、每个至多 1024 字符，返回至多 100 个章内片段。指定书可以准备正文；跨书只读本地已持久索引，不触发批量抽取。缺书、非法参数和读取失败明确拒绝；结果不是可导航的 CFI/Range，也不是全书架穷尽或相关性排名。</p>
             <p>已退役的消费者夹具引入此流程：搜索表单、精确/词元匹配列表、片段详情和明确开书。真实 macOS Worker 已验权限与错误，Agent 原有剧透围栏保留；跨书搜索后未准备的书仍未准备。派生检索分页、扫描预算、节内取消、打包及跨平台尚未完成。<a href="./plugin-system.md#derived-prose-search">完整契约</a></p>
           </div></details>
+          <details class="ep" data-search-section="metadata tags rating provider douban 元数据 标签 评分 豆瓣 书籍信息"><summary>Library 1.37 / metadataProviders 1.0：书籍元数据、标签、评分与元数据来源插件</summary><div class="ep-body">
+            <p>插件可读取一本书按来源解析后的全部描述字段（每个字段带来源和各来源的候选值）、标签和评分；有书库写权限的插件可以编辑字段、给 1–100 本书加减标签、评分、改名或删除标签。单书授权只能读写那一本书。</p>
+            <p>声明 <code>library:metadata</code> 权限的插件可以注册一个元数据来源：声明自己命名空间下的扩展字段（如豆瓣评分），在用户或 Agent 请求时、以及（声明自动时）每本新导入的书上被调用。结果只能写标准字段和自己的命名空间，整组替换该来源对这本书的旧值；超过一分钟的查询被放弃。<a href="./plugin-system.md#book-metadata-tags-and-ratings-library-137--metadataproviders-10">完整契约</a> · <a href="../features/book-metadata.md">元数据模型</a></p>
+          </div></details>
           <details class="ep" data-search-section="virtual refresh invalidateVirtualBook reload 内容 刷新 失效 重载"><summary>Library 1.16 / Reading 2.16：内容更新可观察，重载仍需明确请求</summary><div class="ep-body">
             <p>内容插件保存新数据后可通知自有来源失效；后续查询重新加载，不再借用旧阅读器内容，在途旧结果明确拒绝。通知不拉网、不自动打断阅读；返回的进程失效代不是持久内容哈希。</p>
             <p>插件与 Agent 可独立请求重载当前书，强制新会话从头加载，避免把旧 CFI/进度套到新内容。阅读写权限、书籍/会话范围和取消保留，等待新引擎与实际落点；不负责刷新插件私有缓存或迁移旧位置。</p>

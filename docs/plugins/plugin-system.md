@@ -2691,6 +2691,39 @@ blob lifecycle have separate owners. The recovery evidence below is separate fro
 this original batch test. 1000-item rendering/load,
 packaged CSP, Windows/Linux and cross-device races remain unverified.
 
+### Book Metadata, Tags And Ratings (Library 1.37 / metadataProviders 1.0)
+
+[代码] The model is [book metadata](../features/book-metadata.md): descriptive
+fields kept per source (`file`, `user`, `plugin:<id>`) and resolved user, then
+file, then providers; tags identified by their normalized name; the user's
+half-star rating. `library:read` adds `queries.books.getMetadata(bookId)` (every
+field's resolved value, source and candidates, plus tags and rating) and
+`queries.tags.list()`; `BookSummary` gains `rating`, `tags`, `series` and
+`seriesIndex`. `library:write` adds `commands.books.editFields(bookId, { fields,
+reset })` (the user's values; `null` is an explicit empty, `reset` returns to
+automatic resolution), `changeTags(bookIds, { add, remove })` for 1-100 books in
+one commit, `rate(bookId, rating)`, and `commands.tags.rename/remove`. Values are
+checked like the host's own edits (`library/invalid-metadata`,
+`library/invalid-tag`, `library/too-many-tags`). Book grants read and edit their
+one book; tag listing, renaming, removal and multi-book tagging are denied.
+Library events add `book.metadataExtracted`, `book.metadataProvided`,
+`book.tagsChanged`, `book.rated`, `tag.renamed` and `tag.removed`.
+
+[代码] `contributions.metadataProviders.register(provider)` needs the
+`library:metadata` permission (consented at install). One provider per plugin:
+`name`, optional `fields` (each `{ key, label, type, max? }`, registered as
+`<plugin id>.<key>`; `type` is `text`, `number`, `rating`, `url`, `date` or
+`list`, and `max` is a rating's scale), `automatic`, and `lookup(book)`. The host
+calls `lookup` with the book's resolved identity (`id`, `title`, `authors`,
+`language`, `publisher`, `published`, `series`, `identifiers`) when the user asks
+from book details or the agent asks, and, for `automatic` providers, for each book
+imported while the provider is active. Lookups run one at a time; one that takes
+longer than a minute is abandoned. The result may hold standard keys and the
+plugin's own namespace only; it replaces the provider's earlier values for that
+book as one `book.metadataProvided`, and `{}` records that nothing was found.
+Declared fields show in book details while the provider is active; values from a
+provider that is not active stay in the data and are not shown.
+
 ### Durable Book File Cleanup
 
 [代码] Library 1.6 adds `queries.books.listRemovalCleanup({ after?, limit? })`

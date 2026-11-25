@@ -1,9 +1,10 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { readingStatsAtom } from "../../../state/ui";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import { emptyHourBuckets } from "../../reader/lib/reading-stats";
-import { BookDetailsDialogView } from "./BookDetailsDialogView";
+import { BookDetailsDialogView, type BookDetailsDialogViewProps } from "./BookDetailsDialogView";
 import { book, marksState } from "./book-dialogs.fixtures";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 
@@ -156,6 +157,92 @@ export const BackFromInformation: Story = {
     await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
     await userEvent.click(await body.findByRole("button", { name: "Back to book details" }));
     await waitFor(() => expect(body.getByRole("button", { name: /^Information/ })).toHaveFocus());
+  },
+};
+
+/**
+ * A provider that found a lot: only the fields scroll, between the way back
+ * and the lookups, however long the description runs.
+ */
+export const LongInformation: Story = {
+  args: {
+    metadata: metadataState({
+      record: {
+        ...metadataState().record!,
+        fields: [
+          ...metadataState().record!.fields.filter(
+            (field) => field.field !== "description" && field.field !== "contributors",
+          ),
+          {
+            field: "contributors",
+            value: [
+              { name: "Ann Lee", role: "trl" },
+              { name: "Brian Herbert", role: "edt" },
+              { name: "John Schoenherr", role: "ill" },
+              { name: "Simon Vance", role: "nrt" },
+            ],
+            source: "plugin:open-library",
+            candidates: [],
+          },
+          {
+            field: "description",
+            value: Array.from(
+              { length: 12 },
+              (_, index) =>
+                `Part ${index + 1}. Set on the desert planet Arrakis, Dune is the story of Paul Atreides, heir to a noble family tasked with ruling an inhospitable world where the only thing of value is the spice melange.`,
+            ).join("\n\n"),
+            source: "plugin:open-library",
+            candidates: [],
+          },
+        ],
+      },
+    }),
+    ...withProvider,
+  },
+  play: async ({ canvasElement }) => {
+    const body = await settled(canvasElement);
+    await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
+    await waitFor(() => expect(body.getByRole("button", { name: "Look up with Open Library" })).toBeVisible());
+    await expect(body.getByRole("button", { name: "Back to book details" })).toBeVisible();
+  },
+};
+
+/** Book details whose lookup lands: the provider's values arrive and the title is corrected underneath. */
+function LookupLands(props: BookDetailsDialogViewProps) {
+  const [record, setRecord] = useState(props.metadata!.record!);
+  const [title, setTitle] = useState(props.book.title);
+  return (
+    <BookDetailsDialogView
+      {...props}
+      book={{ ...props.book, title }}
+      metadata={{
+        ...props.metadata!,
+        record,
+        lookUp: () => {
+          setRecord((current) => ({
+            ...current,
+            fields: [
+              ...current.fields,
+              { field: "subtitle", value: "A Poem in Four Cantos", source: "plugin:open-library", candidates: [] },
+            ],
+          }));
+          setTitle("Pale Fire: A Novel");
+        },
+      }}
+    />
+  );
+}
+
+/** A lookup that lands while the information page is open keeps the reader there. */
+export const LookupOnInformationPage: Story = {
+  args: { metadata: metadataState(), ...withProvider },
+  render: (args) => <LookupLands {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = await settled(canvasElement);
+    await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
+    await userEvent.click(await body.findByRole("button", { name: "Look up with Open Library" }));
+    await waitFor(() => expect(body.getByText("A Poem in Four Cantos")).toBeVisible());
+    await expect(body.getByRole("button", { name: "Back to book details" })).toBeInTheDocument();
   },
 };
 

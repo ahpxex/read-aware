@@ -1,9 +1,8 @@
 import type { Ref } from "react";
-import { CaretLeft } from "@phosphor-icons/react";
-import { Body, IconButton } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import type { Highlight, Note } from "../../annotations";
 import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "../../reader";
+import { BookDetailsPageHeader } from "./BookDetailsPageHeader";
 
 export type BookMarksFilter = MarksFilter;
 
@@ -53,17 +52,7 @@ export function BookMarksPage({
   const { t } = useTranslation(["shelf", "reader"]);
   return (
     <div className="flex h-[min(34rem,70vh)] flex-col">
-      <div className="-ml-2 flex items-center gap-1 pb-3">
-        <IconButton
-          ref={backRef}
-          label={t("details.back")}
-          onClick={onBack}
-          icon={<CaretLeft size={18} aria-hidden="true" />}
-        />
-        <Body as="h2" className="font-sans text-sm font-medium text-fg">
-          {t("details.annotations")}
-        </Body>
-      </div>
+      <BookDetailsPageHeader title={t("details.annotations")} onBack={onBack} backRef={backRef} />
       <MarksBrowser
         className="flex-1"
         // The notes list insets its rows (for their hover surface) by two

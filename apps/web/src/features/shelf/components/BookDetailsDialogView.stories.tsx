@@ -82,6 +82,17 @@ type Story = StoryObj<typeof meta>;
 
 const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
 
+/**
+ * The page once the dialog has finished appearing. The dialog focuses itself
+ * when its entrance becomes visible; a click before that has the focus it
+ * moves taken back, which no reader is fast enough to see but a play function is.
+ */
+const settled = async (canvasElement: HTMLElement) => {
+  const body = page(canvasElement);
+  await waitFor(() => expect(body.getByRole("dialog", { name: "Book details" })).toHaveFocus());
+  return body;
+};
+
 /** Details, read-only: no `onUpdateMetadata`, so no Edit action is offered. */
 export const Details: Story = {};
 
@@ -98,14 +109,87 @@ export const DetailsEditing: Story = {
   },
 };
 
-/** Rating, tags and the information the sources resolved, with a provider's declared field. */
+const withProvider = {
+  extensionFields: { "open-library.rating": { label: "Open Library rating", type: "rating", max: 5 } },
+  providerName: () => "Open Library",
+  providers: [{ pluginId: "open-library", name: "Open Library" }],
+} satisfies Partial<Story["args"]>;
+
+/**
+ * Rating and tags on the details; everything the sources describe waits
+ * behind the information row, which glimpses the publisher, date and language.
+ */
 export const WithMetadata: Story = {
+  args: { onUpdateMetadata: () => {}, metadata: metadataState(), ...withProvider },
+  play: async ({ canvasElement }) => {
+    const body = page(canvasElement);
+    await body.findByRole("button", { name: /^Information/ });
+    await waitFor(() => expect(body.getByText("Chilton Books · 1965-08-01 · English")).toBeVisible());
+    await expect(body.queryByText("Ecology")).toBeNull();
+    await expect(body.queryByText(/desert planet Arrakis/)).toBeNull();
+  },
+};
+
+/**
+ * The information page: every resolved field with where it came from, the
+ * subjects, the whole description and the lookups; focus lands on the way back.
+ */
+export const InformationPage: Story = {
+  args: { onUpdateMetadata: () => {}, metadata: metadataState(), ...withProvider },
+  play: async ({ canvasElement }) => {
+    const body = await settled(canvasElement);
+    await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
+    const back = await body.findByRole("button", { name: "Back to book details" });
+    await waitFor(() => expect(back).toHaveFocus());
+    await waitFor(() => expect(body.getByText("9780441172719")).toBeVisible());
+    await waitFor(() => expect(body.getByText("Ecology")).toBeVisible());
+    await waitFor(() => expect(body.getByText(/A stunning blend of adventure/)).toBeVisible());
+    await waitFor(() => expect(body.getByRole("button", { name: "Look up with Open Library" })).toBeVisible());
+  },
+};
+
+/** Back returns to the details with focus on the information row. */
+export const BackFromInformation: Story = {
+  args: { metadata: metadataState(), ...withProvider },
+  play: async ({ canvasElement }) => {
+    const body = await settled(canvasElement);
+    await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
+    await userEvent.click(await body.findByRole("button", { name: "Back to book details" }));
+    await waitFor(() => expect(body.getByRole("button", { name: /^Information/ })).toHaveFocus());
+  },
+};
+
+/** Nothing described yet, but a provider can look the book up: the row stays, the page says so. */
+export const NoInformationWithProvider: Story = {
+  args: { metadata: metadataState({ record: { ...metadataState().record!, fields: [] } }), ...withProvider },
+  play: async ({ canvasElement }) => {
+    const body = await settled(canvasElement);
+    await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
+    await body.findByText("Nothing more is known about this book yet.");
+    await waitFor(() => expect(body.getByRole("button", { name: "Look up with Open Library" })).toBeVisible());
+  },
+};
+
+/**
+ * Nothing described and nothing to look it up with: no row. A file's own
+ * bookkeeping id and an uninstalled provider's field count as nothing.
+ */
+export const NoInformation: Story = {
   args: {
-    onUpdateMetadata: () => {},
-    metadata: metadataState(),
-    extensionFields: { "open-library.rating": { label: "Open Library rating", type: "rating", max: 5 } },
-    providerName: () => "Open Library",
-    providers: [{ pluginId: "open-library", name: "Open Library" }],
+    metadata: metadataState({
+      record: {
+        ...metadataState().record!,
+        fields: [
+          { field: "identifiers", value: [{ scheme: "uuid", value: "urn:uuid:1" }], source: "file", candidates: [] },
+          { field: "douban.rating", value: 8.1, source: "plugin:douban", candidates: [] },
+        ],
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = page(canvasElement);
+    await body.findByText("Your rating");
+    await expect(body.queryByRole("button", { name: /^Information/ })).toBeNull();
   },
 };
 
@@ -173,7 +257,7 @@ export const DetailsLongMetadata: Story = {
  */
 export const HighlightsPage: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Highlights/ }));
     const back = await body.findByRole("button", { name: "Back to book details" });
     await waitFor(() => expect(back).toHaveFocus());
@@ -185,7 +269,7 @@ export const HighlightsPage: Story = {
 /** The notes count opens the same page filtered to notes. */
 export const NotesPage: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Notes/ }));
     await waitFor(() => expect(body.getByText(/Kinbote reads himself/)).toBeVisible());
     await expect(body.queryByText(/waxwing slain/)).toBeNull();
@@ -195,7 +279,7 @@ export const NotesPage: Story = {
 /** Searching the passages and the note text; switching to All widens the filter. */
 export const SearchingMarks: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Highlights/ }));
     await userEvent.click(await body.findByRole("button", { name: "All" }));
     await userEvent.click(body.getByRole("button", { name: "Search highlights and notes" }));
@@ -208,7 +292,7 @@ export const SearchingMarks: Story = {
 /** A search with no hits says so instead of showing an empty list. */
 export const NoSearchMatches: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Highlights/ }));
     await userEvent.click(await body.findByRole("button", { name: "Search highlights and notes" }));
     await userEvent.type(body.getByRole("searchbox", { name: "Search highlights and notes" }), "Zembla");
@@ -220,7 +304,7 @@ export const NoSearchMatches: Story = {
 export const MarksWithoutChapters: Story = {
   args: { marks: marksState({ chapters: [] }) },
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Highlights/ }));
     await waitFor(() => expect(body.getByText(/waxwing slain/)).toBeVisible());
     await expect(body.queryByText("Commentary")).toBeNull();
@@ -230,7 +314,7 @@ export const MarksWithoutChapters: Story = {
 /** Back returns to the details with focus on the count that was opened. */
 export const BackToDetails: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Notes/ }));
     await userEvent.click(await body.findByRole("button", { name: "Back to book details" }));
     await waitFor(() => expect(body.getByRole("button", { name: /Notes/ })).toHaveFocus());
@@ -244,7 +328,7 @@ export const BackToDetails: Story = {
  */
 export const SearchOpensAndCloses: Story = {
   play: async ({ canvasElement }) => {
-    const body = page(canvasElement);
+    const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /Highlights/ }));
     await expect(body.queryByRole("searchbox")).toBeNull();
     await userEvent.click(await body.findByRole("button", { name: "Search highlights and notes" }));

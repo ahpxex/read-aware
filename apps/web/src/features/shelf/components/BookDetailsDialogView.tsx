@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { CaretRight } from "@phosphor-icons/react";
 import { Body, Button, Caption, Dialog, InlineError, Progress, TextField, Toggle } from "@read-aware/ui";
-import { formatNumber, formatPercent, useTranslation } from "../../../i18n";
+import { formatNumber, formatPercent, i18n, useTranslation } from "../../../i18n";
 import { describeErrorCode } from "../../../i18n/describe-error";
 import { readingStatsAtom } from "../../../state/ui";
 import type { BookMetadataPatch, LibraryBook } from "../../library";
@@ -11,7 +11,14 @@ import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import type { BookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 import { BookMetadataForm, type BookMetadataEdit } from "./BookMetadataForm";
-import { BookMetadataSection, type ExtensionFieldDeclaration } from "./BookMetadataSection";
+import { BookMetadataSection } from "./BookMetadataSection";
+import { BookInformationPage } from "./BookInformationPage";
+import {
+  bookInformation,
+  bookInformationSummary,
+  hasBookInformation,
+  type ExtensionFieldDeclaration,
+} from "../lib/book-information";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookMarksPage, type BookMarksFilter } from "./BookMarksPage";
 
@@ -77,7 +84,13 @@ function OpenableStat({
   );
 }
 
-type Page = { kind: "details" } | { kind: "marks"; from: "highlight" | "note" };
+type Page = { kind: "details" } | { kind: "marks"; from: "highlight" | "note" } | { kind: "information" };
+
+/** Where focus returns on the details page: the count or row that opened the page left. */
+type ReturnTarget = "highlight" | "note" | "information";
+
+const NO_PROVIDERS: Array<{ pluginId: string; name: string }> = [];
+const NO_EXTENSIONS: Readonly<Record<string, ExtensionFieldDeclaration>> = {};
 
 /** The details dialog's shell. Its content renders only while the dialog is
  * present: every cover on the shelf has one, and a closed one must cost
@@ -108,8 +121,10 @@ export function BookDetailsDialogFrame({
  * Book details: cover and identity (with inline title/author editing for
  * correcting auto-detected metadata), reading progress and headline figures.
  * The highlight and note counts open a second page in the same dialog that
- * lists, filters and searches the book's marks. The exhaustive reading
- * breakdown lives on the Stats page.
+ * lists, filters and searches the book's marks; the information row opens
+ * another with everything the book's sources describe, so the details show
+ * only what the reader adds (rating, tags). The exhaustive reading breakdown
+ * lives on the Stats page.
  *
  * No visible title: the cover and the book's own title already say what the
  * dialog is; the accessible name still does.
@@ -131,9 +146,9 @@ export function BookDetailsPanel({
   marks,
   spoilerProtection,
   metadata,
-  extensionFields,
-  providerName,
-  providers,
+  extensionFields = NO_EXTENSIONS,
+  providerName = (id) => id,
+  providers = NO_PROVIDERS,
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
@@ -151,21 +166,41 @@ export function BookDetailsPanel({
   const [query, setQuery] = useState("");
   const formId = useId();
   const backRef = useRef<HTMLButtonElement | null>(null);
-  const statRefs = useRef<Partial<Record<"highlight" | "note", HTMLButtonElement | null>>>({});
+  const returnRefs = useRef<Partial<Record<ReturnTarget, HTMLButtonElement | null>>>({});
   /** Where focus goes after a page change; consumed by the effect below. */
-  const pendingFocus = useRef<"back" | "highlight" | "note" | null>(null);
+  const pendingFocus = useRef<"back" | ReturnTarget | null>(null);
+
+  const record = metadata?.record ?? null;
+  const information = useMemo(
+    () => (record ? bookInformation(record, extensionFields) : null),
+    [record, extensionFields],
+  );
+  const canLookUp = Boolean(metadata) && providers.length > 0;
+  // The row exists when its page has something to show or to look up with.
+  const informationRow =
+    information && (hasBookInformation(information) || canLookUp)
+      ? { summary: bookInformationSummary(information, i18n.language) }
+      : null;
 
   // Reset whenever the dialog (re)opens or the book changes — not on close,
   // which would swap the page while the dialog is still fading out — so a
-  // cancelled edit, a search or the marks page never carries over.
+  // search or a second page never carries over.
+  useEffect(() => {
+    if (open) {
+      setPage({ kind: "details" });
+      setFilter("all");
+      setQuery("");
+    }
+  }, [open, book.id]);
+
+  // A cancelled edit never carries over either, and the drafts follow the
+  // book's title and author when they change underneath (an edit elsewhere),
+  // without moving the reader off the page they are on.
   useEffect(() => {
     if (open) {
       setEditing(false);
       setTitle(book.title);
       setAuthor(book.author);
-      setPage({ kind: "details" });
-      setFilter("all");
-      setQuery("");
     }
   }, [open, book.id, book.title, book.author]);
 
@@ -173,7 +208,7 @@ export function BookDetailsPanel({
     const target = pendingFocus.current;
     if (!target) return;
     pendingFocus.current = null;
-    (target === "back" ? backRef.current : statRefs.current[target])?.focus();
+    (target === "back" ? backRef.current : returnRefs.current[target])?.focus();
   }, [page]);
 
   function openMarks(from: "highlight" | "note") {
@@ -183,8 +218,13 @@ export function BookDetailsPanel({
     setPage({ kind: "marks", from });
   }
 
+  function openInformation() {
+    pendingFocus.current = "back";
+    setPage({ kind: "information" });
+  }
+
   function backToDetails() {
-    if (page.kind === "marks") pendingFocus.current = page.from;
+    if (page.kind !== "details") pendingFocus.current = page.kind === "marks" ? page.from : "information";
     setPage({ kind: "details" });
   }
 
@@ -213,7 +253,7 @@ export function BookDetailsPanel({
         label={label}
         value={formatNumber(count)}
         buttonRef={(node) => {
-          statRefs.current[kind] = node;
+          returnRefs.current[kind] = node;
         }}
         onOpen={() => openMarks(kind)}
       />
@@ -239,6 +279,16 @@ export function BookDetailsPanel({
           backRef={backRef}
           onOpenPassage={marks.openPassage}
           onDelete={marks.remove}
+        />
+      ) : page.kind === "information" && information ? (
+        <BookInformationPage
+          information={information}
+          providerName={providerName}
+          providers={providers}
+          onLookUp={metadata?.lookUp}
+          lookingUp={metadata?.lookingUp ?? null}
+          onBack={backToDetails}
+          backRef={backRef}
         />
       ) : (
         <div className="space-y-5">
@@ -329,11 +379,17 @@ export function BookDetailsPanel({
               onRate={metadata.setRating}
               onTagsChange={metadata.setTags}
               tagSuggestions={metadata.tagSuggestions}
-              extensions={extensionFields}
-              providerName={providerName}
-              providers={providers}
-              onLookUp={metadata.lookUp}
-              lookingUp={metadata.lookingUp}
+              information={
+                informationRow
+                  ? {
+                      summary: informationRow.summary,
+                      onOpen: openInformation,
+                      rowRef: (node) => {
+                        returnRefs.current.information = node;
+                      },
+                    }
+                  : undefined
+              }
             />
           )}
 

@@ -117,15 +117,22 @@ const withProvider = {
 } satisfies Partial<Story["args"]>;
 
 /**
- * Rating and tags on the details; everything the sources describe waits
- * behind the information row, which glimpses the publisher, date and language.
+ * Stars and tags beside the cover, with the title and author; everything the
+ * sources describe waits behind the format line, which glimpses the
+ * publisher, date and language.
  */
 export const WithMetadata: Story = {
   args: { onUpdateMetadata: () => {}, metadata: metadataState(), ...withProvider },
   play: async ({ canvasElement }) => {
     const body = page(canvasElement);
     await body.findByRole("button", { name: /^Information/ });
-    await waitFor(() => expect(body.getByText("Chilton Books · 1965-08-01 · English")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: /^Information: .* · Chilton Books · 1965-08-01 · English$/ }),
+      ).toBeVisible(),
+    );
+    await expect(body.getByRole("slider", { name: "Your rating" })).toBeInTheDocument();
+    await expect(body.getByRole("combobox", { name: "Tags" })).toBeInTheDocument();
     await expect(body.queryByText("Ecology")).toBeNull();
     await expect(body.queryByText(/desert planet Arrakis/)).toBeNull();
   },
@@ -149,7 +156,7 @@ export const InformationPage: Story = {
   },
 };
 
-/** Back returns to the details with focus on the information row. */
+/** Back returns to the details with focus on the format line that opened the page. */
 export const BackFromInformation: Story = {
   args: { metadata: metadataState(), ...withProvider },
   play: async ({ canvasElement }) => {
@@ -246,7 +253,7 @@ export const LookupOnInformationPage: Story = {
   },
 };
 
-/** Nothing described yet, but a provider can look the book up: the row stays, the page says so. */
+/** Nothing described yet, but a provider can look the book up: the line still opens the page, which says so. */
 export const NoInformationWithProvider: Story = {
   args: { metadata: metadataState({ record: { ...metadataState().record!, fields: [] } }), ...withProvider },
   play: async ({ canvasElement }) => {
@@ -275,7 +282,7 @@ export const NoInformation: Story = {
   },
   play: async ({ canvasElement }) => {
     const body = page(canvasElement);
-    await body.findByText("Your rating");
+    await body.findByRole("slider", { name: "Your rating" });
     await expect(body.queryByRole("button", { name: /^Information/ })).toBeNull();
   },
 };

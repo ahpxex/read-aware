@@ -11,7 +11,7 @@ import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import type { BookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 import { BookMetadataForm, type BookMetadataEdit } from "./BookMetadataForm";
-import { BookMetadataSection } from "./BookMetadataSection";
+import { BookRatingAndTags } from "./BookRatingAndTags";
 import { BookInformationPage } from "./BookInformationPage";
 import {
   bookInformation,
@@ -84,6 +84,45 @@ function OpenableStat({
   );
 }
 
+/**
+ * The book's format and a glimpse of what its sources describe (publisher,
+ * date, language), as one quiet line under its identity that opens the
+ * information page.
+ */
+function InformationLine({
+  format,
+  summary,
+  buttonRef,
+  onOpen,
+}: {
+  format: string;
+  summary: string | null;
+  buttonRef: (node: HTMLButtonElement | null) => void;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation("shelf");
+  return (
+    // oxlint-disable-next-line react/forbid-elements -- a caption-sized line of the book's identity that opens its information; Button's height and type scale would break the identity block
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onOpen}
+      className="group -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+    >
+      <Caption as="span" className="min-w-0 truncate text-fg-subtle transition-colors group-hover:text-fg-muted">
+        <span className="sr-only">{t("metadata.information")}: </span>
+        <span className="uppercase tracking-wide">{format}</span>
+        {summary && ` · ${summary}`}
+      </Caption>
+      <CaretRight
+        size={12}
+        aria-hidden="true"
+        className="shrink-0 text-fg-subtle transition-colors group-hover:text-fg"
+      />
+    </button>
+  );
+}
+
 type Page = { kind: "details" } | { kind: "marks"; from: "highlight" | "note" } | { kind: "information" };
 
 /** Where focus returns on the details page: the count or row that opened the page left. */
@@ -120,10 +159,11 @@ export function BookDetailsDialogFrame({
 /**
  * Book details: cover and identity (with inline title/author editing for
  * correcting auto-detected metadata), reading progress and headline figures.
+ * The reader's own stars and tags sit with the identity, beside the cover.
  * The highlight and note counts open a second page in the same dialog that
- * lists, filters and searches the book's marks; the information row opens
- * another with everything the book's sources describe, so the details show
- * only what the reader adds (rating, tags). The exhaustive reading breakdown
+ * lists, filters and searches the book's marks; the format line under the
+ * author opens another with everything the book's sources describe, so the
+ * details never show all of it at once. The exhaustive reading breakdown
  * lives on the Stats page.
  *
  * No visible title: the cover and the book's own title already say what the
@@ -328,7 +368,30 @@ export function BookDetailsPanel({
                         : book.series}
                     </Caption>
                   )}
-                  <Caption className="mt-2 block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
+                  <div className="mt-2">
+                    {informationRow && !editing ? (
+                      <InformationLine
+                        format={book.format}
+                        summary={informationRow.summary}
+                        buttonRef={(node) => {
+                          returnRefs.current.information = node;
+                        }}
+                        onOpen={openInformation}
+                      />
+                    ) : (
+                      <Caption className="block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
+                    )}
+                  </div>
+                  {metadata?.record && (
+                    <div className="mt-3">
+                      <BookRatingAndTags
+                        record={metadata.record}
+                        onRate={metadata.setRating}
+                        onTagsChange={metadata.setTags}
+                        tagSuggestions={metadata.tagSuggestions}
+                      />
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -371,26 +434,14 @@ export function BookDetailsPanel({
             </InlineError>
           )}
 
-          {metadata && !editing && (
-            <BookMetadataSection
-              record={metadata.record}
-              loadFailure={metadata.loadFailure}
-              onRetry={metadata.retry}
-              onRate={metadata.setRating}
-              onTagsChange={metadata.setTags}
-              tagSuggestions={metadata.tagSuggestions}
-              information={
-                informationRow
-                  ? {
-                      summary: informationRow.summary,
-                      onOpen: openInformation,
-                      rowRef: (node) => {
-                        returnRefs.current.information = node;
-                      },
-                    }
-                  : undefined
-              }
-            />
+          {metadata?.loadFailure && !metadata.record && (
+            <InlineError
+              compact
+              onRetry={metadata.loadFailure.retryable ? metadata.retry : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {t("metadata.loadFailed")}
+            </InlineError>
           )}
 
           {spoilerProtection && (

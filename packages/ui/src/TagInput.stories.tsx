@@ -30,3 +30,16 @@ export const Default: Story = {
 export const Empty: Story = {
   args: { label: "Tags", values: [], placeholder: "Add a tag", onChange: () => {} },
 };
+
+/** Among other details: no visible label or underline, a quiet "+ Add a tag" after the chips. */
+export const Inline: Story = {
+  args: {
+    label: "Tags",
+    values: ["Science fiction", "To reread"],
+    suggestions: ["Science fiction", "History", "Philosophy", "To reread"],
+    placeholder: "Add a tag",
+    variant: "inline",
+    onChange: () => {},
+  },
+  render: (args) => <StatefulTags {...args} />,
+};

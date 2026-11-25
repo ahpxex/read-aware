@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
+import { Plus } from "@phosphor-icons/react";
 import { Tag } from "./Tag";
 import { cn } from "./lib/cn";
 
@@ -11,6 +12,12 @@ type TagInputProps = {
   suggestions?: readonly string[];
   placeholder?: string;
   disabled?: boolean;
+  /**
+   * `field` (default): a labelled field with an underline, for forms.
+   * `inline`: the chips alone and a quiet "+ placeholder" after them, for
+   * sitting among other details; the label is for assistive technology only.
+   */
+  variant?: "field" | "inline";
   className?: string;
 };
 
@@ -28,8 +35,10 @@ export function TagInput({
   suggestions = [],
   placeholder,
   disabled = false,
+  variant = "field",
   className,
 }: TagInputProps) {
+  const inline = variant === "inline";
   const id = useId();
   const [draft, setDraft] = useState("");
 
@@ -53,25 +62,43 @@ export function TagInput({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="font-sans text-[13px] font-medium text-fg-muted">
+      <label htmlFor={id} className={cn("font-sans text-[13px] font-medium text-fg-muted", inline && "sr-only")}>
         {label}
       </label>
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-2 focus-within:border-fg">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-1.5",
+          !inline && "border-b border-border pb-2 focus-within:border-fg",
+        )}
+      >
         {values.map((value) => (
-          <Tag key={value} onRemove={disabled ? undefined : () => onChange(values.filter((other) => other !== value))}>
+          <Tag
+            key={value}
+            // Inline, the chips sit straight on the page's paper, which the
+            // default fill matches in the light themes; an outline keeps them chips.
+            variant={inline ? "outline" : "default"}
+            onRemove={disabled ? undefined : () => onChange(values.filter((other) => other !== value))}
+          >
             {value}
           </Tag>
         ))}
+        {inline && !disabled && (
+          <Plus size={12} weight="bold" aria-hidden="true" className="-mr-1 shrink-0 text-fg-subtle" />
+        )}
         <input
           id={id}
           list={`${id}-suggestions`}
           value={draft}
           disabled={disabled}
-          placeholder={values.length ? undefined : placeholder}
+          // Inline, the placeholder is the only sign the field is there.
+          placeholder={inline || !values.length ? placeholder : undefined}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           onBlur={() => add(draft)}
-          className="min-w-24 flex-1 bg-transparent font-sans text-sm text-fg outline-none placeholder:text-fg-subtle"
+          className={cn(
+            "min-w-24 flex-1 bg-transparent font-sans text-fg outline-none placeholder:text-fg-subtle",
+            inline ? "text-caption placeholder:transition-colors hover:placeholder:text-fg-muted" : "text-sm",
+          )}
         />
         <datalist id={`${id}-suggestions`}>
           {suggestions

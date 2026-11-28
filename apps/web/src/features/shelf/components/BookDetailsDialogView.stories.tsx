@@ -138,10 +138,6 @@ export const WithMetadata: Story = {
   },
 };
 
-/**
- * The information page: every resolved field with where it came from, the
- * subjects, the whole description and the lookups; focus lands on the way back.
- */
 /** The reader chose this cover: its menu offers a new image or the automatic cover. */
 export const ChosenCover: Story = {
   args: {
@@ -155,8 +151,30 @@ export const ChosenCover: Story = {
   },
 };
 
+/** Editing with the book's information: the author sort name sits under the authors. */
+export const EditingInformation: Story = {
+  args: {
+    book: { ...book, authorSort: "Nabokov, Vladimir" },
+    onUpdateMetadata: () => {},
+    metadata: metadataState(),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await page(canvasElement).findByRole("button", { name: "Edit" }));
+    await expect(await page(canvasElement).findByDisplayValue("Nabokov, Vladimir")).toBeInTheDocument();
+  },
+};
+
+/**
+ * The information page: every resolved field with where it came from, the
+ * subjects, the whole description and the lookups; focus lands on the way back.
+ */
 export const InformationPage: Story = {
-  args: { onUpdateMetadata: () => {}, metadata: metadataState(), ...withProvider },
+  args: {
+    book: { ...book, authorSort: "Nabokov, Vladimir" },
+    onUpdateMetadata: () => {},
+    metadata: metadataState(),
+    ...withProvider,
+  },
   play: async ({ canvasElement }) => {
     const body = await settled(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: /^Information/ }));

@@ -115,6 +115,7 @@
     "bookMetadataInvalid": "書籍資訊格式不正確。",
     "tagInvalid": "標籤長度須為 1 到 64 個字元。",
     "tooManyTags": "一本書最多只能有 64 個標籤。",
+    "coverInvalid": "這個檔案無法用作封面。請選擇 JPEG、PNG、WebP 或 GIF 圖片。",
     "pluginActionDisabled": "此插件操作目前無法使用。",
     "bookTextExtractionFailed": "部分書籍正文未能準備完成。重試可繼續處理未完成的章節。",
     "bookTextUnsupported": "此書未提供可用於章節索引的受支援文字分節。",

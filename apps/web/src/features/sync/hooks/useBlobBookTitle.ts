@@ -1,5 +1,6 @@
 /**
- * Resolve a sync blob key (`bookfile:<id>` / `cover:<id>`) to its book title
+ * Resolve a sync blob key (`bookfile:<id>`, `cover:<id>`, or a chosen cover's
+ * `cover:<id>:<sha256>`) to its book title
  * for the progress surfaces' "syncing <book>…" line. Titles come from one
  * shelf load, cached module-wide — the library changes rarely and a stale
  * title in a progress caption is harmless; a missed NEW book refreshes on the
@@ -12,8 +13,11 @@ import { listLibraryBooks } from "../../library/lib/library-db";
 
 export function bookIdFromBlobKey(blobKey: string | null): string | null {
   if (!blobKey) return null;
-  for (const prefix of ["bookfile:", "cover:"]) {
-    if (blobKey.startsWith(prefix)) return blobKey.slice(prefix.length);
+  if (blobKey.startsWith("bookfile:")) return blobKey.slice("bookfile:".length);
+  if (blobKey.startsWith("cover:")) {
+    const rest = blobKey.slice("cover:".length);
+    // A chosen image is named by its bytes after the book id.
+    return /^(.+):[0-9a-f]{64}$/.exec(rest)?.[1] ?? rest;
   }
   return null;
 }

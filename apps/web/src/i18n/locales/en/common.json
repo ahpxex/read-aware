@@ -115,6 +115,7 @@
     "bookMetadataInvalid": "This book information isn't valid.",
     "tagInvalid": "A tag must be 1 to 64 characters.",
     "tooManyTags": "A book can have at most 64 tags.",
+    "coverInvalid": "This file can't be used as a cover. Choose a JPEG, PNG, WebP or GIF image.",
     "pluginActionDisabled": "This plugin action is not currently available.",
     "bookTextExtractionFailed": "Some book text could not be prepared. Try again to resume unfinished sections.",
     "bookTextUnsupported": "This book does not provide supported text sections for chapter indexing.",

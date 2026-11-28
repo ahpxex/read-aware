@@ -44,6 +44,7 @@ type CoverBacklogEntry = { bookId: string; coverBlobKey: string };
 const RETRY_BASE_MS = 15_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
+/** Backoff per cover key: a book can have several covers on record (its file's, the reader's, providers'). */
 const misses = new Map<string, { count: number; nextAt: number; origin: DomainActor }>();
 let lastFetcher: BlobFetcher | null = null;
 let running = false;
@@ -63,11 +64,11 @@ function scheduleRetry(at: number): void {
   }, delay);
 }
 
-function noteMiss(bookId: string, origin: DomainActor): number {
-  const prior = misses.get(bookId)?.count ?? 0;
+function noteMiss(coverBlobKey: string, origin: DomainActor): number {
+  const prior = misses.get(coverBlobKey)?.count ?? 0;
   const count = prior + 1;
   const nextAt = Date.now() + Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** prior);
-  misses.set(bookId, { count, nextAt, origin });
+  misses.set(coverBlobKey, { count, nextAt, origin });
   return nextAt;
 }
 
@@ -97,7 +98,7 @@ export async function hydrateMissingCovers(
     const backlog = await invoke<CoverBacklogEntry[]>("library_cover_backlog");
     if (epoch !== generation) return fetched;
     for (const entry of backlog) {
-      const pending = misses.get(entry.bookId);
+      const pending = misses.get(entry.coverBlobKey);
       if (pending && pending.nextAt > Date.now()) {
         earliestRetry = Math.min(earliestRetry, pending.nextAt);
         continue;
@@ -107,13 +108,13 @@ export async function hydrateMissingCovers(
       if (epoch !== generation) return fetched;
       switch (result.outcome) {
         case "fetched":
-          misses.delete(entry.bookId);
+          misses.delete(entry.coverBlobKey);
           fetched += 1;
           emitAppEvent("book-changed", { bookId: entry.bookId }, source);
           break;
         case "missing":
           // Not uploaded by the peer yet — the expected race; try again later.
-          earliestRetry = Math.min(earliestRetry, noteMiss(entry.bookId, source));
+          earliestRetry = Math.min(earliestRetry, noteMiss(entry.coverBlobKey, source));
           break;
         case "unavailable":
           // No credentials / sync off: nothing in this pass can succeed.
@@ -121,7 +122,7 @@ export async function hydrateMissingCovers(
         case "failed":
           if (result.reason === "unauthenticated") return fetched;
           log.warn(`cover fetch for ${entry.bookId} failed (${result.reason}); will retry`);
-          earliestRetry = Math.min(earliestRetry, noteMiss(entry.bookId, source));
+          earliestRetry = Math.min(earliestRetry, noteMiss(entry.coverBlobKey, source));
           break;
       }
     }

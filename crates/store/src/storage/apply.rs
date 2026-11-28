@@ -346,6 +346,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 params![id],
             )?;
             super::book_metadata::remove(tx, &id)?;
+            tx.execute("DELETE FROM book_covers WHERE book_id = ?1", params![id])?;
             tx.execute("DELETE FROM books WHERE id = ?1", params![id])?;
         }
         // Two records, one content (same source sha256): everything the merged
@@ -475,6 +476,17 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             )
             ?;
             super::book_metadata::merge(tx, &merged, &keep)?;
+            // The keeper's own choice of cover wins per source; the merged
+            // record's fills the sources the keeper has none for.
+            tx.execute(
+                "INSERT OR IGNORE INTO book_covers (book_id, source, blob_key, updated_at)
+                    SELECT ?2, source, blob_key, updated_at FROM book_covers WHERE book_id = ?1",
+                params![merged, keep],
+            )?;
+            tx.execute(
+                "DELETE FROM book_covers WHERE book_id = ?1",
+                params![merged],
+            )?;
             tx.execute("DELETE FROM books WHERE id = ?1", params![merged])?;
         }
         // Membership changes leave updated_at alone for the same reason as
@@ -958,6 +970,33 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 _ => return Ok(false),
             }
         }
+        // coverChosen: the reader's own cover (a `cover:<bookId>:<sha256>`
+        // blob, uploaded before or with the event), or null to go back to
+        // the automatic one. The bytes travel like any cover blob.
+        "book.coverChosen" => {
+            let id = require(p, "bookId", t)?;
+            match str_of(p, "coverBlobKey") {
+                Some(key) => {
+                    if !crate::covers::is_image_cover_key(&id, &key) {
+                        return Err(format!("{t}: {key} is not a cover of {id}").into());
+                    }
+                    ensure_blob_manifest(tx, &key, None, None, None, &at)?;
+                    tx.execute(
+                        "INSERT INTO book_covers (book_id, source, blob_key, updated_at)
+                            SELECT ?1, 'user', ?2, ?3 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
+                         ON CONFLICT(book_id, source) DO UPDATE SET
+                            blob_key = excluded.blob_key, updated_at = excluded.updated_at",
+                        params![id, key, at],
+                    )?;
+                }
+                None => {
+                    tx.execute(
+                        "DELETE FROM book_covers WHERE book_id = ?1 AND source = 'user'",
+                        params![id],
+                    )?;
+                }
+            }
+        }
         // 章节读毕提炼：LLM 产物不可确定性重算，因此以事件为准物化整行；
         // 同章后到的事件（管线升版重算）整行覆盖。
         "book.chapterDigested" => {
@@ -1352,6 +1391,7 @@ pub const DERIVED_TABLES: &[&str] = &[
     "bookmarks",
     "book_metadata",
     "book_tags",
+    "book_covers",
     "books",
     "collections",
     "ai_messages",
@@ -1419,6 +1459,11 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
     },
     DiffSpec {
         table: "book_tags",
+        local_columns: &[],
+        domain_rows: None,
+    },
+    DiffSpec {
+        table: "book_covers",
         local_columns: &[],
         domain_rows: None,
     },

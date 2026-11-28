@@ -81,7 +81,7 @@ fn blobs(
     if !members.is_empty() {
         return Err(invalid("archive contains unregistered blob members"));
     }
-    let missing: bool = conn.query_row("SELECT EXISTS(SELECT 1 FROM books b WHERE (b.format != 'virtual' AND NOT EXISTS(SELECT 1 FROM blob_objects o WHERE o.key='bookfile:'||b.id AND o.deleted_at IS NULL)) OR (b.cover_status='ready' AND (b.cover_blob_key IS NULL OR NOT EXISTS(SELECT 1 FROM blob_objects o WHERE o.key=b.cover_blob_key AND o.deleted_at IS NULL))))", [], |row| row.get(0))?;
+    let missing: bool = conn.query_row("SELECT EXISTS(SELECT 1 FROM books b WHERE (b.format != 'virtual' AND NOT EXISTS(SELECT 1 FROM blob_objects o WHERE o.key='bookfile:'||b.id AND o.deleted_at IS NULL)) OR (b.cover_status='ready' AND (b.cover_blob_key IS NULL OR NOT EXISTS(SELECT 1 FROM blob_objects o WHERE o.key=b.cover_blob_key AND o.deleted_at IS NULL)))) OR EXISTS(SELECT 1 FROM book_covers c WHERE NOT EXISTS(SELECT 1 FROM blob_objects o WHERE o.key=c.blob_key AND o.deleted_at IS NULL))", [], |row| row.get(0))?;
     if missing {
         return Err(invalid("book original or ready cover is missing"));
     }

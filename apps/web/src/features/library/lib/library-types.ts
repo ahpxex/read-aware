@@ -50,6 +50,16 @@ export type ReaderProgress = {
 
 export type BookProgress = ReaderProgress | null;
 
+/** Where a book's shown cover comes from, and whether its bytes are here. */
+export type ShownCover = {
+  source: "user" | "file" | `plugin:${string}`;
+  key: string;
+  /** Whether its bytes are on this device. */
+  local: boolean;
+  /** Content hash: busts the image cache when the cover changes. */
+  version: string | null;
+};
+
 /** The `books` projection row as Rust serves it (no derived fields). */
 export interface LibraryBookRow {
   id: string;
@@ -67,13 +77,19 @@ export interface LibraryBookRow {
    * (its catch-up keeps the file-name heuristic).
    */
   metadataStatus?: "deferred" | "settled" | null;
+  /** The FILE's cover verdict (`book.coverExtracted`); what shows is `shownCover`. */
   coverStatus: CoverStatus;
-  /** Blob key of the cover (`cover:<id>`) when `coverStatus` is `ready`. */
+  /** Blob key of the file's cover (`cover:<id>`) when `coverStatus` is `ready`. */
   coverBlobKey: string | null;
-  /** Whether the cover bytes are on this device (false = still on the relay). */
+  /** Whether the file's cover bytes are on this device (false = still on the relay). */
   coverLocal: boolean;
-  /** Content hash of the local cover bytes; busts the image cache on re-extraction. */
+  /** Content hash of the file's local cover bytes. */
   coverVersion: string | null;
+  /**
+   * The cover the shelf paints: the reader's own (`book.coverChosen`), the
+   * file's, or a metadata provider's; null when there is none.
+   */
+  shownCover?: ShownCover | null;
   /**
    * Whether the book's own file is on this device. A book synced in from another
    * device is on the shelf, cover included, before (or without) its bytes; it opens

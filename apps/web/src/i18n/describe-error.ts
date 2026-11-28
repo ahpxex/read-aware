@@ -168,6 +168,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "library/invalid-metadata": { key: "bookMetadataInvalid", retryable: false },
   "library/invalid-tag": { key: "tagInvalid", retryable: false },
   "library/too-many-tags": { key: "tooManyTags", retryable: false },
+  "library/invalid-cover": { key: "coverInvalid", retryable: false },
   "plugin/recovery-required": { key: "pluginRecoveryRequired", retryable: false },
   "plugin/data-busy": { key: "pluginDataBusy", retryable: true },
   "transaction/conflict": { key: "transactionConflict", retryable: false },

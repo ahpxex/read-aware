@@ -65,6 +65,7 @@ import {
   type ExtractedChapter,
 } from "../features/library/lib/book-text-store";
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
+import { chooseBookCover, resetBookCover, type PickedImage } from "./library-covers";
 import {
   changeBookTags,
   editBooks,
@@ -242,6 +243,10 @@ export type LibraryCommands = {
     /** One edit (fields, tags, rating) applied to every book of `bookIds` in a single commit. */
     editMany(bookIds: string[], edit: import("./library-metadata").BooksEdit): Promise<void>;
     rate(bookId: string, rating: number | null): Promise<void>;
+    /** The picked image becomes the book's own cover (`library/invalid-cover` when it is none). */
+    chooseCover(bookId: string, image: PickedImage): Promise<void>;
+    /** Back to the automatic cover: the file's, else a metadata provider's. */
+    resetCover(bookId: string): Promise<void>;
     setStarred(bookId: string, starred: boolean): Promise<void>;
     remove(bookId: string): Promise<void>;
     removeMany(bookIds: string[]): Promise<BookRemovalReceipt>;
@@ -392,6 +397,14 @@ export function createLibraryDomain(
       },
       editMany: async (bookIds, edit) => {
         await editBooks(bookIds.map(String), edit, origin);
+        notifyLibraryChanged(origin);
+      },
+      chooseCover: async (bookId, image) => {
+        await chooseBookCover(String(bookId), image, origin);
+        notifyLibraryChanged(origin);
+      },
+      resetCover: async (bookId) => {
+        await resetBookCover(String(bookId), origin);
         notifyLibraryChanged(origin);
       },
       rate: async (bookId, rating) => {

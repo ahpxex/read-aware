@@ -420,7 +420,8 @@ fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_
 /// v60's conversation title.
 fn revert_to_v53(conn: &Connection) {
     conn.execute_batch(
-        "DROP INDEX ix_book_tags_key;
+        "DROP TABLE book_covers;
+         DROP INDEX ix_book_tags_key;
          DROP TABLE book_tags;
          DROP TABLE book_metadata;
          ALTER TABLE books DROP COLUMN metadata_extracted;

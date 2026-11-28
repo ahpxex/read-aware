@@ -1041,6 +1041,17 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     CREATE INDEX ix_book_tags_key ON book_tags (tag_key);
     ALTER TABLE books ADD COLUMN rating REAL;
     ALTER TABLE books ADD COLUMN metadata_extracted INTEGER;"),
+    // Covers by source (covers.rs): the reader's own (`user`) and metadata
+    // providers' (`plugin:<id>`). The file's cover stays in
+    // `books.cover_status` / `cover_blob_key`; the shown cover is resolved
+    // from both. Each image is its own `cover:<bookId>:<sha256>` blob.
+    (65, "book_covers", "CREATE TABLE book_covers (
+        book_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        blob_key TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (book_id, source)
+    );"),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1059,7 +1070,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 64;
+pub const SCHEMA_VERSION: i64 = 65;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1149,6 +1160,22 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                     "UPDATE sync_profile SET projections_stale=1 WHERE log_complete=0",
                     [],
                 )?;
+            }
+            if *version == 65 {
+                // An older build stores events it cannot apply. Books' metadata,
+                // tags, ratings (v64) and covers (v65) it received from a newer
+                // device are replayed in log order by a full rebuild at boot.
+                let unapplied: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM domain_events WHERE type IN (
+                        'book.metadataExtracted', 'book.metadataProvided', 'book.tagsChanged',
+                        'tag.renamed', 'tag.removed', 'book.rated',
+                        'book.coverChosen', 'book.coverProvided'))",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if unapplied {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
             }
             if *version == 35 {
                 // Older clients may already have stored unknown bundle events.

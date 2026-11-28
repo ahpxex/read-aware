@@ -99,6 +99,9 @@ pub fn release_book_files_inner(
     for id in ids {
         delete_blob_inner(&tx, data_dir, &format!("bookfile:{id}"))?;
         delete_blob_inner(&tx, data_dir, &crate::covers::cover_blob_key(id))?;
+        for key in crate::covers::image_cover_keys_of(&tx, id)? {
+            delete_blob_inner(&tx, data_dir, &key)?;
+        }
         tx.execute("DELETE FROM book_removal_cleanup WHERE book_id=?1", [id])?;
     }
     tx.commit()?;

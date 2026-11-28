@@ -282,17 +282,21 @@ pub async fn resource_open_cover(
             use rusqlite::OptionalExtension;
             let db = app.state::<crate::storage::Db>();
             let conn = db.0.lock()?;
-            let cover: Option<(String, Option<String>)> = conn
+            // The cover the book shows: the reader's, the file's or a provider's.
+            let cover: Option<Option<String>> = conn
                 .query_row(
-                    "SELECT cover_status, cover_blob_key FROM books WHERE id=?1",
+                    &format!(
+                        "SELECT {} FROM books b WHERE b.id=?1",
+                        crate::covers::shown_cover_key_sql()
+                    ),
                     [&book_id],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
+                    |row| row.get(0),
                 )
                 .optional()?;
-            let (status, key) = cover.ok_or_else(|| {
+            let key = cover.ok_or_else(|| {
                 CommandError::new("reader/book-not-found", "Book no longer exists")
             })?;
-            let Some(key) = key.filter(|_| status == "ready") else {
+            let Some(key) = key else {
                 return Ok(None);
             };
             let data = app.state::<crate::storage::DataDir>();

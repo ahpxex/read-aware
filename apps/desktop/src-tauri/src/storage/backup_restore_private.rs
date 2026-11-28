@@ -189,7 +189,7 @@ pub(super) fn require_book_files(
     plan: &FilePlan,
     selected: &BTreeSet<String>,
 ) -> Result<(), CommandError> {
-    let mut statement=tx.prepare("SELECT 'bookfile:'||id FROM books WHERE format!='virtual' UNION SELECT cover_blob_key FROM books WHERE cover_status='ready'")?;
+    let mut statement=tx.prepare("SELECT 'bookfile:'||id FROM books WHERE format!='virtual' UNION SELECT cover_blob_key FROM books WHERE cover_status='ready' UNION SELECT blob_key FROM book_covers")?;
     let mut rows = statement.query([])?;
     while let Some(row) = rows.next()? {
         let key: Option<String> = row.get(0)?;

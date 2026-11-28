@@ -166,6 +166,12 @@ export type DomainEvent =
   | DomainEventEnvelope<"book.metadataSettled", { bookId: Id }>
   | DomainEventEnvelope<"book.coverExtracted", { bookId: Id; status: CoverStatus; coverBlobKey?: string }>
   /**
+   * The reader's own cover for a book: one of its `cover:<bookId>:<sha256>`
+   * image blobs, or null to go back to the automatic cover (the file's, else
+   * a metadata provider's). Committed natively with the image's bytes.
+   */
+  | DomainEventEnvelope<"book.coverChosen", { bookId: Id; coverBlobKey: string | null }>
+  /**
    * 章节读毕提炼（book_memory 投影的原料）：读者读完一章后，后台管线从
    * 该章文本提炼出的摘要与人物名录。像 coverExtracted 一样，这是"记录一个
    * 派生事实"——LLM 产物不可确定性重算，所以入事件而非只入投影；投影表

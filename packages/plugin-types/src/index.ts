@@ -1508,6 +1508,7 @@ export type LibraryDomainEventType =
   | "tag.renamed"
   | "tag.removed"
   | "book.coverExtracted"
+  | "book.coverChosen"
   | "book.merged"
   | "book.starred"
   | "book.removed"

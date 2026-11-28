@@ -1133,6 +1133,9 @@ pub fn run() {
                     if let Err(error) = storage::recover_import_cleanup(&db, &data_dir.0) {
                         log::warn!("interrupted import recovery deferred: {error}");
                     }
+                    if let Err(error) = covers::recover_image_cover_sweep(&db, &data_dir.0) {
+                        log::warn!("cover image cleanup deferred: {error}");
+                    }
                 });
             }
 
@@ -1314,6 +1317,8 @@ pub fn run() {
             storage::library_load,
             storage::library_get_book,
             storage::library_get_books,
+            covers::library_choose_cover,
+            covers::library_reset_cover,
             storage::library_get_book_metadata,
             storage::library_list_tags,
             storage::library_books_needing_extraction,

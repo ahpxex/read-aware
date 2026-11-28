@@ -1,0 +1,55 @@
+/**
+ * The reader's own book covers (docs/features/book-metadata.md, 封面).
+ *
+ * A chosen image and its `book.coverChosen` event are written by one native
+ * command, in one transaction: the bytes never cross IPC (the native side
+ * reads the picked file) and can never exist without the event or the other
+ * way round. The events it committed are broadcast here, as an import's are.
+ */
+import type { HlcStamp } from "@read-aware/core";
+import { actorOrigin, type DomainActor } from "../platform/domain-actor";
+import { runDomainWrite } from "../platform/domain-write-gate";
+import { broadcastDomainEventDrafts, observeCommittedStamps, type DomainEventDraft } from "../platform/domain-events";
+import { isTauri } from "../platform/environment";
+import { invoke } from "../platform/ipc";
+
+/** A file the native picker returned: a path (or Android content URI) and its name. */
+export type PickedImage = { path: string; name?: string };
+
+type CoverChange = { events: { type: DomainEventDraft["type"]; hlc: HlcStamp; payload: unknown }[] };
+
+function assertDesktop(what: string) {
+  if (!isTauri()) throw new Error(`${what} is desktop-only — the browser build is a UI shell without storage.`);
+}
+
+function announce(change: CoverChange, origin?: DomainActor): void {
+  observeCommittedStamps(change.events.map((event) => event.hlc));
+  broadcastDomainEventDrafts(
+    change.events.map((event) => ({ type: event.type, payload: event.payload, origin }) as DomainEventDraft),
+  );
+}
+
+/** Make the picked image the book's cover. Fails with `library/invalid-cover` when it is no usable image. */
+export function chooseBookCover(bookId: string, image: PickedImage, origin?: DomainActor): Promise<void> {
+  assertDesktop("Choosing a cover");
+  return runDomainWrite(async () => {
+    const change = await invoke<CoverChange>("library_choose_cover", {
+      bookId,
+      path: image.path,
+      origin: origin === undefined ? null : actorOrigin(origin),
+    });
+    announce(change, origin);
+  });
+}
+
+/** Go back to the automatic cover: the file's, else a metadata provider's. */
+export function resetBookCover(bookId: string, origin?: DomainActor): Promise<void> {
+  assertDesktop("Resetting a cover");
+  return runDomainWrite(async () => {
+    const change = await invoke<CoverChange>("library_reset_cover", {
+      bookId,
+      origin: origin === undefined ? null : actorOrigin(origin),
+    });
+    announce(change, origin);
+  });
+}

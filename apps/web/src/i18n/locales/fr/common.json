@@ -115,6 +115,7 @@
     "bookMetadataInvalid": "Ces informations sur le livre ne sont pas valides.",
     "tagInvalid": "Une étiquette doit compter de 1 à 64 caractères.",
     "tooManyTags": "Un livre peut avoir au plus 64 étiquettes.",
+    "coverInvalid": "Ce fichier ne peut pas servir de couverture. Choisissez une image JPEG, PNG, WebP ou GIF.",
     "pluginActionDisabled": "Cette action du plugin n'est pas disponible actuellement.",
     "bookTextExtractionFailed": "Une partie du texte n'a pas pu être préparée. Réessayez pour reprendre les sections incomplètes.",
     "bookTextUnsupported": "Ce livre ne fournit pas de sections de texte compatibles avec l'index des chapitres.",

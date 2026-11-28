@@ -159,10 +159,12 @@ pub fn cover_from_data_url(data_url: &str) -> Option<CoverImage> {
     Some(CoverImage { bytes, mime })
 }
 
-/// Which books have a cover on record but no local bytes yet — the sync
-/// hydrator's work list. A cover is "on record" when `book.coverExtracted`
-/// projected `ready`; the blob row it left behind is manifest-only until
-/// the relay hands the bytes over.
+/// Every cover on record whose bytes are not here yet, shown covers first —
+/// the sync hydrator's work list. On record: the file's (`book.coverExtracted`
+/// projected `ready`), the reader's and providers' (`book_covers`); all of
+/// them, not just the shown one, so a backup of this device holds every cover
+/// its books refer to. The blob row an event left behind is manifest-only
+/// until the relay hands the bytes over.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverBacklogEntry {
@@ -171,13 +173,16 @@ pub struct CoverBacklogEntry {
 }
 
 pub fn cover_backlog_inner(conn: &Connection) -> Result<Vec<CoverBacklogEntry>, CommandError> {
-    let mut stmt = conn.prepare(
-        "SELECT b.id, b.cover_blob_key FROM books b
-         LEFT JOIN blob_objects bo ON bo.key = b.cover_blob_key AND bo.deleted_at IS NULL
-         WHERE b.cover_status = 'ready' AND b.cover_blob_key IS NOT NULL
-           AND (bo.key IS NULL OR bo.storage_uri IS NULL)
-         ORDER BY b.updated_at DESC",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT b.id, k.key FROM books b
+               JOIN (SELECT id AS book_id, cover_blob_key AS key FROM books
+                      WHERE cover_status = 'ready' AND cover_blob_key IS NOT NULL
+                     UNION SELECT book_id, blob_key FROM book_covers) k ON k.book_id = b.id
+               LEFT JOIN blob_objects bo ON bo.key = k.key AND bo.deleted_at IS NULL
+              WHERE bo.key IS NULL OR bo.storage_uri IS NULL
+              ORDER BY k.key = {shown} DESC, b.updated_at DESC",
+        shown = shown_cover_key_sql()
+    ))?;
     let rows = stmt.query_map([], |row| {
         Ok(CoverBacklogEntry {
             book_id: row.get(0)?,
@@ -263,6 +268,197 @@ pub fn derive_cover_from_file(path: &Path, format: &str) -> DerivedCover {
             }
         },
     }
+}
+
+// ── Covers by source ─────────────────────────────────────────────────────────
+//
+// The file's cover is `cover:<bookId>` with its verdict in `books.cover_status`
+// / `cover_blob_key`. The reader's own cover (and, later, metadata providers')
+// lives in `book_covers`, one row per source, each image its own
+// `cover:<bookId>:<sha256>` blob named by its normalized bytes: a changed image
+// is a new blob every device fetches, never a rewrite of bytes it already has.
+// The shown cover resolves user → file → providers (docs/features/book-metadata.md).
+
+/// Key of one image cover of a book that is not the file's own.
+pub fn image_cover_key(book_id: &str, sha256: &str) -> String {
+    format!("cover:{book_id}:{sha256}")
+}
+
+/// Whether `key` is one of `book_id`'s image covers (never its file cover).
+pub fn is_image_cover_key(book_id: &str, key: &str) -> bool {
+    key.strip_prefix("cover:")
+        .and_then(|rest| rest.strip_prefix(book_id))
+        .and_then(|rest| rest.strip_prefix(':'))
+        .is_some_and(|sha| {
+            sha.len() == 64
+                && sha
+                    .bytes()
+                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        })
+}
+
+/// The book an image cover key belongs to.
+fn image_cover_book(key: &str) -> Option<&str> {
+    let (book_id, _) = key.strip_prefix("cover:")?.rsplit_once(':')?;
+    is_image_cover_key(book_id, key).then_some(book_id)
+}
+
+/// SQL for the shown cover's blob key of `b` (the books row alias), or NULL.
+pub fn shown_cover_key_sql() -> &'static str {
+    "COALESCE(
+        (SELECT c.blob_key FROM book_covers c WHERE c.book_id = b.id AND c.source = 'user'),
+        CASE WHEN b.cover_status = 'ready' THEN b.cover_blob_key END,
+        (SELECT c.blob_key FROM book_covers c WHERE c.book_id = b.id AND c.source LIKE 'plugin:%'
+          ORDER BY c.source LIMIT 1))"
+}
+
+/// SQL for where the shown cover of `b` comes from: 'user', 'file',
+/// 'plugin:<id>', or NULL.
+pub fn shown_cover_source_sql() -> &'static str {
+    "COALESCE(
+        (SELECT c.source FROM book_covers c WHERE c.book_id = b.id AND c.source = 'user'),
+        CASE WHEN b.cover_status = 'ready' AND b.cover_blob_key IS NOT NULL THEN 'file' END,
+        (SELECT c.source FROM book_covers c WHERE c.book_id = b.id AND c.source LIKE 'plugin:%'
+          ORDER BY c.source LIMIT 1))"
+}
+
+/// The reader's choice of cover for a book: an image, or None to go back to
+/// the automatic cover. One transaction stores the image under its own key,
+/// commits `book.coverChosen`, and drops the book's images no source uses
+/// any more — so the bytes and the event never come apart.
+pub fn choose_cover_inner(
+    conn: &mut Connection,
+    data_dir: &Path,
+    book_id: &str,
+    image: Option<&CoverImage>,
+    origin: Option<String>,
+) -> Result<Vec<crate::storage::EventRow>, CommandError> {
+    let normalized = match image {
+        Some(image) => Some(normalize_cover(image).ok_or_else(|| {
+            CommandError::new(
+                crate::error::CODE_LIBRARY_INVALID_COVER,
+                "The picked file is not an image a cover can be made from",
+            )
+        })?),
+        None => None,
+    };
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let exists: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
+        params![book_id],
+        |row| row.get(0),
+    )?;
+    if !exists {
+        return Err(CommandError::new(
+            "library/book-not-found",
+            format!("No book {book_id}"),
+        ));
+    }
+    let key = match &normalized {
+        Some(cover) => {
+            use sha2::Digest;
+            let sha = format!("{:x}", sha2::Sha256::digest(&cover.bytes));
+            let key = image_cover_key(book_id, &sha);
+            put_blob_inner(&tx, data_dir, &key, Some(&cover.mime), &cover.bytes)?;
+            Some(key)
+        }
+        None => None,
+    };
+    let stamps = crate::storage::next_local_stamps(&tx, 1)?;
+    let events: Vec<crate::storage::EventRow> = stamps
+        .into_iter()
+        .map(|hlc| crate::storage::EventRow {
+            id: uuid::Uuid::new_v4().to_string(),
+            event_type: "book.coverChosen".to_owned(),
+            hlc,
+            schema_version: Some(1),
+            aggregate_type: Some("book".to_owned()),
+            aggregate_id: Some(book_id.to_owned()),
+            actor_id: None,
+            origin: origin.clone(),
+            created_at: None,
+            payload: serde_json::json!({ "bookId": book_id, "coverBlobKey": key }),
+        })
+        .collect();
+    let report = crate::storage::commit_events_in_transaction(&tx, &events)?;
+    if report.appended != events.len() {
+        return Err(CommandError::internal("the cover event was not appended"));
+    }
+    sweep_image_covers(&tx, data_dir, Some(book_id))?;
+    tx.commit()?;
+    Ok(events)
+}
+
+/// Delete this device's copies of image covers no source of their (still
+/// present) book refers to any more: a replaced or abandoned choice. Never a
+/// file cover, never a removed book's (removal cleanup owns those). Runs
+/// after a cover command and at boot — not while applying events, which
+/// replay and rebuild run too.
+pub fn sweep_image_covers(
+    conn: &Connection,
+    data_dir: &Path,
+    book_id: Option<&str>,
+) -> Result<usize, CommandError> {
+    // A pending rebuild may not have projected every choice yet: what looks
+    // unreferenced now could be referenced once it has.
+    if crate::storage::events::projections_stale_conn(conn)? {
+        return Ok(0);
+    }
+    let candidates: Vec<String> = {
+        let mut statement = conn.prepare(
+            "SELECT bo.key FROM blob_objects bo
+              WHERE bo.kind = 'cover_image' AND bo.deleted_at IS NULL
+                AND NOT EXISTS (SELECT 1 FROM book_covers c WHERE c.blob_key = bo.key)",
+        )?;
+        let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    let mut swept = 0;
+    for key in candidates {
+        let Some(owner) = image_cover_book(&key) else {
+            continue;
+        };
+        if book_id.is_some_and(|book_id| book_id != owner) {
+            continue;
+        }
+        let present: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
+            params![owner],
+            |row| row.get(0),
+        )?;
+        if present {
+            crate::storage::delete_blob_inner(conn, data_dir, &key)?;
+            swept += 1;
+        }
+    }
+    Ok(swept)
+}
+
+/// The boot pass of `sweep_image_covers` over every book.
+pub fn recover_image_cover_sweep(
+    db: &crate::storage::Db,
+    data_dir: &Path,
+) -> Result<(), CommandError> {
+    let conn = db.0.lock()?;
+    let swept = sweep_image_covers(&conn, data_dir, None)?;
+    if swept > 0 {
+        log::info!("released {swept} cover image(s) no longer chosen");
+    }
+    Ok(())
+}
+
+/// Every image cover key of a book (its removal cleanup).
+pub fn image_cover_keys_of(conn: &Connection, book_id: &str) -> Result<Vec<String>, CommandError> {
+    let prefix = format!("cover:{book_id}:");
+    let mut statement = conn.prepare(
+        "SELECT key FROM blob_objects WHERE substr(key, 1, length(?1)) = ?1 AND deleted_at IS NULL",
+    )?;
+    let rows = statement.query_map(params![prefix], |row| row.get::<_, String>(0))?;
+    let keys: Vec<String> = rows.collect::<Result<_, _>>()?;
+    Ok(keys
+        .into_iter()
+        .filter(|key| is_image_cover_key(book_id, key))
+        .collect())
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -483,3 +679,7 @@ mod tests {
         assert!(cover_from_data_url("https://example.com/x.png").is_none());
     }
 }
+
+#[cfg(test)]
+#[path = "covers_tests.rs"]
+mod covers_tests;

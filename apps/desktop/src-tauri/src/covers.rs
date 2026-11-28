@@ -55,6 +55,74 @@ pub async fn library_restore_local_cover(
     .await
 }
 
+/// What a cover command committed, for the webview to broadcast (as an
+/// import's events are).
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverChange {
+    pub events: Vec<crate::storage::EventRow>,
+}
+
+/// The reader picked an image for a book's cover. `path` is what the native
+/// picker returned (an Android content URI included); the bytes never cross
+/// IPC.
+#[tauri::command]
+pub async fn library_choose_cover(
+    book_id: String,
+    path: String,
+    origin: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<CoverChange, CommandError> {
+    crate::storage::blocking("library_choose_cover", move || {
+        let source = crate::native_path::materialize(&app, &path)?;
+        let size = std::fs::metadata(&source.path)?.len();
+        if size > MAX_PICKED_COVER_BYTES {
+            return Err(CommandError::new(
+                crate::error::CODE_LIBRARY_INVALID_COVER,
+                format!("The picked image is {size} bytes; the limit is {MAX_PICKED_COVER_BYTES}"),
+            ));
+        }
+        let bytes = std::fs::read(&source.path)?;
+        let mime = image_mime(&bytes).ok_or_else(|| {
+            CommandError::new(
+                crate::error::CODE_LIBRARY_INVALID_COVER,
+                "The picked file is not an image",
+            )
+        })?;
+        let image = CoverImage {
+            bytes,
+            mime: mime.to_owned(),
+        };
+        let db = tauri::Manager::state::<crate::storage::Db>(&app);
+        let data_dir = tauri::Manager::state::<crate::storage::DataDir>(&app);
+        let mut conn = db.0.lock()?;
+        let events = choose_cover_inner(&mut conn, &data_dir.0, &book_id, Some(&image), origin)?;
+        Ok(CoverChange { events })
+    })
+    .await
+}
+
+/// The reader went back to the automatic cover (the file's, or a provider's).
+#[tauri::command]
+pub async fn library_reset_cover(
+    book_id: String,
+    origin: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<CoverChange, CommandError> {
+    crate::storage::blocking("library_reset_cover", move || {
+        let db = tauri::Manager::state::<crate::storage::Db>(&app);
+        let data_dir = tauri::Manager::state::<crate::storage::DataDir>(&app);
+        let mut conn = db.0.lock()?;
+        let events = choose_cover_inner(&mut conn, &data_dir.0, &book_id, None, origin)?;
+        Ok(CoverChange { events })
+    })
+    .await
+}
+
+/// A picked image larger than this is refused before it is read: covers are
+/// scaled to 600×900, and no cover needs a bigger source.
+const MAX_PICKED_COVER_BYTES: u64 = 40 * 1024 * 1024;
+
 /// Store a cover the webview produced (the engine cover job: PDFs off macOS,
 /// RAR comics, anything the native extractors could not read). Raw IPC body
 /// = the image bytes; the book id rides in a header. Returns the stored
@@ -189,12 +257,20 @@ pub fn serve_blob(
         return not_found();
     };
     let key: String = match conn.query_row(
-        "SELECT cover_blob_key FROM books WHERE id=?1 AND cover_status='ready' AND cover_blob_key IS NOT NULL",
-        [book_id], |row| row.get(0),
+        &format!(
+            "SELECT {} FROM books b WHERE b.id=?1",
+            shown_cover_key_sql()
+        ),
+        [book_id],
+        |row| row.get::<_, Option<String>>(0),
     ) {
-        Ok(key) => key,
+        Ok(Some(key)) => key,
+        Ok(None) => return not_found(),
         Err(rusqlite::Error::QueryReturnedNoRows) => return not_found(),
-        Err(error) => { log::warn!("cover projection lookup failed: {error}"); return not_found(); }
+        Err(error) => {
+            log::warn!("cover projection lookup failed: {error}");
+            return not_found();
+        }
     };
     let record = match get_blob_record_inner(&conn, &data_dir.0, &key) {
         Ok(Some(record)) => record,

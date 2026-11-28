@@ -92,6 +92,24 @@ pub struct LibraryBook {
     /// Read-only.
     #[serde(default)]
     pub author_sort: Option<String>,
+    /// The cover the shelf paints: the reader's own, the file's, or a
+    /// provider's (covers.rs). `cover_status` / `cover_blob_key` /
+    /// `cover_local` / `cover_version` stay the FILE's cover. Read-only.
+    #[serde(default)]
+    pub shown_cover: Option<ShownCover>,
+}
+
+/// The cover a book shows, wherever it comes from.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownCover {
+    /// 'user', 'file' or 'plugin:<id>'.
+    pub source: String,
+    pub key: String,
+    /// Whether its bytes are on this device.
+    pub local: bool,
+    /// Content hash: the shelf's cache-busting token.
+    pub version: Option<String>,
 }
 
 fn default_cover_status() -> String {
@@ -161,6 +179,18 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
             row.get::<_, Option<String>>("author_sort_json")?.as_deref(),
             row.get::<_, Option<String>>("authors_json")?.as_deref(),
         ),
+        shown_cover: match (
+            row.get::<_, Option<String>>("shown_cover_key")?,
+            row.get::<_, Option<String>>("shown_cover_source")?,
+        ) {
+            (Some(key), Some(source)) => Some(ShownCover {
+                source,
+                key,
+                local: row.get::<_, Option<i64>>("shown_cover_local")?.unwrap_or(0) != 0,
+                version: row.get("shown_cover_version")?,
+            }),
+            _ => None,
+        },
     })
 }
 
@@ -179,15 +209,20 @@ pub static BOOK_SELECT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|
         b.reading_status, b.progress_json, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
         b.source_path, b.metadata_status, b.rating,
         {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json,
-        {author_sort} AS author_sort_json, {authors} AS authors_json
+        {author_sort} AS author_sort_json, {authors} AS authors_json,
+        {shown_key} AS shown_cover_key, {shown_source} AS shown_cover_source,
+        (sc.storage_uri IS NOT NULL) AS shown_cover_local, sc.sha256 AS shown_cover_version
    FROM books b
    LEFT JOIN blob_objects bo ON bo.key = b.cover_blob_key AND bo.deleted_at IS NULL
-   LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id AND bf.deleted_at IS NULL",
+   LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id AND bf.deleted_at IS NULL
+   LEFT JOIN blob_objects sc ON sc.key = {shown_key} AND sc.deleted_at IS NULL",
         tags = super::book_metadata::TAGS_SQL,
         series = super::book_metadata::resolved_field_sql("series"),
         series_index = super::book_metadata::resolved_field_sql("seriesIndex"),
         author_sort = super::book_metadata::resolved_source_and_value_sql("authorSort"),
         authors = super::book_metadata::resolved_source_and_value_sql("authors"),
+        shown_key = crate::covers::shown_cover_key_sql(),
+        shown_source = crate::covers::shown_cover_source_sql(),
     )
 });
 

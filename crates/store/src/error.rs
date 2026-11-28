@@ -55,6 +55,8 @@ pub const CODE_UPDATE_INVALID_RELEASE: &str = "update/invalid-release";
 pub const CODE_UPDATE_INSTALL_FAILED: &str = "update/install-failed";
 /// A save target that the native save dialog did not issue (or that expired).
 pub const CODE_EXPORT_TARGET_INVALID: &str = "export/target-invalid";
+/// A picked image (or a provider's) cannot be made into a book cover.
+pub const CODE_LIBRARY_INVALID_COVER: &str = "library/invalid-cover";
 /// A picked file is not a parseable/supported font.
 pub const CODE_FONT_INVALID: &str = "font/invalid";
 /// A picked font file exceeds the size cap.

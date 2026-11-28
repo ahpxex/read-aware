@@ -62,9 +62,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
             maxLength={64}
             value={mode.draft}
             onChange={(event) => setMode({ ...mode, draft: event.target.value })}
-            helperText={
-              target ? t("tagManager.mergeHint", { name: target.name }) : undefined
-            }
+            helperText={target ? t("tagManager.mergeHint", { name: target.name }) : undefined}
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
@@ -80,9 +78,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
     if (mode?.kind === "remove" && mode.name === tag.name) {
       return (
         <div key={tag.name} className="space-y-2 py-2">
-          <Body className="text-sm text-fg">
-            {t("tagManager.removeConfirm", { name: tag.name })}
-          </Body>
+          <Body className="text-sm text-fg">{t("tagManager.removeConfirm", { name: tag.name })}</Body>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
               {t("actions.cancel")}

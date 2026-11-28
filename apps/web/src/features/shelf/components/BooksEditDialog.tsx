@@ -13,7 +13,7 @@ import {
   iconButtonClassName,
 } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "../../library";
 import { useBooksEdit } from "../hooks/useBooksEdit";
 import {
   BATCH_FIELDS,
@@ -177,11 +177,7 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
               onChange={(rating) => setDraft((current) => ({ ...current, rating }))}
             />
             {draft.rating === undefined ? (
-              <Button
-                variant="link"
-                size="sm"
-                onClick={() => setDraft((current) => ({ ...current, rating: null }))}
-              >
+              <Button variant="link" size="sm" onClick={() => setDraft((current) => ({ ...current, rating: null }))}>
                 {t("batchEdit.clearRatings")}
               </Button>
             ) : (

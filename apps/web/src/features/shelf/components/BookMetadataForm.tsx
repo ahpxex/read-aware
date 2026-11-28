@@ -72,9 +72,7 @@ export function metadataEdit(
   record: BookMetadataRecord | null,
 ): Omit<BookMetadataEdit, "reset" | "title"> {
   const fields: Record<string, unknown> = {};
-  const text = (
-    key: "subtitle" | "authorSort" | "series" | "publisher" | "published" | "language" | "description",
-  ) => {
+  const text = (key: "subtitle" | "authorSort" | "series" | "publisher" | "published" | "language" | "description") => {
     if (draft[key].trim() !== initial[key].trim()) fields[key] = draft[key].trim() || null;
   };
   (["subtitle", "authorSort", "series", "publisher", "published", "language", "description"] as const).forEach(text);

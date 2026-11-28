@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "../../library";
 import { booksEditOf, emptyBatchDraft, isEmptyBooksEdit, selectionTags, sharedValue } from "./books-edit";
 import { mergeTarget } from "../components/TagManagerDialog";
 

@@ -135,7 +135,11 @@ function tagsDraft(book: BookRow, { add, remove }: CheckedTags, origin?: DomainA
   const removed = remove.filter((name) => before.has(tagKey(name)));
   return {
     type: "book.tagsChanged",
-    payload: { bookId: book.id, ...(added.length ? { add: added } : {}), ...(removed.length ? { remove: removed } : {}) },
+    payload: {
+      bookId: book.id,
+      ...(added.length ? { add: added } : {}),
+      ...(removed.length ? { remove: removed } : {}),
+    },
     origin,
   };
 }
@@ -163,7 +167,11 @@ export async function editBookMetadataFields(
 }
 
 /** Add and remove tags on any number of books in one commit. */
-export async function changeBookTags(bookIds: readonly string[], change: TagsChange, origin?: DomainActor): Promise<void> {
+export async function changeBookTags(
+  bookIds: readonly string[],
+  change: TagsChange,
+  origin?: DomainActor,
+): Promise<void> {
   assertDesktop("Tagging books");
   if (!bookIds.length) throw new AppError("library/invalid-metadata", "Tag at least one book");
   const tags = checkedTagsChange(change);

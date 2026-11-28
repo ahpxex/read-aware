@@ -1,6 +1,6 @@
 import { tagKey } from "@read-aware/core";
 import type { BooksEdit } from "../../../domain/library-metadata";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "../../library";
 
 /** The standard fields a batch edit offers: the ones books of a series or a publisher share. */
 export const BATCH_FIELDS = ["authors", "series", "publisher", "language"] as const;
@@ -22,7 +22,12 @@ export type BatchDraft = {
 };
 
 export const emptyBatchDraft = (): BatchDraft => ({
-  fields: { authors: { kind: "keep" }, series: { kind: "keep" }, publisher: { kind: "keep" }, language: { kind: "keep" } },
+  fields: {
+    authors: { kind: "keep" },
+    series: { kind: "keep" },
+    publisher: { kind: "keep" },
+    language: { kind: "keep" },
+  },
   addTags: [],
   removeTags: [],
   rating: undefined,

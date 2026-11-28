@@ -181,6 +181,15 @@ describe("blobs", () => {
     expect(((await account.json()) as { blobBytesUsed: number }).blobBytesUsed).toBe(0);
   });
 
+  test("a chosen cover's key (book id, then the image's sha256) is a blob key like any other", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    const key = encodeURIComponent(`cover:6920915e-192d-4f22-9b3f-9b409aff80dc:${"0a".repeat(32)}`);
+    expect((await handle(putBytes(`/v1/blobs/${key}`, bytes, session))).status).toBe(200);
+    const got = await handle(get(`/v1/blobs/${key}`, session));
+    expect([...new Uint8Array(await got.arrayBuffer())]).toEqual([...bytes]);
+  });
+
   test("replacing a key does not double-count quota", async () => {
     const { handle } = makeRelay();
     const { session } = await login(handle, "reader@example.com");

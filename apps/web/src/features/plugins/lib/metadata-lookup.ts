@@ -11,6 +11,7 @@ import { AppError, resolvedMetadataValue, type MetadataIdentifier, type EventOri
 import type { PluginMetadataBook } from "@read-aware/plugin-types";
 import { userDomain } from "../../../domain";
 import { recordProvidedMetadata } from "../../../domain/library-metadata";
+import { recordProvidedCover } from "../../../domain/library-covers";
 import { onDomainEventBroadcast } from "../../../platform/domain-events";
 import { createLogger } from "../../../platform/logger";
 import { listMetadataProviders } from "../state/plugin-store";
@@ -47,7 +48,8 @@ export async function metadataLookupInput(bookId: string): Promise<PluginMetadat
 
 /**
  * Look one book up with one provider and record the result, replacing that
- * provider's earlier values. Resolves to how many fields it found.
+ * provider's earlier values; a provider that finds covers is then asked for
+ * one, in the same lookup. Resolves to how many fields (and covers) it found.
  */
 export function lookUpBookMetadata(pluginId: string, bookId: string, signal?: AbortSignal): Promise<number> {
   const run = async () => {
@@ -59,13 +61,38 @@ export function lookUpBookMetadata(pluginId: string, bookId: string, signal?: Ab
     // An abandoned lookup rejects here, so nothing it finds later is recorded.
     const fields = await provider.lookup(input, signal ? AbortSignal.any([signal, timeout]) : timeout);
     signal?.throwIfAborted();
-    await recordProvidedMetadata(bookId, pluginId, fields, `plugin:${pluginId}` as EventOrigin);
-    return Object.keys(fields).length;
+    const origin = `plugin:${pluginId}` as EventOrigin;
+    await recordProvidedMetadata(bookId, pluginId, fields, origin);
+    let found = Object.keys(fields).length;
+    if (provider.lookupCover) {
+      const cover = await provider.lookupCover(input, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      signal?.throwIfAborted();
+      if (cover && (await recordCover(bookId, pluginId, cover, origin))) found += 1;
+      else if (!cover) await recordProvidedCover(bookId, pluginId, null, origin);
+    }
+    return found;
   };
   const result = queue.then(run, run);
   // The queue only orders lookups; each caller handles its own lookup's failure.
   queue = result.catch(() => undefined);
   return result;
+}
+
+/**
+ * Keep a provider's cover. An image the host will not keep (a placeholder, an
+ * ornament, SVG, bytes that are no image) means the provider found no usable
+ * cover: its earlier one is cleared and the lookup itself still succeeds.
+ */
+async function recordCover(bookId: string, pluginId: string, cover: Uint8Array, origin: EventOrigin): Promise<boolean> {
+  try {
+    await recordProvidedCover(bookId, pluginId, cover, origin);
+    return true;
+  } catch (error) {
+    if (!(error instanceof AppError) || error.code !== "library/invalid-cover") throw error;
+    log.info(`${pluginId} found no usable cover for ${bookId}`, error);
+    await recordProvidedCover(bookId, pluginId, null, origin);
+    return false;
+  }
 }
 
 /**

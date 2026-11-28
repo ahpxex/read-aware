@@ -101,3 +101,50 @@ test("a retired activation's provider answers nothing", async () => {
     code: "plugin/service-unavailable",
   });
 });
+
+test("a provider that finds covers hands over bytes, or null for none, within the size cap", async () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  let answer: unknown = { bytes: png.buffer };
+  register({ lookupCover: async () => answer as never });
+  const provider = listMetadataProviders()[0]!;
+  const signal = new AbortController().signal;
+  expect(await provider.lookupCover!(book, signal)).toEqual(png);
+  answer = null;
+  expect(await provider.lookupCover!(book, signal)).toBeNull();
+  for (const bad of [
+    {},
+    "https://example.org/cover.jpg",
+    { bytes: new Uint8Array(0) },
+    { bytes: new ArrayBuffer(10 * 1024 * 1024 + 1) },
+  ]) {
+    answer = bad;
+    await expect(provider.lookupCover!(book, signal)).rejects.toMatchObject({ code: "plugin/service-result-invalid" });
+  }
+});
+
+test("a provider without covers has no cover lookup, and a malformed one is refused", () => {
+  register({});
+  expect(listMetadataProviders()[0]!.lookupCover).toBeUndefined();
+  expect(() => register({ lookupCover: "yes" as never })).toThrow();
+});
+
+test("a book-scoped plugin is not asked for another book's cover", async () => {
+  let asked = false;
+  assertBook = (bookId) => {
+    if (bookId !== "granted") throw Object.assign(new Error("denied"), { code: "plugin/object-access-denied" });
+  };
+  try {
+    register({
+      lookupCover: async () => {
+        asked = true;
+        return null;
+      },
+    });
+    await expect(listMetadataProviders()[0]!.lookupCover!(book, new AbortController().signal)).rejects.toMatchObject({
+      code: "plugin/object-access-denied",
+    });
+    expect(asked).toBe(false);
+  } finally {
+    assertBook = () => {};
+  }
+});

@@ -1509,6 +1509,7 @@ export type LibraryDomainEventType =
   | "tag.removed"
   | "book.coverExtracted"
   | "book.coverChosen"
+  | "book.coverProvided"
   | "book.merged"
   | "book.starred"
   | "book.removed"
@@ -2645,7 +2646,17 @@ export type PluginMetadataProvider = {
    * own `<plugin id>.<key>` fields. Return `{}` when nothing was found. Rejecting
    * records nothing; a lookup that takes longer than a minute is abandoned. */
   lookup(book: PluginMetadataBook): Promise<import("@read-aware/core").MetadataFields>;
+  /** Library 1.37: an image of the book's cover, asked for right after `lookup`.
+   * Resolve null when there is none (which clears this provider's earlier cover).
+   * The host keeps it as this provider's cover: shown when the book has neither
+   * the reader's own nor its file's. It must be a raster image (JPEG, PNG, WebP,
+   * GIF) of at least 120 px on its shorter side and at most 10 MB; anything else
+   * is not recorded. Rejecting records nothing. */
+  lookupCover?(book: PluginMetadataBook): Promise<PluginMetadataCover | null>;
 };
+
+/** Library 1.37: a cover image a metadata provider found. */
+export type PluginMetadataCover = { bytes: ArrayBuffer | Uint8Array };
 
 export type PluginContributions = {
   /** One custom settings page per plugin. Uses the ordinary declarative view

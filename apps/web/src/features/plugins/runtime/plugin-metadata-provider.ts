@@ -17,6 +17,8 @@ const FIELD_TYPES: ReadonlySet<PluginMetadataField["type"]> = new Set([
   "list",
 ]);
 const MAX_FIELDS = 32;
+/** A provider's cover image larger than this is refused before it crosses IPC (mirrors the native cap). */
+export const MAX_PROVIDED_COVER_BYTES = 10 * 1024 * 1024;
 
 function normalizeFields(pluginId: string, fields: unknown): RegisteredFields {
   if (fields === undefined) return [];
@@ -46,6 +48,29 @@ type RegisteredFields = Array<{
   max?: number;
 }>;
 
+/** A provider's cover answer as bytes the host can hand over, or null for none. */
+export function coverBytes(value: unknown): Uint8Array | null {
+  if (value === null) return null;
+  const bytes = value && typeof value === "object" ? (value as { bytes?: unknown }).bytes : undefined;
+  const view = bytes instanceof Uint8Array ? bytes : bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : undefined;
+  if (!view) throw new AppError("plugin/service-result-invalid", "A cover lookup must resolve to { bytes } or null");
+  if (view.byteLength === 0 || view.byteLength > MAX_PROVIDED_COVER_BYTES)
+    throw new AppError("plugin/service-result-invalid", `A cover must be 1 byte to ${MAX_PROVIDED_COVER_BYTES} bytes`);
+  return view;
+}
+
+/** A signal cannot cross into the sandbox: the host stops waiting instead. */
+function raceAbandon<T>(pending: Promise<T>, signal: AbortSignal, what: string): Promise<T> {
+  const abandoned = new Promise<never>((_, reject) => {
+    const stop = () => reject(signal.reason ?? new AppError("plugin/service-timeout", "Lookup abandoned"));
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+  // Settling after the host stopped waiting is no longer anyone's result.
+  pending.catch((error: unknown) => log.debug(`${what} failed`, error));
+  return Promise.race([pending, abandoned]);
+}
+
 /**
  * One book-information source per plugin. Its lookups cross the sandbox like
  * every plugin callback; what comes back is checked against the plugin's own
@@ -61,6 +86,8 @@ export function registerPluginMetadataProvider(
 ) {
   if (!provider || typeof provider.lookup !== "function")
     throw new AppError("plugin/invalid-argument", "metadataProviders.register requires a lookup function");
+  if (provider.lookupCover !== undefined && typeof provider.lookupCover !== "function")
+    throw new AppError("plugin/invalid-argument", "metadataProviders.register: lookupCover must be a function");
   if (typeof provider.name !== "string" && typeof provider.name?.default !== "string")
     throw new AppError("plugin/invalid-argument", "metadataProviders.register requires a name");
   const fields = normalizeFields(pluginId, provider.fields);
@@ -89,12 +116,6 @@ export function registerPluginMetadataProvider(
         check();
         // A book-scoped plugin is told about its own book only.
         assertBook(book.id);
-        // A signal cannot cross into the sandbox: the host stops waiting instead.
-        const abandoned = new Promise<never>((_, reject) => {
-          const stop = () => reject(lookupSignal.reason ?? new AppError("plugin/service-timeout", "Lookup abandoned"));
-          if (lookupSignal.aborted) stop();
-          else lookupSignal.addEventListener("abort", stop, { once: true });
-        });
         const pending = consumePluginResult(provider.lookup(book), (value) => {
           check();
           if (!value || typeof value !== "object" || Array.isArray(value))
@@ -104,10 +125,24 @@ export function registerPluginMetadataProvider(
             namespace: pluginId,
           }) as MetadataFields;
         });
-        // Settling after the host stopped waiting is no longer anyone's result.
-        pending.catch((error: unknown) => log.debug(`metadata lookup from ${pluginId} failed`, error));
-        return Promise.race([pending, abandoned]);
+        return raceAbandon(pending, lookupSignal, `metadata lookup from ${pluginId}`);
       },
+      ...(provider.lookupCover
+        ? {
+            lookupCover: async (
+              book: Parameters<NonNullable<PluginMetadataProvider["lookupCover"]>>[0],
+              lookupSignal: AbortSignal,
+            ) => {
+              check();
+              assertBook(book.id);
+              const pending = consumePluginResult(provider.lookupCover!(book), (value) => {
+                check();
+                return coverBytes(value);
+              });
+              return raceAbandon(pending, lookupSignal, `cover lookup from ${pluginId}`);
+            },
+          }
+        : {}),
     },
     source,
   );

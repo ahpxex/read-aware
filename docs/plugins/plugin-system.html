@@ -307,7 +307,7 @@
           </div></details>
           <details class="ep" data-search-section="metadata tags rating provider douban 元数据 标签 评分 豆瓣 书籍信息"><summary>Library 1.37 / metadataProviders 1.0：书籍元数据、标签、评分与元数据来源插件</summary><div class="ep-body">
             <p>插件可读取一本书按来源解析后的全部描述字段（每个字段带来源和各来源的候选值）、标签和评分；有书库写权限的插件可以编辑字段、一次给任意多本书加减标签、评分、改名或删除标签。单书授权只能读写那一本书。</p>
-            <p>声明 <code>library:metadata</code> 权限的插件可以注册一个元数据来源：声明自己命名空间下的扩展字段（如豆瓣评分），在用户或 Agent 请求时、以及（声明自动时）每本新导入的书上被调用。结果只能写标准字段和自己的命名空间，整组替换该来源对这本书的旧值；超过一分钟的查询被放弃。<a href="./plugin-system.md#book-metadata-tags-and-ratings-library-137--metadataproviders-10">完整契约</a> · <a href="../features/book-metadata.md">元数据模型</a></p>
+            <p>声明 <code>library:metadata</code> 权限的插件可以注册一个元数据来源：声明自己命名空间下的扩展字段（如豆瓣评分），在用户或 Agent 请求时、以及（声明自动时）每本新导入的书上被调用。结果只能写标准字段和自己的命名空间，整组替换该来源对这本书的旧值；超过一分钟的查询被放弃。来源还可以实现 <code>lookupCover</code> 给出封面图片（不超过 10 MB 的位图），书既没有读者自选封面也没有文件自带封面时显示。<a href="./plugin-system.md#book-metadata-tags-and-ratings-library-137--metadataproviders-10">完整契约</a> · <a href="../features/book-metadata.md">元数据模型</a></p>
           </div></details>
           <details class="ep" data-search-section="virtual refresh invalidateVirtualBook reload 内容 刷新 失效 重载"><summary>Library 1.16 / Reading 2.16：内容更新可观察，重载仍需明确请求</summary><div class="ep-body">
             <p>内容插件保存新数据后可通知自有来源失效；后续查询重新加载，不再借用旧阅读器内容，在途旧结果明确拒绝。通知不拉网、不自动打断阅读；返回的进程失效代不是持久内容哈希。</p>

@@ -2708,7 +2708,8 @@ checked like the host's own edits (`library/invalid-metadata`,
 `library/invalid-tag`, `library/too-many-tags`). Book grants read and edit their
 one book; tag listing, renaming, removal and multi-book tagging are denied.
 Library events add `book.metadataExtracted`, `book.metadataProvided`,
-`book.tagsChanged`, `book.rated`, `tag.renamed` and `tag.removed`.
+`book.tagsChanged`, `book.rated`, `tag.renamed`, `tag.removed`, and the cover
+events `book.coverChosen` (the reader's own cover) and `book.coverProvided`.
 
 [代码] `contributions.metadataProviders.register(provider)` needs the
 `library:metadata` permission (consented at install). One provider per plugin:
@@ -2724,6 +2725,17 @@ plugin's own namespace only; it replaces the provider's earlier values for that
 book as one `book.metadataProvided`, and `{}` records that nothing was found.
 Declared fields show in book details while the provider is active; values from a
 provider that is not active stay in the data and are not shown.
+
+[代码] A provider may also implement `lookupCover(book)`, which the host calls
+right after `lookup`, in the same lookup and under the same grant and minute.
+It resolves `{ bytes }` (an `ArrayBuffer` or `Uint8Array`, at most 10 MB) or
+`null` for no cover. The host keeps a raster image (JPEG, PNG, WebP, GIF) at
+least 120 px on its shorter side as this provider's cover
+(`book.coverProvided`), shown only when the book has neither the reader's own
+cover nor its file's; SVG, placeholders and bytes that are no image are treated
+as no cover. `null` clears the provider's earlier cover; an unchanged image
+writes nothing. A cover lookup that rejects fails the lookup (its fields are
+already recorded).
 
 ### Durable Book File Cleanup
 

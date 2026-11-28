@@ -221,6 +221,11 @@ export type RegisteredMetadataProvider = {
     book: import("@read-aware/plugin-types").PluginMetadataBook,
     signal: AbortSignal,
   ) => Promise<import("@read-aware/core").MetadataFields>;
+  /** Present when the provider finds covers: the image's bytes (already size-checked), or null for none. */
+  lookupCover?: (
+    book: import("@read-aware/plugin-types").PluginMetadataBook,
+    signal: AbortSignal,
+  ) => Promise<Uint8Array | null>;
 };
 
 const metadataProvidersRegistry = createContributionRegistry<RegisteredMetadataProvider>("metadataProviders");

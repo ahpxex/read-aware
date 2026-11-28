@@ -113,3 +113,14 @@ test("a grouped shelf gives collections a leading section of their own", () => {
   expect(deriveShelfView([], [], view({}), t)).toEqual([]);
   expect(order(deriveShelfView([], shelf, view({}), t))).toEqual([["", ["[a]", "[b]"]]]);
 });
+
+test("by author, a book files under its sort name when it has one", () => {
+  const books = [
+    book("Dune", { author: "Frank Herbert", authorSort: "Herbert, Frank" }),
+    book("Emma", { author: "Jane Austen", authorSort: null }),
+    book("Ubik", { author: "Philip K. Dick", authorSort: "Dick, Philip K." }),
+  ];
+  const ids = order(deriveShelfView(books, [], view({ sort: "author" }), t))[0][1];
+  // Dick, Herbert, Jane Austen: the line stands in for a missing sort name.
+  expect(ids).toEqual(["Ubik", "Dune", "Emma"]);
+});

@@ -81,6 +81,8 @@ export interface BookOverview {
   tags?: string[];
   series?: string;
   seriesIndex?: number;
+  /** What the book files under by author ("Herbert, Frank"), when it has a sort name. */
+  authorSort?: string;
   addedAt?: string;
   updatedAt?: string;
   lastOpenedAt?: string;

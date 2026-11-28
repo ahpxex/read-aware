@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { authorOrderKey } from "@read-aware/core";
 import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "../../library/lib/library-types";
 import type { ShelfGroup, ShelfSort, ShelfView } from "./shelf-view";
 
@@ -27,7 +28,8 @@ function entryRecent(entry: Entry): number {
 const entryAdded = (entry: Entry) =>
   new Date(entry.kind === "book" ? entry.book.createdAt : entry.collection.createdAt).getTime();
 const entryTitle = (entry: Entry) => (entry.kind === "book" ? entry.book.title : entry.collection.name);
-const entryAuthor = (entry: Entry) => (entry.kind === "book" ? entry.book.author : entry.collection.name);
+// A book files under its sort name when it has one ("Herbert, Frank"), else its author line.
+const entryAuthor = (entry: Entry) => (entry.kind === "book" ? authorOrderKey(entry.book) : entry.collection.name);
 const entryProgress = (entry: Entry) =>
   entry.kind === "book"
     ? entry.book.progressPercent

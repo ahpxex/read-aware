@@ -193,6 +193,8 @@
     "subtitle": "副標題",
     "authors": "作者",
     "authorsHint": "多位作者以逗號分隔",
+    "authorSort": "作者排序名稱",
+    "authorSortHint": "書架依作者排序時使用，例如「Herbert, Frank」",
     "series": "叢書",
     "seriesIndex": "叢書序號",
     "seriesEntry": "{{series}} 第 {{index}} 本",

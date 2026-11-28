@@ -201,6 +201,8 @@
     "subtitle": "Untertitel",
     "authors": "Autoren",
     "authorsHint": "Namen mit Kommas trennen",
+    "authorSort": "Autor sortieren als",
+    "authorSortHint": "Ordnet das Regal nach Autor, z. B. „Herbert, Frank“",
     "series": "Reihe",
     "seriesIndex": "Nummer in der Reihe",
     "seriesEntry": "{{series}} Nr. {{index}}",

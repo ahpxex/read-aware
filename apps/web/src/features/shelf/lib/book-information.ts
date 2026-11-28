@@ -20,7 +20,7 @@ export type BookInformationEntry =
   | { kind: "contributor"; role: string; name: string; field: MetadataField | undefined }
   | {
       kind: "standard";
-      key: "subtitle" | "publisher" | "published" | "language";
+      key: "subtitle" | "authorSort" | "publisher" | "published" | "language";
       value: string;
       field: MetadataField | undefined;
     }
@@ -48,6 +48,8 @@ const PUBLIC_IDENTIFIERS = new Set(["isbn", "issn", "asin", "doi", "google", "go
 export function bookInformation(
   record: BookMetadataRecord,
   extensions: Readonly<Record<string, ExtensionFieldDeclaration>>,
+  /** The shelf row's effective sort name: a file's sort name for other names is not shown. */
+  authorSort: string | null = null,
 ): BookInformation {
   const field = (key: string) => record.fields.find((entry) => entry.field === key);
   const entries: BookInformationEntry[] = [];
@@ -55,6 +57,7 @@ export function bookInformation(
   const authors = resolvedMetadataValue(record, "authors");
   if (Array.isArray(authors) && authors.length > 1)
     entries.push({ kind: "authors", names: authors, field: field("authors") });
+  if (authorSort) entries.push({ kind: "standard", key: "authorSort", value: authorSort, field: field("authorSort") });
   const contributors = resolvedMetadataValue(record, "contributors") as MetadataContributor[] | null | undefined;
   for (const contributor of contributors ?? [])
     entries.push({ kind: "contributor", role: contributor.role, name: contributor.name, field: field("contributors") });

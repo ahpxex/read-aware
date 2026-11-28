@@ -209,6 +209,8 @@
     "subtitle": "Sous-titre",
     "authors": "Auteurs",
     "authorsHint": "Séparez les noms par des virgules",
+    "authorSort": "Trier l’auteur comme",
+    "authorSortHint": "Classe l’étagère par auteur, par ex. « Herbert, Frank »",
     "series": "Série",
     "seriesIndex": "Numéro dans la série",
     "seriesEntry": "{{series}} n° {{index}}",

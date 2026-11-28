@@ -99,3 +99,13 @@ test("list_books carries file facts and applies the filters it is given", async 
   expect(ids((await run({ search: "first import" })).books)).toEqual(["karamazov-old"]);
   expect(ids((await run({ fileOnDevice: false, hasAnnotations: true })).books)).toEqual(["karamazov-old"]);
 });
+
+test("sorting by author uses the sort name when a book has one, then the title", () => {
+  const books = [
+    book("emma", { title: "Emma", author: "Jane Austen" }),
+    book("dune", { title: "Dune", author: "Frank Herbert", authorSort: "Herbert, Frank" }),
+    book("messiah", { title: "Dune Messiah", author: "Frank Herbert", authorSort: "Herbert, Frank" }),
+    book("ubik", { title: "Ubik", author: "Philip K. Dick", authorSort: "Dick, Philip K." }),
+  ];
+  expect(ids(queryBookList(books, { sort: "author" }).books)).toEqual(["ubik", "dune", "messiah", "emma"]);
+});

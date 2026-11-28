@@ -209,6 +209,8 @@
     "subtitle": "Subtítulo",
     "authors": "Autores",
     "authorsHint": "Separa los nombres con comas",
+    "authorSort": "Ordenar autor como",
+    "authorSortHint": "Ordena la estantería por autor, p. ej. «Herbert, Frank»",
     "series": "Serie",
     "seriesIndex": "Número en la serie",
     "seriesEntry": "{{series}} n.º {{index}}",

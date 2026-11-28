@@ -49,7 +49,7 @@ export function buildThreadTools(scope: ThreadScope, deps: RuntimeDeps): AgentTo
       sort: opt(
         oneOf(BOOK_LIST_SORTS, {
           description:
-            "recent = last opened first; added = newest first; progress, size and rating = largest first (unrated last). Omit for shelf order.",
+            "recent = last opened first; added = newest first; title A-Z; author A-Z by sort name (surname first when known); progress, size and rating = largest first (unrated last). Omit for shelf order.",
         }),
       ),
       offset: opt(int({ minimum: 0 })),

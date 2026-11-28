@@ -212,8 +212,8 @@ export function BookDetailsPanel({
 
   const record = metadata?.record ?? null;
   const information = useMemo(
-    () => (record ? bookInformation(record, extensionFields) : null),
-    [record, extensionFields],
+    () => (record ? bookInformation(record, extensionFields, book.authorSort ?? null) : null),
+    [record, extensionFields, book.authorSort],
   );
   const canLookUp = Boolean(metadata) && providers.length > 0;
   // The row exists when its page has something to show or to look up with.
@@ -402,6 +402,7 @@ export function BookDetailsPanel({
               formId={formId}
               title={book.title}
               author={book.author}
+              authorSort={book.authorSort ?? null}
               record={metadata.record}
               onSubmit={handleEdit}
             />

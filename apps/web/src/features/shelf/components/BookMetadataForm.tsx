@@ -13,6 +13,7 @@ import { useTranslation } from "../../../i18n";
 type Draft = {
   title: string;
   authors: string;
+  authorSort: string;
   subtitle: string;
   series: string;
   seriesIndex: string;
@@ -36,12 +37,13 @@ const isbnOf = (record: BookMetadataRecord | null) =>
     (identifier) => identifier.scheme === "isbn",
   )?.value ?? "";
 
-function draftOf(title: string, author: string, record: BookMetadataRecord | null): Draft {
+function draftOf(title: string, author: string, authorSort: string | null, record: BookMetadataRecord | null): Draft {
   const authors = resolvedMetadataValue(record, "authors");
   const index = resolvedMetadataValue(record, "seriesIndex");
   return {
     title,
     authors: Array.isArray(authors) && authors.length ? authors.join(", ") : author,
+    authorSort: authorSort ?? "",
     subtitle: resolvedMetadataValue(record, "subtitle") ?? "",
     series: resolvedMetadataValue(record, "series") ?? "",
     seriesIndex: typeof index === "number" ? String(index) : "",
@@ -70,10 +72,12 @@ export function metadataEdit(
   record: BookMetadataRecord | null,
 ): Omit<BookMetadataEdit, "reset" | "title"> {
   const fields: Record<string, unknown> = {};
-  const text = (key: "subtitle" | "series" | "publisher" | "published" | "language" | "description") => {
+  const text = (
+    key: "subtitle" | "authorSort" | "series" | "publisher" | "published" | "language" | "description",
+  ) => {
     if (draft[key].trim() !== initial[key].trim()) fields[key] = draft[key].trim() || null;
   };
-  (["subtitle", "series", "publisher", "published", "language", "description"] as const).forEach(text);
+  (["subtitle", "authorSort", "series", "publisher", "published", "language", "description"] as const).forEach(text);
   if (draft.seriesIndex.trim() !== initial.seriesIndex.trim()) {
     const index = Number(draft.seriesIndex.trim());
     fields.seriesIndex = draft.seriesIndex.trim() && Number.isFinite(index) ? index : null;
@@ -97,6 +101,8 @@ export function metadataEdit(
 type BookMetadataFormProps = {
   title: string;
   author: string;
+  /** The shelf row's effective sort name (docs/features/book-metadata.md, 排序名). */
+  authorSort: string | null;
   record: BookMetadataRecord | null;
   /** Called once per edit; resetting a field is part of it. */
   onSubmit: (edit: BookMetadataEdit) => void;
@@ -105,6 +111,7 @@ type BookMetadataFormProps = {
 
 const FIELD_OF: Partial<Record<keyof Draft, CoreMetadataField>> = {
   authors: "authors",
+  authorSort: "authorSort",
   subtitle: "subtitle",
   series: "series",
   seriesIndex: "seriesIndex",
@@ -116,9 +123,9 @@ const FIELD_OF: Partial<Record<keyof Draft, CoreMetadataField>> = {
 };
 
 /** Editing a book's title, authors and standard fields; the dialog owns Save and Cancel. */
-export function BookMetadataForm({ title, author, record, onSubmit, formId }: BookMetadataFormProps) {
+export function BookMetadataForm({ title, author, authorSort, record, onSubmit, formId }: BookMetadataFormProps) {
   const { t } = useTranslation("shelf");
-  const [initial] = useState(() => draftOf(title, author, record));
+  const [initial] = useState(() => draftOf(title, author, authorSort, record));
   const [draft, setDraft] = useState(initial);
   const [reset, setReset] = useState<Set<CoreMetadataField>>(new Set());
 
@@ -168,6 +175,7 @@ export function BookMetadataForm({ title, author, record, onSubmit, formId }: Bo
     >
       {input("title", t("details.fieldTitle"))}
       {input("authors", t("metadata.authors"), { helperText: t("metadata.authorsHint") })}
+      {input("authorSort", t("metadata.authorSort"), { helperText: t("metadata.authorSortHint") })}
       {input("subtitle", t("metadata.subtitle"))}
       <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
         {input("series", t("metadata.series"))}

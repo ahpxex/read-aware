@@ -201,6 +201,8 @@
     "subtitle": "Subtitle",
     "authors": "Authors",
     "authorsHint": "Separate names with commas",
+    "authorSort": "Sort author as",
+    "authorSortHint": "Orders the shelf by author, e.g. “Herbert, Frank”",
     "series": "Series",
     "seriesIndex": "Number in series",
     "seriesEntry": "{{series}} #{{index}}",

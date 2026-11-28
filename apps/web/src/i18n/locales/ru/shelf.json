@@ -217,6 +217,8 @@
     "subtitle": "Подзаголовок",
     "authors": "Авторы",
     "authorsHint": "Разделяйте имена запятыми",
+    "authorSort": "Автор для сортировки",
+    "authorSortHint": "Порядок полки по автору, например «Herbert, Frank»",
     "series": "Серия",
     "seriesIndex": "Номер в серии",
     "seriesEntry": "{{series}} № {{index}}",

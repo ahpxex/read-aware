@@ -2,10 +2,10 @@
  * Filter, order and page the shelf for list_books. Pure: the port returns the
  * whole shelf, and what the model sees of it is decided here.
  */
-import { tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
+import { authorOrderKey, tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
 import type { BookOverview } from "../ports";
 
-export const BOOK_LIST_SORTS = ["recent", "added", "title", "progress", "size", "rating"] as const;
+export const BOOK_LIST_SORTS = ["recent", "added", "title", "author", "progress", "size", "rating"] as const;
 export type BookListSort = (typeof BOOK_LIST_SORTS)[number];
 
 export interface BookListQuery {
@@ -47,6 +47,8 @@ const ORDER: Record<BookListSort, (a: BookOverview, b: BookOverview) => number> 
   recent: (a, b) => time(b.lastOpenedAt) - time(a.lastOpenedAt) || time(b.addedAt) - time(a.addedAt),
   added: (a, b) => time(b.addedAt) - time(a.addedAt),
   title: (a, b) => a.title.localeCompare(b.title),
+  // By sort name when the book has one ("Herbert, Frank"), as the shelf orders it.
+  author: (a, b) => authorOrderKey(a).localeCompare(authorOrderKey(b)) || a.title.localeCompare(b.title),
   progress: (a, b) => (b.progressPercent ?? 0) - (a.progressPercent ?? 0),
   size: (a, b) => (b.fileSize ?? 0) - (a.fileSize ?? 0),
   // Unrated books follow rated ones.

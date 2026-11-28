@@ -193,6 +193,8 @@
     "subtitle": "サブタイトル",
     "authors": "著者",
     "authorsHint": "複数の著者はカンマで区切ります",
+    "authorSort": "著者の並べ替え名",
+    "authorSortHint": "本棚を著者順に並べるときに使います（例：Herbert, Frank）",
     "series": "シリーズ",
     "seriesIndex": "シリーズ番号",
     "seriesEntry": "{{series}} 第 {{index}} 巻",

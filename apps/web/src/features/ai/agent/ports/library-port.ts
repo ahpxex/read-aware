@@ -34,6 +34,7 @@ function toOverview(book: BookSummary, state: BookStats | undefined): BookOvervi
     tags: book.tags,
     series: book.series,
     seriesIndex: book.seriesIndex,
+    authorSort: book.authorSort,
     addedAt: book.addedAt,
     updatedAt: book.updatedAt,
     lastOpenedAt: book.lastOpenedAt,

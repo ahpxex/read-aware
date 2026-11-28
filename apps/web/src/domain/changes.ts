@@ -39,6 +39,7 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "book.rated": LIBRARY,
   "book.coverExtracted": LIBRARY_READING,
   "book.coverChosen": LIBRARY_READING,
+  "book.coverProvided": LIBRARY_READING,
   "book.starred": LIBRARY_READING,
   "book.opened": LIBRARY_READING,
   "book.finished": LIBRARY_READING,

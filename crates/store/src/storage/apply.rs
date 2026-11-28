@@ -997,6 +997,37 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 }
             }
         }
+        // coverProvided: what a metadata provider found for the book's cover
+        // (one of its `cover:<bookId>:<sha256>` images), or null when it
+        // found none, which clears that provider's earlier cover.
+        "book.coverProvided" => {
+            let id = require(p, "bookId", t)?;
+            let provider = str_of(p, "providerId")
+                .filter(|provider| crate::plugin_id::valid_plugin_id(provider))
+                .ok_or_else(|| format!("{t}: invalid providerId"))?;
+            let source = format!("plugin:{provider}");
+            match str_of(p, "coverBlobKey") {
+                Some(key) => {
+                    if !crate::covers::is_image_cover_key(&id, &key) {
+                        return Err(format!("{t}: {key} is not a cover of {id}").into());
+                    }
+                    ensure_blob_manifest(tx, &key, None, None, None, &at)?;
+                    tx.execute(
+                        "INSERT INTO book_covers (book_id, source, blob_key, updated_at)
+                            SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
+                         ON CONFLICT(book_id, source) DO UPDATE SET
+                            blob_key = excluded.blob_key, updated_at = excluded.updated_at",
+                        params![id, source, key, at],
+                    )?;
+                }
+                None => {
+                    tx.execute(
+                        "DELETE FROM book_covers WHERE book_id = ?1 AND source = ?2",
+                        params![id, source],
+                    )?;
+                }
+            }
+        }
         // 章节读毕提炼：LLM 产物不可确定性重算，因此以事件为准物化整行；
         // 同章后到的事件（管线升版重算）整行覆盖。
         "book.chapterDigested" => {

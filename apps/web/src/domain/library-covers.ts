@@ -53,3 +53,24 @@ export function resetBookCover(bookId: string, origin?: DomainActor): Promise<vo
     announce(change, origin);
   });
 }
+
+/**
+ * Record what a metadata provider found for the book's cover: the image's
+ * bytes, or null when it found none (clearing its earlier cover). The
+ * native side keeps only a plausible raster cover (`library/invalid-cover`
+ * otherwise) and writes nothing when the provider's cover is unchanged.
+ */
+export function recordProvidedCover(
+  bookId: string,
+  providerId: string,
+  bytes: Uint8Array | null,
+  origin: DomainActor,
+): Promise<void> {
+  assertDesktop("Recording a provided cover");
+  return runDomainWrite(async () => {
+    const change = await invoke<CoverChange>("library_provide_cover", bytes ?? new Uint8Array(0), {
+      headers: { "x-book-id": bookId, "x-provider-id": providerId },
+    });
+    announce(change, origin);
+  });
+}

@@ -467,9 +467,9 @@ fn a_choice_travels_to_another_device_as_its_events_and_one_blob_per_image() {
     // What the relay holds: device A's pushed blobs, by key.
     let mut relay: std::collections::HashMap<String, Vec<u8>> = Default::default();
     let sync = |a: &Connection,
-                    b: &mut Connection,
-                    events: Vec<EventRow>,
-                    relay: &mut std::collections::HashMap<String, Vec<u8>>| {
+                b: &mut Connection,
+                events: Vec<EventRow>,
+                relay: &mut std::collections::HashMap<String, Vec<u8>>| {
         let pending: Vec<String> = {
             let mut statement = a
                 .prepare("SELECT blob_key FROM blob_sync_state WHERE push_state = 'pending' AND blob_key LIKE 'cover:book:%'")
@@ -551,4 +551,139 @@ fn a_choice_travels_to_another_device_as_its_events_and_one_blob_per_image() {
     );
     assert!(!live(&b, &first));
     assert_replays(b);
+}
+
+#[test]
+fn a_providers_cover_fills_in_below_the_files_and_the_readers() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    let provider = CoverSource::Provider("open-library".into());
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "none"),
+            event(
+                1,
+                "book.coverExtracted",
+                json!({ "bookId": "none", "status": "none" }),
+            ),
+            import(2, "file"),
+            file_cover(3, "file"),
+        ],
+    )
+    .unwrap();
+    store_cover(
+        &conn,
+        dir.path(),
+        "file",
+        &normalize_cover(&png(300, 450, 10)).unwrap(),
+    )
+    .unwrap();
+
+    let found = record_cover_inner(
+        &mut conn,
+        dir.path(),
+        "none",
+        &provider,
+        Some(&png(300, 450, 70)),
+        None,
+    )
+    .unwrap();
+    assert_eq!(found[0].event_type, "book.coverProvided");
+    assert_eq!(found[0].payload["providerId"], json!("open-library"));
+    assert_eq!(
+        shown(&conn, "none").map(|(source, ..)| source).as_deref(),
+        Some("plugin:open-library")
+    );
+    // Asking again with the same image writes nothing.
+    assert!(record_cover_inner(
+        &mut conn,
+        dir.path(),
+        "none",
+        &provider,
+        Some(&png(300, 450, 70)),
+        None
+    )
+    .unwrap()
+    .is_empty());
+
+    // The file's own cover stays in front of a provider's; the reader's in front of both.
+    record_cover_inner(
+        &mut conn,
+        dir.path(),
+        "file",
+        &provider,
+        Some(&png(300, 450, 80)),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        shown(&conn, "file").map(|(source, ..)| source).as_deref(),
+        Some("file")
+    );
+    choose_cover_inner(
+        &mut conn,
+        dir.path(),
+        "none",
+        Some(&png(300, 450, 90)),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        shown(&conn, "none").map(|(source, ..)| source).as_deref(),
+        Some("user")
+    );
+    choose_cover_inner(&mut conn, dir.path(), "none", None, None).unwrap();
+    assert_eq!(
+        shown(&conn, "none").map(|(source, ..)| source).as_deref(),
+        Some("plugin:open-library")
+    );
+
+    // Finding nothing clears the provider's earlier cover, and releases it.
+    let key = shown(&conn, "none").unwrap().1;
+    record_cover_inner(&mut conn, dir.path(), "none", &provider, None, None).unwrap();
+    assert_eq!(shown(&conn, "none"), None);
+    assert!(!live(&conn, &key));
+    // Nothing found, nothing before: no event.
+    assert!(
+        record_cover_inner(&mut conn, dir.path(), "none", &provider, None, None)
+            .unwrap()
+            .is_empty()
+    );
+    assert_replays(conn);
+}
+
+#[test]
+fn a_provider_may_not_hand_over_svg_a_placeholder_or_bytes_that_are_no_image() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    commit_events_inner(&mut conn, &[import(0, "b")]).unwrap();
+    let provider = CoverSource::Provider("p".into());
+    let svg = CoverImage {
+        bytes: br#"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"/>"#.to_vec(),
+        mime: "image/svg+xml".into(),
+    };
+    for image in [
+        svg,
+        png(40, 60, 3),
+        CoverImage {
+            bytes: b"404 Not Found".to_vec(),
+            mime: "image/jpeg".into(),
+        },
+    ] {
+        let error = record_cover_inner(&mut conn, dir.path(), "b", &provider, Some(&image), None)
+            .unwrap_err();
+        assert_eq!(error.code, crate::error::CODE_LIBRARY_INVALID_COVER);
+    }
+    let error = record_cover_inner(
+        &mut conn,
+        dir.path(),
+        "b",
+        &CoverSource::Provider("not a plugin id".into()),
+        Some(&png(300, 450, 1)),
+        None,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "plugin/invalid-argument");
+    assert_eq!(shown(&conn, "b"), None);
 }

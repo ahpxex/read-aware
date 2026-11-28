@@ -62,6 +62,7 @@ const AGGREGATE_ROUTES: Record<DomainEventType, { type: string; idKey: string } 
   "book.metadataEdited": { type: "book", idKey: "bookId" },
   "book.coverExtracted": { type: "book", idKey: "bookId" },
   "book.coverChosen": { type: "book", idKey: "bookId" },
+  "book.coverProvided": { type: "book", idKey: "bookId" },
   "book.metadataSettled": { type: "book", idKey: "bookId" },
   "book.metadataExtracted": { type: "book", idKey: "bookId" },
   "book.metadataProvided": { type: "book", idKey: "bookId" },

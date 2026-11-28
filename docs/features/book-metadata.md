@@ -84,7 +84,12 @@ blob 键 `cover:<bookId>`），导入、引擎补封面、本机重提与合并�
 - `book.coverChosen` `{ bookId, coverBlobKey }`：`coverBlobKey` 是该书的一张图片 blob
   `cover:<bookId>:<sha256>`（按规范化后的字节命名），`null` 表示回到自动封面。图片与事件由同一条
   原生命令在一个事务里写入（`library_choose_cover` / `library_reset_cover`），字节不经 IPC。
-- 按来源投影到 `book_covers`（`user`，以后还有 `plugin:<id>`）。书架显示的封面依次取：读者选的、
+- `book.coverProvided` `{ bookId, providerId, coverBlobKey }`：元数据来源插件找到的封面（同样是该书的
+  图片 blob），`null` 表示这次没找到，清掉它之前给的。随字段查询一起问（同一次查询、同样的授权与
+  一分钟时限）：用户在书籍详情或让 Agent 查询时，以及声明了自动的来源在每本新导入的书上。每次
+  查询都会把书的身份告诉该来源并下载一张图片。只收至少 120 px 短边的位图（不收 SVG），占位图、
+  装饰图与非图片按"没找到"处理；同一张图不重复写事件。
+- 按来源投影到 `book_covers`（`user` 与 `plugin:<id>`）。书架显示的封面依次取：读者选的、
   文件自带的、元数据来源插件给的（按插件 id）；都没有就是占位封面。读模型的 `shownCover` 给出
   它的来源、键、字节是否在本机与内容哈希，`rablob://…/cover/<bookId>` 返回同一张。
 - 换图得到新键，从不改写某个键背后的字节：别的设备只为本机没有字节的键拉取。同步补图会拉取

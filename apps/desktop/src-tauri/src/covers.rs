@@ -119,6 +119,76 @@ pub async fn library_reset_cover(
     .await
 }
 
+/// What a metadata provider found for a book's cover. Raw IPC body = the
+/// image bytes (empty: it found none); the book and provider ride in headers.
+/// The provider is the plugin the host registered, never what it claims.
+#[tauri::command]
+pub async fn library_provide_cover(
+    request: tauri::ipc::Request<'_>,
+    app: tauri::AppHandle,
+) -> Result<CoverChange, CommandError> {
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                CommandError::from(format!("library_provide_cover: missing {name} header"))
+            })
+    };
+    let book_id = header("x-book-id")?;
+    let provider_id = header("x-provider-id")?;
+    let bytes: Vec<u8> = match request.body() {
+        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
+        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
+            .map_err(|e| format!("library_provide_cover: unsupported JSON body: {e}"))?,
+    };
+    if bytes.len() as u64 > MAX_PROVIDED_COVER_BYTES {
+        return Err(CommandError::new(
+            crate::error::CODE_LIBRARY_INVALID_COVER,
+            format!(
+                "The provider's image is {} bytes; the limit is {MAX_PROVIDED_COVER_BYTES}",
+                bytes.len()
+            ),
+        ));
+    }
+    crate::storage::blocking("library_provide_cover", move || {
+        let image = if bytes.is_empty() {
+            None
+        } else {
+            let mime = image_mime(&bytes).ok_or_else(|| {
+                CommandError::new(
+                    crate::error::CODE_LIBRARY_INVALID_COVER,
+                    "The provider's answer is not an image",
+                )
+            })?;
+            Some(CoverImage {
+                bytes,
+                mime: mime.to_owned(),
+            })
+        };
+        let db = tauri::Manager::state::<crate::storage::Db>(&app);
+        let data_dir = tauri::Manager::state::<crate::storage::DataDir>(&app);
+        let mut conn = db.0.lock()?;
+        let origin = Some(format!("plugin:{provider_id}"));
+        let events = record_cover_inner(
+            &mut conn,
+            &data_dir.0,
+            &book_id,
+            &CoverSource::Provider(provider_id),
+            image.as_ref(),
+            origin,
+        )?;
+        Ok(CoverChange { events })
+    })
+    .await
+}
+
+/// A provider's image larger than this is refused (the webview refuses it
+/// first, before it crosses IPC).
+pub const MAX_PROVIDED_COVER_BYTES: u64 = 10 * 1024 * 1024;
+
 /// A picked image larger than this is refused before it is read: covers are
 /// scaled to 600×900, and no cover needs a bigger source.
 const MAX_PICKED_COVER_BYTES: u64 = 40 * 1024 * 1024;

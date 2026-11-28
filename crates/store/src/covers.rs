@@ -322,10 +322,26 @@ pub fn shown_cover_source_sql() -> &'static str {
           ORDER BY c.source LIMIT 1))"
 }
 
+/// Who a non-file cover comes from.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CoverSource {
+    /// The reader's own choice (`book.coverChosen`).
+    User,
+    /// A metadata provider plugin (`book.coverProvided`), by plugin id.
+    Provider(String),
+}
+
+impl CoverSource {
+    fn column(&self) -> String {
+        match self {
+            CoverSource::User => "user".to_owned(),
+            CoverSource::Provider(id) => format!("plugin:{id}"),
+        }
+    }
+}
+
 /// The reader's choice of cover for a book: an image, or None to go back to
-/// the automatic cover. One transaction stores the image under its own key,
-/// commits `book.coverChosen`, and drops the book's images no source uses
-/// any more — so the bytes and the event never come apart.
+/// the automatic cover. See [`record_cover_inner`].
 pub fn choose_cover_inner(
     conn: &mut Connection,
     data_dir: &Path,
@@ -333,15 +349,48 @@ pub fn choose_cover_inner(
     image: Option<&CoverImage>,
     origin: Option<String>,
 ) -> Result<Vec<crate::storage::EventRow>, CommandError> {
-    let normalized = match image {
-        Some(image) => Some(normalize_cover(image).ok_or_else(|| {
-            CommandError::new(
-                crate::error::CODE_LIBRARY_INVALID_COVER,
-                "The picked file is not an image a cover can be made from",
-            )
-        })?),
-        None => None,
+    record_cover_inner(conn, data_dir, book_id, &CoverSource::User, image, origin)
+}
+
+/// Record a non-file cover for a book: the reader's choice, or what a
+/// metadata provider found (None: it found none, which clears its earlier
+/// one). One transaction stores the image under its own key, commits the
+/// source's event and drops the book's images no source uses any more — so
+/// the bytes and the event never come apart. Writes nothing when the source
+/// already has this cover. A provider's image must be a plausible raster
+/// cover: an image from the network is never kept as SVG, and a placeholder
+/// or ornament is not a cover.
+pub fn record_cover_inner(
+    conn: &mut Connection,
+    data_dir: &Path,
+    book_id: &str,
+    source: &CoverSource,
+    image: Option<&CoverImage>,
+    origin: Option<String>,
+) -> Result<Vec<crate::storage::EventRow>, CommandError> {
+    let invalid = |detail: &str| {
+        CommandError::new(crate::error::CODE_LIBRARY_INVALID_COVER, detail.to_owned())
     };
+    if let CoverSource::Provider(id) = source {
+        if !crate::plugin_id::valid_plugin_id(id) {
+            return Err(CommandError::new(
+                "plugin/invalid-argument",
+                format!("Invalid provider id {id}"),
+            ));
+        }
+        if let Some(image) = image {
+            if image_mime(&image.bytes) == Some("image/svg+xml") || !plausible_cover(&image.bytes) {
+                return Err(invalid("The provider's image is not a usable cover"));
+            }
+        }
+    }
+    let normalized =
+        match image {
+            Some(image) => Some(normalize_cover(image).ok_or_else(|| {
+                invalid("The picked file is not an image a cover can be made from")
+            })?),
+            None => None,
+        };
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let exists: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
@@ -354,22 +403,54 @@ pub fn choose_cover_inner(
             format!("No book {book_id}"),
         ));
     }
-    let key = match &normalized {
-        Some(cover) => {
-            use sha2::Digest;
-            let sha = format!("{:x}", sha2::Sha256::digest(&cover.bytes));
-            let key = image_cover_key(book_id, &sha);
-            put_blob_inner(&tx, data_dir, &key, Some(&cover.mime), &cover.bytes)?;
-            Some(key)
-        }
-        None => None,
+    let key = normalized.as_ref().map(|cover| {
+        use sha2::Digest;
+        image_cover_key(
+            book_id,
+            &format!("{:x}", sha2::Sha256::digest(&cover.bytes)),
+        )
+    });
+    let current: Option<String> = tx
+        .query_row(
+            "SELECT blob_key FROM book_covers WHERE book_id = ?1 AND source = ?2",
+            params![book_id, source.column()],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let bytes_here = |key: &str| -> Result<bool, CommandError> {
+        Ok(tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM blob_objects WHERE key = ?1 AND deleted_at IS NULL AND storage_uri IS NOT NULL)",
+            params![key],
+            |row| row.get(0),
+        )?)
+    };
+    if current == key && key.as_deref().map_or(Ok(true), bytes_here)? {
+        return Ok(Vec::new());
+    }
+    if let (Some(key), Some(cover)) = (&key, &normalized) {
+        put_blob_inner(&tx, data_dir, key, Some(&cover.mime), &cover.bytes)?;
+    }
+    if current == key {
+        // The same image again, its bytes missing here: storing them was all.
+        tx.commit()?;
+        return Ok(Vec::new());
+    }
+    let (event_type, payload) = match source {
+        CoverSource::User => (
+            "book.coverChosen",
+            serde_json::json!({ "bookId": book_id, "coverBlobKey": key }),
+        ),
+        CoverSource::Provider(id) => (
+            "book.coverProvided",
+            serde_json::json!({ "bookId": book_id, "providerId": id, "coverBlobKey": key }),
+        ),
     };
     let stamps = crate::storage::next_local_stamps(&tx, 1)?;
     let events: Vec<crate::storage::EventRow> = stamps
         .into_iter()
         .map(|hlc| crate::storage::EventRow {
             id: uuid::Uuid::new_v4().to_string(),
-            event_type: "book.coverChosen".to_owned(),
+            event_type: event_type.to_owned(),
             hlc,
             schema_version: Some(1),
             aggregate_type: Some("book".to_owned()),
@@ -377,7 +458,7 @@ pub fn choose_cover_inner(
             actor_id: None,
             origin: origin.clone(),
             created_at: None,
-            payload: serde_json::json!({ "bookId": book_id, "coverBlobKey": key }),
+            payload: payload.clone(),
         })
         .collect();
     let report = crate::storage::commit_events_in_transaction(&tx, &events)?;

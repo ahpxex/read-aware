@@ -23,6 +23,7 @@ export const LIBRARY_EVENTS = [
   "tag.removed",
   "book.coverExtracted",
   "book.coverChosen",
+  "book.coverProvided",
   "book.merged",
   "book.starred",
   "book.removed",

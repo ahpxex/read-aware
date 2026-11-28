@@ -2698,11 +2698,12 @@ fields kept per source (`file`, `user`, `plugin:<id>`) and resolved user, then
 file, then providers; tags identified by their normalized name; the user's
 half-star rating. `library:read` adds `queries.books.getMetadata(bookId)` (every
 field's resolved value, source and candidates, plus tags and rating) and
-`queries.tags.list()`; `BookSummary` gains `rating`, `tags`, `series` and
-`seriesIndex`. `library:write` adds `commands.books.editFields(bookId, { fields,
+`queries.tags.list()`; `BookSummary` gains `rating`, `tags`, `series`,
+`seriesIndex` and the effective `authorSort` (the sort name that orders the book
+by author, when one applies). `library:write` adds `commands.books.editFields(bookId, { fields,
 reset })` (the user's values; `null` is an explicit empty, `reset` returns to
-automatic resolution), `changeTags(bookIds, { add, remove })` for 1-100 books in
-one commit, `rate(bookId, rating)`, and `commands.tags.rename/remove`. Values are
+automatic resolution), `changeTags(bookIds, { add, remove })` for any number of books
+in one commit, `rate(bookId, rating)`, and `commands.tags.rename/remove`. Values are
 checked like the host's own edits (`library/invalid-metadata`,
 `library/invalid-tag`, `library/too-many-tags`). Book grants read and edit their
 one book; tag listing, renaming, removal and multi-book tagging are denied.

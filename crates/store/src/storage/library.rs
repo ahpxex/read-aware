@@ -196,6 +196,24 @@ pub fn get_book_inner(conn: &Connection, id: &str) -> Result<Option<LibraryBook>
         .optional()?)
 }
 
+/// The shelf books with these ids, in no particular order. Ids with no book
+/// are simply absent, so a caller compares lengths to find the missing ones.
+pub fn get_books_inner(
+    conn: &Connection,
+    ids: &[String],
+) -> Result<Vec<LibraryBook>, CommandError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids_json = serde_json::to_string(ids)?;
+    let mut statement = conn.prepare(&format!(
+        "{} WHERE b.id IN (SELECT value FROM json_each(?1))",
+        *BOOK_SELECT
+    ))?;
+    let rows = statement.query_map(params![ids_json], row_to_library_book)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 // Collection deletion has no command of its own: `collection.removed` describes
 // it, and applying that event drops the row and clears its books' membership.
 

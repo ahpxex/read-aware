@@ -25,9 +25,6 @@ import { invoke } from "../platform/ipc";
 /** The parts of the shelf row these writes check. */
 type BookRow = { id: string; tags?: string[]; rating?: number | null };
 
-/** How many books one tagging call may touch. */
-export const MAX_BOOKS_PER_TAGGING = 100;
-
 /** What extracting a book's fields from its local file found (crates/store import.rs). */
 export type FileMetadataOutcome =
   | { status: "native"; fields: MetadataFields; version: number }
@@ -64,6 +61,90 @@ async function requireBook(bookId: string): Promise<BookRow> {
   return book;
 }
 
+/** Every book of `ids` (deduplicated), read in one call; any missing one fails the whole write. */
+async function requireBooks(ids: readonly string[]): Promise<BookRow[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 1) return [await requireBook(unique[0]!)];
+  const rows = await invoke<BookRow[]>("library_get_books", { ids: unique });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return unique.map((id) => {
+    const row = byId.get(id);
+    if (!row) throw new AppError("library/book-not-found", `No book ${id}`);
+    return row;
+  });
+}
+
+/** A change to the user's field values: set (null = explicitly empty) and reset to automatic. */
+export type FieldsChange = { fields?: Record<string, unknown>; reset?: string[] };
+/** Tags to add to and remove from each book. */
+export type TagsChange = { add?: readonly string[]; remove?: readonly string[] };
+
+/** The same edit applied to several books at once (the shelf's batch edit). Absent parts stay as they are. */
+export type BooksEdit = FieldsChange & {
+  tags?: TagsChange;
+  /** The user's rating for every book; null clears it. */
+  rating?: number | null;
+};
+
+type CheckedFields = { fields: Record<string, unknown>; reset: string[] };
+
+function checkedFieldsChange(change: FieldsChange): CheckedFields {
+  const fields = checkedMetadataFields(change.fields ?? {}, { allowNull: true });
+  const reset = [...new Set(change.reset ?? [])];
+  for (const key of reset) {
+    if (!isValidMetadataFieldKey(key)) throw new AppError("library/invalid-metadata", `Unknown field ${key}`);
+    if (key in fields) throw new AppError("library/invalid-metadata", `${key} is both set and reset`);
+  }
+  return { fields, reset };
+}
+
+function fieldsDraft(bookId: string, { fields, reset }: CheckedFields, origin?: DomainActor): DomainEventDraft | null {
+  if (!Object.keys(fields).length && !reset.length) return null;
+  const authors = fields.authors;
+  return {
+    type: "book.metadataEdited",
+    payload: {
+      bookId,
+      // Editing the authors also rewrites the shelf's author line.
+      ...(Array.isArray(authors) && authors.length ? { author: (authors as string[]).join(", ") } : {}),
+      ...(Object.keys(fields).length ? { fields } : {}),
+      ...(reset.length ? { reset } : {}),
+    },
+    origin,
+  };
+}
+
+type CheckedTags = { add: string[]; remove: string[] };
+
+function checkedTagsChange(change: TagsChange): CheckedTags {
+  const add = uniqueTags(change.add ?? []);
+  const remove = uniqueTags(change.remove ?? []).filter((name) => !add.some((added) => tagKey(added) === tagKey(name)));
+  return { add, remove };
+}
+
+/** The book's tagging event, or null when the change leaves its tags as they are. */
+function tagsDraft(book: BookRow, { add, remove }: CheckedTags, origin?: DomainActor): DomainEventDraft | null {
+  const before = new Set((book.tags ?? []).map(tagKey));
+  const kept = new Set(before);
+  for (const name of remove) kept.delete(tagKey(name));
+  for (const name of add) kept.add(tagKey(name));
+  if (kept.size === before.size && [...kept].every((key) => before.has(key))) return null;
+  if (kept.size > TAGS_PER_BOOK)
+    throw new AppError("library/too-many-tags", `A book carries at most ${TAGS_PER_BOOK} tags`);
+  const added = add.filter((name) => !before.has(tagKey(name)));
+  const removed = remove.filter((name) => before.has(tagKey(name)));
+  return {
+    type: "book.tagsChanged",
+    payload: { bookId: book.id, ...(added.length ? { add: added } : {}), ...(removed.length ? { remove: removed } : {}) },
+    origin,
+  };
+}
+
+function ratingDraft(book: BookRow, rating: number | null, origin?: DomainActor): DomainEventDraft | null {
+  if ((book.rating ?? null) === rating) return null;
+  return { type: "book.rated", payload: { bookId: book.id, rating }, origin };
+}
+
 /**
  * Set (or explicitly empty, with null) the user's value of descriptive
  * fields, and drop the user's value of `reset` fields so they resolve
@@ -71,58 +152,45 @@ async function requireBook(bookId: string): Promise<BookRow> {
  */
 export async function editBookMetadataFields(
   bookId: string,
-  change: { fields?: Record<string, unknown>; reset?: string[] },
+  change: FieldsChange,
   origin?: DomainActor,
 ): Promise<BookMetadataRecord | null> {
   assertDesktop("Editing book metadata");
   await requireBook(bookId);
-  const fields = checkedMetadataFields(change.fields ?? {}, { allowNull: true });
-  const reset = [...new Set(change.reset ?? [])];
-  for (const key of reset) {
-    if (!isValidMetadataFieldKey(key)) throw new AppError("library/invalid-metadata", `Unknown field ${key}`);
-    if (key in fields) throw new AppError("library/invalid-metadata", `${key} is both set and reset`);
-  }
-  if (!Object.keys(fields).length && !reset.length) return getBookMetadata(bookId);
-  const authors = fields.authors;
-  await commitDomainEvents({
-    type: "book.metadataEdited",
-    payload: {
-      bookId,
-      ...(Array.isArray(authors) && authors.length ? { author: (authors as string[]).join(", ") } : {}),
-      ...(Object.keys(fields).length ? { fields } : {}),
-      ...(reset.length ? { reset } : {}),
-    },
-    origin,
-  });
+  const draft = fieldsDraft(bookId, checkedFieldsChange(change), origin);
+  if (draft) await commitDomainEvents(draft);
   return getBookMetadata(bookId);
 }
 
-/** Add and remove tags on up to 100 books in one commit. */
-export async function changeBookTags(
-  bookIds: readonly string[],
-  change: { add?: readonly string[]; remove?: readonly string[] },
-  origin?: DomainActor,
-): Promise<void> {
+/** Add and remove tags on any number of books in one commit. */
+export async function changeBookTags(bookIds: readonly string[], change: TagsChange, origin?: DomainActor): Promise<void> {
   assertDesktop("Tagging books");
-  const ids = [...new Set(bookIds)];
-  if (!ids.length || ids.length > MAX_BOOKS_PER_TAGGING)
-    throw new AppError("library/invalid-metadata", `Tag 1 to ${MAX_BOOKS_PER_TAGGING} books at a time`);
-  const add = uniqueTags(change.add ?? []);
-  const remove = uniqueTags(change.remove ?? []).filter((name) => !add.some((added) => tagKey(added) === tagKey(name)));
-  if (!add.length && !remove.length) return;
+  if (!bookIds.length) throw new AppError("library/invalid-metadata", "Tag at least one book");
+  const tags = checkedTagsChange(change);
+  if (!tags.add.length && !tags.remove.length) return;
+  const drafts = (await requireBooks(bookIds)).map((book) => tagsDraft(book, tags, origin));
+  await commitDomainEvents(...drafts.filter((draft) => draft !== null));
+}
+
+/**
+ * Apply one edit to several books in a single commit: either every book
+ * takes it or none does. Parts that would not change a book write nothing
+ * for it.
+ */
+export async function editBooks(bookIds: readonly string[], edit: BooksEdit, origin?: DomainActor): Promise<void> {
+  assertDesktop("Editing books");
+  if (!bookIds.length) throw new AppError("library/invalid-metadata", "Edit at least one book");
+  const fields = checkedFieldsChange(edit);
+  const tags = checkedTagsChange(edit.tags ?? {});
+  const rating = edit.rating === undefined ? undefined : checkedRating(edit.rating);
   const drafts: DomainEventDraft[] = [];
-  for (const bookId of ids) {
-    const book = await requireBook(bookId);
-    const kept = new Set((book.tags ?? []).map(tagKey));
-    for (const name of remove) kept.delete(tagKey(name));
-    for (const name of add) kept.add(tagKey(name));
-    if (kept.size > TAGS_PER_BOOK)
-      throw new AppError("library/too-many-tags", `A book carries at most ${TAGS_PER_BOOK} tags`);
-    drafts.push({
-      type: "book.tagsChanged",
-      payload: { bookId, ...(add.length ? { add } : {}), ...(remove.length ? { remove } : {}) },
-      origin,
-    });
+  for (const book of await requireBooks(bookIds)) {
+    const parts = [
+      fieldsDraft(book.id, fields, origin),
+      tagsDraft(book, tags, origin),
+      rating === undefined ? null : ratingDraft(book, rating, origin),
+    ];
+    for (const draft of parts) if (draft) drafts.push(draft);
   }
   await commitDomainEvents(...drafts);
 }
@@ -158,10 +226,8 @@ export async function removeTag(name: string, origin?: DomainActor): Promise<voi
 
 export async function rateBook(bookId: string, rating: number | null, origin?: DomainActor): Promise<void> {
   assertDesktop("Rating a book");
-  const book = await requireBook(bookId);
-  const checked = checkedRating(rating);
-  if ((book.rating ?? null) === checked) return;
-  await commitDomainEvents({ type: "book.rated", payload: { bookId, rating: checked }, origin });
+  const draft = ratingDraft(await requireBook(bookId), checkedRating(rating), origin);
+  if (draft) await commitDomainEvents(draft);
 }
 
 /** Record the file's descriptive fields (native or engine extraction). */

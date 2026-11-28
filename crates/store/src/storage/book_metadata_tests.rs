@@ -258,6 +258,46 @@ fn tags_are_identified_by_normalized_name_and_rename_merges() {
 }
 
 #[test]
+fn renaming_a_tag_to_another_spelling_of_itself_respells_it_everywhere() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "b1"),
+            import(1, "b2"),
+            event(
+                2,
+                "book.tagsChanged",
+                json!({ "bookId": "b1", "add": ["sf"] }),
+            ),
+            event(
+                3,
+                "book.tagsChanged",
+                json!({ "bookId": "b2", "add": ["SF", "Novels"] }),
+            ),
+            event(4, "tag.renamed", json!({ "from": "sf", "to": "SF" })),
+        ],
+    )
+    .unwrap();
+    assert_eq!(book_tags_inner(&conn, "b1").unwrap(), vec!["SF"]);
+    assert_eq!(book_tags_inner(&conn, "b2").unwrap(), vec!["Novels", "SF"]);
+    assert_eq!(
+        list_tags_inner(&conn).unwrap(),
+        vec![
+            TagSummary {
+                name: "Novels".into(),
+                book_count: 1
+            },
+            TagSummary {
+                name: "SF".into(),
+                book_count: 2
+            },
+        ]
+    );
+    assert_replays(conn);
+}
+
+#[test]
 fn rating_metadata_and_tags_follow_merge_and_removal() {
     let mut conn = conn();
     commit_events_inner(

@@ -25,6 +25,20 @@ pub async fn library_get_book(
     .await
 }
 
+/// The books with these ids; ids with no book are left out.
+#[tauri::command]
+pub async fn library_get_books(
+    ids: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Vec<LibraryBook>, CommandError> {
+    crate::storage::blocking("library_get_books", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        get_books_inner(&conn, &ids)
+    })
+    .await
+}
+
 /// LEGACY-MIGRATION-ONLY projection writer, exempt from the `apply_event` rule
 /// in `apply.rs`. Its only caller is the one-time, flag-gated pre-SQLite boot
 /// migration (`apps/web/src/platform/desktop-import.ts`); boot-time genesis

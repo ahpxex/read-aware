@@ -4613,3 +4613,41 @@ fn an_imported_annotation_keeps_the_time_it_was_made_but_never_a_later_one() {
         );
     }
 }
+
+#[test]
+fn several_books_are_read_at_once_and_unknown_ids_are_left_out() {
+    let mut conn = migrated_conn();
+    let imported = |id: &str, title: &str, wall: i64| {
+        ev_on(
+            "device-b",
+            &format!("r-{id}"),
+            wall,
+            "book.imported",
+            serde_json::json!({
+                "bookId": id, "title": title, "author": "",
+                "format": "epub", "fileName": format!("{id}.epub"), "fileSize": 1,
+                "mimeType": "application/epub+zip",
+                "sourceBlobKey": format!("bookfile:{id}"), "sourceSha256": format!("sha-{id}"),
+            }),
+        )
+    };
+    apply_remote_events_inner(
+        &mut conn,
+        &[
+            imported("b1", "One", 1_000),
+            imported("b2", "Two", 1_001),
+            imported("b3", "Three", 1_002),
+        ],
+    )
+    .unwrap();
+
+    let mut titles: Vec<String> =
+        get_books_inner(&conn, &["b3".into(), "missing".into(), "b1".into()])
+            .unwrap()
+            .into_iter()
+            .map(|book| book.title)
+            .collect();
+    titles.sort();
+    assert_eq!(titles, ["One", "Three"]);
+    assert!(get_books_inner(&conn, &[]).unwrap().is_empty());
+}

@@ -1313,6 +1313,7 @@ pub fn run() {
             storage::replace_kv_prefix,
             storage::library_load,
             storage::library_get_book,
+            storage::library_get_books,
             storage::library_get_book_metadata,
             storage::library_list_tags,
             storage::library_books_needing_extraction,

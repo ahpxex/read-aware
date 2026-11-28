@@ -67,6 +67,7 @@ import {
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 import {
   changeBookTags,
+  editBooks,
   editBookMetadataFields,
   getBookMetadata,
   listTags,
@@ -235,8 +236,10 @@ export type LibraryCommands = {
       bookId: string,
       change: { fields?: Record<string, unknown>; reset?: string[] },
     ): Promise<import("@read-aware/core").BookMetadataRecord | null>;
-    /** Add and remove tags on up to 100 books. */
+    /** Add and remove tags on any number of books in one commit. */
     changeTags(bookIds: string[], change: { add?: string[]; remove?: string[] }): Promise<void>;
+    /** One edit (fields, tags, rating) applied to every book of `bookIds` in a single commit. */
+    editMany(bookIds: string[], edit: import("./library-metadata").BooksEdit): Promise<void>;
     rate(bookId: string, rating: number | null): Promise<void>;
     setStarred(bookId: string, starred: boolean): Promise<void>;
     remove(bookId: string): Promise<void>;
@@ -384,6 +387,10 @@ export function createLibraryDomain(
       },
       changeTags: async (bookIds, change) => {
         await changeBookTags(bookIds.map(String), change, origin);
+        notifyLibraryChanged(origin);
+      },
+      editMany: async (bookIds, edit) => {
+        await editBooks(bookIds.map(String), edit, origin);
         notifyLibraryChanged(origin);
       },
       rate: async (bookId, rating) => {

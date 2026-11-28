@@ -7,6 +7,9 @@ export type BookEnrichmentJob = {
 };
 export type BookEnrichmentSnapshot = {
   bookId: string;
+  /** The FILE's own cover, as extraction found it. What the book shows may be
+   * the reader's chosen cover or a metadata provider's instead (the cover
+   * resource returns that one). */
   cover: { status: "unchecked" | "none" | "ready"; local: boolean };
   metadataPending: boolean;
   supported: boolean;

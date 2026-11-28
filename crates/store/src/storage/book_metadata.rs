@@ -200,8 +200,23 @@ pub fn apply_edited(
     book_id: &str,
     payload: &Value,
     at: &str,
+    author_line_changed: bool,
 ) -> Result<(), CommandError> {
-    for (field, value) in fields(payload, true)? {
+    let values = fields(payload, true)?;
+    let names_changed = author_line_changed || values.iter().any(|(field, _)| field == "authors");
+    let sort_given = values.iter().any(|(field, _)| field == "authorSort")
+        || string_list(payload, "reset")?
+            .iter()
+            .any(|field| field == "authorSort");
+    if names_changed && !sort_given {
+        // The user's sort name was for the names this edit replaces
+        // (docs/features/book-metadata.md, 排序名).
+        tx.execute(
+            "DELETE FROM book_metadata WHERE book_id = ?1 AND field = 'authorSort' AND source = 'user'",
+            params![book_id],
+        )?;
+    }
+    for (field, value) in values {
         set_value(tx, book_id, &field, "user", &value, at)?;
     }
     for field in string_list(payload, "reset")? {

@@ -59,7 +59,7 @@ mod onboarding;
 mod profile;
 
 use crate::error::CommandError;
-use rusqlite::{params, Transaction};
+use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
 
 use super::EventRow;
@@ -258,6 +258,15 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
         }
         "book.metadataEdited" => {
             let id = require(p, "bookId", t)?;
+            let line_before: Option<String> = tx
+                .query_row(
+                    "SELECT author FROM books WHERE id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let author_line_changed = str_of(p, "author")
+                .is_some_and(|author| line_before.as_deref() != Some(author.as_str()));
             // COALESCE keeps a field the edit didn't touch (both are optional).
             tx.execute(
                 "UPDATE books
@@ -267,7 +276,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                   WHERE id = ?1",
                 params![id, str_of(p, "title"), str_of(p, "author"), at],
             )?;
-            super::book_metadata::apply_edited(tx, &id, p, &at)?;
+            super::book_metadata::apply_edited(tx, &id, p, &at, author_line_changed)?;
         }
         "book.metadataExtracted" => {
             let id = require(p, "bookId", t)?;

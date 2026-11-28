@@ -502,3 +502,60 @@ fn a_sort_name_orders_the_book_only_while_it_describes_the_names_shown() {
     assert_eq!(sort_of(&conn), None);
     assert_replays(conn);
 }
+
+#[test]
+fn changing_the_names_drops_the_users_sort_name_unless_the_edit_gives_one() {
+    let mut conn = conn();
+    let sort_of = |conn: &Connection| get_book_inner(conn, "b1").unwrap().unwrap().author_sort;
+    let edited = |counter: i64, payload: Value| {
+        let mut payload = payload;
+        payload["bookId"] = json!("b1");
+        event(counter, "book.metadataEdited", payload)
+    };
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                0,
+                "book.imported",
+                json!({ "bookId": "b1", "title": "Dune", "author": "Frank Herbert", "format": "epub", "fileName": "b.epub" }),
+            ),
+            edited(1, json!({ "fields": { "authorSort": "Herbert, Frank" } })),
+            // The same line again, and a title edit: the names did not change.
+            edited(2, json!({ "title": "Dune (1965)", "author": "Frank Herbert" })),
+        ],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn).as_deref(), Some("Herbert, Frank"));
+
+    // A new author line drops it.
+    commit_events_inner(
+        &mut conn,
+        &[edited(3, json!({ "author": "Brian Herbert" }))],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn), None);
+
+    // New authors with a sort name of their own keep that one.
+    commit_events_inner(
+        &mut conn,
+        &[edited(
+            4,
+            json!({ "author": "Kevin J. Anderson", "fields": { "authors": ["Kevin J. Anderson"], "authorSort": "Anderson, Kevin J." } }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn).as_deref(), Some("Anderson, Kevin J."));
+
+    // New authors alone (the line unchanged) drop it too.
+    commit_events_inner(
+        &mut conn,
+        &[edited(
+            5,
+            json!({ "fields": { "authors": ["Kevin J. Anderson", "Brian Herbert"] } }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn), None);
+    assert_replays(conn);
+}

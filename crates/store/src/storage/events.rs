@@ -364,6 +364,9 @@ pub fn apply_remote_events_inner(
         set_projections_stale(&tx, true)?;
         report.deferred = true;
     }
+    // A batch can name a cover image and replace it in the same breath; the
+    // superseded one is not fetched or backed up. Projections are final here.
+    crate::covers::sweep_image_covers(&tx, data_dir, None)?;
     tx.commit()?;
     Ok(report)
 }
@@ -462,6 +465,8 @@ pub fn finalize_staged_events_inner(
         return Ok(None);
     };
     set_projections_stale(&tx, false)?;
+    // Only the cover images the replayed projections still name stay.
+    crate::covers::sweep_image_covers(&tx, data_dir, None)?;
     tx.commit()?;
     Ok(Some(report))
 }

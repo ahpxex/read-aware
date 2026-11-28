@@ -41,7 +41,7 @@
 
 ## 共同提交、回放与崩溃恢复
 
-`FilePlan.restore` 重验来源、目标revision与程序迁移结果，先保存文件baseline，再在同一IMMEDIATE事务中合并事件、重放投影、写回本机层与补缺本机状态、登记blob/outbox、插件namespace和本机重密封凭据/发布义务。书籍或ready封面所需文件不可用、跳过或登记不匹配则拒绝；目标设备与会话继续保留。
+`FilePlan.restore` 重验来源、目标revision与程序迁移结果，先保存文件baseline，再在同一IMMEDIATE事务中合并事件、重放投影、写回本机层与补缺本机状态、登记blob/outbox、插件namespace和本机重密封凭据/发布义务。书籍、ready封面或读者自选/来源插件给的封面（`book_covers`）所需文件不可用、跳过或登记不匹配则拒绝；目标设备与会话继续保留。
 
 `backup_restore_files.rs` 在私有 `full-restore-v1` 保存不可变旧/新文件与ready清单，然后原子替换受管blob、外部插件文件或新key。程序整树安装时删除过时文件。数据库接受记录与业务恢复在同一事务COMMIT；决定前失败或取消先回滚SQLite，再不可取消地恢复文件。文件回滚失败返回backup/recovery-required并保留恢复资料；决定后的清理失败返回成功且cleanupPending，不能谎称已回滚。
 

@@ -153,7 +153,10 @@ pub async fn rebuild_projections(app: AppHandle) -> Result<RebuildReport, Comman
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
         let mut conn = db.0.lock()?;
-        rebuild_projections_inner(&mut conn)
+        let report = rebuild_projections_inner(&mut conn)?;
+        // A replay names every cover image ever chosen; only the current ones stay.
+        crate::covers::sweep_image_covers(&conn, &app.state::<DataDir>().0, None)?;
+        Ok(report)
     })
     .await
     .map_err(|e| format!("rebuild_projections task failed: {e}"))?

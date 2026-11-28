@@ -174,6 +174,19 @@ pub(crate) fn resolve_book_alias(
     })
 }
 
+/// Whether `key` is an image cover of the book a cover event names: the book
+/// it applies to, or — re-routed after a merge another device had not seen —
+/// the merged-away book the event was written for, whose images the keeper
+/// now holds.
+fn cover_key_of_event_book(ev: &EventRow, applied_to: &str, key: &str) -> bool {
+    crate::covers::is_image_cover_key(applied_to, key)
+        || ev
+            .payload
+            .get("bookId")
+            .and_then(Value::as_str)
+            .is_some_and(|written_for| crate::covers::is_image_cover_key(written_for, key))
+}
+
 pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandError> {
     // A late event addressed to a merged-away book (progress from a device
     // that hadn't seen the merge yet) re-routes to the keeper. One central
@@ -977,10 +990,10 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             let id = require(p, "bookId", t)?;
             match str_of(p, "coverBlobKey") {
                 Some(key) => {
-                    if !crate::covers::is_image_cover_key(&id, &key) {
+                    if !cover_key_of_event_book(ev, &id, &key) {
                         return Err(format!("{t}: {key} is not a cover of {id}").into());
                     }
-                    ensure_blob_manifest(tx, &key, None, None, None, &at)?;
+                    ensure_cover_manifest(tx, &key, &at)?;
                     tx.execute(
                         "INSERT INTO book_covers (book_id, source, blob_key, updated_at)
                             SELECT ?1, 'user', ?2, ?3 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
@@ -1008,10 +1021,10 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             let source = format!("plugin:{provider}");
             match str_of(p, "coverBlobKey") {
                 Some(key) => {
-                    if !crate::covers::is_image_cover_key(&id, &key) {
+                    if !cover_key_of_event_book(ev, &id, &key) {
                         return Err(format!("{t}: {key} is not a cover of {id}").into());
                     }
-                    ensure_blob_manifest(tx, &key, None, None, None, &at)?;
+                    ensure_cover_manifest(tx, &key, &at)?;
                     tx.execute(
                         "INSERT INTO book_covers (book_id, source, blob_key, updated_at)
                             SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
@@ -1279,6 +1292,20 @@ fn apply_reading_time(
 /// written by `put_blob` and must not be touched. `blob_objects` is
 /// [device-local], excluded from rebuild's wipe and from the drift check, so
 /// replaying this upsert over an existing row is always a no-op.
+/// The registry row of a chosen or provided cover image. Unlike other
+/// manifests, a tombstone left by this device's cleanup (the image was
+/// replaced here) comes back when an event names the image again: the key
+/// is on record once more, so sync fetches it and a backup must hold it.
+fn ensure_cover_manifest(tx: &Transaction<'_>, key: &str, at: &str) -> Result<(), CommandError> {
+    ensure_blob_manifest(tx, key, None, None, None, at)?;
+    tx.execute(
+        "UPDATE blob_objects SET deleted_at = NULL
+          WHERE key = ?1 AND deleted_at IS NOT NULL AND storage_uri IS NULL",
+        params![key],
+    )?;
+    Ok(())
+}
+
 fn ensure_blob_manifest(
     tx: &Transaction<'_>,
     key: &str,

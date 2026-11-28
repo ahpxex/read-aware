@@ -687,3 +687,119 @@ fn a_provider_may_not_hand_over_svg_a_placeholder_or_bytes_that_are_no_image() {
     assert_eq!(error.code, "plugin/invalid-argument");
     assert_eq!(shown(&conn, "b"), None);
 }
+
+#[test]
+fn a_cover_chosen_for_a_book_another_device_merged_away_lands_on_the_keeper() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    let chosen = image_cover_key("x", &"d".repeat(64));
+    let provided = image_cover_key("x", &"e".repeat(64));
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "x"),
+            import(1, "y"),
+            event(2, "book.merged", json!({ "keepId": "y", "mergedId": "x" })),
+            // Written on a device that had not seen the merge yet.
+            event(
+                3,
+                "book.coverChosen",
+                json!({ "bookId": "x", "coverBlobKey": chosen }),
+            ),
+            event(
+                4,
+                "book.coverProvided",
+                json!({ "bookId": "x", "providerId": "p", "coverBlobKey": provided }),
+            ),
+            event(
+                5,
+                "book.tagsChanged",
+                json!({ "bookId": "x", "add": ["late"] }),
+            ),
+        ],
+    )
+    .unwrap();
+    let keeper = get_book_inner(&conn, "y").unwrap().unwrap();
+    assert_eq!(
+        keeper.tags,
+        vec!["late"],
+        "a late tag follows the merge the same way"
+    );
+    assert_eq!(
+        keeper.shown_cover.map(|cover| cover.key),
+        Some(chosen.clone())
+    );
+
+    // The keeper's images include the merged book's: a replaced one is released.
+    crate::storage::put_blob_inner(
+        &conn,
+        dir.path(),
+        &chosen,
+        Some("image/png"),
+        &png(200, 300, 4).bytes,
+    )
+    .unwrap();
+    choose_cover_inner(&mut conn, dir.path(), "y", Some(&png(200, 300, 99)), None).unwrap();
+    assert!(!live(&conn, &chosen));
+    assert_replays(conn);
+}
+
+#[test]
+fn a_pulled_batch_keeps_only_the_cover_it_ends_on_and_revives_a_released_image_named_again() {
+    use crate::storage::apply_remote_events_inner;
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    let first = image_cover_key("b", &"1".repeat(64));
+    let second = image_cover_key("b", &"2".repeat(64));
+    let registered = |conn: &Connection, key: &str| -> bool {
+        conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM blob_objects WHERE key = ?1 AND deleted_at IS NULL)",
+            [key],
+            |row| row.get(0),
+        )
+        .unwrap()
+    };
+    apply_remote_events_inner(
+        &mut conn,
+        dir.path(),
+        &[
+            import(0, "b"),
+            event(
+                1,
+                "book.coverChosen",
+                json!({ "bookId": "b", "coverBlobKey": first }),
+            ),
+            event(
+                2,
+                "book.coverChosen",
+                json!({ "bookId": "b", "coverBlobKey": second }),
+            ),
+        ],
+        None,
+    )
+    .unwrap();
+    // Nothing on record asks for the first image: not fetched, not backed up.
+    assert!(!registered(&conn, &first));
+    assert!(registered(&conn, &second));
+
+    // Named again later: the released key is on record once more.
+    apply_remote_events_inner(
+        &mut conn,
+        dir.path(),
+        &[event(
+            3,
+            "book.coverChosen",
+            json!({ "bookId": "b", "coverBlobKey": first }),
+        )],
+        None,
+    )
+    .unwrap();
+    assert!(registered(&conn, &first));
+    assert!(!registered(&conn, &second));
+    let backlog: Vec<String> = cover_backlog_inner(&conn)
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.cover_blob_key)
+        .collect();
+    assert_eq!(backlog, vec![first]);
+}

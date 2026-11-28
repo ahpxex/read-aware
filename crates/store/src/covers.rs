@@ -470,9 +470,10 @@ pub fn record_cover_inner(
     Ok(events)
 }
 
-/// Delete this device's copies of image covers no source of their (still
-/// present) book refers to any more: a replaced or abandoned choice. Never a
-/// file cover, never a removed book's (removal cleanup owns those). Runs
+/// Delete this device's copies of image covers no source refers to any more:
+/// a replaced or abandoned choice of a book still present (itself, or its
+/// keeper after a merge). Never a file cover, never a removed book's
+/// (removal cleanup owns those). Runs
 /// after a cover command and at boot — not while applying events, which
 /// replay and rebuild run too.
 pub fn sweep_image_covers(
@@ -499,11 +500,24 @@ pub fn sweep_image_covers(
         let Some(owner) = image_cover_book(&key) else {
             continue;
         };
-        if book_id.is_some_and(|book_id| book_id != owner) {
-            continue;
+        if let Some(book_id) = book_id {
+            // This book's own images, and those of books merged into it.
+            let ours = owner == book_id
+                || conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM book_aliases WHERE merged_id = ?1 AND keep_id = ?2)",
+                    params![owner, book_id],
+                    |row| row.get::<_, bool>(0),
+                )?;
+            if !ours {
+                continue;
+            }
         }
+        // The book's images live as long as it does — or, merged away, as
+        // long as its keeper does (which then holds them).
         let present: bool = conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
+            "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)
+                 OR EXISTS(SELECT 1 FROM book_aliases a JOIN books b ON b.id = a.keep_id
+                             WHERE a.merged_id = ?1)",
             params![owner],
             |row| row.get(0),
         )?;

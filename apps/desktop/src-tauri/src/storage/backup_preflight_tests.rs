@@ -169,6 +169,7 @@ fn backup_preflight_rejects_source_schema_identity_rows_and_reference_corruption
         ("PRAGMA foreign_keys=OFF; INSERT INTO entity_aliases VALUES ('missing','alias','now')", "declared references"),
         ("INSERT INTO books(id,title,author,format,file_name,file_size,created_at,updated_at) VALUES ('absent','Title','Author','epub','missing.epub',1,'now','now')", "original or ready cover"),
         ("INSERT INTO books(id,title,author,format,file_name,file_size,created_at,updated_at) VALUES ('absent','Title','Author','virtual','',0,'now','now')", "content binding"),
+        ("INSERT INTO book_covers(book_id,source,blob_key,updated_at) VALUES ('absent','user','cover:absent:0000000000000000000000000000000000000000000000000000000000000000','now')", "original or ready cover"),
     ] {
         let mut archive = fixture();
         edit(&mut archive, |conn, _| conn.execute_batch(sql).unwrap());

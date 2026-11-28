@@ -200,6 +200,13 @@
     "removeFailed": "Impossible de supprimer l’étiquette",
     "loadFailed": "Impossible de lire vos étiquettes"
   },
+  "cover": {
+    "change": "Changer la couverture",
+    "choose": "Choisir une image…",
+    "reset": "Utiliser la couverture automatique",
+    "chooseFailed": "Impossible de changer la couverture",
+    "resetFailed": "Impossible de revenir à la couverture automatique"
+  },
   "metadata": {
     "information": "Informations",
     "rating": "Note",

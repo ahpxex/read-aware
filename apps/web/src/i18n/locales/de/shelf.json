@@ -192,6 +192,13 @@
     "removeFailed": "Das Schlagwort konnte nicht entfernt werden",
     "loadFailed": "Die Schlagwörter konnten nicht gelesen werden"
   },
+  "cover": {
+    "change": "Cover ändern",
+    "choose": "Bild auswählen …",
+    "reset": "Automatisches Cover verwenden",
+    "chooseFailed": "Das Cover konnte nicht geändert werden",
+    "resetFailed": "Das automatische Cover konnte nicht wiederhergestellt werden"
+  },
   "metadata": {
     "information": "Buchangaben",
     "rating": "Bewertung",

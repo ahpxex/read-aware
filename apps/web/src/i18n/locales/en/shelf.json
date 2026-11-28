@@ -192,6 +192,13 @@
     "removeFailed": "Couldn't remove the tag",
     "loadFailed": "Couldn't read your tags"
   },
+  "cover": {
+    "change": "Change cover",
+    "choose": "Choose an image…",
+    "reset": "Use the automatic cover",
+    "chooseFailed": "Couldn't change the cover",
+    "resetFailed": "Couldn't go back to the automatic cover"
+  },
   "metadata": {
     "information": "Information",
     "rating": "Rating",

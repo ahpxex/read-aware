@@ -200,6 +200,13 @@
     "removeFailed": "No se pudo quitar la etiqueta",
     "loadFailed": "No se pudieron leer tus etiquetas"
   },
+  "cover": {
+    "change": "Cambiar portada",
+    "choose": "Elegir una imagen…",
+    "reset": "Usar la portada automática",
+    "chooseFailed": "No se pudo cambiar la portada",
+    "resetFailed": "No se pudo volver a la portada automática"
+  },
   "metadata": {
     "information": "Información",
     "rating": "Valoración",

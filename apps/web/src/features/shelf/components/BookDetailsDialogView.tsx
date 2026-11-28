@@ -1,7 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
-import { CaretRight } from "@phosphor-icons/react";
-import { Body, Button, Caption, Dialog, InlineError, Progress, TextField, Toggle } from "@read-aware/ui";
+import { CaretRight, ImageSquare } from "@phosphor-icons/react";
+import {
+  Body,
+  Button,
+  Caption,
+  Dialog,
+  DropdownMenu,
+  InlineError,
+  Progress,
+  TextField,
+  Toggle,
+  iconButtonClassName,
+} from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { formatNumber, formatPercent, i18n, useTranslation } from "../../../i18n";
 import { describeErrorCode } from "../../../i18n/describe-error";
 import { readingStatsAtom } from "../../../state/ui";
@@ -10,6 +22,7 @@ import { formatReadingDuration, getBookReadingStats } from "../../reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import type { BookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
+import type { BookCoverControls } from "../hooks/useBookCover";
 import { BookMetadataForm, type BookMetadataEdit } from "./BookMetadataForm";
 import { BookRatingAndTags } from "./BookRatingAndTags";
 import { BookInformationPage } from "./BookInformationPage";
@@ -39,6 +52,8 @@ export type BookDetailsDialogViewProps = {
   providerName?: (providerId: string) => string;
   /** Active metadata providers the book can be looked up with. */
   providers?: Array<{ pluginId: string; name: string }>;
+  /** Choosing the book's own cover; omitted where a cover cannot be kept. */
+  cover?: BookCoverControls | null;
 };
 
 /** A single labelled figure in the stat strip. */
@@ -189,6 +204,7 @@ export function BookDetailsPanel({
   extensionFields = NO_EXTENSIONS,
   providerName = (id) => id,
   providers = NO_PROVIDERS,
+  cover,
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
@@ -334,11 +350,39 @@ export function BookDetailsPanel({
         <div className="space-y-5">
           {/* Cover + identity (editable) */}
           <div className="flex gap-4">
-            <div className="relative aspect-[2/3] w-24 shrink-0 self-start overflow-hidden rounded-mark shadow-md">
-              {book.coverUrl ? (
-                <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+            <div className="group relative w-24 shrink-0 self-start">
+              <div className="aspect-[2/3] overflow-hidden rounded-mark shadow-md">
+                {book.coverUrl ? (
+                  <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+                )}
+              </div>
+              {cover && (
+                // pointer-coarse: no hover on touch — keep the control visible.
+                <DropdownMenu
+                  align="left"
+                  triggerLabel={t("cover.change")}
+                  className={cn(
+                    "absolute bottom-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+                    cover.busy && "opacity-100",
+                  )}
+                  trigger={
+                    <span
+                      aria-busy={cover.busy}
+                      className={cn(
+                        iconButtonClassName({ size: "sm" }),
+                        "bg-[var(--ra-main-surface-color)] text-fg shadow-sm hover:bg-[var(--ra-main-surface-color)]",
+                      )}
+                    >
+                      <ImageSquare size={15} aria-hidden="true" />
+                    </span>
+                  }
+                  items={[
+                    { label: t("cover.choose"), onClick: cover.choose, disabled: cover.busy },
+                    ...(cover.chosen ? [{ label: t("cover.reset"), onClick: cover.reset, disabled: cover.busy }] : []),
+                  ]}
+                />
               )}
             </div>
             <div className="min-w-0 flex-1">

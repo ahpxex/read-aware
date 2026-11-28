@@ -184,6 +184,13 @@
     "removeFailed": "無法移除標籤",
     "loadFailed": "無法讀取標籤"
   },
+  "cover": {
+    "change": "更換封面",
+    "choose": "選擇圖片…",
+    "reset": "使用自動封面",
+    "chooseFailed": "無法更換封面",
+    "resetFailed": "無法恢復自動封面"
+  },
   "metadata": {
     "information": "書籍資訊",
     "rating": "評分",

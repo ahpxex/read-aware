@@ -142,6 +142,19 @@ export const WithMetadata: Story = {
  * The information page: every resolved field with where it came from, the
  * subjects, the whole description and the lookups; focus lands on the way back.
  */
+/** The reader chose this cover: its menu offers a new image or the automatic cover. */
+export const ChosenCover: Story = {
+  args: {
+    onUpdateMetadata: () => {},
+    metadata: metadataState(),
+    cover: { chosen: true, busy: false, choose: () => {}, reset: () => {} },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Change cover" }));
+  },
+};
+
 export const InformationPage: Story = {
   args: { onUpdateMetadata: () => {}, metadata: metadataState(), ...withProvider },
   play: async ({ canvasElement }) => {

@@ -184,6 +184,13 @@
     "removeFailed": "没能移除标签",
     "loadFailed": "没能读取标签"
   },
+  "cover": {
+    "change": "更换封面",
+    "choose": "选择图片…",
+    "reset": "使用自动封面",
+    "chooseFailed": "没能更换封面",
+    "resetFailed": "没能恢复自动封面"
+  },
   "metadata": {
     "information": "书籍信息",
     "rating": "评分",

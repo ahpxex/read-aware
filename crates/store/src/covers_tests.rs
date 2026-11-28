@@ -446,3 +446,109 @@ fn events_an_older_build_logged_without_applying_are_projected_after_the_upgrade
     assert_eq!(book.tags, vec!["SF"]);
     assert_eq!(book.shown_cover.map(|cover| cover.key), Some(key));
 }
+
+#[test]
+fn a_choice_travels_to_another_device_as_its_events_and_one_blob_per_image() {
+    use crate::storage::apply_remote_events_inner;
+    let (dir_a, dir_b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (mut a, mut b) = (conn(), conn());
+    let shared = [import(0, "book"), file_cover(1, "book")];
+    commit_events_inner(&mut a, &shared).unwrap();
+    apply_remote_events_inner(&mut b, dir_b.path(), &shared, None).unwrap();
+    for (conn, dir) in [(&a, dir_a.path()), (&b, dir_b.path())] {
+        store_cover(
+            conn,
+            dir,
+            "book",
+            &normalize_cover(&png(300, 450, 10)).unwrap(),
+        )
+        .unwrap();
+    }
+    // What the relay holds: device A's pushed blobs, by key.
+    let mut relay: std::collections::HashMap<String, Vec<u8>> = Default::default();
+    let mut sync = |a: &Connection,
+                    b: &mut Connection,
+                    events: Vec<EventRow>,
+                    relay: &mut std::collections::HashMap<String, Vec<u8>>| {
+        let pending: Vec<String> = {
+            let mut statement = a
+                .prepare("SELECT blob_key FROM blob_sync_state WHERE push_state = 'pending' AND blob_key LIKE 'cover:book:%'")
+                .unwrap();
+            let rows = statement.query_map([], |row| row.get(0)).unwrap();
+            rows.collect::<Result<_, _>>().unwrap()
+        };
+        for key in pending {
+            let (path, _) = crate::storage::get_blob_record_inner(a, dir_a.path(), &key)
+                .unwrap()
+                .unwrap();
+            relay.insert(key.clone(), std::fs::read(path).unwrap());
+            a.execute(
+                "UPDATE blob_sync_state SET push_state = 'synced' WHERE blob_key = ?1",
+                [&key],
+            )
+            .unwrap();
+        }
+        apply_remote_events_inner(b, dir_b.path(), &events, None).unwrap();
+        for entry in cover_backlog_inner(b).unwrap() {
+            let bytes = relay
+                .get(&entry.cover_blob_key)
+                .expect("the relay has every chosen image");
+            crate::storage::put_blob_inner(b, dir_b.path(), &entry.cover_blob_key, None, bytes)
+                .unwrap();
+        }
+        sweep_image_covers(b, dir_b.path(), None).unwrap();
+    };
+
+    let set =
+        choose_cover_inner(&mut a, dir_a.path(), "book", Some(&png(200, 300, 90)), None).unwrap();
+    let first = set[0].payload["coverBlobKey"].as_str().unwrap().to_owned();
+    sync(&a, &mut b, set, &mut relay);
+    assert_eq!(
+        shown(&b, "book"),
+        Some(("user".into(), first.clone(), true))
+    );
+
+    let change = choose_cover_inner(
+        &mut a,
+        dir_a.path(),
+        "book",
+        Some(&png(200, 300, 160)),
+        None,
+    )
+    .unwrap();
+    let second = change[0].payload["coverBlobKey"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    sync(&a, &mut b, change, &mut relay);
+    assert_eq!(
+        shown(&b, "book"),
+        Some(("user".into(), second.clone(), true))
+    );
+    assert!(
+        !live(&b, &first),
+        "the replaced image is released on the other device too"
+    );
+
+    // Back to the first image: its key is named again and fetched again.
+    let back =
+        choose_cover_inner(&mut a, dir_a.path(), "book", Some(&png(200, 300, 90)), None).unwrap();
+    assert_eq!(
+        back[0].payload["coverBlobKey"].as_str(),
+        Some(first.as_str())
+    );
+    sync(&a, &mut b, back, &mut relay);
+    assert_eq!(
+        shown(&b, "book"),
+        Some(("user".into(), first.clone(), true))
+    );
+
+    let reset = choose_cover_inner(&mut a, dir_a.path(), "book", None, None).unwrap();
+    sync(&a, &mut b, reset, &mut relay);
+    assert_eq!(
+        shown(&b, "book"),
+        Some(("file".into(), "cover:book".into(), true))
+    );
+    assert!(!live(&b, &first));
+    assert_replays(b);
+}

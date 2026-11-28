@@ -147,6 +147,9 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     [activeCollection, shelfBooks],
   );
 
+  // Batch edits reach durable books only; an import still in flight has no record to edit yet.
+  const selectedBooks = useMemo(() => books.filter((book) => selectedIds.has(book.id)), [books, selectedIds]);
+
   // Collections stand among the books at the top level only, with their true members.
   const shelfCollections: ShelfCollection[] = useMemo(() => {
     if (activeCollectionId) return [];
@@ -184,6 +187,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
           actionable surface anyway. */}
       {active && books.length > 0 && !bookDragActive && (
         <ShelfSelectionToolbar
+          selected={selectedBooks}
           count={ids.length}
           total={visible.length}
           collections={collections}
@@ -198,6 +202,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
             onBulkRemove(ids);
             exit();
           }}
+          onEdited={exit}
           onDone={exit}
         />
       )}

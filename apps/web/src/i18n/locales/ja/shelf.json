@@ -95,7 +95,8 @@
     "groupBy": "グループ化",
     "sortBy": "並べ替え",
     "management": "管理",
-    "selectBooks": "本を選択"
+    "selectBooks": "本を選択",
+    "tags": "タグを管理"
   },
   "layout": {
     "grid": "グリッド",
@@ -125,6 +126,8 @@
     "selected_other": "{{count}}件選択中",
     "clear": "クリア",
     "selectAll": "すべて選択",
+    "edit": "編集",
+    "editSelected": "選択した本を編集",
     "addToCollection": "コレクションに追加",
     "addSelected": "選択項目をコレクションに追加",
     "removeTooltip": "削除",
@@ -148,6 +151,38 @@
     "duplicates_other": "{{count}} 冊はすでに本棚にあります。",
     "agentHint": "元のフォルダごとにまとめたいときは、Agent に頼めます。",
     "empty": "「{{folder}}」に読み込める本はありません。"
+  },
+  "batchEdit": {
+    "title_other": "{{count}}冊の本を編集",
+    "addTags": "タグを追加",
+    "removeTags": "タグを外す",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "変更しない",
+    "willClear": "すべて空に",
+    "willReset": "すべて自動に",
+    "undo": "各本の値をそのまま",
+    "fieldActions": "{{field}}のその他の操作",
+    "clear": "すべての本で空にする",
+    "reset": "すべての本で自動の値に戻す",
+    "clearRatings": "評価を消す",
+    "keepRatings": "評価をそのまま",
+    "ratingCleared": "すべての評価を消します。",
+    "failed": "本を編集できませんでした"
+  },
+  "tagManager": {
+    "title": "タグ",
+    "empty": "まだタグはありません。本の詳細でタグを付けるか、「本を選択」でまとめて付けられます。",
+    "renameTag": "{{name}}の名前を変更",
+    "removeTag": "{{name}}を削除",
+    "newName": "{{name}}の新しい名前",
+    "mergeHint": "「{{name}}」はすでにあります。2つのタグは1つにまとめられます。",
+    "merge": "まとめる",
+    "rename": "名前を変更",
+    "removeConfirm": "「{{name}}」をすべての本から外しますか？",
+    "remove": "外す",
+    "renameFailed": "タグの名前を変更できませんでした",
+    "removeFailed": "タグを削除できませんでした",
+    "loadFailed": "タグを読み込めませんでした"
   },
   "metadata": {
     "information": "書籍情報",

@@ -18,6 +18,7 @@ const meta = {
   component: ShelfSelectionToolbar,
   parameters: { layout: "fullscreen" },
   args: {
+    selected: [],
     count: 3,
     total: 12,
     collections,
@@ -31,6 +32,7 @@ const meta = {
       lastOpenedAt: null,
     }),
     onRemove: () => {},
+    onEdited: () => {},
     onDone: () => {},
   },
 } satisfies Meta<typeof ShelfSelectionToolbar>;

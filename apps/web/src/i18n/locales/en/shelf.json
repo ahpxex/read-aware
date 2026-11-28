@@ -100,7 +100,8 @@
     "groupBy": "Group by",
     "sortBy": "Sort by",
     "management": "Management",
-    "selectBooks": "Select books"
+    "selectBooks": "Select books",
+    "tags": "Manage tags"
   },
   "layout": {
     "grid": "Grid",
@@ -131,6 +132,8 @@
     "selected_other": "{{count}} selected",
     "clear": "Clear",
     "selectAll": "Select all",
+    "edit": "Edit",
+    "editSelected": "Edit selected books",
     "addToCollection": "Add to collection",
     "addSelected": "Add selected to collection",
     "removeTooltip": "Remove",
@@ -155,6 +158,39 @@
     "duplicates_other": "{{count}} were already in your library.",
     "agentHint": "To group them by their original folders, ask the Agent.",
     "empty": "“{{folder}}” has no books to import."
+  },
+  "batchEdit": {
+    "title_one": "Edit {{count}} book",
+    "title_other": "Edit {{count}} books",
+    "addTags": "Add tags",
+    "removeTags": "Remove tags",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "Unchanged",
+    "willClear": "Emptied on all",
+    "willReset": "Automatic on all",
+    "undo": "Keep each book's own value",
+    "fieldActions": "More for {{field}}",
+    "clear": "Empty on every book",
+    "reset": "Use the automatic value on every book",
+    "clearRatings": "Clear ratings",
+    "keepRatings": "Keep ratings",
+    "ratingCleared": "Every rating will be cleared.",
+    "failed": "Couldn't edit the books"
+  },
+  "tagManager": {
+    "title": "Tags",
+    "empty": "No tags yet. Tag a book in its details, or several at once with Select books.",
+    "renameTag": "Rename {{name}}",
+    "removeTag": "Remove {{name}}",
+    "newName": "New name for {{name}}",
+    "mergeHint": "“{{name}}” already exists: the two tags will become one.",
+    "merge": "Merge",
+    "rename": "Rename",
+    "removeConfirm": "Take “{{name}}” off every book that has it?",
+    "remove": "Remove",
+    "renameFailed": "Couldn't rename the tag",
+    "removeFailed": "Couldn't remove the tag",
+    "loadFailed": "Couldn't read your tags"
   },
   "metadata": {
     "information": "Information",

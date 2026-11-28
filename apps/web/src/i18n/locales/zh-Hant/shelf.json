@@ -95,7 +95,8 @@
     "groupBy": "分組依據",
     "sortBy": "排序依據",
     "management": "管理",
-    "selectBooks": "選取書籍"
+    "selectBooks": "選取書籍",
+    "tags": "管理標籤"
   },
   "layout": {
     "grid": "格狀",
@@ -125,6 +126,8 @@
     "selected_other": "已選取 {{count}} 項",
     "clear": "清除",
     "selectAll": "全選",
+    "edit": "編輯",
+    "editSelected": "編輯所選書籍",
     "addToCollection": "加入收藏",
     "addSelected": "將選取項目加入收藏",
     "removeTooltip": "移除",
@@ -148,6 +151,38 @@
     "duplicates_other": "{{count}} 本已在書架上。",
     "agentHint": "想按原本的資料夾分組，可以請 Agent 幫你整理。",
     "empty": "「{{folder}}」裡沒有可匯入的書。"
+  },
+  "batchEdit": {
+    "title_other": "編輯 {{count}} 本書",
+    "addTags": "新增標籤",
+    "removeTags": "移除標籤",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "不變",
+    "willClear": "全部清空",
+    "willReset": "全部恢復自動",
+    "undo": "各書保留原值",
+    "fieldActions": "{{field}}的更多操作",
+    "clear": "在所有書上清空",
+    "reset": "在所有書上恢復自動",
+    "clearRatings": "清除評分",
+    "keepRatings": "保留評分",
+    "ratingCleared": "所有評分都將清除。",
+    "failed": "無法編輯這些書"
+  },
+  "tagManager": {
+    "title": "標籤",
+    "empty": "還沒有標籤。可以在書籍詳情裡加標籤，或用「選取書籍」一次為多本書加標籤。",
+    "renameTag": "重新命名 {{name}}",
+    "removeTag": "移除 {{name}}",
+    "newName": "{{name}} 的新名稱",
+    "mergeHint": "已有標籤「{{name}}」，兩個標籤將合併為一個。",
+    "merge": "合併",
+    "rename": "重新命名",
+    "removeConfirm": "從所有書上移除「{{name}}」？",
+    "remove": "移除",
+    "renameFailed": "無法重新命名標籤",
+    "removeFailed": "無法移除標籤",
+    "loadFailed": "無法讀取標籤"
   },
   "metadata": {
     "information": "書籍資訊",

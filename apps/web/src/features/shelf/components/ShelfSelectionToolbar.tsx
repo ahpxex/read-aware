@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { FolderPlus, Trash } from "@phosphor-icons/react";
+import { FolderPlus, PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
-import type { Collection } from "../../library/lib/library-types";
+import type { Collection, LibraryBook } from "../../library/lib/library-types";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { BooksRemoveDialog } from "./BookDialogs";
+import { BooksEditDialog } from "./BooksEditDialog";
 
 type ShelfSelectionToolbarProps = {
+  /** The selected books, edited together from here. */
+  selected: LibraryBook[];
   count: number;
   total: number;
   collections: Collection[];
@@ -17,6 +20,8 @@ type ShelfSelectionToolbarProps = {
   onCreateCollection: (name: string) => Promise<Collection | null>;
   /** Performs the removal of the selected books (already-confirmed). */
   onRemove: () => void;
+  /** The selected books were edited together. */
+  onEdited: () => void;
   onDone: () => void;
 };
 
@@ -25,9 +30,10 @@ type ShelfSelectionToolbarProps = {
  * bottom of the window. Rendered through a portal to `document.body` so its
  * `fixed` position resolves against the viewport rather than the shelf's
  * transformed (will-change) page-enter container. Holds the count,
- * select-all/clear, and bulk star/unstar/remove.
+ * select-all/clear, and the batch actions: edit, add to a collection, remove.
  */
 export function ShelfSelectionToolbar({
+  selected,
   count,
   total,
   collections,
@@ -36,11 +42,13 @@ export function ShelfSelectionToolbar({
   onAssignCollection,
   onCreateCollection,
   onRemove,
+  onEdited,
   onDone,
 }: ShelfSelectionToolbarProps) {
   const { t } = useTranslation("shelf");
   const [removeOpen, setRemoveOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const allSelected = total > 0 && count === total;
   const disabled = count === 0;
 
@@ -54,6 +62,15 @@ export function ShelfSelectionToolbar({
 
         <span className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
 
+        <Tooltip content={t("toolbar.edit")} side="top">
+          <IconButton
+            label={t("toolbar.editSelected")}
+            size="sm"
+            disabled={disabled}
+            onClick={() => setEditOpen(true)}
+            icon={<PencilSimple size={16} weight="regular" aria-hidden="true" />}
+          />
+        </Tooltip>
         <Tooltip content={t("toolbar.addToCollection")} side="top">
           <IconButton
             label={t("toolbar.addSelected")}
@@ -88,6 +105,16 @@ export function ShelfSelectionToolbar({
         onConfirm={() => {
           setRemoveOpen(false);
           onRemove();
+        }}
+      />
+
+      <BooksEditDialog
+        books={selected}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        onSaved={() => {
+          setEditOpen(false);
+          onEdited();
         }}
       />
 

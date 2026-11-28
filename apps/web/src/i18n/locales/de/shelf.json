@@ -100,7 +100,8 @@
     "groupBy": "Gruppieren nach",
     "sortBy": "Sortieren nach",
     "management": "Verwaltung",
-    "selectBooks": "Bücher auswählen"
+    "selectBooks": "Bücher auswählen",
+    "tags": "Schlagwörter verwalten"
   },
   "layout": {
     "grid": "Raster",
@@ -131,6 +132,8 @@
     "selected_other": "{{count}} ausgewählt",
     "clear": "Aufheben",
     "selectAll": "Alle auswählen",
+    "edit": "Bearbeiten",
+    "editSelected": "Ausgewählte Bücher bearbeiten",
     "addToCollection": "Zur Sammlung hinzufügen",
     "addSelected": "Auswahl zur Sammlung hinzufügen",
     "removeTooltip": "Entfernen",
@@ -155,6 +158,39 @@
     "duplicates_other": "{{count}} waren schon in deiner Bibliothek.",
     "agentHint": "Um sie nach ihren ursprünglichen Ordnern zu gruppieren, frag den Agent.",
     "empty": "„{{folder}}“ enthält keine importierbaren Bücher."
+  },
+  "batchEdit": {
+    "title_one": "{{count}} Buch bearbeiten",
+    "title_other": "{{count}} Bücher bearbeiten",
+    "addTags": "Schlagwörter hinzufügen",
+    "removeTags": "Schlagwörter entfernen",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "Unverändert",
+    "willClear": "Überall geleert",
+    "willReset": "Überall automatisch",
+    "undo": "Jedes Buch behält seinen Wert",
+    "fieldActions": "Mehr zu {{field}}",
+    "clear": "Bei jedem Buch leeren",
+    "reset": "Bei jedem Buch den automatischen Wert verwenden",
+    "clearRatings": "Bewertungen löschen",
+    "keepRatings": "Bewertungen behalten",
+    "ratingCleared": "Alle Bewertungen werden gelöscht.",
+    "failed": "Die Bücher konnten nicht bearbeitet werden"
+  },
+  "tagManager": {
+    "title": "Schlagwörter",
+    "empty": "Noch keine Schlagwörter. Vergib sie in den Buchdetails oder für mehrere Bücher über „Bücher auswählen“.",
+    "renameTag": "{{name}} umbenennen",
+    "removeTag": "{{name}} entfernen",
+    "newName": "Neuer Name für {{name}}",
+    "mergeHint": "„{{name}}“ gibt es schon: Die beiden Schlagwörter werden zusammengeführt.",
+    "merge": "Zusammenführen",
+    "rename": "Umbenennen",
+    "removeConfirm": "„{{name}}“ von allen Büchern entfernen?",
+    "remove": "Entfernen",
+    "renameFailed": "Das Schlagwort konnte nicht umbenannt werden",
+    "removeFailed": "Das Schlagwort konnte nicht entfernt werden",
+    "loadFailed": "Die Schlagwörter konnten nicht gelesen werden"
   },
   "metadata": {
     "information": "Buchangaben",

@@ -105,7 +105,8 @@
     "groupBy": "Agrupar por",
     "sortBy": "Ordenar por",
     "management": "Gestión",
-    "selectBooks": "Seleccionar libros"
+    "selectBooks": "Seleccionar libros",
+    "tags": "Gestionar etiquetas"
   },
   "layout": {
     "grid": "Cuadrícula",
@@ -137,6 +138,8 @@
     "selected_other": "{{count}} seleccionados",
     "clear": "Limpiar",
     "selectAll": "Seleccionar todo",
+    "edit": "Editar",
+    "editSelected": "Editar los libros seleccionados",
     "addToCollection": "Añadir a colección",
     "addSelected": "Añadir la selección a una colección",
     "removeTooltip": "Quitar",
@@ -162,6 +165,40 @@
     "duplicates_other": "{{count}} ya estaban en tu biblioteca.",
     "agentHint": "Para agruparlos según sus carpetas originales, pídeselo al Agent.",
     "empty": "«{{folder}}» no tiene libros para importar."
+  },
+  "batchEdit": {
+    "title_one": "Editar {{count}} libro",
+    "title_many": "Editar {{count}} libros",
+    "title_other": "Editar {{count}} libros",
+    "addTags": "Añadir etiquetas",
+    "removeTags": "Quitar etiquetas",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "Sin cambios",
+    "willClear": "Vaciado en todos",
+    "willReset": "Automático en todos",
+    "undo": "Cada libro conserva su valor",
+    "fieldActions": "Más para {{field}}",
+    "clear": "Vaciar en todos los libros",
+    "reset": "Usar el valor automático en todos los libros",
+    "clearRatings": "Borrar valoraciones",
+    "keepRatings": "Conservar valoraciones",
+    "ratingCleared": "Se borrarán todas las valoraciones.",
+    "failed": "No se pudieron editar los libros"
+  },
+  "tagManager": {
+    "title": "Etiquetas",
+    "empty": "Aún no hay etiquetas. Etiqueta un libro en sus detalles, o varios a la vez con Seleccionar libros.",
+    "renameTag": "Renombrar {{name}}",
+    "removeTag": "Quitar {{name}}",
+    "newName": "Nuevo nombre para {{name}}",
+    "mergeHint": "«{{name}}» ya existe: las dos etiquetas se unirán en una.",
+    "merge": "Unir",
+    "rename": "Renombrar",
+    "removeConfirm": "¿Quitar «{{name}}» de todos los libros que la tienen?",
+    "remove": "Quitar",
+    "renameFailed": "No se pudo renombrar la etiqueta",
+    "removeFailed": "No se pudo quitar la etiqueta",
+    "loadFailed": "No se pudieron leer tus etiquetas"
   },
   "metadata": {
     "information": "Información",

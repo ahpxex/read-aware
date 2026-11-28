@@ -95,7 +95,8 @@
     "groupBy": "分组方式",
     "sortBy": "排序方式",
     "management": "管理",
-    "selectBooks": "选择书籍"
+    "selectBooks": "选择书籍",
+    "tags": "管理标签"
   },
   "layout": {
     "grid": "网格",
@@ -125,6 +126,8 @@
     "selected_other": "已选 {{count}} 项",
     "clear": "清除",
     "selectAll": "全选",
+    "edit": "编辑",
+    "editSelected": "编辑所选书籍",
     "addToCollection": "加入收藏集",
     "addSelected": "将所选加入收藏集",
     "removeTooltip": "移除",
@@ -148,6 +151,38 @@
     "duplicates_other": "{{count}} 本已在书架上。",
     "agentHint": "想按原来的文件夹分组，可以让 Agent 帮你整理。",
     "empty": "「{{folder}}」里没有可导入的书。"
+  },
+  "batchEdit": {
+    "title_other": "编辑 {{count}} 本书",
+    "addTags": "添加标签",
+    "removeTags": "移除标签",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "不变",
+    "willClear": "全部清空",
+    "willReset": "全部恢复自动",
+    "undo": "各书保留原值",
+    "fieldActions": "{{field}}的更多操作",
+    "clear": "在所有书上清空",
+    "reset": "在所有书上恢复自动",
+    "clearRatings": "清除评分",
+    "keepRatings": "保留评分",
+    "ratingCleared": "所有评分都将清除。",
+    "failed": "没能编辑这些书"
+  },
+  "tagManager": {
+    "title": "标签",
+    "empty": "还没有标签。可以在书籍详情里打标签，或者用「选择书籍」一次给多本书打。",
+    "renameTag": "重命名 {{name}}",
+    "removeTag": "移除 {{name}}",
+    "newName": "{{name}} 的新名称",
+    "mergeHint": "已有标签「{{name}}」，两个标签将合并为一个。",
+    "merge": "合并",
+    "rename": "重命名",
+    "removeConfirm": "从所有书上移除「{{name}}」？",
+    "remove": "移除",
+    "renameFailed": "没能重命名标签",
+    "removeFailed": "没能移除标签",
+    "loadFailed": "没能读取标签"
   },
   "metadata": {
     "information": "书籍信息",

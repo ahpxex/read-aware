@@ -105,7 +105,8 @@
     "groupBy": "Grouper par",
     "sortBy": "Trier par",
     "management": "Gestion",
-    "selectBooks": "Sélectionner des livres"
+    "selectBooks": "Sélectionner des livres",
+    "tags": "Gérer les étiquettes"
   },
   "layout": {
     "grid": "Grille",
@@ -137,6 +138,8 @@
     "selected_other": "{{count}} sélectionnés",
     "clear": "Effacer",
     "selectAll": "Tout sélectionner",
+    "edit": "Modifier",
+    "editSelected": "Modifier les livres sélectionnés",
     "addToCollection": "Ajouter à la collection",
     "addSelected": "Ajouter la sélection à la collection",
     "removeTooltip": "Retirer",
@@ -162,6 +165,40 @@
     "duplicates_other": "{{count}} étaient déjà dans votre bibliothèque.",
     "agentHint": "Pour les regrouper selon leurs dossiers d’origine, demandez à l’Agent.",
     "empty": "« {{folder}} » ne contient aucun livre à importer."
+  },
+  "batchEdit": {
+    "title_one": "Modifier {{count}} livre",
+    "title_many": "Modifier {{count}} livres",
+    "title_other": "Modifier {{count}} livres",
+    "addTags": "Ajouter des étiquettes",
+    "removeTags": "Retirer des étiquettes",
+    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "keep": "Inchangé",
+    "willClear": "Vidé partout",
+    "willReset": "Automatique partout",
+    "undo": "Chaque livre garde sa valeur",
+    "fieldActions": "Plus pour {{field}}",
+    "clear": "Vider sur chaque livre",
+    "reset": "Utiliser la valeur automatique sur chaque livre",
+    "clearRatings": "Effacer les notes",
+    "keepRatings": "Garder les notes",
+    "ratingCleared": "Toutes les notes seront effacées.",
+    "failed": "Impossible de modifier les livres"
+  },
+  "tagManager": {
+    "title": "Étiquettes",
+    "empty": "Aucune étiquette pour l’instant. Étiquetez un livre dans ses détails, ou plusieurs à la fois avec Sélectionner des livres.",
+    "renameTag": "Renommer {{name}}",
+    "removeTag": "Supprimer {{name}}",
+    "newName": "Nouveau nom pour {{name}}",
+    "mergeHint": "« {{name}} » existe déjà : les deux étiquettes n’en feront plus qu’une.",
+    "merge": "Fusionner",
+    "rename": "Renommer",
+    "removeConfirm": "Retirer « {{name}} » de tous les livres qui la portent ?",
+    "remove": "Retirer",
+    "renameFailed": "Impossible de renommer l’étiquette",
+    "removeFailed": "Impossible de supprimer l’étiquette",
+    "loadFailed": "Impossible de lire vos étiquettes"
   },
   "metadata": {
     "information": "Informations",

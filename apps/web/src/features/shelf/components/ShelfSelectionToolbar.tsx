@@ -66,7 +66,8 @@ export function ShelfSelectionToolbar({
           <IconButton
             label={t("toolbar.editSelected")}
             size="sm"
-            disabled={disabled}
+            // Imports still in flight have no record to edit yet.
+            disabled={selected.length === 0}
             onClick={() => setEditOpen(true)}
             icon={<PencilSimple size={16} weight="regular" aria-hidden="true" />}
           />

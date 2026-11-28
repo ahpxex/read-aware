@@ -466,7 +466,7 @@ fn a_choice_travels_to_another_device_as_its_events_and_one_blob_per_image() {
     }
     // What the relay holds: device A's pushed blobs, by key.
     let mut relay: std::collections::HashMap<String, Vec<u8>> = Default::default();
-    let mut sync = |a: &Connection,
+    let sync = |a: &Connection,
                     b: &mut Connection,
                     events: Vec<EventRow>,
                     relay: &mut std::collections::HashMap<String, Vec<u8>>| {

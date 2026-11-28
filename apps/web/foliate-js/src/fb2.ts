@@ -292,7 +292,8 @@ export const makeFB2 = async (blob: Pick<BookFile, "arrayBuffer">) => {
     const middle = getElementText(el.querySelector("middle-name"));
     const last = getElementText(el.querySelector("last-name"));
     const name = [first, middle, last].filter((x) => x).join(" ");
-    const sortAs = last ? [last, [first, middle].filter((x) => x).join(" ")].join(", ") : null;
+    const given = [first, middle].filter((x) => x).join(" ");
+    const sortAs = last ? (given ? `${last}, ${given}` : last) : null;
     return { name, sortAs };
   };
   const getDate = (el: Element | null) => el?.getAttribute("value") ?? getElementText(el);

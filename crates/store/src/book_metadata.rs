@@ -535,6 +535,10 @@ fn package_fields(opf: &str) -> DescriptiveFields {
                     });
                 if role == "aut" {
                     fields.authors.push(name);
+                    fields.author_sorts.push(
+                        refinements(id, "file-as")
+                            .or_else(|| entry.attribute("file-as").and_then(clean)),
+                    );
                 } else if !role.is_empty() && role != "bkp" {
                     // `bkp` is the book producer: the software that built the file.
                     fields.contributors.push((name, role));
@@ -716,6 +720,47 @@ mod fields_tests {
         );
         assert_eq!(fields.series.as_deref(), Some("Dune Chronicles"));
         assert_eq!(fields.series_index, Some(1.0));
+        assert_eq!(fields.author_sort().as_deref(), Some("Herbert, Frank"));
+    }
+
+    #[test]
+    fn author_sort_names_come_from_file_as_when_every_author_has_one() {
+        let both = r##"<package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+            <dc:creator id="a1">Frank Herbert</dc:creator>
+            <meta refines="#a1" property="file-as">Herbert, Frank</meta>
+            <dc:creator opf:file-as="Anderson, Kevin J.">Kevin J. Anderson</dc:creator>
+            <dc:creator opf:file-as="Herbert, Frank">frank herbert</dc:creator>
+            <dc:creator id="t" opf:file-as="Lee, Ann">Ann Lee</dc:creator>
+            <meta refines="#t" property="role" scheme="marc:relators">trl</meta>
+        </metadata></package>"##;
+        let fields = package_fields(both);
+        // A repeated author counts once; a translator's file-as is not an author's.
+        assert_eq!(
+            fields.author_sort().as_deref(),
+            Some("Herbert, Frank & Anderson, Kevin J.")
+        );
+        assert_eq!(
+            fields.to_fields().get("authorSort"),
+            Some(&serde_json::json!("Herbert, Frank & Anderson, Kevin J."))
+        );
+
+        let partial = r#"<package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+            <dc:creator opf:file-as="Herbert, Frank">Frank Herbert</dc:creator>
+            <dc:creator>Brian Herbert</dc:creator>
+        </metadata></package>"#;
+        let fields = package_fields(partial);
+        assert_eq!(fields.author_sort(), None);
+        assert!(!fields.to_fields().contains_key("authorSort"));
+
+        // calibre's form: the list's sort name on every author.
+        let calibre = r#"<package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+            <dc:creator opf:file-as="SoBooKs.cc &amp; 李光耀" opf:role="aut">SoBooKs.cc</dc:creator>
+            <dc:creator opf:file-as="SoBooKs.cc &amp; 李光耀" opf:role="aut">李光耀</dc:creator>
+        </metadata></package>"#;
+        assert_eq!(
+            package_fields(calibre).author_sort().as_deref(),
+            Some("SoBooKs.cc & 李光耀")
+        );
     }
 
     #[test]

@@ -23,12 +23,13 @@ use serde_json::{Map, Value};
 /// The extractor generation a `book.metadataExtracted` records. Books whose
 /// file is on this device and whose recorded generation is lower are
 /// extracted again (by the app, which owns both extractors).
-pub const METADATA_EXTRACTOR_VERSION: i64 = 1;
+pub const METADATA_EXTRACTOR_VERSION: i64 = 3;
 
 /// Standard field keys. Anything else must be a provider's `<plugin>.<name>`.
 pub const CORE_FIELDS: &[&str] = &[
     "subtitle",
     "authors",
+    "authorSort",
     "contributors",
     "series",
     "seriesIndex",
@@ -403,6 +404,57 @@ pub fn resolved_field_sql(field: &str) -> String {
         "(SELECT m.value_json FROM book_metadata m WHERE m.book_id = b.id AND m.field = '{field}'
            ORDER BY CASE m.source WHEN 'user' THEN 0 WHEN 'file' THEN 1 ELSE 2 END, m.source LIMIT 1)"
     )
+}
+
+/// SQL resolving one field of `b` to `{"source": …, "value": …}`, for rules
+/// that depend on where a value came from.
+pub fn resolved_source_and_value_sql(field: &str) -> String {
+    format!(
+        "(SELECT json_object('source', m.source, 'value', json(m.value_json)) FROM book_metadata m
+           WHERE m.book_id = b.id AND m.field = '{field}'
+           ORDER BY CASE m.source WHEN 'user' THEN 0 WHEN 'file' THEN 1 ELSE 2 END, m.source LIMIT 1)"
+    )
+}
+
+/// The sort name that orders a book by author (docs/features/book-metadata.md,
+/// "排序名"). A sort name describes the names it was written for: the user's
+/// own always applies (their explicit empty means none); any other applies
+/// only while the resolved `authors` come from the same source and the shelf's
+/// author line still shows them (the first author, or all joined by ", ").
+/// Arguments are `resolved_source_and_value_sql` objects.
+pub fn effective_author_sort(
+    author_line: &str,
+    author_sort: Option<&str>,
+    authors: Option<&str>,
+) -> Option<String> {
+    let parse = |json: Option<&str>| -> Option<(String, Value)> {
+        let object: Value = serde_json::from_str(json?).ok()?;
+        Some((
+            object.get("source")?.as_str()?.to_owned(),
+            object.get("value")?.clone(),
+        ))
+    };
+    let (sort_source, sort) = parse(author_sort)?;
+    let sort = sort
+        .as_str()
+        .map(str::trim)
+        .filter(|sort| !sort.is_empty())?
+        .to_owned();
+    if sort_source == "user" {
+        return Some(sort);
+    }
+    let (authors_source, authors) = parse(authors)?;
+    if authors_source != sort_source {
+        return None;
+    }
+    let names: Vec<&str> = authors
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let line = author_line.trim();
+    let shows_them = !names.is_empty() && (names[0].trim() == line || names.join(", ") == line);
+    shows_them.then_some(sort)
 }
 
 /// The book's tags, by display name, as a JSON array.

@@ -24,6 +24,10 @@ pub struct BookMetadata {
 pub struct DescriptiveFields {
     pub subtitle: Option<String>,
     pub authors: Vec<String>,
+    /// Each author's sort name, in step with `authors` when the format gives
+    /// them (EPUB `file-as`, FB2 last and first names). `authorSort` is
+    /// recorded only when every author has one.
+    pub author_sorts: Vec<Option<String>>,
     /// `(name, MARC relator)`: translators, editors, illustrators.
     pub contributors: Vec<(String, String)>,
     pub series: Option<String>,
@@ -69,6 +73,12 @@ impl DescriptiveFields {
             ("subtitle", text(&self.subtitle)),
             ("authors", json!(items(dedupe(&self.authors)))),
             (
+                "authorSort",
+                self.author_sort()
+                    .map(|value| Value::from(clip(&value, TEXT_MAX_CHARS)))
+                    .unwrap_or(Value::Null),
+            ),
+            (
                 "contributors",
                 Value::Array(
                     self.contributors
@@ -112,6 +122,30 @@ impl DescriptiveFields {
             ),
             ("subjects", json!(items(dedupe(&self.subjects)))),
         ])
+    }
+
+    /// The authors' sort names joined by " & ", once per author (the first
+    /// spelling of a repeated name, as `authors` keeps it), when every author
+    /// has one; one name when every author carries the same one (calibre puts
+    /// the whole list's sort name on each). Mirrors `engine-metadata.ts`.
+    pub fn author_sort(&self) -> Option<String> {
+        if self.authors.is_empty() || self.author_sorts.len() != self.authors.len() {
+            return None;
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut sorts = Vec::new();
+        for (name, sort) in self.authors.iter().zip(&self.author_sorts) {
+            if !clean(name).is_some_and(|name| seen.insert(name.to_lowercase())) {
+                continue;
+            }
+            sorts.push(sort.as_deref()?.to_owned());
+        }
+        // calibre writes the whole list's sort name on every author: the same
+        // value on each is that one name, not one per author.
+        if sorts.iter().all(|sort| sort == &sorts[0]) {
+            return sorts.into_iter().next();
+        }
+        Some(sorts.join(" & "))
     }
 
     /// Record an identifier once; ISBNs are normalized and validated.

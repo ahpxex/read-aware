@@ -9,7 +9,9 @@ import type {
   BookMetadata as EngineMetadata,
   LanguageMap as FoliateLanguageMap,
 } from "../../../../foliate-js/src/book";
-type Contributor = string | { name?: string | FoliateLanguageMap; role?: string | string[] };
+type Contributor =
+  | string
+  | { name?: string | FoliateLanguageMap; sortAs?: string | FoliateLanguageMap; role?: string | string[] };
 type Identifier = string | { scheme: string; value: string };
 
 /** The engine's contributor roles → MARC relators; authors are their own field. */
@@ -47,6 +49,30 @@ const names = (value: unknown): string[] =>
   (Array.isArray(value) ? value : value == null ? [] : [value])
     .map((item: Contributor) => clean(typeof item === "string" ? item : localized(item?.name)))
     .filter(Boolean);
+
+/**
+ * The authors' sort names joined by " & ", once per author (the first
+ * spelling of a repeated name), when every author has one; one name when
+ * every author carries the same one (calibre puts the whole list's sort name
+ * on each). Mirrors
+ * `DescriptiveFields::author_sort` in crates/store/src/metadata.rs.
+ */
+function authorSort(value: unknown): string {
+  const seen = new Set<string>();
+  const sorts: string[] = [];
+  for (const item of (Array.isArray(value) ? value : value == null ? [] : [value]) as Contributor[]) {
+    const name = clean(typeof item === "string" ? item : localized(item?.name));
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    const sort = typeof item === "string" ? "" : clean(localized(item?.sortAs));
+    if (!sort) return "";
+    sorts.push(sort);
+  }
+  // calibre writes the whole list's sort name on every author: the same value
+  // on each is that one name, not one per author.
+  if (sorts.every((sort) => sort === sorts[0])) return sorts[0] ?? "";
+  return sorts.join(" & ");
+}
 
 /** Plain text from an HTML description, paragraphs kept apart. */
 export function plainDescription(value: string): string {
@@ -122,6 +148,8 @@ export function fieldsFromEngineMetadata(metadata: EngineMetadata | undefined): 
   if (subtitle) fields.subtitle = subtitle;
   const authors = clipItems(unique(names(metadata.author)));
   if (authors.length) fields.authors = authors;
+  const sort = clip(authorSort(metadata.author), TEXT_MAX_CHARS);
+  if (sort) fields.authorSort = sort;
   const contributors = Object.entries(ROLE_RELATORS)
     .flatMap(([role, relator]) =>
       names((metadata as Record<string, unknown>)[role]).map((name) => ({

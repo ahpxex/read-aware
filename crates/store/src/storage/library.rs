@@ -87,6 +87,11 @@ pub struct LibraryBook {
     pub series: Option<String>,
     #[serde(default)]
     pub series_index: Option<f64>,
+    /// The effective author sort name, if any: what the shelf files the book
+    /// under when it orders by author (book_metadata.rs `effective_author_sort`).
+    /// Read-only.
+    #[serde(default)]
+    pub author_sort: Option<String>,
 }
 
 fn default_cover_status() -> String {
@@ -151,6 +156,11 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
             .get::<_, Option<String>>("series_index_json")?
             .and_then(|json| serde_json::from_str::<Value>(&json).ok())
             .and_then(|value| value.as_f64()),
+        author_sort: super::book_metadata::effective_author_sort(
+            &row.get::<_, String>("author")?,
+            row.get::<_, Option<String>>("author_sort_json")?.as_deref(),
+            row.get::<_, Option<String>>("authors_json")?.as_deref(),
+        ),
     })
 }
 
@@ -168,13 +178,16 @@ pub static BOOK_SELECT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|
         b.created_at, b.updated_at, b.last_opened_at, b.progress_percent,
         b.reading_status, b.progress_json, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
         b.source_path, b.metadata_status, b.rating,
-        {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json
+        {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json,
+        {author_sort} AS author_sort_json, {authors} AS authors_json
    FROM books b
    LEFT JOIN blob_objects bo ON bo.key = b.cover_blob_key AND bo.deleted_at IS NULL
    LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id AND bf.deleted_at IS NULL",
         tags = super::book_metadata::TAGS_SQL,
         series = super::book_metadata::resolved_field_sql("series"),
         series_index = super::book_metadata::resolved_field_sql("seriesIndex"),
+        author_sort = super::book_metadata::resolved_source_and_value_sql("authorSort"),
+        authors = super::book_metadata::resolved_source_and_value_sql("authors"),
     )
 });
 

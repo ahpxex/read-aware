@@ -64,3 +64,38 @@ test("FB2 rejects malformed or bodyless files and handles legacy XML encoding", 
       book.destroy();
     }
   }));
+
+test("FB2 sort names match the native extractor: last name first, none for a nickname", () =>
+  withDom(async () => {
+    const { fieldsFromEngineMetadata } = await import("../src/features/library/lib/engine-metadata");
+    const fb2 = (authors: string) =>
+      `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info>${authors}<book-title>T</book-title></title-info></description><body><section><p>x</p></section></body></FictionBook>`;
+    // The same authors as crates/store fb2_metadata.rs
+    // `fb2_sort_names_put_the_last_name_first_and_need_one_for_every_author`.
+    const three = await makeFB2(
+      new Blob([
+        fb2(
+          "<author><first-name>Arkady</first-name><middle-name>N.</middle-name><last-name>Strugatsky</last-name></author>" +
+            "<author><last-name>Strugatsky</last-name><first-name>Boris</first-name></author>" +
+            "<author><last-name>Homer</last-name></author>",
+        ),
+      ]),
+    );
+    const nickname = await makeFB2(
+      new Blob([
+        fb2(
+          "<author><last-name>Herbert</last-name><first-name>Frank</first-name></author>" +
+            "<author><nickname>Anon</nickname></author>",
+        ),
+      ]),
+    );
+    try {
+      expect(fieldsFromEngineMetadata(three.metadata).authorSort).toBe(
+        "Strugatsky, Arkady N. & Strugatsky, Boris & Homer",
+      );
+      expect(fieldsFromEngineMetadata(nickname.metadata).authorSort).toBeUndefined();
+    } finally {
+      three.destroy();
+      nickname.destroy();
+    }
+  }));

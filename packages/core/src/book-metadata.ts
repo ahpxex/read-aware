@@ -7,12 +7,13 @@ import { AppError } from "./errors";
 import type { Id } from "./entities";
 
 /** The extractor generation `book.metadataExtracted` records; mirrors `METADATA_EXTRACTOR_VERSION` in Rust. */
-export const METADATA_EXTRACTOR_VERSION = 1;
+export const METADATA_EXTRACTOR_VERSION = 3;
 
 /** Standard descriptive field keys. Published keys never change. */
 export const CORE_METADATA_FIELDS = [
   "subtitle",
   "authors",
+  "authorSort",
   "contributors",
   "series",
   "seriesIndex",
@@ -33,6 +34,8 @@ export type MetadataIdentifier = { scheme: string; value: string };
 export type CoreMetadataValues = {
   subtitle: string;
   authors: string[];
+  /** "Herbert, Frank"; several authors joined by " & ". */
+  authorSort: string;
   contributors: MetadataContributor[];
   series: string;
   seriesIndex: number;
@@ -148,6 +151,7 @@ export function normalizeCoreMetadataValue(key: CoreMetadataField, value: unknow
   if (value === null) return null;
   switch (key) {
     case "subtitle":
+    case "authorSort":
     case "series":
     case "publisher":
     case "language":
@@ -258,4 +262,13 @@ export function resolvedMetadataValue(
   key: string,
 ): unknown {
   return record?.fields.find((field) => field.field === key)?.value;
+}
+
+/**
+ * What a book files under when the shelf (or the agent) orders by author: its
+ * effective sort name when it has one, else its author line. `authorSort` on
+ * the shelf row is already the effective one (docs/features/book-metadata.md).
+ */
+export function authorOrderKey(book: { author?: string | null; authorSort?: string | null }): string {
+  return book.authorSort || book.author || "";
 }

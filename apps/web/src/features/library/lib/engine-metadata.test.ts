@@ -43,6 +43,35 @@ test("the engine's metadata maps onto the standard fields, empties dropped", asy
   });
 });
 
+test("EPUB sort names match the native extractor: one per author, only when every author has one", async () => {
+  await withDom(() => {
+    // The same authors as crates/store book_metadata.rs
+    // `author_sort_names_come_from_file_as_when_every_author_has_one`.
+    expect(
+      fieldsFromEngineMetadata({
+        author: [
+          { name: "Frank Herbert", sortAs: "Herbert, Frank" },
+          { name: "Kevin J. Anderson", sortAs: "Anderson, Kevin J." },
+          { name: "frank herbert", sortAs: "Herbert, Frank" },
+        ],
+      }).authorSort,
+    ).toBe("Herbert, Frank & Anderson, Kevin J.");
+    expect(
+      fieldsFromEngineMetadata({ author: [{ name: "Frank Herbert", sortAs: "Herbert, Frank" }, "Brian Herbert"] })
+        .authorSort,
+    ).toBeUndefined();
+    // calibre's form: the list's sort name on every author.
+    expect(
+      fieldsFromEngineMetadata({
+        author: [
+          { name: "SoBooKs.cc", sortAs: "SoBooKs.cc & 李光耀" },
+          { name: "李光耀", sortAs: "SoBooKs.cc & 李光耀" },
+        ],
+      }).authorSort,
+    ).toBe("SoBooKs.cc & 李光耀");
+  });
+});
+
 test("oversized file metadata is clipped, never rejected", async () => {
   await withDom(() => {
     const fields = fieldsFromEngineMetadata({

@@ -98,6 +98,7 @@ export function toBookSummary(book: LibraryBook): BookSummary {
     tags: book.tags?.length ? [...book.tags] : undefined,
     series: book.series ?? undefined,
     seriesIndex: book.seriesIndex ?? undefined,
+    authorSort: book.authorSort ?? undefined,
   };
 }
 

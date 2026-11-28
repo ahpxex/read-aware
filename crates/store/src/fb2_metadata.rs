@@ -230,6 +230,27 @@ fn parse_fb2(xml: &str) -> Result<BookMetadata, String> {
     })
 }
 
+/// An FB2 person's sort name from `[first, middle, last, nickname]`: "last,
+/// first middle", or none without a last name or with a nickname (which the
+/// engine shows instead of the name). Mirrors foliate-js `fb2.ts`.
+fn person_sort_name(parts: &[Option<String>; 4]) -> Option<String> {
+    let [first, middle, last, nickname] = parts;
+    if nickname.is_some() {
+        return None;
+    }
+    let last = last.as_deref()?;
+    let given = [first.as_deref(), middle.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(if given.is_empty() {
+        last.to_owned()
+    } else {
+        format!("{last}, {given}")
+    })
+}
+
 /// The `<description>` block's descriptive fields: authors and translators,
 /// genres and keywords, the annotation, language and series from
 /// `<title-info>`; publisher, year and ISBN from `<publish-info>`.
@@ -240,6 +261,9 @@ fn description_fields(xml: &str) -> DescriptiveFields {
     let mut path: Vec<String> = Vec::new();
     let mut text = String::new();
     let mut person: Vec<String> = Vec::new();
+    // The current person's names by part, for the sort name: "last, first
+    // middle" when there is a last name and no nickname (as the engine does).
+    let mut parts: [Option<String>; 4] = Default::default();
     let mut annotation: Vec<String> = Vec::new();
     let mut written_year: Option<String> = None;
     let sequence = |element: &quick_xml::events::BytesStart<'_>, fields: &mut DescriptiveFields| {
@@ -292,19 +316,36 @@ fn description_fields(xml: &str) -> DescriptiveFields {
                         "first-name" | "middle-name" | "last-name" | "nickname",
                         Some("author" | "translator"),
                     ) => {
+                        let slot = match name.as_str() {
+                            "first-name" => 0,
+                            "middle-name" => 1,
+                            "last-name" => 2,
+                            _ => 3,
+                        };
+                        if parts[slot].is_none() {
+                            parts[slot] = value.clone();
+                        }
                         person.extend(value);
                     }
                     ("author", _) if in_title => {
-                        fields.authors.extend(clean(person.join(" ")));
+                        if let Some(author) = clean(person.join(" ")) {
+                            fields.authors.push(author);
+                            fields.author_sorts.push(person_sort_name(&parts));
+                        }
                         person.clear();
+                        parts = Default::default();
                     }
                     ("translator", _) if in_title => {
                         if let Some(name) = clean(person.join(" ")) {
                             fields.contributors.push((name, "trl".into()));
                         }
                         person.clear();
+                        parts = Default::default();
                     }
-                    ("author" | "translator", _) => person.clear(),
+                    ("author" | "translator", _) => {
+                        person.clear();
+                        parts = Default::default();
+                    }
                     ("genre", _) if in_title => fields.subjects.extend(value),
                     ("keywords", _) if in_title => fields
                         .subjects
@@ -472,6 +513,7 @@ mod tests {
         </description><body/></FictionBook>"#;
         let fields = description_fields(xml);
         assert_eq!(fields.authors, vec!["Isaac Asimov"]);
+        assert_eq!(fields.author_sort().as_deref(), Some("Asimov, Isaac"));
         assert_eq!(fields.contributors, vec![("Ann Lee".into(), "trl".into())]);
         assert_eq!(fields.subjects, vec!["sf_space", "empire", "psychohistory"]);
         assert_eq!(
@@ -490,5 +532,27 @@ mod tests {
                 ("isbn".into(), "0553293354".into())
             ]
         );
+    }
+
+    #[test]
+    fn fb2_sort_names_put_the_last_name_first_and_need_one_for_every_author() {
+        let title_info = |authors: &str| {
+            format!("<FictionBook><description><title-info>{authors}<book-title>T</book-title></title-info></description><body/></FictionBook>")
+        };
+        let fields = description_fields(&title_info(
+            "<author><first-name>Arkady</first-name><middle-name>N.</middle-name><last-name>Strugatsky</last-name></author>\
+             <author><last-name>Strugatsky</last-name><first-name>Boris</first-name></author>\
+             <author><last-name>Homer</last-name></author>",
+        ));
+        assert_eq!(
+            fields.author_sort().as_deref(),
+            Some("Strugatsky, Arkady N. & Strugatsky, Boris & Homer")
+        );
+        // A nickname is shown instead of the name, so it has no sort name.
+        let fields = description_fields(&title_info(
+            "<author><last-name>Herbert</last-name><first-name>Frank</first-name></author>\
+             <author><nickname>Anon</nickname></author>",
+        ));
+        assert_eq!(fields.author_sort(), None);
     }
 }

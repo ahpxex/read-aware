@@ -59,6 +59,8 @@ export interface BookSummary {
   /** Library 1.37: resolved series and position in it. */
   series?: string;
   seriesIndex?: number;
+  /** Library 1.37: the effective author sort name ("Herbert, Frank"), when one applies. */
+  authorSort?: string;
 }
 
 export interface CollectionSummary {

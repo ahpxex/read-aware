@@ -410,3 +410,95 @@ fn field_keys() {
         assert!(!valid_field_key(key), "{key}");
     }
 }
+
+#[test]
+fn a_sort_name_orders_the_book_only_while_it_describes_the_names_shown() {
+    let mut conn = conn();
+    let sort_of = |conn: &Connection| get_book_inner(conn, "b1").unwrap().unwrap().author_sort;
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                0,
+                "book.imported",
+                json!({ "bookId": "b1", "title": "Dune", "author": "Frank Herbert", "format": "epub", "fileName": "b.epub" }),
+            ),
+            event(
+                1,
+                "book.metadataExtracted",
+                json!({ "bookId": "b1", "version": 2, "fields": {
+                    "authors": ["Frank Herbert", "Brian Herbert"],
+                    "authorSort": "Herbert, Frank & Herbert, Brian"
+                } }),
+            ),
+        ],
+    )
+    .unwrap();
+    // The line shows the first of the file's authors.
+    assert_eq!(
+        sort_of(&conn).as_deref(),
+        Some("Herbert, Frank & Herbert, Brian")
+    );
+
+    // The line changed to someone the file's sort name does not describe.
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            2,
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "author": "F. Herbert" }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn), None);
+
+    // Back to all the file's authors, joined as the edit form joins them.
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            3,
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "author": "Frank Herbert, Brian Herbert" }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(
+        sort_of(&conn).as_deref(),
+        Some("Herbert, Frank & Herbert, Brian")
+    );
+
+    // The user's own authors: the file's sort name was for other names.
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            4,
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "author": "Frank Herbert, Brian Herbert", "fields": { "authors": ["Frank Herbert", "Brian Herbert"] } }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn), None);
+
+    // The user's sort name always applies; their explicit empty means none.
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            5,
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "fields": { "authorSort": "Herbert" } }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn).as_deref(), Some("Herbert"));
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            6,
+            "book.metadataEdited",
+            json!({ "bookId": "b1", "fields": { "authorSort": null } }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sort_of(&conn), None);
+    assert_replays(conn);
+}

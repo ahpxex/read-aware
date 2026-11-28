@@ -106,6 +106,8 @@ export interface LibraryBookRow {
   /** Resolved `series` / `seriesIndex` (docs/features/book-metadata.md). */
   series?: string | null;
   seriesIndex?: number | null;
+  /** The effective author sort name (docs/features/book-metadata.md, 排序名); null = order by the author line. */
+  authorSort?: string | null;
 }
 
 /**

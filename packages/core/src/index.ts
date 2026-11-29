@@ -79,6 +79,7 @@ export * from "./plugin-assets";
 export * from "./model-image";
 export * from "./operation-availability";
 export * from "./plugin-services";
+export * from "./plugin-network-access";
 
 export * from "./transactions";
 

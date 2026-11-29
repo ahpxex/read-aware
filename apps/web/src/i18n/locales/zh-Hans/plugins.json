@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "网络访问范围",
       "all": "所有 HTTP 和 HTTPS 地址，包括本地服务",
+      "subdomains": "{{origin}}：{{domain}} 下的所有子域名，不含 {{domain}} 本身",
       "none": "不允许任意 HTTP 请求；仅限宿主控制的操作"
     },
     "title": "插件",

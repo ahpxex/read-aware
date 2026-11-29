@@ -18,6 +18,7 @@ import {
   type PluginServicePage,
   type PluginServiceRef,
   type SettingsAccessPolicy,
+  intersectPluginOrigins,
 } from "@read-aware/core";
 import type { PluginManifest, PluginBookAccess } from "@read-aware/plugin-types";
 import type { PluginBookAccessPolicy, PluginBookAccessFence } from "../../../domain/plugin-object-access";
@@ -101,9 +102,7 @@ export function serviceExecutionManifest(
   caller: PluginManifest,
   declaration: PluginServiceDeclaration,
 ): PluginManifest {
-  const a = provider.networkAccess?.origins ?? [],
-    b = caller.networkAccess?.origins ?? [];
-  const origins = a.includes("*") ? [...b] : b.includes("*") ? [...a] : a.filter((origin) => b.includes(origin));
+  const origins = intersectPluginOrigins(provider.networkAccess?.origins ?? [], caller.networkAccess?.origins ?? []);
   // A fresh realm has no activation closure. Its authoritative context contains
   // only the export's declared grants, all of which both participants hold.
   return {

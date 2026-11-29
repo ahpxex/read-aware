@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "Destinations réseau",
       "all": "Toutes les destinations HTTP et HTTPS, y compris les services locaux",
+      "subdomains": "{{origin}} : tous les sous-domaines de {{domain}}, mais pas {{domain}} lui-même",
       "none": "Aucune requête HTTP libre ; uniquement les actions contrôlées par l’application"
     },
     "title": "Extensions",

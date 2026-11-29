@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
 import { Badge, Button, Caption, Dialog, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { parsePluginOriginPattern } from "@read-aware/core";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";
@@ -22,6 +23,14 @@ export function PluginInstallConsentDialog() {
   const settingsAccess = manifest?.settingsAccess;
   const networkOrigins = manifest?.networkAccess?.origins ?? [];
   const books = request?.books ?? [];
+  // Validated before consent; a subdomain pattern spells out that its apex is excluded.
+  const networkOriginLabel = (origin: string) => {
+    const pattern = parsePluginOriginPattern(origin);
+    if (pattern.kind === "any") return t("settings.networkAccess.all");
+    return pattern.kind === "subdomains"
+      ? t("settings.networkAccess.subdomains", { origin, domain: pattern.suffix })
+      : origin;
+  };
   const settingGrants = (["discover", "read", "write"] as const).flatMap((operation) =>
     (settingsAccess?.[operation] ?? []).map((path) => ({ operation, path })),
   );
@@ -101,8 +110,8 @@ export function PluginInstallConsentDialog() {
                       <Caption className="text-fg-muted">{t("settings.networkAccess.none")}</Caption>
                     ) : (
                       networkOrigins.map((origin) => (
-                        <Caption key={origin} className="break-all text-fg-muted">
-                          {origin === "*" ? t("settings.networkAccess.all") : origin}
+                        <Caption key={origin} className="wrap-anywhere text-fg-muted">
+                          {networkOriginLabel(origin)}
                         </Caption>
                       ))
                     )}

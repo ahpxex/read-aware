@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "ネットワーク接続先",
       "all": "ローカルサービスを含むすべての HTTP・HTTPS 接続先",
+      "subdomains": "{{origin}}：{{domain}} のすべてのサブドメイン（{{domain}} 自体は含まない）",
       "none": "任意の HTTP リクエストは不可。ホストが管理する操作のみ"
     },
     "title": "プラグイン",

@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "Netzwerkziele",
       "all": "Alle HTTP- und HTTPS-Ziele, einschließlich lokaler Dienste",
+      "subdomains": "{{origin}}: alle Subdomains von {{domain}}, nicht {{domain}} selbst",
       "none": "Keine beliebigen HTTP-Anfragen; nur vom Host kontrollierte Aktionen"
     },
     "title": "Plugins",

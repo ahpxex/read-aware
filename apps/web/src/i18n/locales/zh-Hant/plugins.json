@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "網路存取範圍",
       "all": "所有 HTTP 和 HTTPS 位址，包括本機服務",
+      "subdomains": "{{origin}}：{{domain}} 下的所有子網域，不含 {{domain}} 本身",
       "none": "不允許任意 HTTP 請求；僅限宿主控制的操作"
     },
     "title": "外掛",

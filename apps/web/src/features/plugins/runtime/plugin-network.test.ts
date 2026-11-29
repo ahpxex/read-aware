@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { fetch as nativeFetch } from "@tauri-apps/plugin-http";
 import { validateManifest } from "../lib/manifest";
-import { parsePluginNetworkAccess } from "../lib/plugin-network-policy";
+import { parsePluginNetworkAccess } from "@read-aware/core";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { createPluginNetworkService } from "./plugin-network";
 import { flattenPluginResponse, restorePluginResponse } from "./plugin-network-wire";
@@ -184,6 +184,33 @@ test("manifest scopes are explicit, bounded, canonical and incompatible with pre
   );
 });
 
+test("subdomain patterns need a network range that excludes hosts before 2.3", () => {
+  const base = {
+    id: "network-test",
+    name: "Network",
+    version: "1",
+    schemaVersion: 1,
+    permissions: ["service:network"],
+    networkAccess: { origins: ["https://a.test", "https://*.cdn.a.test"] },
+  };
+  for (const network of ["^2.3.0", ">=2.3.0 <3", "~2.3.1"]) {
+    expect(validateManifest({ ...base, requires: { services: { network } } }).networkAccess).toEqual({
+      origins: ["https://a.test", "https://*.cdn.a.test"],
+    });
+  }
+  for (const network of ["^2.0.0", "^2.2.0", ">=2.2.0", "^2.2.0 || ^2.3.0"]) {
+    expect(() => validateManifest({ ...base, requires: { services: { network } } })).toThrow(/before 2\.3/);
+  }
+  // Exact origins keep working with any Network 2 range.
+  expect(
+    validateManifest({
+      ...base,
+      requires: { services: { network: "^2.0.0" } },
+      networkAccess: { origins: ["https://a.test"] },
+    }).networkAccess,
+  ).toEqual({ origins: ["https://a.test"] });
+});
+
 test("permission does not imply destinations; policy and manifest cannot widen an activation", async () => {
   const base = { id: "network-grants", name: "Network", version: "1", schemaVersion: 1, requires: {} };
   const absent = buildPluginContext(base, "0.5.4", []);
@@ -260,6 +287,36 @@ test("every native hop is scoped, disables automatic redirects and drops caller 
   expect(new Headers(h.calls[0]!.init?.headers).has("host")).toBe(false);
   expect(new Headers(h.calls[0]!.init?.headers).has("content-length")).toBe(false);
   expect(released).toBe(1);
+});
+
+test("each redirect hop is checked against subdomain patterns", async () => {
+  // Open Library's real chain: covers → archive.org/download → a numbered storage host.
+  const chain: Record<string, string> = {
+    "https://covers.openlibrary.org/b/isbn/1-L.jpg": "https://archive.org/download/x/1-L.jpg",
+    "https://archive.org/download/x/1-L.jpg": "https://ia800505.us.archive.org/view_archive.php?file=1-L.jpg",
+    "https://covers.openlibrary.org/b/isbn/2-L.jpg": "https://archive.org/download/x/2-L.jpg",
+    "https://archive.org/download/x/2-L.jpg": "https://us.archive.org/2-L.jpg",
+  };
+  const h = harness(["https://covers.openlibrary.org", "https://archive.org", "https://*.us.archive.org"], (url) =>
+    chain[url] ? new Response(null, { status: 302, headers: { location: chain[url] } }) : new Response("jpeg"),
+  );
+  const response = await h.service.fetch("https://covers.openlibrary.org/b/isbn/1-L.jpg");
+  expect(response.status).toBe(200);
+  expect(h.calls.map((call) => new URL(call.url).host)).toEqual([
+    "covers.openlibrary.org",
+    "archive.org",
+    "ia800505.us.archive.org",
+  ]);
+  // The apex is outside `*.us.archive.org`: the hop is refused before it is dispatched.
+  await expect(h.service.fetch("https://covers.openlibrary.org/b/isbn/2-L.jpg")).rejects.toMatchObject({
+    code: "plugin/network-denied",
+  });
+  expect(h.calls.map((call) => new URL(call.url).host).slice(3)).toEqual(["covers.openlibrary.org", "archive.org"]);
+  expect((await h.service.policy()).origins).toEqual([
+    "https://covers.openlibrary.org",
+    "https://archive.org",
+    "https://*.us.archive.org",
+  ]);
 });
 
 test("stream methods consume the same authoritative origin gate and preserve non-success responses", async () => {

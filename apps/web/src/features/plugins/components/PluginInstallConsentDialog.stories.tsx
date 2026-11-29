@@ -59,6 +59,23 @@ export const AllNetworkOrigins: Story = {
   decorators: [consent({ ...manifest, networkAccess: { origins: ["*"] } })],
 };
 
+/** Open Library's grant: exact origins beside a subdomain pattern, which names its excluded apex. */
+export const SubdomainOrigins: Story = {
+  decorators: [
+    consent({
+      ...manifest,
+      networkAccess: {
+        origins: [
+          "https://openlibrary.org",
+          "https://covers.openlibrary.org",
+          "https://archive.org",
+          "https://*.us.archive.org",
+        ],
+      },
+    }),
+  ],
+};
+
 /** Book scope is offered from the host's current library rows. */
 export const BookAccessChoices: Story = {
   decorators: [consent(manifest)],

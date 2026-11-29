@@ -7,6 +7,7 @@
  * authority may apply without asking again; anything new needs consent.
  */
 import { matchesSettingsPath, settingsAccessPatterns } from "../../../domain/settings/domain";
+import { pluginOriginCovered } from "@read-aware/core";
 import type { PluginManifest } from "./plugin-types";
 
 const SETTINGS_OPERATIONS = ["discover", "read", "write"] as const;
@@ -33,6 +34,5 @@ export function pluginUpdateWidensAuthority(current: PluginManifest, next: Plugi
   }
 
   const origins = current.networkAccess?.origins ?? [];
-  if (origins.includes("*")) return false;
-  return (next.networkAccess?.origins ?? []).some((origin) => !origins.includes(origin));
+  return (next.networkAccess?.origins ?? []).some((origin) => !pluginOriginCovered(origins, origin));
 }

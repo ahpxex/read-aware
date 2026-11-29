@@ -234,12 +234,29 @@ acceptance remain pending in the current bounded goal.
 HTTP requires `manifest.networkAccess: { origins: string[] }`. Missing/empty means
 deny, not legacy all-origins access. At most 32 canonical exact HTTP(S) origins
 (scheme, host, port; optional trailing slash) or the sole entry `"*"`; paths,
-queries, credentials, fragments and subdomain globs are rejected. A declaration
+queries, credentials and fragments are rejected. A declaration
 must require a network semver range excluding pre-2.0 hosts, so older hosts cannot
-silently ignore its restrictions. Install/update consent shows the destinations;
-existing marketplace and local-folder/zip update flows ask for consent each time.
+silently ignore its restrictions. Install consent shows the destinations, and an
+automatic marketplace update installs without asking only when every destination
+it declares is already covered by the approved ones.
 Host-controlled `ui.openExternal` and update checks keep their own fixed-purpose
 permission and URL rules, independent of arbitrary-fetch origin grants.
+
+[代码] Network 2.3 adds subdomain patterns, `https://*.cdn.example.com[:port]`,
+for services whose hosts are numbered or rotate (Open Library's covers redirect to
+`ia800505.us.archive.org` and its siblings). A pattern allows its scheme and port
+on any host strictly below the suffix, at any depth, and never the suffix itself,
+which needs its own entry. The wildcard is only the whole leftmost label; the
+suffix is a canonical domain of at least two labels, never an IP address, so
+`*.com` and `*.test` are rejected. There is no public-suffix list: a pattern under
+a registry suffix such as `*.co.uk` is no wider than the `"*"` a plugin may
+already ask for, and consent names it. A manifest using a pattern must require a
+network range excluding pre-2.3 hosts, which would otherwise reject the manifest
+as malformed. One grammar module (`packages/core/src/plugin-network-access.ts`,
+shared with the landing site's manifest preview) parses entries, gates each hop, decides whether an update's origins stay within the approved ones
+(a pattern covers exact origins and narrower patterns below it) and intersects
+service-call grants (two entries either nest or are disjoint). Consent shows a
+pattern with the note that its apex is excluded.
 
 [代码] Runtime snapshots the declared origins; `policy()` returns a copy together
 with `maxRedirects: 10`, `maxBodyBytes: 67108864`, `timeoutMs: 120000` (the existing
@@ -5760,7 +5777,7 @@ The current host services are:
 | `diagnostics` | 1.1: verification counts and host-confirmed export/send outcomes | `service:diagnostics` |
 | `resources` | 1.1: native file selection, original/cover snapshots, bounded read/write/seal/save/release | built in; book sources require `library:read` or write |
 | `sync` | 1.1: sanitized status, backlog, quotas, backend discovery, sync and directed account flows | `service:sync` |
-| `network` | 2.1: scoped HTTP, bounded pull streams, shared concurrency and policy discovery | `service:network` + `networkAccess.origins` for arbitrary fetch |
+| `network` | 2.3: scoped HTTP (exact origins and subdomain patterns), bounded pull streams, shared concurrency, safe retries and policy discovery | `service:network` + `networkAccess.origins` for arbitrary fetch |
 | `llm` | approved one-shot/structured model calls | `service:llm` |
 | `clipboard` | 1.1: write text or a sealed raster image resource | `service:clipboard` |
 

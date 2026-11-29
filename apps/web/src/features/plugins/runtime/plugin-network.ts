@@ -1,7 +1,7 @@
-import { AppError } from "@read-aware/core";
+import { AppError, parsePluginNetworkAccess } from "@read-aware/core";
 import type { PluginHostServices, PluginNetworkAccess } from "@read-aware/plugin-types";
 import type { fetch as nativeFetch } from "@tauri-apps/plugin-http";
-import { authorizePluginNetworkUrl, parsePluginNetworkAccess } from "../lib/plugin-network-policy";
+import { authorizePluginNetworkUrl } from "../lib/plugin-network-policy";
 import { flattenPluginRequest, MAX_PLUGIN_NETWORK_BODY_BYTES } from "./plugin-network-wire";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PLUGIN_NETWORK_LIMITS, PluginNetworkRequests } from "./plugin-network-requests";

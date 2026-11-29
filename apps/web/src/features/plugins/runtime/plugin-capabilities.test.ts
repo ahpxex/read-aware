@@ -109,7 +109,7 @@ describe("plugin capability negotiation", () => {
       library: DOMAIN_CATALOG.library.version,
       settings: DOMAIN_CATALOG.settings.version,
     });
-    expect(visible.services.network).toBe("2.2.0");
+    expect(visible.services.network).toBe("2.3.0");
     expect(visible.services.llm).toBeUndefined();
     expect(visible.contributions.themes).toBe("1.2.0");
     expect(visible.contributions.agentTools).toBeUndefined();
@@ -127,7 +127,7 @@ describe("plugin capability negotiation", () => {
       assertPluginCapabilityRequirements(
         manifest({ permissions: ["service:network"], requires: { services: { network: "^1.1.0" } } }),
       ),
-    ).toThrow(/host provides 2.2.0/);
+    ).toThrow(/host provides 2.3.0/);
     expect(() =>
       assertPluginCapabilityRequirements(
         manifest({ permissions: ["service:network"], requires: { services: { network: "^2.0.0" } } }),

@@ -57,6 +57,7 @@
     "networkAccess": {
       "title": "Destinos de red",
       "all": "Todos los destinos HTTP y HTTPS, incluidos los servicios locales",
+      "subdomains": "{{origin}}: todos los subdominios de {{domain}}, pero no {{domain}}",
       "none": "Sin solicitudes HTTP arbitrarias; solo acciones controladas por la aplicación"
     },
     "title": "Plugins",

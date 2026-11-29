@@ -9,6 +9,8 @@ import {
   ERR_PLUGIN_INVALID_PACKAGE,
   HOST_CAPABILITY_CATALOG,
   normalizePluginServices,
+  parsePluginNetworkAccess,
+  usesSubdomainOrigins,
 } from "@read-aware/core";
 import { intersects, validRange } from "semver";
 import {
@@ -20,7 +22,6 @@ import {
 } from "./plugin-types";
 import { validateFontContributions, validateThemeContributions } from "./plugin-theme";
 import { isTimeOfDay } from "./time-of-day";
-import { parsePluginNetworkAccess } from "./plugin-network-policy";
 
 /**
  * An unusable manifest. Catalogs and permissions only ever grow, so a name
@@ -193,6 +194,11 @@ export function validateManifest(raw: unknown): PluginManifest {
     } catch (error) {
       throw new PluginManifestError(
         `manifest.networkAccess: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (usesSubdomainOrigins(networkAccess) && intersects(range, ">=0.0.0 <2.3.0")) {
+      throw new PluginManifestError(
+        "manifest.networkAccess subdomain patterns require a network capability range excluding hosts before 2.3",
       );
     }
   }

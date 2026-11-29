@@ -69,3 +69,22 @@ test("an unrestricted network grant covers any origin", () => {
     ),
   ).toBe(false);
 });
+
+test("subdomain patterns widen authority only beyond what was approved", () => {
+  const current = manifest({
+    permissions: ["service:network"],
+    networkAccess: { origins: ["https://*.archive.org", "https://openlibrary.org"] },
+  });
+  const next = (origins: string[]) => manifest({ permissions: ["service:network"], networkAccess: { origins } });
+  expect(pluginUpdateWidensAuthority(current, next(["https://*.us.archive.org", "https://ia1.archive.org"]))).toBe(
+    false,
+  );
+  expect(pluginUpdateWidensAuthority(current, next(["https://archive.org"]))).toBe(true);
+  expect(pluginUpdateWidensAuthority(current, next(["https://*.openlibrary.org"]))).toBe(true);
+  expect(
+    pluginUpdateWidensAuthority(
+      manifest({ permissions: ["service:network"], networkAccess: { origins: ["https://*.us.archive.org"] } }),
+      next(["https://*.archive.org"]),
+    ),
+  ).toBe(true);
+});

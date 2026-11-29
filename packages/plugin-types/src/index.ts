@@ -274,7 +274,12 @@ export type PluginBookAccess = { mode: "all" } | { mode: "current" } | { mode: "
 
 export type PluginNetworkAccess = {
   /** Exact HTTP(S) origins (scheme/host/port), or ["*"] for all HTTP(S) origins.
-   * No paths, subdomain globs, credentials or fragments. At most 32 entries. */
+   * Network 2.3: also subdomain patterns, `https://*.cdn.example.com` — the same
+   * scheme and port on any host strictly below the suffix, never the suffix
+   * itself. The wildcard is the whole leftmost label only; the suffix is a domain
+   * of at least two labels, not an IP. A manifest using them must require a
+   * network range excluding hosts before 2.3. No paths, credentials or
+   * fragments. At most 32 entries. */
   origins: string[];
 };
 
@@ -3151,7 +3156,9 @@ export type PluginHostServices = {
   };
   network?: {
     /** Network 2.0: this activation's immutable authorization and transport limits.
-     * All-origins authorization is ["*"], not a guarantee of endpoint reachability. */
+     * `origins` holds the declared entries as written, subdomain patterns
+     * included. All-origins authorization is ["*"], not a guarantee of endpoint
+     * reachability. */
     policy(): Promise<
       PluginNetworkAccess & {
         maxRedirects: number;

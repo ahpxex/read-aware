@@ -236,9 +236,10 @@ deny, not legacy all-origins access. At most 32 canonical exact HTTP(S) origins
 (scheme, host, port; optional trailing slash) or the sole entry `"*"`; paths,
 queries, credentials and fragments are rejected. A declaration
 must require a network semver range excluding pre-2.0 hosts, so older hosts cannot
-silently ignore its restrictions. Install consent shows the destinations, and an
-automatic marketplace update installs without asking only when every destination
-it declares is already covered by the approved ones.
+silently ignore its restrictions. Install consent shows the destinations; a
+local-folder/zip install asks for consent each time, including over an installed
+plugin, and an automatic marketplace update installs without asking only when
+every destination it declares is already covered by the approved ones.
 Host-controlled `ui.openExternal` and update checks keep their own fixed-purpose
 permission and URL rules, independent of arbitrary-fetch origin grants.
 

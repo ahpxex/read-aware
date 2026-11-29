@@ -1,4 +1,9 @@
-import { PLUGIN_PERMISSIONS, type PluginPermission } from "@read-aware/core";
+import {
+  PLUGIN_PERMISSIONS,
+  parsePluginNetworkAccess,
+  usesSubdomainOrigins,
+  type PluginPermission,
+} from "@read-aware/core";
 import { intersects, satisfies, validRange } from "semver";
 import { CAPABILITIES } from "./plugin-capabilities";
 
@@ -231,32 +236,22 @@ export function inspectManifest(value: unknown, copy: PluginPermissionPreviewCop
     if (typeof networkRange !== "string" || !validRange(networkRange) || intersects(networkRange, ">=0.0.0 <2.0.0")) {
       issues.push(copy.incompatibleRequirement("services:network >=2.0.0"));
     }
-    const network = recordOf(manifest.networkAccess);
-    const values = network?.origins;
-    const isOrigin = (value: unknown) => {
-      if (typeof value !== "string" || value.length > 2048) return false;
-      try {
-        const url = new URL(value);
-        return (
-          ["http:", "https:"].includes(url.protocol) &&
-          !url.username &&
-          !url.password &&
-          [url.origin, `${url.origin}/`].includes(value)
-        );
-      } catch {
-        return false;
-      }
-    };
-    if (
-      !network ||
-      Object.keys(network).some((key) => key !== "origins") ||
-      !Array.isArray(values) ||
-      values.length > 32 ||
-      (!(values.length === 1 && values[0] === "*") && values.some((value) => !isOrigin(value)))
-    ) {
+    let access: { origins: string[] } | null = null;
+    try {
+      access = parsePluginNetworkAccess(manifest.networkAccess);
+    } catch {
       issues.push(copy.invalidNetworkAccess);
-    } else {
-      origins.push(...new Set((values as string[]).map((value) => (value === "*" ? value : new URL(value).origin))));
+    }
+    if (access) {
+      origins.push(...access.origins);
+      if (
+        usesSubdomainOrigins(access) &&
+        typeof networkRange === "string" &&
+        validRange(networkRange) &&
+        intersects(networkRange, ">=0.0.0 <2.3.0")
+      ) {
+        issues.push(copy.incompatibleRequirement("services:network >=2.3.0"));
+      }
       if (origins.includes("*")) warnings.push(copy.allOriginsWarning);
     }
   }

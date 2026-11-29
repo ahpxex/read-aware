@@ -3,8 +3,10 @@
  * user asks (book details) or asks the agent: each one tells Open Library the
  * book's title, authors or ISBN.
  */
-import type { PluginContext, PluginMetadataBook, PluginModule } from "@read-aware/plugin-types";
+import type { PluginContext, PluginMetadataBook, PluginMetadataCover, PluginModule } from "@read-aware/plugin-types";
 import {
+  coverIdOf,
+  coverUrl,
   editionFields,
   isbnOf,
   searchMatch,
@@ -17,7 +19,7 @@ import {
 
 const ORIGIN = "https://openlibrary.org";
 const SEARCH_FIELDS =
-  "key,title,author_name,first_publish_year,ratings_average,ratings_count,number_of_pages_median,subject";
+  "key,title,author_name,first_publish_year,ratings_average,ratings_count,number_of_pages_median,subject,cover_i";
 
 type Network = NonNullable<PluginContext["services"]["network"]>;
 
@@ -45,6 +47,15 @@ async function addWork(network: Network, workKey: string | null, fields: Fields)
   return { ...fields, ...(description ? { description } : {}), ...workRating(ratings) };
 }
 
+/** The search result that is this book, under the same strict match as the fields; null when none is. */
+async function searchFor(network: Network, book: PluginMetadataBook): Promise<Record<string, unknown> | null> {
+  // Open Library refuses queries shorter than three characters.
+  if (Array.from(book.title.trim()).length < 3) return null;
+  const query: Record<string, string> = { title: book.title, limit: "1", fields: SEARCH_FIELDS };
+  if (book.authors[0]) query.author = book.authors[0];
+  return searchMatch(await getJson(network, "/search.json", query), book);
+}
+
 export async function lookUp(network: Network, book: PluginMetadataBook): Promise<Fields> {
   const isbn = isbnOf(book);
   if (isbn) {
@@ -59,13 +70,36 @@ export async function lookUp(network: Network, book: PluginMetadataBook): Promis
       return addWork(network, workKey, edition.fields);
     }
   }
-  // Open Library refuses queries shorter than three characters.
-  if (Array.from(book.title.trim()).length < 3) return {};
-  const query: Record<string, string> = { title: book.title, limit: "1", fields: SEARCH_FIELDS };
-  if (book.authors[0]) query.author = book.authors[0];
-  const doc = searchMatch(await getJson(network, "/search.json", query), book);
+  const doc = await searchFor(network, book);
   if (!doc) return {};
   return addWork(network, typeof doc.key === "string" ? doc.key : null, workFields(doc));
+}
+
+/** A cover's bytes; null only when Open Library says it has none (404). */
+async function getCover(network: Network, url: string): Promise<PluginMetadataCover | null> {
+  const response = await network.fetch(url, { headers: { accept: "image/*" } }, { retry: "safe" });
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw Object.assign(new Error(`Open Library covers answered ${response.status}`), {
+      code: "plugin/network-failed",
+    });
+  return { bytes: await response.arrayBuffer() };
+}
+
+/**
+ * The edition's cover by ISBN, else the cover of the search result that is
+ * this book. Null clears an earlier cover, so it means only that Open Library
+ * has none; a refused or failed request rejects, which records nothing.
+ */
+export async function lookUpCover(network: Network, book: PluginMetadataBook): Promise<PluginMetadataCover | null> {
+  const isbn = isbnOf(book);
+  if (isbn) {
+    const cover = await getCover(network, coverUrl({ isbn }));
+    if (cover) return cover;
+  }
+  const doc = await searchFor(network, book);
+  const id = doc ? coverIdOf(doc) : null;
+  return id === null ? null : getCover(network, coverUrl({ id }));
 }
 
 const plugin: PluginModule = {
@@ -144,6 +178,7 @@ const plugin: PluginModule = {
         },
       ],
       lookup: (book) => lookUp(network, book),
+      lookupCover: (book) => lookUpCover(network, book),
     });
   },
 };

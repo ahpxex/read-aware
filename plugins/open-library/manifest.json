@@ -9,15 +9,22 @@
       "metadataProviders": "^1.0.0"
     },
     "services": {
-      "network": "^2.0.0"
+      "network": "^2.3.0"
     }
   },
-  "description": "Look books up in Open Library, the Internet Archive's open catalogue: publisher, publication date, subjects, description, page count and readers' ratings for the books you ask about.",
+  "description": "Look books up in Open Library, the Internet Archive's open catalogue: publisher, publication date, subjects, description, page count, readers' ratings and the cover for the books you ask about.",
   "author": "ReadAware",
   "permissions": [
     "library:metadata",
     "service:network"
   ],
-  "networkAccess": { "origins": ["https://openlibrary.org"] },
+  "networkAccess": {
+    "origins": [
+      "https://openlibrary.org",
+      "https://covers.openlibrary.org",
+      "https://archive.org",
+      "https://*.us.archive.org"
+    ]
+  },
   "main": "main.js"
 }

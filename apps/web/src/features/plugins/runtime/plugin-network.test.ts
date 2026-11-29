@@ -38,6 +38,17 @@ test("native transport has no shared cookie feature and shipped network manifest
     expect(manifest.networkAccess?.origins).toEqual(["*"]);
     expect(manifest.requires.services?.network).toBe(id === "rss-reader" ? "^2.2.0" : "^2.0.0");
   }
+  // Open Library names each hop of its cover redirects, the storage hosts by pattern.
+  const openLibrary = validateManifest(
+    await Bun.file(new URL("../../../../../../plugins/open-library/manifest.json", import.meta.url)).json(),
+  );
+  expect(openLibrary.networkAccess?.origins).toEqual([
+    "https://openlibrary.org",
+    "https://covers.openlibrary.org",
+    "https://archive.org",
+    "https://*.us.archive.org",
+  ]);
+  expect(openLibrary.requires.services?.network).toBe("^2.3.0");
 });
 
 function harness(

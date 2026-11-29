@@ -7,6 +7,11 @@
  * - `/search.json?title=…&author=…` — the matching work, with readers' ratings;
  * - `/works/<id>.json` — the work's description;
  * - `/works/<id>/ratings.json` — the work's rating summary.
+ *
+ * Covers (https://openlibrary.org/dev/docs/api/covers) come from
+ * `covers.openlibrary.org`, by ISBN or by a search result's cover id. Most
+ * redirect twice: to `archive.org/download/…`, then to one of its numbered
+ * storage hosts (`ia800505.us.archive.org`).
  */
 
 export type Fields = Record<string, unknown>;
@@ -155,4 +160,17 @@ export function workRating(response: unknown): Fields {
     "open-library.rating": Math.round(summary.average * 100) / 100,
     "open-library.ratingCount": summary.count,
   };
+}
+
+export const COVERS_ORIGIN = "https://covers.openlibrary.org";
+
+/** The large cover for an ISBN or a cover id; `default=false` makes a missing cover a 404, not a placeholder. */
+export function coverUrl(key: { isbn: string } | { id: number }): string {
+  const path = "isbn" in key ? `isbn/${key.isbn}` : `id/${key.id}`;
+  return `${COVERS_ORIGIN}/b/${path}-L.jpg?default=false`;
+}
+
+/** A matched search result's cover id (`cover_i`); Open Library uses -1 and absence for none. */
+export function coverIdOf(doc: Record<string, unknown>): number | null {
+  return typeof doc.cover_i === "number" && Number.isSafeInteger(doc.cover_i) && doc.cover_i > 0 ? doc.cover_i : null;
 }

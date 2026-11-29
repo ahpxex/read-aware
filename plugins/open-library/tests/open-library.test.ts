@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
-import { lookUp } from "../src/index";
-import { editionFields, publicationDate, searchMatch, workDescription, workFields } from "../src/open-library";
+import { lookUp, lookUpCover } from "../src/index";
+import {
+  coverIdOf,
+  coverUrl,
+  editionFields,
+  publicationDate,
+  searchMatch,
+  workDescription,
+  workFields,
+} from "../src/open-library";
 
 // Trimmed from live responses (2026-11-24).
 const EDITION = {
@@ -122,4 +130,67 @@ test("a lookup by ISBN follows the edition to its work; without one it searches"
   const bySearch = await lookUp(network, { id: "b", title: "Dune", authors: ["Frank Herbert"], identifiers: [] });
   expect(bySearch).toMatchObject({ "open-library.firstPublished": "1965", description: expect.any(String) });
   expect(await lookUp(network, { id: "b", title: "三体", authors: [], identifiers: [] })).toEqual({});
+});
+
+test("cover URLs ask for the large image and a 404 instead of a placeholder", () => {
+  expect(coverUrl({ isbn: "9780441172719" })).toBe(
+    "https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg?default=false",
+  );
+  expect(coverUrl({ id: 12345 })).toBe("https://covers.openlibrary.org/b/id/12345-L.jpg?default=false");
+  expect(coverIdOf({ cover_i: 12345 })).toBe(12345);
+  for (const cover_i of [-1, 0, 1.5, "12345", undefined]) expect(coverIdOf({ cover_i })).toBeNull();
+});
+
+test("a cover comes by ISBN, else from the matched search result; null only when Open Library has none", async () => {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+  const requested: string[] = [];
+  let covers: Record<string, number> = {};
+  let search: unknown = { docs: [{ ...SEARCH.docs[0]!, cover_i: 777 }] };
+  const network = {
+    fetch: async (input: string) => {
+      const url = new URL(input);
+      requested.push(`${url.host}${url.pathname}`);
+      if (url.host === "covers.openlibrary.org") {
+        const status = covers[url.pathname] ?? 404;
+        return new Response(status === 200 ? JPEG : "", { status });
+      }
+      return new Response(JSON.stringify(url.pathname === "/search.json" ? search : {}), { status: 200 });
+    },
+  } as never;
+  const dune = { id: "b", title: "Dune", authors: ["Frank Herbert"], identifiers: [] };
+  const withIsbn = { ...dune, identifiers: [{ scheme: "isbn", value: "9780441172719" }] };
+
+  covers = { "/b/isbn/9780441172719-L.jpg": 200 };
+  expect(new Uint8Array((await lookUpCover(network, withIsbn))!.bytes as ArrayBuffer)).toEqual(JPEG);
+  expect(requested).toEqual(["covers.openlibrary.org/b/isbn/9780441172719-L.jpg"]);
+
+  // No edition cover: the work's cover from the same strict search match.
+  requested.length = 0;
+  covers = { "/b/id/777-L.jpg": 200 };
+  expect(await lookUpCover(network, withIsbn)).not.toBeNull();
+  expect(requested).toEqual([
+    "covers.openlibrary.org/b/isbn/9780441172719-L.jpg",
+    "openlibrary.org/search.json",
+    "covers.openlibrary.org/b/id/777-L.jpg",
+  ]);
+
+  // Nothing matched, no cover id, or a cover id without an image: none.
+  expect(await lookUpCover(network, { ...dune, title: "Dune Messiah" })).toBeNull();
+  search = SEARCH;
+  expect(await lookUpCover(network, dune)).toBeNull();
+  search = { docs: [{ ...SEARCH.docs[0]!, cover_i: 778 }] };
+  expect(await lookUpCover(network, dune)).toBeNull();
+  expect(await lookUpCover(network, { ...dune, title: "三体" })).toBeNull();
+
+  // A failure is not "no cover": it rejects, so an earlier cover is kept.
+  covers = { "/b/isbn/9780441172719-L.jpg": 503 };
+  await expect(lookUpCover(network, withIsbn)).rejects.toMatchObject({ code: "plugin/network-failed" });
+  const denied = {
+    fetch: async () => {
+      throw Object.assign(new Error("Destination is outside the plugin's declared network access"), {
+        code: "plugin/network-denied",
+      });
+    },
+  } as never;
+  await expect(lookUpCover(denied, withIsbn)).rejects.toMatchObject({ code: "plugin/network-denied" });
 });

@@ -103,17 +103,18 @@ test("typed calls narrow permissions/settings/network and reject forbidden targe
   );
   expect(policy.networkAccess?.origins).toEqual(["https://allowed.example"]);
   expect(policy.settingsAccess).toEqual({ discover: ["reading.font"], read: ["reading.font"], write: [] });
+  expect(policy.requires.services?.network).toBe("^2.0.0");
   // A subdomain pattern on one side keeps the other side's destinations it covers.
-  expect(
-    serviceExecutionManifest(
-      { ...provider.value.manifest, networkAccess: { origins: ["https://*.a.example", "https://other.test"] } },
-      {
-        ...caller.value.manifest,
-        networkAccess: { origins: ["https://x.a.example", "https://*.cdn.a.example", "https://a.example"] },
-      },
-      { ...definition, permissions: ["service:network"] },
-    ).networkAccess?.origins,
-  ).toEqual(["https://x.a.example", "https://*.cdn.a.example"]);
+  const patterned = serviceExecutionManifest(
+    { ...provider.value.manifest, networkAccess: { origins: ["https://*.a.example", "https://other.test"] } },
+    {
+      ...caller.value.manifest,
+      networkAccess: { origins: ["https://x.a.example", "https://*.cdn.a.example", "https://a.example"] },
+    },
+    { ...definition, permissions: ["service:network"] },
+  );
+  expect(patterned.networkAccess?.origins).toEqual(["https://x.a.example", "https://*.cdn.a.example"]);
+  expect(patterned.requires.services?.network).toBe("^2.3.0");
   registration.dispose();
   await expect(broker.call(caller.value, { service, bookId: "book", input: null })).rejects.toMatchObject({
     code: "plugin/service-unavailable",

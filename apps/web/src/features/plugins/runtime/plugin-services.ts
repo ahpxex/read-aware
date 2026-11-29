@@ -19,6 +19,7 @@ import {
   type PluginServiceRef,
   type SettingsAccessPolicy,
   intersectPluginOrigins,
+  usesSubdomainOrigins,
 } from "@read-aware/core";
 import type { PluginManifest, PluginBookAccess } from "@read-aware/plugin-types";
 import type { PluginBookAccessPolicy, PluginBookAccessFence } from "../../../domain/plugin-object-access";
@@ -116,7 +117,11 @@ export function serviceExecutionManifest(
     permissions: [...declaration.permissions],
     settingsAccess: intersectServiceSettings(provider.settingsAccess, caller.settingsAccess),
     ...(declaration.permissions.includes("service:network")
-      ? { networkAccess: { origins }, requires: { services: { network: "^2.0.0" } } }
+      ? {
+          networkAccess: { origins },
+          // The same range rule as a declared manifest: patterns exist from Network 2.3.
+          requires: { services: { network: usesSubdomainOrigins({ origins }) ? "^2.3.0" : "^2.0.0" } },
+        }
       : {}),
   };
 }

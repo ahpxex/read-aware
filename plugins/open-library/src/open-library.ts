@@ -81,11 +81,13 @@ export function workKeyOfEdition(response: unknown): string | null {
   return text((response as { works?: Array<{ key?: unknown }> } | null)?.works?.[0]?.key);
 }
 
+/** Lowercase words without accents; an apostrophe joins its word (`Beginner's` → `beginners`), as catalogues often drop it. */
 const normalized = (value: string) =>
   value
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
+    .replace(/['’ʼ]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
@@ -126,6 +128,36 @@ function inOrder(words: string[], within: string[]): boolean {
 }
 
 /**
+ * Whether the catalogue's title is a fuller form of the book's. It starts with
+ * the book's first word and either goes on from the whole title ("Twelfth
+ * Night, or What You Will", "Don Quijote de la Mancha") or ends with the
+ * book's last word, with words added only in between ("Capital: A Critique of
+ * Political Economy, Volume II" for "Capital Volume II"). Anything else names
+ * more than this book: a collection that lists it among others ("A Song of Ice
+ * and Fire (A Game of Thrones / A Clash of Kings / …)", "Collector's Edition,
+ * the Hobbit, …, the Two Towers, the Return of the King") or a guide to it.
+ */
+function widens(words: string[], record: string[]): boolean {
+  if (words.length < 2 || record.length < words.length || record[0] !== words[0]) return false;
+  if (words.every((word, at) => record[at] === word)) return true;
+  return record[record.length - 1] === words[words.length - 1] && inOrder(words.slice(1, -1), record.slice(1, -1));
+}
+
+/**
+ * Whether two names are one person: one holds the other ("刘慈欣著" and
+ * "刘慈欣", as names written without spaces are one word), or the shorter's
+ * words are in order within the longer's ("Douglas R. Hofstadter").
+ */
+function sameName(one: string, other: string): boolean {
+  if (one.includes(other) || other.includes(one)) return true;
+  const [shorter, longer] = [one.split(" "), other.split(" ")].sort((a, b) => a.length - b.length) as [
+    string[],
+    string[],
+  ];
+  return inOrder(shorter, longer);
+}
+
+/**
  * Whether a record's subtitle fits the book's: a book without one fits any
  * record; a book with one needs a record whose subtitle agrees with it, the
  * shorter one's words in order within the longer.
@@ -150,12 +182,12 @@ const subtitleWords = (...parts: Array<string | null>) =>
  * title. The main titles are the same and the record's subtitle fits the
  * book's: "Capital: Volume II" is not "Capital: A Critique of Political
  * Economy, Vol. 3", and "The Lord of the Rings: The Two Towers" is not the
- * subtitle-less "The Lord of the Rings" that collects all three. Otherwise a
- * title of two or more words appears word by word in the catalogue's fuller
- * title and subtitle ("Capital Volume II" in "Capital: A Critique of Political
- * Economy, Volume II"); a one-word title must match exactly, so a sequel that
- * starts with it is another book. When the book names authors, one of them
- * must be among the result's. A near miss is no answer.
+ * subtitle-less "The Lord of the Rings" that collects all three. Otherwise the
+ * catalogue's title and subtitle widen a title of two or more words, its
+ * bracketed note aside (see `widens`); a one-word title must match exactly, so
+ * a sequel that starts with it is another book. When the book names authors,
+ * one of them must be among the result's, middle names and initials aside. A
+ * near miss is no answer.
  */
 export function searchMatch(response: unknown, book: BookQuery): Record<string, unknown> | null {
   const doc = (response as { docs?: Array<Record<string, unknown>> } | null)?.docs?.[0];
@@ -170,13 +202,16 @@ export function searchMatch(response: unknown, book: BookQuery): Record<string, 
       subtitleWords(titleParts(book.title).subtitle),
       subtitleWords(titleParts(docTitle).subtitle, docSubtitle),
     );
-  const words = normalized(book.title).split(" ").filter(Boolean);
-  const fuller = normalized(`${docTitle} ${docSubtitle ?? ""}`).split(" ");
-  if (!title || (!sameBook && !(words.length >= 2 && inOrder(words, fuller)))) return null;
-  const authors = Array.isArray(doc.author_name) ? doc.author_name.map((name) => normalized(String(name))) : [];
+  const words = normalized(book.title.replace(BRACKETED, " ")).split(" ").filter(Boolean);
+  const fuller = normalized(`${docTitle} ${docSubtitle ?? ""}`)
+    .split(" ")
+    .filter(Boolean);
+  if (!title || (!sameBook && !widens(words, fuller))) return null;
+  const authors = Array.isArray(doc.author_name)
+    ? doc.author_name.map((name) => normalized(String(name))).filter(Boolean)
+    : [];
   const wanted = book.authors.map(normalized).filter(Boolean);
-  if (wanted.length && !wanted.some((name) => authors.some((other) => other.includes(name) || name.includes(other))))
-    return null;
+  if (wanted.length && !wanted.some((name) => authors.some((other) => sameName(name, other)))) return null;
   return doc;
 }
 

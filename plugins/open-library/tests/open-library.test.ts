@@ -80,6 +80,86 @@ test("a search result counts only when it is this book", () => {
   expect(searchMatch(capital, { title: "Capital Volume III", authors: ["Karl Marx"], identifiers: [] })).toBeNull();
   expect(searchMatch(SEARCH, { ...dune, authors: ["Somebody Else"] })).toBeNull();
   expect(searchMatch({ docs: [] }, dune)).toBeNull();
+});
+
+test("a catalogue title may add words inside the book's title, not around it", () => {
+  // Records from live searches (2026-11-29).
+  const first = (title: string, author: string, subtitle?: string) => ({
+    docs: [{ key: "/works/OL1W", title, ...(subtitle ? { subtitle } : {}), author_name: [author] }],
+  });
+  const book = (title: string, author: string) => ({ title, authors: [author], identifiers: [] });
+  const martin = "George R. R. Martin";
+  const boxSet =
+    "A Song of Ice and Fire (A Game of Thrones / A Clash of Kings / A Storm of Swords / A Feast for Crows / A Dance with Dragons)";
+  expect(searchMatch(first(boxSet, martin), book("A Song of Ice and Fire: A Clash of Kings", martin))).toBeNull();
+  expect(
+    searchMatch(
+      first(
+        "Chronicles of Narnia (Lion, the Witch, and the Wardrobe / Prince Caspian / Voyage of the Dawn Treader)",
+        "C. S. Lewis",
+      ),
+      book("Chronicles of Narnia: Prince Caspian", "C. S. Lewis"),
+    ),
+  ).toBeNull();
+  const collectors =
+    "Collector's Edition, the Hobbit, the Silmarillion, the Fellowship of the Ring, the Two Towers, the Return of the King";
+  expect(searchMatch(first(collectors, "J.R.R. Tolkien"), book("The Two Towers", "J.R.R. Tolkien"))).toBeNull();
+  expect(
+    searchMatch(
+      first("Tea with Mr. Tumnus (The Chronicles of Narnia: The Lion, The Witch and The Wardrobe)", "C. S. Lewis"),
+      book("The Lion, the Witch and the Wardrobe", "C. S. Lewis"),
+    ),
+  ).toBeNull();
+  // A fuller title that goes on from the whole of the book's: an alternative title, a fuller name.
+  expect(
+    searchMatch(
+      first("Twelfth Night, or What You Will", "William Shakespeare"),
+      book("Twelfth Night", "William Shakespeare"),
+    ),
+  ).not.toBeNull();
+  expect(
+    searchMatch(
+      first("Don Quijote de la Mancha", "Miguel de Cervantes Saavedra"),
+      book("Don Quijote", "Miguel de Cervantes Saavedra"),
+    ),
+  ).not.toBeNull();
+  // Words added inside: a folded subtitle, a joining phrase, a volume named in brackets.
+  const rowling = "J. K. Rowling";
+  expect(
+    searchMatch(
+      first("Harry Potter and the Chamber of Secrets", rowling),
+      book("Harry Potter: The Chamber of Secrets", rowling),
+    ),
+  ).not.toBeNull();
+  expect(
+    searchMatch(
+      first("In Search of Lost Time (Swann's Way)", "Marcel Proust"),
+      book("In Search of Lost Time: Swann's Way", "Marcel Proust"),
+    ),
+  ).not.toBeNull();
+  // The book's own bracketed note is no part of its title.
+  expect(
+    searchMatch(
+      first("Capital", "Karl Marx", "A Critique of Political Economy, Volume II"),
+      book("Capital Volume II (Penguin Classics)", "Karl Marx"),
+    ),
+  ).not.toBeNull();
+  // Catalogues drop apostrophes.
+  expect(
+    searchMatch(first("Lacan A Beginners Guide", "Lionel Bailly"), book("Lacan: A Beginner's Guide", "Lionel Bailly")),
+  ).not.toBeNull();
+});
+
+test("an author is the same person with or without middle names and initials", () => {
+  const record = { docs: [{ key: "/works/OL1W", title: "Grokking Algorithms", author_name: ["Aditya Y. Bhargava"] }] };
+  const book = (author: string) => ({ title: "Grokking Algorithms", authors: [author], identifiers: [] });
+  expect(searchMatch(record, book("Aditya Bhargava"))).not.toBeNull();
+  expect(searchMatch(record, book("Aditya Y. Bhargava"))).not.toBeNull();
+  expect(searchMatch(record, book("Bhargava"))).not.toBeNull();
+  expect(searchMatch(record, book("Aditya Singh"))).toBeNull();
+  // Names written without spaces are one word: one holds the other.
+  const santi = { docs: [{ key: "/works/OL2W", title: "三体", author_name: ["刘慈欣"] }] };
+  expect(searchMatch(santi, { title: "三体", authors: ["刘慈欣著"], identifiers: [] })).not.toBeNull();
   expect(workFields(SEARCH.docs[0]!)).toEqual({
     "open-library.rating": 4.31,
     "open-library.ratingCount": 465,

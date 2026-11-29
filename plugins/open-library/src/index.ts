@@ -10,6 +10,7 @@ import {
   editionFields,
   isbnOf,
   searchMatch,
+  titleParts,
   workDescription,
   workFields,
   workKeyOfEdition,
@@ -19,7 +20,7 @@ import {
 
 const ORIGIN = "https://openlibrary.org";
 const SEARCH_FIELDS =
-  "key,title,author_name,first_publish_year,ratings_average,ratings_count,number_of_pages_median,subject,cover_i";
+  "key,title,subtitle,author_name,first_publish_year,ratings_average,ratings_count,number_of_pages_median,subject,cover_i";
 
 type Network = NonNullable<PluginContext["services"]["network"]>;
 
@@ -47,13 +48,25 @@ async function addWork(network: Network, workKey: string | null, fields: Fields)
   return { ...fields, ...(description ? { description } : {}), ...workRating(ratings) };
 }
 
-/** The search result that is this book, under the same strict match as the fields; null when none is. */
+/**
+ * The search result that is this book, under the same strict match as the
+ * fields; null when none is. Open Library's `title` query searches only the
+ * catalogue's main title, so a title with a subtitle finds nothing as a whole:
+ * it is asked for whole first (some records fold the subtitle into the title),
+ * then by its main part, and the match still weighs the subtitle.
+ */
 async function searchFor(network: Network, book: PluginMetadataBook): Promise<Record<string, unknown> | null> {
-  // Open Library refuses queries shorter than three characters.
-  if (Array.from(book.title.trim()).length < 3) return null;
-  const query: Record<string, string> = { title: book.title, limit: "1", fields: SEARCH_FIELDS };
-  if (book.authors[0]) query.author = book.authors[0];
-  return searchMatch(await getJson(network, "/search.json", query), book);
+  const titles = [book.title.trim(), titleParts(book.title).main].filter(
+    // Open Library refuses queries shorter than three characters.
+    (title, at, all) => Array.from(title).length >= 3 && all.indexOf(title) === at,
+  );
+  for (const title of titles) {
+    const query: Record<string, string> = { title, limit: "1", fields: SEARCH_FIELDS };
+    if (book.authors[0]) query.author = book.authors[0];
+    const doc = searchMatch(await getJson(network, "/search.json", query), book);
+    if (doc) return doc;
+  }
+  return null;
 }
 
 export async function lookUp(network: Network, book: PluginMetadataBook): Promise<Fields> {

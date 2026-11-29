@@ -89,8 +89,30 @@ const normalized = (value: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** Where a title's main part ends: a subtitle's colon or dash, or a bracketed note. */
+const TITLE_BREAK = /[:：—–]| - |[(（[【]/;
+const BRACKETED = /[(（[【][^)）\]】]*[)）\]】]?/g;
+
+/**
+ * A title as written, split into its main part and its subtitle:
+ * `Refactoring: Improving the Design of Existing Code` → `Refactoring` and
+ * `Improving the Design of Existing Code`. A bracketed note (`Dune (Dune
+ * Chronicles, Book 1)`) names a series or an edition, not a subtitle.
+ */
+export function titleParts(value: string): { main: string; subtitle: string | null } {
+  const found = TITLE_BREAK.exec(value);
+  if (!found) return { main: value.trim(), subtitle: null };
+  const main = value.slice(0, found.index).trim();
+  if (/[(（[【]/.test(found[0])) return { main, subtitle: null };
+  const subtitle = value
+    .slice(found.index + found[0].length)
+    .replace(BRACKETED, " ")
+    .trim();
+  return { main, subtitle: subtitle || null };
+}
+
 /** A title without its subtitle or bracketed series note: `Dune (Dune Chronicles, Book 1)` → `dune`. */
-export const mainTitle = (value: string) => normalized(value.split(/[:：(（[【—–]| - /)[0] ?? value);
+export const mainTitle = (value: string) => normalized(titleParts(value).main);
 
 /** Whether every word of `words`, in order, appears in `within`. */
 function inOrder(words: string[], within: string[]): boolean {
@@ -104,9 +126,33 @@ function inOrder(words: string[], within: string[]): boolean {
 }
 
 /**
- * The first search result, if it is this book. The main titles are the same,
- * or a title of two or more words appears word by word in the catalogue's
- * fuller title ("Capital Volume II" in "Capital: A Critique of Political
+ * Whether a record's subtitle fits the book's: a book without one fits any
+ * record; a book with one needs a record whose subtitle agrees with it, the
+ * shorter one's words in order within the longer.
+ */
+function subtitleFits(book: string | null, record: string | null): boolean {
+  if (!book) return true;
+  if (!record) return false;
+  const [shorter, longer] = [book.split(" "), record.split(" ")].sort((a, b) => a.length - b.length) as [
+    string[],
+    string[],
+  ];
+  return inOrder(shorter, longer);
+}
+
+/** A subtitle's words, or null when there are none. */
+const subtitleWords = (...parts: Array<string | null>) =>
+  normalized(parts.filter((part): part is string => part !== null).join(" ")) || null;
+
+/**
+ * The first search result, if it is this book. Open Library keeps a subtitle
+ * apart from the title (`doc.subtitle`), though some records fold it into the
+ * title. The main titles are the same and the record's subtitle fits the
+ * book's: "Capital: Volume II" is not "Capital: A Critique of Political
+ * Economy, Vol. 3", and "The Lord of the Rings: The Two Towers" is not the
+ * subtitle-less "The Lord of the Rings" that collects all three. Otherwise a
+ * title of two or more words appears word by word in the catalogue's fuller
+ * title and subtitle ("Capital Volume II" in "Capital: A Critique of Political
  * Economy, Volume II"); a one-word title must match exactly, so a sequel that
  * starts with it is another book. When the book names authors, one of them
  * must be among the result's. A near miss is no answer.
@@ -114,11 +160,19 @@ function inOrder(words: string[], within: string[]): boolean {
 export function searchMatch(response: unknown, book: BookQuery): Record<string, unknown> | null {
   const doc = (response as { docs?: Array<Record<string, unknown>> } | null)?.docs?.[0];
   if (!doc) return null;
+  const docTitle = text(doc.title) ?? "";
+  const docSubtitle = text(doc.subtitle);
   const title = mainTitle(book.title);
-  const found = mainTitle(text(doc.title) ?? "");
+  const found = mainTitle(docTitle);
+  const sameBook =
+    title === found &&
+    subtitleFits(
+      subtitleWords(titleParts(book.title).subtitle),
+      subtitleWords(titleParts(docTitle).subtitle, docSubtitle),
+    );
   const words = normalized(book.title).split(" ").filter(Boolean);
-  const fuller = normalized(text(doc.title) ?? "").split(" ");
-  if (!title || (title !== found && !(words.length >= 2 && inOrder(words, fuller)))) return null;
+  const fuller = normalized(`${docTitle} ${docSubtitle ?? ""}`).split(" ");
+  if (!title || (!sameBook && !(words.length >= 2 && inOrder(words, fuller)))) return null;
   const authors = Array.isArray(doc.author_name) ? doc.author_name.map((name) => normalized(String(name))) : [];
   const wanted = book.authors.map(normalized).filter(Boolean);
   if (wanted.length && !wanted.some((name) => authors.some((other) => other.includes(name) || name.includes(other))))

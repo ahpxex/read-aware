@@ -6,6 +6,7 @@ import {
   editionFields,
   publicationDate,
   searchMatch,
+  titleParts,
   workDescription,
   workFields,
 } from "../src/open-library";
@@ -86,6 +87,141 @@ test("a search result counts only when it is this book", () => {
     "open-library.firstPublished": "1965",
     "open-library.url": "https://openlibrary.org/works/OL893414W",
   });
+});
+
+test("a subtitle is weighed apart from the main title", () => {
+  const refactoring = { title: "Refactoring: Improving the Design of Existing Code", authors: [], identifiers: [] };
+  const record = (title: string, subtitle?: string) => ({
+    docs: [{ key: "/works/OL1W", title, ...(subtitle ? { subtitle } : {}), author_name: ["Martin Fowler"] }],
+  });
+  // The same subtitle, or a book without one: the same book.
+  expect(searchMatch(record("Refactoring", "Improving the Design of Existing Code"), refactoring)).not.toBeNull();
+  expect(
+    searchMatch(record("Refactoring", "improving the design of existing code, 2nd edition"), refactoring),
+  ).not.toBeNull();
+  expect(
+    searchMatch(record("Refactoring", "Improving the Design"), { ...refactoring, title: "Refactoring" }),
+  ).not.toBeNull();
+  // Another subtitle, or none, under the same main title is another book: a series
+  // name before the colon finds the collection (live, 2026-11-29).
+  expect(searchMatch(record("Refactoring", "Ruby Edition"), refactoring)).toBeNull();
+  expect(searchMatch(record("Refactoring"), refactoring)).toBeNull();
+  const omnibus = {
+    docs: [{ key: "/works/OL27448W", title: "The Lord of the Rings", author_name: ["J.R.R. Tolkien"] }],
+  };
+  expect(
+    searchMatch(omnibus, {
+      title: "The Lord of the Rings: The Two Towers",
+      authors: ["J.R.R. Tolkien"],
+      identifiers: [],
+    }),
+  ).toBeNull();
+  const marx = { authors: ["Karl Marx"], identifiers: [] };
+  const volume3 = {
+    docs: [
+      {
+        key: "/works/OL2W",
+        title: "Capital",
+        subtitle: "A Critique of Political Economy, Vol. 3",
+        author_name: ["Karl Marx"],
+      },
+    ],
+  };
+  expect(searchMatch(volume3, { ...marx, title: "Capital: A Critique of Political Economy, Volume II" })).toBeNull();
+  expect(searchMatch(volume3, { ...marx, title: "Capital: Volume II" })).toBeNull();
+  expect(searchMatch(volume3, { ...marx, title: "Capital Volume II" })).toBeNull();
+  // A subtitle the record folds into its title, or keeps apart, is still found word by word.
+  const folded = { docs: [{ ...volume3.docs[0]!, title: "Capital : a Critique of Political Economy : Volume II" }] };
+  delete (folded.docs[0] as { subtitle?: string }).subtitle;
+  expect(searchMatch(folded, { ...marx, title: "Capital: Volume II" })).not.toBeNull();
+  const apart = { docs: [{ ...volume3.docs[0]!, subtitle: "A Critique of Political Economy, Volume II" }] };
+  expect(searchMatch(apart, { ...marx, title: "Capital Volume II" })).not.toBeNull();
+  expect(titleParts("Dune (Dune Chronicles, Book 1)")).toEqual({ main: "Dune", subtitle: null });
+  expect(titleParts("Sapiens — A Brief History (Illustrated)")).toEqual({
+    main: "Sapiens",
+    subtitle: "A Brief History",
+  });
+  expect(titleParts("三体")).toEqual({ main: "三体", subtitle: null });
+});
+
+test("a search asks for the whole title, then its main part", async () => {
+  // Open Library's `title` query matches only the catalogue's main title.
+  const catalogue: Record<string, unknown> = {
+    Refactoring: {
+      docs: [
+        {
+          key: "/works/OL16551230W",
+          title: "Refactoring",
+          subtitle: "Improving the Design of Existing Code",
+          author_name: ["Martin Fowler"],
+          cover_i: 9001,
+        },
+      ],
+    },
+    Capital: {
+      docs: [
+        {
+          key: "/works/OL3W",
+          title: "Capital",
+          subtitle: "A Critique of Political Economy, Vol. 3",
+          author_name: ["Karl Marx"],
+        },
+      ],
+    },
+    "Capital: A Critique of Political Economy, Volume II": {
+      docs: [
+        { key: "/works/OL4W", title: "CAPITAL A CRITIQUE OF POLITICAL ECONOMY VOLUME II", author_name: ["Karl Marx"] },
+      ],
+    },
+  };
+  const searched: string[] = [];
+  const network = {
+    fetch: async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname === "/search.json") {
+        const title = url.searchParams.get("title")!;
+        searched.push(title);
+        return new Response(JSON.stringify(catalogue[title] ?? { docs: [] }), { status: 200 });
+      }
+      if (url.host === "covers.openlibrary.org")
+        return new Response(url.pathname === "/b/id/9001-L.jpg" ? new Uint8Array([0xff, 0xd8]) : "", {
+          status: url.pathname === "/b/id/9001-L.jpg" ? 200 : 404,
+        });
+      return new Response("{}", { status: 404 });
+    },
+  } as never;
+  const book = (title: string, author: string) => ({ id: "b", title, authors: [author], identifiers: [] });
+
+  const refactoring = book("Refactoring: Improving the Design of Existing Code", "Martin Fowler");
+  expect(await lookUp(network, refactoring)).toMatchObject({
+    "open-library.url": "https://openlibrary.org/works/OL16551230W",
+  });
+  expect(searched).toEqual(["Refactoring: Improving the Design of Existing Code", "Refactoring"]);
+  searched.length = 0;
+  expect(await lookUpCover(network, refactoring)).not.toBeNull();
+  expect(searched).toEqual(["Refactoring: Improving the Design of Existing Code", "Refactoring"]);
+
+  // A title without a subtitle, or one the catalogue holds whole, is asked once.
+  searched.length = 0;
+  await lookUp(network, book("Refactoring", "Martin Fowler"));
+  expect(searched).toEqual(["Refactoring"]);
+  searched.length = 0;
+  expect(await lookUp(network, book("Capital: A Critique of Political Economy, Volume II", "Karl Marx"))).toMatchObject(
+    { "open-library.url": "https://openlibrary.org/works/OL4W" },
+  );
+  expect(searched).toEqual(["Capital: A Critique of Political Economy, Volume II"]);
+
+  // The main part finds another volume: no answer, for fields and cover alike.
+  searched.length = 0;
+  const volume2 = book("Capital: Volume II", "Karl Marx");
+  expect(await lookUp(network, volume2)).toEqual({});
+  expect(await lookUpCover(network, volume2)).toBeNull();
+  expect(searched).toEqual(["Capital: Volume II", "Capital", "Capital: Volume II", "Capital"]);
+
+  // A main part too short for Open Library is not asked for.
+  searched.length = 0;
+  await lookUp(network, book("AI: A Modern Approach", "Stuart Russell"));
+  expect(searched).toEqual(["AI: A Modern Approach"]);
 });
 
 test("descriptions lose Open Library's source lines; dates keep their precision", () => {

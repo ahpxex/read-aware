@@ -91,6 +91,21 @@ After deployment, inspect/request indexing for the few materially changed entry
 pages in Search Console, and recheck the existing sitemap in Google and Bing.
 Do not spam all routes or add invented `lastmod` dates on every build.
 
+## Webmaster console verification
+
+Google Search Console verifies the `sc-domain:readaware.app` property through a
+DNS TXT record in the Cloudflare zone; Bing Webmaster was imported from it. Other
+consoles verify with a meta tag on `/`, listed in `SITE_VERIFICATION_TAGS` in
+`scripts/prerender.mjs` and pinned by the SEO contract test. A root `*.html`
+verification file does not work here: the Worker's `auto-trailing-slash` handling
+answers it with a 307. Keep a console's entry while the console is in use, since
+the engines re-check ownership.
+
+- Yandex Webmaster: meta tag, verified 2026-11-30. Yandex also receives the
+  IndexNow submissions above.
+- Baidu Search Resource Platform: to add one, put its `baidu-site-verification`
+  code in the same list, deploy, then verify in the console.
+
 ## Dashboard audit, 2026-09-07
 
 - Cloudflare AI policies: Search, Agent and Training all allowed. Per-crawler

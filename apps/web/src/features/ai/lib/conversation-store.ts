@@ -5,7 +5,7 @@ import {
   stampEventCause,
   type DomainActor,
 } from "../../../platform/domain-actor";
-import { AppError } from "@read-aware/core";
+import { AppError, GLOBAL_CONVERSATION_ID, isGlobalConversationId } from "@read-aware/core";
 import { runDomainWrite } from "../../../platform/domain-write-gate";
 import { invoke } from "../../../platform/ipc";
 import { isTauri } from "../../../platform/environment";
@@ -38,12 +38,10 @@ const log = createLogger("conversation-store");
  */
 
 /** 首个全局线程的存储 id（历史遗留名；新建的全局线程用 thread-<uuid>）。 */
-export const GLOBAL_CONVERSATION_ID = "__global__";
+export { GLOBAL_CONVERSATION_ID };
 
 /** 全局线程的 id 形状 —— 借此把书线程（裸 bookId）和全局线程区分开。 */
-export function isGlobalThreadId(id: string): boolean {
-  return id === GLOBAL_CONVERSATION_ID || id.startsWith("thread-");
-}
+export const isGlobalThreadId = isGlobalConversationId;
 
 /** 新建全局线程的 id（会话行在第一条消息落库时才产生）。 */
 export function newGlobalThreadId(): string {

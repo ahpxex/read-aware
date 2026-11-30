@@ -1,6 +1,14 @@
 import { AppError } from "./errors";
 
 export type ConversationTarget = { kind: "book" | "global"; id: string };
+
+/** The first global thread's stored id (a legacy name; later global threads are `thread-<uuid>`). */
+export const GLOBAL_CONVERSATION_ID = "__global__";
+
+/** A global thread's id shape; a book thread's id is the bare book id. */
+export function isGlobalConversationId(id: string): boolean {
+  return id === GLOBAL_CONVERSATION_ID || id.startsWith("thread-");
+}
 export type ConversationSessionState = ConversationTarget & {
   sessionId: string;
   loading: boolean;
@@ -64,7 +72,7 @@ export function normalizeConversationTarget(value: ConversationTarget): Conversa
   ) {
     throw new AppError("ui/invalid-target", "Invalid conversation target");
   }
-  const global = value.id === "__global__" || value.id.startsWith("thread-");
+  const global = isGlobalConversationId(value.id);
   if ((value.kind === "global") !== global)
     throw new AppError("ui/invalid-target", "Conversation kind and identity do not match");
   return { kind: value.kind, id: value.id };

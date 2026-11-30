@@ -34,6 +34,7 @@
     "eval:classify": "bun packages/agent/src/eval-classify-run.ts",
     "eval:traces": "bun packages/agent/src/eval-traces-run.ts",
     "eval:snapshots": "bun apps/web/scripts/agent-evals.ts snapshots",
+    "eval:replay": "bun apps/web/scripts/agent-evals.ts replay",
     "eval:reading": "bun apps/web/scripts/agent-evals.ts reading",
     "eval:behavior": "bun apps/web/scripts/agent-evals.ts behavior",
     "eval:realbook": "bun apps/web/scripts/agent-evals.ts realbook",

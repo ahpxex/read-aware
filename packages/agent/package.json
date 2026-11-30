@@ -10,6 +10,8 @@
     "./evals/books": "./src/evals/book-fixtures.ts",
     "./evals/cli": "./src/evals/cli.ts",
     "./evals/host": "./src/evals/host.ts",
+    "./evals/replay": "./src/evals/replay.ts",
+    "./evals/traces": "./src/evals/trace-dataset.ts",
     "./testing": "./src/testing/fixtures.ts",
     "./testing/scripted-thread": "./src/testing/scripted-thread.ts",
     "./testing/tool-refresh-probe": "./src/testing/tool-refresh-probe.ts"

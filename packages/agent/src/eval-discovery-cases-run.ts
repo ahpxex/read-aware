@@ -41,6 +41,12 @@ const tallies = new Map<string, Tally>();
 const seen = new Set<string>();
 let runs = 0;
 for (const file of [...files].sort()) {
+  // Replayed reader questions come from private conversations; they never feed a checked-in fixture.
+  const manifest = Bun.file(join(file, "../manifest.json"));
+  if (await manifest.exists()) {
+    const plan = ((await manifest.json()) as { plan?: { definitionMetadata?: { replay?: unknown } } }).plan;
+    if (plan?.definitionMetadata?.replay) continue;
+  }
   for (const line of (await Bun.file(file).text()).split("\n")) {
     if (!line.trim()) continue;
     let run: RecordedRun & { id?: string };

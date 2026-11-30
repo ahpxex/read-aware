@@ -5,12 +5,15 @@ import {
   evalTraceFromRun,
   interleaveStrata,
   junkReason,
+  latestReplayRuns,
   latestRunsPerScenario,
   readingOrder,
+  replayTraceFromRun,
   seededRandom,
   stepsFromParts,
   traceStratum,
   type EvalBundle,
+  type RealTrace,
   type StoredMessage,
   type Trace,
 } from "./trace-dataset";
@@ -88,7 +91,7 @@ describe("buildRealTraces", () => {
     storeLabel: "test.db",
     conversations: [{ id: "book-1", clearedAt: "2026-08-01T00:00:02.000Z" }],
     messages,
-    books: [{ id: "book-1", title: "卡拉马佐夫兄弟" }],
+    books: [{ id: "book-1", title: "卡拉马佐夫兄弟", fileSha256: "abc" }],
   });
   const byId = new Map(traces.map((t) => [t.id, t]));
 
@@ -99,6 +102,7 @@ describe("buildRealTraces", () => {
   test("carries the selection, the answer and the reader's next message", () => {
     const first = byId.get("real:u1")!;
     expect(first.bookTitle).toBe("卡拉马佐夫兄弟");
+    expect(first.bookFileSha256).toBe("abc");
     expect(first.query.selections).toEqual([{ text: "原文", chapterHref: "c.xhtml" }]);
     expect(first.responses[0]!.answer).toBe("解释");
     expect(first.signals.nextUserMessage).toBe("这段啥意思");
@@ -257,5 +261,91 @@ describe("sampling and order", () => {
     });
     expect(order.map((t) => t.source)).toEqual(["real", "real", "eval", "eval", "real"]);
     expect(order[order.length - 1]!.id).toBe("j");
+  });
+});
+
+describe("replay traces", () => {
+  const output = {
+    turns: [{ turn: 1, input: { text: "这段啥意思", readingCursor: { chapterTitle: "第七章" } }, answer: "新答" }],
+    tools: [{ turn: 1, name: "read_chapter", args: { around: "selection" }, output: "原文" }],
+    reviewEvidence: { scope: { kind: "book" }, books: [{ title: "卡拉马佐夫兄弟" }] },
+  };
+  const replayRun = (id: string, startedAt: string) =>
+    run({
+      id,
+      suiteId: "replay",
+      scenarioId: "msg-u1",
+      output,
+      startedAt,
+      input: { criteria: { replayOf: "real:u1" } },
+    });
+  const replayBundle = (name: string, records: EvalRunRecord[]): EvalBundle => ({
+    name,
+    suiteId: "replay",
+    createdAt: "2026-11-30",
+    variants: [{ id: "baseline", metadata: { provider: "deepseek", model: "deepseek-flash", thinkingLevel: "low" } }],
+    scenarioDescriptions: new Map(),
+    records,
+    replay: { history: "none", profile: "empty", memories: "empty", position: "end of the selection" },
+  });
+  const original = {
+    id: "real:u1",
+    source: "real",
+    createdAt: "2026-08-01T00:00:00.000Z",
+    conversationId: "book-1",
+    scope: "book",
+    bookId: "book-1",
+    bookTitle: "卡拉马佐夫兄弟",
+    context: [{ role: "user", text: "前一问" }],
+    query: { text: "这段啥意思", selections: [{ text: "原文", chapterHref: "c.xhtml" }], otherAttachments: [] },
+    responses: [{ answer: "旧答", steps: [] }],
+    toolsRecorded: false,
+    signals: { nextUserMessage: "又臭又长", repeatsPreviousQuery: false, noAnswer: false, clearedFromView: false },
+    provenance: { store: "s", model: "unknown", promptVersion: "unknown" },
+  } as RealTrace;
+
+  test("replay bundles are never eval candidates, and the newest replay per question wins", () => {
+    const older = replayBundle("replay-a", [replayRun("r1", "2026-11-30T09:00:00.000Z")]);
+    const newer = replayBundle("replay-b", [replayRun("r2", "2026-11-30T10:00:00.000Z")]);
+    const config = { provider: "deepseek", model: "deepseek-flash", thinkingLevel: "low" };
+    expect(latestRunsPerScenario([older, newer], config)).toEqual([]);
+    expect(latestReplayRuns([older, newer]).map((c) => c.bundle.name)).toEqual(["replay-b"]);
+  });
+
+  test("a replay carries the original's book, selection and context, not its answer or the reader's reaction", () => {
+    const bundle = replayBundle("replay-b", [replayRun("r2", "2026-11-30T10:00:00.000Z")]);
+    const trace = replayTraceFromRun(bundle, bundle.records[0]!, new Map([[original.id, original]]))!;
+    expect(trace.id).toBe("replay:replay-b:r2");
+    expect(trace.replayOf).toBe("real:u1");
+    expect(trace.bookId).toBe("book-1");
+    expect(trace.query.selections).toEqual(original.query.selections);
+    expect(trace.query.readingCursor).toEqual({ chapterTitle: "第七章" });
+    expect(trace.context).toEqual(original.context);
+    expect(trace.response.answer).toBe("新答");
+    expect(trace.provenance).toMatchObject({ history: "none", thinkingLevel: "low" });
+    const text = JSON.stringify(trace);
+    expect(text).not.toContain("旧答");
+    expect(text).not.toContain("又臭又长");
+  });
+
+  test("a replay stands in for its original; the original follows the main order", () => {
+    const bundle = replayBundle("replay-b", [replayRun("r2", "2026-11-30T10:00:00.000Z")]);
+    const replay = replayTraceFromRun(bundle, bundle.records[0]!, new Map([[original.id, original]]))!;
+    const superseded = { ...original, supersededBy: replay.id } as RealTrace;
+    const other = {
+      ...original,
+      id: "real:u9",
+      supersededBy: undefined,
+      conversationId: "book-2",
+      bookId: "book-2",
+    } as RealTrace;
+    const order = readingOrder([superseded, other, replay], { realShare: 7, evalShare: 3, random: seededRandom(1) });
+    expect(
+      order
+        .map((t) => t.id)
+        .slice(0, 2)
+        .sort(),
+    ).toEqual(["real:u9", "replay:replay-b:r2"]);
+    expect(order[2]!.id).toBe("real:u1");
   });
 });

@@ -8,7 +8,8 @@
  * be running; its newest turns sit in the WAL, which a read-only connection
  * still sees). Eval traces are a seeded draw of completed runs, `--per-suite`
  * from each suite's newest bundle on the default eval configuration, chosen
- * without looking at their outcome.
+ * without looking at their outcome. Replayed questions (`eval:replay` bundles)
+ * join as replay traces and stand in for their originals in the reading order.
  *
  * The store is read directly rather than through `ra`: the CLI has no
  * conversation surface, and this is a read-only developer export of
@@ -32,17 +33,21 @@ import {
   buildRealTraces,
   drawPerStratum,
   evalTraceFromRun,
+  latestReplayRuns,
   latestRunsPerScenario,
   readingOrder,
+  replayTraceFromRun,
   seededRandom,
   type EvalBundle,
   type EvalBundleVariant,
   type StoredBook,
   type StoredConversation,
+  type RealTrace,
+  type ReplayTrace,
   type StoredMessage,
   type Trace,
 } from "./evals/trace-dataset";
-import type { EvalRunRecord } from "./evals/types";
+import type { EvalRunRecord, JsonValue } from "./evals/types";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const DEFAULT_STORE = join(homedir(), "Library/Application Support/com.readaware.app/read-aware.db");
@@ -95,7 +100,13 @@ try {
          FROM ai_messages`,
     )
     .all();
-  books = db.query<StoredBook, []>("SELECT id, title FROM books").all();
+  books = db
+    .query<StoredBook, []>(
+      `SELECT b.id, b.title, o.sha256 AS fileSha256
+         FROM books b
+         LEFT JOIN blob_objects o ON o.key = 'bookfile:' || b.id AND o.deleted_at IS NULL`,
+    )
+    .all();
 } finally {
   db.close();
 }
@@ -113,6 +124,7 @@ interface BundleManifest {
   plan?: {
     suiteId?: string;
     variants?: EvalBundleVariant[];
+    definitionMetadata?: { replay?: Record<string, JsonValue> };
     scenarios?: Array<{ id: string; description?: string }>;
   };
 }
@@ -141,6 +153,7 @@ async function readBundle(directory: string): Promise<EvalBundle | undefined> {
     variants: manifest.plan?.variants ?? [],
     scenarioDescriptions: new Map((manifest.plan?.scenarios ?? []).map((s) => [s.id, s.description ?? ""])),
     records,
+    ...(manifest.plan?.definitionMetadata?.replay ? { replay: manifest.plan.definitionMetadata.replay } : {}),
   };
 }
 
@@ -160,8 +173,15 @@ const random = seededRandom(seed);
 const drawn = drawPerStratum(candidates, (c) => c.run.suiteId, perSuite, random);
 const evals = drawn.map((c) => evalTraceFromRun(c.bundle, c.run)).filter((t): t is NonNullable<typeof t> => !!t);
 
+// ── Replays ──
+const originals = new Map<string, RealTrace>(real.map((trace) => [trace.id, trace]));
+const replays = latestReplayRuns(bundles)
+  .map((c) => replayTraceFromRun(c.bundle, c.run, originals))
+  .filter((t): t is ReplayTrace => !!t && originals.has(t.replayOf));
+for (const replay of replays) originals.get(replay.replayOf)!.supersededBy = replay.id;
+
 // ── Write ──
-const ordered = readingOrder([...real, ...evals], { realShare, evalShare, random });
+const ordered = readingOrder([...real, ...replays, ...evals], { realShare, evalShare, random });
 const datasetId = `traces-${exportedAt.replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")}`;
 const outDir = resolve(args.values.out ?? join(repoRoot, ".eval/traces", datasetId));
 const lines = ordered.map((trace: Trace, index) => JSON.stringify({ order: index + 1, ...trace }));
@@ -197,6 +217,14 @@ const manifest = {
       "Stored tool outputs are cut at 8000 characters (outputTruncated); the model saw the full value.",
     ],
   },
+  replay: {
+    traces: replays.length,
+    bundles: [...new Set(latestReplayRuns(bundles).map((c) => c.bundle.name))],
+    notes: [
+      "Each replay asks the reader's question again of the current agent, in a fresh one-turn thread.",
+      "The original stays in the file after the main order (supersededBy); annotate the replay.",
+    ],
+  },
   eval: {
     config,
     perSuite,
@@ -213,5 +241,6 @@ await Bun.write(join(outDir, "manifest.json"), `${JSON.stringify(manifest, null,
 
 console.log(
   `${real.length} real traces (${manifest.real.junkFlagged} junk-flagged, ${manifest.real.withToolRecord} with tool steps), ` +
+    `${replays.length} replays, ` +
     `${evals.length} eval traces from ${manifest.eval.suites.length} suites -> ${outDir}`,
 );

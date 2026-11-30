@@ -9,6 +9,10 @@
  *   message plus the assistant messages that follow it, with the previous turns
  *   as context and the reader's next message as a signal (a complaint or a
  *   rephrasing points at this trace).
+ * - replay: a real question asked again of the current agent (`eval:replay`).
+ *   It stands in for its original in the reading order: annotation describes
+ *   the system as it is now. The original stays in the file, after the main
+ *   order, as the record of what the reader saw and said at the time.
  * - eval: completed runs from the latest eval bundles, a stratified seeded draw
  *   that fills book types and capabilities the real conversations do not reach.
  *   Assertion results and reviews are left out so they do not anchor the reader.
@@ -99,6 +103,8 @@ export interface RealTrace {
   scope: "book" | "global";
   bookId?: string;
   bookTitle?: string;
+  /** sha256 of the book file in the library; absent once the book has left it. */
+  bookFileSha256?: string;
   /** Earlier turns of the same conversation, oldest first, visible text only. */
   context: TraceTurn[];
   query: TraceQuery;
@@ -108,6 +114,8 @@ export interface RealTrace {
   toolsRecorded: boolean;
   signals: RealTraceSignals;
   provenance: { store: string; model: "unknown"; promptVersion: "unknown" };
+  /** The replay that stands in for this trace in the reading order. */
+  supersededBy?: string;
 }
 
 export interface EvalTraceTurn {
@@ -137,7 +145,31 @@ export interface EvalTrace {
   };
 }
 
-export type Trace = RealTrace | EvalTrace;
+export interface ReplayTrace {
+  /** Keyed by bundle and run: a later replay is a different answer and gets its own annotations. */
+  id: string;
+  source: "replay";
+  /** The real trace whose question this replays. */
+  replayOf: string;
+  createdAt: string;
+  /** When the reader originally asked. */
+  askedAt?: string;
+  scope: "book";
+  bookId?: string;
+  bookTitle?: string;
+  /** The original conversation's earlier turns. The replay ran without them (see provenance.history). */
+  context: TraceTurn[];
+  query: TraceQuery;
+  response: TraceResponse;
+  provenance: EvalTrace["provenance"] & {
+    history: string;
+    profile: string;
+    memories: string;
+    position: string;
+  };
+}
+
+export type Trace = RealTrace | ReplayTrace | EvalTrace;
 
 // ── Real traces ─────────────────────────────────────────────────────────
 
@@ -161,6 +193,8 @@ export interface StoredMessage {
 export interface StoredBook {
   id: string;
   title: string;
+  /** sha256 of the book file the library holds, when it still holds one. */
+  fileSha256?: string | null;
 }
 
 /** Context turns shown before a query. Enough to resolve "这段呢" / "上一句呢" without the whole thread. */
@@ -290,6 +324,7 @@ export interface RealTraceInput {
 /** Builds one trace per user message, ordered by conversation then sequence. */
 export function buildRealTraces(input: RealTraceInput): RealTrace[] {
   const books = new Map(input.books.map((book) => [book.id, book.title]));
+  const bookFiles = new Map(input.books.flatMap((book) => (book.fileSha256 ? [[book.id, book.fileSha256]] : [])));
   const cleared = new Map(input.conversations.map((c) => [c.id, c.clearedAt ?? undefined]));
   const byConversation = new Map<string, StoredMessage[]>();
   for (const message of input.messages) {
@@ -342,6 +377,7 @@ export function buildRealTraces(input: RealTraceInput): RealTrace[] {
         scope: isGlobalConversationId(conversationId) ? "global" : "book",
         ...(isGlobalConversationId(conversationId) ? {} : { bookId: conversationId }),
         ...(bookTitle ? { bookTitle } : {}),
+        ...(bookFiles.has(conversationId) ? { bookFileSha256: bookFiles.get(conversationId)! } : {}),
         context,
         query: queryFromAttachments(text, message.attachmentsJson),
         responses,
@@ -376,6 +412,8 @@ export interface EvalBundle {
   variants: EvalBundleVariant[];
   scenarioDescriptions: Map<string, string>;
   records: EvalRunRecord[];
+  /** Set on `eval:replay` bundles (the plan's definition metadata); they are never eval-trace candidates. */
+  replay?: Record<string, JsonValue>;
 }
 
 export interface EvalConfig {
@@ -404,6 +442,7 @@ export interface BundledRun {
 export function latestRunsPerScenario(bundles: EvalBundle[], config: EvalConfig): BundledRun[] {
   const latest = new Map<string, BundledRun>();
   for (const bundle of bundles) {
+    if (bundle.replay) continue;
     if (
       !variantMatches(
         bundle.variants.find((v) => v.id === "baseline"),
@@ -525,6 +564,66 @@ export function evalTraceFromRun(bundle: EvalBundle, run: EvalRunRecord): EvalTr
   };
 }
 
+// ── Replay traces ───────────────────────────────────────────────────────
+
+/** Each replayed question's newest completed run across replay bundles. */
+export function latestReplayRuns(bundles: EvalBundle[]): BundledRun[] {
+  const latest = new Map<string, BundledRun>();
+  for (const bundle of bundles) {
+    if (!bundle.replay) continue;
+    for (const run of bundle.records) {
+      if (run.variantId !== "baseline" || !run.output || run.status === "error") continue;
+      const current = latest.get(run.scenarioId);
+      if (!current || run.startedAt > current.run.startedAt) latest.set(run.scenarioId, { bundle, run });
+    }
+  }
+  return [...latest.values()].sort((a, b) => a.run.scenarioId.localeCompare(b.run.scenarioId, "en"));
+}
+
+function replayOfRun(run: EvalRunRecord): string | undefined {
+  return str(record(record(run.input)?.criteria)?.replayOf);
+}
+
+/**
+ * A replay run as a trace. Its question comes from the run (with the reading
+ * position the replay used); its context is the original's, shown so the
+ * annotator knows what the replay did not have.
+ */
+export function replayTraceFromRun(
+  bundle: EvalBundle,
+  run: EvalRunRecord,
+  originals: ReadonlyMap<string, RealTrace>,
+): ReplayTrace | undefined {
+  const replayOf = replayOfRun(run);
+  const base = evalTraceFromRun(bundle, run);
+  const turn = base?.turns[0];
+  if (!replayOf || !base || !turn) return undefined;
+  const original = originals.get(replayOf);
+  const meta = bundle.replay ?? {};
+  const described = (key: string) => (typeof meta[key] === "string" ? (meta[key] as string) : "unknown");
+  const bookTitle = original?.bookTitle ?? base.bookTitle;
+  return {
+    id: `replay:${bundle.name}:${run.id}`,
+    source: "replay",
+    replayOf,
+    createdAt: run.startedAt,
+    ...(original ? { askedAt: original.createdAt } : {}),
+    scope: "book",
+    ...(original?.bookId ? { bookId: original.bookId } : {}),
+    ...(bookTitle ? { bookTitle } : {}),
+    context: original?.context ?? [],
+    query: original ? { ...turn.query, selections: original.query.selections } : turn.query,
+    response: { answer: turn.answer, steps: turn.steps },
+    provenance: {
+      ...base.provenance,
+      history: described("history"),
+      profile: described("profile"),
+      memories: described("memories"),
+      position: described("position"),
+    },
+  };
+}
+
 // ── Sampling and reading order ──────────────────────────────────────────
 
 /** mulberry32: a small seeded PRNG so a dataset's draw and order are reproducible. */
@@ -610,20 +709,24 @@ export interface ReadingOrderOptions {
  */
 export function traceStratum(trace: Trace): string {
   if (trace.source === "eval") return `eval:${trace.suiteId}`;
+  if (trace.source === "replay") return trace.bookId ? `real:book:${trace.bookId}` : "real:removed-book";
   if (trace.scope === "global") return "real:global";
   return trace.bookTitle ? `real:book:${trace.bookId ?? trace.conversationId}` : "real:removed-book";
 }
 
 /**
- * The order to read the dataset in. Real and eval traces alternate at the
- * given ratio, each interleaved across its own strata (conversation / suite),
- * and junk-flagged traces go last. Reading from the top and stopping at
- * saturation therefore reads a spread sample, not the biggest conversation.
+ * The order to read the dataset in. The reader's side (real traces, with a
+ * replay standing in for the original it replays) and eval traces alternate
+ * at the given ratio, each interleaved across its strata (book / suite).
+ * Superseded originals follow, then junk-flagged traces. Reading from the top
+ * and stopping at saturation therefore reads a spread sample of the current
+ * system, not the biggest conversation.
  */
 export function readingOrder(traces: readonly Trace[], options: ReadingOrderOptions): Trace[] {
   const isJunk = (trace: Trace) => trace.source === "real" && !!trace.signals.junk;
-  const real = interleaveStrata(
-    traces.filter((t) => t.source === "real" && !isJunk(t)),
+  const isSuperseded = (trace: Trace) => trace.source === "real" && !!trace.supersededBy && !trace.signals.junk;
+  const reader = interleaveStrata(
+    traces.filter((t) => t.source === "replay" || (t.source === "real" && !isJunk(t) && !isSuperseded(t))),
     traceStratum,
     options.random,
   );
@@ -633,9 +736,9 @@ export function readingOrder(traces: readonly Trace[], options: ReadingOrderOpti
     options.random,
   );
   const out: Trace[] = [];
-  while (real.length || evals.length) {
-    out.push(...real.splice(0, options.realShare));
+  while (reader.length || evals.length) {
+    out.push(...reader.splice(0, options.realShare));
     out.push(...evals.splice(0, options.evalShare));
   }
-  return [...out, ...traces.filter(isJunk)];
+  return [...out, ...traces.filter(isSuperseded), ...traces.filter(isJunk)];
 }

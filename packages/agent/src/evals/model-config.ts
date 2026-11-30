@@ -4,6 +4,7 @@ import { accountCredential, accountProviderId, createModelResolver } from "../mo
 import { createCompleteFn } from "../models/complete";
 import { isCustomOpenAIApi } from "../models/custom-openai";
 import { KNOWN_PROVIDERS, type KnownProviderId, type ProviderRegistry } from "../models/registry";
+import type { ThinkingLevel } from "../models/roles";
 import { PiCliCredentialStore } from "./pi-cli-credentials";
 import { buildBuiltinProviderRegistry } from "./builtin-registry";
 
@@ -48,6 +49,12 @@ export interface ResolvedEvalModel {
 export const EVAL_DEFAULT_PROVIDER: KnownProviderId = "deepseek";
 
 /**
+ * medium 是产品默认档，也是回归基线该量的档位；off 只该在刻意省钱的
+ * 快扫时显式传（跨档位的 trend 对比会被标 INCOMPARABLE）。
+ */
+export const EVAL_DEFAULT_THINKING_LEVEL: ThinkingLevel = "medium";
+
+/**
  * provider 未指定模型时的 eval 缺省。目录里"第一个 reasoning 模型"是碰运气，
  * 所以每个会被用到的 provider 都显式钉住。
  *
@@ -71,6 +78,11 @@ const EVAL_DEFAULT_MODELS: Partial<Record<KnownProviderId, string>> = {
   // 这两个 host 之间的结果才可比。
   "ollama-cloud": "deepseek-v4-flash:0731",
 };
+
+/** The model id an eval run uses for `provider` when the command names none. */
+export function evalDefaultModelId(provider: KnownProviderId): string | undefined {
+  return EVAL_DEFAULT_MODELS[provider];
+}
 
 /**
  * eval 侧的 OpenRouter 上游路由：Baidu（千帆）fp8 端点首选——同快照同量化，

@@ -7,7 +7,12 @@ import { evalProviderRegistry } from "./model-config";
 import { createAgentEvalVariant } from "./agent-harness";
 import { EvalArtifactStore } from "./artifacts";
 import { AgentEvalJudge, JUDGE_IMPLEMENTATION_VERSION, withJudge } from "./judge";
-import { EVAL_DEFAULT_PROVIDER, resolveEvalModel, resolveJudgeCompletion } from "./model-config";
+import {
+  EVAL_DEFAULT_PROVIDER,
+  EVAL_DEFAULT_THINKING_LEVEL,
+  resolveEvalModel,
+  resolveJudgeCompletion,
+} from "./model-config";
 import { formatEvalReport, formatRunCauses, formatRunFailures, formatRunLine } from "./report";
 import { runEvalSuite } from "./runner";
 import {
@@ -112,9 +117,7 @@ function listValues(values: string[] | undefined): string[] {
 }
 
 function parseThinkingLevel(value: string | undefined): ThinkingLevel {
-  // medium 是产品默认档，也是回归基线该量的档位；off 只该在刻意省钱的
-  // 快扫时显式传（跨档位的 trend 对比会被标 INCOMPARABLE）。
-  const level = value ?? "medium";
+  const level = value ?? EVAL_DEFAULT_THINKING_LEVEL;
   if (!THINKING_LEVELS.includes(level as ThinkingLevel)) {
     throw new Error(`invalid thinking level ${JSON.stringify(level)}`);
   }

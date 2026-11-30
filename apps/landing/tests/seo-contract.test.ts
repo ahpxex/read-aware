@@ -23,6 +23,7 @@ test("every public page has a unique title, description, canonical and resolvabl
     const title: string[] = [],
       descriptions: string[] = [],
       canonical: string[] = [],
+      verifications: string[] = [],
       alternates: { lang: string; url: string }[] = [];
     let h1 = 0;
     await new HTMLRewriter()
@@ -39,6 +40,11 @@ test("every public page has a unique title, description, canonical and resolvabl
       .on('head link[rel="canonical"]', {
         element(el) {
           canonical.push(el.getAttribute("href") ?? "");
+        },
+      })
+      .on('head meta[name$="-verification"]', {
+        element(el) {
+          verifications.push(el.getAttribute("name")!);
         },
       })
       .on("head link[hreflang]", {
@@ -67,6 +73,8 @@ test("every public page has a unique title, description, canonical and resolvabl
     expect(descriptions[0]!.length, url).toBeLessThanOrEqual(190);
     expect(canonical, url).toEqual([url]);
     expect(h1, url).toBe(1);
+    // Webmaster ownership proofs live on the root page only (see prerender.mjs).
+    expect(verifications, url).toEqual(path === "/" ? ["yandex-verification"] : []);
     const schemas = parseJsonLdBlocks(html);
     if (path === "/") {
       expect(schemas.map((s) => s["@type"])).toContain("WebSite");

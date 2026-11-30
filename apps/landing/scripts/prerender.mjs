@@ -42,6 +42,13 @@ const FEED_URL = `${SITE_ORIGIN}/feed.xml`;
 const SHELF_SCREENSHOT_LIGHT = "/screenshots/shelf-light.webp?v=0611";
 const SHELF_SCREENSHOT_DARK = "/screenshots/shelf-dark.webp?v=0611";
 
+// Webmaster-console ownership proofs, emitted on the root page only. A meta tag
+// is the one method that fits this host: the Worker's auto-trailing-slash
+// handling redirects root `*.html` verification files (307), and Google keeps
+// its DNS TXT record in the Cloudflare zone instead. Keep every entry while its
+// console is in use; the engines re-check ownership periodically.
+const SITE_VERIFICATION_TAGS = [{ name: "yandex-verification", content: "2b251bec8e460d2b" }];
+
 // Locale prefixes must mirror src/lib/i18n.ts.
 const LOCALES = [
   { locale: "en", prefix: "", hreflang: "en", ogLocale: "en_US" },
@@ -416,6 +423,11 @@ for (const routePath of paths) {
     breadcrumbJsonLd(routePath, post),
     softwareApplicationJsonLd(routePath, plainDescription),
     routePath === "/" ? websiteJsonLd() : "",
+    ...(routePath === "/"
+      ? SITE_VERIFICATION_TAGS.map(
+          ({ name, content }) => `<meta name="${escapeAttr(name)}" content="${escapeAttr(content)}" />`,
+        )
+      : []),
     isHomepage(routePath) ? organizationJsonLd() : "",
   ].filter(Boolean);
   html = html.replace("</head>", () => `    ${headTags.join("\n    ")}\n  </head>`);

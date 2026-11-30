@@ -9,6 +9,7 @@ import {
   readingOrder,
   seededRandom,
   stepsFromParts,
+  traceStratum,
   type EvalBundle,
   type StoredMessage,
   type Trace,
@@ -199,11 +200,29 @@ describe("eval traces", () => {
     expect(trace.turns[0]!.query.readingCursor).toEqual({ chapterTitle: "第四章", bookProgress: 0.6 });
     expect(trace.turns[0]!.steps.map((s) => s.kind)).toEqual(["thinking", "tool", "text"]);
     expect(JSON.stringify(trace)).not.toContain("assessment");
+    // The run's pass/fail status is the assertion verdict; it must not reach the annotator.
+    expect(JSON.stringify(trace)).not.toContain('"passed"');
+    expect("status" in trace).toBe(false);
     expect(trace.provenance).toMatchObject({ model: "deepseek-flash", environment: "app-headless" });
   });
 });
 
 describe("sampling and order", () => {
+  test("strata: one per library book, removed books together, global threads together", () => {
+    const real = (conversationId: string, scope: "book" | "global", bookTitle?: string) =>
+      ({
+        source: "real",
+        conversationId,
+        scope,
+        ...(scope === "book" ? { bookId: conversationId } : {}),
+        ...(bookTitle ? { bookTitle } : {}),
+      }) as Trace;
+    expect(traceStratum(real("b1", "book", "卡拉马佐夫兄弟"))).toBe("real:book:b1");
+    expect(traceStratum(real("gone-1", "book"))).toBe(traceStratum(real("gone-2", "book")));
+    expect(traceStratum(real("thread-a", "global"))).toBe(traceStratum(real("__global__", "global")));
+    expect(traceStratum({ source: "eval", suiteId: "lebon" } as Trace)).toBe("eval:lebon");
+  });
+
   test("the same seed gives the same draw", () => {
     const items = Array.from({ length: 20 }, (_, i) => ({ id: i, group: i % 3 === 0 ? "a" : "b" }));
     const draw = (seed: number) => drawPerStratum(items, (x) => x.group, 2, seededRandom(seed)).map((x) => x.id);

@@ -126,7 +126,6 @@ export interface EvalTrace {
   scope: "book" | "global";
   bookTitle?: string;
   turns: EvalTraceTurn[];
-  status: string;
   provenance: {
     bundle: string;
     runRecordId: string;
@@ -514,7 +513,6 @@ export function evalTraceFromRun(bundle: EvalBundle, run: EvalRunRecord): EvalTr
     scope: scopeKind === "global" ? "global" : "book",
     ...(str(firstBook?.title) ? { bookTitle: str(firstBook?.title) } : {}),
     turns,
-    status: run.status,
     provenance: {
       bundle: bundle.name,
       runRecordId: run.id,
@@ -604,8 +602,16 @@ export interface ReadingOrderOptions {
   random: () => number;
 }
 
+/**
+ * Strata for the reading order: one per library book, one for all threads
+ * whose book has left the library, one for all global threads, one per eval
+ * suite. Per-conversation strata would give every one-message global thread
+ * the same weight as a book read for months.
+ */
 export function traceStratum(trace: Trace): string {
-  return trace.source === "real" ? `real:${trace.conversationId}` : `eval:${trace.suiteId}`;
+  if (trace.source === "eval") return `eval:${trace.suiteId}`;
+  if (trace.scope === "global") return "real:global";
+  return trace.bookTitle ? `real:book:${trace.bookId ?? trace.conversationId}` : "real:removed-book";
 }
 
 /**

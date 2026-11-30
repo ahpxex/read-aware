@@ -21,11 +21,10 @@ import {
   isEvalSuiteGroupId,
   isEvalSuiteId,
   suiteIdsOfGroup,
-  type EvalSuiteGroupId,
   type EvalSuiteId,
 } from "./suites";
 import { compareTrends, loadTrend, saveTrend, trendFromSummary, trendPath } from "./trend";
-import type { EvalRunRecord, EvalVariant, JsonObject } from "./types";
+import type { EvalRunRecord, EvalSuite, EvalVariant, JsonObject } from "./types";
 import type { AgentEvalObservation } from "./types";
 import type { AgentEvalScenario } from "./agent-harness";
 
@@ -35,9 +34,19 @@ interface CandidateSpec {
   model?: string;
 }
 
+/**
+ * A suite built at run time from local data (replayed reader traces). It is not
+ * in the registry: no catalog entry, no tag validation, no trend file.
+ */
+export interface AdHocEvalSuite {
+  suite: EvalSuite<AgentEvalScenario>;
+  /** Merged into the plan's definition metadata, so a bundle says what produced it. */
+  definitionMetadata?: JsonObject;
+}
+
 export interface EvalCliOptions {
-  /** 套件 id 或组选择器（behavior / realbook）。 */
-  suiteId: EvalSuiteId | EvalSuiteGroupId;
+  /** 套件 id、组选择器（behavior / realbook）或本次运行传入的临时套件 id。 */
+  suiteId: string;
   provider: string;
   model?: string;
   baselineName: string;
@@ -135,7 +144,7 @@ function parseCandidate(value: string, index: number): CandidateSpec {
   return { id, provider: modelRef.slice(0, colon), model: modelRef.slice(colon + 1) };
 }
 
-export function parseEvalCliArgs(args: string[]): EvalCliOptions {
+export function parseEvalCliArgs(args: string[], adHocSuiteIds: readonly string[] = []): EvalCliOptions {
   const parsed = parseArgs({
     args,
     allowPositionals: true,
@@ -165,7 +174,7 @@ export function parseEvalCliArgs(args: string[]): EvalCliOptions {
   });
   const positionals = [...parsed.positionals];
   const suiteInput = positionals.shift() ?? "reading";
-  if (!isEvalSuiteId(suiteInput) && !isEvalSuiteGroupId(suiteInput)) {
+  if (!isEvalSuiteId(suiteInput) && !isEvalSuiteGroupId(suiteInput) && !adHocSuiteIds.includes(suiteInput)) {
     throw new Error(
       `unknown eval suite ${JSON.stringify(suiteInput)}; available suites: ${Object.keys(evalSuites).join(", ")}; groups: ${Object.keys(evalSuiteGroups).join(", ")}`,
     );
@@ -207,25 +216,49 @@ export function parseEvalCliArgs(args: string[]): EvalCliOptions {
 }
 
 interface EvalTarget {
-  suiteId: EvalSuiteId;
+  suite: EvalSuite<AgentEvalScenario>;
   scenarios: AgentEvalScenario[];
+  /** Registered suites keep a trend file; an ad-hoc suite has no stable scenario set to trend. */
+  registered: boolean;
+  definitionMetadata?: JsonObject;
 }
+
+function matchesFilters(options: EvalCliOptions, scenario: AgentEvalScenario): boolean {
+  return (
+    (options.scenarioIds.length === 0 || options.scenarioIds.includes(scenario.id)) &&
+    (options.tags.length === 0 || (scenario.tags?.some((tag) => options.tags.includes(tag)) ?? false))
+  );
+}
+
 /** 把目标（套件或组）+ 过滤器解析为逐套件的待跑场景列表。 */
-export function resolveEvalTargets(options: EvalCliOptions): EvalTarget[] {
-  const suiteIds = isEvalSuiteGroupId(options.suiteId) ? suiteIdsOfGroup(options.suiteId) : [options.suiteId];
+export function resolveEvalTargets(options: EvalCliOptions, adHoc?: AdHocEvalSuite): EvalTarget[] {
+  if (adHoc && options.suiteId === adHoc.suite.id) {
+    const known = new Set(adHoc.suite.scenarios.map((s) => s.id));
+    const unknown = options.scenarioIds.filter((id) => !known.has(id));
+    if (unknown.length > 0) throw new Error(`unknown scenarios: ${unknown.join(", ")}`);
+    const scenarios = adHoc.suite.scenarios.filter((scenario) => matchesFilters(options, scenario));
+    if (scenarios.length === 0) throw new Error("no eval scenarios matched the selected filters");
+    return [
+      {
+        suite: adHoc.suite,
+        scenarios,
+        registered: false,
+        ...(adHoc.definitionMetadata ? { definitionMetadata: adHoc.definitionMetadata } : {}),
+      },
+    ];
+  }
+  const suiteIds = isEvalSuiteGroupId(options.suiteId)
+    ? suiteIdsOfGroup(options.suiteId)
+    : [options.suiteId as EvalSuiteId];
   // 未知场景 id 直接报错（拼写保护）：单套件对它自己的场景集，组对全组并集
   const union = new Set(suiteIds.flatMap((id) => evalSuites[id].scenarios.map((s) => s.id)));
   const unknown = options.scenarioIds.filter((id) => !union.has(id));
   if (unknown.length > 0) throw new Error(`unknown scenarios: ${unknown.join(", ")}`);
   const targets = suiteIds
     .map((suiteId) => {
-      const suite = evalSuites[suiteId];
-      const scenarios = suite.scenarios.filter(
-        (scenario) =>
-          (options.scenarioIds.length === 0 || options.scenarioIds.includes(scenario.id)) &&
-          (options.tags.length === 0 || scenario.tags?.some((tag) => options.tags.includes(tag))),
-      );
-      return { suiteId, scenarios };
+      const suite: EvalSuite<AgentEvalScenario> = evalSuites[suiteId];
+      const scenarios = suite.scenarios.filter((scenario) => matchesFilters(options, scenario));
+      return { suite, scenarios, registered: true };
     })
     .filter((target) => target.scenarios.length > 0);
   if (targets.length === 0) throw new Error("no eval scenarios matched the selected filters");
@@ -266,19 +299,19 @@ function buildVariant(
   };
 }
 
-export async function runEvalCli(args: string[]): Promise<void> {
-  const options = parseEvalCliArgs(args);
+export async function runEvalCli(args: string[], adHoc?: AdHocEvalSuite): Promise<void> {
+  const options = parseEvalCliArgs(args, adHoc ? [adHoc.suite.id] : []);
   if (options.help) {
     console.log(usage());
     return;
   }
-  const targets = resolveEvalTargets(options);
+  const targets = resolveEvalTargets(options, adHoc);
   if (options.list) {
     // 组目标多一列套件 id，行才能全局无歧义地被 --scenario 引用
     const withSuite = isEvalSuiteGroupId(options.suiteId) || targets.length > 1;
     for (const target of targets) {
       for (const scenario of target.scenarios) {
-        const prefix = withSuite ? `${target.suiteId}\t` : "";
+        const prefix = withSuite ? `${target.suite.id}\t` : "";
         console.log(`${prefix}${scenario.id}\t${scenario.tags?.join(",") ?? ""}\t${scenario.description}`);
       }
     }
@@ -316,9 +349,7 @@ export async function runEvalCli(args: string[]): Promise<void> {
 
   for (const [index, target] of targets.entries()) {
     if (targets.length > 1) {
-      console.log(
-        `\n=== [${index + 1}/${targets.length}] ${evalSuites[target.suiteId].displayName} (${target.suiteId})`,
-      );
+      console.log(`\n=== [${index + 1}/${targets.length}] ${target.suite.displayName} (${target.suite.id})`);
     }
     await runSuiteTarget(options, target, {
       variants,
@@ -343,7 +374,7 @@ interface SuiteRunContext {
 async function runSuiteTarget(options: EvalCliOptions, target: EvalTarget, context: SuiteRunContext): Promise<void> {
   const { judge } = context;
   const scenarios = judge ? target.scenarios.map((scenario) => withJudge(scenario, judge)) : target.scenarios;
-  const suite = { ...evalSuites[target.suiteId], scenarios };
+  const suite = { ...target.suite, scenarios };
   const artifactStore = options.artifacts
     ? await EvalArtifactStore.create({
         suiteId: suite.id,
@@ -356,7 +387,7 @@ async function runSuiteTarget(options: EvalCliOptions, target: EvalTarget, conte
     repetitions: options.repetitions,
     concurrency: options.concurrency,
     timeoutMs: options.timeoutMs,
-    definitionMetadata: { judge: context.judgeMetadata },
+    definitionMetadata: { judge: context.judgeMetadata, ...target.definitionMetadata },
     hooks: {
       onPlan: async (plan) => {
         console.log(
@@ -381,8 +412,9 @@ async function runSuiteTarget(options: EvalCliOptions, target: EvalTarget, conte
   if (causes) console.log(`Not passed because: ${causes}`);
 
   // 基线趋势只接受完整套件；筛选快扫不能把未运行的场景记成“移除”。
-  const registeredScenarioIds = new Set(evalSuites[target.suiteId].scenarios.map((scenario) => scenario.id));
+  const registeredScenarioIds = new Set(target.suite.scenarios.map((scenario) => scenario.id));
   const completeSuiteRun =
+    target.registered &&
     suite.scenarios.length === registeredScenarioIds.size &&
     suite.scenarios.every((scenario) => registeredScenarioIds.has(scenario.id));
   if (options.artifacts && completeSuiteRun) {
@@ -402,7 +434,7 @@ async function runSuiteTarget(options: EvalCliOptions, target: EvalTarget, conte
     }
     await saveTrend(path, currentTrend);
   } else if (options.artifacts) {
-    console.log("Trend: skipped for a filtered scenario run");
+    console.log(target.registered ? "Trend: skipped for a filtered scenario run" : "Trend: none for an ad-hoc suite");
   }
   for (const comparison of result.summary.comparisons) {
     console.log(

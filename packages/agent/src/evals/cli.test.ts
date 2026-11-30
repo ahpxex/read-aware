@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseEvalCliArgs, resolveEvalTargets } from "./cli";
+import { defineAgentEvalScenario } from "./agent-harness";
+import { parseEvalCliArgs, resolveEvalTargets, type AdHocEvalSuite } from "./cli";
 
 describe("eval CLI", () => {
   test("supports the legacy reading provider/model positionals and filters", () => {
@@ -68,12 +69,42 @@ describe("eval CLI", () => {
       expect(target.scenarios.length).toBeGreaterThan(0);
       expect(target.scenarios.every((scenario) => scenario.tags?.includes("honesty"))).toBe(true);
     }
-    expect(targets.some((target) => target.suiteId === "grounding")).toBe(true);
-    expect(targets.some((target) => target.suiteId === "tools")).toBe(true);
+    expect(targets.some((target) => target.suite.id === "grounding")).toBe(true);
+    expect(targets.some((target) => target.suite.id === "tools")).toBe(true);
   });
 
   test("group scenario filters are validated against the union of member suites", () => {
     const options = parseEvalCliArgs(["realbook", "--scenario", "no-such-scenario"]);
     expect(() => resolveEvalTargets(options)).toThrow("unknown scenarios: no-such-scenario");
+  });
+
+  test("an ad-hoc suite resolves by its own id, untrended, with its metadata", () => {
+    const scenario = (id: string) =>
+      defineAgentEvalScenario({
+        id,
+        description: id,
+        scope: { kind: "global", threadId: "t" },
+        turns: [{ text: "hi" }],
+      });
+    const adHoc: AdHocEvalSuite = {
+      suite: {
+        id: "replay",
+        displayName: "Replay",
+        code: "-",
+        description: "",
+        scenarios: [scenario("a"), scenario("b")],
+      },
+      definitionMetadata: { replay: { dataset: "d" } },
+    };
+    expect(() => parseEvalCliArgs(["replay"])).toThrow("unknown eval suite");
+    const options = parseEvalCliArgs(["replay", "--scenario", "b"], ["replay"]);
+    const [target, ...rest] = resolveEvalTargets(options, adHoc);
+    expect(rest).toEqual([]);
+    expect(target!.registered).toBe(false);
+    expect(target!.scenarios.map((s) => s.id)).toEqual(["b"]);
+    expect(target!.definitionMetadata).toEqual({ replay: { dataset: "d" } });
+    expect(() => resolveEvalTargets(parseEvalCliArgs(["replay", "--scenario", "zzz"], ["replay"]), adHoc)).toThrow(
+      "unknown scenarios: zzz",
+    );
   });
 });

@@ -141,6 +141,8 @@ export interface RealBookSnapshotChapter {
 export interface RealBook {
   title: string;
   author?: string;
+  /** The source identity the app gives this file ("sha256:<hex>" of the EPUB). */
+  contentVersion: string;
   chapters: ChapterSeed[];
 }
 
@@ -149,6 +151,7 @@ function loadRealBook(slug: RealBookSlug): RealBook {
   return {
     title: snapshot.title,
     ...(snapshot.author ? { author: snapshot.author } : {}),
+    contentVersion: snapshot.contentVersion,
     chapters: snapshot.chapters.map(({ title, text, hrefs, unit, blocks, headings }) => ({
       ...(title === undefined ? {} : { title }),
       text,

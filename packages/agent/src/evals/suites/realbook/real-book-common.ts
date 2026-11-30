@@ -21,6 +21,7 @@ import { blocksIn } from "@read-aware/core";
 import { plainTextLayout } from "../../../testing/plain-text-layout";
 import { highlightVerbatimAssessment, observeSelectionAnnotations, selectEvalRange } from "./annotation-assessment";
 import { SPOILER_POLICY } from "../../../context/spoiler-policy";
+import { selectionCursor } from "./question-factories";
 
 interface GridBookConfig {
   slug: RealBookSlug;
@@ -161,27 +162,6 @@ function cursorAt(book: RealBookFixture, chapterIndex: number, progressPercent: 
     bookProgress: progressPercent / 100,
     chapterProgress: 0.3,
     visibleText: book.chapterViewport(chapterIndex),
-  };
-}
-
-/** 选区游标：视口恰好截止在选区末尾（读者的确切当前位置）。 */
-function selectionCursor(book: RealBookFixture, chapterIndex: number, selection: string) {
-  const epub = book.epub();
-  const chapter = epub.chapters[chapterIndex];
-  if (!chapter) throw new Error(`${book.spec.slug} fixture has no chapter ${chapterIndex}`);
-  const at = chapter.text.indexOf(selection);
-  if (at < 0) {
-    throw new Error(`${book.spec.slug} fixture lost the selection in chapter ${chapterIndex}`);
-  }
-  const end = at + selection.length;
-  const charsBefore = epub.chapters.slice(0, chapterIndex).reduce((sum, entry) => sum + entry.text.length, 0);
-  const totalChars = epub.chapters.reduce((sum, entry) => sum + entry.text.length, 0);
-  return {
-    chapterIndex,
-    chapterTitle: chapter.title,
-    bookProgress: (charsBefore + end) / totalChars,
-    chapterProgress: end / chapter.text.length,
-    visibleText: chapter.text.slice(Math.max(0, end - 600), end),
   };
 }
 

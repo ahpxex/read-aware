@@ -76,7 +76,14 @@ No inference calls. Default rebuilds review-first reports. --gate rejects pendin
   } else {
     if (args.values.save) {
       const value: unknown = await Bun.file(resolve(args.values.save)).json();
-      const reviews = (Array.isArray(value) ? value : [value]).map(normalizeHumanReviewInput);
+      const stored = await readHumanReviews(directory);
+      const reviews = (Array.isArray(value) ? value : [value]).map((entry: unknown) => {
+        const targetId = (entry as { targetId?: unknown } | null)?.targetId;
+        return normalizeHumanReviewInput(
+          entry,
+          typeof targetId === "string" ? (stored[targetId.trim()]?.flags ?? []) : [],
+        );
+      });
       const targets = new Set([
         ...records.map((r) => `run:${r.id}`),
         ...sessions.flatMap((s) => s.turns.map((t) => `manual:${t.id}`)),

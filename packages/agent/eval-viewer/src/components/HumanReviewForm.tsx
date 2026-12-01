@@ -8,14 +8,13 @@ import {
   type HumanReviewInput,
   type HumanVerdict,
   type ReviewDimension,
-  type ReviewFlag,
 } from "../reviews";
 
 interface ReviewDraft {
   score?: number;
   verdict?: HumanVerdict;
   dimensions: Partial<Record<ReviewDimension, number>>;
-  flags: ReviewFlag[];
+  flags: string[];
   notes: string;
 }
 
@@ -56,6 +55,11 @@ export function HumanReviewForm({
 }) {
   const initial = draftOf(review);
   const [draft, setDraft] = useState<ReviewDraft>(initial);
+  // Retired flags a stored review carries stay visible so they can be unchecked.
+  const shownFlags: string[] = [
+    ...REVIEW_FLAGS,
+    ...(review?.flags ?? []).filter((flag) => !(REVIEW_FLAGS as readonly string[]).includes(flag)),
+  ];
   const [state, setState] = useState<"idle" | "queued" | "saving" | "saved" | "error">("idle");
   const draftRef = useRef(initial);
   const saveRef = useRef(onSave);
@@ -146,7 +150,7 @@ export function HumanReviewForm({
       </div>
 
       <fieldset className="flex flex-wrap gap-x-5 gap-y-2 border-0 p-0" aria-label="问题标签">
-        {REVIEW_FLAGS.map((flag) => (
+        {shownFlags.map((flag) => (
           <Checkbox
             key={flag}
             label={flag}

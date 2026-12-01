@@ -42,7 +42,9 @@ export async function readHumanReviews(directory: string): Promise<Record<string
     throw new Error("invalid human review file");
   return Object.fromEntries(
     Object.entries(file.reviews).map(([id, entry]) => {
-      const normalized = normalizeHumanReviewInput(entry);
+      // A stored review keeps whatever flags it was written with (see normalizeHumanReviewInput).
+      const stored = Array.isArray(entry.flags) ? entry.flags.filter((flag) => typeof flag === "string") : [];
+      const normalized = normalizeHumanReviewInput(entry, stored);
       if (id !== normalized.targetId || typeof entry.updatedAt !== "string")
         throw new Error(`invalid review identity ${id}`);
       return [id, { ...normalized, updatedAt: entry.updatedAt }];
@@ -51,8 +53,9 @@ export async function readHumanReviews(directory: string): Promise<Record<string
 }
 
 export async function saveHumanReview(directory: string, input: HumanReviewInput): Promise<HumanReview> {
-  const normalized = normalizeHumanReviewInput(input);
   const reviews = await readHumanReviews(directory);
+  const targetId = typeof input?.targetId === "string" ? input.targetId.trim() : "";
+  const normalized = normalizeHumanReviewInput(input, reviews[targetId]?.flags ?? []);
   // The user-facing form does not edit structured findings. Preserve them when
   // that field is absent; an explicit [] intentionally clears them.
   const review: HumanReview = {

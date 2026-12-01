@@ -38,7 +38,8 @@ export interface HumanReview {
   score?: number;
   verdict?: HumanVerdict;
   dimensions: Partial<Record<ReviewDimension, number>>;
-  flags: ReviewFlag[];
+  /** Current `REVIEW_FLAGS`, plus retired flags an earlier review used, kept verbatim. */
+  flags: string[];
   notes: string;
   updatedAt: string;
 }
@@ -49,7 +50,7 @@ export interface HumanReviewInput {
   score?: number;
   verdict?: HumanVerdict;
   dimensions?: Partial<Record<ReviewDimension, number>>;
-  flags?: ReviewFlag[];
+  flags?: string[];
   notes?: string;
 }
 
@@ -100,7 +101,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export function normalizeHumanReviewInput(value: unknown): Omit<HumanReview, "updatedAt"> {
+/**
+ * Validates a review. Flags must be current `REVIEW_FLAGS` or in `retainedFlags`:
+ * the flags a stored review already carries. The flag list has changed over
+ * time, and a review written under an older list stays readable and editable.
+ */
+export function normalizeHumanReviewInput(
+  value: unknown,
+  retainedFlags: readonly string[] = [],
+): Omit<HumanReview, "updatedAt"> {
   if (!isRecord(value) || typeof value.targetId !== "string" || !value.targetId.trim()) {
     throw new Error("review targetId is required");
   }
@@ -123,7 +132,10 @@ export function normalizeHumanReviewInput(value: unknown): Omit<HumanReview, "up
     }
   }
   const rawFlags = value.flags ?? [];
-  if (!Array.isArray(rawFlags) || rawFlags.some((flag) => typeof flag !== "string" || !FLAG_IDS.has(flag))) {
+  if (
+    !Array.isArray(rawFlags) ||
+    rawFlags.some((flag) => typeof flag !== "string" || (!FLAG_IDS.has(flag) && !retainedFlags.includes(flag)))
+  ) {
     throw new Error("review flags contain an unknown value");
   }
   const notes = value.notes ?? "";
@@ -157,7 +169,7 @@ export function normalizeHumanReviewInput(value: unknown): Omit<HumanReview, "up
     ...(score === undefined ? {} : { score }),
     ...(verdict === undefined ? (score === undefined ? {} : { verdict: verdictForScore(score) }) : { verdict }),
     dimensions,
-    flags: [...new Set(rawFlags)] as ReviewFlag[],
+    flags: [...new Set(rawFlags as string[])],
     notes,
   };
 }

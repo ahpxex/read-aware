@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { qualityGatePassed, qualityVerdict, summarizeQuality, type HumanReview } from "./reviews";
+import {
+  normalizeHumanReviewInput,
+  qualityGatePassed,
+  qualityVerdict,
+  summarizeQuality,
+  type HumanReview,
+} from "./reviews";
 import { buildEvalSummary } from "./summary";
 import { formatEvalReport, formatRunLine } from "./report";
 import { evalSuites } from "./suites";
@@ -108,4 +114,13 @@ test("deterministic action acceptance needs completed output and state evidence;
   expect(qualityVerdict({ ...run, input: { evaluation: "semantic" } })).toBe("pending");
   expect(qualityVerdict({ ...run, input: {} })).toBe("pending");
   expect(qualityVerdict({ ...run, assessment: { ...run.assessment, passed: false } })).toBe("fail");
+});
+
+describe("retired review flags", () => {
+  test("a new review takes only current flags; a stored review keeps the flags it was written with", () => {
+    expect(() => normalizeHumanReviewInput({ targetId: "run:r", flags: ["定位不准确"] })).toThrow();
+    expect(
+      normalizeHumanReviewInput({ targetId: "run:r", flags: ["定位不准确", "剧透问题"] }, ["定位不准确"]).flags,
+    ).toEqual(["定位不准确", "剧透问题"]);
+  });
 });

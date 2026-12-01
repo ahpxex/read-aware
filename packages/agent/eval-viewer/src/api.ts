@@ -150,21 +150,24 @@ export interface RunDetail {
   }>;
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path} → ${response.status}`);
-  return (await response.json()) as T;
+/** Sends a request to the data server; a non-2xx answer throws with the server's `error` message. */
+export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  const value = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (!response.ok) throw new Error(value.error ?? `${path} → ${response.status}`);
+  return value;
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+export function get<T>(path: string): Promise<T> {
+  return requestJson<T>(path);
+}
+
+function post<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const value = (await response.json()) as T & { error?: string };
-  if (!response.ok) throw new Error(value.error ?? `${path} → ${response.status}`);
-  return value;
 }
 
 export interface AttentionItem {

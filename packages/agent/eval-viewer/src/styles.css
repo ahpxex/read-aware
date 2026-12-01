@@ -6,6 +6,7 @@
   --color-paper: var(--bg);
   --color-surface: var(--surface);
   --color-fill: var(--surface);
+  --color-fill-strong: var(--border);
   --color-fg: var(--fg);
   --color-fg-muted: var(--muted);
   --color-fg-subtle: var(--subtle);

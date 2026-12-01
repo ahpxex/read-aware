@@ -1,8 +1,10 @@
 /**
- * ReadAware Evals viewer——本地开发工具 SPA。三个页面（hash 路由，免依赖）：
- *   #/            目录总览：全部套件（S01…）+ 最近 runs
- *   #/suites/:id  套件评测：最近运行的问题、回答和逐条人工评分
- *   #/runs/:id    一次运行的固定评测链接（同一套逐条人工 review 流）
+ * ReadAware Evals viewer——本地开发工具 SPA（hash 路由，见 routing.ts）：
+ *   #/traces       错误分析：逐条标注 trace（开放编码）
+ *   #/traces/all   错误分析：全部 trace 与备注
+ *   #/             目录总览：全部套件（S01…）+ 最近 runs
+ *   #/suites/:id   套件评测：最近运行的问题、回答和逐条人工评分
+ *   #/runs/:id     一次运行的固定评测链接（同一套逐条人工 review 流）
  * 场景引用坐标 = 套件编号.场景序号（如 S07.3）——反馈时报这个号。
  */
 import { useEffect, useState } from "react";
@@ -10,19 +12,25 @@ import { fetchCatalog, fetchRuns, subscribeRunEvents, type CatalogSuite, type Ru
 import { CatalogPage } from "./pages/CatalogPage";
 import { RunPage } from "./pages/RunPage";
 import { SuitePage } from "./pages/SuitePage";
+import { TracesSection } from "./pages/TracesSection";
+import { useRoute } from "./routing";
 
-function useHashRoute(): string {
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const onChange = () => setHash(location.hash);
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
-  return hash.replace(/^#/, "") || "/";
+function navClass(active: boolean): string {
+  return `flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors hover:bg-[var(--surface)] hover:text-[var(--fg)] ${
+    active ? "bg-[var(--accent-bg)] text-[var(--accent)]" : "text-[var(--muted)]"
+  }`;
 }
 
+function navMarkClass(active: boolean): string {
+  return `w-[30px] shrink-0 font-mono text-[11px] max-md:hidden ${active ? "text-[var(--accent)]" : "text-[var(--subtle)]"}`;
+}
+
+const sectionLabel = "px-2.5 pb-1.5 text-[11px] uppercase tracking-[0.05em] text-[var(--subtle)] max-md:hidden";
+
 export function App() {
-  const route = useHashRoute();
+  const currentRoute = useRoute();
+  const route = currentRoute.path;
+  const inTraces = route === "/traces" || route.startsWith("/traces/");
   const [catalog, setCatalog] = useState<CatalogSuite[] | null>(null);
   const [runs, setRuns] = useState<RunListing[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,32 +66,30 @@ export function App() {
             ReadAware <span className="text-[var(--accent)]">Evals</span>
           </a>
         </div>
-        <a
-          className={`flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors hover:bg-[var(--surface)] hover:text-[var(--fg)] ${
-            route === "/" ? "bg-[var(--accent-bg)] text-[var(--accent)]" : "text-[var(--muted)]"
-          }`}
-          href="#/"
-        >
-          <span
-            className={`w-[30px] shrink-0 font-mono text-[11px] max-md:hidden ${route === "/" ? "text-[var(--accent)]" : "text-[var(--subtle)]"}`}
-          >
-            ◎
-          </span>{" "}
-          总览
-        </a>
+        <div className="max-md:contents">
+          <div className={sectionLabel}>错误分析</div>
+          <a className={navClass(route === "/traces")} href="#/traces">
+            <span className={navMarkClass(route === "/traces")}>✎</span> 标注 trace
+          </a>
+          <a className={navClass(route === "/traces/all")} href="#/traces/all">
+            <span className={navMarkClass(route === "/traces/all")}>≡</span> 全部 trace
+          </a>
+        </div>
+        <div className="mt-4 max-md:contents">
+          <div className={sectionLabel}>评测</div>
+          <a className={navClass(route === "/")} href="#/">
+            <span className={navMarkClass(route === "/")}>◎</span> 总览
+          </a>
+        </div>
         {(["behavior", "realbook"] as const).map((group) => (
           <div className="mt-4 max-md:contents" key={group}>
-            <div className="px-2.5 pb-1.5 text-[11px] uppercase tracking-[0.05em] text-[var(--subtle)] max-md:hidden">
-              {group === "behavior" ? "能力套件" : "真书套件"}
-            </div>
+            <div className={sectionLabel}>{group === "behavior" ? "能力套件" : "真书套件"}</div>
             {(catalog ?? [])
               .filter((suite) => suite.group === group)
               .map((suite) => (
                 <a
                   key={suite.id}
-                  className={`flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors hover:bg-[var(--surface)] hover:text-[var(--fg)] ${
-                    activeSuite === suite.id ? "bg-[var(--accent-bg)] text-[var(--accent)]" : "text-[var(--muted)]"
-                  }`}
+                  className={navClass(activeSuite === suite.id)}
                   href={`#/suites/${suite.id}`}
                   title={suite.id}
                 >
@@ -99,15 +105,22 @@ export function App() {
         ))}
       </nav>
       <main className="min-w-0 flex-1 px-12 pt-11 pb-24 max-lg:px-7 max-md:px-3.5 max-md:pt-6 max-md:pb-16">
-        {error && <div className="py-6 text-[var(--fail)]">{error}</div>}
-        {!catalog || !runs ? (
-          <div className="py-12 text-[var(--subtle)]">加载套件目录…</div>
-        ) : runMatch ? (
-          <RunPage runId={runMatch[1]!} catalog={catalog} tick={tick} />
-        ) : suiteMatch ? (
-          <SuitePage suiteId={suiteMatch[1]!} catalog={catalog} runs={runs} tick={tick} />
+        {inTraces ? (
+          // Trace pages load their own data and do not wait on the run catalog.
+          <TracesSection route={currentRoute} />
         ) : (
-          <CatalogPage catalog={catalog} runs={runs} tick={tick} />
+          <>
+            {error && <div className="py-6 text-[var(--fail)]">{error}</div>}
+            {!catalog || !runs ? (
+              !error && <div className="py-12 text-[var(--subtle)]">加载套件目录…</div>
+            ) : runMatch ? (
+              <RunPage runId={runMatch[1]!} catalog={catalog} tick={tick} />
+            ) : suiteMatch ? (
+              <SuitePage suiteId={suiteMatch[1]!} catalog={catalog} runs={runs} tick={tick} />
+            ) : (
+              <CatalogPage catalog={catalog} runs={runs} tick={tick} />
+            )}
+          </>
         )}
       </main>
     </div>

@@ -1,6 +1,5 @@
-import DOMPurify from "dompurify";
-import { marked } from "marked";
 import { useState } from "react";
+import { Markdown, ToolCall } from "./trace-parts";
 
 interface TranscriptTurn {
   question: string;
@@ -14,17 +13,6 @@ interface TranscriptTurn {
   tools?: Array<{ name: string; args?: unknown; output?: string; isError?: boolean }>;
 }
 
-function Answer({ value }: { value: string }) {
-  return (
-    <div
-      className="markdown-body max-w-[920px] text-sm leading-7"
-      dangerouslySetInnerHTML={{
-        __html: DOMPurify.sanitize(marked.parse(value || "_没有返回回答_", { async: false })),
-      }}
-    />
-  );
-}
-
 function ToolTrace({ tools }: { tools: NonNullable<TranscriptTurn["tools"]> }) {
   const [open, setOpen] = useState(false);
   if (tools.length === 0) return null;
@@ -34,21 +22,7 @@ function ToolTrace({ tools }: { tools: NonNullable<TranscriptTurn["tools"]> }) {
       {open && (
         <div className="mt-2 grid gap-1">
           {tools.map((tool, index) => (
-            <details
-              key={`${tool.name}-${index}`}
-              className={`border-l-2 pl-2.5 ${tool.isError ? "border-[var(--fail)]" : "border-[var(--border)]"}`}
-            >
-              <summary className="flex cursor-pointer items-center gap-2 text-xs">
-                <code>{tool.name}</code>
-                {tool.isError && (
-                  <span className="rounded-[4px] bg-[var(--fail-bg)] px-1.5 text-[10px] text-[var(--fail)]">错误</span>
-                )}
-              </summary>
-              {tool.args !== undefined && (
-                <pre className="mt-1 max-h-72 overflow-auto">{JSON.stringify(tool.args, null, 2)}</pre>
-              )}
-              {tool.output && <pre className="mt-1 max-h-72 overflow-auto">{tool.output}</pre>}
-            </details>
+            <ToolCall key={`${tool.name}-${index}`} tool={tool} />
           ))}
         </div>
       )}
@@ -88,7 +62,7 @@ export function TranscriptView({ turns, activeIndex }: { turns: TranscriptTurn[]
           <div className="mt-4 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-[var(--muted)]">
             Agent
           </div>
-          <Answer value={turn.answer} />
+          <Markdown value={turn.answer} />
           <ToolTrace tools={turn.tools ?? []} />
         </section>
       ))}

@@ -20,12 +20,17 @@
  * Everything here is pure; `eval-traces-run.ts` does the IO. Trace ids are
  * stable across re-exports (message id / run record id), so annotations kept in
  * a separate file under those ids survive a fresh export.
+ *
+ * The reading order puts the current system first (see `readingBlock`): error
+ * analysis looks for failures of the agent that can still be changed, and a
+ * trace answered before tool steps were persisted cannot be traced to a cause.
  */
 import { isGlobalConversationId } from "@read-aware/core";
 import { toJsonValue } from "./json";
 import type { EvalRunRecord, JsonValue } from "./types";
 
-export const TRACE_DATASET_SCHEMA_VERSION = 1;
+/** 2: real traces carry `stepsRecorded`; the order is current system first (`readingBlock`). */
+export const TRACE_DATASET_SCHEMA_VERSION = 2;
 
 /** The app persists tool outputs in `parts_json` cut to this many characters, then "\n…". */
 export const PERSISTED_TOOL_OUTPUT_MAX_CHARS = 8_000;
@@ -112,6 +117,12 @@ export interface RealTrace {
   responses: TraceResponse[];
   /** True when any response carries tool steps. Absence before tool parts were persisted means unknown, not "none". */
   toolsRecorded: boolean;
+  /**
+   * The store was persisting tool steps when this query was answered: it is no
+   * earlier than the store's first trace with any tool step. From then on a
+   * trace without tool steps called none; before it, that is unknown.
+   */
+  stepsRecorded: boolean;
   signals: RealTraceSignals;
   provenance: { store: string; model: "unknown"; promptVersion: "unknown" };
   /** The replay that stands in for this trace in the reading order. */
@@ -382,6 +393,7 @@ export function buildRealTraces(input: RealTraceInput): RealTrace[] {
         query: queryFromAttachments(text, message.attachmentsJson),
         responses,
         toolsRecorded: responses.some((response) => response.steps.some((step) => step.kind === "tool")),
+        stepsRecorded: false,
         signals: {
           ...(nextUser ? { nextUserMessage: nextUser.content ?? "" } : {}),
           repeatsPreviousQuery: previousQuery !== undefined && previousQuery.trim() === text.trim() && !!text.trim(),
@@ -394,6 +406,11 @@ export function buildRealTraces(input: RealTraceInput): RealTrace[] {
       previousQuery = text;
     }
   }
+  const firstRecorded = traces
+    .filter((trace) => trace.toolsRecorded)
+    .map((trace) => trace.createdAt)
+    .sort()[0];
+  if (firstRecorded) for (const trace of traces) trace.stepsRecorded = trace.createdAt >= firstRecorded;
   return traces;
 }
 
@@ -694,13 +711,6 @@ export function interleaveStrata<T>(items: readonly T[], stratum: (item: T) => s
   return out;
 }
 
-export interface ReadingOrderOptions {
-  /** Real traces per eval trace in the reading order (7 → 7 real, then 3 eval when ratio is 7:3). */
-  realShare: number;
-  evalShare: number;
-  random: () => number;
-}
-
 /**
  * Strata for the reading order: one per library book, one for all threads
  * whose book has left the library, one for all global threads, one per eval
@@ -715,30 +725,103 @@ export function traceStratum(trace: Trace): string {
 }
 
 /**
- * The order to read the dataset in. The reader's side (real traces, with a
- * replay standing in for the original it replays) and eval traces alternate
- * at the given ratio, each interleaved across its strata (book / suite).
- * Superseded originals follow, then junk-flagged traces. Reading from the top
- * and stopping at saturation therefore reads a spread sample of the current
- * system, not the biggest conversation.
+ * Where a trace sits in the reading order, in this order:
+ * - current: the agent as it is now, fully recorded. Replays, eval runs, and
+ *   real traces answered after the store began persisting tool steps.
+ * - earlier: older real traces. A different agent (prompts and tools have
+ *   changed since) and no tool steps, so a failure there cannot be traced to a
+ *   cause; read them for situations the current block does not reach.
+ * - superseded: originals a replay stands in for, the record of what the
+ *   reader saw at the time.
+ * - flagged: queries a text rule marked as not a real question.
  */
-export function readingOrder(traces: readonly Trace[], options: ReadingOrderOptions): Trace[] {
-  const isJunk = (trace: Trace) => trace.source === "real" && !!trace.signals.junk;
-  const isSuperseded = (trace: Trace) => trace.source === "real" && !!trace.supersededBy && !trace.signals.junk;
-  const reader = interleaveStrata(
-    traces.filter((t) => t.source === "replay" || (t.source === "real" && !isJunk(t) && !isSuperseded(t))),
-    traceStratum,
-    options.random,
-  );
-  const evals = interleaveStrata(
-    traces.filter((t) => t.source === "eval"),
-    traceStratum,
-    options.random,
-  );
-  const out: Trace[] = [];
-  while (reader.length || evals.length) {
-    out.push(...reader.splice(0, options.realShare));
-    out.push(...evals.splice(0, options.evalShare));
+export type ReadingBlock = "current" | "earlier" | "superseded" | "flagged";
+
+export const READING_BLOCKS: readonly ReadingBlock[] = ["current", "earlier", "superseded", "flagged"];
+
+export function readingBlock(trace: Trace): ReadingBlock {
+  if (trace.source !== "real") return "current";
+  if (trace.signals.junk) return "flagged";
+  if (trace.supersededBy) return "superseded";
+  // `=== true`: datasets exported before schema 2 lack the field.
+  return trace.stepsRecorded === true ? "current" : "earlier";
+}
+
+/**
+ * Merges lists so each list's items are spread evenly over the result: item j
+ * of a list of n lands near position (j + 0.5) / n. Any prefix then holds each
+ * list in proportion to its size. Ties go to the earlier list.
+ */
+export function spreadEvenly<T>(lists: readonly (readonly T[])[]): T[] {
+  return lists
+    .flatMap((list, listIndex) => list.map((item, index) => ({ item, listIndex, key: (index + 0.5) / list.length })))
+    .sort((a, b) => a.key - b.key || a.listIndex - b.listIndex)
+    .map((entry) => entry.item);
+}
+
+/**
+ * Breaks runs of more than `maxRun` items of one group: the nearest later item
+ * of another group moves up to end the run. Items move only as far as the
+ * next such item, so the order otherwise stands. A run can remain at the end
+ * when no other group is left to break it.
+ */
+export function limitRuns<T>(items: readonly T[], groupOf: (item: T) => string, maxRun: number): T[] {
+  const out = [...items];
+  let run = 0;
+  for (let index = 0; index < out.length; index++) {
+    run = index > 0 && groupOf(out[index]!) === groupOf(out[index - 1]!) ? run + 1 : 1;
+    if (run <= maxRun) continue;
+    const group = groupOf(out[index]!);
+    const breaker = out.findIndex((item, later) => later > index && groupOf(item) !== group);
+    if (breaker < 0) break;
+    out.splice(index, 0, ...out.splice(breaker, 1));
+    run = 1;
   }
-  return [...out, ...traces.filter(isSuperseded), ...traces.filter(isJunk)];
+  return out;
+}
+
+/** Longest run of one book the current block allows: two keeps a dominant book (60% of a block) placeable. */
+const MAX_BOOK_RUN = 2;
+
+/** The book a trace is about, for keeping one book from running on; suites stand in for book-less eval runs. */
+function bookOf(trace: Trace): string {
+  if (trace.source === "eval") return trace.bookTitle ? `book:${trace.bookTitle}` : `suite:${trace.suiteId}`;
+  if (trace.source === "real" && trace.scope === "global") return "global";
+  return trace.bookTitle ? `book:${trace.bookTitle}` : `conversation:${trace.id}`;
+}
+
+const CURRENT_SOURCES: readonly Trace["source"][] = ["replay", "eval", "real"];
+
+/**
+ * The order to read the dataset in: the blocks of `readingBlock` one after
+ * another. In the current block each source (replays, eval runs, real traces)
+ * is spread evenly over the block, within a source the items alternate
+ * across strata (book / suite), and no book runs on for more than two traces
+ * (`limitRuns`): several eval suites read the same book as the replays. Strata are not spread proportionally across
+ * sources: every eval suite has a couple of runs, so proportional strata
+ * would bunch all suites' first runs together. Reading from the top and
+ * stopping at saturation therefore reads a mixed sample of the current
+ * system, never one book's run of questions.
+ */
+export function readingOrder(traces: readonly Trace[], random: () => number): Trace[] {
+  const inBlock = (block: ReadingBlock) => traces.filter((trace) => readingBlock(trace) === block);
+  const current = inBlock("current");
+  return [
+    ...limitRuns(
+      spreadEvenly(
+        CURRENT_SOURCES.map((source) =>
+          interleaveStrata(
+            current.filter((trace) => trace.source === source),
+            traceStratum,
+            random,
+          ),
+        ),
+      ),
+      bookOf,
+      MAX_BOOK_RUN,
+    ),
+    ...interleaveStrata(inBlock("earlier"), traceStratum, random),
+    ...inBlock("superseded"),
+    ...inBlock("flagged"),
+  ];
 }

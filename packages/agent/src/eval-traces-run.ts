@@ -10,6 +10,7 @@
  * from each suite's newest bundle on the default eval configuration, chosen
  * without looking at their outcome. Replayed questions (`eval:replay` bundles)
  * join as replay traces and stand in for their originals in the reading order.
+ * The order reads the current system first (`readingBlock` in trace-dataset).
  *
  * The store is read directly rather than through `ra`: the CLI has no
  * conversation surface, and this is a read-only developer export of
@@ -19,8 +20,8 @@
  * or send it to a provider without the reader's say-so):
  *   .eval/traces/<dataset-id>/traces.jsonl   one trace per line, in reading order
  *   .eval/traces/<dataset-id>/manifest.json  sources, cutoff, counts, seed
- * Annotations belong in .eval/traces/annotations.json keyed by trace id, so a
- * later export never orphans them.
+ * Annotations live in .eval/traces/annotations.json keyed by trace id (the
+ * eval viewer's 错误分析 page writes them), so a later export never orphans them.
  */
 import { Database } from "bun:sqlite";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
@@ -29,12 +30,14 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EVAL_DEFAULT_PROVIDER, EVAL_DEFAULT_THINKING_LEVEL, evalDefaultModelId } from "./evals/model-config";
 import {
+  READING_BLOCKS,
   TRACE_DATASET_SCHEMA_VERSION,
   buildRealTraces,
   drawPerStratum,
   evalTraceFromRun,
   latestReplayRuns,
   latestRunsPerScenario,
+  readingBlock,
   readingOrder,
   replayTraceFromRun,
   seededRandom,
@@ -58,15 +61,14 @@ const args = parseArgs({
     store: { type: "string" },
     "per-suite": { type: "string", default: "2" },
     seed: { type: "string", default: "1" },
-    ratio: { type: "string", default: "7:3" },
     out: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
 
 if (args.values.help) {
-  console.log(`Usage: bun run eval:traces [--store <read-aware.db>] [--per-suite <n>] [--seed <n>] [--ratio real:eval] [--out <dir>]
-Exports real conversation traces and a seeded draw of eval runs, in a stratified reading order.
+  console.log(`Usage: bun run eval:traces [--store <read-aware.db>] [--per-suite <n>] [--seed <n>] [--out <dir>]
+Exports real conversation traces, replays and a seeded draw of eval runs, current system first.
 Default store: ${DEFAULT_STORE}`);
   process.exit(0);
 }
@@ -79,9 +81,6 @@ function positiveInt(name: string, value: string | undefined): number {
 
 const perSuite = positiveInt("per-suite", args.values["per-suite"]);
 const seed = positiveInt("seed", args.values.seed);
-const ratioMatch = /^(\d+):(\d+)$/.exec(args.values.ratio ?? "");
-if (!ratioMatch || Number(ratioMatch[1]) + Number(ratioMatch[2]) === 0) throw new Error("--ratio must look like 7:3");
-const [realShare, evalShare] = [Number(ratioMatch[1]), Number(ratioMatch[2])];
 const storePath = resolve(args.values.store ?? DEFAULT_STORE);
 if (!existsSync(storePath)) throw new Error(`no store at ${storePath}`);
 
@@ -181,7 +180,7 @@ const replays = latestReplayRuns(bundles)
 for (const replay of replays) originals.get(replay.replayOf)!.supersededBy = replay.id;
 
 // ── Write ──
-const ordered = readingOrder([...real, ...replays, ...evals], { realShare, evalShare, random });
+const ordered = readingOrder([...real, ...replays, ...evals], random);
 const datasetId = `traces-${exportedAt.replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")}`;
 const outDir = resolve(args.values.out ?? join(repoRoot, ".eval/traces", datasetId));
 const lines = ordered.map((trace: Trace, index) => JSON.stringify({ order: index + 1, ...trace }));
@@ -196,7 +195,10 @@ const manifest = {
   datasetId,
   exportedAt,
   seed,
-  ratio: { real: realShare, eval: evalShare },
+  /** Traces per reading block, in reading order (`readingBlock`). */
+  blocks: Object.fromEntries(
+    READING_BLOCKS.map((block) => [block, ordered.filter((trace) => readingBlock(trace) === block).length]),
+  ),
   real: {
     store: storePath,
     /** The newest message the export saw; later turns are not in this dataset. */
@@ -209,6 +211,7 @@ const manifest = {
     junkFlagged: real.filter((t) => t.signals.junk).length,
     withSelection: real.filter((t) => t.query.selections.length).length,
     withToolRecord: real.filter((t) => t.toolsRecorded).length,
+    /** Real traces from here on are fully recorded (stepsRecorded) and read with the current system. */
     firstToolRecord: firstToolRecord ?? null,
     notes: [
       "Model, provider and prompt version are not stored with messages: they are unknown, not inferred.",
@@ -242,5 +245,6 @@ await Bun.write(join(outDir, "manifest.json"), `${JSON.stringify(manifest, null,
 console.log(
   `${real.length} real traces (${manifest.real.junkFlagged} junk-flagged, ${manifest.real.withToolRecord} with tool steps), ` +
     `${replays.length} replays, ` +
-    `${evals.length} eval traces from ${manifest.eval.suites.length} suites -> ${outDir}`,
+    `${evals.length} eval traces from ${manifest.eval.suites.length} suites -> ${outDir}\n` +
+    `reading order: ${READING_BLOCKS.map((block) => `${block} ${manifest.blocks[block]}`).join(", ")}`,
 );

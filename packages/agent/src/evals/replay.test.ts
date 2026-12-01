@@ -26,6 +26,7 @@ function trace(
     query: { text: "这段啥意思", selections: selection ? [selection] : [], otherAttachments: [] },
     responses: [],
     toolsRecorded: false,
+    stepsRecorded: false,
     signals: { repeatsPreviousQuery: false, noAnswer: false, clearedFromView: false },
     provenance: { store: "s", model: "unknown", promptVersion: "unknown" },
     ...overrides,

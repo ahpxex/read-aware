@@ -5,11 +5,14 @@ import {
   evalTraceFromRun,
   interleaveStrata,
   junkReason,
+  limitRuns,
   latestReplayRuns,
   latestRunsPerScenario,
+  readingBlock,
   readingOrder,
   replayTraceFromRun,
   seededRandom,
+  spreadEvenly,
   stepsFromParts,
   traceStratum,
   type EvalBundle,
@@ -124,6 +127,31 @@ describe("buildRealTraces", () => {
     const greeting = byId.get("real:g1")!;
     expect(greeting.scope).toBe("global");
     expect(greeting.signals.junk).toBe("greeting");
+  });
+
+  test("traces from the store's first tool step on are fully recorded, earlier ones are not", () => {
+    const tool = JSON.stringify([{ type: "tool", tool: "read_chapter", input: {}, output: "原文", state: "done" }]);
+    const recorded = buildRealTraces({
+      storeLabel: "test.db",
+      conversations: [],
+      messages: [
+        message({ id: "old", role: "user", seq: 1, content: "早先的问题" }),
+        message({ id: "old-a", role: "assistant", seq: 2, content: "答" }),
+        message({ id: "first", role: "user", seq: 3, content: "第一次带工具" }),
+        message({ id: "first-a", role: "assistant", seq: 4, content: "答", partsJson: tool }),
+        message({ id: "later", role: "user", seq: 5, content: "之后没调工具" }),
+        message({ id: "later-a", role: "assistant", seq: 6, content: "答" }),
+      ],
+      books: [],
+    });
+    const of = (id: string) => recorded.find((t) => t.id === `real:${id}`)!;
+    expect([of("old").stepsRecorded, of("first").stepsRecorded, of("later").stepsRecorded]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(of("later").toolsRecorded).toBe(false);
+    expect(traces.every((t) => !t.stepsRecorded)).toBe(true);
   });
 
   test("a book thread stays a book thread after its book leaves the library", () => {
@@ -245,22 +273,107 @@ describe("sampling and order", () => {
     ).toEqual(["big", "small"]);
   });
 
-  test("real and eval alternate at the ratio and junk goes last", () => {
-    const real = (id: string, junk?: "greeting"): Trace =>
-      ({
-        id,
-        source: "real",
-        conversationId: id,
-        signals: { repeatsPreviousQuery: false, noAnswer: false, clearedFromView: false, ...(junk ? { junk } : {}) },
-      }) as Trace;
-    const evalTrace = (id: string): Trace => ({ id, source: "eval", suiteId: id }) as Trace;
-    const order = readingOrder([real("r1"), real("r2"), real("j", "greeting"), evalTrace("e1"), evalTrace("e2")], {
-      realShare: 2,
-      evalShare: 1,
-      random: seededRandom(3),
-    });
-    expect(order.map((t) => t.source)).toEqual(["real", "real", "eval", "eval", "real"]);
-    expect(order[order.length - 1]!.id).toBe("j");
+  test("spreading keeps every prefix in proportion to the lists' sizes", () => {
+    const merged = spreadEvenly([Array(6).fill("a"), Array(3).fill("b"), Array(1).fill("c")]);
+    expect(merged).toHaveLength(10);
+    for (let n = 1; n <= merged.length; n++) {
+      const share = merged.slice(0, n).filter((x) => x === "a").length / n;
+      expect(Math.abs(share - 0.6)).toBeLessThanOrEqual(0.5);
+    }
+    expect(merged.slice(0, 2)).toEqual(["a", "b"]);
+  });
+
+  test("a run of one group longer than the limit is broken by the nearest later item of another", () => {
+    expect(limitRuns("aaaabab".split(""), (x) => x, 2).join("")).toBe("aabaaba");
+    expect(limitRuns("aaab".split(""), (x) => x, 2).join("")).toBe("aaba");
+    expect(limitRuns("aaaa".split(""), (x) => x, 2).join("")).toBe("aaaa");
+  });
+
+  const real = (id: string, extra: Partial<RealTrace> & { junk?: "greeting" } = {}): Trace => {
+    const { junk, ...rest } = extra;
+    return {
+      id,
+      source: "real",
+      conversationId: rest.bookId ?? id,
+      scope: "book",
+      bookId: rest.bookId ?? id,
+      bookTitle: "书",
+      stepsRecorded: false,
+      signals: { repeatsPreviousQuery: false, noAnswer: false, clearedFromView: false, ...(junk ? { junk } : {}) },
+      ...rest,
+    } as Trace;
+  };
+  const evalTrace = (id: string, suiteId = id, bookTitle?: string): Trace =>
+    ({ id, source: "eval", suiteId, ...(bookTitle ? { bookTitle } : {}) }) as Trace;
+  const replay = (id: string, bookId: string, bookTitle = bookId): Trace =>
+    ({ id, source: "replay", bookId, bookTitle }) as Trace;
+
+  test("blocks: the current system first, then older real traces, superseded originals, flagged queries", () => {
+    expect(readingBlock(replay("p", "b"))).toBe("current");
+    expect(readingBlock(evalTrace("e"))).toBe("current");
+    expect(readingBlock(real("now", { stepsRecorded: true }))).toBe("current");
+    expect(readingBlock(real("old"))).toBe("earlier");
+    expect(readingBlock(real("sup", { supersededBy: "replay:x" }))).toBe("superseded");
+    expect(readingBlock(real("j", { junk: "greeting", stepsRecorded: true }))).toBe("flagged");
+    // A schema-1 dataset has no stepsRecorded: its real traces read as earlier.
+    const { stepsRecorded: _absent, ...legacy } = real("legacy") as RealTrace;
+    expect(readingBlock(legacy as Trace)).toBe("earlier");
+
+    const order = readingOrder(
+      [
+        real("j", { junk: "greeting" }),
+        real("sup", { supersededBy: "replay:p" }),
+        real("old"),
+        real("now", { stepsRecorded: true }),
+        evalTrace("e"),
+        replay("p", "b"),
+      ],
+      seededRandom(3),
+    );
+    expect(
+      order
+        .slice(0, 3)
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(["e", "now", "p"]);
+    expect(order.slice(3).map((t) => t.id)).toEqual(["old", "sup", "j"]);
+  });
+
+  test("the current block mixes sources and never runs one book on for long", () => {
+    // The first dataset's shape: 52 replays of one book, 18 suites x 2 eval runs (several suites read that
+    // same book), 10 recent real traces on two books. That book fills about 60% of the block.
+    const traces = [
+      ...Array.from({ length: 52 }, (_, i) => replay(`p${i}`, "karamazov")),
+      ...Array.from({ length: 36 }, (_, i) =>
+        evalTrace(`e${i}`, `suite-${i % 18}`, i % 18 < 6 ? "karamazov" : `book-${i % 18}`),
+      ),
+      ...Array.from({ length: 10 }, (_, i) =>
+        real(`r${i}`, {
+          bookId: i < 8 ? "evals-book" : "eyes",
+          bookTitle: i < 8 ? "evals-book" : "eyes",
+          stepsRecorded: true,
+        }),
+      ),
+    ];
+    const order = readingOrder(traces, seededRandom(1));
+    expect(order).toHaveLength(98);
+    const bookOf = (t: Trace) => (t as { bookTitle?: string }).bookTitle;
+    const longestRun = (items: Trace[]) => {
+      let longest = 0;
+      let run = 0;
+      items.forEach((trace, i) => {
+        run = i > 0 && bookOf(trace) === bookOf(items[i - 1]!) ? run + 1 : 1;
+        longest = Math.max(longest, run);
+      });
+      return longest;
+    };
+    // Only the very end may run longer, once no other book is left to break the run.
+    expect(longestRun(order.slice(0, 90))).toBeLessThanOrEqual(2);
+    expect(longestRun(order)).toBeLessThanOrEqual(3);
+    const first20 = order.slice(0, 20).map((t) => t.source);
+    expect(first20.filter((s) => s === "replay").length).toBeGreaterThanOrEqual(9);
+    expect(first20.filter((s) => s === "eval").length).toBeGreaterThanOrEqual(6);
+    expect(first20.filter((s) => s === "real").length).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -300,6 +413,7 @@ describe("replay traces", () => {
     query: { text: "这段啥意思", selections: [{ text: "原文", chapterHref: "c.xhtml" }], otherAttachments: [] },
     responses: [{ answer: "旧答", steps: [] }],
     toolsRecorded: false,
+    stepsRecorded: false,
     signals: { nextUserMessage: "又臭又长", repeatsPreviousQuery: false, noAnswer: false, clearedFromView: false },
     provenance: { store: "s", model: "unknown", promptVersion: "unknown" },
   } as RealTrace;
@@ -339,13 +453,8 @@ describe("replay traces", () => {
       conversationId: "book-2",
       bookId: "book-2",
     } as RealTrace;
-    const order = readingOrder([superseded, other, replay], { realShare: 7, evalShare: 3, random: seededRandom(1) });
-    expect(
-      order
-        .map((t) => t.id)
-        .slice(0, 2)
-        .sort(),
-    ).toEqual(["real:u9", "replay:replay-b:r2"]);
-    expect(order[2]!.id).toBe("real:u1");
+    const order = readingOrder([superseded, other, replay], seededRandom(1));
+    // The replay reads with the current system; the unrecorded other original is earlier; the superseded one follows.
+    expect(order.map((t) => t.id)).toEqual(["replay:replay-b:r2", "real:u9", "real:u1"]);
   });
 });

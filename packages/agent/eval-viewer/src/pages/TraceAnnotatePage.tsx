@@ -67,6 +67,7 @@ export function TraceAnnotatePage({
           datasets={datasets}
           datasetId={dataset.id}
           onDataset={setDataset}
+          search
         />
       </div>
       {!current ? (

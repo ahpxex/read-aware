@@ -30,13 +30,18 @@ export const ANNOTATION_KEYS: ReadonlyArray<{ keys: string[]; label: string }> =
   { keys: ["Esc"], label: "离开备注框" },
 ];
 
-function isTextEntry(target: EventTarget | null): boolean {
+const NON_TEXT_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset", "range", "color", "file"]);
+
+/**
+ * Focus where a letter key belongs to the control: a text field, or an open
+ * listbox (typeahead). A checkbox, a button or a closed select keeps the
+ * shortcuts working after a click.
+ */
+function ownsKeys(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-    target.getAttribute("role") === "combobox"
-  );
+  if (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
+  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type);
+  return target.getAttribute("role") === "combobox" && target.getAttribute("aria-expanded") === "true";
 }
 
 export function useAnnotationKeys(handlers: AnnotationKeyHandlers, enabled: boolean): void {
@@ -50,7 +55,7 @@ export function useAnnotationKeys(handlers: AnnotationKeyHandlers, enabled: bool
     const onKeyDown = (event: KeyboardEvent) => {
       // 229: the keyCode browsers report for keys an IME is consuming.
       if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
-      const inText = isTextEntry(event.target);
+      const inText = ownsKeys(event.target);
       if (inText) {
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();

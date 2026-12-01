@@ -26,7 +26,6 @@ export function TraceFilterBar({
   datasets: TraceDatasetListing[];
   datasetId: string;
   onDataset(id: string): void;
-  /** The list page searches; the annotating page keeps the bar short. */
   search?: boolean;
 }) {
   return (

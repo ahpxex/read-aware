@@ -11,16 +11,22 @@ export const fetchTraceDataset = (id: string) => get<TraceDataset>(`/api/traces/
 
 export const fetchTraceAnnotations = () => get<TraceAnnotationFile>("/api/traces/annotations");
 
+/** Small enough that a few saves in flight stay under the browser's 64 KB keepalive budget (CJK is 3 bytes a char). */
+const KEEPALIVE_MAX_CHARS = 4_000;
+
 export async function saveTraceAnnotation(
   datasetId: string,
   input: TraceAnnotationInput,
   options: { keepalive: boolean },
 ): Promise<TraceAnnotation | null> {
+  const body = JSON.stringify({ datasetId, ...input });
   const { annotation } = await requestJson<{ annotation: TraceAnnotation | null }>("/api/traces/annotations", {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ datasetId, ...input }),
-    keepalive: options.keepalive,
+    body,
+    // keepalive lets a save outlive a tab closed right after a keypress. Browsers cap keepalive
+    // bodies at 64 KB across in-flight requests, so a long note goes without unless the page is closing.
+    keepalive: options.keepalive || body.length < KEEPALIVE_MAX_CHARS,
   });
   return annotation;
 }

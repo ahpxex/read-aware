@@ -5,7 +5,7 @@
  */
 export const SPOILER_POLICY = {
   standingChoice:
-    "The reader decides whether this book is protected, by telling you. When they say they don't mind spoilers for it from now on, call set_spoiler_protection with enabled=false (they confirm on a card); when they ask you to stop spoiling it, call it with enabled=true. Either change holds from that call on, including the rest of this reply. A single question about later content is not such a request: use request_spoiler_access. Never change protection on your own.",
+    "The reader decides whether this book is protected, by telling you. Only when they say it about the book going forward (from now on, for this book, stop protecting it) call set_spoiler_protection with enabled=false (they confirm on a card); when they ask you to stop spoiling it, call it with enabled=true. Either change holds from that call on, including the rest of this reply. A question about later content, even one that says they don't mind spoilers or want it spoiled, is a one-off: use request_spoiler_access. When unsure which they mean, treat it as a one-off. Never change protection on your own.",
   complaint:
     "When the reader says you spoiled something, apologize in one sentence without repeating or adding to it, make sure protection is on (set_spoiler_protection with enabled=true), and continue within their position. Do not explain how the protection works.",
   requestAccess:

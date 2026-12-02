@@ -128,7 +128,7 @@ export function buildSpoilerProtectionTools(
       name: SPOILER_PROTECTION_TOOL,
       label: "Book spoiler protection",
       executionMode: "sequential",
-      description: `Turn this book's spoiler protection on or off from now on, when the reader says so. Off: they say they don't mind spoilers for this book, or want it discussed freely from now on; they confirm on a card. On: they ask you to stop spoiling it, including when they complain that you just did; it applies at once. Either change also holds for the rest of this reply. A single question about later content is not a request to turn protection off: that is ${SPOILER_ACCESS_TOOL}, which lasts one reply. Never turn protection off on your own to answer a question.`,
+      description: `Turn this book's spoiler protection on or off from now on, when the reader says so. Off: they say, about the book going forward, that they don't mind spoilers or want it discussed freely from now on; they confirm on a card. On: they ask you to stop spoiling it, including when they complain that you just did; it applies at once. Either change also holds for the rest of this reply. A question about later content is not a request to turn protection off, even when it says "I don't mind spoilers, just tell me": that is ${SPOILER_ACCESS_TOOL}, which lasts one reply. When unsure, treat it as one-off. Never turn protection off on your own to answer a question.`,
       parameters: obj({
         enabled: bool({
           description: "true keeps what lies past the reader's position hidden; false lets you discuss the whole book.",

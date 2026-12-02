@@ -3,7 +3,6 @@ import { Trans, useTranslation } from "../../../i18n";
 import { useBookAnnotations } from "../../annotations/hooks/useBookAnnotations";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
-import { useBookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import { useBookMetadata } from "../hooks/useBookMetadata";
 import { useBookCover } from "../hooks/useBookCover";
 import { useMetadataProviders } from "../../plugins";
@@ -35,7 +34,6 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
   // Only observe annotations while the dialog is open.
   const observed = useBookAnnotations(open ? book.id : null);
   const marks = useBookDetailsMarks(book.id, open, onClose, observed);
-  const spoilerProtection = useBookSpoilerProtection(book);
   const providers = useMetadataProviders(book.id);
   const metadata = useBookMetadata(book.id, open, providers.lookUp);
   const cover = useBookCover(book);
@@ -46,7 +44,6 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
       onClose={onClose}
       onUpdateMetadata={onUpdateMetadata}
       marks={marks}
-      spoilerProtection={spoilerProtection}
       metadata={metadata}
       extensionFields={providers.fields}
       providerName={providers.providerName}

@@ -11,7 +11,6 @@ import {
   Progress,
   ScrollArea,
   TextField,
-  Toggle,
   iconButtonClassName,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -21,7 +20,6 @@ import { readingStatsAtom } from "../../../state/ui";
 import type { BookMetadataPatch, LibraryBook } from "../../library";
 import { formatReadingDuration, getBookReadingStats } from "../../reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
-import type { BookSpoilerProtection } from "../hooks/useBookSpoilerProtection";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 import type { BookCoverControls } from "../hooks/useBookCover";
 import { BookMetadataForm, type BookMetadataEdit } from "./BookMetadataForm";
@@ -44,8 +42,6 @@ export type BookDetailsDialogViewProps = {
   onUpdateMetadata?: (patch: BookMetadataPatch) => void;
   /** The book's highlights and notes; the container observes them. */
   marks: BookDetailsMarks;
-  /** The reader's spoiler-protection choice for this book; omitted where it cannot be saved. */
-  spoilerProtection?: BookSpoilerProtection;
   /** Descriptive metadata, tags and rating; omitted where the library cannot be read. */
   metadata?: BookMetadataState;
   /** Extension fields providers declared, by key. */
@@ -199,7 +195,6 @@ export function BookDetailsPanel({
   onClose,
   onUpdateMetadata,
   marks,
-  spoilerProtection,
   metadata,
   extensionFields = NO_EXTENSIONS,
   providerName = (id) => id,
@@ -490,23 +485,6 @@ export function BookDetailsPanel({
               >
                 {t("metadata.loadFailed")}
               </InlineError>
-            )}
-
-            {spoilerProtection && (
-              <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
-                <div className="min-w-0">
-                  <Body className="text-sm text-fg">{t("details.spoilerProtection")}</Body>
-                  <Caption className="mt-0.5 block text-fg-muted">{t("details.spoilerProtectionHint")}</Caption>
-                </div>
-                <Toggle
-                  aria-label={t("details.spoilerProtection")}
-                  checked={spoilerProtection.enabled}
-                  disabled={spoilerProtection.saving}
-                  aria-busy={spoilerProtection.saving}
-                  onChange={spoilerProtection.setEnabled}
-                  className="shrink-0 pt-0.5"
-                />
-              </div>
             )}
 
             {/* Actions */}

@@ -3,7 +3,7 @@ import { isDevBundle } from "../../../platform/app-identity";
 import { betaManifestUrl } from "./update-channel";
 import { getUpdateChannel } from "./update-channel";
 import { invoke } from "../../../platform/ipc";
-import { AppError } from "@read-aware/core";
+import { AppError, ERR_UPDATE_NOT_READY, ERR_UPDATE_UNAVAILABLE } from "@read-aware/core";
 
 export type AvailableSoftwareUpdate = {
   currentVersion: string;
@@ -83,13 +83,13 @@ export async function installSoftwareUpdate(
   onProgress: (progress: DownloadProgress) => void,
 ): Promise<InstallSoftwareUpdateResult> {
   if (!canUseSoftwareUpdater())
-    throw new AppError("ui/unavailable", "Software updates are unavailable in this app environment.");
+    throw new AppError(ERR_UPDATE_UNAVAILABLE, "Software updates are unavailable in this app environment.");
   if (isAndroid()) {
     onProgress({ phase: "downloading", progress: null });
     return invokeWithTimeout<InstallSoftwareUpdateResult>("android_update_install", ANDROID_INSTALL_TIMEOUT_MS);
   }
 
-  if (!desktopUpdateReady) throw new AppError("ui/unavailable", "No software update is ready to install.");
+  if (!desktopUpdateReady) throw new AppError(ERR_UPDATE_NOT_READY, "No software update is ready to install.");
 
   onProgress({ phase: "downloading", progress: null });
   const { listen } = await import("@tauri-apps/api/event");

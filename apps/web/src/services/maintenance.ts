@@ -9,6 +9,7 @@ import { workspace } from "./workspace";
 import { AppError, type BackupAction } from "@read-aware/core";
 import { HostActionFlow } from "./host-action-flow";
 import { isTauri } from "../platform/environment";
+import { unavailableMaintenanceSurface } from "../platform/maintenance-surfaces";
 
 const log = createLogger("maintenance");
 export const hostConnectionTestFlows = new HostActionFlow<{ action: "test" }, "responded" | "empty">({
@@ -71,6 +72,7 @@ export const hostMaintenance = new HostMaintenanceService(
     },
     navigate: (section, signal, origin) =>
       workspace.navigate({ surface: "settings", section }, undefined, signal, false, undefined, origin),
+    unavailable: unavailableMaintenanceSurface,
   },
   (error) => log.warn("Maintenance observer failed", error),
 );

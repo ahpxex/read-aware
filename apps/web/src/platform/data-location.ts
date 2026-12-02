@@ -1,4 +1,4 @@
-import { AppError, errorCode, isRetryable } from "@read-aware/core";
+import { AppError, ERR_DESKTOP_ONLY, errorCode, isRetryable } from "@read-aware/core";
 import { appDataDir } from "@tauri-apps/api/path";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMobileOS, isTauri } from "./environment";
@@ -24,7 +24,7 @@ export const nativeDataLocation = {
   async read(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted();
     if (!nativeDataLocation.supported())
-      throw new AppError("ui/unavailable", "Data directory requires the desktop app");
+      throw new AppError(ERR_DESKTOP_ONLY, "Data directory requires the desktop app");
     const path = await nativeCall(appDataDir);
     signal?.throwIfAborted();
     if (typeof path !== "string" || !path.trim()) throw new AppError("internal", "Native app data directory is empty");

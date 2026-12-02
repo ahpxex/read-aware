@@ -228,7 +228,7 @@ test("unsupported previews expose no guessed flags; plugin activation gates all 
       request: { action: "maximize" },
     }),
   ).toMatchObject({ operation: "window.control", state: "unavailable", remoteChecked: false });
-  await expect(window.control({ action: "maximize" })).rejects.toMatchObject({ code: "ui/unavailable" });
+  await expect(window.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
   let calls = 0;
   window.observe(() => {
     calls++;
@@ -292,9 +292,9 @@ test("window prerequisites are read-only and reflect unsupported, unknown and ta
     kind: "provider",
     state: "unavailable",
     reason: "desktop-window-unsupported",
-    errorCode: "ui/unavailable",
+    errorCode: "platform/desktop-only",
   });
-  await expect(f.service.control({ action: "maximize" })).rejects.toMatchObject({ code: "ui/unavailable" });
+  await expect(f.service.control({ action: "maximize" })).rejects.toMatchObject({ code: "platform/desktop-only" });
   const aborted = new AbortController();
   aborted.abort();
   await expect(f.service.conditions({ action: "restore" }, aborted.signal)).rejects.toBeDefined();

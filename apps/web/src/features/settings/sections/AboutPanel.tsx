@@ -3,6 +3,7 @@ import { DiscordLogo, EnvelopeSimple, Globe, Heart, Star } from "@phosphor-icons
 import { Button, buttonClassName, ChoiceGroup, Spinner } from "@read-aware/ui";
 import { useExternalLink } from "../../../hooks/useExternalLink";
 import { isAndroid, isIOS, isTauri } from "../../../platform/environment";
+import { unavailableMaintenanceSurface } from "../../../platform/maintenance-surfaces";
 import {
   PROJECT_AUTHOR_URL,
   PROJECT_CONTACT_EMAIL,
@@ -46,8 +47,7 @@ export function AboutPanel() {
         ? t("about.buildIos")
         : t("about.buildDesktop");
 
-  // The App Store and TestFlight update the iOS app; it has no updater of its own.
-  const showUpdates = !isIOS();
+  const showUpdates = unavailableMaintenanceSurface("updates") === null;
 
   useEffect(() => {
     void loadCurrentVersion();

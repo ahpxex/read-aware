@@ -132,3 +132,26 @@ test("all management intents route to their real section and reveal only the reg
   await expect(f.service.openSettings("delete-data", AbortSignal.abort())).rejects.toBeDefined();
   expect(calls).toEqual([]);
 });
+
+test("a control this device leaves out is refused before navigating, with its own code", async () => {
+  const f = fixture(),
+    calls: unknown[] = [];
+  f.adapter.navigate = async (section) => {
+    calls.push(section);
+  };
+  const service = new HostMaintenanceService(
+    { ...f.adapter, unavailable: (surface) => (surface === "data-location" ? "platform/desktop-only" : null) },
+    (error) => f.errors.push(error),
+  );
+  const offLocation = service.bindSurface("data-location", () => calls.push("data-location"));
+  const offDiagnostics = service.bindSurface("diagnostics", () => calls.push("diagnostics"));
+  await expect(service.openSettings("data-location")).rejects.toMatchObject({
+    code: "platform/desktop-only",
+    retryable: false,
+  });
+  expect(calls).toEqual([]);
+  expect(await service.openSettings("diagnostics")).toEqual({ status: "opened", surface: "diagnostics" });
+  expect(calls).toEqual(["about", "diagnostics"]);
+  offLocation();
+  offDiagnostics();
+});

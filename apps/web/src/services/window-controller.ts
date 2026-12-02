@@ -1,6 +1,7 @@
 import {
   AppError,
   assertOperationConditions,
+  ERR_DESKTOP_ONLY,
   type OperationCondition,
   errorCode,
   normalizeHostWindowRequest,
@@ -79,7 +80,8 @@ export class HostWindowService implements HostWindowPort {
         kind: "provider",
         state: supported ? "satisfied" : "unavailable",
         reason: supported ? "desktop-window-supported" : "desktop-window-unsupported",
-        errorCode: "ui/unavailable",
+        // A phone or tablet has no window to control: permanent, unlike a full queue.
+        errorCode: ERR_DESKTOP_ONLY,
       },
     ];
   }

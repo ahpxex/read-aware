@@ -3,6 +3,7 @@ import { Button, Dialog, InlineError, TextField, useToast } from "@read-aware/ui
 import { ERR_DATA_WIPE_INCOMPLETE, errorCode } from "@read-aware/core";
 import { createLogger } from "../../../platform/logger";
 import { isMobileOS } from "../../../platform/environment";
+import { unavailableMaintenanceSurface } from "../../../platform/maintenance-surfaces";
 import { useTranslation } from "../../../i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
@@ -69,7 +70,7 @@ export function DataSyncPanel() {
 
       {/* The data directory and context bundles are desktop-only; on a phone
           they would be a disabled button and a block of disabled controls. */}
-      {!isMobileOS() && <DataLocationGroup />}
+      {unavailableMaintenanceSurface("data-location") === null && <DataLocationGroup />}
 
       <SettingsGroup title={t("dataSync.backup.title")} description={t("dataSync.backup.description")}>
         <SettingsRow

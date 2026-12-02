@@ -99,7 +99,7 @@ if (process.env.DATA_LOCATION_CASE === "1") {
       f.calls.length = 0;
       Reflect.deleteProperty(f.dom.window, "__TAURI_INTERNALS__");
       expect(nativeDataLocation.supported()).toBe(false);
-      await expect(nativeDataLocation.read()).rejects.toMatchObject({ code: "ui/unavailable" });
+      await expect(nativeDataLocation.read()).rejects.toMatchObject({ code: "platform/desktop-only" });
       expect(f.calls).toHaveLength(0);
     } finally {
       f.close();

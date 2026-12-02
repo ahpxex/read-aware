@@ -2143,7 +2143,9 @@ user intent. Commands serialize, reject invalid/extra fields and have a shared
 between native steps does not undo earlier steps. Native failures reject with
 stable errors, and do not poison the queue. The `requested` receipt includes a
 fresh sampled snapshot, not an animation-completion or persistence guarantee.
-Unsupported control rejects `ui/unavailable`.
+Unsupported control rejects `platform/desktop-only` (a phone or tablet has no
+window to control; `ui/unavailable` before UI 1.19), and the queue cap keeps
+the transient `ui/unavailable`.
 
 Observe delivers an initial ready snapshot, then changed snapshots, or a stable
 error code on read failure. Up to 64 observers share native resize/focus listeners
@@ -6010,7 +6012,10 @@ installation. Channel changes invalidate old checks/candidates, including a
 change back to the original channel. Check errors reject with stable codes,
 not an up-to-date result; raw details stay in host logs. Cancellation before
 acceptance prevents dispatch; after acceptance it only cancels the caller's
-delivery, not another caller's shared check. Unsupported checks reject.
+delivery, not another caller's shared check. Unsupported checks reject
+`update/unavailable` (an installation without an updater: development builds, iOS),
+and installing before a successful check rejects `update/not-ready`; both used
+`ui/unavailable` before Maintenance 1.6.
 
 `openSettings` accepts updates/diagnostics (About), plugins (Plugins),
 backup-import/backup-export/delete-data (Data & Sync), and since 1.3
@@ -6018,6 +6023,9 @@ ai-connection (AI). It waits for the matching
 settings page acknowledgement and a mounted target, then scrolls/focuses it and
 returns `{status:"opened",surface}` only. Plugins targets the page heading; backup
 and deletion target their existing entry buttons, which may still be busy/disabled.
+A control this device leaves out is refused before any navigation (Maintenance 1.6):
+`data-location` on Android/iOS rejects `platform/desktop-only`, and `updates` on
+iOS (App Store/TestFlight updates the app) rejects `update/unavailable`.
 It does not click controls, select a plugin, change permissions, open a file picker,
 start a backup, open the delete confirmation, type DELETE or wipe data.
 Installation consent, manual controls and the typed deletion confirmation remain

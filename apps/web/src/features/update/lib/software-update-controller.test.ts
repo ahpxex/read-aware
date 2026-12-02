@@ -94,7 +94,9 @@ test("failed checks reject with safe codes, recover, and unsupported never means
   await f.controller.loadCurrentVersion();
   expect(f.controller.snapshot().currentVersion).toBe("1.0.0");
   f.adapter.supported = () => false;
-  await expect(f.controller.checkForUpdates()).rejects.toMatchObject({ code: "ui/unavailable" });
+  // Unsupported is permanent for this installation, not a transient "not ready".
+  await expect(f.controller.checkForUpdates()).rejects.toMatchObject({ code: "update/unavailable" });
+  await expect(f.controller.installUpdate()).rejects.toMatchObject({ code: "update/unavailable" });
 });
 
 test("channel changes invalidate candidates and reject stale checks even after changing back", async () => {
@@ -102,7 +104,7 @@ test("channel changes invalidate candidates and reject stale checks even after c
   await f.controller.checkForUpdates();
   f.channel("beta");
   expect(f.controller.snapshot()).toMatchObject({ phase: "idle", availableVersion: null, checkedChannel: null });
-  await expect(f.controller.installUpdate()).rejects.toMatchObject({ code: "ui/unavailable" });
+  await expect(f.controller.installUpdate()).rejects.toMatchObject({ code: "update/not-ready" });
   const release = Promise.withResolvers<null>();
   f.adapter.check = () => release.promise;
   const pending = f.controller.checkForUpdates();

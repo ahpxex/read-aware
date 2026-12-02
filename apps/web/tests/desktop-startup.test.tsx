@@ -111,9 +111,9 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
         false,
       );
       await expect(agent.commands.update([{ path: "general.launchAtStartup", value: true }])).rejects.toMatchObject({
-        code: "ui/unavailable",
+        code: "platform/desktop-only",
       });
-      await expect(desktopStartup.read()).rejects.toMatchObject({ code: "ui/unavailable" });
+      await expect(desktopStartup.read()).rejects.toMatchObject({ code: "platform/desktop-only" });
     } finally {
       f.close();
     }

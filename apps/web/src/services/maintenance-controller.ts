@@ -38,6 +38,8 @@ type Adapter = {
   check(signal?: AbortSignal, origin?: DomainActor): Promise<HostMaintenanceSnapshot>;
   subscribe(handler: (source: object) => void): () => void;
   navigate(section: WorkspaceSettingsSection, signal?: AbortSignal, origin?: DomainActor): Promise<unknown>;
+  /** The code for a control this device leaves out, or null when it renders. */
+  unavailable?(surface: HostMaintenanceSurface): string | null;
 };
 
 export class HostMaintenanceService implements HostMaintenancePort {
@@ -77,6 +79,9 @@ export class HostMaintenanceService implements HostMaintenancePort {
   async openSettings(surface: HostMaintenanceSurface, signal?: AbortSignal, origin: DomainActor = "user") {
     origin = causalActor(origin);
     const section = maintenanceSection(surface);
+    // Refuse before navigating: the page would open on a control that is not there.
+    const unavailable = this.adapter.unavailable?.(surface);
+    if (unavailable) throw new AppError(unavailable, `The ${surface} control is not part of this device's settings`);
     signal?.throwIfAborted();
     await this.adapter.navigate(section, signal, origin);
     signal?.throwIfAborted();

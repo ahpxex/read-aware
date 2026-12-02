@@ -8,6 +8,9 @@ import {
 } from "../../../platform/domain-actor";
 import {
   AppError,
+  assertOperationConditions,
+  ERR_UPDATE_NOT_READY,
+  ERR_UPDATE_UNAVAILABLE,
   type OperationCondition,
   type HostMaintenanceSnapshot,
   type HostUpdateState,
@@ -63,7 +66,9 @@ export class SoftwareUpdateController {
 
   checkConditions(): OperationCondition[] {
     if (!this.adapter.supported())
-      return [{ kind: "provider", state: "unavailable", reason: "updater-unsupported", errorCode: "ui/unavailable" }];
+      return [
+        { kind: "provider", state: "unavailable", reason: "updater-unsupported", errorCode: ERR_UPDATE_UNAVAILABLE },
+      ];
     if (this.installing)
       return [
         { kind: "capacity", state: "unavailable", reason: "update-installation-active", errorCode: "ui/unavailable" },
@@ -77,8 +82,7 @@ export class SoftwareUpdateController {
   async checkForUpdates(signal?: AbortSignal, origin: DomainActor = "user"): Promise<HostMaintenanceSnapshot> {
     origin = causalActor(origin);
     signal?.throwIfAborted();
-    const blocked = this.checkConditions().find((value) => value.state === "unavailable");
-    if (blocked) throw new AppError("ui/unavailable", blocked.reason);
+    assertOperationConditions(this.checkConditions());
     if (!this.checking) {
       const channel = this.adapter.channel();
       const revision = this.channelRevision;
@@ -123,13 +127,10 @@ export class SoftwareUpdateController {
   /** Host UI only. This method is deliberately absent from the public actor service. */
   async installUpdate(origin: DomainActor = "user"): Promise<void> {
     if (this.installing) return this.installing;
-    if (
-      !this.adapter.supported() ||
-      this.checking ||
-      this.checkedChannel !== this.adapter.channel() ||
-      !this.adapter.read().availableVersion
-    )
-      throw new AppError("ui/unavailable", "Check the selected channel before installing");
+    if (!this.adapter.supported())
+      throw new AppError(ERR_UPDATE_UNAVAILABLE, "Software updates are unavailable for this installation");
+    if (this.checking || this.checkedChannel !== this.adapter.channel() || !this.adapter.read().availableVersion)
+      throw new AppError(ERR_UPDATE_NOT_READY, "Check the selected channel before installing");
     origin = causalActor(origin);
     this.installerOrigin = origin;
     this.installing = Promise.resolve()

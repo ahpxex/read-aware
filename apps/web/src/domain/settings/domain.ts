@@ -16,7 +16,7 @@ import type {
   SettingsOptionsQuery,
   SettingsOptionsPage,
 } from "@read-aware/core";
-import { AppError, validateSettingsOptionsQuery } from "@read-aware/core";
+import { AppError, ERR_DESKTOP_ONLY, validateSettingsOptionsQuery } from "@read-aware/core";
 import { listSystemFonts } from "../../features/settings/lib/system-fonts";
 import { listUserFonts } from "../fonts";
 import { desktopStartup } from "../../platform/desktop-startup";
@@ -202,7 +202,7 @@ async function applySettingsChanges(
     };
   }
   if (changes.some((change) => change.path === "general.launchAtStartup") && !desktopStartup.supported()) {
-    throw new AppError("ui/unavailable", "Startup registration requires desktop");
+    throw new AppError(ERR_DESKTOP_ONLY, "Startup registration requires desktop");
   }
   signal?.throwIfAborted();
   const result = applySettingChangesToDraft(before, changes);

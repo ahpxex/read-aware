@@ -127,6 +127,8 @@ export interface InMemorySeed {
    * says the reader asked for later content: the model cannot approve its own request.
    */
   spoilerAccess?: "approve" | "decline";
+  /** The reader's answer to the card that turns a book's spoiler protection off; approved like other permissions. */
+  spoilerProtectionOff?: "approve" | "decline";
 }
 
 function defaultSettings(): AgentSettingsSnapshot {
@@ -993,6 +995,13 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
           return seed.spoilerAccess === "approve"
             ? { optionId: "approve", text: "Approved" }
             : { optionId: "decline", text: "Declined" };
+        }
+        if (
+          request.kind === "permission" &&
+          request.action === "turn-off-spoiler-protection" &&
+          seed.spoilerProtectionOff === "decline"
+        ) {
+          return { optionId: "decline", text: "Declined" };
         }
         if (request.kind === "permission") {
           return { optionId: "approve", text: "Approved" };

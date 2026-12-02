@@ -405,6 +405,7 @@ export class AgentThread {
       // A spoiler approval answers one reply; a retry of that reply keeps it.
       this.turnState.spoilersAllowed = false;
       this.turnState.spoilerAccessDeclined = false;
+      this.turnState.spoilerProtectionChanged = false;
     }
     this.turnState.readingContextPermissions = call.permissions;
     try {
@@ -476,6 +477,7 @@ export class AgentThread {
       };
       // 剧透围栏：叙事书 + 未读完 + 本轮游标带章节 index → 正文工具只返回读者位置之前的内容，读者在授权卡片上同意才放开（spoiler-access）
       this.turnState.spoilerFence = undefined;
+      this.turnState.positionFence = undefined;
       this.turnState.spoilerProtected = false;
       this.turnState.bookMemoryBoundary = undefined;
       let narrativeUnfinished = false;
@@ -499,12 +501,12 @@ export class AgentThread {
         // One verdict for the fence, the spoiler card, the prompt and the graph.
         narrativeUnfinished = !!book && needsSpoilerProtection(book);
         this.turnState.spoilerProtected = narrativeUnfinished;
-        if (narrativeUnfinished && cursor?.chapterIndex !== undefined) {
+        if (book && book.status !== "finished" && cursor?.chapterIndex !== undefined) {
           // 位置在章内（已定位，或宿主给了视口文本）→ 本章不整章开放：这一判断用宿主的
           // 真实采样，围栏不随隐私设置变宽。章内边界则只在位置对模型公开时才给——
           // 读到读者那一页为止，等于交出周边上下文和读者的确切位置；被隐私设置扣留时
           // 本章保持整章不可读。
-          this.turnState.spoilerFence = {
+          this.turnState.positionFence = {
             throughChapterIndex:
               located.viewport || localInput.readingCursor?.visibleText?.trim()
                 ? cursor.chapterIndex - 1
@@ -512,6 +514,7 @@ export class AgentThread {
             readerChapterIndex: cursor.chapterIndex,
             ...(position.viewport ? { readerChapterThrough: position.viewport.through } : {}),
           };
+          if (narrativeUnfinished) this.turnState.spoilerFence = this.turnState.positionFence;
         }
       }
       const extensionContext = await call.wait(
@@ -869,7 +872,8 @@ export class AgentThread {
       // returned stays in the chapter session (old results are trimmed, not removed),
       // so drop the session: the next message rebuilds from the transcript, which
       // holds only what the reader was shown.
-      if (this.turnState.spoilersAllowed) this.discardAgent();
+      // Likewise when the reader changed the book's protection mid-reply.
+      if (this.turnState.spoilersAllowed || this.turnState.spoilerProtectionChanged) this.discardAgent();
       turnCompleted = true;
     } finally {
       // A retry restores the saved pre-request messages, never pi's failed draft.

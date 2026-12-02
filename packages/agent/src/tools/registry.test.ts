@@ -17,7 +17,7 @@ describe("agent tool registry", () => {
       };
       const tools = buildAgentTools(scope, deps);
       const names = tools.map((tool) => tool.name);
-      expect(names).toHaveLength(scope.kind === "book" ? 96 : 115);
+      expect(names).toHaveLength(scope.kind === "book" ? 97 : 115);
       expect(new Set(names).size).toBe(names.length);
       const retired = [
         ...TOOL_FAMILIES.flatMap((f) => Object.values(f.members)),

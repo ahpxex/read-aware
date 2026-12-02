@@ -433,6 +433,7 @@ export const USER_PERMISSION_ACTIONS = [
   "update-profile",
   "manage-entity",
   "reveal-spoilers",
+  "turn-off-spoiler-protection",
 ] as const;
 
 export type UserPermissionAction = (typeof USER_PERMISSION_ACTIONS)[number];
@@ -822,6 +823,12 @@ export interface RuntimeDeps {
     ): Promise<import("@read-aware/core").BookClassificationSnapshot | null>;
     change(
       input: import("@read-aware/core").BookClassificationChange,
+      signal?: AbortSignal,
+    ): Promise<import("@read-aware/core").BookClassificationReceipt>;
+    /** The reader's own on/off for a book's spoiler protection; their latest word wins. */
+    setSpoilerProtection(
+      bookId: string,
+      enabled: boolean,
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").BookClassificationReceipt>;
   };

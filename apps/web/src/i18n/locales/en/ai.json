@@ -56,6 +56,7 @@
       "delete_annotation": "Removing an annotation",
       "list_bookmarks": "Reviewing bookmarks",
       "save_bookmark": "Saving a bookmark",
+      "set_spoiler_protection": "Updating spoiler protection",
       "manage_bookmark": "Managing a bookmark",
       "open_book": "Opening the book",
       "get_recent_turns": "Reviewing recent turns",
@@ -220,6 +221,12 @@
           "description": "To answer, the assistant would read past where you are in this book:\n\n{{subject}}\n\nThis applies to this reply only.",
           "approve": "Reveal it",
           "decline": "Not now"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "Stop protecting this book from spoilers?",
+          "description": "From now on, the assistant may discuss all of “{{subject}}”, including what comes after where you are. Whenever you want protection back, just ask it to stop spoiling the book.",
+          "approve": "Turn off",
+          "decline": "Keep protecting"
         }
       }
     },

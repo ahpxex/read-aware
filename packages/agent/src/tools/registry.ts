@@ -12,7 +12,7 @@ import { buildBookGraphTaskTool } from "./book-graph-task-tool";
 import { buildConversationTools } from "./conversation-tools";
 import { buildConversationControlTools } from "./conversation-control-tools";
 import { buildInteractionTools } from "./interaction-tools";
-import { buildSpoilerAccessTools, SPOILER_ACCESS_TOOL } from "./spoiler-access";
+import { buildSpoilerAccessTools, buildSpoilerProtectionTools, SPOILER_ACCESS_TOOL } from "./spoiler-access";
 import { buildThreadTools } from "./library-tools";
 import { buildMemoryTools } from "./memory-tools";
 import { buildPresentTools } from "./present-tools";
@@ -90,7 +90,7 @@ const BOOK_CORE_TOOLS = new Set([
   "apply_annotation_changes",
   "save_bookmark",
   "get_reading_session",
-  "classify_book",
+  "set_spoiler_protection",
 ]);
 
 /** Every host tool for a scope, before readiness and family consolidation. */
@@ -137,6 +137,7 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildReferenceTools(scope, deps, turnState),
     ...buildInteractionTools(scope, deps),
     ...buildSpoilerAccessTools(scope, deps, turnState),
+    ...buildSpoilerProtectionTools(scope, deps, turnState),
     ...buildSettingsTools(scope, deps),
   ];
 }

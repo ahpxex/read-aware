@@ -12,7 +12,7 @@ import type { ThreadChunk } from "../chunks";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { hostTurn } from "../testing/transcript-host";
 import { AgentThread } from "./thread";
-import { SPOILER_ACCESS_TOOL } from "../tools/spoiler-access";
+import { SPOILER_ACCESS_TOOL, SPOILER_PROTECTION_TOOL } from "../tools/spoiler-access";
 
 const BOOK_ID = "narrative-book" as Id;
 
@@ -22,7 +22,7 @@ async function collect(iterable: AsyncIterable<ThreadChunk>): Promise<ThreadChun
   return chunks;
 }
 
-function narrativeDeps(spoilerAccess?: "approve" | "decline") {
+function narrativeDeps(spoilerAccess?: "approve" | "decline", spoilerSensitive?: boolean) {
   return createInMemoryDeps({
     spoilerAccess,
     books: [
@@ -31,6 +31,7 @@ function narrativeDeps(spoilerAccess?: "approve" | "decline") {
         title: "边界测试书",
         status: "reading",
         narrativity: "narrative",
+        ...(spoilerSensitive !== undefined ? { spoilerSensitive } : {}),
       },
     ],
     chapters: {
@@ -171,7 +172,9 @@ describe("narrative reading fence in a turn", () => {
   });
   const cursor = { chapterIndex: 0, visibleText: "读者眼前只有红岸基地。" };
   const lastToolResult = (context: { messages: unknown[] }) =>
-    JSON.stringify(context.messages[context.messages.length - 1]);
+    JSON.stringify(
+      [...context.messages].reverse().find((message) => (message as { role?: string }).role === "toolResult"),
+    );
 
   test("the reader's approval opens later chapters for this reply only", async () => {
     faux = registerFauxProvider({ tokensPerSecond: 100_000 });
@@ -249,6 +252,88 @@ describe("narrative reading fence in a turn", () => {
     await collect(hostTurn(stores.turns, thread, { ...input, retry: true }));
     expect(retried).toContain("面壁计划");
     expect(stores.interactions).toHaveLength(1);
+    thread.dispose();
+  });
+
+  test("the reader turning protection off opens this reply and every later one", async () => {
+    faux = registerFauxProvider({ tokensPerSecond: 100_000 });
+    const model = faux.getModel() as Model<Api>;
+    const results: string[] = [];
+    faux.setResponses([
+      fauxAssistantMessage(
+        [fauxToolCall(SPOILER_PROTECTION_TOOL, { enabled: false }), fauxToolCall("read_chapter", { chapterIndex: 1 })],
+        { stopReason: "toolUse" },
+      ),
+      (context) => {
+        results.push(lastToolResult(context));
+        return fauxAssistantMessage("好的，这本书之后不再防剧透。后面会出现面壁计划。");
+      },
+      fauxAssistantMessage([fauxToolCall("read_chapter", { chapterIndex: 1 })], { stopReason: "toolUse" }),
+      (context) => {
+        results.push(lastToolResult(context));
+        return fauxAssistantMessage("面壁计划会结束。");
+      },
+    ]);
+    const { deps, stores } = narrativeDeps();
+    const thread = new AgentThread({
+      scope: { kind: "book", bookId: BOOK_ID },
+      deps,
+      resolveModel: () => model,
+      getApiKey: () => "test-key",
+      completeFn: async () => fauxAssistantMessage('{"new":[],"reinforced":[]}'),
+      streamFn: streamSimple,
+    });
+
+    await collect(hostTurn(stores.turns, thread, { text: "这本书不用防剧透了，后面怎样？", readingCursor: cursor }));
+    expect(stores.interactions).toEqual([expect.objectContaining({ action: "turn-off-spoiler-protection" })]);
+    expect(results[0]).toContain("面壁计划");
+    await collect(hostTurn(stores.turns, thread, { text: "再讲讲后面。", readingCursor: cursor }));
+    expect(results[1]).toContain("面壁计划");
+    expect(stores.interactions).toHaveLength(1);
+    thread.dispose();
+  });
+
+  test("the reader turning protection on fences the rest of the reply, and nothing read before it carries over", async () => {
+    faux = registerFauxProvider({ tokensPerSecond: 100_000 });
+    const model = faux.getModel() as Model<Api>;
+    const results: string[] = [];
+    let nextTurnContext = "";
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("read_chapter", { chapterIndex: 1 })], { stopReason: "toolUse" }),
+      (context) => {
+        results.push(lastToolResult(context));
+        return fauxAssistantMessage(
+          [fauxToolCall(SPOILER_PROTECTION_TOOL, { enabled: true }), fauxToolCall("read_chapter", { chapterIndex: 1 })],
+          { stopReason: "toolUse" },
+        );
+      },
+      (context) => {
+        results.push(lastToolResult(context));
+        return fauxAssistantMessage("抱歉，之后不会再剧透。");
+      },
+      (context) => {
+        nextTurnContext = JSON.stringify(context.messages);
+        return fauxAssistantMessage("好的。");
+      },
+    ]);
+    const { deps, stores } = narrativeDeps(undefined, false);
+    const thread = new AgentThread({
+      scope: { kind: "book", bookId: BOOK_ID },
+      deps,
+      resolveModel: () => model,
+      getApiKey: () => "test-key",
+      completeFn: async () => fauxAssistantMessage('{"new":[],"reinforced":[]}'),
+      streamFn: streamSimple,
+    });
+
+    await collect(hostTurn(stores.turns, thread, { text: "别再剧透这本书了。", readingCursor: cursor }));
+    expect(results[0]).toContain("面壁计划");
+    expect(results[1]).not.toContain("面壁计划");
+    expect(results[1]).toContain(SPOILER_ACCESS_TOOL);
+    expect(stores.interactions).toEqual([]);
+    expect((await deps.library.getBook(BOOK_ID))?.spoilerSensitive).toBe(true);
+    await collect(hostTurn(stores.turns, thread, { text: "继续。", readingCursor: cursor }));
+    expect(nextTurnContext).not.toContain("不要回答");
     thread.dispose();
   });
 });

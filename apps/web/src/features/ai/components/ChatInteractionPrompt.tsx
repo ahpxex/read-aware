@@ -19,10 +19,16 @@ const CUSTOM_CHOICE = "__read_aware_custom_answer__";
  * has its own words instead of "keep it".
  */
 const consentDecline: Partial<
-  Record<ChatPermissionAction, "chat.interaction.skip" | "chat.interaction.permission.revealSpoilers.decline">
+  Record<
+    ChatPermissionAction,
+    | "chat.interaction.skip"
+    | "chat.interaction.permission.revealSpoilers.decline"
+    | "chat.interaction.permission.turnOffSpoilerProtection.decline"
+  >
 > = {
   "complete-onboarding": "chat.interaction.skip",
   "reveal-spoilers": "chat.interaction.permission.revealSpoilers.decline",
+  "turn-off-spoiler-protection": "chat.interaction.permission.turnOffSpoilerProtection.decline",
 };
 
 function SettledInteraction({ part, title }: { part: ChatInteractionPart; title: string }) {

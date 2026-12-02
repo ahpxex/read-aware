@@ -52,6 +52,7 @@
       "delete_annotation": "Entfernt eine Annotation",
       "list_bookmarks": "Lesezeichen werden geprüft",
       "save_bookmark": "Lesezeichen wird gespeichert",
+      "set_spoiler_protection": "Spoilerschutz wird angepasst",
       "manage_bookmark": "Lesezeichen wird verwaltet",
       "open_book": "Öffnet das Buch",
       "get_recent_turns": "Prüft die letzten Gesprächsschritte",
@@ -197,6 +198,12 @@
           "description": "Für diese Antwort müsste der Assistent über deine aktuelle Leseposition in diesem Buch hinauslesen:\n\n{{subject}}\n\nDas gilt nur für diese Antwort.",
           "approve": "Verraten",
           "decline": "Noch nicht"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "Dieses Buch nicht mehr vor Spoilern schützen?",
+          "description": "Ab jetzt darf der Assistent über das ganze Buch „{{subject}}“ sprechen, auch über das, was nach deiner aktuellen Stelle kommt. Wenn du den Schutz zurückwillst, sag es ihm einfach.",
+          "approve": "Ausschalten",
+          "decline": "Weiter schützen"
         }
       }
     },

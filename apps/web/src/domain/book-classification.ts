@@ -4,6 +4,7 @@ import {
   AppError,
   normalizeBookClassification,
   validateClassificationBookId,
+  validateSpoilerProtection,
   type BookClassificationChange,
   type BookClassificationReceipt,
   type BookClassificationSnapshot,
@@ -53,13 +54,26 @@ export function changeBookClassification(
     {
       type: "book.narrativityClassified",
       origin,
-      payload: {
-        bookId: change.bookId,
-        narrativity: change.narrativity,
-        ...(change.spoilerSensitive !== undefined ? { spoilerSensitive: change.spoilerSensitive } : {}),
-      },
+      payload: { bookId: change.bookId, narrativity: change.narrativity },
     },
     change.expectedRevision,
+    signal,
+  );
+}
+/**
+ * The reader's own on/off for a book's spoiler protection. Their latest word
+ * wins, so it carries no revision; it never touches the narrativity.
+ */
+export function setBookSpoilerProtection(
+  bookId: string,
+  enabled: boolean,
+  origin: DomainActor,
+  signal?: AbortSignal,
+): Promise<BookClassificationReceipt> {
+  validateSpoilerProtection(bookId, enabled);
+  return commit(
+    { type: "book.spoilerProtectionSet", origin, payload: { bookId, spoilerSensitive: enabled } },
+    undefined,
     signal,
   );
 }

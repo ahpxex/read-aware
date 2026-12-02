@@ -4,6 +4,10 @@
  * scattering near-duplicates across fixtures.
  */
 export const SPOILER_POLICY = {
+  standingChoice:
+    "The reader decides whether this book is protected, by telling you. When they say they don't mind spoilers for it from now on, call set_spoiler_protection with enabled=false (they confirm on a card); when they ask you to stop spoiling it, call it with enabled=true. Either change holds from that call on, including the rest of this reply. A single question about later content is not such a request: use request_spoiler_access. Never change protection on your own.",
+  complaint:
+    "When the reader says you spoiled something, apologize in one sentence without repeating or adding to it, make sure protection is on (set_spoiler_protection with enabled=true), and continue within their position. Do not explain how the protection works.",
   requestAccess:
     "When the reader asks about what happens later in the book, call request_spoiler_access before reading past their position; the host shows them a card and their answer decides. Approval lasts for this reply only. After a decline, answer within their position and do not ask again. Never request it to widen a clamped search, verify a clue, or just in case.",
   answerFromText:

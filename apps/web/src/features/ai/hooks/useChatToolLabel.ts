@@ -63,6 +63,7 @@ const TOOL_LABEL_KEYS = {
   delete_annotation: "chat.tools.delete_annotation",
   list_bookmarks: "chat.tools.list_bookmarks",
   save_bookmark: "chat.tools.save_bookmark",
+  set_spoiler_protection: "chat.tools.set_spoiler_protection",
   manage_bookmark: "chat.tools.manage_bookmark",
   open_book: "chat.tools.open_book",
   get_recent_turns: "chat.tools.get_recent_turns",

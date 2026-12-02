@@ -37,6 +37,12 @@ export interface AgentTurnState {
   modelImageCount?: number;
   modelImageBytes?: number;
   spoilerFence?: SpoilerFence;
+  /**
+   * The fence this turn's reading position gives a protected book, computed
+   * whether or not the book is protected, so the reader turning protection on
+   * mid-reply (set_spoiler_protection) puts it up for the rest of the reply.
+   */
+  positionFence?: SpoilerFence;
   /** 本轮开始时解析出的阅读位置与选区；未知或被隐私设置扣留时为空。 */
   readingRanges?: TurnReadingRanges;
   /** Completed-chapter memory boundary, separate from the inclusive prose fence. */
@@ -46,10 +52,19 @@ export interface AgentTurnState {
    * 仍按未知位置收紧，所以授权工具按保护而非按围栏提供。
    */
   spoilerProtected: boolean;
-  /** 读者在本轮的授权卡片上同意越过阅读位置；只由 request_spoiler_access 设置，随轮重置。 */
+  /**
+   * 读者在本轮同意越过阅读位置：request_spoiler_access 的授权卡片，或经
+   * set_spoiler_protection 关闭本书的剧透保护。随轮重置。
+   */
   spoilersAllowed: boolean;
   /** 读者在本轮拒绝了授权：本轮不再追问。 */
   spoilerAccessDeclined: boolean;
+  /**
+   * The reader changed this book's spoiler protection during the reply. The
+   * chapter session is dropped at the end of it, so text read under one
+   * policy never carries into turns under the other.
+   */
+  spoilerProtectionChanged?: boolean;
 }
 
 export function createAgentTurnState(): AgentTurnState {

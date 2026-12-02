@@ -115,6 +115,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   delete_annotation: { keywords: ["remove highlight", "remove note"] },
   list_bookmarks: { keywords: ["saved place", "saved position"] },
   save_bookmark: { keywords: ["remember place", "save position"] },
+  set_spoiler_protection: { keywords: ["spoil", "spoilers", "stop spoiling", "don't mind spoilers"] },
   manage_bookmark: { keywords: ["saved place", "jump"], companions: ["list_bookmarks"] },
   manage_reading_emphasis: { keywords: ["temporary highlight", "point out"], companions: ["find_book_locations"] },
   set_reading_selection: { keywords: ["select text"], companions: ["find_book_locations"] },

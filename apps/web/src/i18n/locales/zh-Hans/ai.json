@@ -54,6 +54,7 @@
       "delete_annotation": "正在移除标注",
       "list_bookmarks": "查看书签",
       "save_bookmark": "保存书签",
+      "set_spoiler_protection": "设置防剧透",
       "manage_bookmark": "管理书签",
       "open_book": "正在打开书籍",
       "get_recent_turns": "回顾最近对话",
@@ -218,6 +219,12 @@
           "description": "回答这个问题需要读到你当前位置之后的内容：\n\n{{subject}}\n\n只对这一条回复生效。",
           "approve": "可以剧透",
           "decline": "先不要"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "这本书不再防剧透？",
+          "description": "之后聊《{{subject}}》时，助手可以谈到你当前位置之后的内容。想恢复防剧透，跟它说一声就行。",
+          "approve": "不再防剧透",
+          "decline": "继续防剧透"
         }
       }
     },

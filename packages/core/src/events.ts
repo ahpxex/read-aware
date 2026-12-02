@@ -230,6 +230,12 @@ export type DomainEvent =
       }
     >
   /**
+   * The reader turned a book's spoiler protection on or off (by telling the
+   * assistant). Their word is final: it sets `books.spoiler_sensitive` and
+   * nothing else, and an automatic verdict only fills a flag that is unset.
+   */
+  | DomainEventEnvelope<"book.spoilerProtectionSet", { bookId: Id; spoilerSensitive: boolean }>
+  /**
    * Two book records turned out to be the same content (matching source
    * sha256 — e.g. the same file imported independently on two devices).
    * Everything the merged record accrued (annotations, reading time,

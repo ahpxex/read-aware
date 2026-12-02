@@ -64,7 +64,7 @@ test("a book thread offers the reader's in-book actions without discovery", () =
     "apply_annotation_changes",
     "save_bookmark",
     "get_reading_session",
-    "classify_book",
+    "set_spoiler_protection",
   ];
   const book = names({ kind: "book", bookId: "b" as Id });
   for (const name of inBook) expect(book).toContain(name);

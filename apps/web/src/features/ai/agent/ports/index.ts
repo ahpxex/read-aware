@@ -40,7 +40,11 @@ import { chatImagePort } from "../../lib/chat-image";
 import { memoryPolicy } from "../memory-policy";
 import { readingContextPolicy } from "../reading-context-policy";
 import { inspectMemory, mutateMemory } from "../../../../domain/memory-management";
-import { inspectBookClassification, changeBookClassification } from "../../../../domain/book-classification";
+import {
+  inspectBookClassification,
+  changeBookClassification,
+  setBookSpoilerProtection,
+} from "../../../../domain/book-classification";
 import { identityConsolidationPort } from "../../../../domain/identity-consolidation";
 import { readingAiActions } from "../../../../services/reading-ai-runtime";
 import { agentBookGraphTasks } from "../../../../domain/book-graph-tasks";
@@ -89,6 +93,7 @@ export function buildRuntimeDeps(): RuntimeDeps {
     bookClassification: {
       inspect: inspectBookClassification,
       change: (input, signal) => changeBookClassification(input, "agent", signal),
+      setSpoilerProtection: (bookId, enabled, signal) => setBookSpoilerProtection(bookId, enabled, "agent", signal),
     },
     memoryManagement: { inspect: inspectMemory, mutate: (input, signal) => mutateMemory(input, "agent", signal) },
     hostCommands: trustedHostCommands("agent"),

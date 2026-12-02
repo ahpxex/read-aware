@@ -52,6 +52,7 @@
       "delete_annotation": "注釈を削除しています",
       "list_bookmarks": "ブックマークを確認中",
       "save_bookmark": "ブックマークを保存中",
+      "set_spoiler_protection": "ネタバレ防止を設定中",
       "manage_bookmark": "ブックマークを管理中",
       "open_book": "本を開いています",
       "get_recent_turns": "最近の会話を確認しています",
@@ -197,6 +198,12 @@
           "description": "答えるには、いま読んでいる位置より先を読む必要があります：\n\n{{subject}}\n\nこの返信にのみ適用されます。",
           "approve": "明かしてよい",
           "decline": "まだ明かさない"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "この本のネタバレ防止をオフにしますか？",
+          "description": "今後、アシスタントは『{{subject}}』について、いま読んでいる位置より先の内容も話せるようになります。元に戻したいときは、そう伝えるだけで大丈夫です。",
+          "approve": "オフにする",
+          "decline": "防止を続ける"
         }
       }
     },

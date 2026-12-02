@@ -59,6 +59,19 @@ const spoilerAccess: ChatInteractionPart = {
   },
 };
 
+const spoilerProtectionOff: ChatInteractionPart = {
+  id: "interaction-spoiler-protection",
+  type: "interaction",
+  state: "pending",
+  request: {
+    id: "story-spoiler-protection",
+    threadKey: "book:storybook",
+    kind: "permission",
+    action: "turn-off-spoiler-protection",
+    subject: "The Silver Key",
+  },
+};
+
 const answeredQuestion: ChatInteractionPart = {
   ...question,
   state: "answered",
@@ -121,4 +134,10 @@ export const Permission: Story = {
 export const SpoilerAccess: Story = {
   args: { part: spoilerAccess },
   render: () => <InteractiveStory initialPart={spoilerAccess} />,
+};
+
+/** The reader stops protecting a book from spoilers for good; a consent, not a destructive action. */
+export const SpoilerProtectionOff: Story = {
+  args: { part: spoilerProtectionOff },
+  render: () => <InteractiveStory initialPart={spoilerProtectionOff} />,
 };

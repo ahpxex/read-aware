@@ -203,6 +203,7 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   update_user_profile: { summary: "Prefers concise explanations." },
   manage_memory: { action: "inspect", memoryId: "surface-memory" },
   classify_book: { action: "inspect", bookId: BOOK_ID },
+  set_spoiler_protection: { enabled: true },
   manage_book_graph: { action: "list", bookId: BOOK_ID },
   remember: { content: "The reader enjoys locked-room mysteries.", scope: "user", kind: "preference" },
   search_conversation: { queries: ["clue"] },

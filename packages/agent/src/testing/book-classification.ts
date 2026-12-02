@@ -2,6 +2,7 @@ import {
   AppError,
   normalizeBookClassification,
   validateClassificationBookId,
+  validateSpoilerProtection,
   type BookClassificationSnapshot,
 } from "@read-aware/core";
 import type { BookOverview, RuntimeDeps } from "../ports";
@@ -46,10 +47,18 @@ export function createBookClassificationFixture(books: BookOverview[]): RuntimeD
       if (snapshot.revision !== change.expectedRevision)
         throw new AppError("memory/conflict", "Classification changed");
       books.find((book) => book.id === change.bookId)!.narrativity = change.narrativity;
-      if (change.spoilerSensitive !== undefined)
-        books.find((book) => book.id === change.bookId)!.spoilerSensitive = change.spoilerSensitive;
       versions.delete(change.bookId);
       return { changed: true, snapshot: (await inspect(change.bookId))! };
+    },
+    setSpoilerProtection: async (bookId, enabled, signal) => {
+      validateSpoilerProtection(bookId, enabled);
+      const snapshot = await inspect(bookId, signal);
+      cancelled(signal);
+      if (!snapshot) throw new AppError("reader/book-not-found", "Book not found");
+      if (snapshot.spoilerSensitive === enabled) return { changed: false, snapshot };
+      books.find((book) => book.id === bookId)!.spoilerSensitive = enabled;
+      versions.delete(bookId);
+      return { changed: true, snapshot: (await inspect(bookId))! };
     },
   };
 }

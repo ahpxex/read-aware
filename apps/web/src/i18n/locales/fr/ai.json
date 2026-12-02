@@ -52,6 +52,7 @@
       "delete_annotation": "Suppression d’une annotation",
       "list_bookmarks": "Consultation des signets",
       "save_bookmark": "Enregistrement d’un signet",
+      "set_spoiler_protection": "Réglage de la protection contre les spoilers",
       "manage_bookmark": "Gestion d’un signet",
       "open_book": "Ouverture du livre",
       "get_recent_turns": "Relecture des échanges récents",
@@ -197,6 +198,12 @@
           "description": "Pour répondre, l’assistant devrait lire au-delà de l’endroit où vous en êtes dans ce livre :\n\n{{subject}}\n\nCela ne vaut que pour cette réponse.",
           "approve": "Révéler",
           "decline": "Pas maintenant"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "Ne plus protéger ce livre des spoilers ?",
+          "description": "Désormais, l’assistant pourra parler de tout « {{subject}} », y compris de ce qui vient après l’endroit où vous en êtes. Pour rétablir la protection, il suffit de le lui demander.",
+          "approve": "Désactiver",
+          "decline": "Garder la protection"
         }
       }
     },

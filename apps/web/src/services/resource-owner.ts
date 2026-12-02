@@ -1,5 +1,6 @@
 import {
   errorCode,
+  ERR_DESKTOP_ONLY,
   type OperationCondition,
   type ResourceOperationQuery,
   AppError,
@@ -21,6 +22,9 @@ import { retainResourceAccess, type ContextResourceAccess } from "./resource-acc
 
 export type NativeResource = { id: string; size: number; name: string; mimeType: string };
 export type ResourceAdapter = {
+  /** Whether this device runs the desktop-only operations: directory grants,
+   * original/cover snapshots, created files, save and associated apps. File
+   * picking has its own platform support. Unset means unknown (tests, previews). */
   supported?(): boolean;
   directories?: {
     pick(signal?: AbortSignal): Promise<{ id: string; name: string } | null>;
@@ -109,7 +113,8 @@ export class ResourceOwner implements ResourcePort {
   ) {}
 
   private directoryAdapter() {
-    if (!this.adapter.directories) throw new AppError("ui/unavailable", "Directory resources unavailable");
+    if (!this.adapter.directories || this.adapter.supported?.() === false)
+      throw new AppError(ERR_DESKTOP_ONLY, "Directory resources require the desktop app");
     return this.adapter.directories;
   }
   pickDirectory(signal?: AbortSignal) {
@@ -519,8 +524,38 @@ export class ResourceOwner implements ResourcePort {
       return { ...entry.ref };
     }, signal);
   }
+  /** Platform first: a phone never grants directories, whatever the capacity. */
+  private directoryConditions(): OperationCondition[] {
+    const supported = this.adapter.directories ? this.adapter.supported?.() : false;
+    const conditions: OperationCondition[] = [
+      {
+        kind: "provider",
+        state: supported === false ? "unavailable" : supported === true ? "satisfied" : "unknown",
+        reason: supported === false ? "resource-desktop-required" : "resource-directory-picker",
+        ...(supported === false ? { errorCode: ERR_DESKTOP_ONLY } : {}),
+      },
+    ];
+    if (supported === false) return conditions;
+    const full = this.directories.size >= 4;
+    conditions.push(
+      {
+        kind: "capacity",
+        state: full ? "unavailable" : "satisfied",
+        reason: full ? "resource-directory-grants-full" : "resource-directory-grant-free",
+        ...(full ? { errorCode: "ui/unavailable" } : {}),
+      },
+      {
+        kind: "capacity",
+        state: this.queued >= 32 ? "unavailable" : "satisfied",
+        reason: this.queued >= 32 ? "resource-queue-full" : "resource-queue-ready",
+        ...(this.queued >= 32 ? { errorCode: "ui/unavailable" } : {}),
+      },
+    );
+    return conditions;
+  }
   async conditions(query: ResourceOperationQuery, signal?: AbortSignal): Promise<OperationCondition[]> {
     this.guard(signal);
+    if (query.operation === "resources.pickDirectory") return this.directoryConditions();
     let entry: Entry;
     try {
       entry = this.get(query.resourceId);
@@ -557,7 +592,7 @@ export class ResourceOwner implements ResourcePort {
         kind: "provider",
         state: supported === false ? "unavailable" : supported === true ? "satisfied" : "unknown",
         reason: supported === false ? "resource-desktop-required" : "resource-host-entry",
-        ...(supported === false ? { errorCode: "ui/unavailable" } : {}),
+        ...(supported === false ? { errorCode: ERR_DESKTOP_ONLY } : {}),
       },
       {
         kind: "capacity",

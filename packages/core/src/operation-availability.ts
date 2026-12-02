@@ -103,6 +103,10 @@ export function normalizeOperationAvailability(input: unknown): NormalizedOperat
   const invalid = () => new AppError("plugin/invalid-argument", "Invalid operation availability query");
   if (!input || typeof input !== "object" || Array.isArray(input)) throw invalid();
   const raw = input as Record<string, unknown>;
+  if (raw.operation === "resources.pickDirectory") {
+    if (Object.keys(raw).some((key) => key !== "operation")) throw invalid();
+    return { operation: raw.operation };
+  }
   if (raw.operation === "resources.save" || raw.operation === "resources.openAssociated") {
     if (
       Object.keys(raw).some(

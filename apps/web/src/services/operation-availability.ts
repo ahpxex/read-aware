@@ -106,7 +106,11 @@ export async function checkOperationAvailability(
 ): Promise<OperationAvailability> {
   const query = normalizeOperationAvailability(input);
   signal?.throwIfAborted();
-  if (query.operation === "resources.save" || query.operation === "resources.openAssociated") {
+  if (
+    query.operation === "resources.pickDirectory" ||
+    query.operation === "resources.save" ||
+    query.operation === "resources.openAssociated"
+  ) {
     return operationAvailability(query, [condition("object", "unknown", "resource-owner-required")]);
   }
   if (query.operation === "schedules.control") {

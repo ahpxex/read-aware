@@ -97,6 +97,7 @@
     "workspaceMissing": "That page, collection, or selection is no longer available.",
     "workspaceChanged": "The workspace changed. Check its current state before trying again.",
     "workspaceUnavailable": "The workspace is not ready yet.",
+    "desktopOnly": "This is only available in the desktop app.",
     "workspaceTimeout": "The destination did not finish opening.",
     "workspaceReadingPermission": "Leaving the reader requires reading-control permission.",
     "workspaceObserverLimit": "Too many workspace subscriptions are active.",

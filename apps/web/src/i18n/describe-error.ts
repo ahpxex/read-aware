@@ -141,6 +141,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "ui/target-not-found": { key: "workspaceMissing", retryable: false },
   "ui/superseded": { key: "workspaceChanged", retryable: false },
   "ui/unavailable": { key: "workspaceUnavailable", retryable: true },
+  "platform/desktop-only": { key: "desktopOnly", retryable: false },
   "ui/timeout": { key: "workspaceTimeout", retryable: true },
   "ui/reading-permission": { key: "workspaceReadingPermission", retryable: false },
   "ui/observer-limit": { key: "workspaceObserverLimit", retryable: false },

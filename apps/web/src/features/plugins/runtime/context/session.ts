@@ -43,7 +43,11 @@ export function sessionServiceFacet(kit: PluginActorKit): PluginContext["service
           signal,
         );
       }
-      if (query.operation === "resources.save" || query.operation === "resources.openAssociated") {
+      if (
+        query.operation === "resources.pickDirectory" ||
+        query.operation === "resources.save" ||
+        query.operation === "resources.openAssociated"
+      ) {
         return lifecycle.read(
           "services.session.operationAvailability",
           async () => operationAvailability(query, await resources.conditions(query, signal)),

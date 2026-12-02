@@ -7215,6 +7215,20 @@ Directory, original-book and save operations retain their existing platform
 restrictions. API tests and native runtime evidence are distinct; HarmonyOS
 hardware acceptance is still required for issue #42.
 
+Resources 1.7 names those restrictions. Directory grants, original-book and
+cover snapshots, created files, `save` and `openAssociated` reject
+`platform/desktop-only` on Android/iOS (and file picking does so in the browser
+preview), where they used to reject `ui/unavailable`. The new code is not
+retryable and the host shows "only available in the desktop app"; `ui/unavailable`
+keeps its transient meaning (a picker already open, four directory grants held,
+a full queue). `session.operationAvailability({operation:"resources.pickDirectory"})`
+answers before any dialog: a `provider` condition `resource-desktop-required`
+with that code on a phone, otherwise the grant and queue capacity, so a plugin
+can render its folder control inert instead of failing on tap. `resources.save`
+and `resources.openAssociated` availability now report the same platform fact,
+which earlier read "satisfied" on mobile. The first consumer is the bundled
+Calibre Import plugin.
+
 2026-10-21 v1.0 acceptance: desktop Tauri and the Android debug APK rendered a
 selected image and applied opacity/dimming through the real plugin Worker,
 private assets and settings. Android retained 40% opacity / 35% dimming after

@@ -1,6 +1,7 @@
 import { pickResourceFiles } from "../platform/pick-resource-files";
 import {
   AppError,
+  ERR_DESKTOP_ONLY,
   RESOURCE_LIFETIME_MS,
   type ResourceCreateOptions,
   type ResourcePickOptions,
@@ -18,8 +19,11 @@ import { openAssociatedResource } from "../platform/resource-external";
 
 const log = createLogger("resources");
 type NativeInfo = { id: string; size: number };
+/** Directory grants, originals, covers, created files, save and associated apps. */
+const desktopResources = () => isTauri() && !isMobileOS();
 function desktop() {
-  if (!isTauri() || isMobileOS()) throw new AppError("ui/unavailable", "File resources require the desktop app");
+  if (!desktopResources())
+    throw new AppError(ERR_DESKTOP_ONLY, "This file resource operation requires the desktop app");
 }
 const release = nativeResourceFiles.release;
 async function cleanup(values: NativeInfo[]) {
@@ -32,7 +36,7 @@ async function cleanup(values: NativeInfo[]) {
   }
 }
 export const resourceAdapter: ResourceAdapter = {
-  supported: () => isTauri(),
+  supported: desktopResources,
   directories: {
     async pick(signal) {
       desktop();
@@ -52,7 +56,8 @@ export const resourceAdapter: ResourceAdapter = {
     release: (id) => invoke("resource_release_directory", { id }),
   },
   async pick(options: ResourcePickOptions, signal) {
-    if (!isTauri()) throw new AppError("ui/unavailable", "File resources require the native app");
+    // File picking also runs on Android/iOS (Resources 1.6); only the browser preview lacks it.
+    if (!isTauri()) throw new AppError(ERR_DESKTOP_ONLY, "File picking requires the native app");
     const paths = await pickResourceFiles(options, signal);
     if (paths.length > 16) throw new AppError("ui/invalid-target", "Choose at most 16 files");
     const extensions = options.extensions?.map((extension) => extension.toLowerCase());

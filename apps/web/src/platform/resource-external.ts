@@ -1,5 +1,5 @@
 import { ask } from "@tauri-apps/plugin-dialog";
-import { AppError } from "@read-aware/core";
+import { AppError, ERR_DESKTOP_ONLY } from "@read-aware/core";
 import { i18n } from "../i18n";
 import { isTauri, isMobileOS } from "./environment";
 import { invoke } from "./ipc";
@@ -10,7 +10,7 @@ export async function openAssociatedResource(
   signal?: AbortSignal,
   beforeWrite?: () => void,
 ): Promise<boolean> {
-  if (!isTauri() || isMobileOS()) throw new AppError("ui/unavailable", "Associated applications require desktop");
+  if (!isTauri() || isMobileOS()) throw new AppError(ERR_DESKTOP_ONLY, "Associated applications require desktop");
   signal?.throwIfAborted();
   beforeWrite?.();
   const approved = await ask(i18n.t("plugins:externalResource.description", { name: filename }), {

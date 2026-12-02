@@ -3017,7 +3017,10 @@ export type PluginHostServices = {
   };
   resources: {
     /** Resources 1.4: reader-selected, read-only directory grants; four per activation, one hour.
-     * No ambient paths. Listings are live; openDirectoryFile seals the current file bytes. */
+     * No ambient paths. Listings are live; openDirectoryFile seals the current file bytes.
+     * Desktop only: elsewhere it rejects `platform/desktop-only` (Resources 1.7; before, `ui/unavailable`).
+     * Ask `session.operationAvailability({ operation: "resources.pickDirectory" })` first to render the
+     * control inert where it cannot work. */
     pickDirectory(): Promise<{ cancelled: boolean; directory: import("@read-aware/core").ResourceDirectoryRef | null }>;
     listDirectory(
       id: string,

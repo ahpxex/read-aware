@@ -97,6 +97,7 @@
     "workspaceMissing": "ページ、コレクション、または選択した本は利用できません。",
     "workspaceChanged": "画面の状態が変わりました。現在の状態を確認して再試行してください。",
     "workspaceUnavailable": "画面の準備ができていません。",
+    "desktopOnly": "この機能はデスクトップアプリでのみ利用できます。",
     "workspaceTimeout": "移動先を開けませんでした。",
     "workspaceReadingPermission": "リーダーを閉じるには読書操作の権限が必要です。",
     "workspaceObserverLimit": "画面状態の購読数が上限に達しました。",

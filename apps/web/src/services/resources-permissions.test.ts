@@ -77,7 +77,8 @@ test("resource handles expose no raw paths and book acquisition requires library
         code: "fs/not-found",
       });
     }
-    await expect(resources.pick()).rejects.toMatchObject({ code: "ui/unavailable" });
+    // Outside the native app file picking is a platform fact, not a transient wait.
+    await expect(resources.pick()).rejects.toMatchObject({ code: "platform/desktop-only" });
     plugin.lifecycle.stop();
     expect(() => resources.create({ name: "test.bin" })).toThrow();
     await plugin.lifecycle.drainCleanups();

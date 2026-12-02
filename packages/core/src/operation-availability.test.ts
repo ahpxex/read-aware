@@ -85,3 +85,19 @@ test("text preparation discovery uses actual admission defaults and rejects malf
   ]);
   expect(() => assertOperationAvailable(blocked)).toThrow(expect.objectContaining({ code: "library/text-task-limit" }));
 });
+
+test("directory availability takes no target and reports a desktop-only refusal with its own code", () => {
+  expect(normalizeOperationAvailability({ operation: "resources.pickDirectory" })).toEqual({
+    operation: "resources.pickDirectory",
+  });
+  for (const input of [
+    { operation: "resources.pickDirectory", resourceId: "r" },
+    { operation: "resources.pickDirectory", path: "/Users" },
+  ])
+    expect(() => normalizeOperationAvailability(input)).toThrow();
+  const refused = operationAvailability({ operation: "resources.pickDirectory" }, [
+    { kind: "provider", state: "unavailable", reason: "resource-desktop-required", errorCode: "platform/desktop-only" },
+  ]);
+  expect(refused.state).toBe("unavailable");
+  expect(() => assertOperationAvailable(refused)).toThrow(expect.objectContaining({ code: "platform/desktop-only" }));
+});

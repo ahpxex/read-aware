@@ -5,7 +5,10 @@ import { describeContext } from "./plugin-worker-host";
 
 test("directory methods reach the fixed activation owner through the Worker shape and retire with it", async () => {
   const original = resourceAdapter.directories,
+    originalSupported = resourceAdapter.supported,
     calls: unknown[] = [];
+  // The test runs outside the desktop shell; stand in for it.
+  resourceAdapter.supported = () => true;
   let serial = 0;
   resourceAdapter.directories = {
     pick: async () => ({ id: `native-${++serial}`, name: "Folder" }),
@@ -61,5 +64,6 @@ test("directory methods reach the fixed activation owner through the Worker shap
     await a.lifecycle.drainCleanups();
     await b.lifecycle.drainCleanups();
     resourceAdapter.directories = original;
+    resourceAdapter.supported = originalSupported;
   }
 });

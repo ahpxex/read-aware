@@ -25,10 +25,12 @@ export type ResourceCreateOptions = { name: string; mimeType?: string };
 export type ResourceChunk = { data: ArrayBuffer; nextOffset: number; eof: boolean };
 export type ResourceImageReceipt = { copied: true; width: number; height: number };
 export type ResourceOperationQuery =
+  /** Resources 1.7: whether this device can offer a directory grant now (platform, grant capacity). */
+  | { operation: "resources.pickDirectory" }
   | { operation: "resources.save"; resourceId: string; filename?: string }
   | { operation: "resources.openAssociated"; resourceId: string };
 export type ResourcePort = {
-  /** Owner-local metadata check; never reads bytes, opens a dialog or dispatches an export. */
+  /** Owner-local check; never reads bytes, opens a dialog or dispatches an export. */
   conditions(query: ResourceOperationQuery, signal?: AbortSignal): Promise<OperationCondition[]>;
   /** Four grants per owner, one hour lifetime. Cancellation returns no grant. */
   pickDirectory(signal?: AbortSignal): Promise<{ cancelled: boolean; directory: ResourceDirectoryRef | null }>;

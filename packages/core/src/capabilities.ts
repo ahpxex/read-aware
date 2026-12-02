@@ -39,7 +39,7 @@ export const HOST_SERVICE_CATALOG = {
   maintenance: { version: "1.5.0", permission: null },
   diagnostics: { version: "1.2.0", permission: "service:diagnostics" },
   logging: { version: "1.0.0", permission: null },
-  resources: { version: "1.6.0", permission: null },
+  resources: { version: "1.7.0", permission: null },
   sync: { version: "1.2.0", permission: "service:sync" },
   network: { version: "2.3.0", permission: "service:network" },
   llm: { version: "1.6.0", permission: "service:llm" },

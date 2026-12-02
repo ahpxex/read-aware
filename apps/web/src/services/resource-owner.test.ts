@@ -123,6 +123,71 @@ test("directory grants isolate owners, snapshot inputs and files, expire and rel
   }
 });
 
+test("directory availability names a desktop-only platform apart from a transient grant limit", async () => {
+  const f = fixture(),
+    picked: string[] = [];
+  f.adapter.directories = {
+    pick: async () => {
+      picked.push("pick");
+      return { id: `native-dir-${picked.length}`, name: "chosen" };
+    },
+    list: async () => ({ entries: [], nextCursor: null, omittedCount: 0 }),
+    openFile: async () => f.make(),
+    release: async () => {},
+  };
+  const query = { operation: "resources.pickDirectory" } as const;
+  try {
+    // Unknown support (no adapter fact) is not a refusal.
+    expect((await f.owner.conditions(query))[0]).toMatchObject({
+      state: "unknown",
+      reason: "resource-directory-picker",
+    });
+    f.adapter.supported = () => false;
+    expect(await f.owner.conditions(query)).toEqual([
+      {
+        kind: "provider",
+        state: "unavailable",
+        reason: "resource-desktop-required",
+        errorCode: "platform/desktop-only",
+      },
+    ]);
+    await expect(f.owner.pickDirectory()).rejects.toMatchObject({ code: "platform/desktop-only", retryable: false });
+    expect(picked).toEqual([]);
+    f.adapter.supported = () => true;
+    expect((await f.owner.conditions(query)).every((condition) => condition.state === "satisfied")).toBe(true);
+    for (let index = 0; index < 4; index++) await f.owner.pickDirectory();
+    expect(await f.owner.conditions(query)).toContainEqual({
+      kind: "capacity",
+      state: "unavailable",
+      reason: "resource-directory-grants-full",
+      errorCode: "ui/unavailable",
+    });
+    await expect(f.owner.pickDirectory()).rejects.toMatchObject({ code: "ui/unavailable" });
+    expect(picked).toHaveLength(4);
+  } finally {
+    await f.owner.dispose();
+  }
+});
+
+test("desktop-only exports report the platform code in their availability", async () => {
+  const f = fixture();
+  f.adapter.supported = () => false;
+  try {
+    const created = await f.owner.create({ name: "notes.txt", mimeType: "text/plain" });
+    await f.owner.commit(created.id);
+    expect(
+      await f.owner.conditions({ operation: "resources.save", resourceId: created.id, filename: "notes.txt" }),
+    ).toContainEqual({
+      kind: "provider",
+      state: "unavailable",
+      reason: "resource-desktop-required",
+      errorCode: "platform/desktop-only",
+    });
+  } finally {
+    await f.owner.dispose();
+  }
+});
+
 test("directory retirement drains late picker and file acquisition, rejects extra grants, cleans native handles", async () => {
   const f = fixture(),
     picked = Promise.withResolvers<{ id: string; name: string }>(),

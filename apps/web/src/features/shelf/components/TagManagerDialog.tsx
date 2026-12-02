@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { tagKey, type TagSummary } from "@read-aware/core";
-import { Body, Button, Caption, Dialog, IconButton, InlineError, TextField } from "@read-aware/ui";
+import {
+  Body,
+  Button,
+  Caption,
+  Dialog,
+  IconButton,
+  InlineError,
+  ScrollArea,
+  TextField,
+  surfaceBleedClassName,
+} from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { useTagManager, type TagManagerState } from "../hooks/useTagManager";
 
@@ -119,7 +130,12 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
   };
 
   return (
-    <Dialog open={open} onClose={close} title={t("tagManager.title")} className="max-w-sm max-h-[85vh] p-6">
+    <Dialog
+      open={open}
+      onClose={close}
+      title={t("tagManager.title")}
+      className="max-w-sm max-h-[85vh] [--ra-surface-inset:1.5rem]"
+    >
       <div className="space-y-4">
         {manager.loadFailure ? (
           <InlineError
@@ -131,9 +147,10 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
         ) : manager.tags?.length === 0 ? (
           <Body className="text-sm text-fg-muted">{t("tagManager.empty")}</Body>
         ) : (
-          <div className="-mx-1 max-h-[60vh] divide-y divide-border overflow-y-auto px-1">
-            {(manager.tags ?? []).map(row)}
-          </div>
+          // Bleeds to the dialog's sides so the scrollbar sits at its border.
+          <ScrollArea className={cn("max-h-[60vh]", surfaceBleedClassName)}>
+            <div className="divide-y divide-border">{(manager.tags ?? []).map(row)}</div>
+          </ScrollArea>
         )}
         <div className="flex justify-end">
           <Button variant="ghost" size="sm" onClick={close}>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Prohibit } from "@phosphor-icons/react";
-import { Button, Dialog, TextField } from "@read-aware/ui";
+import { Button, Dialog, ScrollArea, TextField, surfaceBleedClassName } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
 
@@ -72,19 +73,24 @@ export function AddToCollectionDialog({
         </div>
 
         {collections.length > 0 && (
-          <div className="-mx-1 flex max-h-60 flex-col overflow-y-auto">
-            {collections.map((collection) => (
-              // oxlint-disable-next-line react/forbid-elements -- collection picker list row
-              <button
-                key={collection.id}
-                type="button"
-                onClick={() => assign(collection.id)}
-                className="truncate rounded-control px-2 py-2 text-left font-sans text-sm text-fg transition-colors hover:bg-fg/5"
-              >
-                {collection.name}
-              </button>
-            ))}
-          </div>
+          // Bleeds to the dialog's sides so the scrollbar sits at its border;
+          // the rows keep the one-step outdent that lines their text up with
+          // the field above.
+          <ScrollArea className={cn("max-h-60", surfaceBleedClassName)}>
+            <div className="-mx-1 flex flex-col">
+              {collections.map((collection) => (
+                // oxlint-disable-next-line react/forbid-elements -- collection picker list row
+                <button
+                  key={collection.id}
+                  type="button"
+                  onClick={() => assign(collection.id)}
+                  className="truncate rounded-control px-2 py-2 text-left font-sans text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  {collection.name}
+                </button>
+              ))}
+            </div>
+          </ScrollArea>
         )}
 
         <div className="-mx-1 border-t border-border pt-2">

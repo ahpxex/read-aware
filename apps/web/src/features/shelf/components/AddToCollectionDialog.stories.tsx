@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { Collection } from "../../library/lib/library-types";
+import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 
 const collections: Collection[] = [
@@ -44,7 +45,10 @@ export const NoCollections: Story = {
   args: { collections: [] },
 };
 
-/** A long list scrolls inside the dialog rather than growing it past the viewport. */
+/**
+ * A long list scrolls inside the dialog rather than growing it past the
+ * viewport, to the dialog's edge.
+ */
 export const ManyCollections: Story = {
   args: {
     collections: Array.from({ length: 24 }, (_, i) => ({
@@ -53,6 +57,10 @@ export const ManyCollections: Story = {
       createdAt: "2026-01-01T00:00:00.000Z",
       lastOpenedAt: null,
     })),
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await expectScrollsToEdge(dialog, await findScroller(dialog));
   },
 };
 

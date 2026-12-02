@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { TagManagerState } from "../hooks/useTagManager";
+import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
 import { TagManagerDialogView } from "./TagManagerDialog";
 
 const manager = (patch: Partial<TagManagerState> = {}): TagManagerState => ({
@@ -28,8 +29,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Every tag with how many books carry it. */
-export const Tags: Story = {};
+/** Every tag with how many books carry it; the list scrolls to the dialog's edge. */
+export const Tags: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await expectScrollsToEdge(dialog, await findScroller(dialog));
+  },
+};
 
 /** Renaming "SF" to another tag's name says the two become one. */
 export const RenameMerges: Story = {

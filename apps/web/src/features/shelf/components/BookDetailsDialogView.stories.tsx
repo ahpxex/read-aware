@@ -6,6 +6,7 @@ import { seed, withAtoms } from "../../../story-support/atoms";
 import { emptyHourBuckets } from "../../reader/lib/reading-stats";
 import { BookDetailsDialogView, type BookDetailsDialogViewProps } from "./BookDetailsDialogView";
 import { book, marksState } from "./book-dialogs.fixtures";
+import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 
 /** A book whose file named its series and publisher, the user rated and tagged it, and a provider added its score. */
@@ -94,19 +95,10 @@ const settled = async (canvasElement: HTMLElement) => {
   return body;
 };
 
-/**
- * Asserts the page's scrolling region spans the dialog wall to wall, so its
- * scrollbar sits at the border rather than a padding's width inside it.
- */
+/** The details dialog's current page scrolls to its edge. */
 const scrollsToDialogEdge = async (body: ReturnType<typeof page>) => {
   const dialog = body.getByRole("dialog", { name: "Book details" });
-  const scroller = dialog.querySelector(".ra-scrollarea");
-  if (!scroller) throw new Error("The page has no scrolling region");
-  const panel = dialog.getBoundingClientRect();
-  const region = scroller.getBoundingClientRect();
-  const border = parseFloat(getComputedStyle(dialog).borderRightWidth);
-  await expect(Math.abs(panel.right - border - region.right)).toBeLessThan(1);
-  await expect(Math.abs(region.left - panel.left - border)).toBeLessThan(1);
+  await expectScrollsToEdge(dialog, await findScroller(dialog));
 };
 
 /** Details, read-only: no `onUpdateMetadata`, so no Edit action is offered. */

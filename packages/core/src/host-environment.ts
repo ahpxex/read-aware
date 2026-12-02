@@ -3,7 +3,7 @@ export type HostEnvironmentSnapshot = {
   revision: number;
   /** Session 2.19 adds "mobile" (the Android/iOS app); earlier hosts reported it as "desktop". */
   runtime: "desktop" | "mobile" | "preview";
-  /** Session 2.19 adds "android" and "ios"; earlier hosts reported them as "unknown" or a desktop OS. */
+  /** Session 2.19 adds "android" and "ios"; earlier hosts reported both as "unknown". */
   platform: "macos" | "windows" | "linux" | "android" | "ios" | "unknown";
   locale: string;
   timeZone: string | null;

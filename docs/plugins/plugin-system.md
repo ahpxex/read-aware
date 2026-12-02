@@ -6417,7 +6417,7 @@ before and after the read. No book, account, credentials or device identifiers
 are returned, so this metadata requires no reading grant.
 Session 2.19 reports the Android/iOS app as `runtime:"mobile"` with
 `platform:"android"`/`"ios"`; earlier hosts called it `desktop` with an
-`unknown` (or, on iPadOS, desktop) platform. Ask
+`unknown` platform. Ask
 `operationAvailability` for a specific operation rather than inferring support
 from these fields.
 

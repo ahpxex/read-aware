@@ -52,6 +52,16 @@ const STRINGS = {
     de: "Der Ordner wird nur gelesen, nie verändert, und Calibre muss nicht geöffnet sein. Später erneut ausführen holt neu hinzugekommene Bücher; bereits importierte werden übersprungen.",
     es: "La carpeta solo se lee, nunca se modifica, y Calibre no necesita estar abierto. Vuelve a ejecutarlo más tarde para traer los libros añadidos desde entonces; los ya importados se omiten.",
   },
+  desktopOnly: {
+    default: "Calibre libraries live on a computer, so the import runs in the ReadAware desktop app.",
+    "zh-Hans": "Calibre 书库在电脑上，导入需要在 ReadAware 桌面版里进行。",
+    "zh-Hant": "Calibre 書庫在電腦上，匯入需要在 ReadAware 桌面版中進行。",
+    ja: "Calibre ライブラリはパソコン上にあるため、取り込みは ReadAware のデスクトップアプリで行います。",
+    ru: "Библиотека Calibre хранится на компьютере, поэтому импорт выполняется в настольном приложении ReadAware.",
+    fr: "Une bibliothèque Calibre se trouve sur un ordinateur : l’import se fait dans l’application de bureau ReadAware.",
+    de: "Eine Calibre-Bibliothek liegt auf einem Computer, daher läuft der Import in der Desktop-App von ReadAware.",
+    es: "Una biblioteca de Calibre está en un ordenador, así que la importación se hace en la aplicación de escritorio de ReadAware.",
+  },
   choose: {
     default: "Choose Calibre library…",
     "zh-Hans": "选择 Calibre 书库…",

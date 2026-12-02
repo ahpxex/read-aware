@@ -20,7 +20,7 @@ const plugin: PluginModule = {
       title: localized("command"),
       icon: "books",
       keywords: "calibre import library migrate metadata.db 导入 书库",
-      run: () => ({ view: importView(ctx, current) }),
+      run: async () => ({ view: await importView(ctx, current) }),
     });
     ctx.contributions.settingsPage?.register({ view: () => importView(ctx, current) });
   },

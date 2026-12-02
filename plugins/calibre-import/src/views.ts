@@ -91,13 +91,34 @@ function summary(locale: string, state: Finished): PluginBlock[] {
   return blocks;
 }
 
-export function importView(ctx: PluginContext, controller: ImportController): PluginView {
+/**
+ * Whether this device can never grant a folder (a phone or tablet). Asked
+ * before rendering so the control is inert there instead of failing on tap.
+ * Transient limits and an unknown answer still offer the button: the pick
+ * itself reports what went wrong.
+ */
+async function desktopOnly(ctx: PluginContext): Promise<boolean> {
+  try {
+    const availability = await ctx.services.session.operationAvailability({ operation: "resources.pickDirectory" });
+    return availability.conditions.some(
+      (condition) => condition.state === "unavailable" && condition.errorCode === "platform/desktop-only",
+    );
+  } catch (error) {
+    // Without an answer the button stays; choosing a folder surfaces the host's own error.
+    console.warn("Calibre import: checking folder access failed", error);
+    return false;
+  }
+}
+
+export async function importView(ctx: PluginContext, controller: ImportController): Promise<PluginView> {
   const locale = ctx.locale;
+  const unavailable = await desktopOnly(ctx);
   const choose = (label: "choose" | "importAgain") => ({
     id: "choose",
     label: tr(locale, label),
     icon: "folder",
     variant: "solid" as const,
+    ...(unavailable ? { disabled: true } : {}),
     run: async () => {
       await controller.start();
       return null;
@@ -112,7 +133,8 @@ export function importView(ctx: PluginContext, controller: ImportController): Pl
         { kind: "text", text: tr(locale, "intro") },
         { kind: "text", variant: "caption", tone: "muted", text: tr(locale, "promise") },
       );
-      if (state?.phase === "failed") blocks.push(failureMessage(locale, state.code));
+      if (unavailable) blocks.push({ kind: "alert", message: tr(locale, "desktopOnly") });
+      else if (state?.phase === "failed") blocks.push(failureMessage(locale, state.code));
       blocks.push({ kind: "actions", actions: [choose("choose")] });
     } else if (state.phase === "reading") {
       blocks.push({ kind: "progress", value: null, label: tr(locale, "reading") });

@@ -13,12 +13,13 @@
       "settingsPage": "^1.0.0"
     },
     "services": {
-      "resources": "^1.4.0",
+      "resources": "^1.7.0",
+      "session": "^2.3.0",
       "storage": "^2.4.0",
       "ui": "^1.2.0"
     },
     "schemas": {
-      "views": "^1.8.0"
+      "views": "^1.12.0"
     }
   },
   "description": "Bring your Calibre library over: pick its folder and every book comes in with the title, authors, series, tags, rating, publisher, identifiers, description and cover you curated in Calibre. Calibre's folder is only read, never changed.",

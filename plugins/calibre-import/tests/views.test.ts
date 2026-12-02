@@ -4,15 +4,18 @@ import { createController } from "../src/controller";
 import type { ImportPort } from "../src/importer";
 import { importView } from "../src/views";
 
-function context(locale = "en", picked = true) {
+type DirectoryAccess = "desktop" | "phone" | "failing";
+
+function context(locale = "en", picked = true, access: DirectoryAccess = "desktop") {
   const released: string[] = [];
+  let picks = 0;
   const published: PluginView[] = [];
   const ctx = {
     locale,
     services: {
       resources: {
         pickDirectory: async () =>
-          picked
+          ++picks && picked
             ? {
                 cancelled: false,
                 directory: { id: "dir-1", name: "Calibre Library", expiresAt: Date.now() + 3600_000 },
@@ -20,6 +23,27 @@ function context(locale = "en", picked = true) {
             : { cancelled: true, directory: null },
         releaseDirectory: async (id: string) => {
           released.push(id);
+        },
+      },
+      session: {
+        operationAvailability: async (query: { operation: string }) => {
+          if (access === "failing") throw new Error("host unavailable");
+          const phone = access === "phone";
+          return {
+            operation: query.operation,
+            state: phone ? "unavailable" : "available",
+            conditions: [
+              phone
+                ? {
+                    kind: "provider",
+                    state: "unavailable",
+                    reason: "resource-desktop-required",
+                    errorCode: "platform/desktop-only",
+                  }
+                : { kind: "provider", state: "satisfied", reason: "resource-directory-picker" },
+            ],
+            remoteChecked: false,
+          };
         },
       },
       ui: {
@@ -30,7 +54,7 @@ function context(locale = "en", picked = true) {
       },
     },
   } as unknown as PluginContext;
-  return { ctx, released, published };
+  return { ctx, released, published, picks: () => picks };
 }
 
 /** A port whose library folder has no metadata.db. */
@@ -44,8 +68,9 @@ const texts = (view: PluginView) => JSON.stringify((view as { blocks: PluginBloc
 test("the page explains the import, then follows a run it did not start to its end", async () => {
   const { ctx, released, published } = context();
   const controller = createController(ctx, () => notALibrary);
-  const view = importView(ctx, controller);
+  const view = await importView(ctx, controller);
   expect(texts(view)).toContain("metadata.db");
+  expect(texts(view)).not.toContain("desktop app");
   const subscription = await view.live!.subscribe({ id: "c1" });
   expect(await controller.start()).toEqual({ cancelled: false });
   // The run ends on its own; the page shows the localized reason, never the raw code.
@@ -66,7 +91,31 @@ test("cancelling the folder picker starts nothing", async () => {
   expect(released).toEqual([]);
 });
 
-test("Chinese locales without a script tag read the matching script", () => {
+const chooseAction = (view: PluginView) =>
+  (view as { blocks: PluginBlock[] }).blocks.flatMap((block) => (block.kind === "actions" ? block.actions : []))[0]!;
+
+test("on a phone the page says the import needs the desktop app and the button is inert", async () => {
+  const { ctx, picks } = context("zh-Hans", true, "phone");
+  const view = await importView(
+    ctx,
+    createController(ctx, () => notALibrary),
+  );
+  expect(texts(view)).toContain("ReadAware 桌面版");
+  expect(chooseAction(view)).toMatchObject({ id: "choose", disabled: true });
+  expect(picks()).toBe(0);
+});
+
+test("an unanswered availability check still offers the folder picker", async () => {
+  const { ctx } = context("en", true, "failing");
+  const view = await importView(
+    ctx,
+    createController(ctx, () => notALibrary),
+  );
+  expect(chooseAction(view).disabled).toBeUndefined();
+  expect(texts(view)).not.toContain("desktop app");
+});
+
+test("Chinese locales without a script tag read the matching script", async () => {
   for (const [locale, expected] of [
     ["zh-Hans", "从 Calibre 导入"],
     ["zh-CN", "从 Calibre 导入"],
@@ -76,9 +125,11 @@ test("Chinese locales without a script tag read the matching script", () => {
   ]) {
     const { ctx } = context(locale);
     expect(
-      importView(
-        ctx,
-        createController(ctx, () => notALibrary),
+      (
+        await importView(
+          ctx,
+          createController(ctx, () => notALibrary),
+        )
       ).title,
     ).toBe(expected);
   }

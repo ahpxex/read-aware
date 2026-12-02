@@ -1,6 +1,7 @@
 //! Runtime authority for bundled program locations, shared with full backup.
 use crate::error::CommandError;
-use include_dir::{include_dir, Dir};
+use include_dir::{include_dir, Dir, File};
+use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -11,7 +12,10 @@ use tauri::Manager;
 // ─── Built-in plugins ────────────────────────────────────────────────────────
 //
 // Embedded at compile time and extracted to `<app_data>/bundled-plugins/`
-// once per app version. They used to ship as `bundle.resources`, which only
+// whenever the embedded set changes. The stamp is a fingerprint of the set's
+// contents, not the app version: a same-version dev build or a release re-cut
+// on the same tag carries different plugins under an unchanged version, and a
+// version stamp kept the old set on disk. They used to ship as `bundle.resources`, which only
 // exists as a readable directory on DESKTOP — Android's `resource_dir()` is
 // the literal URI `asset://localhost/` (APK assets are not a filesystem), so
 // resource-based built-ins simply vanished there. Embedding gives every
@@ -91,26 +95,71 @@ impl BundledRoot {
     }
 }
 
-/// Extract the embedded set (once per app version) and return its root.
+/// Holds the fingerprint of the set extracted beside it.
+const STAMP: &str = ".fingerprint";
+
+/// Extract the embedded set when it differs from the one on disk, and return
+/// its root.
 fn extract_bundled(app: &tauri::AppHandle) -> Option<PathBuf> {
     let base = app.path().app_data_dir().ok()?.join("bundled-plugins");
-    let stamp_path = base.join(".version");
-    let version = app.package_info().version.to_string();
-    if fs::read_to_string(&stamp_path).ok().as_deref() == Some(version.as_str()) {
-        return Some(base);
-    }
-    let _ = fs::remove_dir_all(&base);
-    let extract = || -> std::io::Result<()> {
-        for (id, dir) in BUNDLED {
-            extract_tree(dir, &base.join(id))?;
+    match sync_bundled(&base, BUNDLED, &fingerprint(BUNDLED)) {
+        Ok(true) => log::info!("[plugins] extracted the bundled plugins"),
+        Ok(false) => {}
+        Err(error) => {
+            log::error!("[plugins] extracting bundled plugins failed: {error}");
+            return None;
         }
-        fs::write(&stamp_path, &version)
-    };
-    if let Err(error) = extract() {
-        log::error!("[plugins] extracting bundled plugins failed: {error}");
-        return None;
     }
     Some(base)
+}
+
+/// SHA-256 over every plugin id, file path and file body in `set`, each
+/// length-prefixed so that no two different sets produce the same stream.
+fn fingerprint(set: &[(&str, &Dir)]) -> String {
+    fn frame(hash: &mut Sha256, bytes: &[u8]) {
+        hash.update((bytes.len() as u64).to_le_bytes());
+        hash.update(bytes);
+    }
+    let mut hash = Sha256::new();
+    for (id, dir) in set {
+        frame(&mut hash, id.as_bytes());
+        let mut files = Vec::new();
+        collect_files(dir, &mut files);
+        files.sort_by(|a, b| a.path().cmp(b.path()));
+        hash.update((files.len() as u64).to_le_bytes());
+        for file in files {
+            frame(&mut hash, file.path().to_string_lossy().as_bytes());
+            frame(&mut hash, file.contents());
+        }
+    }
+    format!("{:x}", hash.finalize())
+}
+
+fn collect_files<'a>(dir: &'a Dir<'a>, files: &mut Vec<&'a File<'a>>) {
+    files.extend(dir.files());
+    for sub in dir.dirs() {
+        collect_files(sub, files);
+    }
+}
+
+/// Make `base` hold exactly `set`. Returns whether it was rewritten. An
+/// unchanged set is left alone; otherwise the old tree goes first, so a plugin
+/// dropped from the build disappears too. The stamp is written last: an
+/// interrupted extraction has none and is redone on the next launch.
+fn sync_bundled(base: &Path, set: &[(&str, &Dir)], fingerprint: &str) -> std::io::Result<bool> {
+    let stamp = base.join(STAMP);
+    if fs::read_to_string(&stamp).ok().as_deref() == Some(fingerprint) {
+        return Ok(false);
+    }
+    match fs::remove_dir_all(base) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    for (id, dir) in set {
+        extract_tree(dir, &base.join(id))?;
+    }
+    fs::write(&stamp, fingerprint)?;
+    Ok(true)
 }
 
 /// Write an embedded tree to disk. `File::path()` is relative to the
@@ -129,7 +178,7 @@ fn extract_tree(dir: &Dir, target: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Resolved once per process — the version cannot change mid-run.
+/// Resolved once per process — the embedded set cannot change mid-run.
 pub(super) fn bundled_root(app: &tauri::AppHandle) -> Option<&'static BundledRoot> {
     static ROOT: OnceLock<Option<BundledRoot>> = OnceLock::new();
     ROOT.get_or_init(|| {
@@ -307,5 +356,100 @@ mod tests {
             source.plugin_dir("extra").unwrap(),
             source.root.plugin_dir("extra")
         );
+    }
+}
+
+#[cfg(test)]
+mod extraction_tests {
+    use super::*;
+    use include_dir::DirEntry;
+
+    static OLD_A: Dir = Dir::new(
+        "",
+        &[
+            DirEntry::File(File::new("manifest.json", b"{\"version\":\"1\"}")),
+            DirEntry::Dir(Dir::new(
+                "assets",
+                &[DirEntry::File(File::new("assets/main.js", b"old"))],
+            )),
+        ],
+    );
+    static NEW_A: Dir = Dir::new(
+        "",
+        &[
+            DirEntry::File(File::new("manifest.json", b"{\"version\":\"1\"}")),
+            DirEntry::Dir(Dir::new(
+                "assets",
+                &[DirEntry::File(File::new("assets/main.js", b"new"))],
+            )),
+        ],
+    );
+    static B: Dir = Dir::new("", &[DirEntry::File(File::new("manifest.json", b"{}"))]);
+    static EMPTY: Dir = Dir::new("", &[]);
+    static SPLIT_LEFT: Dir = Dir::new("", &[DirEntry::File(File::new("ab", b"c"))]);
+    static SPLIT_RIGHT: Dir = Dir::new("", &[DirEntry::File(File::new("a", b"bc"))]);
+
+    #[test]
+    fn fingerprint_follows_contents_not_names_alone() {
+        let old: &[(&str, &Dir)] = &[("a", &OLD_A), ("b", &B)];
+        assert_eq!(fingerprint(old), fingerprint(old));
+        // Same ids and paths, one file's bytes changed (a same-version rebuild).
+        assert_ne!(fingerprint(old), fingerprint(&[("a", &NEW_A), ("b", &B)]));
+        // A plugin added or dropped.
+        assert_ne!(fingerprint(old), fingerprint(&[("a", &OLD_A)]));
+        // Framing: moving bytes across a path/body or id/contents boundary differs.
+        assert_ne!(
+            fingerprint(&[("x", &SPLIT_LEFT)]),
+            fingerprint(&[("x", &SPLIT_RIGHT)])
+        );
+        assert_ne!(
+            fingerprint(&[("ab", &EMPTY)]),
+            fingerprint(&[("a", &EMPTY), ("b", &EMPTY)])
+        );
+    }
+
+    #[test]
+    fn extraction_rewrites_only_a_changed_set_and_drops_removed_plugins() {
+        let root = tempfile::tempdir().unwrap();
+        let base = root.path().join("bundled-plugins");
+        let old: &[(&str, &Dir)] = &[("a", &OLD_A), ("b", &B)];
+
+        // First launch: nothing on disk.
+        assert!(sync_bundled(&base, old, &fingerprint(old)).unwrap());
+        assert_eq!(fs::read(base.join("a/assets/main.js")).unwrap(), b"old");
+        assert!(base.join("b/manifest.json").is_file());
+        assert_eq!(
+            fs::read_to_string(base.join(STAMP)).unwrap(),
+            fingerprint(old)
+        );
+
+        // Same set: left alone (a marker written on disk survives).
+        fs::write(base.join("a/marker"), "kept").unwrap();
+        assert!(!sync_bundled(&base, old, &fingerprint(old)).unwrap());
+        assert!(base.join("a/marker").is_file());
+
+        // A rebuilt set under the same app version: new bytes, `b` dropped.
+        let new: &[(&str, &Dir)] = &[("a", &NEW_A)];
+        assert!(sync_bundled(&base, new, &fingerprint(new)).unwrap());
+        assert_eq!(fs::read(base.join("a/assets/main.js")).unwrap(), b"new");
+        assert!(!base.join("a/marker").exists());
+        assert!(!base.join("b").exists());
+        let runtime = BundledRoot::Extracted(base.clone());
+        assert_eq!(runtime.ids(), vec!["a".to_string()]);
+
+        // An interrupted extraction (no stamp) is redone, and an old
+        // version-string stamp is not mistaken for a fingerprint.
+        fs::remove_file(base.join(STAMP)).unwrap();
+        fs::write(base.join(".version"), "0.6.12").unwrap();
+        fs::write(base.join("a/assets/main.js"), "partial").unwrap();
+        assert!(sync_bundled(&base, new, &fingerprint(new)).unwrap());
+        assert_eq!(fs::read(base.join("a/assets/main.js")).unwrap(), b"new");
+        assert!(!base.join(".version").exists());
+    }
+
+    #[test]
+    fn the_shipped_set_has_a_stable_fingerprint() {
+        assert_eq!(fingerprint(BUNDLED), fingerprint(BUNDLED));
+        assert_eq!(fingerprint(BUNDLED).len(), 64);
     }
 }

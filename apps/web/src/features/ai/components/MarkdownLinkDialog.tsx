@@ -16,7 +16,7 @@ export function MarkdownLinkDialog({ isOpen, onClose, url }: { isOpen: boolean; 
       onClose={onClose}
       title={t("chat.externalLink.title")}
       backdrop="dim"
-      className="max-w-md p-6"
+      className="max-w-md [--ra-surface-inset:1.5rem]"
     >
       <IconButton
         icon={<X size={16} />}

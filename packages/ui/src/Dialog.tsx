@@ -127,7 +127,10 @@ export function Dialog({
           // :focus-visible matches programmatic focus after keyboard use but
           // not after a click, so the ring appeared at random. The dialog is
           // already unmistakable from its backdrop and elevation.
-          "relative w-full max-w-lg rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-8 font-sans text-fg outline-none",
+          // The inset is a variable so a scrolling region can bleed to the
+          // panel's sides by exactly as much (surfaceBleedClassName); a caller
+          // changes it with `[--ra-surface-inset:…]` rather than `p-*`.
+          "relative w-full max-w-lg rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-[var(--ra-surface-inset)] font-sans text-fg outline-none [--ra-surface-inset:2rem]",
           "transition-[opacity,transform] duration-280 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
           isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.985] opacity-0",
           className,

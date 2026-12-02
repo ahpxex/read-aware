@@ -120,7 +120,7 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
       open={open}
       onClose={close}
       title={t("batchEdit.title", { count: books.length })}
-      className="max-w-md max-h-[85vh] overflow-y-auto p-6"
+      className="max-w-md max-h-[85vh] overflow-y-auto [--ra-surface-inset:1.5rem]"
     >
       <form
         id={formId}

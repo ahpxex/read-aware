@@ -57,5 +57,6 @@ export { Stepper } from "./Stepper";
 export { Slider } from "./Slider";
 export { SwatchGroup, type SwatchColors } from "./SwatchGroup";
 export { ScrollArea } from "./ScrollArea";
+export { surfaceBleedClassName } from "./surface-inset";
 export { VirtualRows, type VirtualRow, type VirtualRowsHandle } from "./VirtualRows";
 export { SearchSelect, type SearchSelectProps } from "./SearchSelect";

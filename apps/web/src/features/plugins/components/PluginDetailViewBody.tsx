@@ -1,4 +1,4 @@
-import { Detail, Stack } from "@read-aware/ui";
+import { Detail, Stack, surfaceBleedClassName } from "@read-aware/ui";
 import { DictionaryEntryBody, DictionaryEntryHeading } from "../../reader/components/DictionaryEntryBody";
 import type { PluginDetailView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
@@ -47,7 +47,8 @@ export function PluginDetailViewBody({
   return (
     <Detail
       className={scrollBody ? "min-h-0 flex-1" : undefined}
-      bodyClassName={scrollBody ? "pr-3" : undefined}
+      // A scrolling body runs to the dialog's sides, its scrollbar at the border.
+      bodyClassName={scrollBody ? surfaceBleedClassName : undefined}
       scrollable={scrollBody}
       header={
         dictionary ? (

@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { within } from "storybook/test";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import type { PluginDialogRequest } from "../state/plugin-store";
 import { pluginDialogAtom } from "../state/plugin-store";
 import { PluginDialogHost } from "./PluginDialogHost";
+import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
 import { everyBlockKind, sampleActions, sampleMetadata } from "./plugin.fixtures";
 
 const request = (view: PluginDialogRequest["view"]): PluginDialogRequest => ({
@@ -70,6 +72,10 @@ export const ListView: Story = {
       })),
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await expectScrollsToEdge(dialog, await findScroller(dialog));
+  },
 };
 
 /** A form view — the dialog gets a fixed footer for the submit action. */
@@ -96,7 +102,10 @@ export const AwaitingView: Story = {
   decorators: [pending(null)],
 };
 
-/** Long content scrolls inside the height cap instead of growing the dialog. */
+/**
+ * Long content scrolls inside the height cap instead of growing the dialog,
+ * to the dialog's edge.
+ */
 export const LongContentScrolls: Story = {
   decorators: [
     pending({
@@ -106,6 +115,10 @@ export const LongContentScrolls: Story = {
       actions: sampleActions,
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await expectScrollsToEdge(dialog, await findScroller(dialog));
+  },
 };
 
 /** Nothing pending: the host renders a closed dialog. */

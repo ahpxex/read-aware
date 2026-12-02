@@ -1,7 +1,18 @@
 /** Host renderer for the declarative plugin component vocabulary. */
 import { CaretLeft } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect } from "react";
-import { InlineError, Body, Button, Dialog, Divider, IconButton, ScrollArea, Spinner, Stack } from "@read-aware/ui";
+import {
+  InlineError,
+  Body,
+  Button,
+  Dialog,
+  Divider,
+  IconButton,
+  ScrollArea,
+  Spinner,
+  Stack,
+  surfaceBleedClassName,
+} from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
@@ -45,7 +56,8 @@ type PluginViewRendererProps = {
   viewStateKey?: string;
   /**
    * `contained` (default) scrolls the view inside its own bounded ScrollArea
-   * — for dialogs and popups, whose scrollbar belongs at the container edge.
+   * — for dialogs and popups, whose scrollbar belongs at the container edge:
+   * the region bleeds through the surface's inset (surfaceBleedClassName).
    * `flow` renders in normal flow for full-page surfaces: the page's own
    * scroll viewport does the scrolling and keeps the scrollbar at its edge.
    */
@@ -183,7 +195,9 @@ export function PluginViewRenderer({
         )}
 
         {dialogFooter && current.kind === "detail" ? (
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          // Not clipped: the detail's body bleeds to the dialog's sides, and
+          // its header's menus open over the rest of the dialog.
+          <div className="relative flex min-h-0 flex-1 flex-col">
             {currentView}
             {busyOverlay}
           </div>
@@ -193,7 +207,7 @@ export function PluginViewRenderer({
             {busyOverlay}
           </div>
         ) : (
-          <ScrollArea className="relative min-h-0 flex-1">
+          <ScrollArea className={cn("relative min-h-0 flex-1", surfaceBleedClassName)}>
             {currentView}
             {busyOverlay}
           </ScrollArea>

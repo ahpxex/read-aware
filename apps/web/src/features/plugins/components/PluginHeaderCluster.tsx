@@ -200,7 +200,7 @@ function PluginHeaderPopupButton({
           </span>
         )
       }
-      panelClassName="w-[28rem] max-w-[calc(100vw-2rem)] p-4"
+      panelClassName="w-[28rem] max-w-[calc(100vw-2rem)]"
     >
       <PluginViewRenderer view={view} onClose={() => setOpen(false)} className="max-h-[min(32rem,70vh)]" />
     </Popover>

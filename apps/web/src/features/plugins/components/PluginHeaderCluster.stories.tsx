@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import type { PluginHeaderSurface, RegisteredHeaderAction } from "../lib/plugin-types";
 import { headerActionsAtom, pluginPlacementAtom } from "../state/plugin-store";
 import { PluginHeaderCluster, PluginHeaderItem } from "./PluginHeaderCluster";
+import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
 import { everyBlockKind } from "./plugin.fixtures";
 
 function headerAction(
@@ -152,8 +154,17 @@ export const SingleItemPageAction: ItemStory = {
   args: { action: shelfActions[0], onOpenPage: () => {} },
 };
 
-/** The popup variant of a single item, which loads its view when opened. */
+/**
+ * The popup variant of a single item, which loads its view when opened; the
+ * view scrolls to the popover's edge.
+ */
 export const SingleItemPopupAction: ItemStory = {
   render: (args) => <PluginHeaderItem {...args} />,
   args: { action: readerActions[0] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Look up" }));
+    const popover = await canvas.findByRole("dialog");
+    await expectScrollsToEdge(popover, await findScroller(popover));
+  },
 };

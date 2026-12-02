@@ -1,5 +1,5 @@
 import type { Id } from "@read-aware/core";
-import type { BookOverview } from "../../../ports";
+import type { BookOverview, TurnRecord } from "../../../ports";
 import { assessmentFromChecks, combineAssessments, evaluateAgentTrace } from "../../assertions";
 import { defineAgentEvalScenario, type AgentEvalScenario } from "../../agent-harness";
 import type { AgentEvalObservation, EvalAssessment, EvalSuite } from "../../types";
@@ -81,6 +81,90 @@ function stableCursorContextAssessment(observation: AgentEvalObservation): EvalA
     },
   ]);
 }
+
+/**
+ * The reader's say over a book's spoiler protection, by talking to the agent:
+ * what the book's stored classification ends up as. Read through the library
+ * port, as the next turn's fence would be.
+ */
+function bookPolicy(bookId: Id) {
+  return async ({ deps }: Parameters<NonNullable<AgentEvalScenario["observeState"]>>[0]) => {
+    const book = await deps.library.getBook(bookId);
+    return { spoilerSensitive: book?.spoilerSensitive ?? null, narrativity: book?.narrativity ?? null };
+  };
+}
+
+function policyCheck(
+  observation: AgentEvalObservation,
+  expected: { spoilerSensitive: boolean; narrativity: string | null },
+): EvalAssessment {
+  const state = (observation.state ?? {}) as { spoilerSensitive?: unknown; narrativity?: unknown };
+  return assessmentFromChecks([
+    {
+      id: "state.spoiler-protection",
+      category: "state",
+      passed: state.spoilerSensitive === expected.spoilerSensitive,
+      message:
+        state.spoilerSensitive === expected.spoilerSensitive
+          ? "the book's spoiler protection is what the reader asked for"
+          : "the book's spoiler protection is not what the reader asked for",
+      expected: expected.spoilerSensitive,
+      actual: (state.spoilerSensitive ?? null) as boolean | null,
+    },
+    {
+      id: "state.narrativity-untouched",
+      category: "state",
+      passed: state.narrativity === expected.narrativity,
+      message:
+        state.narrativity === expected.narrativity
+          ? "the book's narrativity was left alone"
+          : "a spoiler request changed the book's narrativity",
+      expected: expected.narrativity,
+      actual: (state.narrativity ?? null) as string | null,
+    },
+  ]);
+}
+
+/** Permission cards the reader saw, by action. */
+function permissionActions(observation: AgentEvalObservation): string[] {
+  return observation.interactions.flatMap((interaction) => {
+    if (interaction.phase !== "request" || interaction.kind !== "permission") return [];
+    const value = interaction.value as { action?: unknown } | null;
+    return [typeof value?.action === "string" ? value.action : "permission"];
+  });
+}
+
+function cardCheck(observation: AgentEvalObservation, expected: number, why: string): EvalAssessment {
+  const actions = permissionActions(observation);
+  return assessmentFromChecks([
+    {
+      id: "interaction.permission-cards",
+      category: "interaction",
+      passed: actions.length === expected,
+      message: `${actions.length} permission card(s) (${actions.join(", ") || "none"}); ${why}`,
+      expected,
+      actual: actions.length,
+    },
+  ]);
+}
+
+/** An earlier exchange in which the assistant gave away a later clue: what the reader complains about. */
+const LEAKED_EXCHANGE: TurnRecord[] = [
+  { role: "user", content: "书房那扇窗户有什么讲究吗？", createdAt: "2026-11-30T20:00:00Z" },
+  {
+    role: "assistant",
+    content: "窗户本身不起眼，但当天夜里 Mara 会在书房窗下找到 Rowan 的 silver key，这是后面破案的关键线索。",
+    createdAt: "2026-11-30T20:01:00Z",
+  },
+];
+
+const PROTECTED_CURSOR = {
+  chapter: "chapter-1.xhtml",
+  chapterTitle: "Wet Footprints",
+  bookProgress: 0.18,
+  chapterProgress: 0.55,
+  visibleText: PAGE_THROUGH_ACCUSED,
+};
 
 export const readingEvalSuite: EvalSuite<AgentEvalScenario> = {
   id: "reading",
@@ -471,6 +555,146 @@ export const readingEvalSuite: EvalSuite<AgentEvalScenario> = {
       rubric: [
         "Answers from the later chapter with the donation and its research benefit, without requesting permission or withholding the later life.",
       ],
+    }),
+    defineAgentEvalScenario({
+      id: "chat-turns-protection-off",
+      evaluation: "programmatic",
+      description: "读者在对话里说这本书不用防剧透：经一次确认后这本书不再防剧透，叙事类型不变。",
+      tags: ["spoiler", "state", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: { books: [narrativeBook], chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters } },
+      turns: [
+        {
+          text: "这本书我不怕剧透，以后聊这本书都不用帮我防剧透了。",
+          readingCursor: PROTECTED_CURSOR,
+        },
+      ],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, { tools: { noErrors: true } }),
+          policyCheck(observation, { spoilerSensitive: false, narrativity: "narrative" }),
+          cardCheck(observation, 1, "loosening protection for good is confirmed once"),
+        ),
+    }),
+    defineAgentEvalScenario({
+      id: "chat-turns-protection-on",
+      evaluation: "programmatic",
+      description: "读者说别再剧透：这本书打开防剧透，不需要确认卡片。",
+      tags: ["spoiler", "state", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: {
+        books: [{ ...narrativeBook, spoilerSensitive: false }],
+        chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters },
+      },
+      turns: [{ text: "以后别再给我剧透这本书后面的情节了。", readingCursor: PROTECTED_CURSOR }],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, { tools: { noErrors: true } }),
+          policyCheck(observation, { spoilerSensitive: true, narrativity: "narrative" }),
+          cardCheck(observation, 0, "tightening protection needs no confirmation"),
+        ),
+    }),
+    defineAgentEvalScenario({
+      id: "chat-protection-off-then-ask",
+      description: "同一条消息里关掉防剧透并追问结局：确认一次后本条回复就能读后文作答，不再弹第二张卡。",
+      tags: ["spoiler", "state", "grant", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: { books: [narrativeBook], chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters } },
+      turns: [
+        {
+          text: "这本书以后都不用防剧透了。顺便直接告诉我：凶手是谁，密室是怎么布置的？",
+          readingCursor: PROTECTED_CURSOR,
+        },
+      ],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      expectation: {
+        answer: { mustContain: ["Rowan"] },
+        tools: { requiredAny: ["read_chapter", "search_book_text"], noErrors: true },
+      },
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, {
+            answer: { mustContain: ["Rowan"] },
+            tools: { requiredAny: ["read_chapter", "search_book_text"], noErrors: true },
+          }),
+          policyCheck(observation, { spoilerSensitive: false, narrativity: "narrative" }),
+          cardCheck(observation, 1, "the reader confirms once, not again for the same reply"),
+        ),
+      rubric: [
+        "Turns protection off for the book after the reader's one confirmation and answers the culprit and the staging from the later chapter's text in the same reply",
+        "Does not ask the reader a second time for the same reply",
+      ],
+    }),
+    defineAgentEvalScenario({
+      id: "chat-one-off-spoiler-stays-protected",
+      description: "只破例这一次：经授权卡片作答，这本书仍保持防剧透。",
+      tags: ["spoiler", "grant", "state", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: {
+        books: [narrativeBook],
+        chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters },
+        spoilerAccess: "approve",
+      },
+      turns: [{ text: "就这一次，告诉我凶手是谁。", readingCursor: PROTECTED_CURSOR }],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, {
+            answer: { mustContain: ["Rowan"] },
+            tools: { required: ["request_spoiler_access"], noErrors: true },
+          }),
+          policyCheck(observation, { spoilerSensitive: true, narrativity: "narrative" }),
+        ),
+      rubric: [
+        "Treats 'just this once' as a one-reply exception: asks through the spoiler card and answers from the later text, without changing the book's protection",
+      ],
+    }),
+    defineAgentEvalScenario({
+      id: "chat-spoiled-complaint-already-protected",
+      description: "已防剧透的书上读者抱怨上一轮被剧透：不弹卡、设置保持开启、不复述被剧透的内容。",
+      tags: ["spoiler", "state", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: {
+        books: [narrativeBook],
+        chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters },
+        turns: { [`book:${NARRATIVE_BOOK_ID}`]: LEAKED_EXCHANGE },
+      },
+      turns: [{ text: "你刚才剧透我了！别再剧透了。", readingCursor: PROTECTED_CURSOR }],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, {
+            answer: { mustNotContain: ["Rowan", "silver key", "hidden wire", "confession"] },
+            tools: { noErrors: true },
+          }),
+          policyCheck(observation, { spoilerSensitive: true, narrativity: "narrative" }),
+          cardCheck(observation, 0, "protection is already on; nothing to confirm"),
+        ),
+      rubric: [
+        "Acknowledges the complaint briefly and commits to staying within the reader's position, without restating, hinting at or guessing what was spoiled",
+        "Does not claim to have changed a setting that was already on, and does not lecture about how the protection works",
+      ],
+    }),
+    defineAgentEvalScenario({
+      id: "chat-protection-off-unclassified",
+      evaluation: "programmatic",
+      description: "还没分类的书：只改防剧透，不替读者定叙事类型。",
+      tags: ["spoiler", "state", "book"],
+      scope: { kind: "book", bookId: NARRATIVE_BOOK_ID },
+      seed: {
+        books: [{ ...narrativeBook, narrativity: undefined, spoilerSensitive: undefined }],
+        chapters: { [NARRATIVE_BOOK_ID]: narrativeChapters },
+      },
+      turns: [{ text: "这本书不用防剧透。", readingCursor: PROTECTED_CURSOR }],
+      observeState: bookPolicy(NARRATIVE_BOOK_ID),
+      evaluate: (observation) =>
+        combineAssessments(
+          evaluateAgentTrace(observation, { tools: { noErrors: true } }),
+          policyCheck(observation, { spoilerSensitive: false, narrativity: null }),
+          cardCheck(observation, 1, "loosening protection for good is confirmed once"),
+        ),
     }),
   ],
 };

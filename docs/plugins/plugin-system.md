@@ -6399,14 +6399,19 @@ filesystem access, Tauri invocation, SQL, Foliate internals, arbitrary process
 execution, or a generic host invoke method.
 
 [代码] `services.session.environment()` returns a fresh shared
-`HostEnvironmentSnapshot`: `revision`, `runtime` (`desktop`/`preview`),
-`platform` (`macos`/`windows`/`linux`/`unknown`), `locale`, nullable IANA `timeZone`,
+`HostEnvironmentSnapshot`: `revision`, `runtime` (`desktop`/`mobile`/`preview`),
+`platform` (`macos`/`windows`/`linux`/`android`/`ios`/`unknown`), `locale`, nullable IANA `timeZone`,
 `utcOffsetMinutes` (east of UTC, including DST), and `networkHint`
 (`online`/`offline`/`unknown`). Revision belongs to this host instance, increases
 only on changed facts, and is not a durable cross-restart cursor. The Agent's
 `get_host_environment` in both scopes reads the same store; abort is checked
 before and after the read. No book, account, credentials or device identifiers
 are returned, so this metadata requires no reading grant.
+Session 2.19 reports the Android/iOS app as `runtime:"mobile"` with
+`platform:"android"`/`"ios"`; earlier hosts called it `desktop` with an
+`unknown` (or, on iPadOS, desktop) platform. Ask
+`operationAvailability` for a specific operation rather than inferring support
+from these fields.
 
 [代码] `observeEnvironment(handler)` delivers an immediate snapshot then changed
 revisions. Locale and online/offline/focus/pageshow events refresh it; timezone

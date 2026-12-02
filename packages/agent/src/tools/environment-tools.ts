@@ -9,7 +9,7 @@ export function buildEnvironmentTools(deps: RuntimeDeps): AgentTool[] {
       name: "get_host_environment",
       label: "Host environment",
       description:
-        "Read current app locale, detected desktop platform, timezone and UTC offset, runtime shell, and OS/WebView network hint. This does not probe endpoint reachability, infer account/model readiness, or expose reading state. Versioned snapshots refresh on every query.",
+        "Read current app locale, detected platform (macos/windows/linux/android/ios), timezone and UTC offset, runtime shell (desktop, mobile or browser preview), and OS/WebView network hint. This does not probe endpoint reachability, infer account/model readiness, or expose reading state. Versioned snapshots refresh on every query.",
       parameters: obj({}),
       execute: async (_id, _params, signal) => {
         if (signal?.aborted) throw signal.reason;

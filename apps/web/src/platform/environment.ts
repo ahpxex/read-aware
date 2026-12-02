@@ -6,6 +6,8 @@
  * custom window chrome, macOS traffic-light insets) keys off these helpers.
  */
 
+import type { HostEnvironmentSnapshot } from "@read-aware/core";
+
 /** True when running inside the Tauri desktop shell (vs a plain browser). */
 export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -53,6 +55,20 @@ export function isLinux(): boolean {
 /** True on a phone/tablet OS, where the Tauri shell is the mobile app. */
 export function isMobileOS(): boolean {
   return isAndroid() || isIOS();
+}
+
+/**
+ * The shell and OS a session reports (`session.environment()`). A phone is the
+ * mobile shell on android/ios, never a desktop that happens to run Tauri.
+ */
+export function hostShell(): Pick<HostEnvironmentSnapshot, "runtime" | "platform"> {
+  const runtime = !isTauri() ? "preview" : isMobileOS() ? "mobile" : "desktop";
+  if (isAndroid()) return { runtime, platform: "android" };
+  if (isIOS()) return { runtime, platform: "ios" };
+  if (isMacOS()) return { runtime, platform: "macos" };
+  if (isWindows()) return { runtime, platform: "windows" };
+  if (isLinux()) return { runtime, platform: "linux" };
+  return { runtime, platform: "unknown" };
 }
 
 /**

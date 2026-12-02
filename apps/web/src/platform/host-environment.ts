@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, i18n, localeActor } from "../i18n";
-import { isTauri, isMacOS, isWindows, isLinux } from "./environment";
+import { hostShell } from "./environment";
 import { createLogger } from "./logger";
 import { HostEnvironmentStore } from "./host-environment-store";
 
@@ -15,8 +15,7 @@ export const hostEnvironment = new HostEnvironmentStore({
       /* Missing timezone data is represented as unknown, not guessed. */
     }
     return {
-      runtime: isTauri() ? "desktop" : "preview",
-      platform: isMacOS() ? "macos" : isWindows() ? "windows" : isLinux() ? "linux" : "unknown",
+      ...hostShell(),
       locale: i18n.language || DEFAULT_LOCALE,
       timeZone,
       utcOffsetMinutes: -new Date().getTimezoneOffset(),

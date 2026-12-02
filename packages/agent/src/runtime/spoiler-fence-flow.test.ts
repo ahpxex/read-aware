@@ -336,4 +336,34 @@ describe("narrative reading fence in a turn", () => {
     expect(nextTurnContext).not.toContain("不要回答");
     thread.dispose();
   });
+
+  test("a reply that turned protection off and then failed is retried once, under the new policy", async () => {
+    faux = registerFauxProvider({ tokensPerSecond: 100_000 });
+    const model = faux.getModel() as Model<Api>;
+    let retried = "";
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall(SPOILER_PROTECTION_TOOL, { enabled: false })], { stopReason: "toolUse" }),
+      fauxAssistantMessage("INCOMPLETE", { stopReason: "error", errorMessage: "Connection error." }),
+      fauxAssistantMessage([fauxToolCall("read_chapter", { chapterIndex: 1 })], { stopReason: "toolUse" }),
+      (context) => {
+        retried = lastToolResult(context);
+        return fauxAssistantMessage("后面会出现面壁计划。");
+      },
+    ]);
+    const { deps, stores } = narrativeDeps();
+    const thread = new AgentThread({
+      scope: { kind: "book", bookId: BOOK_ID },
+      deps,
+      resolveModel: () => model,
+      getApiKey: () => "test-key",
+      completeFn: async () => fauxAssistantMessage('{"new":[],"reinforced":[]}'),
+      streamFn: streamSimple,
+    });
+    const input = { text: "这本书不用防剧透了，后面怎样？", readingCursor: cursor, turnId: "user-1" };
+    await expect(collect(hostTurn(stores.turns, thread, input))).rejects.toMatchObject({ code: "ai/network" });
+    await collect(hostTurn(stores.turns, thread, { ...input, retry: true }));
+    expect(retried).toContain("面壁计划");
+    expect(stores.interactions).toHaveLength(1);
+    thread.dispose();
+  });
 });

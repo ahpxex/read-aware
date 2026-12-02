@@ -830,10 +830,13 @@ export class AgentThread {
       if (runError || agent.state.errorMessage) {
         const failure = classifyModelFailure(runError ?? agent.state.errorMessage);
         // Only model failures are resumable. Abort, policy revocation, tool execution
-        // interruption and later persistence failures must rebuild normally.
+        // interruption and later persistence failures must rebuild normally. So does a
+        // reply that changed the book's spoiler protection: its checkpoint was taken
+        // under the old policy, and the retry runs under the new one.
         if (
           failure.retryable &&
           checkpoint &&
+          !this.turnState.spoilerProtectionChanged &&
           !input.signal?.aborted &&
           agent.state.messages.length === checkpoint.messages.length + 1
         )

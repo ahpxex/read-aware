@@ -19,6 +19,7 @@
       "name": "@read-aware/desktop",
       "version": "0.1.2+001",
       "dependencies": {
+        "@read-aware/plugin-calibre-import": "workspace:*",
         "@read-aware/plugin-dictionary": "workspace:*",
         "@read-aware/plugin-editorial-themes": "workspace:*",
         "@read-aware/plugin-image-background": "workspace:*",
@@ -245,6 +246,16 @@
         "react": "^19.1.0",
         "react-dom": "^19.1.0",
         "react-i18next": "^17.0.8",
+      },
+    },
+    "plugins/calibre-import": {
+      "name": "@read-aware/plugin-calibre-import",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@read-aware/plugin-types": "workspace:*",
+        "@read-aware/tsconfig": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
       },
     },
     "plugins/dictionary": {
@@ -883,6 +894,8 @@
     "@read-aware/landing": ["@read-aware/landing@workspace:apps/landing"],
 
     "@read-aware/pitch-video": ["@read-aware/pitch-video@workspace:marketing/pitch-video"],
+
+    "@read-aware/plugin-calibre-import": ["@read-aware/plugin-calibre-import@workspace:plugins/calibre-import"],
 
     "@read-aware/plugin-dictionary": ["@read-aware/plugin-dictionary@workspace:plugins/dictionary"],
 

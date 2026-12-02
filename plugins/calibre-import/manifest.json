@@ -1,0 +1,30 @@
+{
+  "id": "calibre-import",
+  "name": "Calibre Import",
+  "version": "0.1.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.3.0",
+  "requires": {
+    "domains": {
+      "library": "^1.38.0"
+    },
+    "contributions": {
+      "commands": "^1.0.0",
+      "settingsPage": "^1.0.0"
+    },
+    "services": {
+      "resources": "^1.4.0",
+      "storage": "^2.4.0",
+      "ui": "^1.2.0"
+    },
+    "schemas": {
+      "views": "^1.8.0"
+    }
+  },
+  "description": "Bring your Calibre library over: pick its folder and every book comes in with the title, authors, series, tags, rating, publisher, identifiers, description and cover you curated in Calibre. Calibre's folder is only read, never changed.",
+  "author": "ReadAware",
+  "permissions": [
+    "library:write"
+  ],
+  "main": "main.js"
+}

@@ -1,0 +1,169 @@
+/** The import page: what it does, the run's progress, and what came over. */
+import type { PluginBlock, PluginContext, PluginView } from "@read-aware/plugin-types";
+import type { ImportController } from "./controller";
+import type { ImportProblem, ImportState, SkippedFormats } from "./importer";
+import { reason, tr } from "./strings";
+
+/** Long lists stop here; the rest is counted. */
+const LIST_LIMIT = 30;
+
+type Finished = Extract<ImportState, { phase: "importing" | "done" | "cancelled" | "expired" }>;
+
+function rows(
+  locale: string,
+  items: Array<{ title: string; value: string }>,
+): Extract<PluginBlock, { kind: "keyValue" }> | null {
+  if (!items.length) return null;
+  const shown = items.slice(0, LIST_LIMIT).map((item) => ({ label: item.title, value: item.value }));
+  if (items.length > LIST_LIMIT)
+    shown.push({ label: tr(locale, "more", { count: items.length - LIST_LIMIT }), value: "" });
+  return { kind: "keyValue", rows: shown, layout: "inline" };
+}
+
+const problems = (locale: string, list: ImportProblem[]) =>
+  rows(
+    locale,
+    list.map((item) => ({ title: item.title, value: reason(locale, item.code) })),
+  );
+const formats = (locale: string, list: SkippedFormats[]) =>
+  rows(
+    locale,
+    list.map((item) => ({ title: item.title, value: item.formats.join(", ") })),
+  );
+
+function failureMessage(locale: string, code: string): PluginBlock {
+  switch (code) {
+    case "calibre/not-a-library":
+      return { kind: "alert", variant: "destructive", message: tr(locale, "notLibrary") };
+    case "calibre/library-busy":
+      return { kind: "alert", variant: "destructive", message: tr(locale, "busy") };
+    case "calibre/unreadable-database":
+      return { kind: "alert", variant: "destructive", message: tr(locale, "unreadableDatabase") };
+    default:
+      // Host codes (an expired grant, a refused read) have host-localized copy.
+      return { kind: "error", code };
+  }
+}
+
+function summary(locale: string, state: Finished): PluginBlock[] {
+  const blocks: PluginBlock[] = [
+    {
+      kind: "columns",
+      cells: [
+        { blocks: [{ kind: "metric", label: tr(locale, "imported"), value: String(state.imported) }] },
+        {
+          blocks: [
+            {
+              kind: "metric",
+              label: tr(locale, "existing"),
+              value: String(state.existing),
+              ...(state.existing ? { description: tr(locale, "existingHint") } : {}),
+            },
+          ],
+        },
+        ...(state.previously
+          ? [
+              {
+                blocks: [
+                  { kind: "metric", label: tr(locale, "previously"), value: String(state.previously) } as PluginBlock,
+                ],
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+  const sections: Array<[string, PluginBlock | null, string?]> = [
+    [tr(locale, "failedHeading"), problems(locale, state.failed)],
+    [tr(locale, "incompleteHeading"), problems(locale, state.incomplete)],
+    [tr(locale, "unreadableHeading"), formats(locale, state.unreadable)],
+    [tr(locale, "otherFormatsHeading"), formats(locale, state.otherFormats), tr(locale, "otherFormatsHint")],
+  ];
+  for (const [title, block, description] of sections)
+    if (block) blocks.push({ kind: "section", title, ...(description ? { description } : {}), blocks: [block] });
+  if (state.customColumns.length)
+    blocks.push({
+      kind: "text",
+      variant: "caption",
+      tone: "muted",
+      text: tr(locale, "customColumns", { names: state.customColumns.join(", ") }),
+    });
+  return blocks;
+}
+
+export function importView(ctx: PluginContext, controller: ImportController): PluginView {
+  const locale = ctx.locale;
+  const choose = (label: "choose" | "importAgain") => ({
+    id: "choose",
+    label: tr(locale, label),
+    icon: "folder",
+    variant: "solid" as const,
+    run: async () => {
+      await controller.start();
+      return null;
+    },
+  });
+
+  const render = (): PluginView => {
+    const state = controller.state();
+    const blocks: PluginBlock[] = [];
+    if (!state || state.phase === "failed") {
+      blocks.push(
+        { kind: "text", text: tr(locale, "intro") },
+        { kind: "text", variant: "caption", tone: "muted", text: tr(locale, "promise") },
+      );
+      if (state?.phase === "failed") blocks.push(failureMessage(locale, state.code));
+      blocks.push({ kind: "actions", actions: [choose("choose")] });
+    } else if (state.phase === "reading") {
+      blocks.push({ kind: "progress", value: null, label: tr(locale, "reading") });
+    } else if (state.phase === "importing") {
+      blocks.push({
+        kind: "progress",
+        value: state.handled,
+        max: Math.max(1, state.total),
+        label: state.current
+          ? `${tr(locale, "current", { title: state.current })} · ${tr(locale, "progress", { handled: state.handled, total: state.total })}`
+          : tr(locale, "progress", { handled: state.handled, total: state.total }),
+        cancel: { id: "stop", label: tr(locale, "stop"), run: () => controller.stop() },
+      });
+      blocks.push(...summary(locale, state));
+    } else {
+      if (state.phase === "done") blocks.push({ kind: "alert", variant: "success", message: tr(locale, "done") });
+      else
+        blocks.push({
+          kind: "alert",
+          message: tr(locale, state.phase === "expired" ? "expired" : "cancelled"),
+        });
+      blocks.push(...summary(locale, state));
+      if (!controller.running()) blocks.push({ kind: "actions", actions: [choose("importAgain")] });
+    }
+    return { kind: "blocks", title: tr(locale, "title"), blocks };
+  };
+
+  return {
+    ...render(),
+    live: {
+      subscribe(channel) {
+        let revision = 0;
+        let active = true;
+        const publish = async () => {
+          if (!active) return;
+          try {
+            await ctx.services.ui.publishView(channel, { revision: ++revision, view: render() });
+          } catch (error) {
+            console.warn("Calibre import: updating the page failed", error);
+          }
+        };
+        const unsubscribe = controller.subscribe(() => void publish());
+        // Each subscription starts with the current snapshot.
+        void publish();
+        return {
+          dispose() {
+            active = false;
+            unsubscribe();
+          },
+        };
+      },
+    },
+  };
+}

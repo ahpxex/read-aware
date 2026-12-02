@@ -34,6 +34,8 @@ static BUNDLED_IMAGE_BACKGROUND: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/image-background/dist");
 static BUNDLED_OPEN_LIBRARY: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/open-library/dist");
+static BUNDLED_CALIBRE_IMPORT: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/calibre-import/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -43,6 +45,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("tts", &BUNDLED_TTS),
     ("image-background", &BUNDLED_IMAGE_BACKGROUND),
     ("open-library", &BUNDLED_OPEN_LIBRARY),
+    ("calibre-import", &BUNDLED_CALIBRE_IMPORT),
 ];
 
 /// Where the built-in set lives at runtime.

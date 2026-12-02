@@ -1764,6 +1764,14 @@ export type PluginLibraryDomain = {
       changeTags(bookIds: string[], change: { add?: string[]; remove?: string[] }): Promise<void>;
       /** Library 1.37: the user's rating, 0.5 to 5 in half stars; null clears. */
       rate(bookId: string, rating: number | null): Promise<void>;
+      /** Library 1.38: make one of this activation's sealed image resources the
+       * book's own cover, as if the reader had picked it (`book.coverChosen`). It
+       * shows above the file's and providers' covers. Fails with
+       * `library/invalid-cover` when the resource is no image or over 40 MiB.
+       * The host reads the snapshot itself; release the resource afterwards. */
+      chooseCover(bookId: string, resourceId: string): Promise<void>;
+      /** Library 1.38: back to the automatic cover — the file's, else a metadata provider's. */
+      resetCover(bookId: string): Promise<void>;
     };
     /** Library 1.37: renaming onto an existing tag merges the two. */
     tags: {

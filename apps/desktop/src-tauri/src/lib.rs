@@ -1318,6 +1318,7 @@ pub fn run() {
             storage::library_get_book,
             storage::library_get_books,
             covers::library_choose_cover,
+            covers::library_choose_cover_resource,
             covers::library_reset_cover,
             covers::library_provide_cover,
             storage::library_get_book_metadata,

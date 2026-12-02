@@ -2755,6 +2755,17 @@ as no cover. `null` clears the provider's earlier cover; an unchanged image
 writes nothing. A cover lookup that rejects fails the lookup (its fields are
 already recorded).
 
+[代码] Library 1.38 lets `library:write` set the reader's own cover:
+`commands.books.chooseCover(bookId, resourceId)` takes one of the activation's
+sealed resources (a picked file, a directory file, or one it created) and
+commits it exactly as the reader's own pick from book details — the same 40 MiB
+and raster checks (`library/invalid-cover`), the same `book.coverChosen` event,
+shown above the file's and providers' covers. The native side reads the
+snapshot; no bytes cross IPC. `resetCover(bookId)` returns to the automatic
+cover. Book grants may change their one book's cover. A migration plugin (the
+first-party Calibre Import) uses it to carry the cover a reader set in another
+library.
+
 ### Durable Book File Cleanup
 
 [代码] Library 1.6 adds `queries.books.listRemovalCleanup({ after?, limit? })`

@@ -4,6 +4,7 @@ import { AppError } from "@read-aware/core";
 import { afterLocalKVWrites } from "../../../../platform/local-store";
 import { openBookImageResource } from "../../../../domain/library-book-images";
 import { importResourceBook } from "../../../../domain/library-resource-import";
+import { chooseBookCoverResource } from "../../../../domain/library-covers";
 import { inspectResourceBook } from "../../../../domain/book-inspection";
 import {
   withVirtualBookBinding,
@@ -151,6 +152,9 @@ export function installLibraryDomain(
         editFields: library.commands.books.editFields,
         changeTags: library.commands.books.changeTags,
         rate: library.commands.books.rate,
+        chooseCover: (bookId: string, resourceId: string) =>
+          chooseBookCoverResource(resources, bookId, resourceId, operationActor, lifecycle.signal),
+        resetCover: library.commands.books.resetCover,
         setStarred: library.commands.books.setStarred,
         remove: library.commands.books.remove,
         removeMany: library.commands.books.removeMany,
@@ -357,6 +361,24 @@ export function installLibraryDomain(
               bookId,
               "library.commands.books.rate",
               () => commandBooks.rate(bookId, rating),
+              undefined,
+              false,
+            ),
+          ),
+          chooseCover: restricted.command((bookId, resourceId) =>
+            scopedCommand(
+              bookId,
+              "library.commands.books.chooseCover",
+              () => chooseBookCoverResource(resources, bookId, resourceId, operationActor, lifecycle.signal),
+              undefined,
+              false,
+            ),
+          ),
+          resetCover: restricted.command((bookId) =>
+            scopedCommand(
+              bookId,
+              "library.commands.books.resetCover",
+              () => commandBooks.resetCover(bookId),
               undefined,
               false,
             ),

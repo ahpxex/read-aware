@@ -12,6 +12,8 @@ import { runDomainWrite } from "../platform/domain-write-gate";
 import { broadcastDomainEventDrafts, observeCommittedStamps, type DomainEventDraft } from "../platform/domain-events";
 import { isTauri } from "../platform/environment";
 import { invoke } from "../platform/ipc";
+import { emitAppEvent } from "../platform/app-events";
+import type { ResourceOwner } from "../services/resource-owner";
 
 /** A file the native picker returned: a path (or Android content URI) and its name. */
 export type PickedImage = { path: string; name?: string };
@@ -40,6 +42,37 @@ export function chooseBookCover(bookId: string, image: PickedImage, origin?: Dom
     });
     announce(change, origin);
   });
+}
+
+/**
+ * Make one of an actor's sealed image resources the book's cover (Library
+ * 1.38, the plugin form of `chooseBookCover`). The owner checks that the
+ * resource is the actor's own and keeps it alive through the native write,
+ * which reads the snapshot itself: the bytes never cross IPC.
+ */
+export function chooseBookCoverResource(
+  owner: ResourceOwner,
+  bookId: string,
+  resourceId: string,
+  origin: DomainActor,
+  signal?: AbortSignal,
+): Promise<void> {
+  assertDesktop("Choosing a cover");
+  return owner.useForWrite(
+    resourceId,
+    (resource, beforeWrite) =>
+      runDomainWrite(async () => {
+        beforeWrite();
+        const change = await invoke<CoverChange>("library_choose_cover_resource", {
+          bookId,
+          resourceId: resource.id,
+          origin: actorOrigin(origin),
+        });
+        announce(change, origin);
+        emitAppEvent("library-changed", {}, origin);
+      }),
+    signal,
+  );
 }
 
 /** Go back to the automatic cover: the file's, else a metadata provider's. */

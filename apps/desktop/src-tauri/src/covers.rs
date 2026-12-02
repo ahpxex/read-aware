@@ -75,31 +75,71 @@ pub async fn library_choose_cover(
 ) -> Result<CoverChange, CommandError> {
     crate::storage::blocking("library_choose_cover", move || {
         let source = crate::native_path::materialize(&app, &path)?;
-        let size = std::fs::metadata(&source.path)?.len();
-        if size > MAX_PICKED_COVER_BYTES {
-            return Err(CommandError::new(
-                crate::error::CODE_LIBRARY_INVALID_COVER,
-                format!("The picked image is {size} bytes; the limit is {MAX_PICKED_COVER_BYTES}"),
-            ));
-        }
-        let bytes = std::fs::read(&source.path)?;
-        let mime = image_mime(&bytes).ok_or_else(|| {
-            CommandError::new(
-                crate::error::CODE_LIBRARY_INVALID_COVER,
-                "The picked file is not an image",
-            )
-        })?;
-        let image = CoverImage {
-            bytes,
-            mime: mime.to_owned(),
-        };
-        let db = tauri::Manager::state::<crate::storage::Db>(&app);
-        let data_dir = tauri::Manager::state::<crate::storage::DataDir>(&app);
-        let mut conn = db.0.lock()?;
-        let events = choose_cover_inner(&mut conn, &data_dir.0, &book_id, Some(&image), origin)?;
-        Ok(CoverChange { events })
+        choose_cover_from(&app, &book_id, std::fs::File::open(&source.path)?, origin)
     })
     .await
+}
+
+/// A plugin chose a book's cover (Library 1.38): the image is one of its
+/// sealed resources, checked and committed exactly like a picked file. The
+/// webview resolves the plugin's reference to this native id after checking
+/// that the resource belongs to the calling plugin.
+#[tauri::command]
+pub async fn library_choose_cover_resource(
+    book_id: String,
+    resource_id: String,
+    origin: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<CoverChange, CommandError> {
+    crate::storage::blocking("library_choose_cover_resource", move || {
+        let file = crate::resources::reader(&app, &resource_id)?;
+        choose_cover_from(&app, &book_id, file, origin)
+    })
+    .await
+}
+
+/// The reader's own cover from an image file: refused when it is too large or
+/// no image, else the image and its `book.coverChosen` event are written in
+/// one transaction.
+fn choose_cover_from(
+    app: &tauri::AppHandle,
+    book_id: &str,
+    file: std::fs::File,
+    origin: Option<String>,
+) -> Result<CoverChange, CommandError> {
+    use std::io::Read;
+    let size = file.metadata()?.len();
+    if size > MAX_PICKED_COVER_BYTES {
+        return Err(CommandError::new(
+            crate::error::CODE_LIBRARY_INVALID_COVER,
+            format!("The picked image is {size} bytes; the limit is {MAX_PICKED_COVER_BYTES}"),
+        ));
+    }
+    let mut bytes = Vec::with_capacity(size as usize);
+    // One byte past the limit: a file that grew after the size check is still refused.
+    file.take(MAX_PICKED_COVER_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_PICKED_COVER_BYTES {
+        return Err(CommandError::new(
+            crate::error::CODE_LIBRARY_INVALID_COVER,
+            format!("The picked image is over the limit of {MAX_PICKED_COVER_BYTES} bytes"),
+        ));
+    }
+    let mime = image_mime(&bytes).ok_or_else(|| {
+        CommandError::new(
+            crate::error::CODE_LIBRARY_INVALID_COVER,
+            "The picked file is not an image",
+        )
+    })?;
+    let image = CoverImage {
+        bytes,
+        mime: mime.to_owned(),
+    };
+    let db = tauri::Manager::state::<crate::storage::Db>(app);
+    let data_dir = tauri::Manager::state::<crate::storage::DataDir>(app);
+    let mut conn = db.0.lock()?;
+    let events = choose_cover_inner(&mut conn, &data_dir.0, book_id, Some(&image), origin)?;
+    Ok(CoverChange { events })
 }
 
 /// The reader went back to the automatic cover (the file's, or a provider's).

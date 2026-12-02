@@ -94,6 +94,21 @@ const settled = async (canvasElement: HTMLElement) => {
   return body;
 };
 
+/**
+ * Asserts the page's scrolling region spans the dialog wall to wall, so its
+ * scrollbar sits at the border rather than a padding's width inside it.
+ */
+const scrollsToDialogEdge = async (body: ReturnType<typeof page>) => {
+  const dialog = body.getByRole("dialog", { name: "Book details" });
+  const scroller = dialog.querySelector(".ra-scrollarea");
+  if (!scroller) throw new Error("The page has no scrolling region");
+  const panel = dialog.getBoundingClientRect();
+  const region = scroller.getBoundingClientRect();
+  const border = parseFloat(getComputedStyle(dialog).borderRightWidth);
+  await expect(Math.abs(panel.right - border - region.right)).toBeLessThan(1);
+  await expect(Math.abs(region.left - panel.left - border)).toBeLessThan(1);
+};
+
 /** Details, read-only: no `onUpdateMetadata`, so no Edit action is offered. */
 export const Details: Story = {};
 
@@ -200,7 +215,8 @@ export const BackFromInformation: Story = {
 
 /**
  * A provider that found a lot: only the fields scroll, between the way back
- * and the lookups, however long the description runs.
+ * and the lookups, however long the description runs, and they scroll to the
+ * dialog's edge.
  */
 export const LongInformation: Story = {
   args: {
@@ -242,6 +258,7 @@ export const LongInformation: Story = {
     await userEvent.click(await body.findByRole("button", { name: /^Information/ }));
     await waitFor(() => expect(body.getByRole("button", { name: "Look up with Open Library" })).toBeVisible());
     await expect(body.getByRole("button", { name: "Back to book details" })).toBeVisible();
+    await scrollsToDialogEdge(body);
   },
 };
 
@@ -378,7 +395,7 @@ export const DetailsLongMetadata: Story = {
 
 /**
  * The highlight count opens the marks page on the highlights, grouped by
- * chapter; focus lands on the way back.
+ * chapter; focus lands on the way back. The list runs to the dialog's edges.
  */
 export const HighlightsPage: Story = {
   play: async ({ canvasElement }) => {
@@ -388,6 +405,7 @@ export const HighlightsPage: Story = {
     await waitFor(() => expect(back).toHaveFocus());
     await waitFor(() => expect(body.getByText("Commentary")).toBeVisible());
     await expect(body.queryByText(/Kinbote reads himself/)).toBeNull();
+    await scrollsToDialogEdge(body);
   },
 };
 

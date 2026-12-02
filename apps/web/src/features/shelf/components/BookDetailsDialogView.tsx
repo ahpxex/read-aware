@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   InlineError,
   Progress,
+  ScrollArea,
   TextField,
   Toggle,
   iconButtonClassName,
@@ -148,7 +149,11 @@ const NO_EXTENSIONS: Readonly<Record<string, ExtensionFieldDeclaration>> = {};
 
 /** The details dialog's shell. Its content renders only while the dialog is
  * present: every cover on the shelf has one, and a closed one must cost
- * nothing when what the content observes changes. */
+ * nothing when what the content observes changes.
+ *
+ * The shell has no padding of its own: each page insets its content and owns
+ * its scrolling, so whatever scrolls runs to the dialog's edge and its
+ * scrollbar sits there, not a margin's width inside it. */
 export function BookDetailsDialogFrame({
   open,
   onClose,
@@ -160,12 +165,7 @@ export function BookDetailsDialogFrame({
 }) {
   const { t } = useTranslation("shelf");
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      aria-label={t("details.title")}
-      className="max-w-lg max-h-[85vh] overflow-y-auto p-6"
-    >
+    <Dialog open={open} onClose={onClose} aria-label={t("details.title")} className="max-w-lg overflow-hidden p-0">
       {children}
     </Dialog>
   );
@@ -347,196 +347,200 @@ export function BookDetailsPanel({
           backRef={backRef}
         />
       ) : (
-        <div className="space-y-5">
-          {/* Cover + identity (editable) */}
-          <div className="flex gap-4">
-            <div className="group relative w-24 shrink-0 self-start">
-              <div className="aspect-[2/3] overflow-hidden rounded-mark shadow-md">
-                {book.coverUrl ? (
-                  <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+        <ScrollArea className="max-h-[85vh]">
+          <div className="space-y-5 p-6">
+            {/* Cover + identity (editable) */}
+            <div className="flex gap-4">
+              <div className="group relative w-24 shrink-0 self-start">
+                <div className="aspect-[2/3] overflow-hidden rounded-mark shadow-md">
+                  {book.coverUrl ? (
+                    <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+                  )}
+                </div>
+                {cover && (
+                  // pointer-coarse: no hover on touch — keep the control visible.
+                  <DropdownMenu
+                    align="left"
+                    triggerLabel={t("cover.change")}
+                    className={cn(
+                      "absolute bottom-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+                      cover.busy && "opacity-100",
+                    )}
+                    trigger={
+                      <span
+                        aria-busy={cover.busy}
+                        className={cn(
+                          iconButtonClassName({ size: "sm" }),
+                          "bg-[var(--ra-main-surface-color)] text-fg shadow-sm hover:bg-[var(--ra-main-surface-color)]",
+                        )}
+                      >
+                        <ImageSquare size={15} aria-hidden="true" />
+                      </span>
+                    }
+                    items={[
+                      { label: t("cover.choose"), onClick: cover.choose, disabled: cover.busy },
+                      ...(cover.chosen
+                        ? [{ label: t("cover.reset"), onClick: cover.reset, disabled: cover.busy }]
+                        : []),
+                    ]}
+                  />
                 )}
               </div>
-              {cover && (
-                // pointer-coarse: no hover on touch — keep the control visible.
-                <DropdownMenu
-                  align="left"
-                  triggerLabel={t("cover.change")}
-                  className={cn(
-                    "absolute bottom-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
-                    cover.busy && "opacity-100",
-                  )}
-                  trigger={
-                    <span
-                      aria-busy={cover.busy}
-                      className={cn(
-                        iconButtonClassName({ size: "sm" }),
-                        "bg-[var(--ra-main-surface-color)] text-fg shadow-sm hover:bg-[var(--ra-main-surface-color)]",
+              <div className="min-w-0 flex-1">
+                {editing && !metadata ? (
+                  <div className="space-y-3">
+                    <TextField
+                      label={t("details.fieldTitle")}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                    />
+                    <TextField
+                      label={t("details.fieldAuthor")}
+                      value={author}
+                      onChange={(event) => setAuthor(event.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <Body as="h2" className="break-words font-serif text-lg font-medium leading-snug text-fg">
+                      {book.title}
+                    </Body>
+                    <Body className="mt-1 break-words text-sm text-fg-muted">{book.author}</Body>
+                    {book.series && (
+                      <Caption className="mt-1 block text-fg-muted">
+                        {typeof book.seriesIndex === "number"
+                          ? t("metadata.seriesEntry", { series: book.series, index: formatNumber(book.seriesIndex) })
+                          : book.series}
+                      </Caption>
+                    )}
+                    <div className="mt-2">
+                      {informationRow && !editing ? (
+                        <InformationLine
+                          format={book.format}
+                          summary={informationRow.summary}
+                          buttonRef={(node) => {
+                            returnRefs.current.information = node;
+                          }}
+                          onOpen={openInformation}
+                        />
+                      ) : (
+                        <Caption className="block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
                       )}
-                    >
-                      <ImageSquare size={15} aria-hidden="true" />
-                    </span>
-                  }
-                  items={[
-                    { label: t("cover.choose"), onClick: cover.choose, disabled: cover.busy },
-                    ...(cover.chosen ? [{ label: t("cover.reset"), onClick: cover.reset, disabled: cover.busy }] : []),
-                  ]}
-                />
-              )}
+                    </div>
+                    {metadata?.record && (
+                      <div className="mt-3">
+                        <BookRatingAndTags
+                          record={metadata.record}
+                          onRate={metadata.setRating}
+                          onTagsChange={metadata.setTags}
+                          tagSuggestions={metadata.tagSuggestions}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              {editing && !metadata ? (
-                <div className="space-y-3">
-                  <TextField
-                    label={t("details.fieldTitle")}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                  <TextField
-                    label={t("details.fieldAuthor")}
-                    value={author}
-                    onChange={(event) => setAuthor(event.target.value)}
-                  />
+
+            {editing && metadata && (
+              <BookMetadataForm
+                formId={formId}
+                title={book.title}
+                author={book.author}
+                authorSort={book.authorSort ?? null}
+                record={metadata.record}
+                onSubmit={handleEdit}
+              />
+            )}
+
+            {/* Reading progress */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Caption className="text-fg-subtle">{t("details.progress")}</Caption>
+                <Caption className="tabular-nums text-fg-muted">
+                  {book.progressPercent > 0 ? formatPercent(book.progressPercent) : t("status.notStarted")}
+                </Caption>
+              </div>
+              <Progress value={book.progressPercent} size="sm" />
+            </div>
+
+            {/* Headline figures; the mark counts open their list. */}
+            <div className="grid grid-cols-3 gap-3 border-t border-border pt-4">
+              <DetailStat label={t("details.fieldReading")} value={readingTime} />
+              {countStat("highlight", t("details.highlights"), highlightCount)}
+              {countStat("note", t("details.notes"), noteCount)}
+            </div>
+            {marks.loadFailed && (
+              <InlineError
+                compact
+                onRetry={failure?.retryable ? marks.retry : undefined}
+                retryLabel={t("common:errorBoundary.retry")}
+              >
+                {failure?.body ?? t("common:errors.generic")}
+              </InlineError>
+            )}
+
+            {metadata?.loadFailure && !metadata.record && (
+              <InlineError
+                compact
+                onRetry={metadata.loadFailure.retryable ? metadata.retry : undefined}
+                retryLabel={t("common:errorBoundary.retry")}
+              >
+                {t("metadata.loadFailed")}
+              </InlineError>
+            )}
+
+            {spoilerProtection && (
+              <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+                <div className="min-w-0">
+                  <Body className="text-sm text-fg">{t("details.spoilerProtection")}</Body>
+                  <Caption className="mt-0.5 block text-fg-muted">{t("details.spoilerProtectionHint")}</Caption>
                 </div>
+                <Toggle
+                  aria-label={t("details.spoilerProtection")}
+                  checked={spoilerProtection.enabled}
+                  disabled={spoilerProtection.saving}
+                  aria-busy={spoilerProtection.saving}
+                  onChange={spoilerProtection.setEnabled}
+                  className="shrink-0 pt-0.5"
+                />
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex justify-end gap-2 pt-1">
+              {editing ? (
+                <>
+                  <Button variant="ghost" size="sm" onClick={handleCancel}>
+                    {t("actions.cancel")}
+                  </Button>
+                  {metadata ? (
+                    <Button variant="solid" size="sm" type="submit" form={formId} disabled={metadata.saving}>
+                      {t("details.save")}
+                    </Button>
+                  ) : (
+                    <Button variant="solid" size="sm" onClick={handleSave}>
+                      {t("details.save")}
+                    </Button>
+                  )}
+                </>
               ) : (
                 <>
-                  <Body as="h2" className="break-words font-serif text-lg font-medium leading-snug text-fg">
-                    {book.title}
-                  </Body>
-                  <Body className="mt-1 break-words text-sm text-fg-muted">{book.author}</Body>
-                  {book.series && (
-                    <Caption className="mt-1 block text-fg-muted">
-                      {typeof book.seriesIndex === "number"
-                        ? t("metadata.seriesEntry", { series: book.series, index: formatNumber(book.seriesIndex) })
-                        : book.series}
-                    </Caption>
+                  {onUpdateMetadata && (
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+                      {t("details.edit")}
+                    </Button>
                   )}
-                  <div className="mt-2">
-                    {informationRow && !editing ? (
-                      <InformationLine
-                        format={book.format}
-                        summary={informationRow.summary}
-                        buttonRef={(node) => {
-                          returnRefs.current.information = node;
-                        }}
-                        onOpen={openInformation}
-                      />
-                    ) : (
-                      <Caption className="block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
-                    )}
-                  </div>
-                  {metadata?.record && (
-                    <div className="mt-3">
-                      <BookRatingAndTags
-                        record={metadata.record}
-                        onRate={metadata.setRating}
-                        onTagsChange={metadata.setTags}
-                        tagSuggestions={metadata.tagSuggestions}
-                      />
-                    </div>
-                  )}
+                  <Button variant="ghost" size="sm" onClick={onClose}>
+                    {t("actions.close")}
+                  </Button>
                 </>
               )}
             </div>
           </div>
-
-          {editing && metadata && (
-            <BookMetadataForm
-              formId={formId}
-              title={book.title}
-              author={book.author}
-              authorSort={book.authorSort ?? null}
-              record={metadata.record}
-              onSubmit={handleEdit}
-            />
-          )}
-
-          {/* Reading progress */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Caption className="text-fg-subtle">{t("details.progress")}</Caption>
-              <Caption className="tabular-nums text-fg-muted">
-                {book.progressPercent > 0 ? formatPercent(book.progressPercent) : t("status.notStarted")}
-              </Caption>
-            </div>
-            <Progress value={book.progressPercent} size="sm" />
-          </div>
-
-          {/* Headline figures; the mark counts open their list. */}
-          <div className="grid grid-cols-3 gap-3 border-t border-border pt-4">
-            <DetailStat label={t("details.fieldReading")} value={readingTime} />
-            {countStat("highlight", t("details.highlights"), highlightCount)}
-            {countStat("note", t("details.notes"), noteCount)}
-          </div>
-          {marks.loadFailed && (
-            <InlineError
-              compact
-              onRetry={failure?.retryable ? marks.retry : undefined}
-              retryLabel={t("common:errorBoundary.retry")}
-            >
-              {failure?.body ?? t("common:errors.generic")}
-            </InlineError>
-          )}
-
-          {metadata?.loadFailure && !metadata.record && (
-            <InlineError
-              compact
-              onRetry={metadata.loadFailure.retryable ? metadata.retry : undefined}
-              retryLabel={t("common:errorBoundary.retry")}
-            >
-              {t("metadata.loadFailed")}
-            </InlineError>
-          )}
-
-          {spoilerProtection && (
-            <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
-              <div className="min-w-0">
-                <Body className="text-sm text-fg">{t("details.spoilerProtection")}</Body>
-                <Caption className="mt-0.5 block text-fg-muted">{t("details.spoilerProtectionHint")}</Caption>
-              </div>
-              <Toggle
-                aria-label={t("details.spoilerProtection")}
-                checked={spoilerProtection.enabled}
-                disabled={spoilerProtection.saving}
-                aria-busy={spoilerProtection.saving}
-                onChange={spoilerProtection.setEnabled}
-                className="shrink-0 pt-0.5"
-              />
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-1">
-            {editing ? (
-              <>
-                <Button variant="ghost" size="sm" onClick={handleCancel}>
-                  {t("actions.cancel")}
-                </Button>
-                {metadata ? (
-                  <Button variant="solid" size="sm" type="submit" form={formId} disabled={metadata.saving}>
-                    {t("details.save")}
-                  </Button>
-                ) : (
-                  <Button variant="solid" size="sm" onClick={handleSave}>
-                    {t("details.save")}
-                  </Button>
-                )}
-              </>
-            ) : (
-              <>
-                {onUpdateMetadata && (
-                  <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-                    {t("details.edit")}
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={onClose}>
-                  {t("actions.close")}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+        </ScrollArea>
       )}
     </>
   );

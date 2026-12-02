@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import type { MetadataField } from "@read-aware/core";
 import { Body, Button, Caption, DefinitionList, RatingInput, ScrollArea, Tag } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { formatNumber, i18n, useTranslation } from "../../../i18n";
 import {
   hasBookInformation,
@@ -76,39 +77,43 @@ export function BookInformationPage({
   const lookups = onLookUp ? providers : [];
 
   return (
-    <div className="flex max-h-[min(34rem,70vh)] flex-col">
+    // The dialog's frame has no padding: the fields scroll to its edge, and
+    // each part insets itself (its height is the 34rem page plus that inset).
+    <div className="flex max-h-[calc(min(34rem,70vh)_+_3rem)] flex-col">
       <BookDetailsPageHeader title={t("metadata.information")} onBack={onBack} backRef={backRef} />
       <ScrollArea className="min-h-0 flex-1">
-        {hasBookInformation(information) ? (
-          <div className="space-y-4">
-            {items.length > 0 && <DefinitionList variant="inline" items={items} />}
-            {subjects && (
-              <div className="space-y-1.5">
-                <Caption className="block text-fg-subtle">{label(t("metadata.subjects"), subjects.field)}</Caption>
-                <div className="flex flex-wrap gap-1.5">
-                  {subjects.values.map((subject) => (
-                    <Tag key={subject} variant="outline">
-                      {subject}
-                    </Tag>
-                  ))}
+        <div className={cn("px-6", lookups.length === 0 && "pb-6")}>
+          {hasBookInformation(information) ? (
+            <div className="space-y-4">
+              {items.length > 0 && <DefinitionList variant="inline" items={items} />}
+              {subjects && (
+                <div className="space-y-1.5">
+                  <Caption className="block text-fg-subtle">{label(t("metadata.subjects"), subjects.field)}</Caption>
+                  <div className="flex flex-wrap gap-1.5">
+                    {subjects.values.map((subject) => (
+                      <Tag key={subject} variant="outline">
+                        {subject}
+                      </Tag>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            {description && (
-              <div className="space-y-1.5">
-                <Caption className="block text-fg-subtle">
-                  {label(t("metadata.description"), description.field)}
-                </Caption>
-                <Body className="whitespace-pre-line text-sm leading-6 text-fg">{description.text}</Body>
-              </div>
-            )}
-          </div>
-        ) : (
-          <Body className="text-sm text-fg-muted">{t("metadata.noInformation")}</Body>
-        )}
+              )}
+              {description && (
+                <div className="space-y-1.5">
+                  <Caption className="block text-fg-subtle">
+                    {label(t("metadata.description"), description.field)}
+                  </Caption>
+                  <Body className="whitespace-pre-line text-sm leading-6 text-fg">{description.text}</Body>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Body className="text-sm text-fg-muted">{t("metadata.noInformation")}</Body>
+          )}
+        </div>
       </ScrollArea>
       {lookups.length > 0 && onLookUp && (
-        <div className="mt-4 flex shrink-0 flex-wrap gap-2 border-t border-border pt-3">
+        <div className="mx-6 mb-6 mt-4 flex shrink-0 flex-wrap gap-2 border-t border-border pt-3">
           {lookups.map((provider) => (
             <Button
               key={provider.pluginId}

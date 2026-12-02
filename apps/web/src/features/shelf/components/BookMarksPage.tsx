@@ -32,6 +32,10 @@ type BookMarksPageProps = {
  * Fixed height, with only the list scrolling, so typing a search or switching
  * the filter never makes the dialog jump. The filters and search are the
  * shared `MarksBrowser`, as on the highlights & notes page.
+ *
+ * The dialog's frame has no padding: the list runs to its edges, so its
+ * scrollbar sits at the dialog's border, while the heading and filters inset
+ * themselves (the height is the 34rem page plus that inset).
  */
 export function BookMarksPage({
   marks,
@@ -51,14 +55,15 @@ export function BookMarksPage({
 }: BookMarksPageProps) {
   const { t } = useTranslation(["shelf", "reader"]);
   return (
-    <div className="flex h-[min(34rem,70vh)] flex-col">
+    <div className="flex h-[calc(min(34rem,70vh)_+_3rem)] flex-col">
       <BookDetailsPageHeader title={t("details.annotations")} onBack={onBack} backRef={backRef} />
       <MarksBrowser
         className="flex-1"
+        filtersClassName="mx-6"
         // The notes list insets its rows (for their hover surface) by two
-        // steps; pulling it out by the same keeps chapter names and the
-        // marks' rules on the filters' left edge.
-        listClassName="-mx-4"
+        // steps; one more puts chapter names and the marks' rules on the
+        // filters' left edge, six steps in from the dialog's.
+        listClassName="px-2"
         marks={marks}
         isLoading={isLoading}
         loadFailed={loadFailed}

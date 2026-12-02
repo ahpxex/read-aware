@@ -26,6 +26,11 @@ type MarksBrowserProps = {
   /** Lays out the marks the filter and search leave (never called with none). */
   children: (shown: Mark[]) => ReactNode;
   className?: string;
+  /**
+   * The filter row's own class, for a host whose list runs to an edge the
+   * filters stay inset from (a dialog whose scrollbar sits at its border).
+   */
+  filtersClassName?: string;
   /** The scrolling list's own class, for the host to line rows up with the filters. */
   listClassName?: string;
 };
@@ -50,6 +55,7 @@ export function MarksBrowser({
   emptyMessage,
   children,
   className,
+  filtersClassName,
   listClassName,
 }: MarksBrowserProps) {
   const { t } = useTranslation(["reader", "common"]);
@@ -85,7 +91,7 @@ export function MarksBrowser({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex min-h-8 items-center gap-3 border-b border-border pb-1">
+      <div className={cn("flex min-h-8 items-center gap-3 border-b border-border pb-1", filtersClassName)}>
         <ChoiceGroup
           ariaLabel={t("marks.filter")}
           className="shrink-0"

@@ -5,7 +5,8 @@
  * Pure presentation; the flow is `useAnnotationImport`.
  */
 import type { ReactNode } from "react";
-import { Body, Button, Dialog, Progress, ScrollArea, SearchSelect } from "@read-aware/ui";
+import { Body, Button, Dialog, Progress, ScrollArea, SearchSelect, surfaceBleedClassName } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, useTranslation } from "../../../i18n";
 import type { ImportSkips } from "../lib/import/imported-annotations";
 import type { AnnotationImportState, ImportReport, ImportRow } from "../hooks/useAnnotationImport";
@@ -103,7 +104,8 @@ function Review({
   const options = [{ value: "", label: t("marks.import.skip") }, ...shelfOptions];
   return (
     <>
-      <ScrollArea className="-mx-2 mt-4 max-h-[50vh] px-2">
+      {/* Bleeds to the dialog's sides so the scrollbar sits at its border. */}
+      <ScrollArea className={cn("mt-4 max-h-[50vh]", surfaceBleedClassName)}>
         <ul className="flex flex-col divide-y divide-border">
           {state.rows.map((row) => (
             <li key={row.key} className="flex flex-col gap-3 py-4 first:pt-0">

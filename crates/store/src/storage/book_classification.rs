@@ -62,7 +62,7 @@ pub fn read_snapshot(
     }
     // Ignore unrelated reading/metadata writes; include event identity to reject ABA.
     let event: Option<String> = conn.query_row(
-        "SELECT id FROM domain_events WHERE aggregate_type='book' AND aggregate_id=?1 AND type IN ('book.imported','book.narrativityClassified','book.merged','book.removed') ORDER BY rowid DESC LIMIT 1",
+        "SELECT id FROM domain_events WHERE aggregate_type='book' AND aggregate_id=?1 AND type IN ('book.imported','book.narrativityClassified','book.spoilerProtectionSet','book.merged','book.removed') ORDER BY rowid DESC LIMIT 1",
         [id], |row| row.get(0),
     ).optional()?;
     let revision = content_revision("bcl1", &(id, &narrativity, spoiler_sensitive, event))
@@ -91,6 +91,9 @@ pub fn book_classification_commit_inner(
     event: &EventRow,
     expected_revision: Option<&str>,
 ) -> Result<BookClassificationReceipt, CommandError> {
+    if event.event_type == "book.spoilerProtectionSet" {
+        return commit_spoiler_protection(conn, event, expected_revision);
+    }
     let p = event.payload.as_object().ok_or_else(invalid)?;
     let id = p
         .get("bookId")
@@ -179,6 +182,73 @@ pub fn book_classification_commit_inner(
         return Err(CommandError::new(
             "memory/conflict",
             "Classification was superseded during ordered replay",
+        ));
+    }
+    tx.commit()?;
+    Ok(BookClassificationReceipt {
+        snapshot,
+        changed: true,
+    })
+}
+
+/// The reader turning a book's spoiler protection on or off. It is their
+/// standing instruction, not a verdict that could go stale, so it carries no
+/// revision: the latest word wins. Unlike a classification it never touches
+/// the book's narrativity, so an unclassified book stays unclassified.
+fn commit_spoiler_protection(
+    conn: &mut Connection,
+    event: &EventRow,
+    expected_revision: Option<&str>,
+) -> Result<BookClassificationReceipt, CommandError> {
+    let p = event.payload.as_object().ok_or_else(invalid)?;
+    let id = p
+        .get("bookId")
+        .and_then(|v| v.as_str())
+        .ok_or_else(invalid)?;
+    let enabled = p
+        .get("spoilerSensitive")
+        .and_then(|v| v.as_bool())
+        .ok_or_else(invalid)?;
+    if !valid_id(id)
+        || p.len() != 2
+        || expected_revision.is_some()
+        || event.id.is_empty()
+        || event.aggregate_type.as_deref() != Some("book")
+        || event.aggregate_id.as_deref() != Some(id)
+        || event.origin.as_deref().is_none_or(str::is_empty)
+    {
+        return Err(invalid());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let snapshot = read_snapshot(&tx, id)?
+        .ok_or_else(|| CommandError::new("reader/book-not-found", "Book not found"))?;
+    if snapshot.spoiler_sensitive == Some(enabled) {
+        tx.commit()?;
+        return Ok(BookClassificationReceipt {
+            snapshot,
+            changed: false,
+        });
+    }
+    let exists: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM domain_events WHERE id=?1)",
+        [&event.id],
+        |row| row.get(0),
+    )?;
+    if exists {
+        return Err(invalid());
+    }
+    let report = commit_events_in_transaction(&tx, std::slice::from_ref(event))?;
+    if report.appended != 1 || report.applied != 1 {
+        return Err(CommandError::internal(
+            "Incomplete spoiler protection commit",
+        ));
+    }
+    let snapshot = read_snapshot(&tx, id)?
+        .ok_or_else(|| CommandError::internal("Spoiler protection target disappeared"))?;
+    if snapshot.spoiler_sensitive != Some(enabled) {
+        return Err(CommandError::new(
+            "memory/conflict",
+            "Spoiler protection was superseded during ordered replay",
         ));
     }
     tx.commit()?;

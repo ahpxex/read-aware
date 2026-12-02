@@ -1112,6 +1112,20 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             )
             ?;
         }
+        // The reader's own word on spoilers for one book, apart from the
+        // narrativity verdict: it sets the flag outright and touches nothing
+        // else, so a later automatic verdict (which only fills what is unset)
+        // leaves it alone in any order.
+        "book.spoilerProtectionSet" => {
+            let id = require(p, "bookId", t)?;
+            let Some(Value::Bool(spoiler_sensitive)) = p.get("spoilerSensitive") else {
+                return Err(format!("{t}: invalid spoiler sensitivity").into());
+            };
+            tx.execute(
+                "UPDATE books SET spoiler_sensitive = ?2, updated_at = ?3 WHERE id = ?1",
+                params![id, spoiler_sensitive, at],
+            )?;
+        }
         "profile.updated" => return profile::apply(tx, p, &at, &ev.id),
         "profile.onboarded" => return onboarding::apply(tx, ev),
         "context.bundlePublished" => return context_bundles::publish(tx, p, &at, &ev.id),

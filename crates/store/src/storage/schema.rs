@@ -1052,6 +1052,11 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         updated_at TEXT NOT NULL,
         PRIMARY KEY (book_id, source)
     );"),
+    // `book.spoilerProtectionSet`: the reader's own on/off for a book's
+    // spoiler protection, projected onto `books.spoiler_sensitive` (v52's
+    // column). No new table; the version exists so an older build's logged
+    // but unapplied copies are replayed after the upgrade (below).
+    (66, "book_spoiler_protection", ""),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1070,7 +1075,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 65;
+pub const SCHEMA_VERSION: i64 = 66;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1170,6 +1175,16 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                         'book.metadataExtracted', 'book.metadataProvided', 'book.tagsChanged',
                         'tag.renamed', 'tag.removed', 'book.rated',
                         'book.coverChosen', 'book.coverProvided'))",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if unapplied {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
+            }
+            if *version == 66 {
+                let unapplied: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM domain_events WHERE type = 'book.spoilerProtectionSet')",
                     [],
                     |row| row.get(0),
                 )?;

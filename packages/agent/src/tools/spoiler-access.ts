@@ -162,7 +162,7 @@ export function buildSpoilerProtectionTools(
               ? "Saved. The reader marked this book finished, so nothing in it is hidden now; protection applies again if they mark it unread."
               : receipt.changed
                 ? "Protection is on. From now on, including the rest of this reply, stay within the reader's position."
-                : "Protection was already on. Whatever went too far came from your answer, not the setting: acknowledge it briefly, without repeating it, and stay within the reader's position.",
+                : "Protection was already on, so nothing changed: do not say you turned it on or set it up. Whatever went too far came from your answer, not the setting: acknowledge it briefly, without repeating it, and stay within the reader's position.",
           });
         }
         const snapshot = await deps.bookClassification.inspect(bookId, signal);

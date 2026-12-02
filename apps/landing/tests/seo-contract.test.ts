@@ -16,7 +16,7 @@ function parseJsonLdBlocks(html: string): Record<string, any>[] {
 
 test("every public page has a unique title, description, canonical and resolvable language alternates", async () => {
   const titles = new Set<string>();
-  expect(urls.size).toBe(117);
+  expect(urls.size).toBe(119);
   for (const url of urls) {
     const path = new URL(url).pathname;
     const html = await Bun.file(new URL(`${path.slice(1)}index.html`, dist)).text();

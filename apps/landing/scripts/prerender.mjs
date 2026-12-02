@@ -203,6 +203,11 @@ const TOPIC_SOFTWARE_TARGETS = {
     downloadUrl: DOWNLOAD_URL,
     screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
   },
+  "/calibre-alternative": {
+    operatingSystem: "macOS, Windows, Linux, Android",
+    downloadUrl: DOWNLOAD_URL,
+    screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
+  },
   "/epub-reader-for-windows": {
     operatingSystem: "Windows",
     downloadUrl: WINDOWS_DOWNLOAD_URL,

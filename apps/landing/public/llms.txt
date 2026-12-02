@@ -33,11 +33,13 @@
 
 - [安卓 EPUB 阅读器](https://readaware.app/zh/epub-reader-for-android/): 官方 APK、设备要求、真实截图与同步额度
 - [Windows EPUB 阅读器](https://readaware.app/zh/epub-reader-for-windows/): EXE、MSI、便携版与签名状态
+- [Calibre 替代](https://readaware.app/zh/calibre-alternative/): 书库管理对比、有意不做的功能与 Calibre 书库导入
 
 - [Open-source ebook reader](https://readaware.app/open-source-ebook-reader/): the open-source story — AGPL-3.0, local-first, DRM-free
 - [EPUB reader for Windows](https://readaware.app/epub-reader-for-windows/): reading EPUB (and more) on Windows
 - [EPUB reader for Android](https://readaware.app/epub-reader-for-android/): the Android app and desktop sync
 - [CBZ & CBR comic reader](https://readaware.app/cbz-cbr-reader/): comic archives on the same shelf as your books
+- [Calibre alternative](https://readaware.app/calibre-alternative/): library management compared with Calibre, what is left out on purpose, and importing a Calibre library
 - [Changelog](https://readaware.app/changelog/): what changed in each release
 - [GitHub repository](https://github.com/ahpxex/read-aware): source code and release downloads
 - [Plugin marketplace registry](https://github.com/ahpxex/readaware-plugins): community plugin submissions

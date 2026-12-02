@@ -37,7 +37,8 @@ export const Route = createFileRoute("/open-source-ebook-reader")({
         EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF open in the same reader, with the same selection,
         highlights, and reading progress. Nothing is converted and nothing is uploaded: the file you import is the file
         you keep, and your annotations stay attached to the original text. ReadAware reads DRM-free files; DRM-protected
-        books are surfaced as unsupported rather than half-working.
+        books are surfaced as unsupported rather than half-working. Coming from Calibre? See how ReadAware works as a{" "}
+        <Link to="/calibre-alternative/">modern Calibre alternative</Link>.
       </p>
 
       <h2>Local-first, no account</h2>
@@ -95,8 +96,8 @@ const FAQS: TopicFaq[] = [
       "No. ReadAware reads DRM-free files and tells you clearly when a file is DRM-protected instead of failing halfway. Books you own without DRM — EPUB, MOBI, AZW3, FB2, PDF, and comic archives — open directly.",
   },
   {
-    question: "How is ReadAware different from Calibre?",
+    question: "Can ReadAware replace Calibre?",
     answer:
-      "Calibre is a library manager and format converter with a reader attached. ReadAware is reading-first: it opens your original files without conversion, and its distinctive part is memory — an assistant that knows what you've highlighted, asked, and read across your whole shelf.",
+      "For a DRM-free library, yes. ReadAware manages metadata, tags, series, ratings, and batch edits like Calibre, reads the original files without conversion, and its built-in Calibre Import plugin brings an existing Calibre library across. It does not convert formats, keep several libraries, or send books to devices.",
   },
 ];

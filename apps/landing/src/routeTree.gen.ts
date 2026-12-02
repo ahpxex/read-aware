@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BlogRouteImport } from './routes/blog'
+import { Route as CalibreAlternativeRouteImport } from './routes/calibre-alternative'
 import { Route as CbzCbrReaderRouteImport } from './routes/cbz-cbr-reader'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as DocsRouteImport } from './routes/docs'
@@ -60,6 +61,7 @@ import { Route as ZhHantPricingRouteImport } from './routes/zh-hant/pricing'
 import { Route as ZhHantPrivacyRouteImport } from './routes/zh-hant/privacy'
 import { Route as ZhIndexRouteImport } from './routes/zh/index'
 import { Route as ZhBlogRouteImport } from './routes/zh/blog'
+import { Route as ZhCalibreAlternativeRouteImport } from './routes/zh/calibre-alternative'
 import { Route as ZhChangelogRouteImport } from './routes/zh/changelog'
 import { Route as ZhDocsRouteImport } from './routes/zh/docs'
 import { Route as ZhEpubReaderForAndroidRouteImport } from './routes/zh/epub-reader-for-android'
@@ -146,6 +148,11 @@ const IndexRoute = IndexRouteImport.update({
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalibreAlternativeRoute = CalibreAlternativeRouteImport.update({
+  id: '/calibre-alternative',
+  path: '/calibre-alternative',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CbzCbrReaderRoute = CbzCbrReaderRouteImport.update({
@@ -392,6 +399,11 @@ const ZhIndexRoute = ZhIndexRouteImport.update({
 const ZhBlogRoute = ZhBlogRouteImport.update({
   id: '/zh/blog',
   path: '/zh/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZhCalibreAlternativeRoute = ZhCalibreAlternativeRouteImport.update({
+  id: '/zh/calibre-alternative',
+  path: '/zh/calibre-alternative',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ZhChangelogRoute = ZhChangelogRouteImport.update({
@@ -795,6 +807,7 @@ const ZhDocsPluginsPublishingRoute = ZhDocsPluginsPublishingRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
   '/changelog': typeof ChangelogRoute
   '/docs': typeof DocsRouteWithChildren
@@ -835,6 +848,7 @@ export interface FileRoutesByFullPath {
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
   '/zh/blog': typeof ZhBlogRouteWithChildren
+  '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/docs': typeof ZhDocsRouteWithChildren
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
@@ -924,6 +938,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
   '/changelog': typeof ChangelogRoute
   '/epub-reader-for-android': typeof EpubReaderForAndroidRoute
@@ -955,6 +970,7 @@ export interface FileRoutesByTo {
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
+  '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
   '/zh/epub-reader-for-windows': typeof ZhEpubReaderForWindowsRoute
@@ -1045,6 +1061,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
   '/changelog': typeof ChangelogRoute
   '/docs': typeof DocsRouteWithChildren
@@ -1085,6 +1102,7 @@ export interface FileRoutesById {
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
   '/zh/blog': typeof ZhBlogRouteWithChildren
+  '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/docs': typeof ZhDocsRouteWithChildren
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
@@ -1177,6 +1195,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/blog'
+    | '/calibre-alternative'
     | '/cbz-cbr-reader'
     | '/changelog'
     | '/docs'
@@ -1217,6 +1236,7 @@ export interface FileRouteTypes {
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
     | '/zh/blog'
+    | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/docs'
     | '/zh/epub-reader-for-android'
@@ -1306,6 +1326,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/calibre-alternative'
     | '/cbz-cbr-reader'
     | '/changelog'
     | '/epub-reader-for-android'
@@ -1337,6 +1358,7 @@ export interface FileRouteTypes {
     | '/zh-hant/changelog'
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
+    | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/epub-reader-for-android'
     | '/zh/epub-reader-for-windows'
@@ -1426,6 +1448,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/blog'
+    | '/calibre-alternative'
     | '/cbz-cbr-reader'
     | '/changelog'
     | '/docs'
@@ -1466,6 +1489,7 @@ export interface FileRouteTypes {
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
     | '/zh/blog'
+    | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/docs'
     | '/zh/epub-reader-for-android'
@@ -1557,6 +1581,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BlogRoute: typeof BlogRouteWithChildren
+  CalibreAlternativeRoute: typeof CalibreAlternativeRoute
   CbzCbrReaderRoute: typeof CbzCbrReaderRoute
   ChangelogRoute: typeof ChangelogRoute
   DocsRoute: typeof DocsRouteWithChildren
@@ -1591,6 +1616,7 @@ export interface RootRouteChildren {
   ZhHantPricingRoute: typeof ZhHantPricingRoute
   ZhHantPrivacyRoute: typeof ZhHantPrivacyRoute
   ZhBlogRoute: typeof ZhBlogRouteWithChildren
+  ZhCalibreAlternativeRoute: typeof ZhCalibreAlternativeRoute
   ZhChangelogRoute: typeof ZhChangelogRoute
   ZhDocsRoute: typeof ZhDocsRouteWithChildren
   ZhEpubReaderForAndroidRoute: typeof ZhEpubReaderForAndroidRoute
@@ -1620,6 +1646,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog'
       preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calibre-alternative': {
+      id: '/calibre-alternative'
+      path: '/calibre-alternative'
+      fullPath: '/calibre-alternative'
+      preLoaderRoute: typeof CalibreAlternativeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cbz-cbr-reader': {
@@ -1963,6 +1996,13 @@ declare module '@tanstack/react-router' {
       path: '/zh/blog'
       fullPath: '/zh/blog'
       preLoaderRoute: typeof ZhBlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh/calibre-alternative': {
+      id: '/zh/calibre-alternative'
+      path: '/zh/calibre-alternative'
+      fullPath: '/zh/calibre-alternative'
+      preLoaderRoute: typeof ZhCalibreAlternativeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zh/changelog': {
@@ -2766,6 +2806,7 @@ const ZhDocsRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BlogRoute: BlogRouteWithChildren,
+  CalibreAlternativeRoute: CalibreAlternativeRoute,
   CbzCbrReaderRoute: CbzCbrReaderRoute,
   ChangelogRoute: ChangelogRoute,
   DocsRoute: DocsRouteWithChildren,
@@ -2800,6 +2841,7 @@ const rootRouteChildren: RootRouteChildren = {
   ZhHantPricingRoute: ZhHantPricingRoute,
   ZhHantPrivacyRoute: ZhHantPrivacyRoute,
   ZhBlogRoute: ZhBlogRouteWithChildren,
+  ZhCalibreAlternativeRoute: ZhCalibreAlternativeRoute,
   ZhChangelogRoute: ZhChangelogRoute,
   ZhDocsRoute: ZhDocsRouteWithChildren,
   ZhEpubReaderForAndroidRoute: ZhEpubReaderForAndroidRoute,

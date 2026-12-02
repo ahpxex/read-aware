@@ -7,6 +7,7 @@ import { book as paleFire, chapters, sampleMarks } from "../../shelf/components/
 import { groupMarksByBook } from "../lib/marks-by-book";
 import type { Highlight, Note } from "../lib/annotation-types";
 import { AnnotationsWorkspaceView, type AnnotationsWorkspaceViewProps } from "./AnnotationsWorkspaceView";
+import { expectScrollsToEdge, findScroller, textStart } from "../../../story-support/surface-edge";
 
 const walden: LibraryBook = {
   ...paleFire,
@@ -98,8 +99,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Every book, grouped by book; a removed book keeps its marks under "Removed book". */
-export const AllBooks: Story = {};
+/**
+ * Every book, grouped by book; a removed book keeps its marks under "Removed
+ * book". The list scrolls the section's whole width, its scrollbar at the
+ * window's edge, while its column stays under the filters.
+ */
+export const AllBooks: Story = {
+  play: async ({ canvasElement }) => {
+    const section = within(canvasElement).getByRole("region", { name: "All books" });
+    const list = await findScroller(section);
+    await expectScrollsToEdge(section, list);
+    const filters = list.previousElementSibling!;
+    await expect(Math.abs(textStart(list) - filters.getBoundingClientRect().left)).toBeLessThan(1);
+  },
+};
 
 /** One book, grouped by its chapters, as its details dialog lists them. */
 export const OneBook: Story = {

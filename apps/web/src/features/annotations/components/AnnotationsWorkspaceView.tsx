@@ -19,6 +19,14 @@ import type { LibraryBook } from "../../library";
 import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "../../reader";
 import type { BookMarks, Mark } from "../lib/marks-by-book";
 
+/**
+ * The wide page's reading column: at most 48rem, and never closer than two
+ * rem to the section's sides. The list's column is a step wider on each side,
+ * where the notes list insets its rows.
+ */
+const COLUMN = "mx-auto w-[min(48rem,calc(100%-4rem))]";
+const LIST_COLUMN = "mx-auto w-[min(50rem,calc(100%-2rem))]";
+
 export type AnnotationsWorkspaceViewProps = {
   books: BookMarks<LibraryBook>[];
   selectedBookId: string | null;
@@ -76,9 +84,16 @@ export function AnnotationsWorkspaceView({
   const browser = (
     <MarksBrowser
       className="min-h-0 flex-1"
-      // The notes list insets its rows (for their hover surface) by two steps;
-      // pulling it out by the same keeps the marks' rules on the filters' edge.
-      listClassName="-mx-4"
+      // The notes list insets its rows (for their hover surface) by two steps.
+      // On a phone the list is pulled out by the same, to the screen's edges,
+      // so the marks' rules sit on the filters' edge. On a wide screen the list
+      // scrolls the section's whole width, its scrollbar at the window's edge,
+      // and centres a column two steps wider than the filters' instead; a
+      // gutter as wide as the scrollbar on the other side keeps that column
+      // centred on the section, so it stays under the filters.
+      filtersClassName={isPhone ? undefined : COLUMN}
+      listClassName={isPhone ? "-mx-4" : "[scrollbar-gutter:stable_both-edges]"}
+      listContentClassName={isPhone ? undefined : LIST_COLUMN}
       marks={scopeMarks}
       isLoading={isLoading}
       loadFailed={loadFailed}
@@ -165,13 +180,11 @@ export function AnnotationsWorkspaceView({
           </ul>
         </ScrollArea>
       </nav>
-      <section aria-label={heading} className="flex min-w-0 flex-1 justify-center px-8 pt-6">
-        <div className="flex w-full max-w-3xl min-w-0 flex-col">
-          <Body as="h2" className="mb-3 truncate font-serif text-lg text-fg">
-            {heading}
-          </Body>
-          {browser}
-        </div>
+      <section aria-label={heading} className="flex min-w-0 flex-1 flex-col pt-6">
+        <Body as="h2" className={cn("mb-3 truncate font-serif text-lg text-fg", COLUMN)}>
+          {heading}
+        </Body>
+        {browser}
       </section>
     </div>
   );

@@ -33,6 +33,12 @@ type MarksBrowserProps = {
   filtersClassName?: string;
   /** The scrolling list's own class, for the host to line rows up with the filters. */
   listClassName?: string;
+  /**
+   * A column inside the scrolling list, for a host that centres its content on
+   * a wide page while the list scrolls the full width (its scrollbar at the
+   * page's edge, not the column's).
+   */
+  listContentClassName?: string;
 };
 
 /**
@@ -57,6 +63,7 @@ export function MarksBrowser({
   className,
   filtersClassName,
   listClassName,
+  listContentClassName,
 }: MarksBrowserProps) {
   const { t } = useTranslation(["reader", "common"]);
   const highlightCount = marks.filter((mark) => mark.type === "highlight").length;
@@ -128,28 +135,30 @@ export function MarksBrowser({
         )}
       </div>
       <ScrollArea className={cn("min-h-0 flex-1", listClassName)}>
-        {isLoading ? (
-          <div className="flex justify-center py-8">
-            <Spinner size="sm" />
-          </div>
-        ) : loadFailed ? (
-          <div className="px-4 py-4">
-            <InlineError
-              onRetry={failure?.retryable ? onRetry : undefined}
-              retryLabel={t("common:errorBoundary.retry")}
-            >
-              {failure?.body ?? t("common:errors.generic")}
-            </InlineError>
-          </div>
-        ) : marks.length === 0 ? (
-          <Body className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</Body>
-        ) : shown.length === 0 ? (
-          <Body className="px-4 py-4 text-sm text-fg-muted">
-            {trimmed ? t("marks.noMatches", { query: trimmed }) : t("marks.nothingToShow")}
-          </Body>
-        ) : (
-          children(shown)
-        )}
+        <div className={listContentClassName}>
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <Spinner size="sm" />
+            </div>
+          ) : loadFailed ? (
+            <div className="px-4 py-4">
+              <InlineError
+                onRetry={failure?.retryable ? onRetry : undefined}
+                retryLabel={t("common:errorBoundary.retry")}
+              >
+                {failure?.body ?? t("common:errors.generic")}
+              </InlineError>
+            </div>
+          ) : marks.length === 0 ? (
+            <Body className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</Body>
+          ) : shown.length === 0 ? (
+            <Body className="px-4 py-4 text-sm text-fg-muted">
+              {trimmed ? t("marks.noMatches", { query: trimmed }) : t("marks.nothingToShow")}
+            </Body>
+          ) : (
+            children(shown)
+          )}
+        </div>
       </ScrollArea>
     </div>
   );

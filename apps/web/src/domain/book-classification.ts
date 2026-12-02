@@ -54,7 +54,11 @@ export function changeBookClassification(
     {
       type: "book.narrativityClassified",
       origin,
-      payload: { bookId: change.bookId, narrativity: change.narrativity },
+      payload: {
+        bookId: change.bookId,
+        narrativity: change.narrativity,
+        ...(change.spoilerSensitive !== undefined ? { spoilerSensitive: change.spoilerSensitive } : {}),
+      },
     },
     change.expectedRevision,
     signal,

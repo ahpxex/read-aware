@@ -2,7 +2,8 @@
  * Semantic tests for `patchedDependencies` reachable from this package:
  * `openai` and `@anthropic-ai/sdk` (both via `@earendil-works/pi-ai`) carried a
  * lookbehind in their path-parameter guard, and pi-ai used one to drop lone
- * surrogates — code the app ships to iOS 16.0 WebKit, which cannot parse
+ * surrogates and as token boundaries in its retry and context-overflow error
+ * classifiers — code the app ships to iOS 16.0 WebKit, which cannot parse
  * lookbehind (issue #41). These exercise the real patched modules, so a lost
  * or reverted patch fails here.
  */
@@ -49,6 +50,31 @@ describe.each(["openai", "@anthropic-ai/sdk"])("%s path tag", (name) => {
     const pathLine = lines.findIndex((line) => line === "/v1/../run");
     expect(pathLine).toBeGreaterThan(-1);
     expect(lines[pathLine + 1]).toBe("    ^^");
+  });
+});
+
+type ProviderFailure = { stopReason: "error"; errorMessage: string; provider: string };
+const failure = (errorMessage: string): ProviderFailure => ({ stopReason: "error", errorMessage, provider: "test" });
+
+describe("@earendil-works/pi-ai error classifiers", () => {
+  test("status codes and socket errors retry only as standalone tokens", async () => {
+    const { isRetryableAssistantError } = (await import("@earendil-works/pi-ai/utils/retry")) as {
+      isRetryableAssistantError: (message: ProviderFailure) => boolean;
+    };
+    for (const retryable of ["503", "HTTP 503 Service Unavailable", "(525)", "read ECONNRESET", "ETIMEDOUT"])
+      expect(isRetryableAssistantError(failure(retryable))).toBe(true);
+    for (const terminal of ["request id 15030", "a5030b", "xECONNRESET", "ECONNRESET_1", "bad request"])
+      expect(isRetryableAssistantError(failure(terminal))).toBe(false);
+  });
+
+  test("request_too_large is an overflow only as its own identifier", async () => {
+    const { isContextOverflow } = (await import("@earendil-works/pi-ai/utils/overflow")) as {
+      isContextOverflow: (message: ProviderFailure) => boolean;
+    };
+    expect(isContextOverflow(failure("request_too_large"))).toBe(true);
+    expect(isContextOverflow(failure('413 {"error":{"type":"request_too_large"}}'))).toBe(true);
+    expect(isContextOverflow(failure("plugin_request_too_large"))).toBe(false);
+    expect(isContextOverflow(failure("request_too_large_x"))).toBe(false);
   });
 });
 

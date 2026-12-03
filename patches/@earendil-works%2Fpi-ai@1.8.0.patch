@@ -1,0 +1,59 @@
+diff --git a/dist/utils/overflow.js b/dist/utils/overflow.js
+index 505e404bc7e6a1d03dc7fd20a6f0f368eb0b6dba..9b66becda56755cda2912405eb5b97f128a3ec73 100644
+--- a/dist/utils/overflow.js
++++ b/dist/utils/overflow.js
+@@ -38,7 +38,9 @@
+ const OVERFLOW_PATTERNS = [
+     /prompt (?:is )?too long/i, // Anthropic and z.ai token overflow
+     /prompt exceeds max length/i, // z.ai CN endpoint token overflow
+-    /(?<![a-z0-9_])request_too_large(?![a-z0-9_])/i, // Anthropic request byte-size error code, not a longer identifier
++    // Anthropic request byte-size error code, not a longer identifier. A consumed boundary instead of the
++    // `(?<![a-z0-9_])` lookbehind, which Safari < 16.4 cannot parse; every pattern here is only tested.
++    /(?:^|[^a-z0-9_])request_too_large(?![a-z0-9_])/i,
+     /decoded body exceeds \d+ bytes/i, // OpenCode Go request byte-size limit, sent as HTTP 400
+     /input is too long for requested model/i, // Amazon Bedrock
+     /exceeds the context window/i, // OpenAI (Completions & Responses API)
+diff --git a/dist/utils/retry.js b/dist/utils/retry.js
+index 10ac5feffddd8868480fda78440995e11df5c8bc..0d925e8167271148d2a5a73233490c54a9ef6a5c 100644
+--- a/dist/utils/retry.js
++++ b/dist/utils/retry.js
+@@ -45,7 +45,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
+     // Status codes must not be part of a longer word or number, e.g. a request id or byte count (#11057).
+     // 520, 524 and 525 are Cloudflare's: an unknown error, a timeout, and a failed TLS
+     // handshake between Cloudflare and the provider's origin, usually while it restarts.
+-    "(?<![a-z0-9])(?:429|500|502|503|504|520|524|525)(?![a-z0-9])",
++    // A consumed boundary instead of the `(?<![a-z0-9])` lookbehind, which Safari < 16.4 cannot parse;
++    // the pattern is only tested, never matched for its text, so the two are equivalent.
++    "(?:^|[^a-z0-9])(?:429|500|502|503|504|520|524|525)(?![a-z0-9])",
+     // Also matches "The service is temporarily unavailable" (#10965).
+     "service.?(?:is.?)?(?:temporarily.?)?unavailable",
+     // Gateway wording such as "The provider is temporarily unavailable. Retry shortly." (#12227).
+@@ -91,7 +93,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
+     // Bare Node socket error codes, e.g. "read ECONNRESET", "write EPIPE", or
+     // "connect ETIMEDOUT 1.2.3.4:443" when a transport reports only the code (#12128).
+     // The codes must not be part of a longer identifier.
+-    "(?<![a-z0-9_])(?:ECONNRESET|ECONNABORTED|ECONNREFUSED|ETIMEDOUT|EPIPE)(?![a-z0-9_])",
++    // A consumed boundary instead of the `(?<![a-z0-9_])` lookbehind, which Safari < 16.4 cannot parse;
++    // the pattern is only tested, never matched for its text, so the two are equivalent.
++    "(?:^|[^a-z0-9_])(?:ECONNRESET|ECONNABORTED|ECONNREFUSED|ETIMEDOUT|EPIPE)(?![a-z0-9_])",
+     "connection reset by peer",
+     "ENOTFOUND",
+     "EAI_AGAIN",
+diff --git a/dist/utils/sanitize-unicode.js b/dist/utils/sanitize-unicode.js
+index d52c4b9e8b960be6b81e1e9c6d9aa6572f11ecd6..bc82ee94ec6d5531af74968a36d897db41b2be3c 100644
+--- a/dist/utils/sanitize-unicode.js
++++ b/dist/utils/sanitize-unicode.js
+@@ -19,8 +19,9 @@
+  * sanitizeSurrogates(`Text ${unpaired} here`) // => "Text  here"
+  */
+ export function sanitizeSurrogates(text) {
+-    // Replace unpaired high surrogates (0xD800-0xDBFF not followed by low surrogate)
+-    // Replace unpaired low surrogates (0xDC00-0xDFFF not preceded by high surrogate)
+-    return text.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
++    // `\p{Surrogate}` with the `u` flag matches only LONE surrogates — a
++    // paired high+low reads as one supplementary code point — which is exactly
++    // the previous lookbehind formulation, but parseable on Safari < 16.4.
++    return text.replace(/\p{Surrogate}/gu, "");
+ }
+ //# sourceMappingURL=sanitize-unicode.js.map
+\ No newline at end of file

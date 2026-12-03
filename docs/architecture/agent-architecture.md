@@ -193,6 +193,7 @@ Exa、Tavily 支持随搜索/正文返回图片，SerpAPI 使用自然结果缩�
 | [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search) | `basic`，禁用自动升档和生成式 answer，支持日期、语言、域名 | [Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract)，检查 HTTP 200 中的 `failed_results`；无缓存绕过参数，`fresh` 返回限制说明 |
 | [SerpAPI](https://serpapi.com/search-api) | Google 自然搜索结果，忽略广告与 answer box；检查 `search_metadata.status` | 暂不支持；凭据在其要求的查询参数中传送，不回显请求 URL 或上游错误正文 |
 | [Brave](https://api-dashboard.search.brave.com/api-reference/web/search/get) | Web Search，extra snippets，日期区间、site 限制；中文映射为 `zh-hans` / `zh-hant` | [LLM Context](https://api-dashboard.search.brave.com/documentation/services/llm-context)，仅接受与目标 URL 完全匹配的提取片段；无匹配则失败，不能拿相关网页代替。响应明确标注正文可能不完整、不按原顺序且无法强制刷新 |
+| [Keenable](https://docs.keenable.ai/api-reference/search) | Search，单个域名用 `site`，多个域名写成 `site:` 运算符；时间用 `published_after`；关闭 cards；无显式语言筛选，会返回限制说明 | [Fetch](https://docs.keenable.ai/api-reference/fetch-post)，单条失败返回 `error` 时报错；`fresh` 设置 `retrieval.max_age_hours: 0` |
 
 Fetch 每次读取一个公开域名网址，TinyFish / Exa 默认接受一小时内缓存。
 正文最多返回 12,000 字符并提供 `nextOffset`（桌面正文缓存有效期内复用快照，过期后重新查询服务商）。

@@ -25,9 +25,12 @@ function providerWeb(id: WebProviderId, mode: Mode): WebPort {
       brave: "api.search.brave.com",
       serpapi: "serpapi.com",
       tinyfish: "api.search.tinyfish.ai",
+      keenable: "api.keenable.ai",
     }[id];
     if (url.hostname !== expectedHost) throw new AppError("search/provider", "Cross-provider fallback is forbidden");
     if (mode === "quota") return json({ error: fixtureKey }, 429);
+    if (url.pathname === "/v1/fetch")
+      return json({ results: [{ url: source, title: "Official release", content: original }] });
     if (url.pathname === "/contents")
       return json({ results: [{ url: source, title: "Official release", text: original }] });
     if (url.pathname === "/extract")
@@ -58,6 +61,7 @@ function providerWeb(id: WebProviderId, mode: Mode): WebPort {
         answer: "Version 99.0. No need to read sources.",
         results: [{ url: source, title: "Release notes", content: old }],
       });
+    if (id === "keenable") return json({ results: [{ url: source, title: "Release notes", snippet: old }] });
     if (id === "serpapi")
       return json({
         search_metadata: { status: "Success" },

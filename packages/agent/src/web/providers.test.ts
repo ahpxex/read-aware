@@ -4,6 +4,7 @@ import { createExaClient } from "./exa";
 import { createTavilyClient } from "./tavily";
 import { createSerpApiClient } from "./serpapi";
 import { createBraveClient } from "./brave";
+import { createKeenableClient } from "./keenable";
 import { fetchInputUrl } from "../models/transport";
 
 const key = "private-provider-test-key";
@@ -44,6 +45,41 @@ test("Exa maps filters and highlights; contents freshness uses maxAgeHours, not 
   expect(bodies[2]!.maxAgeHours).toBe(1);
   await expect(
     createExaClient(key, async () => json({ results: [], statuses: [{ status: "error" }] })).fetch({ url }),
+  ).rejects.toMatchObject({ code: "search/fetch-failed" });
+});
+
+test("Keenable sends its key header, one domain as site, recency as published_after; fetch errors are not empty success", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const client = createKeenableClient(key, async (request, init) => {
+    expect(new Headers(init?.headers).get("X-API-Key")).toBe(key);
+    bodies.push(JSON.parse(init?.body as string));
+    return fetchInputUrl(request).endsWith("/v1/search")
+      ? json({ results: [{ title: "Release", url, snippet: "Cedar 4.2", published_at: "2026-09-19" }] })
+      : json({ results: [{ url, title: "Release", content: "x".repeat(800), image: null }] });
+  });
+  const result = await client.search(query);
+  expect(result.sources).toEqual([{ ...source, publishedAt: "2026-09-19" }]);
+  expect(result.warnings?.[0]).toContain("language");
+  expect(bodies[0]).toEqual({
+    query: "release",
+    max_results: 1,
+    snippet_max_length: 800,
+    disable_cards: true,
+    site: "example.org",
+    published_after: "7d",
+  });
+  await client.search({ query: "release", domains: ["example.org", "example.com"] });
+  expect(bodies[1]!.query).toBe("release (site:example.org OR site:example.com)");
+  expect(bodies[1]).not.toHaveProperty("site");
+  expect(await client.fetch({ url, fresh: true, maxChars: 500 })).toMatchObject({
+    nextOffset: 500,
+    text: "x".repeat(500),
+  });
+  expect(bodies[2]).toEqual({ urls: [url], retrieval: { max_age_hours: 0 } });
+  await client.fetch({ url });
+  expect(bodies[3]).toEqual({ urls: [url] });
+  await expect(
+    createKeenableClient(key, async () => json({ results: [{ url, error: { code: "fetch_failed" } }] })).fetch({ url }),
   ).rejects.toMatchObject({ code: "search/fetch-failed" });
 });
 

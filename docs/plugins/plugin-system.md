@@ -7194,14 +7194,18 @@ Manifest font validation is unchanged.
 
 `contributions.settingsPage` 1.0 registers one `{ view() }` provider per plugin.
 It uses the existing declarative view renderer and navigation, not custom DOM.
-An enabled plugin with a registered page appears as a separate Settings section
-and has a Configure button in Plugins. The custom page replaces the manifest
+An enabled plugin with a registered page or manifest settings gets its own
+settings page, nested under Settings → Plugins rather than listed in the
+Settings rail: its Configure button there opens the page, a breadcrumb (the top
+bar's back on phones) returns to Plugins, and `plugin:<id>` deep links land on
+it directly. If the plugin is disabled while its page is open, Settings returns
+to Plugins. The custom page replaces the manifest
 form on that surface; existing manifest-only forms remain unchanged. Registration
 is staged and owned by activation; replacement/disable retires callbacks and
 open views. Failed loading surfaces a localized error rather than an empty page.
 
-The bundled `image-background` plugin (1.3) manages up to twelve named themes in
-its own Settings section and requires views 1.7 and `domains.settings` 1.6. The
+The bundled `image-background` plugin (1.3) manages up to twelve named themes on
+its own settings page and requires views 1.7 and `domains.settings` 1.6. The
 page opens with a Page color select listing Auto, every `themes.readerBases()`
 entry and the saved image themes; it writes the global `reading.theme` shared
 with Reading settings under an exact `settingsAccess` read/write grant, and a

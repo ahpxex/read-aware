@@ -39,6 +39,15 @@ import {
 import { workspace } from "../../services/workspace";
 import { installedPluginsAtom, pluginSettingsPagesAtom } from "../plugins/state/plugin-store";
 import type { PluginManifest } from "../plugins/lib/plugin-types";
+import {
+  PLUGIN_PAGES_PARENT,
+  hasSettingsPage,
+  isForwardSettingsMove,
+  parentSettingsSection,
+  railSettingsSection,
+  resolveSettingsSection,
+  type SettingsPages,
+} from "./lib/settings-navigation";
 import { AboutPanel } from "./sections/AboutPanel";
 import { PluginSettingsSectionPanel } from "./sections/PluginSettingsSectionPanel";
 import { AIPanel } from "./sections/AIPanel";
@@ -52,7 +61,7 @@ import { ShortcutsPanel } from "./sections/ShortcutsPanel";
 
 // Deep-linkable from anywhere via `settingsSectionRequestAtom` — the id union
 // lives with the atom so requesters don't import the dialog. Panels exist for
-// the CORE ids; `plugin:<id>` requests resolve against the entry list below.
+// the CORE ids; `plugin:<id>` requests resolve to a plugin page under Plugins.
 type SectionId = CoreSettingsSectionId;
 
 type SettingsSection = {
@@ -79,14 +88,16 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 /**
- * The sidebar's full entry list: the core sections, then — after a divider —
- * one section per ENABLED plugin that declares settings. Plugins get real
- * settings tabs, not just a buried button on their Plugins-panel card.
+ * A page the dialog can show: a core section, or one enabled plugin's
+ * settings page. Plugin pages are not rail entries — they sit one level below
+ * Plugins (see `lib/settings-navigation.ts`), so the rail keeps a fixed length
+ * however many plugins are installed, and its only way in is the plugin's
+ * Configure button on the Plugins page (or a `plugin:<id>` deep link).
  */
-type NavEntry = { kind: "core"; section: SettingsSection } | { kind: "plugin"; manifest: PluginManifest };
+type SettingsPageEntry = { kind: "core"; section: SettingsSection } | { kind: "plugin"; manifest: PluginManifest };
 
-const entryKey = (entry: NavEntry): SettingsSectionId =>
-  entry.kind === "core" ? entry.section.id : `plugin:${entry.manifest.id}`;
+const pageKey = (page: SettingsPageEntry): SettingsSectionId =>
+  page.kind === "core" ? page.section.id : `plugin:${page.manifest.id}`;
 
 const EXIT_DURATION_MS = 220;
 const INDICATOR_HEIGHT = 18;
@@ -108,47 +119,71 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const [isPresent, setIsPresent] = useState(open);
   const [isClosing, setIsClosing] = useState(false);
   const workspaceSources = useAtomValue(workspaceSourcesAtom);
-  const [activeNavigation, setActiveNavigation] = useState(() => stampEventCause({ index: 0 }, "system"));
-  const activeIndex = activeNavigation.index;
-  function setActiveIndex(index: number, source: DomainActor = "user") {
-    setActiveNavigation(stampEventCause({ index }, causalActor(source)));
-  }
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [indicatorY, setIndicatorY] = useState<number | null>(null);
 
   const installedPlugins = useAtomValue(installedPluginsAtom);
   const pluginPages = useAtomValue(pluginSettingsPagesAtom);
-  const entries: NavEntry[] = [
-    ...SECTIONS.filter((section) => section.available?.() ?? true).map(
-      (section): NavEntry => ({ kind: "core", section }),
-    ),
-    ...installedPlugins
-      .filter(
-        (plugin) =>
-          plugin.enabled &&
-          (plugin.manifest.settings?.length || pluginPages.some((page) => page.pluginId === plugin.manifest.id)),
-      )
-      .map((plugin): NavEntry => ({ kind: "plugin", manifest: plugin.manifest })),
-  ];
-  const entryLabel = (entry: NavEntry) =>
-    entry.kind === "core" ? t(`sections.${entry.section.id}`) : entry.manifest.name;
+  const coreSections = SECTIONS.filter((section) => section.available?.() ?? true);
+  const pluginManifests = installedPlugins
+    .filter(
+      (plugin) =>
+        plugin.enabled &&
+        (plugin.manifest.settings?.length || pluginPages.some((page) => page.pluginId === plugin.manifest.id)),
+    )
+    .map((plugin) => plugin.manifest);
+  const pages: SettingsPages = {
+    core: coreSections.map((section) => section.id),
+    plugins: new Set(pluginManifests.map((manifest): SettingsSectionId => `plugin:${manifest.id}`)),
+  };
+  /** The page a navigation target shows right now (a vanished plugin page shows Plugins). */
+  function pageFor(section: SettingsSectionId): SettingsPageEntry {
+    const resolved = resolveSettingsSection(pages, section);
+    const manifest = pluginManifests.find((candidate) => `plugin:${candidate.id}` === resolved);
+    if (manifest) return { kind: "plugin", manifest };
+    return { kind: "core", section: coreSections.find((candidate) => candidate.id === resolved) ?? coreSections[0]! };
+  }
+  const pageLabel = (page: SettingsPageEntry) =>
+    page.kind === "core" ? t(`sections.${page.section.id}`) : page.manifest.name;
 
-  // Phone: two-level drill-in navigation — `null` shows the section list,
-  // an index shows that section's panel. Reset to the list on every open.
-  const [phoneNavigation, setPhoneNavigation] = useState(() =>
-    stampEventCause({ index: null as number | null }, "system"),
+  // Desktop: the page shown beside the rail.
+  const [activeNavigation, setActiveNavigation] = useState(() =>
+    stampEventCause({ section: SECTIONS[0]!.id as SettingsSectionId }, "system"),
   );
-  const phoneSectionIndex = phoneNavigation.index;
-  function setPhoneSectionIndex(index: number | null, source: DomainActor = "user") {
-    setPhoneNavigation(stampEventCause({ index }, causalActor(source)));
+  const activePage = pageFor(activeNavigation.section);
+  const activeKey = pageKey(activePage);
+  function setActiveSection(section: SettingsSectionId, source: DomainActor = "user") {
+    setDirection(isForwardSettingsMove(pages, activeKey, section) ? "forward" : "backward");
+    setActiveNavigation(stampEventCause({ section }, causalActor(source)));
+  }
+
+  // Phone: drill-in navigation — `null` shows the section list, a section
+  // shows its page, and a plugin page sits one level deeper, under Plugins.
+  // Reset to the list on every open.
+  const [phoneNavigation, setPhoneNavigation] = useState(() =>
+    stampEventCause({ section: null as SettingsSectionId | null }, "system"),
+  );
+  const phonePage = phoneNavigation.section === null ? null : pageFor(phoneNavigation.section);
+  const phoneKey = phonePage ? pageKey(phonePage) : null;
+  const phoneParent = phoneKey ? parentSettingsSection(phoneKey) : null;
+  function setPhoneSection(section: SettingsSectionId | null, source: DomainActor = "user") {
+    // Only climbing back to the parent reads as backward; the section list
+    // has its own return motion (`returnedFromPanelRef`).
+    setDirection(section !== null && section === phoneParent ? "backward" : "forward");
+    setPhoneNavigation(stampEventCause({ section }, causalActor(source)));
   }
   // The list page only animates when returning from a panel, not on open.
   const returnedFromPanelRef = useRef(false);
   const [sectionRequest, setSectionRequest] = useAtom(settingsSectionRequestAtom);
 
-  function returnToSectionList() {
+  /** One level up on the phone: a plugin page returns to Plugins, a section to the list. */
+  function phoneBack() {
+    if (phoneParent) {
+      setPhoneSection(phoneParent);
+      return;
+    }
     returnedFromPanelRef.current = true;
-    setPhoneSectionIndex(null);
+    setPhoneSection(null);
   }
 
   usePanelSwipeDismiss(phonePageRef, {
@@ -156,25 +191,25 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     enabled: isPhone && isIOS(),
     exit: "right",
     edgeOnly: true,
-    navigationKey: phoneSectionIndex,
+    navigationKey: phoneKey,
     onDismiss: () => {
-      if (phoneSectionIndex !== null) returnToSectionList();
+      if (phoneKey !== null) phoneBack();
       else onClose();
     },
   });
 
-  // Android back gesture: a drilled-in section is a deeper layer, so back
-  // returns to the section list; at the list level the event falls through and
-  // the app-level handler closes the dialog itself.
+  // Android back gesture: a drilled-in page is a deeper layer, so back goes
+  // one level up; at the list level the event falls through and the
+  // app-level handler closes the dialog itself.
   useBackInterceptor(() => {
-    if (!open || !isPhone || phoneSectionIndex == null) return false;
-    returnToSectionList();
+    if (!open || !isPhone || phoneKey == null) return false;
+    phoneBack();
     return true;
   });
 
   // The opening actor is read when the dialog opens; a new source alone never resets it.
   const resetPhoneNavigation = useEffectEvent(() =>
-    setPhoneSectionIndex(null, actorFromEvent(workspaceSources.settingsOpen)),
+    setPhoneSection(null, actorFromEvent(workspaceSources.settingsOpen)),
   );
   useEffect(() => {
     if (closeTimerRef.current != null) {
@@ -200,20 +235,19 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     }, EXIT_DURATION_MS);
   }, [open, isPresent]);
 
-  // Deep-link: land on the requested section (drilled straight in on phones).
-  // Matches the full entry list, so `plugin:<id>` requests land on a plugin's
-  // own section (entryKey of a core entry IS its section id).
+  // Deep-link: land on the requested page (drilled straight in on phones).
+  // `plugin:<id>` requests land on that plugin's page under Plugins.
   // Declared AFTER the open-reset effect above so it runs later in the same
-  // commit — the reset's `setPhoneSectionIndex(null)` cannot undo the drill-in.
+  // commit — the reset's `setPhoneSection(null)` cannot undo the drill-in.
   // One-shot: clearing the atom re-runs this effect, which bails immediately.
-  // `entries` and the layout are read as of the request; only a new request
-  // (or opening with one pending) lands.
-  const landOnRequestedSection = useEffectEvent((request: string) => {
+  // The available pages and the layout are read as of the request; only a new
+  // request (or opening with one pending) lands. A request for a page that
+  // does not exist is dropped.
+  const landOnRequestedSection = useEffectEvent((request: SettingsSectionId) => {
     const source = actorFromEvent(workspaceSources.sectionRequest);
-    const index = entries.findIndex((entry) => entryKey(entry) === request);
-    if (index >= 0) {
-      setActiveIndex(index, source);
-      if (isPhone) setPhoneSectionIndex(index, source);
+    if (hasSettingsPage(pages, request)) {
+      setActiveSection(request, source);
+      if (isPhone) setPhoneSection(request, source);
     }
     setSectionRequest(null, source);
   });
@@ -248,15 +282,9 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     };
   }, [isPresent, onClose]);
 
-  // A plugin toggling off can shrink the entry list under the active index.
-  const safeActiveIndex = Math.min(activeIndex, entries.length - 1);
-  const setActiveSection = useSetAtom(activeSettingsSectionAtom);
-  const currentEntry = isPhone
-    ? phoneSectionIndex === null
-      ? null
-      : entries[Math.min(phoneSectionIndex, entries.length - 1)]
-    : entries[safeActiveIndex];
-  const currentSection = open && isPresent && !isClosing && currentEntry ? entryKey(currentEntry) : null;
+  const publishActiveSection = useSetAtom(activeSettingsSectionAtom);
+  const currentKey = isPhone ? phoneKey : activeKey;
+  const currentSection = open && isPresent && !isClosing ? currentKey : null;
   const navigation = isPhone ? phoneNavigation : activeNavigation;
   const visible = open && isPresent && !isClosing;
   const publishedSection = useRef<{
@@ -264,7 +292,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     visible: boolean;
     isPhone: boolean;
     navigation: typeof navigation;
-    entries: NavEntry[];
+    pluginPages: SettingsPages["plugins"];
   } | null>(null);
   useLayoutEffect(() => {
     const previous = publishedSection.current;
@@ -273,48 +301,73 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
       if (!previous || previous.visible !== visible) sources.push(workspaceSources.settingsOpen);
       if (previous && previous.isPhone !== isPhone) sources.push(stampEventCause({}, "system"));
       if (previous && previous.navigation !== navigation && previous.isPhone === isPhone) sources.push(navigation);
-      // Entry removal/reordering can change the selected panel without a click.
-      // Only join that registry mutation when it changes this index's projection.
-      if (previous && navigation.index !== null) {
-        const oldEntry = previous.entries[Math.min(navigation.index, previous.entries.length - 1)];
-        if (oldEntry && currentEntry && entryKey(oldEntry) !== entryKey(currentEntry)) sources.push(installedPlugins);
-      }
-      setActiveSection(currentSection, actorFromEvent(mergeEventCauses(sources, {})));
+      // A plugin page disappearing (disabled, or no longer declaring settings)
+      // moves the dialog to Plugins without a click. Only join that registry
+      // mutation when it changes the page this navigation resolves to.
+      if (
+        previous &&
+        navigation.section !== null &&
+        resolveSettingsSection({ ...pages, plugins: previous.pluginPages }, navigation.section) !==
+          resolveSettingsSection(pages, navigation.section)
+      )
+        sources.push(installedPlugins);
+      publishActiveSection(currentSection, actorFromEvent(mergeEventCauses(sources, {})));
     }
-    publishedSection.current = { section: currentSection, visible, isPhone, navigation, entries };
+    publishedSection.current = { section: currentSection, visible, isPhone, navigation, pluginPages: pages.plugins };
   });
+  // Settle on the fallback once a plugin page has gone away, so re-enabling
+  // that plugin from the Plugins page does not pull the dialog back into it.
+  // Runs after the publish above, which already attributed the move to the
+  // registry; the settled navigation then resolves to the same page.
+  useLayoutEffect(() => {
+    if (activeNavigation.section !== activeKey)
+      setActiveNavigation(stampEventCause({ section: activeKey }, actorFromEvent(installedPlugins)));
+    if (phoneNavigation.section !== phoneKey)
+      setPhoneNavigation(stampEventCause({ section: phoneKey }, actorFromEvent(installedPlugins)));
+  }, [activeNavigation.section, activeKey, phoneNavigation.section, phoneKey, installedPlugins]);
   useLayoutEffect(() => {
     if (currentSection) workspace.acknowledge("settings", workspaceToken);
   }, [currentSection, workspaceToken]);
+
+  // The rail marks the active page's top-level section — Plugins while one of
+  // its plugin pages is open.
+  const railSection = railSettingsSection(activeKey);
+  const railIndex = coreSections.findIndex((section) => section.id === railSection);
 
   // Slide the active-section indicator to the centre of the active nav item.
   useLayoutEffect(() => {
     if (!isPresent || isPhone) return;
     const nav = navRef.current;
-    const item = itemRefs.current[safeActiveIndex];
+    const item = itemRefs.current[railIndex];
     if (!nav || !item) return;
     const navRect = nav.getBoundingClientRect();
     const itemRect = item.getBoundingClientRect();
     setIndicatorY(itemRect.top - navRect.top + itemRect.height / 2 - INDICATOR_HEIGHT / 2);
-  }, [safeActiveIndex, isPresent, isPhone]);
+  }, [railIndex, isPresent, isPhone]);
 
-  function selectSection(index: number) {
-    if (index === safeActiveIndex) return;
-    setDirection(index > safeActiveIndex ? "forward" : "backward");
-    setActiveIndex(index);
+  function selectSection(section: SettingsSectionId) {
+    if (section === activeKey) return;
+    setActiveSection(section);
+  }
+
+  /** A plugin page's way back up: return to Plugins and keep focus on its rail item. */
+  function returnToPluginsPage() {
+    selectSection(PLUGIN_PAGES_PARENT);
+    itemRefs.current[coreSections.findIndex((section) => section.id === PLUGIN_PAGES_PARENT)]?.focus();
   }
 
   if (!isPresent) return null;
 
   const isVisible = open && !isClosing;
 
-  /** Divider between core sections and per-plugin sections. */
-  const isFirstPluginEntry = (index: number) =>
-    entries[index]?.kind === "plugin" && entries[index - 1]?.kind === "core";
+  const renderPage = (page: SettingsPageEntry, parent?: { label: string; onSelect: () => void }) =>
+    page.kind === "core" ? (
+      <page.section.Panel />
+    ) : (
+      <PluginSettingsSectionPanel manifest={page.manifest} parent={parent} />
+    );
 
   if (isPhone) {
-    const phoneEntry = phoneSectionIndex != null ? entries[Math.min(phoneSectionIndex, entries.length - 1)] : null;
-
     return (
       <div
         className={cn(
@@ -330,7 +383,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
           aria-labelledby={titleId}
           className="flex h-full w-full flex-col bg-[var(--ra-main-surface-color)] text-fg"
         >
-          {/* Top bar: back (inside a section) + current title + close. */}
+          {/* Top bar: back (inside a page) + current title + close. */}
           <div
             className="flex shrink-0 items-center gap-1.5 border-b border-border/70"
             style={{
@@ -340,20 +393,20 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
               paddingRight: "max(0.75rem, var(--ra-safe-right))",
             }}
           >
-            {phoneEntry && (
+            {phonePage && (
               <IconButton
-                label={t("dialog.title")}
+                label={phoneParent ? t(`sections.${phoneParent}`) : t("dialog.title")}
                 size="sm"
-                onClick={returnToSectionList}
+                onClick={phoneBack}
                 className="shrink-0 text-fg-muted"
                 icon={<CaretLeft size={18} weight="regular" aria-hidden="true" />}
               />
             )}
             <h2
               id={titleId}
-              className={cn("min-w-0 flex-1 truncate font-serif text-base font-medium text-fg", !phoneEntry && "pl-2")}
+              className={cn("min-w-0 flex-1 truncate font-serif text-base font-medium text-fg", !phonePage && "pl-2")}
             >
-              {phoneEntry ? entryLabel(phoneEntry) : t("dialog.title")}
+              {phonePage ? pageLabel(phonePage) : t("dialog.title")}
             </h2>
             <IconButton
               label={t("dialog.close")}
@@ -365,13 +418,15 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
           </div>
 
           <ScrollArea className="min-h-0 flex-1">
-            {phoneEntry ? (
-              <div key={entryKey(phoneEntry)} className="ra-motion-tab-panel-in-forward pb-[var(--ra-safe-bottom)]">
-                {phoneEntry.kind === "core" ? (
-                  <phoneEntry.section.Panel />
-                ) : (
-                  <PluginSettingsSectionPanel manifest={phoneEntry.manifest} />
+            {phonePage ? (
+              <div
+                key={pageKey(phonePage)}
+                className={cn(
+                  "pb-[var(--ra-safe-bottom)]",
+                  direction === "forward" ? "ra-motion-tab-panel-in-forward" : "ra-motion-tab-panel-in-backward",
                 )}
+              >
+                {renderPage(phonePage)}
               </div>
             ) : (
               <nav
@@ -382,21 +437,20 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
                   returnedFromPanelRef.current && "ra-motion-tab-panel-in-backward",
                 )}
               >
-                {entries.map((entry, index) => {
-                  const EntryIcon = entry.kind === "core" ? entry.section.icon : PuzzlePiece;
+                {coreSections.map((section) => {
+                  const EntryIcon = section.icon;
                   return (
                     // oxlint-disable-next-line react/forbid-elements -- full-width phone section row (icon, title, chevron); Button has no list-row form
                     <button
-                      key={entryKey(entry)}
+                      key={section.id}
                       type="button"
-                      onClick={() => setPhoneSectionIndex(index)}
-                      className={cn(
-                        "flex items-center gap-3 border-b border-border/50 px-5 py-3.5 text-left transition-colors active:bg-fill",
-                        isFirstPluginEntry(index) && "mt-2 border-t border-border/50",
-                      )}
+                      onClick={() => setPhoneSection(section.id)}
+                      className="flex items-center gap-3 border-b border-border/50 px-5 py-3.5 text-left transition-colors active:bg-fill"
                     >
                       <EntryIcon size={18} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />
-                      <span className="min-w-0 flex-1 truncate font-sans text-sm text-fg">{entryLabel(entry)}</span>
+                      <span className="min-w-0 flex-1 truncate font-sans text-sm text-fg">
+                        {t(`sections.${section.id}`)}
+                      </span>
                       <CaretRight size={14} weight="regular" aria-hidden="true" className="shrink-0 text-fg-subtle" />
                     </button>
                   );
@@ -408,8 +462,6 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
       </div>
     );
   }
-
-  const activeEntry = entries[safeActiveIndex];
 
   return (
     <div
@@ -451,31 +503,29 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
             />
           )}
 
-          {entries.map((entry, index) => {
-            const active = index === safeActiveIndex;
-            const EntryIcon = entry.kind === "core" ? entry.section.icon : PuzzlePiece;
+          {coreSections.map((section, index) => {
+            const active = index === railIndex;
+            const EntryIcon = section.icon;
             return (
-              <div key={entryKey(entry)} className="contents">
-                {isFirstPluginEntry(index) && (
-                  <div aria-hidden="true" className="mx-3 my-1.5 h-px shrink-0 bg-border/70" />
+              // oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current
+              <button
+                key={section.id}
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                type="button"
+                // On one of its sub-pages the section is the current location's
+                // ancestor rather than the page itself.
+                aria-current={active ? (section.id === activeKey ? "page" : "true") : undefined}
+                onClick={() => selectSection(section.id)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-control px-3 py-2 text-left font-sans text-sm transition-colors",
+                  active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
                 )}
-                {/* oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current */}
-                <button
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
-                  }}
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => selectSection(index)}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-control px-3 py-2 text-left font-sans text-sm transition-colors",
-                    active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
-                  )}
-                >
-                  <EntryIcon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{entryLabel(entry)}</span>
-                </button>
-              </div>
+              >
+                <EntryIcon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{t(`sections.${section.id}`)}</span>
+              </button>
             );
           })}
         </nav>
@@ -491,14 +541,10 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
           </div>
           <ScrollArea className="min-h-0 flex-1">
             <div
-              key={entryKey(activeEntry)}
+              key={activeKey}
               className={direction === "forward" ? "ra-motion-tab-panel-in-forward" : "ra-motion-tab-panel-in-backward"}
             >
-              {activeEntry.kind === "core" ? (
-                <activeEntry.section.Panel />
-              ) : (
-                <PluginSettingsSectionPanel manifest={activeEntry.manifest} />
-              )}
+              {renderPage(activePage, { label: t(`sections.${PLUGIN_PAGES_PARENT}`), onSelect: returnToPluginsPage })}
             </div>
           </ScrollArea>
         </div>

@@ -230,9 +230,10 @@ export function PluginsPanel() {
                     {plugin.enabled &&
                       (Boolean(manifest.settings?.length) ||
                         pluginPages.some((page) => page.pluginId === manifest.id)) && (
-                        // Jump to the plugin's own settings section — the same
-                        // sidebar entry, not a duplicate dialog. Disabled
-                        // plugins have no section, so no button either.
+                        // Open the plugin's settings page, nested under this
+                        // one — the only way in from the dialog, since plugin
+                        // pages are not rail entries. Disabled plugins have no
+                        // page, so no button either.
                         <Button size="sm" variant="ghost" onClick={() => setSectionRequest(`plugin:${manifest.id}`)}>
                           {t("settings.configure")}
                         </Button>

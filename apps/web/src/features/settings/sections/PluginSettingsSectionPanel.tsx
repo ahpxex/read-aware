@@ -1,6 +1,7 @@
 /**
- * One enabled plugin's settings section: its registered custom page or the
- * declarative form from its manifest, with any registered sync transport.
+ * One enabled plugin's settings page, nested under Plugins: its registered
+ * custom page or the declarative form from its manifest, with any registered
+ * sync transport.
  */
 import { useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { InlineError } from "@read-aware/ui";
@@ -14,7 +15,14 @@ import type { PluginManifest } from "../../plugins/lib/plugin-types";
 import { SettingsPage } from "../components/SettingsPage";
 import { TransportSyncGroup } from "./TransportSyncGroup";
 
-export function PluginSettingsSectionPanel({ manifest }: { manifest: PluginManifest }) {
+export function PluginSettingsSectionPanel({
+  manifest,
+  parent,
+}: {
+  manifest: PluginManifest;
+  /** The way back to Plugins; the phone layout's top bar carries it instead. */
+  parent?: { label: string; onSelect: () => void };
+}) {
   const custom = usePluginSettingsPage(manifest.id);
   const { t } = useTranslation("plugins");
   // Rebuild the settings view when the plugin's storage changes — an agent
@@ -47,7 +55,7 @@ export function PluginSettingsSectionPanel({ manifest }: { manifest: PluginManif
     () => false,
   );
   return (
-    <SettingsPage title={manifest.name} description={manifest.description}>
+    <SettingsPage title={manifest.name} description={manifest.description} parent={parent}>
       {custom.page ? (
         custom.failed ? (
           <InlineError>{t("viewer.liveFailed")}</InlineError>

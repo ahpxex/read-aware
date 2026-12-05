@@ -114,6 +114,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const closeTimerRef = useRef<number | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const phonePageRef = useRef<HTMLElement | null>(null);
+  const pageViewportRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isPhone = usePhoneViewport();
   const [isPresent, setIsPresent] = useState(open);
@@ -334,6 +335,14 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const railSection = railSettingsSection(activeKey);
   const railIndex = coreSections.findIndex((section) => section.id === railSection);
 
+  // Every page opens at its top. The viewport outlives page switches, so it
+  // would otherwise carry the previous page's offset — opening a plugin from
+  // far down the Plugins list would hide the breadcrumb that leads back.
+  const shownKey = isPhone ? phoneKey : activeKey;
+  useLayoutEffect(() => {
+    pageViewportRef.current?.scrollTo({ top: 0 });
+  }, [shownKey]);
+
   // Slide the active-section indicator to the centre of the active nav item.
   useLayoutEffect(() => {
     if (!isPresent || isPhone) return;
@@ -417,7 +426,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
             />
           </div>
 
-          <ScrollArea className="min-h-0 flex-1">
+          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1">
             {phonePage ? (
               <div
                 key={pageKey(phonePage)}
@@ -539,7 +548,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
               icon={<X size={14} weight="regular" aria-hidden="true" />}
             />
           </div>
-          <ScrollArea className="min-h-0 flex-1">
+          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1">
             <div
               key={activeKey}
               className={direction === "forward" ? "ra-motion-tab-panel-in-forward" : "ra-motion-tab-panel-in-backward"}

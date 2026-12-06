@@ -167,6 +167,9 @@ export function PluginsPanel() {
                     )}
                   </>
                 }
+                // The hover fill says the row opens the plugin's page; a
+                // chevron beside the toggle would only crowd it.
+                disclosure="none"
                 onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
                 actions={
                   <Toggle

@@ -194,7 +194,7 @@ CI 的每个 job 都带 `generate_release_notes: true`，会把 release body 追
    并发长生成会互相饿死），全量约 6 分钟，正好与盯 CI 重叠。
    前提：`pi auth check --provider zai-coding-cn` 是 ready。
 3. **复核机翻 diff**（这步不能省）：术语对齐 `apps/web/src/i18n/locales/`
-   的产品词表（书架 / 智能助理 / 划线 / 命令面板 …）、中日文全角标点、
+   的产品词表（书架 / 伴读 / 划线 / 命令面板 …）、中日文全角标点、
    翻译腔。有带偏的就地改 —— 复核是人/主 agent 的活，翻译不是。
 4. 零散文本（首页 `home`、chrome、pricing 也都在 `<locale>.site.json`）要
    机翻时用 `bun run translate <file|-> --to all --style changelog|docs`

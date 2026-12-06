@@ -20,8 +20,8 @@ const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
   zh: {
     library: "书架",
     shelf: "书架",
-    assistant: "智能助理",
-    agent: "智能助理",
+    "assistant / agent (ReadAware's own)": "伴读",
+    "assistant (another AI tool connected to ReadAware)": "助理",
     "highlight (a reader annotation)": "划线",
     "ink highlight (the emphasized bar/label in charts)": "墨色高亮",
     note: "笔记",
@@ -68,8 +68,8 @@ const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
   "zh-hant": {
     library: "書架",
     shelf: "書架",
-    assistant: "智慧助理",
-    agent: "智慧助理",
+    "assistant / agent (ReadAware's own)": "伴讀",
+    "assistant (another AI tool connected to ReadAware)": "助理",
     "highlight (a reader annotation)": "劃線",
     "ink highlight (the emphasized bar/label in charts)": "墨色高亮",
     note: "筆記",

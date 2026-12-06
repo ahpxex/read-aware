@@ -8,6 +8,7 @@
  * or reverted patch fails here.
  */
 import { describe, expect, test } from "bun:test";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -53,14 +54,29 @@ describe.each(["openai", "@anthropic-ai/sdk"])("%s path tag", (name) => {
   });
 });
 
-type ProviderFailure = { stopReason: "error"; errorMessage: string; provider: string };
-const failure = (errorMessage: string): ProviderFailure => ({ stopReason: "error", errorMessage, provider: "test" });
+/** A failed assistant turn as the classifiers receive it. */
+const failure = (errorMessage: string): AssistantMessage => ({
+  role: "assistant",
+  content: [],
+  api: "openai-completions",
+  provider: "test",
+  model: "test",
+  usage: {
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    totalTokens: 0,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+  },
+  stopReason: "error",
+  errorMessage,
+  timestamp: 0,
+});
 
 describe("@earendil-works/pi-ai error classifiers", () => {
   test("status codes and socket errors retry only as standalone tokens", async () => {
-    const { isRetryableAssistantError } = (await import("@earendil-works/pi-ai/utils/retry")) as {
-      isRetryableAssistantError: (message: ProviderFailure) => boolean;
-    };
+    const { isRetryableAssistantError } = await import("@earendil-works/pi-ai/utils/retry");
     for (const retryable of ["503", "HTTP 503 Service Unavailable", "(525)", "read ECONNRESET", "ETIMEDOUT"])
       expect(isRetryableAssistantError(failure(retryable))).toBe(true);
     for (const terminal of ["request id 15030", "a5030b", "xECONNRESET", "ECONNRESET_1", "bad request"])
@@ -68,9 +84,7 @@ describe("@earendil-works/pi-ai error classifiers", () => {
   });
 
   test("request_too_large is an overflow only as its own identifier", async () => {
-    const { isContextOverflow } = (await import("@earendil-works/pi-ai/utils/overflow")) as {
-      isContextOverflow: (message: ProviderFailure) => boolean;
-    };
+    const { isContextOverflow } = await import("@earendil-works/pi-ai/utils/overflow");
     expect(isContextOverflow(failure("request_too_large"))).toBe(true);
     expect(isContextOverflow(failure('413 {"error":{"type":"request_too_large"}}'))).toBe(true);
     expect(isContextOverflow(failure("plugin_request_too_large"))).toBe(false);

@@ -259,7 +259,8 @@ export function PluginsPanel() {
         ]}
       />
       <PluginUninstallDialog
-        pluginName={uninstall.pendingName}
+        open={uninstall.open}
+        pluginName={uninstall.pluginName}
         busy={uninstall.busy}
         onClose={uninstall.cancel}
         onConfirm={() => void uninstall.confirm()}

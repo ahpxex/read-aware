@@ -2,8 +2,8 @@ import { Button, Dialog, Spinner } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 
 type PluginUninstallDialogProps = {
-  /** The plugin awaiting confirmation; `null` keeps the dialog closed. */
-  pluginName: string | null;
+  open: boolean;
+  pluginName: string;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -14,13 +14,13 @@ type PluginUninstallDialogProps = {
  * icon-then-dialog shape as removing a book or an imported font. The copy
  * names what goes (files, private documents) and what stays (settings).
  */
-export function PluginUninstallDialog({ pluginName, busy, onClose, onConfirm }: PluginUninstallDialogProps) {
+export function PluginUninstallDialog({ open, pluginName, busy, onClose, onConfirm }: PluginUninstallDialogProps) {
   const { t } = useTranslation("plugins");
   return (
     <Dialog
-      open={pluginName !== null}
+      open={open}
       onClose={onClose}
-      title={t("settings.uninstallDialog.title", { name: pluginName ?? "" })}
+      title={t("settings.uninstallDialog.title", { name: pluginName })}
       className="w-full max-w-md"
     >
       <div className="space-y-4">

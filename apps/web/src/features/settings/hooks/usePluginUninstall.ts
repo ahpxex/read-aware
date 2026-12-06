@@ -10,28 +10,34 @@ const log = createLogger("plugins");
 export function usePluginUninstall() {
   const { t } = useTranslation("plugins");
   const { toast } = useToast();
-  const [pending, setPending] = useState<{ id: string; name: string } | null>(null);
+  // The target outlives `open`, so the dialog keeps naming the plugin while
+  // it fades out after a cancel or a finished uninstall.
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const ask = (plugin: InstalledPlugin) => setPending({ id: plugin.manifest.id, name: plugin.manifest.name });
+  const ask = (plugin: InstalledPlugin) => {
+    setTarget({ id: plugin.manifest.id, name: plugin.manifest.name });
+    setOpen(true);
+  };
 
   const cancel = () => {
-    if (!busy) setPending(null);
+    if (!busy) setOpen(false);
   };
 
   const confirm = async () => {
-    if (!pending || busy) return;
+    if (!open || !target || busy) return;
     setBusy(true);
     try {
-      await uninstallPlugin(pending.id);
+      await uninstallPlugin(target.id);
     } catch (error) {
       log.error("plugin uninstall failed", error);
       toast({ description: t("settings.uninstallFailed"), variant: "destructive" });
     } finally {
       setBusy(false);
-      setPending(null);
+      setOpen(false);
     }
   };
 
-  return { pendingName: pending?.name ?? null, busy, ask, cancel, confirm };
+  return { open, pluginName: target?.name ?? "", busy, ask, cancel, confirm };
 }

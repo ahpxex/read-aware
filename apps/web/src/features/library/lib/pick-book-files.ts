@@ -147,7 +147,7 @@ type NativeBookPick = {
 };
 
 /**
- * macOS presents the pre-warmed book/folder picker as a standalone `NSOpenPanel`
+ * macOS presents the book/folder picker as a standalone `NSOpenPanel`
  * rather than a window sheet, so clicking the main window can tuck it behind.
  * Re-triggering Import brings that live panel forward instead of appearing dead.
  */
@@ -167,8 +167,8 @@ export async function focusBookPickerNative(): Promise<void> {
  * `content://` URIs), so book bytes never cross the IPC bridge at import.
  *
  * - Android routes around `tauri-plugin-dialog` via park-and-poll (see `pickBooksAndroid`).
- * - macOS routes through `book_files_pick` (`mac_open_panel.rs`), which keeps a
- *   pre-warmed `NSOpenPanel`, uses `beginWithCompletionHandler:` instead of a
+ * - macOS routes through `book_files_pick` (`mac_open_panel.rs`), which opens
+ *   an on-demand `NSOpenPanel` via `beginWithCompletionHandler:` instead of a
  *   blocking sheet transition, and returns sizes in the same IPC round-trip.
  */
 export async function pickBookFilesNative(t: TFunction<"shelf">): Promise<BookImportSource[]> {

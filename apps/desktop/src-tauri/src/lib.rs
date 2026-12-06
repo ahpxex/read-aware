@@ -1185,8 +1185,6 @@ pub fn run() {
             wheel_phase::install(app.handle().clone());
             #[cfg(target_os = "macos")]
             window_input::install();
-            #[cfg(target_os = "macos")]
-            mac_open_panel::schedule_initial_warmup(app.handle().clone());
 
             // No forced preference: the config painted light paper, so swap in
             // dark paper when the OS scheme is dark and a dark boot never

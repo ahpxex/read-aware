@@ -1,6 +1,6 @@
 /**
  * Settings → Plugins: Installed / Marketplace tabs. The active tab's primary
- * action (install from folder, refresh registry) sits on the tab strip's
+ * action (install a plugin, refresh registry) sits on the tab strip's
  * trailing edge; both lists are searchable. Arrangement moved to the Menus
  * settings page (docs/plugins/plugin-system.md §7).
  *
@@ -12,7 +12,8 @@
 import { useState } from "react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
-import { Button, Caption, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";
+import { CaretDown } from "@phosphor-icons/react";
+import { Button, buttonClassName, Caption, DropdownMenu, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { isMobileOS, isTauri } from "../../../platform/environment";
 import { settingsSectionRequestAtom } from "../../../state/ui";
@@ -47,47 +48,23 @@ export function PluginsPanel() {
   const folderInstall = desktop && !isMobileOS();
   const books = libraryBooks.map(({ id, title }) => ({ id, title }));
 
-  async function handleInstall() {
+  /**
+   * Picks a plugin from disk, stages it, and installs it once the user
+   * consents. A folder is a plugin under development; a zip is a packaged one.
+   */
+  async function install(source: "folder" | "zip") {
     setInstalling(true);
     try {
-      const picked = await openFileDialog({ directory: true, multiple: false });
+      const picked =
+        source === "folder"
+          ? await openFileDialog({ directory: true, multiple: false })
+          : await openFileDialog({
+              multiple: false,
+              filters: [{ name: "Plugin archive", extensions: ["zip"] }],
+            });
       if (typeof picked === "string" && picked) {
-        const candidate = await preparePluginInstall(picked);
-        try {
-          const consent = await requestInstallConsent(candidate.manifest, undefined, books);
-          if (!consent.approved) {
-            await candidate.discard();
-            return;
-          }
-          const plugin = await candidate.complete(consent.grant);
-          toast({
-            description: t("settings.installedToast", { name: plugin.manifest.name }),
-            variant: "success",
-          });
-        } catch (error) {
-          await candidate
-            .discard()
-            .catch((cleanup) => log.warn("plugin candidate discard failed after install failure", cleanup));
-          throw error;
-        }
-      }
-    } catch (error) {
-      log.error("plugin install failed", error);
-      toast({ description: describePluginInstallFailure(error), variant: "destructive" });
-    } finally {
-      setInstalling(false);
-    }
-  }
-
-  async function handleInstallZip() {
-    setInstalling(true);
-    try {
-      const picked = await openFileDialog({
-        multiple: false,
-        filters: [{ name: "Plugin archive", extensions: ["zip"] }],
-      });
-      if (typeof picked === "string" && picked) {
-        const candidate = await preparePluginZipInstall(picked);
+        const candidate =
+          source === "folder" ? await preparePluginInstall(picked) : await preparePluginZipInstall(picked);
         try {
           const consent = await requestInstallConsent(candidate.manifest, undefined, books);
           if (!consent.approved) {
@@ -194,21 +171,29 @@ export function PluginsPanel() {
         onActiveIndexChange={setActiveTab}
         trailing={
           activeTab === 0 ? (
-            <span className="flex items-center gap-1">
-              {folderInstall && (
-                <Button size="sm" variant="ghost" disabled={installing} onClick={() => void handleInstall()}>
-                  {installing ? t("settings.installing") : t("settings.install")}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={!desktop || installing}
-                onClick={() => void handleInstallZip()}
-              >
-                {installing && !folderInstall ? t("settings.installing") : t("settings.installZip")}
+            // One install entry. The system picker opens either files or
+            // folders, never both, so on desktop it asks which; mobile can
+            // only hand over a zip, so it goes straight to that picker.
+            folderInstall ? (
+              <DropdownMenu
+                align="right"
+                disabled={installing}
+                trigger={
+                  <span className={buttonClassName({ variant: "ghost", size: "sm" })}>
+                    {installing ? t("settings.installing") : t("settings.installMenu")}
+                    <CaretDown size={12} aria-hidden="true" />
+                  </span>
+                }
+                items={[
+                  { label: t("settings.installFromZip"), onClick: () => void install("zip") },
+                  { label: t("settings.installFromFolder"), onClick: () => void install("folder") },
+                ]}
+              />
+            ) : (
+              <Button size="sm" variant="ghost" disabled={!desktop || installing} onClick={() => void install("zip")}>
+                {installing ? t("settings.installing") : t("settings.install")}
               </Button>
-            </span>
+            )
           ) : (
             <Button size="sm" variant="ghost" onClick={() => setMarketRefreshToken((token) => token + 1)}>
               {t("settings.refresh")}

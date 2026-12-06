@@ -16,16 +16,6 @@ const STRINGS = {
     de: "Calibre-Bibliothek importieren",
     es: "Importar una biblioteca de Calibre",
   },
-  title: {
-    default: "Import from Calibre",
-    "zh-Hans": "从 Calibre 导入",
-    "zh-Hant": "從 Calibre 匯入",
-    ja: "Calibre から取り込む",
-    ru: "Импорт из Calibre",
-    fr: "Importer depuis Calibre",
-    de: "Aus Calibre importieren",
-    es: "Importar desde Calibre",
-  },
   intro: {
     default:
       "Choose your Calibre library folder — the one with metadata.db in it, shown in Calibre under “Library location”. Each book comes in once, in the format ReadAware reads best, with the title, authors, series, tags, rating, publisher, identifiers, description and cover you set in Calibre.",

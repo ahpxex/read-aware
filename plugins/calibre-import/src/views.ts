@@ -159,7 +159,9 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
       blocks.push(...summary(locale, state));
       if (!controller.running()) blocks.push({ kind: "actions", actions: [choose("importAgain")] });
     }
-    return { kind: "blocks", title: tr(locale, "title"), blocks };
+    // No title of its own: the dialog and the settings page already name the
+    // plugin, and a second heading above the intro only repeated it.
+    return { kind: "blocks", blocks };
   };
 
   return {

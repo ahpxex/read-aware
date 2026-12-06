@@ -115,22 +115,28 @@ test("an unanswered availability check still offers the folder picker", async ()
   expect(texts(view)).not.toContain("desktop app");
 });
 
+test("the view leaves its heading to the host, which already names the plugin", async () => {
+  const { ctx } = context("en");
+  const view = await importView(
+    ctx,
+    createController(ctx, () => notALibrary),
+  );
+  expect(view.title).toBeUndefined();
+});
+
 test("Chinese locales without a script tag read the matching script", async () => {
   for (const [locale, expected] of [
-    ["zh-Hans", "从 Calibre 导入"],
-    ["zh-CN", "从 Calibre 导入"],
-    ["zh", "从 Calibre 导入"],
-    ["zh-TW", "從 Calibre 匯入"],
-    ["fr-CA", "Importer depuis Calibre"],
+    ["zh-Hans", "选择 Calibre 书库…"],
+    ["zh-CN", "选择 Calibre 书库…"],
+    ["zh", "选择 Calibre 书库…"],
+    ["zh-TW", "選擇 Calibre 書庫…"],
+    ["fr-CA", "Choisir la bibliothèque Calibre…"],
   ]) {
     const { ctx } = context(locale);
-    expect(
-      (
-        await importView(
-          ctx,
-          createController(ctx, () => notALibrary),
-        )
-      ).title,
-    ).toBe(expected);
+    const view = await importView(
+      ctx,
+      createController(ctx, () => notALibrary),
+    );
+    expect(chooseAction(view).label).toBe(expected);
   }
 });

@@ -8,9 +8,10 @@ import {
   SlidersHorizontal,
   Trash,
 } from "@phosphor-icons/react";
-import { Popover } from "@read-aware/ui";
+import { Popover, Toggle } from "@read-aware/ui";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { MenuOverflow, type MenuOverflowEntry } from "./MenuOverflow";
+import { MenuOverflow, menuOverflowRowClass, type MenuOverflowEntry } from "./MenuOverflow";
 
 const icon = (Glyph: typeof Plus) => <Glyph size={16} weight="regular" aria-hidden="true" />;
 
@@ -21,17 +22,21 @@ const actions: MenuOverflowEntry[] = [
   { id: "export", label: "Export library", icon: icon(Export), run: () => {} },
 ];
 
-/** A widget row: the label reads like an action, but it opens its own panel. */
+/** A widget that is the whole row: it reads like an action, but its trigger
+ *  opens its own panel. */
 const widget: MenuOverflowEntry = {
   id: "view",
-  label: "View options",
-  icon: icon(SlidersHorizontal),
-  node: (
+  row: (
     <Popover
       align="right"
-      triggerLabel="View options"
-      trigger={<SlidersHorizontal size={16} aria-hidden="true" />}
-      triggerClassName="h-8 w-8 items-center justify-center"
+      className="block"
+      trigger={
+        <>
+          <span className="text-fg-muted">{icon(SlidersHorizontal)}</span>
+          <span className="min-w-0 flex-1 truncate">View options</span>
+        </>
+      }
+      triggerClassName={menuOverflowRowClass}
       panelClassName="w-48 p-3"
     >
       <span className="text-sm text-fg-muted">Grid / list, sort order…</span>
@@ -39,14 +44,27 @@ const widget: MenuOverflowEntry = {
   ),
 };
 
+function CompactToggle() {
+  const [checked, setChecked] = useState(true);
+  return <Toggle aria-label="Show covers" checked={checked} onChange={setChecked} />;
+}
+
+/** A label with a control beside it that is not the row's own action. */
+const accessory: MenuOverflowEntry = {
+  id: "covers",
+  label: "Show covers",
+  icon: icon(ArrowsClockwise),
+  accessory: <CompactToggle />,
+};
+
 /**
  * The vertical-dots menu every customizable surface shares — whatever the user
  * did not place inline lives here, core items and plugin contributions alike.
  *
- * Two row kinds: plain actions, which run and close the menu; and widget rows,
- * whose own popover opens from inside this panel, so the menu has to stay open
- * and must not clip. That difference changes the panel's overflow rules, so
- * both have stories.
+ * Three row kinds: plain actions, which run and close the menu; widgets that
+ * are the whole row, whose own popover opens from inside this panel, so the
+ * menu has to stay open and must not clip; and a label with a control beside
+ * it. Widgets change the panel's overflow rules, so each kind has a story.
  */
 const meta = {
   title: "Interface/Menus/MenuOverflow",
@@ -81,7 +99,7 @@ export const WithDisabledEntry: Story = {
   args: {
     entries: [
       { ...actions[0] },
-      { id: "import", label: "Import books", icon: icon(Plus), disabled: true },
+      { id: "import", label: "Import books", icon: icon(Plus), run: () => {}, disabled: true },
       { ...actions[2] },
     ],
   },
@@ -104,6 +122,18 @@ export const WithWidgetRow: Story = {
     await userEvent.keyboard("{Enter}");
     // The nested panel fades in; wait for it rather than asserting mid-animation.
     await waitFor(() => expect(canvas.getByText("Grid / list, sort order…")).toBeVisible());
+  },
+};
+
+/** A label with a switch beside it: the switch, not the row, takes the press. */
+export const WithAccessoryRow: Story = {
+  args: { entries: [actions[0], accessory, actions[3]] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "More" }));
+    const toggle = canvas.getByRole("switch", { name: "Show covers" });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
   },
 };
 

@@ -1,35 +1,63 @@
 /**
  * The generic vertical-dots overflow menu every customizable surface shares:
  * items the user didn't place inline live here, core and plugin alike.
- * Entries are plain {label, icon, run} — the surface decides what running
- * means (callback, dialog, navigation).
+ * Each entry names its own row kind — a plain action, a widget that is the
+ * whole row, or a label with a control beside it — so a widget never falls
+ * into a layout it was not built for.
  */
 import { Check, DotsThreeVertical } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { Button, buttonClassName, Popover } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 
-export type MenuOverflowEntry = {
+/** A plain action: runs, then closes the menu. The surface decides what
+ *  running means (callback, dialog, navigation). */
+export type MenuOverflowAction = {
   id: string;
   label: string;
   icon?: ReactNode;
-  /** Plain action: runs and closes the menu. */
-  run?: () => void;
-  /** Widget with its own trigger; its popover opens inside this panel, so the
-   *  menu stays open. By default the widget sits beside the entry's label. */
-  node?: ReactNode;
-  /** A single-trigger widget can own the whole row, including its icon/label. */
-  nodeLayout?: "accessory" | "row";
+  run: () => void;
   /** Renders the row inert (e.g. import while an import is running). */
   disabled?: boolean;
   checked?: boolean;
+  row?: never;
+  accessory?: never;
 };
+
+/**
+ * A widget that IS the row — typically a popover whose trigger opens it. It
+ * renders the whole row itself, styling its trigger with
+ * `menuOverflowRowClass`, so it reads like the plain rows around it. Its
+ * panel opens from inside this menu, which stays open.
+ */
+export type MenuOverflowRow = {
+  id: string;
+  row: ReactElement;
+  run?: never;
+  accessory?: never;
+};
+
+/**
+ * A label and icon with a control beside them — for a control that is NOT the
+ * row's own action (a switch, a count). Never a popover trigger standing in
+ * for the row: that repeats the row's icon and leaves the label dead; use
+ * `row` for it.
+ */
+export type MenuOverflowAccessory = {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  accessory: ReactElement;
+  run?: never;
+  row?: never;
+};
+
+export type MenuOverflowEntry = MenuOverflowAction | MenuOverflowRow | MenuOverflowAccessory;
 
 const ROW_CLASS = "w-full justify-start rounded-control px-2 text-left";
 
-/** The plain action row's button styling, for a widget that owns its whole row
- *  (`nodeLayout: "row"`): its popover trigger matches the rows around it. Lay
+/** The plain action row's button styling, for a `row` widget's trigger. Lay
  *  out the trigger content like a plain row — the icon in a `text-fg-muted`
  *  span, then the label in a `min-w-0 flex-1 truncate` span. */
 export const menuOverflowRowClass = buttonClassName({ variant: "ghost", size: "sm", className: ROW_CLASS });
@@ -66,28 +94,29 @@ export function MenuOverflow({ entries, className, align = "right", size = "md" 
           <DotsThreeVertical size={size === "md" ? 18 : 16} weight="bold" aria-hidden="true" />
         </span>
       }
-      // Widget rows open their own popover FROM this panel — it must not clip,
-      // so the nested panel grows outward past the menu bounds. Scroll capping
+      // Widgets open their own popover FROM this panel — it must not clip, so
+      // the nested panel grows outward past the menu bounds. Scroll capping
       // only applies to plain action lists.
       panelClassName={
-        entries.some((entry) => Boolean(entry.node)) ? "w-56 overflow-visible p-1" : "max-h-72 w-56 overflow-y-auto p-1"
+        entries.some((entry) => entry.run === undefined)
+          ? "w-56 overflow-visible p-1"
+          : "max-h-72 w-56 overflow-y-auto p-1"
       }
     >
       <ul className="flex flex-col">
         {entries.map((entry) => (
           <li key={entry.id}>
-            {entry.node && entry.nodeLayout === "row" ? (
-              entry.node
-            ) : entry.node ? (
-              // Keep the widget's real trigger visible and keyboard reachable.
-              // Some widgets contain multiple actions (e.g. reader modes), so
-              // relaying a click to their first DOM button loses behavior.
-              <div className="flex items-center justify-between gap-2 rounded-control px-2 py-1.5">
-                <span className="flex min-w-0 items-center gap-2 text-sm text-fg">
-                  <span className="text-fg-muted">{entry.icon}</span>
+            {entry.row !== undefined ? (
+              entry.row
+            ) : entry.accessory !== undefined ? (
+              // The control keeps its own trigger, visible and keyboard
+              // reachable; the label beside it only names it.
+              <div className="flex h-8 items-center justify-between gap-2 rounded-control px-2 text-sm text-fg-muted">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {entry.icon}
                   <span className="truncate">{entry.label}</span>
                 </span>
-                <div className="shrink-0">{entry.node}</div>
+                <div className="shrink-0">{entry.accessory}</div>
               </div>
             ) : (
               <Button
@@ -96,7 +125,7 @@ export function MenuOverflow({ entries, className, align = "right", size = "md" 
                 aria-pressed={entry.checked}
                 onClick={() => {
                   setOpen(false);
-                  entry.run?.();
+                  entry.run();
                 }}
                 variant="ghost"
                 size="sm"

@@ -8,7 +8,7 @@
  * the primary navigation does not hold (see `resolveMenuLayouts`) and shelf
  * plugin contributions.
  */
-import { FolderPlus, GearSix, MagnifyingGlass, Plus, SlidersHorizontal, type Icon } from "@phosphor-icons/react";
+import { FolderPlus, GearSix, MagnifyingGlass, Plus, type Icon } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useAtomValue } from "jotai";
@@ -62,7 +62,6 @@ export function useShelfHeaderEntries({
   viewControl,
 }: ShelfHeaderOptions): ShelfHeaderEntries {
   const { t } = useTranslation("nav");
-  const { t: tSettings } = useTranslation("settings");
   const layout = useMenuLayouts().shelfHeader;
   const describeDestination = useDestination();
   const headerActions = useAtomValue(headerActionsAtom);
@@ -157,13 +156,7 @@ export function useShelfHeaderEntries({
     if (coreAction) return coreActionEntry(id, coreAction);
     if (id === "core:viewControl") {
       if (!viewControl) return null;
-      const label = tSettings("menus.items.viewControl");
-      const icon = <SlidersHorizontal size={16} weight="regular" aria-hidden="true" />;
-      return {
-        id,
-        inline: viewControl.inline,
-        overflow: { id, label, icon, node: viewControl.menuRow, nodeLayout: "row" },
-      };
+      return { id, inline: viewControl.inline, overflow: { id, row: viewControl.menuRow } };
     }
     if (id.startsWith("plugin:")) {
       const action = headerActions.find((entry) => pluginMenuId(entry.key) === id);

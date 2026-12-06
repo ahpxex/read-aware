@@ -4,6 +4,7 @@ import type { ReadingModeSnapshot } from "@read-aware/core";
 import { Popover, Select, Spinner, iconButtonClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
+import { menuOverflowRowClass } from "../../menus";
 
 export function ReaderModePicker({
   mode,
@@ -14,26 +15,44 @@ export function ReaderModePicker({
   mode: ReadingModeSnapshot;
   select(key: string): Promise<boolean>;
   busy: boolean;
-  /** "toolbar": a phone bottom-toolbar slot whose panel opens upward. */
-  variant?: "icon" | "toolbar";
+  /** "toolbar": a phone bottom-toolbar slot whose panel opens upward.
+   *  "menuItem": a full-width row of a "More" menu, icon and label laid out
+   *  like the plain rows around it. */
+  variant?: "icon" | "toolbar" | "menuItem";
 }) {
   const { t } = useTranslation("reader");
+  const { t: tSettings } = useTranslation("settings");
   const [open, setOpen] = useState(false);
   const toolbar = variant === "toolbar";
+  const menuItem = variant === "menuItem";
   return (
     <Popover
       align="right"
       side={toolbar ? "top" : "bottom"}
       open={open}
       onOpenChange={setOpen}
-      triggerLabel={t("modeProvider")}
-      triggerTooltip={toolbar ? undefined : t("modeProvider")}
-      trigger={<ListChecks size={toolbar ? 20 : 18} aria-hidden="true" />}
-      className={cn("pointer-events-auto", toolbar && "block w-full")}
+      // As a menu row the visible label names the button.
+      triggerLabel={menuItem ? undefined : t("modeProvider")}
+      triggerTooltip={toolbar || menuItem ? undefined : t("modeProvider")}
+      trigger={
+        menuItem ? (
+          <>
+            <span className="text-fg-muted">
+              <ListChecks size={16} weight="regular" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{tSettings("menus.items.navigator")}</span>
+          </>
+        ) : (
+          <ListChecks size={toolbar ? 20 : 18} aria-hidden="true" />
+        )
+      }
+      className={cn("pointer-events-auto", (toolbar || menuItem) && "block w-full")}
       triggerClassName={
         toolbar
           ? cn(iconButtonClassName({ size: "toolbar" }), open && "text-fg")
-          : "h-7 w-7 items-center justify-center rounded-control text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          : menuItem
+            ? cn(menuOverflowRowClass, open && "bg-fg/5 text-fg")
+            : "h-7 w-7 items-center justify-center rounded-control text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
       }
       panelClassName="w-80 max-w-[calc(100vw-2rem)]"
     >

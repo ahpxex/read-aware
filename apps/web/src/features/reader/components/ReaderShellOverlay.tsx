@@ -7,7 +7,6 @@ import {
   CaretLeft,
   ChatCircle,
   ListBullets,
-  ListChecks,
   MagnifyingGlass,
   Notebook,
   TextAa,
@@ -432,35 +431,40 @@ export function ReaderShellOverlay({
     "core:appearance": () => setAppearanceOpen(true),
   };
   const menuSurface = isPhone ? "readerToolbar" : "readerHeader";
-  const toOverflowEntry = (id: string): MenuOverflowEntry | null => {
+  // The reading-mode provider picker as a whole "More" row of its own.
+  const modePickerRow: MenuOverflowEntry | null =
+    canSelectMode && modeSnapshot
+      ? {
+          id: "core:navigator:provider",
+          row: <ReaderModePicker key={bookId} variant="menuItem" mode={modeSnapshot} {...modeSelection} />,
+        }
+      : null;
+  // One arranged item can become several rows: the reading-mode slot holds a
+  // toggle AND a provider picker, two actions that each get their own row.
+  const toOverflowEntries = (id: string): MenuOverflowEntry[] => {
     if (id.startsWith("plugin:")) {
       const action = readerPluginActions.find((entry) => pluginMenuId(entry.key) === id);
-      if (!action) return null;
-      return {
-        id,
-        label: contributionText(action.title),
-        disabled: action.state?.enabled === false,
-        checked: action.state?.checked,
-        icon: renderPluginIcon(action.icon, 16),
-        run: () =>
-          void openHeaderActionDialog(action, {
-            book: { id: book.id, title: book.title, author: book.author },
-          }),
-      };
+      if (!action) return [];
+      return [
+        {
+          id,
+          label: contributionText(action.title),
+          disabled: action.state?.enabled === false,
+          checked: action.state?.checked,
+          icon: renderPluginIcon(action.icon, 16),
+          run: () =>
+            void openHeaderActionDialog(action, {
+              book: { id: book.id, title: book.title, author: book.author },
+            }),
+        },
+      ];
     }
     const meta = coreMenuMeta(menuSurface, id);
-    if (!meta) return null;
-    if (id === "core:navigator" && canSelectMode) {
-      return {
-        id,
-        label: String(tMenus(`menus.items.${meta.labelKey}` as never)),
-        icon: <meta.Icon size={16} weight="regular" aria-hidden="true" />,
-        node: coreReaderNodes[id],
-      };
-    }
+    if (!meta) return [];
+    const picker = id === "core:navigator" && modePickerRow ? [modePickerRow] : [];
     const run = coreReaderRun[id];
-    if (!run) return null;
-    return {
+    if (!run) return picker;
+    const actionEntry: MenuOverflowEntry = {
       id,
       label:
         id === "core:navigator" && textUnitMode
@@ -473,11 +477,11 @@ export function ReaderShellOverlay({
           <meta.Icon size={16} weight="regular" aria-hidden="true" />
         ),
       run,
+      checked: id === "core:navigator" && textUnitModeAvailable ? textUnitModeActive : undefined,
     };
+    return [actionEntry, ...picker];
   };
-  const readerOverflowEntries = readerLayout.overflow
-    .map(toOverflowEntry)
-    .filter((entry): entry is MenuOverflowEntry => entry !== null);
+  const readerOverflowEntries = readerLayout.overflow.flatMap(toOverflowEntries);
 
   const removeAnnotationReporting = (id: string) =>
     void removeAnnotation(id).catch((error) => {
@@ -494,21 +498,14 @@ export function ReaderShellOverlay({
   // the top bar's "More".
   const { rowRef: toolbarRowRef, capacity: toolbarCapacity } = useToolbarSlotCapacity(isPhone);
   const toolbarInline = toolbarLayout.visible.slice(0, toolbarCapacity);
-  const toolbarModePickerEntry: MenuOverflowEntry | null =
-    toolbarInline.includes("core:navigator") && textUnitModeAvailable && canSelectMode && modeSnapshot
-      ? {
-          // The slot holds the text-unit toggle; the mode provider picker
-          // that shares it in the header moves into the menu.
-          id: "core:navigator:provider",
-          label: String(tMenus("menus.items.navigator")),
-          icon: <ListChecks size={16} weight="regular" aria-hidden="true" />,
-          node: <ReaderModePicker key={bookId} mode={modeSnapshot} {...modeSelection} />,
-        }
-      : null;
+  // The slot holds the text-unit toggle; the mode provider picker that
+  // shares it in the header moves into the menu.
+  const toolbarModePickerEntry =
+    toolbarInline.includes("core:navigator") && textUnitModeAvailable ? modePickerRow : null;
   const toolbarOverflowEntries = [
-    ...[...toolbarLayout.visible.slice(toolbarInline.length), ...toolbarLayout.overflow].map(toOverflowEntry),
-    toolbarModePickerEntry,
-  ].filter((entry): entry is MenuOverflowEntry => entry !== null);
+    ...[...toolbarLayout.visible.slice(toolbarInline.length), ...toolbarLayout.overflow].flatMap(toOverflowEntries),
+    ...(toolbarModePickerEntry ? [toolbarModePickerEntry] : []),
+  ];
   const toolbarNode = (id: string): ReactNode => {
     if (id.startsWith("plugin:")) {
       const action = readerPluginActions.find((entry) => pluginMenuId(entry.key) === id);

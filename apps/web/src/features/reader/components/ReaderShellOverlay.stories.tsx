@@ -1,9 +1,11 @@
 import { useEffect, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReadingLocation } from "@read-aware/core";
+import type { ReadingLocation, ReadingModeSnapshot } from "@read-aware/core";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { readingRuntime } from "../../../domain/reading-runtime";
+import { seed, withAtoms } from "../../../story-support/atoms";
+import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuConfig } from "../../menus/state/menu-config";
 import type { ReadingEngineAdapter } from "../../../domain/reading-session-controller";
 import type { LibraryBook } from "../../library/lib/library-types";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
@@ -222,6 +224,81 @@ export const Phone: Story = {
 export const PhoneWithTextUnitMode: Story = {
   ...Phone,
   args: { ...WithTextUnitMode.args },
+};
+
+const units = [
+  { id: "sentence", label: "By sentence" },
+  { id: "paragraph", label: "By paragraph" },
+];
+
+/** Two reading-mode providers installed: the reader offers a choice. */
+const modeChoice: ReadingModeSnapshot = {
+  status: "inactive",
+  unavailableReason: null,
+  requestedActive: false,
+  availableModes: [
+    { key: "sentence-reader:sentence", label: "Sentence Reader", units, defaultUnitId: "sentence" },
+    { key: "focus-reader:line", label: "Focus Reader", units, defaultUnitId: "sentence" },
+  ],
+  modeKey: "sentence-reader:sentence",
+  label: "Sentence Reader",
+  unitId: "sentence",
+  units,
+  progress: null,
+  cfiRange: null,
+  position: null,
+};
+
+/**
+ * Reading mode moved into the desktop header's "More": the mode toggle and
+ * the provider picker each become a row of their own — a checked action and a
+ * row that opens the picker — not a label with two icon buttons beside it.
+ */
+export const ModeChoiceInMore: Story = {
+  args: { textUnitMode, modeSnapshot: modeChoice },
+  decorators: [
+    withAtoms(
+      seed(menuConfigAtom, {
+        ...Object.fromEntries(
+          Object.entries(CORE_MENU_DEFAULTS).map(([surface, visible]) => [surface, { visible, overflow: [] }]),
+        ),
+        readerHeader: {
+          visible: ["core:bookmark", "core:find", "core:appearance", "core:chat"],
+          overflow: ["core:navigator"],
+        },
+      } as MenuConfig),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "More" }));
+    // The toggle is a plain action row that carries the mode's state…
+    await expect(await canvas.findByRole("button", { name: "Sentence navigator" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    // …and the whole picker row, label included, opens the picker.
+    const picker = await canvas.findByRole("button", { name: "Reading mode" });
+    await userEvent.click(picker);
+    await waitFor(() => expect(picker).toHaveAttribute("aria-expanded", "true"));
+  },
+};
+
+/**
+ * Phone width with a choice of reading modes: the toolbar keeps the mode
+ * toggle, and the provider picker is one full row of the top bar's "More".
+ */
+export const PhoneModeChoice: Story = {
+  ...Phone,
+  args: { textUnitMode, modeSnapshot: modeChoice },
+  play: async ({ canvasElement }) => {
+    await phoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "More" }));
+    const picker = await canvas.findByRole("button", { name: "Reading mode" });
+    await userEvent.click(picker);
+    await waitFor(() => expect(picker).toHaveAttribute("aria-expanded", "true"));
+  },
 };
 
 /**

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/calibre-alternative")({
       {
         name: "description",
         content:
-          "Free, open-source Calibre alternative for Windows, macOS, Linux and Android: tags, series, ratings and batch edits, original files read without conversion, and Calibre library import on desktop.",
+          "Free, open-source Calibre alternative for Windows, macOS, Linux and Android: tags, series, ratings, batch edits, original files read without conversion, and desktop Calibre library import.",
       },
     ],
   }),

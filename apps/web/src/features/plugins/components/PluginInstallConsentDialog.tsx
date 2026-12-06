@@ -8,7 +8,7 @@ import { useAtomValue } from "jotai";
 import { Badge, Button, Caption, Dialog, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { parsePluginOriginPattern } from "@read-aware/core";
-import { pluginBookAccessApplies } from "../lib/plugin-book-access";
+import { pluginBookAccessApplies } from "../../../domain/plugin-book-access-offer";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";

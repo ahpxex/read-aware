@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
-import type { InstalledPlugin } from "../../plugins/lib/plugin-types";
-import { uninstallPlugin } from "../../plugins/runtime/plugin-host";
+import { type InstalledPlugin, uninstallPlugin } from "../../plugins";
 
 const log = createLogger("plugins");
 

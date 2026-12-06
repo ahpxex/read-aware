@@ -1,9 +1,9 @@
 import { causalActor, type DomainActor } from "../platform/domain-actor";
 import { AppError, type WorkspaceTarget } from "@read-aware/core";
 import type { createStore } from "jotai";
+import { hasPluginSettingsPage } from "../domain/plugin-book-access-offer";
 import { readingRuntime } from "../domain/reading-runtime";
 import { listCollections, listLibraryBooks } from "../features/library/lib/library-db";
-import { hasPluginSettingsPage } from "../features/plugins/lib/plugin-settings-page";
 import { installedPluginsAtom, pluginSettingsPagesAtom } from "../features/plugins/state/plugin-store";
 import { libraryBooksAtom, libraryCollectionsAtom, libraryReadyAtom } from "../features/library/state/library-store";
 import {

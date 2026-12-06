@@ -38,7 +38,7 @@ import {
 } from "../../platform/domain-actor";
 import { workspace } from "../../services/workspace";
 import { installedPluginsAtom, pluginSettingsPagesAtom } from "../plugins/state/plugin-store";
-import { hasPluginSettingsPage } from "../plugins/lib/plugin-settings-page";
+import { hasPluginSettingsPage } from "../../domain/plugin-book-access-offer";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import {
   PLUGIN_PAGES_PARENT,

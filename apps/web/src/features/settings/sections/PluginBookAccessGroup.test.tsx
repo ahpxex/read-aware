@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { initI18n } from "../../../i18n";
-import type { InstalledPlugin, PluginBookAccess } from "../../plugins/lib/plugin-types";
+import type { InstalledPlugin, PluginBookAccess } from "../../plugins";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
 
 const books = [

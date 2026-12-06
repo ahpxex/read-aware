@@ -10,6 +10,8 @@ export { readBookImage } from "./lib/book-images";
 export { acquireBookContent, BookSourceMissingError } from "./lib/book-content-source";
 export type { BookContent, BookContentLease } from "./lib/book-content-source";
 export type { BookMetadataPatch, LibraryBook } from "./lib/library-types";
+// The library's books, for pickers outside the library (a plugin's book access).
+export { libraryBooksAtom } from "./state/library-store";
 // A reader standing by with a book lets go of it when its content is invalidated.
 export { contentInvalidationRevision, observeContentInvalidation } from "./lib/content-invalidation";
 // The assistant asks whether books can still be opened before proposing to remove shelf entries.

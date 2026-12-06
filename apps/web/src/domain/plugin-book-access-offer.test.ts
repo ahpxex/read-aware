@@ -1,14 +1,21 @@
 import { expect, test } from "bun:test";
-import { pluginBookAccessApplies, showsPluginBookAccess } from "./plugin-book-access";
-import { hasPluginOwnSettings, hasPluginSettingsPage } from "./plugin-settings-page";
-import type { InstalledPlugin, PluginPermission } from "./plugin-types";
+import type { PluginPermission } from "@read-aware/plugin-types";
+import {
+  hasPluginOwnSettings,
+  hasPluginSettingsPage,
+  type PluginBookAccessSubject,
+  pluginBookAccessApplies,
+  showsPluginBookAccess,
+} from "./plugin-book-access-offer";
 
-function plugin(permissions: PluginPermission[], patch: Partial<InstalledPlugin> = {}): InstalledPlugin {
+function plugin(
+  permissions: PluginPermission[],
+  patch: Partial<PluginBookAccessSubject> = {},
+): PluginBookAccessSubject {
   return {
-    manifest: { id: "example", name: "Example", version: "1.0.0", schemaVersion: 1, requires: {}, permissions },
+    manifest: { id: "example", permissions },
     enabled: true,
     bookAccess: { mode: "all" },
-    bookAccessSource: "user",
     ...patch,
   };
 }

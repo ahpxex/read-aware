@@ -12,6 +12,14 @@ export { useOutdatedPluginUpdates } from "./hooks/useOutdatedPluginUpdates";
 export { describePluginInstallFailure } from "./lib/install-failure";
 // The diagnostics bundle lists what was installed beside a failing plugin.
 export { pluginInventory, type PluginInventoryEntry } from "./lib/plugin-inventory";
+// A plugin's settings page edits its book access; its Plugins row uninstalls it.
+export {
+  isValidPluginBookAccess,
+  PluginBookAccessSelector,
+  type PluginBookOption,
+} from "./components/PluginBookAccessSelector";
+export { uninstallPlugin, updatePluginBookAccess } from "./runtime/plugin-host";
+export type { InstalledPlugin, PluginBookAccess } from "./lib/plugin-types";
 
 export {
   headerActionsAtom,

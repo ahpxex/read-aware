@@ -4033,38 +4033,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/sections/PluginSettingsSectionPanel.tsx",
-    "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/library/state/library-store.ts",
     "unresolvedTo": "../../library/state/library-store",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/PluginsPanel.tsx",
-    "to": "src/features/plugins/components/PluginBookAccessDialog.tsx",
-    "unresolvedTo": "../../plugins/components/PluginBookAccessDialog",
     "dependencyTypes": [
       "local",
       "import"

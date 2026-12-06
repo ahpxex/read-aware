@@ -12,8 +12,24 @@
  * a voice provider speaks it, a selection/header/context action runs on the
  * book the user invoked it on. For those plugins the choice has nothing to
  * narrow, so the install consent and plugin settings do not ask for it.
+ *
+ * Whether a plugin has a settings page (`plugin:<id>`, nested under Settings →
+ * Plugins) follows from the same facts, so the rule for the gear on its
+ * Plugins row, the settings dialog's page set and workspace navigation
+ * targets lives here too.
  */
-import type { InstalledPlugin, PluginBookAccess, PluginPermission } from "./plugin-types";
+import type { PluginBookAccess, PluginManifest, PluginPermission } from "@read-aware/plugin-types";
+
+/**
+ * The installed-plugin fields these rules read. Structural, so the rule can
+ * live below the features that own the installed-plugin record.
+ */
+export type PluginBookAccessSubject = {
+  manifest: Pick<PluginManifest, "id" | "permissions" | "settings">;
+  enabled: boolean;
+  /** Absent for legacy installs, which hold all books. */
+  bookAccess?: PluginBookAccess;
+};
 
 /** Exhaustive: a new permission fails to compile until it is classified here. */
 const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
@@ -48,7 +64,7 @@ export function pluginBookAccessApplies(permissions: readonly PluginPermission[]
 }
 
 /** The grant the host enforces for an installed plugin; legacy installs hold all books. */
-export function installedPluginBookAccess(plugin: InstalledPlugin): PluginBookAccess {
+export function installedPluginBookAccess(plugin: PluginBookAccessSubject): PluginBookAccess {
   return plugin.bookAccess ?? { mode: "all" };
 }
 
@@ -58,6 +74,29 @@ export function installedPluginBookAccess(plugin: InstalledPlugin): PluginBookAc
  * permissions made the choice moot) keeps the control, so an active
  * restriction is never left where the user cannot see or lift it.
  */
-export function showsPluginBookAccess(plugin: InstalledPlugin): boolean {
+export function showsPluginBookAccess(plugin: PluginBookAccessSubject): boolean {
   return pluginBookAccessApplies(plugin.manifest.permissions) || installedPluginBookAccess(plugin).mode !== "all";
+}
+
+/**
+ * The plugin's own settings — its declared form or a page it registered —
+ * exist only while it is enabled. Book access is the host's and is edited
+ * whether or not the plugin runs, so it keeps the page present on its own,
+ * including while a grant change restarts the plugin.
+ */
+export function hasPluginSettingsPage(
+  plugin: PluginBookAccessSubject,
+  registeredPagePluginIds: ReadonlySet<string>,
+): boolean {
+  return hasPluginOwnSettings(plugin, registeredPagePluginIds) || showsPluginBookAccess(plugin);
+}
+
+/** Whether the page shows settings the plugin itself provides. */
+export function hasPluginOwnSettings(
+  plugin: PluginBookAccessSubject,
+  registeredPagePluginIds: ReadonlySet<string>,
+): boolean {
+  return (
+    plugin.enabled && (Boolean(plugin.manifest.settings?.length) || registeredPagePluginIds.has(plugin.manifest.id))
+  );
 }

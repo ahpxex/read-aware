@@ -5,8 +5,7 @@
  */
 import { Button, Caption, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
-import { PluginBookAccessSelector, type PluginBookOption } from "../../plugins/components/PluginBookAccessSelector";
-import type { InstalledPlugin } from "../../plugins/lib/plugin-types";
+import { type InstalledPlugin, PluginBookAccessSelector, type PluginBookOption } from "../../plugins";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { type PluginBookAccessUpdate, usePluginBookAccessEditor } from "../hooks/usePluginBookAccessEditor";
 

@@ -207,7 +207,7 @@ the choice is a draft until Save applies it. Domain permissions remain required.
 
 The choice is offered only to plugins that can reach a book on their own: a
 domain permission, an `agent:*` contribution or `library:metadata`
-(`apps/web/src/features/plugins/lib/plugin-book-access.ts` classifies every
+(`apps/web/src/domain/plugin-book-access-offer.ts` classifies every
 permission). Other plugins only see what the user hands them in the reader (a
 reader mode's text, a voice provider's speech, the book a selection, header or
 context action is invoked on) and install with `all`, without the question. The

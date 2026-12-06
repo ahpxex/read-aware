@@ -1,11 +1,19 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
+import { Provider } from "jotai";
 import { ArrowsClockwise, Export, Trash } from "@phosphor-icons/react";
-import { IconButton } from "@read-aware/ui";
+import { Button, IconButton } from "@read-aware/ui";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuConfig } from "../../menus/state/menu-config";
+import { buildStore, seed, withAtoms } from "../../../story-support/atoms";
+import {
+  CORE_MENU_DEFAULTS,
+  CORE_OVERFLOW_DEFAULTS,
+  menuConfigAtom,
+  type MenuConfig,
+  type MenuSurface,
+  type SurfaceLayout,
+} from "../../menus/state/menu-config";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
 import type { HeaderActionEntry } from "../lib/header-actions";
@@ -110,7 +118,9 @@ const withShellAttrs = (os: "mac" | "windows" | "linux"): Decorator =>
  *
  * As the window narrows, utility actions collapse into the dots menu one at a
  * time, so the primary navigation is never the thing that gets squeezed —
- * resize the viewport on any story to see it.
+ * resize the viewport on any story to see it. Only on a phone, once every icon
+ * has gone, does the navigation's own tail fold into the dots menu too (the
+ * PhoneNavigation stories).
  */
 const meta = {
   title: "Interface/Navigation/AppHeader/macOS",
@@ -211,6 +221,75 @@ export const PhoneWidth: Story = {
   ],
 };
 
+const allFourDestinations = ["core:library", "core:agent", "core:annotations", "core:stats"];
+
+/**
+ * The built-in menus, with the phone navigation set to `visible`. The built-in
+ * destinations left out go to the navigation's overflow, as Settings places
+ * them; left unplaced, they would join the navigation again.
+ */
+function primaryNavConfig(visible: string[]): MenuConfig {
+  const defaults = (surface: MenuSurface): SurfaceLayout => ({
+    visible: [...CORE_MENU_DEFAULTS[surface]],
+    overflow: [...CORE_OVERFLOW_DEFAULTS[surface]],
+  });
+  return {
+    primaryNav: { visible, overflow: allFourDestinations.filter((id) => !visible.includes(id)) },
+    shelfHeader: defaults("shelfHeader"),
+    readerHeader: defaults("readerHeader"),
+    readerToolbar: defaults("readerToolbar"),
+    selection: defaults("selection"),
+  };
+}
+
+/** The narrowest phone (320px): four destinations no longer fit beside the dots. */
+const narrowPhone: Decorator = (Story) => (
+  <div className="w-[20rem] bg-[var(--ra-main-surface-color)]">
+    <Story />
+  </div>
+);
+
+async function expectPhoneWidth(canvasElement: HTMLElement) {
+  const view = canvasElement.ownerDocument.defaultView;
+  await expect(view?.matchMedia(PHONE_VIEWPORT_QUERY).matches, "rendered at phone width").toBe(true);
+}
+
+/** The labels the navigation shows, in order. */
+function navLabels(canvasElement: HTMLElement): string[] {
+  const nav = within(canvasElement).getByRole("navigation", { name: "Primary navigation" });
+  return within(nav)
+    .getAllByRole("button")
+    .map((button) => button.textContent?.trim() ?? "");
+}
+
+/** The rows of the dots menu, read with it open and closed again after. */
+async function moreRows(canvasElement: HTMLElement): Promise<string[]> {
+  const more = within(canvasElement).getByRole("button", { name: "More" });
+  await userEvent.click(more);
+  const panel = await waitFor(() => {
+    const id = more.getAttribute("aria-controls");
+    const element = id ? canvasElement.ownerDocument.getElementById(id) : null;
+    if (!element) throw new Error("the More menu did not open");
+    return element;
+  });
+  const rows = within(panel)
+    .getAllByRole("button")
+    .map((button) => button.textContent?.trim() ?? "");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(more).not.toHaveAttribute("aria-controls"));
+  return rows;
+}
+
+/** Every destination is in the bar or in the dots menu, exactly once. */
+async function expectEachPlacedOnce(canvasElement: HTMLElement, labels: string[]) {
+  const shown = navLabels(canvasElement);
+  const rows = await moreRows(canvasElement);
+  for (const label of labels) {
+    const count = shown.filter((item) => item === label).length + rows.filter((row) => row === label).length;
+    await expect(count, `${label} is placed once`).toBe(1);
+  }
+}
+
 /**
  * A phone with all four destinations in the navigation. Once the icons have
  * gone into the dots menu, the destinations that still do not fit fold into it
@@ -219,34 +298,12 @@ export const PhoneWidth: Story = {
  */
 export const PhoneNavigationFolds: Story = {
   globals: PhoneWidth.globals,
-  decorators: [
-    // The narrowest phone (320px): four destinations no longer fit beside the dots.
-    (Story) => (
-      <div className="w-[20rem] bg-[var(--ra-main-surface-color)]">
-        <Story />
-      </div>
-    ),
-    withAtoms(
-      seed(menuConfigAtom, {
-        ...Object.fromEntries(
-          Object.entries(CORE_MENU_DEFAULTS).map(([surface, visible]) => [surface, { visible, overflow: [] }]),
-        ),
-        primaryNav: {
-          visible: ["core:library", "core:agent", "core:annotations", "core:stats"],
-          overflow: [],
-        },
-      } as MenuConfig),
-    ),
-  ],
+  decorators: [narrowPhone, withAtoms(seed(menuConfigAtom, primaryNavConfig(allFourDestinations)))],
   play: async ({ canvasElement }) => {
-    const view = canvasElement.ownerDocument.defaultView;
-    await expect(view?.matchMedia(PHONE_VIEWPORT_QUERY).matches, "rendered at phone width").toBe(true);
-    const canvas = within(canvasElement);
-    const nav = canvas.getByRole("navigation", { name: "Primary navigation" });
-    await expect(within(nav).queryByRole("button", { name: "Reading stats" })).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "More" }));
-    const folded = await canvas.findByRole("button", { name: "Reading stats" });
-    await waitFor(() => expect(folded).toBeVisible());
+    await expectPhoneWidth(canvasElement);
+    await expect(navLabels(canvasElement)).not.toContain("Reading stats");
+    await expect((await moreRows(canvasElement))[0]).toBe("Reading stats");
+    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Reading stats"]);
   },
 };
 
@@ -255,9 +312,70 @@ export const PhoneNavigationFoldsOnStats: Story = {
   ...PhoneNavigationFolds,
   args: { activeTopNav: "stats" },
   play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
     const nav = within(canvasElement).getByRole("navigation", { name: "Primary navigation" });
     await expect(within(nav).getByRole("button", { name: "Reading stats" })).toHaveAttribute("aria-current", "page");
     // It took the slot of the destination before it, which went into the dots menu.
-    await expect(within(nav).queryByRole("button", { name: "Notes" })).toBeNull();
+    await expect(navLabels(canvasElement)).not.toContain("Notes");
+    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Reading stats"]);
+  },
+};
+
+/** The header beside two story-only buttons that rearrange its navigation live. */
+function RearrangingHeader(props: ComponentProps<typeof AppHeader>) {
+  const [store] = useState(() =>
+    buildStore([seed(headerActionsAtom, []), seed(menuConfigAtom, primaryNavConfig(allFourDestinations))]),
+  );
+  return (
+    <Provider store={store}>
+      <AppHeader {...props} />
+      <div className="flex gap-2 p-3">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            store.set(menuConfigAtom, primaryNavConfig(["core:library", "core:annotations", "core:stats"]))
+          }
+        >
+          Remove Agent
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => store.set(menuConfigAtom, primaryNavConfig([...allFourDestinations].reverse()))}
+        >
+          Reverse order
+        </Button>
+      </div>
+    </Provider>
+  );
+}
+
+/**
+ * Rearranging a folded navigation (from Settings, or a plugin page going
+ * away): the fold is measured again for the new list, never applied to it.
+ */
+export const PhoneNavigationRearranged: Story = {
+  globals: PhoneWidth.globals,
+  args: { activeTopNav: "stats" },
+  decorators: [narrowPhone],
+  render: (args) => <RearrangingHeader {...args} />,
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(navLabels(canvasElement)).not.toContain("Notes");
+
+    // A destination before the current page goes away.
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Agent" }));
+    await waitFor(() => expect(navLabels(canvasElement)).not.toContain("Agent"));
+    await expect(navLabels(canvasElement)).toContain("Reading stats");
+    await expectEachPlacedOnce(canvasElement, ["Library", "Notes", "Reading stats"]);
+
+    // The same destinations in another order: the bar follows the new order.
+    await userEvent.click(canvas.getByRole("button", { name: "Reverse order" }));
+    await waitFor(() => expect(navLabels(canvasElement)[0]).toBe("Reading stats"));
+    const order = ["Reading stats", "Notes", "Agent", "Library"];
+    await expect(navLabels(canvasElement)).toEqual(order.slice(0, navLabels(canvasElement).length));
+    await expectEachPlacedOnce(canvasElement, order);
   },
 };

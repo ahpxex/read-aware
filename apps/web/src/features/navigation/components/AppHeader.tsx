@@ -87,10 +87,11 @@ export function AppHeader({
     viewControl,
   });
 
-  // The primary navigation is canonical: it never yields width. When the
-  // window narrows, cluster ICONS collapse into the dots menu instead — on
+  // The primary navigation is canonical: it yields width last. When the
+  // window narrows, cluster ICONS collapse into the dots menu first — on
   // desktop the shelf items, then the surface's own actions; on phones the
-  // inline search icon, then the surface's one inline action.
+  // inline search icon, then the surface's one inline action, and only then
+  // the navigation's own tail (the current page stays).
   const actionCount = actions?.length ?? 0;
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
@@ -100,18 +101,23 @@ export function AppHeader({
   // Desktop: the surface's actions, then the shelf items — one row that
   // collapses from its tail, so the page's own controls stay inline longest.
   const clusterEntries = [...(actions ?? []), ...shelfEntries.visible];
-  const activeDestinationIndex = primaryDestinations.findIndex((destination) => destination.topNav === activeTopNav);
+  const activeDestinationId =
+    primaryDestinations.find((destination) => destination.topNav === activeTopNav)?.id ?? null;
   const { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
     useHeaderClusterCapacity(
       isPhone ? 1 + phoneActionCap : clusterEntries.length,
-      isPhone ? { activeIndex: activeDestinationIndex } : undefined,
+      isPhone
+        ? { ids: primaryDestinations.map((destination) => destination.id), activeId: activeDestinationId }
+        : undefined,
     );
   // Phones: what the navigation cannot fit once the icons are gone joins the
   // dots menu, first in it — never a scroll area with no visible edge.
-  const shownDestinations = navVisible ? navVisible.map((index) => primaryDestinations[index]!) : primaryDestinations;
+  const shownDestinations = navVisible
+    ? primaryDestinations.filter((destination) => navVisible.includes(destination.id))
+    : primaryDestinations;
   const foldedDestinationRows: MenuOverflowEntry[] = navVisible
     ? primaryDestinations
-        .filter((_, index) => !navVisible.includes(index))
+        .filter((destination) => !navVisible.includes(destination.id))
         .map((destination) => ({
           id: destination.id,
           label: destination.label,
@@ -151,8 +157,9 @@ export function AppHeader({
         <div
           // Three tracks, equal sides, so the navigation is truly centered yet
           // stays IN FLOW — it can never overlap the edge clusters the way the
-          // old absolutely-positioned center could. When everything genuinely
-          // cannot fit, the middle track scrolls instead of stacking. Display
+          // old absolutely-positioned center could. Destinations that do not
+          // fit fold into the dots menu; should even the one left not fit, the
+          // middle track scrolls instead of stacking. Display
           // cutouts and caption controls clear via in-track spacers, keeping
           // the container padding symmetric so the center stays centered.
           ref={containerRef}

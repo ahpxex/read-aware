@@ -10,9 +10,14 @@ const SAFETY_MARGIN = 12;
 
 /** Phones fold the primary navigation once the icons are gone. */
 type NavFolding = {
-  /** The current page's index in the navigation, or -1. */
-  activeIndex: number;
+  /** The navigation's destination ids, in the order the measuring copy renders them. */
+  ids: readonly string[];
+  /** The current page's destination id, or null when it is not in the navigation. */
+  activeId: string | null;
 };
+
+/** A fold, tagged with the destination list it was measured for. */
+type Fold = { key: string; visible: string[] };
 
 /**
  * How many utility icons fit beside the primary navigation. The navigation
@@ -23,8 +28,10 @@ type NavFolding = {
  * On phones (`navFolding`) the navigation yields too, but only last: once no
  * icon is left beside it, the destinations that still do not fit fold into
  * the dots menu from the tail (see `fitPrimaryNav`), instead of hiding in a
- * scroll area with no visible edge. `navVisible` lists the indices to show,
- * or null when every destination fits.
+ * scroll area with no visible edge. `navVisible` lists the ids to show, or
+ * null when every destination fits. A fold measured for another list (a
+ * destination added, removed or moved since) never applies: the render that
+ * precedes the re-measure shows every destination rather than a stale set.
  *
  * Capacity is derived arithmetically from the fixed geometry above and the
  * navigation's NATURAL width, never from the cluster or the folded navigation
@@ -39,14 +46,19 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
   const navMeasureRef = useRef<HTMLDivElement | null>(null);
   const rightSpacerRef = useRef<HTMLDivElement | null>(null);
   const [capacity, setCapacity] = useState(itemCount);
-  const [navVisible, setNavVisible] = useState<number[] | null>(null);
+  const [fold, setFold] = useState<Fold | null>(null);
   const folding = navFolding !== undefined;
-  const activeIndex = navFolding?.activeIndex ?? -1;
+  // A string key, so the effect re-measures when the list or its order changes
+  // (a reorder keeps the copy's total width, so no resize would report it)
+  // but not when a new array arrives with the same entries.
+  const idsKey = navFolding?.ids.join("\n") ?? "";
+  const activeId = navFolding?.activeId ?? null;
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
+    const ids = idsKey === "" ? [] : idsKey.split("\n");
     const measure = () => {
       const styles = getComputedStyle(container);
       const content = container.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
@@ -70,19 +82,24 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       const nextCapacity = Math.max(0, Math.min(itemCount, fits));
       setCapacity((current) => (current === nextCapacity ? current : nextCapacity));
 
-      let nextVisible: number[] | null = null;
-      if (measured && items.length > 0 && nav > room) {
+      let nextFold: Fold | null = null;
+      // The copy renders `ids` in the same commit, one button per destination.
+      if (measured && items.length > 0 && items.length === ids.length && nav > room) {
         const rects = items.map((item) => item.getBoundingClientRect());
         const gap = rects.length > 1 ? rects[1]!.left - rects[0]!.right : 0;
         const visible = fitPrimaryNav(
           rects.map((rect) => rect.width),
           gap,
           room,
-          activeIndex,
+          activeId === null ? -1 : ids.indexOf(activeId),
         );
-        if (visible.length < items.length) nextVisible = visible;
+        if (visible.length < items.length) nextFold = { key: idsKey, visible: visible.map((index) => ids[index]!) };
       }
-      setNavVisible((current) => (current?.join() === nextVisible?.join() ? current : nextVisible));
+      setFold((current) =>
+        current?.key === nextFold?.key && current?.visible.join("\n") === nextFold?.visible.join("\n")
+          ? current
+          : nextFold,
+      );
     };
 
     measure();
@@ -92,7 +109,8 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       if (ref.current) observer.observe(ref.current);
     }
     return () => observer.disconnect();
-  }, [itemCount, folding, activeIndex]);
+  }, [itemCount, folding, idsKey, activeId]);
 
+  const navVisible = fold !== null && fold.key === idsKey ? fold.visible : null;
   return { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible };
 }

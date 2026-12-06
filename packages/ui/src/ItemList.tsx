@@ -32,8 +32,24 @@ type ItemListItemProps = {
   className?: string;
 };
 
+/**
+ * Rows are separated by square hairlines. A highlighted row (hovered or
+ * selected) shows a rounded fill instead, so the hairlines touching it step
+ * aside rather than cut across its corners.
+ */
 export function ItemList({ children, className }: ItemListProps) {
-  return <ul className={cn("divide-y divide-border/60", className)}>{children}</ul>;
+  return (
+    <ul
+      className={cn(
+        "divide-y divide-border/60",
+        "[&>[data-highlight]:hover]:border-transparent [&>:has(+[data-highlight]:hover)]:border-transparent",
+        "[&>[data-selected]]:border-transparent [&>:has(+[data-selected])]:border-transparent",
+        className,
+      )}
+    >
+      {children}
+    </ul>
+  );
 }
 
 const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function ItemListItem(
@@ -83,11 +99,8 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       aria-current={selected || undefined}
       onClick={onClick}
       className={cn(
-        "flex w-full min-w-0 items-center gap-3 py-2.5 pl-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
+        "flex w-full min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
         actions ? "flex-1 pr-1" : "pr-2",
-        // With actions the fill belongs to the whole row (below), so hovering
-        // a trailing control still reads as hovering this row.
-        !actions && (selected ? "bg-fill" : "hover:bg-fg/5"),
       )}
     >
       {content}
@@ -98,19 +111,31 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     </div>
   );
 
-  if (!actions) return <li className={className}>{row}</li>;
+  // The fill belongs to the whole row, so hovering a trailing control still
+  // reads as hovering this row. It is a rounded layer behind the content
+  // rather than the row's own background: the row keeps its square hairline,
+  // which a rounded border box would bend at the corners.
+  const highlight = selected || Boolean(onClick);
   return (
     <li
+      data-highlight={highlight || undefined}
+      data-selected={selected || undefined}
       className={cn(
-        "flex items-center transition-colors",
-        selected ? "bg-fill" : onClick && "hover:bg-fg/5",
+        highlight &&
+          cn(
+            "relative isolate transition-colors before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-control before:transition-colors",
+            selected ? "before:bg-fill" : "hover:before:bg-fg/5",
+          ),
+        actions && "flex items-center",
         className,
       )}
     >
       {row}
-      <Stack direction="horizontal" gap="sm" align="center" className="shrink-0 pr-2">
-        {actions}
-      </Stack>
+      {actions && (
+        <Stack direction="horizontal" gap="sm" align="center" className="shrink-0 pr-2">
+          {actions}
+        </Stack>
+      )}
     </li>
   );
 });

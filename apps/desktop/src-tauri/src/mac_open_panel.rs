@@ -1,22 +1,32 @@
-//! On-demand native macOS file and folder picker for book imports.
+//! Fast native macOS file and folder picker for book imports.
 //!
 //! `tauri-plugin-dialog` routes desktop opens through `rfd`, which on macOS:
-//! 1. presents `NSOpenPanel` via `beginSheetModalForWindow:completionHandler:`
-//!    (~280–350 ms synchronous main-thread stall plus the sheet transition on
-//!    every click);
-//! 2. calls `blocking_pick_files()`, holding a Tokio worker thread until close,
+//! 1. allocates a brand-new `NSOpenPanel` on every click (130–1550 ms on the
+//!    main thread connecting to `com.apple.appkit.xpc.openAndSavePanelService`);
+//! 2. presents it with `beginSheetModalForWindow:completionHandler:` (~280–350 ms
+//!    synchronous main-thread stall plus the sheet transition on every click);
+//! 3. calls `blocking_pick_files()`, holding a Tokio worker thread until close,
 //!    spawns throwaway threads per click, sets `CGShieldingWindowLevel()`, and
 //!    uses deprecated `setAllowedFileTypes:`.
 //!
-//! On macOS this module creates a fresh `NSOpenPanel` strictly on demand (no
-//! startup pre-warming, no persistent standby XPC process, no post-close
-//! replenish hitch), caches only the immutable `UTType` filter array, presents
-//! via `beginWithCompletionHandler:` (the standard macOS Open window), focuses
-//! an already-open panel on re-entry, and returns `{ path, name, size }` in a
-//! single IPC call. Non-macOS targets keep compile-time no-op stubs and use
-//! their existing picker paths.
+//! On macOS this module:
+//! - warms one `NSOpenPanel` once after the frontend finishes mounting and goes
+//!   idle (`book_picker_warmup`, invoked from `app-warmup.ts`), so cold boot is
+//!   uncontested while the very first Import click skips the ~900 ms XPC spawn;
+//! - reuses that same `NSOpenPanel` across subsequent opens (zero post-close
+//!   140–250 ms rebuild hitch on the main thread), resetting its configuration
+//!   explicitly every time and syncing `directoryURL` only when another dialog
+//!   changed `NSOSPLastRootDirectory`;
+//! - falls back to a fresh `NSOpenPanel` when `NSRemoteView.isValid` is false
+//!   (preventing `NSInternalInconsistencyException` if the XPC helper exited)
+//!   or when re-opened within `REUSE_COOLDOWN` (300 ms), where ViewBridge's
+//!   prior dismissal has not settled yet;
+//! - presents via `beginWithCompletionHandler:` (the standard macOS Open window),
+//!   focuses an already-open panel on re-entry, and returns `{ path, name, size }`
+//!   in a single IPC call. Non-macOS targets keep compile-time no-op stubs.
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
@@ -31,8 +41,39 @@ pub struct PickedBookFile {
     pub size: u64,
 }
 
+/// Minimum gap after dismissing an `NSOpenPanel` before reusing it. Re-opening
+/// the same panel within ~150 ms of cancellation hits a ~400 ms ViewBridge
+/// dismissal wait on macOS, slower than allocating a fresh warm-XPC panel (~135 ms).
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+const REUSE_COOLDOWN: Duration = Duration::from_millis(300);
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReuseDecision {
+    /// Pre-warmed panel that has never been presented yet.
+    Warm,
+    /// Previously shown panel whose dismissal has settled past `REUSE_COOLDOWN`.
+    Reused,
+    /// Dismissed too recently; allocate a fresh panel instead of stalling.
+    CoolingDown,
+}
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn decide_reuse(
+    last_closed_at: Option<Instant>,
+    now: Instant,
+    cooldown: Duration,
+) -> ReuseDecision {
+    match last_closed_at {
+        None => ReuseDecision::Warm,
+        Some(closed) if now.saturating_duration_since(closed) >= cooldown => ReuseDecision::Reused,
+        Some(_) => ReuseDecision::CoolingDown,
+    }
+}
+
 /// Canonicalize extension filters into a sorted, deduplicated lowercase list
-/// without leading dots so the cached `UTType` array hits regardless of order.
+/// without leading dots so Rust's pre-warmed default matches the frontend list
+/// regardless of declaration order.
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub(crate) fn normalize_extensions(extensions: &[String]) -> Vec<String> {
     let mut normalized: Vec<String> = extensions
@@ -43,6 +84,20 @@ pub(crate) fn normalize_extensions(extensions: &[String]) -> Vec<String> {
     normalized.sort();
     normalized.dedup();
     normalized
+}
+
+/// Default suffixes for the pre-warmed book picker: `external_open`'s registered
+/// book extensions plus `zip` (for `.fb2.zip` archives — OS filters match only
+/// the final suffix).
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub(crate) fn default_book_extensions() -> Vec<String> {
+    let raw: Vec<String> = crate::external_open::BOOK_EXTENSIONS
+        .iter()
+        .copied()
+        .chain(std::iter::once("zip"))
+        .map(str::to_owned)
+        .collect();
+    normalize_extensions(&raw)
 }
 
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
@@ -82,7 +137,7 @@ fn stat_picked_files(paths: Vec<PathBuf>) -> Result<Vec<PickedBookFile>, Command
 #[cfg(target_os = "macos")]
 mod imp {
     use std::cell::RefCell;
-    use std::ffi::{c_char, CStr};
+    use std::ffi::{c_char, c_void, CStr};
     use std::path::PathBuf;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -97,10 +152,15 @@ mod imp {
     use tauri::{AppHandle, Manager};
     use tokio::sync::oneshot;
 
-    use super::normalize_extensions;
+    use super::{
+        decide_reuse, default_book_extensions, normalize_extensions, ReuseDecision, REUSE_COOLDOWN,
+    };
 
     const NS_MODAL_RESPONSE_OK: isize = 1;
     const NS_WINDOW_COLLECTION_BEHAVIOR_MOVE_TO_ACTIVE_SPACE: usize = 1 << 1;
+    const NS_URL_BOOKMARK_RESOLUTION_WITHOUT_UI: usize = 1 << 8;
+    const NS_URL_BOOKMARK_RESOLUTION_WITHOUT_MOUNTING: usize = 1 << 9;
+    const LAST_ROOT_DIRECTORY_KEY: &str = "NSOSPLastRootDirectory";
 
     static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 
@@ -124,7 +184,7 @@ mod imp {
         }
 
         /// Hand ownership to the enclosing run-loop autorelease pool so AppKit
-        /// finishes unwinding a panel completion block before `dealloc` runs.
+        /// finishes unwinding a panel callback or dismissal before `dealloc`.
         unsafe fn autorelease(self) {
             if self.0 != nil {
                 let _: id = msg_send![self.0, autorelease];
@@ -149,6 +209,23 @@ mod imp {
         array: RetainedId,
     }
 
+    #[derive(Clone)]
+    struct PanelConfig {
+        can_choose_files: bool,
+        can_choose_directories: bool,
+        allows_multiple: bool,
+        can_create_directories: bool,
+        extensions: Vec<String>,
+    }
+
+    struct ReusablePanel {
+        panel: RetainedId,
+        config: PanelConfig,
+        /// `None` for the idle pre-warmed panel before its first presentation.
+        last_closed_at: Option<Instant>,
+        last_root_bookmark: Option<Vec<u8>>,
+    }
+
     type PickSender = Rc<RefCell<Option<oneshot::Sender<Option<Vec<PathBuf>>>>>>;
 
     struct ActivePanel {
@@ -158,8 +235,10 @@ mod imp {
 
     #[derive(Default)]
     struct PanelState {
+        reusable: Option<ReusablePanel>,
         active: Option<ActivePanel>,
         cached_filter: Option<CachedFilter>,
+        warming: bool,
     }
 
     thread_local! {
@@ -191,9 +270,71 @@ mod imp {
         CStr::from_ptr(ptr).to_str().ok().map(str::to_owned)
     }
 
-    /// Check whether an open `NSOpenPanel`'s ViewBridge connection is still
-    /// alive before focusing or cancelling it, so an XPC crash mid-dialog
-    /// cannot throw `NSInternalInconsistencyException` or strand the caller.
+    /// Snapshot AppKit's last-visited Open dialog folder bookmark. Byte equality
+    /// skips bookmark resolution and directory reloads unless another dialog
+    /// (e.g. font or backup import) changed the folder between opens.
+    unsafe fn read_last_root_bookmark() -> Option<Vec<u8>> {
+        let defaults: id = msg_send![class!(NSUserDefaults), standardUserDefaults];
+        if defaults == nil {
+            return None;
+        }
+        let key = ns_string(LAST_ROOT_DIRECTORY_KEY);
+        let data: id = msg_send![defaults, dataForKey: key.as_id()];
+        if data == nil {
+            return None;
+        }
+        let len: usize = msg_send![data, length];
+        if len == 0 {
+            return None;
+        }
+        let bytes: *const u8 = msg_send![data, bytes];
+        if bytes.is_null() {
+            return None;
+        }
+        Some(std::slice::from_raw_parts(bytes, len).to_vec())
+    }
+
+    unsafe fn resolve_bookmark_directory(bytes: &[u8]) -> Option<RetainedId> {
+        let data: id = msg_send![
+            class!(NSData),
+            dataWithBytes: bytes.as_ptr().cast::<c_void>()
+            length: bytes.len()
+        ];
+        if data == nil {
+            return None;
+        }
+        let mut stale: BOOL = NO;
+        let mut error: id = nil;
+        let options =
+            NS_URL_BOOKMARK_RESOLUTION_WITHOUT_UI | NS_URL_BOOKMARK_RESOLUTION_WITHOUT_MOUNTING;
+        let url: id = msg_send![
+            class!(NSURL),
+            URLByResolvingBookmarkData: data
+            options: options
+            relativeToURL: nil
+            bookmarkDataIsStale: &mut stale
+            error: &mut error
+        ];
+        if url == nil {
+            return None;
+        }
+        let is_file: BOOL = msg_send![url, isFileURL];
+        if is_file == NO {
+            return None;
+        }
+        let path_obj: id = msg_send![url, path];
+        let path = ns_string_to_rust(path_obj)?;
+        if !std::path::Path::new(&path).is_dir() {
+            return None;
+        }
+        Some(RetainedId::retain(url))
+    }
+
+    /// Check whether an `NSOpenPanel`'s out-of-process ViewBridge connection is
+    /// still alive. If `openAndSavePanelService` exited under memory pressure,
+    /// mutating properties throws `NSInternalInconsistencyException`
+    /// (`NSRemoteView invalid`); releasing it instead is safe and lets us fall
+    /// back to a fresh panel.
     unsafe fn is_panel_valid(panel: id) -> bool {
         if panel == nil {
             return false;
@@ -313,6 +454,25 @@ mod imp {
         }
     }
 
+    unsafe fn configure_panel(panel: id, config: &PanelConfig, apply_extensions: bool) {
+        let _: () = msg_send![panel, setCanChooseFiles: bool_flag(config.can_choose_files)];
+        let _: () =
+            msg_send![panel, setCanChooseDirectories: bool_flag(config.can_choose_directories)];
+        let _: () = msg_send![panel, setAllowsMultipleSelection: bool_flag(config.allows_multiple)];
+        let _: () =
+            msg_send![panel, setCanCreateDirectories: bool_flag(config.can_create_directories)];
+        let _: () = msg_send![panel, setResolvesAliases: YES];
+        let _: () = msg_send![panel, setTreatsFilePackagesAsDirectories: NO];
+        let behavior: usize = msg_send![panel, collectionBehavior];
+        let _: () = msg_send![
+            panel,
+            setCollectionBehavior: behavior | NS_WINDOW_COLLECTION_BEHAVIOR_MOVE_TO_ACTIVE_SPACE
+        ];
+        if apply_extensions {
+            apply_filter(panel, &config.extensions);
+        }
+    }
+
     unsafe fn focus_panel(panel: id) {
         let app: id = msg_send![class!(NSApplication), sharedApplication];
         if app != nil {
@@ -367,6 +527,76 @@ mod imp {
         }
     }
 
+    /// Idempotent post-mount warmup on the main thread. Never holds `STATE`
+    /// across `[NSOpenPanel openPanel]` because ViewBridge pumps run-loop
+    /// events while connecting to the XPC helper.
+    pub(super) fn warmup_on_main() {
+        if SHUTTING_DOWN.load(Ordering::Acquire) {
+            return;
+        }
+        let should_warm = STATE.with(|cell| {
+            let mut state = cell.borrow_mut();
+            if state.warming || state.active.is_some() {
+                return false;
+            }
+            if let Some(existing) = state.reusable.as_ref() {
+                if unsafe { is_panel_valid(existing.panel.as_id()) } {
+                    return false;
+                }
+                state.reusable = None;
+            }
+            state.warming = true;
+            true
+        });
+        if !should_warm {
+            return;
+        }
+
+        let built = unsafe {
+            autoreleasepool(|| {
+                let started = Instant::now();
+                let raw: id = msg_send![class!(NSOpenPanel), openPanel];
+                if raw == nil {
+                    return None;
+                }
+                let panel = RetainedId::retain(raw);
+                if !is_panel_valid(panel.as_id()) {
+                    return None;
+                }
+                let config = PanelConfig {
+                    can_choose_files: true,
+                    can_choose_directories: false,
+                    allows_multiple: true,
+                    can_create_directories: false,
+                    extensions: default_book_extensions(),
+                };
+                configure_panel(panel.as_id(), &config, true);
+                let last_root_bookmark = read_last_root_bookmark();
+                log::info!(
+                    "warmed macOS open panel in {} ms",
+                    started.elapsed().as_millis()
+                );
+                Some(ReusablePanel {
+                    panel,
+                    config,
+                    last_closed_at: None,
+                    last_root_bookmark,
+                })
+            })
+        };
+
+        STATE.with(|cell| {
+            let mut state = cell.borrow_mut();
+            state.warming = false;
+            if !SHUTTING_DOWN.load(Ordering::Acquire)
+                && state.reusable.is_none()
+                && state.active.is_none()
+            {
+                state.reusable = built;
+            }
+        });
+    }
+
     /// Must run on the macOS main thread.
     pub(super) fn present_on_main(
         app: AppHandle,
@@ -406,39 +636,89 @@ mod imp {
         }
 
         let started = Instant::now();
-        let requested_exts = normalize_extensions(&request.extensions);
+        let target_config = PanelConfig {
+            can_choose_files: request.can_choose_files,
+            can_choose_directories: request.can_choose_directories,
+            allows_multiple: request.allows_multiple,
+            can_create_directories: request.can_create_directories,
+            extensions: normalize_extensions(&request.extensions),
+        };
 
-        let panel = unsafe {
-            autoreleasepool(|| {
-                let raw: id = msg_send![class!(NSOpenPanel), openPanel];
-                if raw == nil {
-                    return None;
+        let candidate = STATE.with(|cell| cell.borrow_mut().reusable.take());
+        let picked_candidate = candidate.and_then(|entry| {
+            if !unsafe { is_panel_valid(entry.panel.as_id()) } {
+                drop(entry);
+                return None;
+            }
+            match decide_reuse(entry.last_closed_at, started, REUSE_COOLDOWN) {
+                ReuseDecision::Warm => Some((entry, "warm")),
+                ReuseDecision::Reused => Some((entry, "reused")),
+                ReuseDecision::CoolingDown => {
+                    // Defer deallocation so the prior dismissal finishes unwinding.
+                    unsafe { entry.panel.autorelease() };
+                    None
                 }
-                let panel = RetainedId::retain(raw);
-                let id = panel.as_id();
-                let _: () = msg_send![id, setCanChooseFiles: bool_flag(request.can_choose_files)];
-                let _: () = msg_send![id, setCanChooseDirectories: bool_flag(request.can_choose_directories)];
-                let _: () =
-                    msg_send![id, setAllowsMultipleSelection: bool_flag(request.allows_multiple)];
-                let _: () = msg_send![id, setCanCreateDirectories: bool_flag(request.can_create_directories)];
-                let behavior: usize = msg_send![id, collectionBehavior];
-                let _: () = msg_send![
-                    id,
-                    setCollectionBehavior: behavior | NS_WINDOW_COLLECTION_BEHAVIOR_MOVE_TO_ACTIVE_SPACE
-                ];
-                apply_filter(id, &requested_exts);
+            }
+        });
+
+        let (panel, mode) = match picked_candidate {
+            Some((entry, mode)) => unsafe {
+                let id = entry.panel.as_id();
+                autoreleasepool(|| {
+                    let mode_changed = entry.config.can_choose_files
+                        != target_config.can_choose_files
+                        || entry.config.can_choose_directories
+                            != target_config.can_choose_directories;
+                    let filter_changed =
+                        mode_changed || entry.config.extensions != target_config.extensions;
+                    if mode == "reused"
+                        || mode_changed
+                        || entry.config.allows_multiple != target_config.allows_multiple
+                        || entry.config.can_create_directories
+                            != target_config.can_create_directories
+                    {
+                        configure_panel(id, &target_config, filter_changed);
+                    } else if filter_changed {
+                        apply_filter(id, &target_config.extensions);
+                    }
+                    let current_bookmark = read_last_root_bookmark();
+                    if current_bookmark != entry.last_root_bookmark {
+                        if let Some(bytes) = current_bookmark.as_deref() {
+                            if let Some(url) = resolve_bookmark_directory(bytes) {
+                                let _: () = msg_send![id, setDirectoryURL: url.as_id()];
+                            }
+                        }
+                    }
+                });
+                (entry.panel, mode)
+            },
+            None => unsafe {
+                let fresh = autoreleasepool(|| {
+                    let raw: id = msg_send![class!(NSOpenPanel), openPanel];
+                    if raw == nil {
+                        return None;
+                    }
+                    let panel = RetainedId::retain(raw);
+                    configure_panel(panel.as_id(), &target_config, true);
+                    Some(panel)
+                });
+                let Some(panel) = fresh else {
+                    let _ = sender.send(None);
+                    return;
+                };
+                (panel, "cold")
+            },
+        };
+
+        unsafe {
+            autoreleasepool(|| {
                 let message = ns_string(&request.title);
-                let _: () = msg_send![id, setMessage: message.as_id()];
+                let _: () = msg_send![panel.as_id(), setMessage: message.as_id()];
                 let appearance = parent_window_appearance(&app, &window_label);
                 let appearance_id = appearance.as_ref().map_or(nil, RetainedId::as_id);
-                let _: () = msg_send![id, setAppearance: appearance_id];
-                Some(panel)
-            })
-        };
-        let Some(panel) = panel else {
-            let _ = sender.send(None);
-            return;
-        };
+                let _: () = msg_send![panel.as_id(), setAppearance: appearance_id];
+            });
+        }
 
         let init_ms = started.elapsed().as_millis();
         let shared_sender: PickSender = Rc::new(RefCell::new(Some(sender)));
@@ -454,18 +734,26 @@ mod imp {
 
         let app_for_done = app;
         let label_for_done = window_label;
+        let config_for_done = target_config;
         let handler = ConcreteBlock::new(move |response: isize| {
             let Some(panel) = block_panel.borrow_mut().take() else {
                 return;
             };
-            let picked = if response == NS_MODAL_RESPONSE_OK {
-                Some(unsafe { autoreleasepool(|| extract_urls(panel.as_id())) })
-            } else {
-                None
+            let (picked, bookmark) = unsafe {
+                autoreleasepool(|| {
+                    let urls = if response == NS_MODAL_RESPONSE_OK {
+                        Some(extract_urls(panel.as_id()))
+                    } else {
+                        None
+                    };
+                    (urls, read_last_root_bookmark())
+                })
             };
-            let active = STATE.with(|cell| {
+            let still_valid =
+                !SHUTTING_DOWN.load(Ordering::Acquire) && unsafe { is_panel_valid(panel.as_id()) };
+            let stale_active = STATE.with(|cell| {
                 let mut state = cell.borrow_mut();
-                if state
+                let removed = if state
                     .active
                     .as_ref()
                     .is_some_and(|entry| entry.panel.as_id() == panel.as_id())
@@ -473,11 +761,23 @@ mod imp {
                     state.active.take()
                 } else {
                     None
+                };
+                if still_valid && state.reusable.is_none() && state.active.is_none() {
+                    if let Some(active_entry) = removed {
+                        state.reusable = Some(ReusablePanel {
+                            panel: active_entry.panel,
+                            config: config_for_done.clone(),
+                            last_closed_at: Some(Instant::now()),
+                            last_root_bookmark: bookmark,
+                        });
+                        return None;
+                    }
                 }
+                removed
             });
-            // Defer panel deallocation to the outer main run-loop pool so
-            // AppKit finishes unwinding this completion callback safely.
-            if let Some(entry) = active {
+            // Defer deallocation of any dropped ref onto the outer run-loop
+            // pool so AppKit finishes unwinding this completion callback safely.
+            if let Some(entry) = stale_active {
                 unsafe { entry.panel.autorelease() };
             }
             unsafe { panel.autorelease() };
@@ -506,8 +806,9 @@ mod imp {
             let _: () = msg_send![raw_panel, beginWithCompletionHandler: &*handler];
         }
         log::info!(
-            "opened macOS {} picker in {} ms (init {} ms, begin {} ms)",
+            "opened macOS {} picker ({}) in {} ms (init {} ms, begin {} ms)",
             request.kind,
+            mode,
             started.elapsed().as_millis(),
             init_ms,
             begin_started.elapsed().as_millis(),
@@ -529,20 +830,21 @@ mod imp {
         }
     }
 
-    /// Close any open panel (and drop the cached filter on exit). Main thread only.
+    /// Close any open panel and drop the cached reusable panel (main thread).
     pub(super) fn cancel_and_clear(permanent: bool) {
         if permanent {
             SHUTTING_DOWN.store(true, Ordering::Release);
         }
-        let (active, filter) = STATE.with(|cell| {
+        let (active, reusable, filter) = STATE.with(|cell| {
             let mut state = cell.borrow_mut();
             let filter = if permanent {
                 state.cached_filter.take()
             } else {
                 None
             };
-            (state.active.take(), filter)
+            (state.active.take(), state.reusable.take(), filter)
         });
+        drop(reusable);
         drop(filter);
         if let Some(active) = active {
             if unsafe { is_panel_valid(active.panel.as_id()) } {
@@ -558,19 +860,19 @@ mod imp {
     }
 }
 
-/// Cancel an open panel when the main window closes.
+/// Cancel an open panel and drop the reusable instance when the main window closes.
 #[cfg(target_os = "macos")]
 pub(crate) fn on_main_window_destroyed() {
     imp::cancel_and_clear(false);
 }
 
-/// Tear down any open panel and cached filter on app exit.
+/// Tear down any open/reusable panel and cached filter on app exit.
 #[cfg(target_os = "macos")]
 pub(crate) fn shutdown() {
     imp::cancel_and_clear(true);
 }
 
-/// Open a single-folder picker via a fresh non-sheet `NSOpenPanel`.
+/// Open a single-folder picker backed by the same reusable `NSOpenPanel`.
 #[cfg(target_os = "macos")]
 pub(crate) async fn pick_folder(
     app: &tauri::AppHandle,
@@ -599,7 +901,19 @@ pub(crate) async fn pick_folder(
     Ok(picked.and_then(|mut paths| paths.drain(..).next()))
 }
 
-/// macOS book file picker: opens an on-demand `NSOpenPanel` with
+/// Pre-warm the reusable macOS `NSOpenPanel` once after the frontend finishes
+/// mounting and goes idle (`app-warmup.ts`). Safe to call repeatedly.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub async fn book_picker_warmup(app: tauri::AppHandle) -> Result<(), CommandError> {
+    crate::storage::on_main_thread(&app, imp::warmup_on_main).await
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn book_picker_warmup() {}
+
+/// macOS book file picker: opens the pre-warmed reusable `NSOpenPanel` with
 /// `beginWithCompletionHandler:` and stats picked files in one IPC round-trip.
 /// Returns `None` on cancel (or when focusing an already-open panel).
 #[cfg(target_os = "macos")]
@@ -667,6 +981,31 @@ mod tests {
     use std::io::Write;
 
     #[test]
+    fn decide_reuse_distinguishes_warm_reused_and_cooling_down() {
+        let base = Instant::now();
+        assert_eq!(
+            decide_reuse(None, base, REUSE_COOLDOWN),
+            ReuseDecision::Warm
+        );
+        assert_eq!(
+            decide_reuse(
+                Some(base),
+                base + Duration::from_millis(150),
+                REUSE_COOLDOWN
+            ),
+            ReuseDecision::CoolingDown
+        );
+        assert_eq!(
+            decide_reuse(Some(base), base + REUSE_COOLDOWN, REUSE_COOLDOWN),
+            ReuseDecision::Reused
+        );
+        assert_eq!(
+            decide_reuse(Some(base), base + Duration::from_secs(5), REUSE_COOLDOWN),
+            ReuseDecision::Reused
+        );
+    }
+
+    #[test]
     fn normalize_extensions_trims_strips_dots_lowercases_sorts_and_dedupes() {
         let input: Vec<String> = vec![
             ".PDF".into(),
@@ -679,6 +1018,28 @@ mod tests {
             ".EPUB".into(),
         ];
         assert_eq!(normalize_extensions(&input), vec!["azw3", "epub", "pdf"]);
+    }
+
+    #[test]
+    fn default_book_extensions_includes_all_registered_formats_plus_zip() {
+        let defaults = default_book_extensions();
+        assert_eq!(
+            defaults.len(),
+            crate::external_open::BOOK_EXTENSIONS.len() + 1
+        );
+        assert!(defaults.contains(&"zip".to_owned()));
+        for ext in crate::external_open::BOOK_EXTENSIONS {
+            assert!(defaults.contains(&ext.to_owned()), "missing {ext}");
+        }
+        let frontend: Vec<String> = [
+            "epub", "mobi", "prc", "azw3", "azw", "kf8", "fb2", "fbz", "zip", "cbz", "cbr", "cb7",
+            "cbt", "txt", "text", "html", "htm", "xhtml", "md", "markdown", "docx", "odt", "rtf",
+            "pdf",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        assert_eq!(defaults, normalize_extensions(&frontend));
     }
 
     #[test]

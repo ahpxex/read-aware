@@ -3,7 +3,12 @@ import * as dialog from "@tauri-apps/plugin-dialog";
 import type { TFunction } from "i18next";
 import * as environment from "../../../platform/environment";
 import * as ipc from "../../../platform/ipc";
-import { BOOK_FILE_EXTENSIONS, focusBookPickerNative, pickBookFilesNative } from "./pick-book-files";
+import {
+  BOOK_FILE_EXTENSIONS,
+  focusBookPickerNative,
+  pickBookFilesNative,
+  warmupBookPickerNative,
+} from "./pick-book-files";
 
 const t = ((key: string) => key) as unknown as TFunction<"shelf">;
 const spies: { mockRestore(): void }[] = [];
@@ -88,6 +93,29 @@ describe("focusBookPickerNative", () => {
     const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
 
     await focusBookPickerNative();
+    expect(invokeSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("warmupBookPickerNative", () => {
+  test("warms the picker on macOS Tauri and ignores IPC errors", async () => {
+    track(spyOn(environment, "isTauri").mockReturnValue(true));
+    track(spyOn(environment, "isMacOS").mockReturnValue(true));
+    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
+
+    await warmupBookPickerNative();
+    expect(invokeSpy).toHaveBeenCalledWith("book_picker_warmup");
+
+    invokeSpy.mockRejectedValueOnce(new Error("warmup skipped"));
+    await expect(warmupBookPickerNative()).resolves.toBeUndefined();
+  });
+
+  test("does nothing outside macOS Tauri", async () => {
+    track(spyOn(environment, "isTauri").mockReturnValue(false));
+    track(spyOn(environment, "isMacOS").mockReturnValue(true));
+    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
+
+    await warmupBookPickerNative();
     expect(invokeSpy).not.toHaveBeenCalled();
   });
 });

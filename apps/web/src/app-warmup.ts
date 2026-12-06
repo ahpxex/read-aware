@@ -1,4 +1,5 @@
 import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
+import { warmupBookPickerNative } from "./features/library";
 
 /**
  * Idle-time warmup for the lazily-split surfaces (see App.tsx, app-surfaces.tsx).
@@ -31,6 +32,9 @@ export function scheduleIdleWarmup(): void {
   onIdle(() => {
     prefetch(agentWorkspace);
     prefetch(annotationsWorkspace);
+    // macOS runs the open panel XPC warmup in the UI process, independent of the
+    // webview's JS prefetch above, once the shelf is already mounted and painted.
+    void warmupBookPickerNative();
 
     onIdle(() => {
       prefetch(readerWorkspace);

@@ -19,3 +19,5 @@ export { checkBookFiles } from "./lib/book-file-check";
 // Annotation import anchors passages quoted by other reading apps.
 export { locateBookQuotes, MAX_QUOTE_MATCHES } from "./lib/book-quote-location";
 export type { BookQuoteLocations, BookQuoteMatch, BookQuoteResult } from "./lib/book-quote-location";
+// Idle startup warmup pre-connects macOS's reusable NSOpenPanel after first mount.
+export { warmupBookPickerNative } from "./lib/pick-book-files";

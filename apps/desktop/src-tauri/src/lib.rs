@@ -1468,6 +1468,7 @@ pub fn run() {
             book_pick_poll,
             mac_open_panel::book_files_pick,
             mac_open_panel::book_picker_focus,
+            mac_open_panel::book_picker_warmup,
             book_folders::book_folder_pick,
             book_folders::book_folder_pick_start,
             book_folders::book_folder_pick_poll,

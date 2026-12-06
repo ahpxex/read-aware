@@ -137,9 +137,9 @@ export function PluginsPanel() {
       ) : filteredInstalled.length === 0 ? (
         <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
       ) : (
-        // Pulled out by the rows' inner padding, so their text lines up with
-        // the search field and the hover fill reaches past it.
-        <ItemList className="-mx-2 mt-1">
+        // As wide as the search field above, so a row's hover fill lines up
+        // with the field's edges.
+        <ItemList className="mt-1">
           {filteredInstalled.map((plugin) => {
             const { manifest } = plugin;
             const permissions = manifest.permissions ?? [];

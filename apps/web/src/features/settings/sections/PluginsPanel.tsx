@@ -5,31 +5,28 @@
  * settings page (docs/plugins/plugin-system.md §7).
  */
 import { useState } from "react";
+import { GearSix, Trash } from "@phosphor-icons/react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
-import { Badge, Button, Caption, Tabs, Toggle, useToast } from "@read-aware/ui";
+import { Badge, Button, Caption, IconButton, Tabs, Toggle, useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { isMobileOS, isTauri } from "../../../platform/environment";
 import { settingsSectionRequestAtom } from "../../../state/ui";
 import { libraryBooksAtom } from "../../library/state/library-store";
-import { PluginBookAccessDialog } from "../../plugins/components/PluginBookAccessDialog";
 import { PluginMarketplace } from "../../plugins/components/PluginMarketplace";
 import { PluginSearchInput } from "../../plugins/components/PluginSearchInput";
+import { PluginUninstallDialog } from "../../plugins/components/PluginUninstallDialog";
 import { matchesPluginQuery } from "../../plugins/lib/search";
-import { permissionNameKey, type PluginBookAccess, type PluginPermission } from "../../plugins/lib/plugin-types";
-import {
-  preparePluginInstall,
-  preparePluginZipInstall,
-  setPluginEnabled,
-  updatePluginBookAccess,
-  uninstallPlugin,
-} from "../../plugins/runtime/plugin-host";
+import { hasPluginSettingsPage } from "../../plugins/lib/plugin-settings-page";
+import { permissionNameKey, type PluginPermission } from "../../plugins/lib/plugin-types";
+import { preparePluginInstall, preparePluginZipInstall, setPluginEnabled } from "../../plugins/runtime/plugin-host";
 import { installedPluginsAtom, pluginSettingsPagesAtom, requestInstallConsent } from "../../plugins/state/plugin-store";
 import { createLogger } from "../../../platform/logger";
 import { PluginActivationError, describePluginInstallFailure, useOutdatedPluginUpdates } from "../../plugins";
 import { SettingsPage } from "../components/SettingsPage";
 import { SettingsRow } from "../components/SettingsRow";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
+import { usePluginUninstall } from "../hooks/usePluginUninstall";
 
 const log = createLogger("plugins");
 
@@ -44,14 +41,14 @@ export function PluginsPanel() {
   const [activeTab, setActiveTab] = useState(0);
   const [installedQuery, setInstalledQuery] = useState("");
   const [installing, setInstalling] = useState(false);
-  const [confirmingUninstall, setConfirmingUninstall] = useState<string | null>(null);
-  const [editingBookAccessId, setEditingBookAccessId] = useState<string | null>(null);
+  const uninstall = usePluginUninstall();
   const [marketRefreshToken, setMarketRefreshToken] = useState(0);
   const desktop = isTauri();
   // Installing from a folder is a desktop workflow: the mobile system pickers
   // cannot hand the native side a readable directory, so mobile installs zips.
   const folderInstall = desktop && !isMobileOS();
   const books = libraryBooks.map(({ id, title }) => ({ id, title }));
+  const registeredPagePluginIds = new Set(pluginPages.map((page) => page.pluginId));
   const updateOffer = useOutdatedPluginUpdates(installed, books, { enabled: desktop });
 
   async function handleInstall() {
@@ -121,24 +118,6 @@ export function PluginsPanel() {
     }
   }
 
-  async function handleUninstall(id: string) {
-    if (confirmingUninstall !== id) {
-      setConfirmingUninstall(id);
-      return;
-    }
-    setConfirmingUninstall(null);
-    try {
-      await uninstallPlugin(id);
-    } catch (error) {
-      log.error("plugin uninstall failed", error);
-      toast({ description: t("settings.uninstallFailed"), variant: "destructive" });
-    }
-  }
-
-  async function handleBookAccessSubmit(id: string, grant: PluginBookAccess) {
-    await updatePluginBookAccess(id, grant);
-  }
-
   const filteredInstalled = installed.filter((plugin) =>
     matchesPluginQuery(
       installedQuery,
@@ -166,8 +145,6 @@ export function PluginsPanel() {
           filteredInstalled.map((plugin, index) => {
             const { manifest } = plugin;
             const permissions = manifest.permissions ?? [];
-            const bookAccess = plugin.bookAccess ?? { mode: "all" as const };
-            const bookAccessSource = plugin.bookAccessSource ?? "legacy-domain";
             return (
               <SettingsRow
                 key={manifest.id}
@@ -193,21 +170,6 @@ export function PluginsPanel() {
                         ))
                       )}
                     </span>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <Caption className="text-fg-subtle">
-                        {t("settings.bookAccess.summary", {
-                          scope: t(`settings.bookAccess.${bookAccess.mode}` as never),
-                        })}
-                      </Caption>
-                      {bookAccess.mode === "book" && (
-                        <Caption className="text-fg-subtle">
-                          {libraryBooks.find((book) => book.id === bookAccess.bookId)?.title ?? bookAccess.bookId}
-                        </Caption>
-                      )}
-                      {bookAccessSource === "legacy-domain" && (
-                        <Caption className="text-fg-subtle">{t("settings.bookAccess.legacy")}</Caption>
-                      )}
-                    </span>
                     {(manifest.schedules ?? []).map((schedule) => (
                       <Caption key={schedule.id} className="text-fg-subtle">
                         {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
@@ -226,32 +188,23 @@ export function PluginsPanel() {
                   </span>
                 }
                 control={
-                  <span className="flex shrink-0 items-center gap-2">
-                    {plugin.enabled &&
-                      (Boolean(manifest.settings?.length) ||
-                        pluginPages.some((page) => page.pluginId === manifest.id)) && (
-                        // Open the plugin's settings page, nested under this
-                        // one — the only way in from the dialog, since plugin
-                        // pages are not rail entries. Disabled plugins have no
-                        // page, so no button either.
-                        <Button size="sm" variant="ghost" onClick={() => setSectionRequest(`plugin:${manifest.id}`)}>
-                          {t("settings.configure")}
-                        </Button>
-                      )}
-                    <Button size="sm" variant="ghost" onClick={() => setEditingBookAccessId(manifest.id)}>
-                      {t("settings.bookAccess.change")}
-                    </Button>
-                    {!plugin.builtin && (
-                      <Button
+                  <span className="flex shrink-0 items-center gap-1">
+                    {hasPluginSettingsPage(plugin, registeredPagePluginIds) && (
+                      // Plugin pages are not rail entries: this is the way in.
+                      <IconButton
                         size="sm"
-                        variant={confirmingUninstall === manifest.id ? "danger" : "ghost"}
-                        onClick={() => void handleUninstall(manifest.id)}
-                        onBlur={() => setConfirmingUninstall(null)}
-                      >
-                        {confirmingUninstall === manifest.id
-                          ? t("settings.uninstallConfirmShort")
-                          : t("settings.uninstall")}
-                      </Button>
+                        icon={<GearSix size={16} />}
+                        label={t("settings.configureLabel", { name: manifest.name })}
+                        onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
+                      />
+                    )}
+                    {!plugin.builtin && (
+                      <IconButton
+                        size="sm"
+                        icon={<Trash size={16} />}
+                        label={t("settings.uninstallLabel", { name: manifest.name })}
+                        onClick={() => uninstall.ask(plugin)}
+                      />
                     )}
                     <Toggle
                       aria-label={t("settings.enabled")}
@@ -305,23 +258,12 @@ export function PluginsPanel() {
           },
         ]}
       />
-      {(() => {
-        const editing = editingBookAccessId
-          ? installed.find((plugin) => plugin.manifest.id === editingBookAccessId)
-          : undefined;
-        if (!editing) return null;
-        return (
-          <PluginBookAccessDialog
-            open
-            pluginName={editing.manifest.name}
-            grant={editing.bookAccess ?? { mode: "all" }}
-            source={editing.bookAccessSource ?? "legacy-domain"}
-            books={books}
-            onClose={() => setEditingBookAccessId(null)}
-            onSubmit={(next) => handleBookAccessSubmit(editing.manifest.id, next)}
-          />
-        );
-      })()}
+      <PluginUninstallDialog
+        pluginName={uninstall.pendingName}
+        busy={uninstall.busy}
+        onClose={uninstall.cancel}
+        onConfirm={() => void uninstall.confirm()}
+      />
     </SettingsPage>
   );
 }

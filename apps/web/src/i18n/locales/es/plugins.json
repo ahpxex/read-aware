@@ -72,7 +72,12 @@
     "installFailed": "La instalación falló. Los detalles están en el registro de la aplicación.",
     "empty": "No hay plugins instalados. Un plugin es una carpeta con manifest.json y main.js.",
     "uninstall": "Desinstalar",
-    "uninstallConfirm": "¿Desinstalar {{name}}? Se eliminarán sus archivos; sus datos guardados se conservan.",
+    "uninstallLabel": "Desinstalar {{name}}",
+    "uninstallDialog": {
+      "title": "¿Desinstalar {{name}}?",
+      "body": "Se eliminarán sus archivos y los documentos que guardó. Sus ajustes se conservan por si lo vuelves a instalar.",
+      "cancel": "Cancelar"
+    },
     "enabled": "Activado",
     "permissions": "Permisos",
     "noPermissions": "Sin permisos adicionales",
@@ -145,7 +150,6 @@
     "pinLimit": "Máximo {{count}} fijados: quita uno primero.",
     "pin": "Fijar",
     "unpin": "Soltar",
-    "uninstallConfirmShort": "Confirmar",
     "tabInstalled": "Instalados",
     "tabMarketplace": "Mercado",
     "marketplaceError": "No se pudo cargar el mercado de plugins.",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "Acceso a libros",
+      "description": "Elige con qué libros puede trabajar este plugin. Al guardar, el plugin se detiene y se reinicia con el nuevo acceso.",
       "all": "Todos los libros",
       "allDescription": "Permite operar sobre cualquier libro de la biblioteca cuando lo permitan los permisos de dominio del plugin.",
       "current": "Libro actual",
@@ -177,17 +182,12 @@
       "noBooks": "No hay libros disponibles para elegir.",
       "invalidBook": "Elige un libro disponible antes de continuar.",
       "restrictedNotice": "El alcance del libro limita el acceso a objetos; no añade permisos de dominio. Las operaciones de memoria y conversaciones que no puedan limitarse de forma segura podrían no estar disponibles.",
-      "summary": "Acceso actual: {{scope}}",
       "legacy": "Todos los libros — autorización de dominio heredada",
-      "change": "Cambiar acceso a libros",
-      "editTitle": "Cambiar acceso a libros de {{name}}",
-      "editDescription": "Elige el alcance de libros para este plugin. El host lo detendrá y reiniciará antes de aplicar el nuevo permiso.",
       "save": "Guardar acceso",
       "saving": "Guardando…",
-      "cancel": "Cancelar",
       "updateFailed": "No se pudo actualizar el acceso a libros. Inténtalo de nuevo o elige otro alcance."
     },
-    "configure": "Ajustes",
+    "configureLabel": "Ajustes de {{name}}",
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",
     "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación."

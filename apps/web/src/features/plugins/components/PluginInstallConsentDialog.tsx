@@ -8,6 +8,7 @@ import { useAtomValue } from "jotai";
 import { Badge, Button, Caption, Dialog, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { parsePluginOriginPattern } from "@read-aware/core";
+import { pluginBookAccessApplies } from "../lib/plugin-book-access";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";
@@ -23,6 +24,9 @@ export function PluginInstallConsentDialog() {
   const settingsAccess = manifest?.settingsAccess;
   const networkOrigins = manifest?.networkAccess?.origins ?? [];
   const books = request?.books ?? [];
+  // Plugins that cannot reach a book on their own are not asked: the grant
+  // would have nothing to narrow, and they install with the default (all).
+  const asksBookAccess = pluginBookAccessApplies(permissions);
   // Validated before consent; a subdomain pattern spells out that its apex is excluded.
   const networkOriginLabel = (origin: string) => {
     const pattern = parsePluginOriginPattern(origin);
@@ -121,15 +125,17 @@ export function PluginInstallConsentDialog() {
             )}
           </div>
 
-          <PluginBookAccessSelector
-            value={grant}
-            books={books}
-            disabled={busy}
-            onChange={(next) => {
-              setGrant(next);
-              setInvalid(false);
-            }}
-          />
+          {asksBookAccess && (
+            <PluginBookAccessSelector
+              value={grant}
+              books={books}
+              disabled={busy}
+              onChange={(next) => {
+                setGrant(next);
+                setInvalid(false);
+              }}
+            />
+          )}
           {invalid && <InlineError compact>{t("settings.bookAccess.invalidBook")}</InlineError>}
 
           <div className="flex justify-end gap-2 pt-2">

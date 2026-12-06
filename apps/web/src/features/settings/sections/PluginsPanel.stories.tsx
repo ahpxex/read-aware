@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { seed, withAtoms } from "../../../story-support/atoms";
-import type { InstalledPlugin } from "../../plugins/lib/plugin-types";
+import type { InstalledPlugin, PluginPermission } from "../../plugins/lib/plugin-types";
 import { installedPluginsAtom } from "../../plugins/state/plugin-store";
 import { PluginsPanel } from "./PluginsPanel";
 
-function plugin(id: string, name: string, patch: Partial<InstalledPlugin> = {}): InstalledPlugin {
+function plugin(
+  id: string,
+  name: string,
+  patch: Partial<InstalledPlugin> = {},
+  permissions: PluginPermission[] = ["service:network"],
+): InstalledPlugin {
   return {
     manifest: {
       id,
@@ -16,17 +21,21 @@ function plugin(id: string, name: string, patch: Partial<InstalledPlugin> = {}):
       requires: {},
       author: "ReadAware",
       description: `${name} — a first-party plugin.`,
-      permissions: ["service:network"],
+      permissions,
     },
     enabled: true,
+    bookAccess: { mode: "all" },
+    bookAccessSource: "user",
     ...patch,
   };
 }
 
+// Rows with book-reaching permissions get a settings gear for their book
+// access (even when turned off); theme-only and network-only rows do not.
 const installed: InstalledPlugin[] = [
-  plugin("dictionary", "Dictionary", { builtin: true }),
-  plugin("editorial-themes", "Editorial Themes", { builtin: true }),
-  plugin("rss-reader", "RSS Reader", { enabled: false }),
+  plugin("dictionary", "Dictionary", { builtin: true }, ["reading:read", "library:read", "service:llm", "agent:tools"]),
+  plugin("editorial-themes", "Editorial Themes", { builtin: true }, ["ui:themes"]),
+  plugin("rss-reader", "RSS Reader", { enabled: false }, ["service:network", "library:write", "reading:write"]),
   plugin("focus-timer", "Focus Timer"),
 ];
 
@@ -111,11 +120,14 @@ export const NoMatches: Story = {
   },
 };
 
-/** The uninstall confirmation, which a row arms in place. */
+/** A row's trash button asks for confirmation in a dialog before uninstalling. */
 export const ConfirmingUninstall: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const buttons = canvas.getAllByRole("button", { name: /uninstall/i });
-    if (buttons[0]) await userEvent.click(buttons[0]);
+    await userEvent.click(canvas.getByRole("button", { name: "Uninstall Focus Timer" }));
+    // The dialog portals to the body and fades in.
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Uninstall Focus Timer?" });
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };

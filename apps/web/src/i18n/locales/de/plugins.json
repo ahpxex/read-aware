@@ -72,7 +72,12 @@
     "installFailed": "Installation fehlgeschlagen. Details stehen im App-Protokoll.",
     "empty": "Keine Plugins installiert. Ein Plugin ist ein Ordner mit manifest.json und main.js.",
     "uninstall": "Deinstallieren",
-    "uninstallConfirm": "{{name}} deinstallieren? Die Dateien werden entfernt; gespeicherte Daten bleiben erhalten.",
+    "uninstallLabel": "{{name}} deinstallieren",
+    "uninstallDialog": {
+      "title": "{{name}} deinstallieren?",
+      "body": "Die Dateien und die vom Plugin gespeicherten Dokumente werden entfernt. Die Einstellungen bleiben für eine erneute Installation erhalten.",
+      "cancel": "Abbrechen"
+    },
     "enabled": "Aktiviert",
     "permissions": "Berechtigungen",
     "noPermissions": "Keine zusätzlichen Berechtigungen",
@@ -145,7 +150,6 @@
     "pinLimit": "Höchstens {{count}} angeheftet — löse zuerst eines.",
     "pin": "Anheften",
     "unpin": "Lösen",
-    "uninstallConfirmShort": "Wirklich entfernen",
     "tabInstalled": "Installiert",
     "tabMarketplace": "Marktplatz",
     "marketplaceError": "Der Marktplatz konnte nicht geladen werden.",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "Buchzugriff",
+      "description": "Wählen Sie, mit welchen Büchern dieses Plugin arbeiten darf. Beim Speichern wird das Plugin gestoppt und mit dem neuen Zugriff neu gestartet.",
       "all": "Alle Bücher",
       "allDescription": "Erlaubt Buchaktionen für die ganze Bibliothek, sofern die Domänenberechtigungen des Plugins dies zulassen.",
       "current": "Aktuelles Buch",
@@ -177,17 +182,12 @@
       "noBooks": "Keine Bücher zur Auswahl verfügbar.",
       "invalidBook": "Wählen Sie ein verfügbares Buch, bevor Sie fortfahren.",
       "restrictedNotice": "Der Buchbereich beschränkt den Objektzugriff und fügt keine Domänenberechtigungen hinzu. Speicher- und Konversationsaktionen, die sich nicht sicher begrenzen lassen, können nicht verfügbar sein.",
-      "summary": "Aktueller Zugriff: {{scope}}",
       "legacy": "Alle Bücher — bestehende Domänenberechtigung",
-      "change": "Buchzugriff ändern",
-      "editTitle": "Buchzugriff für {{name}} ändern",
-      "editDescription": "Wählen Sie den Buchbereich für dieses Plugin. Der Host stoppt und startet es vor dem Anwenden der neuen Berechtigung neu.",
       "save": "Zugriff speichern",
       "saving": "Wird gespeichert…",
-      "cancel": "Abbrechen",
       "updateFailed": "Der Buchzugriff konnte nicht aktualisiert werden. Versuchen Sie es erneut oder wählen Sie einen anderen Bereich."
     },
-    "configure": "Einstellungen",
+    "configureLabel": "Einstellungen für {{name}}",
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",
     "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll."

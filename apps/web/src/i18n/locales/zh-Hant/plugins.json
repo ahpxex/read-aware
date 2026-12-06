@@ -72,7 +72,12 @@
     "installFailed": "安裝失敗，詳情已寫入應用程式日誌。",
     "empty": "尚未安裝外掛。外掛是一個包含 manifest.json 和 main.js 的資料夾。",
     "uninstall": "解除安裝",
-    "uninstallConfirm": "解除安裝 {{name}}?外掛檔案將被刪除,其儲存的資料會保留。",
+    "uninstallLabel": "解除安裝 {{name}}",
+    "uninstallDialog": {
+      "title": "解除安裝 {{name}}？",
+      "body": "外掛檔案及其儲存的文件將被刪除，設定會保留，以便重新安裝後繼續使用。",
+      "cancel": "取消"
+    },
     "enabled": "已啟用",
     "permissions": "權限",
     "noPermissions": "無額外權限",
@@ -145,7 +150,6 @@
     "pinLimit": "最多釘選 {{count}} 個,請先取下一個。",
     "pin": "釘選",
     "unpin": "取消釘選",
-    "uninstallConfirmShort": "確認解除安裝",
     "tabInstalled": "已安裝",
     "tabMarketplace": "外掛市集",
     "marketplaceError": "無法載入外掛市集。",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "書籍存取範圍",
+      "description": "選擇此外掛可以存取哪些書。儲存後外掛會停止，並以新的存取範圍重新啟動。",
       "all": "所有書籍",
       "allDescription": "在外掛宣告的網域權限允許時，可對整個書庫執行書籍操作。",
       "current": "目前書籍",
@@ -177,17 +182,12 @@
       "noBooks": "沒有可供選擇的書籍。",
       "invalidBook": "請選擇可用的書籍後再繼續。",
       "restrictedNotice": "書籍範圍只會收窄物件存取，不會新增網域權限。無法安全收窄的記憶和對話操作可能無法使用。",
-      "summary": "目前授權：{{scope}}",
       "legacy": "所有書籍——既有網域授權",
-      "change": "修改書籍存取",
-      "editTitle": "修改 {{name}} 的書籍存取",
-      "editDescription": "選擇此外掛的書籍範圍。主機會先停用並重新啟動外掛，再套用新的授權。",
       "save": "儲存存取範圍",
       "saving": "儲存中…",
-      "cancel": "取消",
       "updateFailed": "無法更新書籍存取範圍，請重試或選擇其他範圍。"
     },
-    "configure": "設定",
+    "configureLabel": "{{name}} 的設定",
     "builtin": "內建",
     "installFailedManifest": "這個檔案不是有效的外掛套件。",
     "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。"

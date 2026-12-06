@@ -72,7 +72,12 @@
     "installFailed": "安装失败，详情已写入应用日志。",
     "empty": "尚未安装插件。插件是一个包含 manifest.json 和 main.js 的文件夹。",
     "uninstall": "卸载",
-    "uninstallConfirm": "卸载 {{name}}?插件文件将被删除,其存储的数据会保留。",
+    "uninstallLabel": "卸载 {{name}}",
+    "uninstallDialog": {
+      "title": "卸载 {{name}}？",
+      "body": "插件文件及其保存的文档将被删除，设置会保留，以便重新安装后继续使用。",
+      "cancel": "取消"
+    },
     "enabled": "已启用",
     "permissions": "权限",
     "noPermissions": "无额外权限",
@@ -145,7 +150,6 @@
     "pinLimit": "最多钉选 {{count}} 个,请先取下一个。",
     "pin": "钉选",
     "unpin": "取消钉选",
-    "uninstallConfirmShort": "确认卸载",
     "tabInstalled": "已安装",
     "tabMarketplace": "插件市场",
     "marketplaceError": "无法加载插件市场。",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "书籍访问范围",
+      "description": "选择此插件可以访问哪些书。保存后插件会停止，并以新的访问范围重新启动。",
       "all": "全部书籍",
       "allDescription": "在插件声明的域权限允许时，可对整个书库执行书籍操作。",
       "current": "当前书籍",
@@ -177,17 +182,12 @@
       "noBooks": "没有可供选择的书籍。",
       "invalidBook": "请选择可用的书籍后再继续。",
       "restrictedNotice": "书籍范围只会收窄对象访问，不会新增域权限。无法安全收窄的记忆和对话操作可能不可用。",
-      "summary": "当前授权：{{scope}}",
       "legacy": "全部书籍——既有域授权",
-      "change": "修改书籍访问",
-      "editTitle": "修改 {{name}} 的书籍访问",
-      "editDescription": "选择此插件的书籍范围。宿主会先停用并重启插件，再应用新的授权。",
       "save": "保存访问范围",
       "saving": "保存中…",
-      "cancel": "取消",
       "updateFailed": "无法更新书籍访问范围，请重试或选择其他范围。"
     },
-    "configure": "设置",
+    "configureLabel": "{{name}} 的设置",
     "builtin": "内置",
     "installFailedManifest": "这个文件不是有效的插件包。",
     "uninstallFailed": "卸载失败，详情已写入应用日志。"

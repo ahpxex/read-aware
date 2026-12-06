@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { installStoryPluginSecrets } from "../../../story-support/plugin-secrets";
-import type { PluginManifest } from "../../plugins/lib/plugin-types";
+import type { InstalledPlugin, PluginManifest } from "../../plugins/lib/plugin-types";
 import { PluginSettingsSectionPanel } from "./PluginSettingsSectionPanel";
 
 const manifest: PluginManifest = {
@@ -44,9 +44,12 @@ const manifest: PluginManifest = {
   ],
 };
 
+const plugin: InstalledPlugin = { manifest, enabled: true, bookAccess: { mode: "all" }, bookAccessSource: "user" };
+
 /**
- * One enabled plugin's declared settings, rendered inline as a first-class
- * settings section — the same form the Plugins panel shows in a dialog.
+ * One plugin's settings page, reached from the gear on its Plugins row: the
+ * plugin's declared settings while it is enabled, then the host's book access
+ * for it when the plugin can reach books on its own.
  *
  * The values live in the plugin's own storage, so these stories read and write
  * this Storybook origin's copy: editing a field here persists exactly as it
@@ -58,7 +61,7 @@ const meta = {
   title: "Interface/Settings/PluginSettingsSectionPanel",
   component: PluginSettingsSectionPanel,
   parameters: { layout: "fullscreen" },
-  args: { manifest },
+  args: { plugin },
 } satisfies Meta<typeof PluginSettingsSectionPanel>;
 
 export default meta;
@@ -95,12 +98,16 @@ export const SavingApiKey: Story = {
 /** A single setting — the panel frame still carries the name and description. */
 export const SingleSetting: Story = {
   args: {
-    manifest: {
-      ...manifest,
-      id: "story-focus-timer",
-      name: "Focus Timer",
-      description: "A quiet pomodoro timer for reading sessions.",
-      settings: [{ kind: "number", id: "minutes", label: "Session length", value: 25 }],
+    plugin: {
+      ...plugin,
+      manifest: {
+        ...manifest,
+        id: "story-focus-timer",
+        name: "Focus Timer",
+        description: "A quiet pomodoro timer for reading sessions.",
+        permissions: [],
+        settings: [{ kind: "number", id: "minutes", label: "Session length", value: 25 }],
+      },
     },
   },
 };
@@ -108,14 +115,33 @@ export const SingleSetting: Story = {
 /** No description declared: the header collapses to the plugin's name. */
 export const WithoutDescription: Story = {
   args: {
-    manifest: { ...manifest, id: "story-bare", description: undefined },
+    plugin: { ...plugin, manifest: { ...manifest, id: "story-bare", description: undefined } },
   },
 };
 
 /**
- * A plugin that declares no settings at all. The section renders its frame and
- * nothing else — in the app it would not be offered in the first place.
+ * A plugin that declares no settings of its own: the page exists for its book
+ * access alone, and is shown even while the plugin is turned off.
  */
-export const NoDeclaredSettings: Story = {
-  args: { manifest: { ...manifest, id: "story-empty", settings: [] } },
+export const BookAccessOnly: Story = {
+  args: {
+    plugin: {
+      ...plugin,
+      enabled: false,
+      bookAccess: { mode: "current" },
+      manifest: { ...manifest, id: "story-annotations", name: "Annotations", settings: [] },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Current book" })).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "Save access" })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "All books" }));
+    await expect(canvas.getByRole("button", { name: "Save access" })).toBeEnabled();
+  },
+};
+
+/** A legacy install: its book access was derived from old domain consent, and the page says so. */
+export const LegacyBookAccess: Story = {
+  args: { plugin: { ...plugin, bookAccess: undefined, bookAccessSource: undefined } },
 };

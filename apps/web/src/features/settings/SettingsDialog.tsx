@@ -38,7 +38,8 @@ import {
 } from "../../platform/domain-actor";
 import { workspace } from "../../services/workspace";
 import { installedPluginsAtom, pluginSettingsPagesAtom } from "../plugins/state/plugin-store";
-import type { PluginManifest } from "../plugins/lib/plugin-types";
+import { hasPluginSettingsPage } from "../plugins/lib/plugin-settings-page";
+import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import {
   PLUGIN_PAGES_PARENT,
   hasSettingsPage,
@@ -94,10 +95,10 @@ const SECTIONS: SettingsSection[] = [
  * however many plugins are installed, and its only way in is the plugin's
  * Configure button on the Plugins page (or a `plugin:<id>` deep link).
  */
-type SettingsPageEntry = { kind: "core"; section: SettingsSection } | { kind: "plugin"; manifest: PluginManifest };
+type SettingsPageEntry = { kind: "core"; section: SettingsSection } | { kind: "plugin"; plugin: InstalledPlugin };
 
 const pageKey = (page: SettingsPageEntry): SettingsSectionId =>
-  page.kind === "core" ? page.section.id : `plugin:${page.manifest.id}`;
+  page.kind === "core" ? page.section.id : `plugin:${page.plugin.manifest.id}`;
 
 const EXIT_DURATION_MS = 220;
 const INDICATOR_HEIGHT = 18;
@@ -126,26 +127,21 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const installedPlugins = useAtomValue(installedPluginsAtom);
   const pluginPages = useAtomValue(pluginSettingsPagesAtom);
   const coreSections = SECTIONS.filter((section) => section.available?.() ?? true);
-  const pluginManifests = installedPlugins
-    .filter(
-      (plugin) =>
-        plugin.enabled &&
-        (plugin.manifest.settings?.length || pluginPages.some((page) => page.pluginId === plugin.manifest.id)),
-    )
-    .map((plugin) => plugin.manifest);
+  const registeredPagePluginIds = new Set(pluginPages.map((page) => page.pluginId));
+  const pagePlugins = installedPlugins.filter((plugin) => hasPluginSettingsPage(plugin, registeredPagePluginIds));
   const pages: SettingsPages = {
     core: coreSections.map((section) => section.id),
-    plugins: new Set(pluginManifests.map((manifest): SettingsSectionId => `plugin:${manifest.id}`)),
+    plugins: new Set(pagePlugins.map((plugin): SettingsSectionId => `plugin:${plugin.manifest.id}`)),
   };
   /** The page a navigation target shows right now (a vanished plugin page shows Plugins). */
   function pageFor(section: SettingsSectionId): SettingsPageEntry {
     const resolved = resolveSettingsSection(pages, section);
-    const manifest = pluginManifests.find((candidate) => `plugin:${candidate.id}` === resolved);
-    if (manifest) return { kind: "plugin", manifest };
+    const plugin = pagePlugins.find((candidate) => `plugin:${candidate.manifest.id}` === resolved);
+    if (plugin) return { kind: "plugin", plugin };
     return { kind: "core", section: coreSections.find((candidate) => candidate.id === resolved) ?? coreSections[0]! };
   }
   const pageLabel = (page: SettingsPageEntry) =>
-    page.kind === "core" ? t(`sections.${page.section.id}`) : page.manifest.name;
+    page.kind === "core" ? t(`sections.${page.section.id}`) : page.plugin.manifest.name;
 
   // Desktop: the page shown beside the rail.
   const [activeNavigation, setActiveNavigation] = useState(() =>
@@ -370,11 +366,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const isVisible = open && !isClosing;
 
   const renderPage = (page: SettingsPageEntry, parent?: { label: string; onSelect: () => void }) =>
-    page.kind === "core" ? (
-      <page.section.Panel />
-    ) : (
-      <PluginSettingsSectionPanel manifest={page.manifest} parent={parent} />
-    );
+    page.kind === "core" ? <page.section.Panel /> : <PluginSettingsSectionPanel plugin={page.plugin} parent={parent} />;
 
   if (isPhone) {
     return (

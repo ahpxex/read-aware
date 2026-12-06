@@ -72,7 +72,12 @@
     "installFailed": "インストールに失敗しました。詳細はアプリのログに記録されています。",
     "empty": "プラグインはまだありません。プラグインは manifest.json と main.js を含むフォルダです。",
     "uninstall": "アンインストール",
-    "uninstallConfirm": "{{name}} をアンインストールしますか?ファイルは削除されますが、保存されたデータは残ります。",
+    "uninstallLabel": "{{name}} をアンインストール",
+    "uninstallDialog": {
+      "title": "{{name}} をアンインストールしますか?",
+      "body": "ファイルとプラグインが保存したドキュメントは削除されます。設定は再インストールに備えて残ります。",
+      "cancel": "キャンセル"
+    },
     "enabled": "有効",
     "permissions": "権限",
     "noPermissions": "追加の権限なし",
@@ -145,7 +150,6 @@
     "pinLimit": "ピン留めは最大 {{count}} 個です。先に外してください。",
     "pin": "ピン留め",
     "unpin": "ピン留め解除",
-    "uninstallConfirmShort": "削除を確認",
     "tabInstalled": "インストール済み",
     "tabMarketplace": "マーケットプレイス",
     "marketplaceError": "マーケットプレイスを読み込めませんでした。",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "書籍へのアクセス",
+      "description": "このプラグインが扱える書籍を選択します。保存するとプラグインが停止し、新しいアクセス権で再起動します。",
       "all": "すべての書籍",
       "allDescription": "プラグインのドメイン権限が許す範囲で、ライブラリ全体の書籍操作を許可します。",
       "current": "現在の書籍",
@@ -177,17 +182,12 @@
       "noBooks": "選択できる書籍がありません。",
       "invalidBook": "続行する前に利用可能な書籍を選択してください。",
       "restrictedNotice": "書籍の範囲はオブジェクトへのアクセスを狭めるだけで、ドメイン権限を追加しません。安全に絞れないメモリや会話の操作は利用できない場合があります。",
-      "summary": "現在の権限: {{scope}}",
       "legacy": "すべての書籍 — 既存のドメイン承認",
-      "change": "書籍アクセスを変更",
-      "editTitle": "{{name}} の書籍アクセスを変更",
-      "editDescription": "このプラグインの書籍範囲を選択します。ホストは新しい権限を適用する前にプラグインを停止して再起動します。",
       "save": "アクセスを保存",
       "saving": "保存中…",
-      "cancel": "キャンセル",
       "updateFailed": "書籍アクセスを更新できませんでした。もう一度試すか、別の範囲を選択してください。"
     },
-    "configure": "設定",
+    "configureLabel": "{{name}} の設定",
     "builtin": "内蔵",
     "installFailedManifest": "このファイルは有効なプラグインパッケージではありません。",
     "uninstallFailed": "アンインストールに失敗しました。詳細はアプリのログに記録されています。"

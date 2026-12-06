@@ -72,7 +72,12 @@
     "installFailed": "L'installation a échoué. Les détails sont dans le journal de l'application.",
     "empty": "Aucune extension installée. Une extension est un dossier contenant manifest.json et main.js.",
     "uninstall": "Désinstaller",
-    "uninstallConfirm": "Désinstaller {{name}} ? Ses fichiers seront supprimés ; ses données conservées.",
+    "uninstallLabel": "Désinstaller {{name}}",
+    "uninstallDialog": {
+      "title": "Désinstaller {{name}} ?",
+      "body": "Ses fichiers et les documents qu'il a enregistrés seront supprimés. Ses réglages sont conservés au cas où vous le réinstalleriez.",
+      "cancel": "Annuler"
+    },
     "enabled": "Activée",
     "permissions": "Autorisations",
     "noPermissions": "Aucune autorisation supplémentaire",
@@ -145,7 +150,6 @@
     "pinLimit": "Au plus {{count}} épinglés — détachez-en un d'abord.",
     "pin": "Épingler",
     "unpin": "Détacher",
-    "uninstallConfirmShort": "Confirmer",
     "tabInstalled": "Installées",
     "tabMarketplace": "Marché",
     "marketplaceError": "Impossible de charger le marché des plugins.",
@@ -166,6 +170,7 @@
     },
     "bookAccess": {
       "label": "Accès aux livres",
+      "description": "Choisissez les livres avec lesquels ce plugin peut travailler. L'enregistrement arrête le plugin puis le redémarre avec le nouvel accès.",
       "all": "Tous les livres",
       "allDescription": "Autorise les opérations sur tous les livres lorsque les permissions de domaine du plugin les permettent.",
       "current": "Livre actuel",
@@ -177,17 +182,12 @@
       "noBooks": "Aucun livre n'est disponible.",
       "invalidBook": "Choisissez un livre disponible avant de continuer.",
       "restrictedNotice": "La portée du livre réduit l'accès aux objets ; elle n'ajoute aucune permission de domaine. Les opérations de mémoire et de conversations impossibles à limiter sûrement peuvent être indisponibles.",
-      "summary": "Accès actuel : {{scope}}",
       "legacy": "Tous les livres — autorisation de domaine existante",
-      "change": "Modifier l'accès aux livres",
-      "editTitle": "Modifier l'accès aux livres de {{name}}",
-      "editDescription": "Choisissez la portée des livres pour ce plugin. L'hôte l'arrêtera puis le redémarrera avant d'appliquer la nouvelle autorisation.",
       "save": "Enregistrer l'accès",
       "saving": "Enregistrement…",
-      "cancel": "Annuler",
       "updateFailed": "Impossible de modifier l'accès aux livres. Réessayez ou choisissez une autre portée."
     },
-    "configure": "Réglages",
+    "configureLabel": "Réglages de {{name}}",
     "builtin": "Intégré",
     "installFailedManifest": "Ce fichier n'est pas un paquet de plugin valide.",
     "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l'application."

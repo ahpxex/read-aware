@@ -12,6 +12,8 @@ type PluginBookAccessSelectorProps = {
   books: readonly PluginBookOption[];
   onChange: (value: PluginBookAccess) => void;
   disabled?: boolean;
+  /** Under a heading that already names the choice, keep the label for assistive tech only. */
+  hideLabel?: boolean;
 };
 
 const ACCESS_MODES: PluginBookAccess["mode"][] = ["all", "current", "book"];
@@ -19,7 +21,7 @@ const ACCESS_MODES: PluginBookAccess["mode"][] = ["all", "current", "book"];
 /**
  * Returns only the books that can safely become a host object grant. The
  * picker never emits an empty or unknown book id, even if a stale caller
- * supplied one or the library changed while the dialog was open.
+ * supplied one or the library changed while the picker was open.
  */
 export function availablePluginBooks(books: readonly PluginBookOption[]): PluginBookOption[] {
   const seen = new Set<string>();
@@ -40,7 +42,13 @@ export function isValidPluginBookAccess(value: PluginBookAccess, books: readonly
   return id.length > 0 && availablePluginBooks(books).some((book) => book.id === id);
 }
 
-export function PluginBookAccessSelector({ value, books, onChange, disabled = false }: PluginBookAccessSelectorProps) {
+export function PluginBookAccessSelector({
+  value,
+  books,
+  onChange,
+  disabled = false,
+  hideLabel = false,
+}: PluginBookAccessSelectorProps) {
   const { t } = useTranslation("plugins");
   const availableBooks = availablePluginBooks(books);
   const options = ACCESS_MODES.filter((mode) => mode !== "book" || availableBooks.length > 0).map((mode) => ({
@@ -62,7 +70,8 @@ export function PluginBookAccessSelector({ value, books, onChange, disabled = fa
   return (
     <div className="flex flex-col gap-3">
       <ChoiceGroup
-        label={t("settings.bookAccess.label")}
+        label={hideLabel ? undefined : t("settings.bookAccess.label")}
+        ariaLabel={hideLabel ? t("settings.bookAccess.label") : undefined}
         value={value.mode}
         options={options}
         disabled={disabled}

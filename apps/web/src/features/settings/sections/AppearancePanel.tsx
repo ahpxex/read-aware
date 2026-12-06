@@ -2,7 +2,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { ChoiceGroup, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { appSettingsAtom, contentTypographyAtom } from "../../../state/ui";
 import { useTranslation } from "../../../i18n";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { toPluginRef } from "../../plugins/lib/plugin-theme";
 import { pluginThemesAtom } from "../../plugins/state/plugin-store";
 import { FontField } from "../components/FontField";

@@ -1,6 +1,7 @@
 import { Body, Button, Stack } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import type { PluginView } from "../lib/plugin-types";
+import { contributionText } from "../../../i18n/plugin-text";
 import type { PluginResultRunner } from "./plugin-view-types";
 import { usePluginFileDrop } from "../hooks/usePluginFileDrop";
 
@@ -19,7 +20,7 @@ export function PluginFileDrop({
   const { t } = useTranslation("plugins");
   const { owner, onDragOver, onDrop, choose } = usePluginFileDrop(drop, busy, visible, onResult);
   if (!owner || !visible) return null;
-  const label = t("fileDrop.label", { name: owner.name });
+  const label = t("fileDrop.label", { name: contributionText(owner.name) });
   return (
     <Stack
       gap="xs"

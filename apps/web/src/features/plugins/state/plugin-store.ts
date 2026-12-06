@@ -19,6 +19,7 @@ import type {
   PluginDisposable,
   PluginFormValues,
   PluginSelectOption,
+  PluginText,
   PluginView,
   RegisteredCommand,
   RegisteredContextAction,
@@ -50,7 +51,7 @@ const headerActionsRegistry = createInteractiveContributionRegistry<RegisteredHe
 const settingsPageRegistry = createInteractiveContributionRegistry<{
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   view(): PluginView | Promise<PluginView>;
 }>("settingsPage", "view");
 const contextActionsRegistry = createInteractiveContributionRegistry<RegisteredContextAction>("contextActions", "run");
@@ -528,7 +529,7 @@ export const pluginPlacementAtom = atom(
 export type PluginDialogRequest = {
   requestId: string;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   /** Null while the contribution is still resolving its host-rendered view. */
   view: PluginView | null;
   /** Original registered callback, not the host closure wrapping its inputs. */

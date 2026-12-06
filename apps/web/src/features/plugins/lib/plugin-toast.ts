@@ -13,7 +13,8 @@
  */
 import { createLogger } from "../../../platform/logger";
 import { AppError, errorCode } from "@read-aware/core";
-import type { PluginToast } from "./plugin-types";
+import type { PluginText, PluginToast } from "./plugin-types";
+import { contributionText } from "../../../i18n/plugin-text";
 import { describeErrorCode } from "../../../i18n/describe-error";
 import { pluginCallbackOwner, releasePluginCallbacks, retainPluginCallbacks } from "../runtime/plugin-callback-wire";
 
@@ -21,7 +22,7 @@ const log = createLogger("plugins");
 
 export type PluginToastPayload =
   | { kind: "notice"; message: string }
-  | { kind: "failure"; pluginName?: string; code?: string; retry?: () => void; onDismiss?: () => void };
+  | { kind: "failure"; pluginName?: PluginText; code?: string; retry?: () => void; onDismiss?: () => void };
 
 type ToastHandler = (payload: PluginToastPayload) => unknown;
 
@@ -143,7 +144,7 @@ export function showPluginToast(input: PluginToast, lifetime?: AbortSignal): voi
 }
 
 /** A plugin failed. Log the raw error where it was caught; this only notifies. */
-export function showPluginFailureToast(pluginName?: string, error?: unknown): void {
+export function showPluginFailureToast(pluginName?: PluginText, error?: unknown): void {
   if (handler) handler({ kind: "failure", pluginName, code: errorCode(error) });
-  else log.warn("failure toast dropped (no handler)", pluginName ?? "");
+  else log.warn("failure toast dropped (no handler)", pluginName === undefined ? "" : contributionText(pluginName));
 }

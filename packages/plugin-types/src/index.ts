@@ -365,6 +365,28 @@ export type PluginManifest = {
    * as `plugin:<fontId>`.
    */
   fonts?: PluginFontContribution[];
+  /**
+   * Localized overrides for the manifest's own display strings, keyed by
+   * BCP-47 tag (`"zh-Hans"`, `"ja"`, …). The host resolves them against the
+   * live app language the way it resolves {@link PluginLocalizedText}: exact
+   * tag, then base language, then the plain field above.
+   *
+   * `name`, `description` and `schedules[].label` stay plain strings because
+   * they are the plugin's identity everywhere a string is required (the
+   * marketplace registry, `ctx.manifest`, older hosts). Older hosts ignore
+   * this map and show the defaults, so declaring it needs no capability
+   * range. Field copy nested in other declarations (settings, themes) is
+   * localized in place as {@link PluginText} instead.
+   */
+  translations?: Record<string, PluginManifestTranslation>;
+};
+
+/** One locale's overrides for a manifest's display strings. */
+export type PluginManifestTranslation = {
+  name?: string;
+  description?: string;
+  /** Schedule label overrides keyed by declared schedule id. */
+  schedules?: Record<string, string>;
 };
 
 // ─── Voice providers (read-aloud) ────────────────────────────────────────────

@@ -13,7 +13,7 @@ import { renderPluginIcon } from "../lib/plugin-icons";
 import { runPluginContribution } from "../lib/run-result";
 import type { RegisteredSelectionAction, SelectionActionInput } from "../lib/plugin-types";
 import { selectionActionsAtom } from "../state/plugin-store";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 
 /** Matches the quiet ghost-button styling of the hosting menus. */

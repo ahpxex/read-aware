@@ -328,6 +328,8 @@ export function validateManifest(raw: unknown): PluginManifest {
     schedules = record.schedules as PluginManifest["schedules"];
   }
 
+  const translations = validateManifestTranslations(record.translations, new Set(schedules?.map((entry) => entry.id)));
+
   const main = optionalString(record, "main");
   if (main && (main.includes("..") || main.startsWith("/") || main.includes("\\"))) {
     throw new PluginManifestError("manifest.main must be a plain relative file name");
@@ -371,7 +373,64 @@ export function validateManifest(raw: unknown): PluginManifest {
     services,
     themes,
     fonts,
+    translations,
   };
+}
+
+const LOCALE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+
+/**
+ * `manifest.translations`: per-locale overrides of the manifest's display
+ * strings. Keys a later host may add inside an entry are dropped, the same
+ * way unknown top-level fields are, so a newer manifest still installs here.
+ */
+function validateManifestTranslations(raw: unknown, scheduleIds: ReadonlySet<string>): PluginManifest["translations"] {
+  if (raw == null) return undefined;
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new PluginManifestError("manifest.translations must be an object keyed by locale");
+  }
+  const text = (value: unknown, where: string): string | undefined => {
+    if (value === undefined) return undefined;
+    if (typeof value !== "string" || value.trim() === "") {
+      throw new PluginManifestError(`manifest.translations.${where} must be a non-empty string`);
+    }
+    return value.trim();
+  };
+  const translations: NonNullable<PluginManifest["translations"]> = {};
+  for (const [locale, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (!LOCALE_TAG.test(locale)) {
+      throw new PluginManifestError(`manifest.translations key "${locale}" is not a BCP-47 language tag`);
+    }
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      throw new PluginManifestError(`manifest.translations.${locale} must be an object`);
+    }
+    const fields = entry as Record<string, unknown>;
+    const name = text(fields.name, `${locale}.name`);
+    const description = text(fields.description, `${locale}.description`);
+    let schedules: Record<string, string> | undefined;
+    if (fields.schedules !== undefined) {
+      if (typeof fields.schedules !== "object" || fields.schedules === null || Array.isArray(fields.schedules)) {
+        throw new PluginManifestError(`manifest.translations.${locale}.schedules must be an object`);
+      }
+      schedules = {};
+      for (const [id, label] of Object.entries(fields.schedules as Record<string, unknown>)) {
+        if (!scheduleIds.has(id)) {
+          throw new PluginManifestError(`manifest.translations.${locale}.schedules names undeclared schedule "${id}"`);
+        }
+        const value = text(label, `${locale}.schedules.${id}`) as string;
+        if (value.length > 256) {
+          throw new PluginManifestError(`manifest.translations.${locale}.schedules.${id} exceeds 256 characters`);
+        }
+        schedules[id] = value;
+      }
+    }
+    translations[locale] = {
+      ...(name ? { name } : {}),
+      ...(description ? { description } : {}),
+      ...(schedules ? { schedules } : {}),
+    };
+  }
+  return translations;
 }
 
 export function parseManifestJson(text: string): PluginManifest {

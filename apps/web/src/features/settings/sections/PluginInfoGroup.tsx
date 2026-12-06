@@ -5,7 +5,13 @@
  */
 import { Caption, DefinitionList } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
-import { type InstalledPlugin, permissionLabelKey, permissionNameKey } from "../../plugins";
+import {
+  contributionText,
+  type InstalledPlugin,
+  permissionLabelKey,
+  permissionNameKey,
+  scheduleLabelText,
+} from "../../plugins";
 
 export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
   const { t } = useTranslation("plugins");
@@ -42,7 +48,7 @@ export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
       {schedules.map((schedule) => (
         <Caption key={schedule.id} className="block text-fg-muted">
           {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
-            label: schedule.label,
+            label: contributionText(scheduleLabelText(manifest, schedule)),
             minutes: schedule.everyMinutes,
           })}
         </Caption>

@@ -46,6 +46,7 @@ import {
   updateInstalledPlugin,
 } from "../state/plugin-store";
 import { contributionKey } from "../lib/plugin-types";
+import { pluginNameText } from "../../../i18n/plugin-text";
 import { toPluginRef } from "../lib/plugin-theme";
 import {
   commitPluginCandidate,
@@ -349,7 +350,7 @@ function registerManifestContributions(manifest: PluginManifest, sandbox: Sandbo
           ...font,
           key: contributionKey(manifest.id, font.id),
           pluginId: manifest.id,
-          pluginName: manifest.name,
+          pluginName: pluginNameText(manifest),
         },
         source,
       ),
@@ -372,7 +373,7 @@ function registerManifestContributions(manifest: PluginManifest, sandbox: Sandbo
           },
           key: contributionKey(manifest.id, theme.id),
           pluginId: manifest.id,
-          pluginName: manifest.name,
+          pluginName: pluginNameText(manifest),
         },
         source,
       ),

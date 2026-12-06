@@ -11,7 +11,7 @@ import { Caption, Heading, Stack } from "@read-aware/ui";
 import { showPluginFailureToast } from "../lib/plugin-toast";
 import { headerActionsAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";
 import { actionVisible } from "../lib/plugin-action-state";
 
@@ -45,6 +45,7 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
 
   if (!action) return null;
   const title = contributionText(action.title);
+  const pluginName = contributionText(action.pluginName);
 
   return (
     <Stack
@@ -62,7 +63,7 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
           viewDepth <= 1 ? (
             <Stack gap="xs">
               <Heading as="h1">{title}</Heading>
-              {action.pluginName !== title && <Caption className="text-fg-subtle">{action.pluginName}</Caption>}
+              {pluginName !== title && <Caption className="text-fg-subtle">{pluginName}</Caption>}
             </Stack>
           ) : undefined
         }

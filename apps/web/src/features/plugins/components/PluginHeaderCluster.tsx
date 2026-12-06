@@ -19,7 +19,7 @@ import { showPluginFailureToast } from "../lib/plugin-toast";
 import type { HeaderActionInput, PluginHeaderSurface, RegisteredHeaderAction } from "../lib/plugin-types";
 import { HEADER_PIN_LIMIT, headerActionsAtom, pluginPlacementAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 

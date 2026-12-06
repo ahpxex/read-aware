@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { useLocale } from "../../../i18n";
-import { resolvePluginText } from "../../plugins/lib/plugin-i18n";
+import { resolvePluginText } from "../../../i18n/plugin-text";
 import { toPluginRef } from "../../plugins/lib/plugin-theme";
 import { pluginThemesAtom } from "../../plugins/state/plugin-store";
 import type { ReaderThemePreference } from "../lib/reader-settings";

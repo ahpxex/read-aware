@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { setPluginToastHandler } from "../lib/plugin-toast";
+import { contributionText } from "../../../i18n/plugin-text";
 import { describeErrorCode } from "../../../i18n/describe-error";
 
 export function PluginToastBridge() {
@@ -19,7 +20,7 @@ export function PluginToastBridge() {
         const description = describeErrorCode(payload.code);
         const handle = toast({
           variant: "destructive",
-          title: payload.pluginName,
+          title: payload.pluginName === undefined ? undefined : contributionText(payload.pluginName),
           description: description?.body ?? t("runtime.actionFailed"),
           action:
             description?.retryable && payload.retry

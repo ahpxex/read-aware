@@ -19,7 +19,7 @@ import {
 import { HostSyncService } from "./sync-controller";
 import { SyncFlowController } from "./sync-flow-controller";
 import { findSyncTransport, listSyncTransports } from "../platform/sync/transport-registry";
-import { contributionText } from "../features/plugins/lib/plugin-i18n";
+import { contributionText } from "../i18n/plugin-text";
 import { workspace } from "./workspace";
 
 const log = createLogger("sync-service");

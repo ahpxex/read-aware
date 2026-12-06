@@ -16,6 +16,7 @@ import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, useTranslation } from "../../../i18n";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
 import { PLUGIN_DIALOG_WIDTH, pluginViewSize } from "../lib/plugin-view-layout";
+import { contributionText } from "../../../i18n/plugin-text";
 import { pluginDialogAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 
@@ -27,12 +28,13 @@ export function PluginDialogHost() {
   const close = () => setRequest((current) => (current?.requestId === request?.requestId ? null : current));
   const described = request?.failure ? describeErrorCode(request.failure.code) : null;
   // The title is rendered with the body so the view's toolbar can share its line.
-  const heading = <DialogTitle>{request?.pluginName}</DialogTitle>;
+  const pluginName = request ? contributionText(request.pluginName) : undefined;
+  const heading = <DialogTitle>{pluginName}</DialogTitle>;
   return (
     <Dialog
       open={request !== null}
       onClose={close}
-      aria-label={request?.pluginName}
+      aria-label={pluginName}
       bounded
       className={cn(
         "w-full max-h-[min(100%,48rem)]",
@@ -71,7 +73,7 @@ export function PluginDialogHost() {
             view={request.view}
             onClose={close}
             dialogFooter
-            containerTitle={request.pluginName}
+            containerTitle={pluginName}
             heading={heading}
             viewStateKey={request.pluginId}
             className="min-h-0 flex-1"

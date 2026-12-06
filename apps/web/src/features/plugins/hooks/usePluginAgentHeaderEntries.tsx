@@ -4,7 +4,7 @@ import type { HeaderActionEntry } from "../../navigation/lib/header-actions";
 import { PluginHeaderItem } from "../components/PluginHeaderCluster";
 import { headerActionsAtom } from "../state/plugin-store";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import type { HeaderActionInput } from "../lib/plugin-types";

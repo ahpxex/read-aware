@@ -7,7 +7,7 @@
  */
 // Leaf modules, not the plugins index: the settings domain imports this
 // catalog, and the index would pull the plugin runtime into its graph.
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import type {
   RegisteredHeaderAction,
   RegisteredReaderMode,
@@ -128,7 +128,12 @@ export function knownSurfaceItems(surface: MenuSurface, plugins: MenuPluginState
   return menuCatalog(plugins).known[surface].map((id): MenuSurfaceItem => {
     const action = pluginActions.get(id);
     if (action) {
-      return { id, label: contributionText(action.title), source: "plugin", pluginName: action.pluginName };
+      return {
+        id,
+        label: contributionText(action.title),
+        source: "plugin",
+        pluginName: contributionText(action.pluginName),
+      };
     }
     const labelKey = coreLabelKeys.get(id) ?? id;
     return { id, label: CORE_ITEM_LABELS[labelKey] ?? labelKey, source: "builtin" };

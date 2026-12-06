@@ -4,6 +4,7 @@ import { hostCommandForPage } from "../../../services/host-commands";
 import type { TopNav } from "../../../state/ui";
 import { useDestinations } from "../../menus";
 import type { CommandDestination } from "../lib/build-commands";
+import { contributionText } from "../../../i18n/plugin-text";
 
 /**
  * The palette's "Go to" pages: every destination the app has — the same list
@@ -22,7 +23,7 @@ export function useDestinationCommands(openPage: (topNav: TopNav) => void): Comm
           id: destination.id,
           topNav: destination.topNav,
           title: destination.label,
-          subtitle: destination.pluginAction?.pluginName,
+          subtitle: destination.pluginAction ? contributionText(destination.pluginAction.pluginName) : undefined,
           keywords: destination.core ? t(`destinations.${destination.core.labelKey}.keywords`) : undefined,
           icon: destination.icon(16, false),
           disabled: !destination.enabled,

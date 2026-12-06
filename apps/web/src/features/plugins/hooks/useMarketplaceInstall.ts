@@ -3,6 +3,7 @@ import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
 import { describePluginInstallFailure } from "../lib/install-failure";
+import { pluginDisplayName } from "../../../i18n/plugin-text";
 import { prepareMarketplaceInstall, type MarketplaceEntry } from "../runtime/marketplace";
 import { requestInstallConsent } from "../state/plugin-store";
 
@@ -25,7 +26,10 @@ export function useMarketplaceInstall(books: Array<{ id: string; title: string }
       const consent = await requestInstallConsent(manifest, undefined, books);
       if (!consent.approved) return;
       const plugin = await complete(consent.grant);
-      toast({ description: t("settings.installedToast", { name: plugin.manifest.name }), variant: "success" });
+      toast({
+        description: t("settings.installedToast", { name: pluginDisplayName(plugin.manifest) }),
+        variant: "success",
+      });
     } catch (error) {
       log.error("marketplace install failed", error);
       toast({ description: describePluginInstallFailure(error), variant: "destructive" });

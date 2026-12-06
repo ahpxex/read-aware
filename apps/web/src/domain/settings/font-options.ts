@@ -4,6 +4,7 @@ import { findRegisteredByRef, toPluginRef } from "../../features/plugins/lib/plu
 import type { ReaderFontFamily } from "../../features/settings/lib/reader-settings";
 import type { UserFontEntry } from "../fonts";
 import type { SettingsDraft } from "./catalog";
+import { contributionText } from "../../i18n/plugin-text";
 
 function option(value: SettingValue, label: string): SettingOption {
   return { value, label };
@@ -16,7 +17,7 @@ export function fontOptions(draft: SettingsDraft): SettingOption[] {
       value: toPluginRef(font.pluginId, font.id),
       label: font.family,
       source: "plugin" as const,
-      pluginName: font.pluginName,
+      pluginName: contributionText(font.pluginName),
     })),
   ];
 }

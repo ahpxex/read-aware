@@ -3,6 +3,7 @@ import type { PluginFormValues } from "@read-aware/plugin-types";
 import { getDefaultStore } from "jotai";
 import { i18n } from "../../i18n";
 import { pluginSettingsKey } from "../../features/plugins/lib/plugin-settings";
+import { pluginDisplayName } from "../../i18n/plugin-text";
 import { installedPluginsAtom, getSettingsOptionsProvider } from "../../features/plugins/state/plugin-store";
 import { localKV } from "../../platform/local-store";
 import { settingsObservation } from "./observation-sources";
@@ -52,7 +53,7 @@ export function pluginOptionSource(path: string, networkAllowed: boolean) {
     identity: provider,
     version: revision,
     pluginId: pluginId!,
-    pluginName: installed.manifest.name,
+    pluginName: pluginDisplayName(installed.manifest),
     current: () =>
       settingsObservation.revision === revision &&
       i18n.language === locale &&

@@ -17,7 +17,7 @@ import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
 import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { SyncBookBacklogRows, SyncDisconnectDialog, SyncStatusRow } from "./SyncConnectedRows";
 import { TransportConnectDialog } from "./TransportConnectDialog";

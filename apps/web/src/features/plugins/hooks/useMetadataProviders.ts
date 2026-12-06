@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai";
 import { useLocale } from "../../../i18n";
 import { lookUpBookMetadata } from "../lib/metadata-lookup";
 import type { PluginText } from "@read-aware/plugin-types";
-import { resolvePluginText } from "../lib/plugin-i18n";
+import { resolvePluginText } from "../../../i18n/plugin-text";
 import { metadataProvidersAtom } from "../state/plugin-store";
 
 /** How a declared extension field shows; mirrors the shelf's ExtensionFieldDeclaration. */

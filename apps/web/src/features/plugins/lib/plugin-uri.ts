@@ -1,10 +1,10 @@
 import { atom, getDefaultStore } from "jotai";
-import type { PluginUriHandler, PluginUriRequest } from "@read-aware/plugin-types";
+import type { PluginText, PluginUriHandler, PluginUriRequest } from "@read-aware/plugin-types";
 import { createInteractiveContributionRegistry } from "../state/interactive-contribution-registry";
 import { appLinkScheme } from "../../../platform/app-identity";
 
 export type PluginUri = { pluginId: string; handlerId: string; request: PluginUriRequest; url: string };
-export type RegisteredUriHandler = PluginUriHandler & { key: string; pluginId: string; pluginName: string };
+export type RegisteredUriHandler = PluginUriHandler & { key: string; pluginId: string; pluginName: PluginText };
 export const pluginUriRegistry = createInteractiveContributionRegistry<RegisteredUriHandler>("uriHandlers", "open");
 const identifier = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export function parsePluginUri(raw: string): PluginUri | null {

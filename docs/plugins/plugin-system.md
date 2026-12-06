@@ -6650,6 +6650,43 @@ The versioned schema families are:
 A new UI need extends a bounded schema or creates a real contribution point. It
 does not justify arbitrary web content or a plugin-owned React tree.
 
+### Localized Plugin Copy
+
+[代码] Plugin copy is plugin-owned; it never enters the host's i18next catalogs.
+Three paths cover it, all resolved against the live app language by the same
+rule: exact BCP-47 tag, then base language, then the default.
+
+- `PluginText` (`string | { default, translations }`) for copy the plugin hands
+  over once: contribution titles and labels, settings field copy, theme names.
+  The host resolves it when it renders (`contributionText` in
+  `apps/web/src/i18n/plugin-text.ts`), so a language switch
+  relabels registered contributions without reactivating the plugin.
+- `ctx.locale` for copy the plugin builds per call (views, toasts,
+  confirmations). It is live, but a string resolved from it at `activate()`
+  stays in the language of that moment, which is why registration-time copy
+  must be a `PluginText` bundle.
+- `manifest.translations` for the manifest's own display strings: a map from
+  locale tag to `{ name?, description?, schedules?: { [scheduleId]: label } }`.
+  `name`, `description` and `schedules[].label` themselves stay plain strings,
+  because they are the plugin's identity where a string is required
+  (`ctx.manifest`, the marketplace registry, older hosts). Older hosts drop the
+  unknown field and show the defaults, so the map needs no capability range.
+  The validator rejects malformed tags, empty strings and labels for undeclared
+  schedules, and drops keys it does not know inside an entry. The host builds a
+  `PluginText` from the plain field and its overrides (`pluginNameText`,
+  `pluginDescriptionText`, `scheduleLabelText`) and carries the plugin name as
+  `PluginText` on every registered contribution, so palette subtitles, dialog
+  titles, failure toasts, settings pages and install consent all follow the app
+  language. Model-facing text (tool descriptions, retrieval sources) keeps the
+  default name (`defaultPluginText`), and search matches every rendering
+  (`pluginTextVariants`).
+
+A marketplace listing may carry the same map for its name and description.
+The host reads it leniently, since installation validates the real manifest.
+Model-facing copy (tool descriptions, input schemas, prompts) stays in English.
+Every first-party plugin ships all eight app languages, and its tests check that
+each string table and the manifest map cover the seven translations.
+
 ### Action Priority and Toolbar Overflow
 
 [代码] `PluginAction.priority?: "primary" | "secondary"` (`packages/plugin-types`)

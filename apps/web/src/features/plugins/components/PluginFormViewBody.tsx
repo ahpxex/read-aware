@@ -16,7 +16,7 @@ import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
 import { usePluginFieldOptions } from "../hooks/usePluginFieldOptions";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { pluginFormFieldLayout } from "../lib/plugin-view-layout";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import type { PluginFormField, PluginFormValues, PluginFormView } from "../lib/plugin-types";

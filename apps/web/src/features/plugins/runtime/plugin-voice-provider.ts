@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import type { PluginVoiceProvider } from "@read-aware/plugin-types";
+import type { PluginText, PluginVoiceProvider } from "@read-aware/plugin-types";
 import { actorFromEvent, causalActor, ObservationCauses, type DomainActor } from "../../../platform/domain-actor";
 import { onAppEvent } from "../../../platform/app-events";
 import { createLogger } from "../../../platform/logger";
@@ -15,7 +15,7 @@ const log = createLogger("plugin-voices");
 /** One registration owns one serial voice query and the newest requested settings revision. */
 export function registerPluginVoiceProvider(
   provider: PluginVoiceProvider,
-  brand: { pluginId: string; pluginName: string },
+  brand: { pluginId: string; pluginName: PluginText },
   lifecycle: PluginLifecycleController,
   source: DomainActor = "system",
 ): { dispose(source?: DomainActor): void } {

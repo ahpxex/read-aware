@@ -18,7 +18,7 @@ import { Button, Caption, Dialog, Spinner, TextField, useToast } from "@read-awa
 import { describeError, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
 import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import {
   MIN_PASSPHRASE_LENGTH,
   SyncConnectionBusyError,

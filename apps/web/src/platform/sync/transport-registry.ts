@@ -31,7 +31,7 @@ export type RegisteredSyncTransport = {
   pluginId: string;
   transportId: string;
   readonly generation: number;
-  /** Raw plugin text; resolve per-locale at the UI layer (plugin-i18n). */
+  /** Raw plugin text; resolve per-locale at the UI layer (i18n/plugin-text). */
   label: PluginText;
   open(): Promise<PluginSyncTransportSession>;
 };

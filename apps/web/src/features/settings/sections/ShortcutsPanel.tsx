@@ -6,7 +6,7 @@ import { cn } from "@read-aware/ui/cn";
 import { pageTurnSettingsAtom, shortcutBindingsAtom } from "../../../state/ui";
 import { isAndroid } from "../../../platform/environment";
 import { useLocale, useTranslation } from "../../../i18n";
-import { contributionText, resolvePluginText } from "../../plugins/lib/plugin-i18n";
+import { contributionText, resolvePluginText } from "../../../i18n/plugin-text";
 import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
 import { pluginCommandsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "../../plugins/state/plugin-store";
 import { SettingsGroup } from "../components/SettingsGroup";
@@ -223,7 +223,7 @@ export function ShortcutsPanel() {
                 key={command.key}
                 borderless={index === 0}
                 title={contributionText(command.title)}
-                description={conflictNotice(id) ?? command.pluginName}
+                description={conflictNotice(id) ?? contributionText(command.pluginName)}
                 control={
                   <span className="flex items-center gap-1.5">
                     {/* oxlint-disable-next-line react/forbid-elements -- shortcut recorder keycap that captures the next chord */}

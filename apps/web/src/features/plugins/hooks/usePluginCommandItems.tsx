@@ -7,10 +7,11 @@
  */
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "../../../i18n";
 import type { CommandItem } from "../../command/lib/build-commands";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { renderPluginIcon } from "../lib/plugin-icons";
-import { contributionText } from "../lib/plugin-i18n";
+import { pluginTextIn } from "../../../i18n/plugin-text";
 import { runPluginContribution } from "../lib/run-result";
 import { headerActionsAtom, pluginCommandsAtom } from "../state/plugin-store";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
@@ -18,6 +19,10 @@ import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 export function usePluginCommandItems(): CommandItem[] {
   const commands = useAtomValue(pluginCommandsAtom);
   const headerActions = useAtomValue(headerActionsAtom);
+  // The palette stays mounted, so titles and plugin names resolve in the
+  // language this render sees and rebuild when it changes.
+  const { i18n } = useTranslation();
+  const language = i18n.language;
 
   return useMemo(() => {
     const items: CommandItem[] = [];
@@ -27,8 +32,8 @@ export function usePluginCommandItems(): CommandItem[] {
         id: `plugin-command-${command.key}`,
         kind: "action",
         group: "plugins",
-        title: contributionText(command.title),
-        subtitle: command.pluginName,
+        title: pluginTextIn(command.title, language),
+        subtitle: pluginTextIn(command.pluginName, language),
         keywords: command.keywords,
         disabled: !actionEnabled(command),
         checked: command.state?.checked,
@@ -45,8 +50,8 @@ export function usePluginCommandItems(): CommandItem[] {
         id: `plugin-action-${action.key}`,
         kind: "action",
         group: "plugins",
-        title: contributionText(action.title),
-        subtitle: action.pluginName,
+        title: pluginTextIn(action.title, language),
+        subtitle: pluginTextIn(action.pluginName, language),
         disabled: !actionEnabled(action),
         checked: action.state?.checked,
         icon: renderPluginIcon(action.icon, 16),
@@ -56,5 +61,5 @@ export function usePluginCommandItems(): CommandItem[] {
       });
     }
     return items;
-  }, [commands, headerActions]);
+  }, [commands, headerActions, language]);
 }

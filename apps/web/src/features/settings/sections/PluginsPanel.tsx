@@ -21,6 +21,13 @@ import { libraryBooksAtom } from "../../library/state/library-store";
 import { PluginMarketplace } from "../../plugins/components/PluginMarketplace";
 import { PluginSearchInput } from "../../plugins/components/PluginSearchInput";
 import { matchesPluginQuery } from "../../plugins/lib/search";
+import {
+  pluginDescriptionText,
+  pluginDisplayDescription,
+  pluginDisplayName,
+  pluginNameText,
+  pluginTextVariants,
+} from "../../../i18n/plugin-text";
 import { permissionNameKey } from "../../plugins/lib/plugin-types";
 import { preparePluginInstall, preparePluginZipInstall, setPluginEnabled } from "../../plugins/runtime/plugin-host";
 import { installedPluginsAtom, requestInstallConsent } from "../../plugins/state/plugin-store";
@@ -73,7 +80,7 @@ export function PluginsPanel() {
           }
           const plugin = await candidate.complete(consent.grant);
           toast({
-            description: t("settings.installedToast", { name: plugin.manifest.name }),
+            description: t("settings.installedToast", { name: pluginDisplayName(plugin.manifest) }),
             variant: "success",
           });
         } catch (error) {
@@ -94,9 +101,9 @@ export function PluginsPanel() {
   const filteredInstalled = installed.filter((plugin) =>
     matchesPluginQuery(
       installedQuery,
-      plugin.manifest.name,
+      ...pluginTextVariants(pluginNameText(plugin.manifest)),
       plugin.manifest.id,
-      plugin.manifest.description,
+      ...pluginTextVariants(pluginDescriptionText(plugin.manifest)),
       plugin.manifest.author,
     ),
   );
@@ -126,13 +133,15 @@ export function PluginsPanel() {
                 key={manifest.id}
                 title={
                   <>
-                    {manifest.name}
+                    {pluginDisplayName(manifest)}
                     <span className="ml-2 text-caption text-fg-subtle">{meta.join(" · ")}</span>
                   </>
                 }
                 subtitle={
                   <>
-                    {manifest.description && <span className="block truncate">{manifest.description}</span>}
+                    {manifest.description && (
+                      <span className="block truncate">{pluginDisplayDescription(manifest)}</span>
+                    )}
                     {plugin.error ? (
                       <span className="block truncate text-red-800">{t("settings.notRunning")}</span>
                     ) : (
@@ -150,7 +159,7 @@ export function PluginsPanel() {
                 onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
                 actions={
                   <Toggle
-                    aria-label={t("settings.enabledLabel", { name: manifest.name })}
+                    aria-label={t("settings.enabledLabel", { name: pluginDisplayName(manifest) })}
                     checked={plugin.enabled}
                     onChange={(enabled) => void setPluginEnabled(manifest.id, enabled)}
                   />

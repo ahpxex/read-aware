@@ -1,6 +1,6 @@
 import { AppError, pageSettingOptions, type SettingOption, type SettingsOptionsQuery } from "@read-aware/core";
 import type { PluginSelectOption } from "@read-aware/plugin-types";
-import { contributionText } from "../../features/plugins/lib/plugin-i18n";
+import { contributionText } from "../../i18n/plugin-text";
 import { consumePluginResult } from "../../features/plugins/runtime/plugin-result";
 
 type Source = {

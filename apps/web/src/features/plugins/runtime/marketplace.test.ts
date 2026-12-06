@@ -94,3 +94,36 @@ describe("fetchMarketplaceRegistry mirror memory", () => {
     expect(hosts).toEqual(["raw.githubusercontent.com"]);
   });
 });
+
+describe("marketplace listing translations", () => {
+  test("keeps well-formed name/description overrides and drops malformed locales", async () => {
+    stubFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            plugins: [
+              {
+                id: "dictionary",
+                name: "Dictionary",
+                version: "1.0.0",
+                description: "Look up words.",
+                translations: {
+                  "zh-Hans": { name: "词典", description: "查词。" },
+                  ja: { name: "辞書", schedules: { ignored: "x" } },
+                  ru: "not an object",
+                  fr: { name: "   " },
+                },
+              },
+              { id: "plain", name: "Plain", version: "1.0.0" },
+            ],
+          }),
+        ),
+    );
+    const [dictionary, plain] = await fetchMarketplaceRegistry();
+    expect(dictionary?.translations).toEqual({
+      "zh-Hans": { name: "词典", description: "查词。" },
+      ja: { name: "辞書" },
+    });
+    expect(plain?.translations).toBeUndefined();
+  });
+});

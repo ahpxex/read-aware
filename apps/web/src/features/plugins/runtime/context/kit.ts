@@ -22,6 +22,7 @@ import { registerPluginFileDropOwner } from "../../lib/plugin-file-drop";
 import { createBookImportTasks } from "../../../../domain/library-import-tasks";
 import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "../../../../domain";
 import type { PluginBookAccess, PluginContext, PluginDisposable, PluginManifest } from "../../lib/plugin-types";
+import { pluginNameText } from "../../../../i18n/plugin-text";
 import { createPluginDocuments } from "../plugin-documents";
 import { PluginDocumentObserver } from "../plugin-document-observer";
 import { createPluginLogging } from "../plugin-logging";
@@ -177,7 +178,7 @@ export function createPluginActivationKit(
     }
   });
   lifecycle.signal.addEventListener("abort", () => lifecycle.trackCleanup(resources.dispose()), { once: true });
-  registerPluginFileDropOwner(lifecycle.signal, manifest.name, resources);
+  registerPluginFileDropOwner(lifecycle.signal, pluginNameText(manifest), resources);
   const importTasks = createBookImportTasks(resources, selfOrigin, lifecycle.signal, (work) =>
     lifecycle.trackCleanup(work),
   );
@@ -324,7 +325,7 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
   ): PluginDisposable => contributionHandles.stage(factory, operationActor);
   const trackAction = (factory: (source: DomainActor) => HostActionRegistration): PluginActionRegistration =>
     contributionHandles.action(factory, operationActor);
-  const brand = { pluginId: manifest.id, pluginName: manifest.name };
+  const brand = { pluginId: manifest.id, pluginName: pluginNameText(manifest) };
 
   /**
    * Domain `on` returns a bare unsubscribe; plugins get a tracked disposable,

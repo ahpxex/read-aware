@@ -20,6 +20,7 @@ import type {
   PluginVoice,
   PluginVoiceProvider,
   PluginBookAccess,
+  PluginText,
 } from "@read-aware/plugin-types";
 
 export * from "@read-aware/plugin-types";
@@ -52,19 +53,19 @@ export function permissionNameKey(permission: string): string {
 export type RegisteredSelectionAction = PluginSelectionAction & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 export type RegisteredHeaderAction = PluginHeaderAction & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 export type RegisteredContextAction = PluginContextAction & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 /**
@@ -76,19 +77,19 @@ export type RegisteredContextAction = PluginContextAction & {
 export type RegisteredReaderMode = PluginReaderMode & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 export type RegisteredCommand = PluginCommand & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 export type RegisteredTool = PluginToolDefinition & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   /** Host-installed authorization closure; never accepted from plugin input. */
   resolveBookCards?: import("../runtime/plugin-book-cards").PluginBookCardResolver;
   /** Host-owned object scope; used again when the Agent invokes this callback. */
@@ -99,7 +100,7 @@ export type RegisteredTool = PluginToolDefinition & {
 export type RegisteredAgentContextProvider = PluginAgentContextProvider & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   /** Host-owned realm guard; plugin-supplied values are never retained. */
   readingIntentLifetime?: AbortSignal;
   bookAccess?: PluginBookAccess;
@@ -109,7 +110,7 @@ export type RegisteredAgentContextProvider = PluginAgentContextProvider & {
 export type RegisteredAgentRetrievalProvider = PluginAgentRetrievalProvider & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   bookAccess?: PluginBookAccess;
   assertBookAccess?: (bookId: string) => void;
 };
@@ -117,7 +118,7 @@ export type RegisteredAgentRetrievalProvider = PluginAgentRetrievalProvider & {
 export type RegisteredMemoryCandidateProvider = PluginMemoryCandidateProvider & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   /** Host-owned object grant used when the Agent invokes this callback. */
   bookAccess?: PluginBookAccess;
   assertBookAccess?: (bookId: string) => void;
@@ -131,7 +132,7 @@ export type RegisteredMemoryCandidateProvider = PluginMemoryCandidateProvider & 
 export type RegisteredVoiceProvider = PluginVoiceProvider & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   /** Snapshot taken at registration (and re-taken on settings changes), so
    *  pickers and the settings catalog read voices synchronously. */
   voices: PluginVoice[];
@@ -142,14 +143,14 @@ export type RegisteredPluginTheme = PluginThemeContribution & {
   readerBackground?: { url: string; opacity: number; dim: number };
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 /** A bundled font as the host holds it. */
 export type RegisteredPluginFont = PluginFontContribution & {
   key: ContributionKey;
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
 };
 
 /**

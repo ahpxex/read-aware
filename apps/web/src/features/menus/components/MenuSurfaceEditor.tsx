@@ -75,7 +75,7 @@ function useEditorItems(surface: MenuSurface, ids: readonly string[]): Map<strin
       return {
         id,
         label: contributionText(action.title),
-        caption: action.pluginName,
+        caption: contributionText(action.pluginName),
         icon: renderPluginIcon(action.icon, 16),
       };
     }

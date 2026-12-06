@@ -14,7 +14,7 @@ import {
 import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { showPluginFailureToast, showPluginToast } from "./plugin-toast";
-import type { PluginViewResult } from "./plugin-types";
+import type { PluginText, PluginViewResult } from "./plugin-types";
 import { createLogger } from "../../../platform/logger";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 
@@ -22,7 +22,7 @@ const log = createLogger("plugins");
 
 export async function runPluginContribution(
   pluginId: string,
-  pluginName: string,
+  pluginName: PluginText,
   run: () => PluginViewResult | Promise<PluginViewResult>,
   options?: { presentation?: "dialog"; owner?: unknown },
 ): Promise<void> {

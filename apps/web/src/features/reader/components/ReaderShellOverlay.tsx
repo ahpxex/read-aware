@@ -26,7 +26,7 @@ import { coreMenuMeta } from "../../menus/lib/menu-registry";
 import { CORE_MENU_DEFAULTS, menuConfigAtom, pluginMenuId, resolveSurfaceLayout } from "../../menus/state/menu-config";
 import { PluginHeaderItem } from "../../plugins/components/PluginHeaderCluster";
 import { openHeaderActionDialog } from "../../plugins/lib/open-header-action";
-import { resolvePluginText } from "../../plugins/lib/plugin-i18n";
+import { resolvePluginText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
@@ -55,7 +55,7 @@ import { ReaderModePicker } from "./ReaderModePicker";
 import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
 import { usePanelSwipeDismiss } from "../hooks/usePanelSwipeDismiss";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 
 /** Panels a phone opens in the bottom bar's drawer. */
 type ReaderDrawer = "appearance";

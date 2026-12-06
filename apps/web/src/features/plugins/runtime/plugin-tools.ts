@@ -23,7 +23,7 @@ import {
   getRegisteredMemoryCandidateProviders,
   getRegisteredPluginTools,
 } from "../state/plugin-store";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText, defaultPluginText } from "../../../i18n/plugin-text";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { confirmPluginTool } from "./plugin-tool-confirmation";
 import { pluginBookCardResult } from "./plugin-book-cards";
@@ -106,7 +106,7 @@ function retrievalTool(provider: RegisteredAgentRetrievalProvider, scope: Thread
   return {
     name: `plugin_${sanitize(provider.pluginId)}_retrieve_${sanitize(provider.id)}`,
     label: provider.label,
-    description: `[Plugin: ${provider.pluginName}] ${provider.description}`,
+    description: `[Plugin: ${defaultPluginText(provider.pluginName)}] ${provider.description}`,
     parameters: RETRIEVAL_PARAMETERS as AgentTool["parameters"],
     execute: async (_toolCallId, raw, signal) => {
       const check = () => {
@@ -147,7 +147,9 @@ function retrievalTool(provider: RegisteredAgentRetrievalProvider, scope: Thread
           ];
         });
         return {
-          content: [{ type: "text" as const, text: JSON.stringify({ source: provider.pluginName, items }) }],
+          content: [
+            { type: "text" as const, text: JSON.stringify({ source: defaultPluginText(provider.pluginName), items }) },
+          ],
           details: undefined,
         };
       });
@@ -162,9 +164,9 @@ export function getPluginAgentTools(scope: ThreadScope, interactions?: UserInter
     .map(
       (tool): AgentTool => ({
         name: pluginToolName(tool),
-        label: tool.label ? contributionText(tool.label) : `${tool.pluginName} · ${tool.name}`,
+        label: tool.label ? contributionText(tool.label) : `${contributionText(tool.pluginName)} · ${tool.name}`,
         // Provenance stays visible to the model; plugins describe only behavior.
-        description: `[Plugin: ${tool.pluginName}] ${tool.description}`,
+        description: `[Plugin: ${defaultPluginText(tool.pluginName)}] ${tool.description}`,
         // pi validates the arguments against any JSON Schema (coercing loosely
         // typed values first), so plain JSON Schema is the honest input type here.
         parameters: (tool.parameters ?? EMPTY_PARAMETERS) as AgentTool["parameters"],
@@ -262,7 +264,7 @@ export async function getPluginAgentContext(
               throw new AppError("plugin/invalid-input", "Context provider returned an invalid block");
             }
             return {
-              source: `${provider.pluginName} (${provider.pluginId}/${provider.id})`,
+              source: `${defaultPluginText(provider.pluginName)} (${provider.pluginId}/${provider.id})`,
               title: block.title,
               content: block.content,
             };

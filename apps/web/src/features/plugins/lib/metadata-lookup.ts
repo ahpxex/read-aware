@@ -16,7 +16,7 @@ import { onDomainEventBroadcast } from "../../../platform/domain-events";
 import { createLogger } from "../../../platform/logger";
 import { listMetadataProviders } from "../state/plugin-store";
 import { provideMetadataProviders } from "../../../domain/metadata-providers";
-import { contributionText } from "./plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 
 const log = createLogger("plugins");
 

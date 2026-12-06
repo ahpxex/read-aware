@@ -10,6 +10,13 @@
 import { Badge, Button, Caption, Spinner } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { matchesPluginQuery } from "../lib/search";
+import {
+  pluginDescriptionText,
+  pluginDisplayDescription,
+  pluginDisplayName,
+  pluginNameText,
+  pluginTextVariants,
+} from "../../../i18n/plugin-text";
 import { MARKETPLACE_REPO, type MarketplaceEntry, type MarketplaceLoadState } from "../runtime/marketplace";
 import { permissionNameKey, type InstalledPlugin } from "../lib/plugin-types";
 import { PluginSearchInput } from "./PluginSearchInput";
@@ -60,7 +67,13 @@ export function PluginMarketplaceView({
   }
 
   const filtered = state.entries.filter((entry) =>
-    matchesPluginQuery(query, entry.name, entry.id, entry.description, entry.author),
+    matchesPluginQuery(
+      query,
+      ...pluginTextVariants(pluginNameText(entry)),
+      entry.id,
+      ...pluginTextVariants(pluginDescriptionText(entry)),
+      entry.author,
+    ),
   );
 
   return (
@@ -92,11 +105,13 @@ export function PluginMarketplaceView({
           >
             <div className="min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="font-sans text-sm font-medium text-fg">{entry.name}</span>
+                <span className="font-sans text-sm font-medium text-fg">{pluginDisplayName(entry)}</span>
                 <Caption className="text-fg-subtle">v{entry.version}</Caption>
                 {entry.author && <Caption className="text-fg-subtle">{entry.author}</Caption>}
               </span>
-              {entry.description && <p className="mt-0.5 font-sans text-sm text-fg-muted">{entry.description}</p>}
+              {entry.description && (
+                <p className="mt-0.5 font-sans text-sm text-fg-muted">{pluginDisplayDescription(entry)}</p>
+              )}
               <span className="mt-1.5 flex flex-wrap items-center gap-1">
                 {(entry.permissions ?? []).map((permission) => (
                   <Badge key={permission} className="text-[11px]">

@@ -1,6 +1,6 @@
 import type { ContextActionInput, RegisteredContextAction } from "./plugin-types";
 import { actionEnabled, actionVisible } from "./plugin-action-state";
-import { contributionText } from "./plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "./plugin-icons";
 import { runPluginContribution } from "./run-result";
 

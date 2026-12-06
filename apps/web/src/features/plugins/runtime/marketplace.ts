@@ -15,6 +15,7 @@ import {
   PLUGIN_PERMISSIONS,
   type InstalledPlugin,
   type PluginManifest,
+  type PluginManifestTranslation,
   type PluginPermission,
 } from "../lib/plugin-types";
 import { localKV } from "../../../platform/local-store";
@@ -49,6 +50,8 @@ export type MarketplaceEntry = {
   permissions?: PluginPermission[];
   /** Extra files beyond manifest.json + the entry module, repo-relative to the plugin folder. */
   files?: string[];
+  /** The listing's copy of `manifest.translations` (name and description only). */
+  translations?: Record<string, Pick<PluginManifestTranslation, "name" | "description">>;
 };
 
 export type MarketplaceLoadState =
@@ -123,7 +126,28 @@ function asEntry(raw: unknown): MarketplaceEntry | null {
     minAppVersion: typeof record.minAppVersion === "string" ? record.minAppVersion : undefined,
     permissions,
     files: Array.isArray(record.files) ? record.files.filter((f): f is string => typeof f === "string") : undefined,
+    translations: listingTranslations(record.translations),
   };
+}
+
+/**
+ * Lenient like the rest of the listing: a malformed locale entry is dropped
+ * rather than hiding the plugin, since the listing only labels it — install
+ * validates the real manifest.
+ */
+function listingTranslations(raw: unknown): MarketplaceEntry["translations"] {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const translations: NonNullable<MarketplaceEntry["translations"]> = {};
+  for (const [locale, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { name, description } = entry as Record<string, unknown>;
+    const localized = {
+      ...(typeof name === "string" && name.trim() ? { name: name.trim() } : {}),
+      ...(typeof description === "string" && description.trim() ? { description: description.trim() } : {}),
+    };
+    if (Object.keys(localized).length > 0) translations[locale] = localized;
+  }
+  return Object.keys(translations).length > 0 ? translations : undefined;
 }
 
 /** Fetch and shallowly validate the marketplace index. */

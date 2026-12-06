@@ -21,7 +21,7 @@ import { usePhoneViewport } from "@read-aware/ui/media";
 import { cn } from "@read-aware/ui/cn";
 import { useLocale, useTranslation } from "../../../i18n";
 import { hasCoarsePointer } from "../../../platform/environment";
-import { resolvePluginText } from "../../plugins/lib/plugin-i18n";
+import { resolvePluginText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";

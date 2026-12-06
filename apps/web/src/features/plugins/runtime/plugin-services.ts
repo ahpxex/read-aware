@@ -22,6 +22,7 @@ import {
   usesSubdomainOrigins,
 } from "@read-aware/core";
 import type { PluginManifest, PluginBookAccess } from "@read-aware/plugin-types";
+import { pluginDisplayName } from "../../../i18n/plugin-text";
 import type { PluginBookAccessPolicy, PluginBookAccessFence } from "../../../domain/plugin-object-access";
 import { createPluginBookAccessPolicy } from "../../../domain/plugin-object-access";
 import {
@@ -225,7 +226,7 @@ export class PluginServiceBroker {
     const pending = new Set<Promise<void>>();
     try {
       signal.throwIfAborted();
-      const subject = `${entry.provider.manifest.name} / ${entry.declaration.title}\n${preview}\n\n${i18n.t("pluginServices.approvalNote", { ns: "common", defaultValue: "Approve these permissions for this call only. Book access includes the full book and may include unread material; global access includes all books. Changes and external effects may not be undoable." })}`;
+      const subject = `${pluginDisplayName(entry.provider.manifest)} / ${entry.declaration.title}\n${preview}\n\n${i18n.t("pluginServices.approvalNote", { ns: "common", defaultValue: "Approve these permissions for this call only. Book access includes the full book and may include unread material; global access includes all books. Changes and external effects may not be undoable." })}`;
       if (!(await authorize(subject, signal))) return { executed: false, reason: "declined" };
       signal.throwIfAborted();
       this.current(entry);

@@ -14,7 +14,7 @@ import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { useReadingAiControls } from "../../ai/hooks/useReadingAiControls";
 import { READING_AI_ICONS } from "../../ai/lib/reading-ai-icons";
 

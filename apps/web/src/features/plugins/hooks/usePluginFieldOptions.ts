@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import type { PluginFormValues, PluginFormView, PluginText } from "../lib/plugin-types";
 import { useDebouncedValue } from "./useDebouncedValue";
 

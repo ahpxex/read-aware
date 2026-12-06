@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
-import { type InstalledPlugin, uninstallPlugin } from "../../plugins";
+import { contributionText, type InstalledPlugin, pluginNameText, uninstallPlugin } from "../../plugins";
+import type { PluginText } from "@read-aware/plugin-types";
 
 const log = createLogger("plugins");
 
@@ -12,12 +13,12 @@ export function usePluginUninstall() {
   const { toast } = useToast();
   // The target outlives `open`, so the dialog keeps naming the plugin while
   // it fades out after a cancel or a finished uninstall.
-  const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  const [target, setTarget] = useState<{ id: string; name: PluginText } | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const ask = (plugin: InstalledPlugin) => {
-    setTarget({ id: plugin.manifest.id, name: plugin.manifest.name });
+    setTarget({ id: plugin.manifest.id, name: pluginNameText(plugin.manifest) });
     setOpen(true);
   };
 
@@ -39,5 +40,5 @@ export function usePluginUninstall() {
     }
   };
 
-  return { open, pluginName: target?.name ?? "", busy, ask, cancel, confirm };
+  return { open, pluginName: target ? contributionText(target.name) : "", busy, ask, cancel, confirm };
 }

@@ -1,6 +1,6 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "../../../i18n";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { pluginToolName } from "../../plugins/runtime/plugin-tools";
 import { pluginToolsAtom } from "../../plugins/state/plugin-store";
 
@@ -81,7 +81,9 @@ export function useChatToolLabel(name?: string) {
   const known = name as keyof typeof TOOL_LABEL_KEYS;
   return (
     (pluginTool &&
-      (pluginTool.label ? contributionText(pluginTool.label) : `${pluginTool.pluginName} · ${pluginTool.name}`)) ||
+      (pluginTool.label
+        ? contributionText(pluginTool.label)
+        : `${contributionText(pluginTool.pluginName)} · ${pluginTool.name}`)) ||
     (TOOL_LABEL_KEYS[known] ? t(TOOL_LABEL_KEYS[known]) : t("chat.tools.fallback"))
   );
 }

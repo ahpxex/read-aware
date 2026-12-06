@@ -19,7 +19,13 @@ import { PluginViewRenderer } from "../../plugins/components/PluginViewRenderer"
 import { buildPluginSettingsView } from "../../plugins/lib/plugin-settings";
 import { showsPluginBookAccess } from "../../../domain/plugin-book-access-offer";
 import { libraryBooksAtom } from "../../library";
-import { type InstalledPlugin, PluginActivationError, useOutdatedPluginUpdates } from "../../plugins";
+import {
+  type InstalledPlugin,
+  PluginActivationError,
+  pluginDisplayDescription,
+  pluginDisplayName,
+  useOutdatedPluginUpdates,
+} from "../../plugins";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
@@ -73,7 +79,7 @@ export function PluginSettingsSectionPanel({
     () => false,
   );
   return (
-    <SettingsPage title={manifest.name} description={manifest.description} parent={parent}>
+    <SettingsPage title={pluginDisplayName(manifest)} description={pluginDisplayDescription(manifest)} parent={parent}>
       {plugin.error && (
         <PluginActivationError
           error={plugin.error}
@@ -92,7 +98,7 @@ export function PluginSettingsSectionPanel({
               onRequestRefresh={custom.refresh}
               onClose={custom.refresh}
               viewStateKey={`plugin-settings:${manifest.id}`}
-              containerTitle={manifest.name}
+              containerTitle={pluginDisplayName(manifest)}
               scroll="flow"
             />
           )}
@@ -111,7 +117,9 @@ export function PluginSettingsSectionPanel({
         !enabled &&
         Boolean(manifest.settings?.length) && (
           <SettingsGroup title={t("settings.ownSettings")}>
-            <Caption className="block text-fg-muted">{t("settings.ownSettingsOff", { name: manifest.name })}</Caption>
+            <Caption className="block text-fg-muted">
+              {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
+            </Caption>
           </SettingsGroup>
         )
       )}

@@ -29,7 +29,7 @@ import type {
 } from "../../features/settings/lib/reader-settings";
 import { applyReaderThemeSelection } from "../../features/settings/lib/reader-theme";
 import { builtinThemesFor } from "../../features/settings/lib/appearance-control";
-import { contributionText } from "../../features/plugins/lib/plugin-i18n";
+import { contributionText } from "../../i18n/plugin-text";
 import { isTimeOfDay } from "../../features/plugins/lib/time-of-day";
 import { toPluginRef } from "../../features/plugins/lib/plugin-theme";
 import type { RegisteredPluginFont, RegisteredPluginTheme } from "../../features/plugins/lib/plugin-types";
@@ -165,7 +165,7 @@ function themeOptions(draft: SettingsDraft, surface: "app" | "reader"): SettingO
         value: toPluginRef(theme.pluginId, theme.id),
         label: contributionText(theme.name),
         source: "plugin" as const,
-        pluginName: theme.pluginName,
+        pluginName: contributionText(theme.pluginName),
         polarity: theme.polarity,
       })),
   ];
@@ -646,7 +646,7 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
   return {
     path,
     section: "plugins",
-    label: `${plugin.pluginName} — ${fieldLabel}`,
+    label: `${contributionText(plugin.pluginName)} — ${fieldLabel}`,
     ...("helperText" in field && field.helperText
       ? { description: contributionText(field.helperText) }
       : field.kind === "time"
@@ -661,7 +661,7 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
             value: choice.value,
             label: contributionText(choice.label),
             source: "plugin" as const,
-            pluginName: plugin.pluginName,
+            pluginName: contributionText(plugin.pluginName),
           })),
         }
       : {}),

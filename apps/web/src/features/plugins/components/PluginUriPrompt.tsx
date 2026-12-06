@@ -1,6 +1,7 @@
 import { Button, Dialog } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { usePluginUriPrompt } from "../hooks/usePluginUriPrompt";
+import { contributionText } from "../../../i18n/plugin-text";
 
 export function PluginUriPrompt() {
   const { t } = useTranslation("plugins");
@@ -9,7 +10,9 @@ export function PluginUriPrompt() {
     <Dialog
       open={visible}
       onClose={close}
-      title={t("uri.title", { name: prompt?.handler?.pluginName ?? prompt?.link.pluginId ?? "" })}
+      title={t("uri.title", {
+        name: prompt?.handler ? contributionText(prompt.handler.pluginName) : (prompt?.link.pluginId ?? ""),
+      })}
       className="w-full max-w-md"
     >
       {prompt && (

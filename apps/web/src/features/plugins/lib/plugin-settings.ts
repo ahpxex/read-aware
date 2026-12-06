@@ -24,7 +24,9 @@ import type {
   PluginFormValues,
   PluginFormView,
   PluginManifest,
+  PluginText,
 } from "./plugin-types";
+import { pluginDisplayName, pluginNameText } from "../../../i18n/plugin-text";
 
 export function pluginSettingsKey(pluginId: string): string {
   return `read-aware-plugin.${pluginId}.settings`;
@@ -92,7 +94,7 @@ export function buildPluginSettingsView(manifest: PluginManifest): PluginFormVie
   const expected = new Map([[manifest.id, pluginDataRevision(manifest.id)]]);
   return {
     kind: "form",
-    title: manifest.name,
+    title: pluginDisplayName(manifest),
     submitMode: "change",
     fields: fields.map((field) => {
       // A secret field carries no value — it lives in the secret store, not
@@ -154,7 +156,7 @@ export function writePluginSettingsValues(
 
 export type AgentPluginSettings = {
   pluginId: string;
-  pluginName: string;
+  pluginName: PluginText;
   fields: PluginFormField[];
 };
 
@@ -169,7 +171,7 @@ export function agentVisiblePluginSettings(plugins: InstalledPlugin[]): AgentPlu
     .filter((plugin) => plugin.enabled && plugin.manifest.settings?.length)
     .map((plugin) => ({
       pluginId: plugin.manifest.id,
-      pluginName: plugin.manifest.name,
+      pluginName: pluginNameText(plugin.manifest),
       fields: (plugin.manifest.settings ?? []).filter(
         (field) =>
           !field.agentHidden && field.kind !== "secret" && !(field.kind === "text" && field.inputMode === "password"),

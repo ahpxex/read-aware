@@ -297,20 +297,6 @@
   {
     "type": "dependency",
     "from": "src/features/ai/hooks/useChatToolLabel.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/ai/hooks/useChatToolLabel.ts",
     "to": "src/features/plugins/runtime/plugin-tools.ts",
     "unresolvedTo": "../../plugins/runtime/plugin-tools",
     "dependencyTypes": [
@@ -1027,20 +1013,6 @@
     "from": "src/features/library/lib/virtual-text-source.ts",
     "to": "src/features/plugins/lib/virtual-books.ts",
     "unresolvedTo": "../../plugins/lib/virtual-books",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/menus/lib/menu-catalog.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"
@@ -1922,20 +1894,6 @@
   {
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
     "unresolvedTo": "../../plugins/lib/plugin-icons",
     "dependencyTypes": [
@@ -2106,20 +2064,6 @@
   {
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
     "unresolvedTo": "../../plugins/lib/plugin-icons",
     "dependencyTypes": [
@@ -2180,20 +2124,6 @@
     "from": "src/features/reader/components/ReaderWorkspace.tsx",
     "to": "src/features/settings/hooks/useReaderPalette.ts",
     "unresolvedTo": "../../settings/hooks/useReaderPalette",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/TextUnitNavigatorBar.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"
@@ -2734,20 +2664,6 @@
   {
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingModeControl.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useReadingModeControl.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
     "unresolvedTo": "../../plugins/lib/plugin-settings",
     "dependencyTypes": [
@@ -2809,20 +2725,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -3406,20 +3308,6 @@
   {
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "../../plugins/lib/plugin-theme",
     "dependencyTypes": [
@@ -3935,20 +3823,6 @@
   {
     "type": "dependency",
     "from": "src/features/settings/sections/AppearancePanel.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/AppearancePanel.tsx",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "../../plugins/lib/plugin-theme",
     "dependencyTypes": [
@@ -4146,20 +4020,6 @@
   {
     "type": "dependency",
     "from": "src/features/settings/sections/ShortcutsPanel.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/ShortcutsPanel.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
     "unresolvedTo": "../../plugins/lib/reader-mode",
     "dependencyTypes": [
@@ -4216,20 +4076,6 @@
   {
     "type": "dependency",
     "from": "src/features/settings/sections/SyncAccountGroupView.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/SyncAccountGroupView.tsx",
     "to": "src/features/sync/hooks/useSyncStatus.ts",
     "unresolvedTo": "../../sync/hooks/useSyncStatus",
     "dependencyTypes": [
@@ -4273,20 +4119,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/sections/TransportConnectDialog.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/sections/TransportSyncGroup.tsx",
     "to": "src/features/sync/hooks/useBlobBookTitle.ts",
     "unresolvedTo": "../../sync/hooks/useBlobBookTitle",
@@ -4304,20 +4136,6 @@
     "from": "src/features/settings/sections/TransportSyncGroup.tsx",
     "to": "src/features/sync/hooks/useSyncStatus.ts",
     "unresolvedTo": "../../sync/hooks/useSyncStatus",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/TransportSyncGroupView.tsx",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"
@@ -4362,20 +4180,6 @@
     "from": "src/features/settings/SettingsDialog.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
     "unresolvedTo": "../plugins/state/plugin-store",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/state/shortcut-state.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"
@@ -5796,20 +5600,6 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-i18n",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/catalog.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
     "unresolvedTo": "../../features/plugins/lib/plugin-settings",
     "dependencyTypes": [
@@ -6201,20 +5991,6 @@
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/update/lib/update-channel.ts",
     "unresolvedTo": "../../features/update/lib/update-channel",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/dynamic-options.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"
@@ -7158,20 +6934,6 @@
     "from": "src/services/resources.ts",
     "to": "src/features/library/lib/pick-book-files.ts",
     "unresolvedTo": "../features/library/lib/pick-book-files",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/services/sync.ts",
-    "to": "src/features/plugins/lib/plugin-i18n.ts",
-    "unresolvedTo": "../features/plugins/lib/plugin-i18n",
     "dependencyTypes": [
       "local",
       "import"

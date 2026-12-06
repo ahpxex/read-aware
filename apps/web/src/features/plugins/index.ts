@@ -35,7 +35,15 @@ export { usePluginViewSource } from "./hooks/usePluginViewSource";
 export { PluginHeaderItem } from "./components/PluginHeaderCluster";
 export { openHeaderActionDialog } from "./lib/open-header-action";
 export { renderPluginIcon } from "./lib/plugin-icons";
-export { contributionText, resolvePluginText } from "./lib/plugin-i18n";
+export {
+  contributionText,
+  pluginDisplayDescription,
+  pluginDisplayName,
+  pluginNameText,
+  pluginTextVariants,
+  resolvePluginText,
+  scheduleLabelText,
+} from "../../i18n/plugin-text";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
 export type { RegisteredHeaderAction } from "./lib/plugin-types";
 

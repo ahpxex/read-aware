@@ -9,7 +9,7 @@ import {
 } from "@read-aware/agent";
 import type { RegisteredTool } from "../lib/plugin-types";
 import { actionEnabled } from "../lib/plugin-action-state";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { getRegisteredPluginTools, pluginToolsAtom } from "../state/plugin-store";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
 
@@ -72,7 +72,7 @@ export async function confirmPluginTool(input: {
     check();
     signal.throwIfAborted();
     const label = tool.label ? contributionText(tool.label) : tool.name;
-    const subject = `${tool.pluginName} (${tool.pluginId}) / ${label}\n${tool.description}\n\n${json}`;
+    const subject = `${contributionText(tool.pluginName)} (${tool.pluginId}) / ${label}\n${tool.description}\n\n${json}`;
     if (subject.length > 24_576)
       throw new AppError("plugin/payload-too-large", "Tool confirmation exceeds display budget");
     const response = await requestUserInteraction({

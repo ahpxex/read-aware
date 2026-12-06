@@ -10,6 +10,7 @@ import { useTranslation } from "../../../i18n";
 import { parsePluginOriginPattern } from "@read-aware/core";
 import { pluginBookAccessApplies } from "../../../domain/plugin-book-access-offer";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
+import { pluginDisplayDescription, pluginDisplayName } from "../../../i18n/plugin-text";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";
 
@@ -76,7 +77,7 @@ export function PluginInstallConsentDialog() {
     <Dialog
       open={request !== null}
       onClose={cancel}
-      title={manifest ? t("settings.installConfirm.title", { name: manifest.name }) : ""}
+      title={manifest ? t("settings.installConfirm.title", { name: pluginDisplayName(manifest) }) : ""}
       className="w-full max-w-md"
     >
       {manifest && (
@@ -85,7 +86,9 @@ export function PluginInstallConsentDialog() {
             v{manifest.version}
             {manifest.author ? ` · ${manifest.author}` : ""}
           </Caption>
-          {manifest.description && <p className="font-sans text-sm text-fg-muted">{manifest.description}</p>}
+          {pluginDisplayDescription(manifest) && (
+            <p className="font-sans text-sm text-fg-muted">{pluginDisplayDescription(manifest)}</p>
+          )}
 
           <p className="border-l-2 border-border pl-3 font-sans text-xs leading-5 text-fg-muted">
             {t("settings.trustWarning")}

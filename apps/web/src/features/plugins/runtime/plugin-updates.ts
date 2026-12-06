@@ -24,6 +24,7 @@ import { createLogger } from "../../../platform/logger";
 import { pluginUpdateWidensAuthority } from "../lib/plugin-authority";
 import { showPluginToast } from "../lib/plugin-toast";
 import type { InstalledPlugin } from "../lib/plugin-types";
+import { pluginDisplayName } from "../../../i18n/plugin-text";
 import { installedPluginsAtom } from "../state/plugin-store";
 import { fetchMarketplaceRegistry, prepareMarketplaceInstall, type MarketplaceEntry } from "./marketplace";
 import { updatePluginFiles } from "./plugin-host";
@@ -132,7 +133,7 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
     const announce = (key: "settings.updateAvailableToast" | "settings.updateNeedsConsentToast") => {
       if (notified[entry.id] === entry.version) return;
       notified[entry.id] = entry.version;
-      showPluginToast(String(t(key, { name: entry.name, version: entry.version })));
+      showPluginToast(String(t(key, { name: pluginDisplayName(entry), version: entry.version })));
     };
     if (plugin.installSource !== "marketplace") {
       // Unknown provenance: the listing may not be this plugin's publisher.
@@ -141,7 +142,9 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
     }
     const outcome = await updateOne(plugin, entry, appVersion);
     if (outcome === "updated") {
-      showPluginToast(String(t("settings.autoUpdatedToast", { name: plugin.manifest.name, version: entry.version })));
+      showPluginToast(
+        String(t("settings.autoUpdatedToast", { name: pluginDisplayName(plugin.manifest), version: entry.version })),
+      );
     } else if (outcome === "needs-consent") {
       announce("settings.updateNeedsConsentToast");
     }

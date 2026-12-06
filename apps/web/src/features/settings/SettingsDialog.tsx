@@ -39,6 +39,7 @@ import {
 import { workspace } from "../../services/workspace";
 import { installedPluginsAtom } from "../plugins/state/plugin-store";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
+import { pluginDisplayName } from "../../i18n/plugin-text";
 import {
   PLUGIN_PAGES_PARENT,
   hasSettingsPage,
@@ -139,7 +140,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     return { kind: "core", section: coreSections.find((candidate) => candidate.id === resolved) ?? coreSections[0]! };
   }
   const pageLabel = (page: SettingsPageEntry) =>
-    page.kind === "core" ? t(`sections.${page.section.id}`) : page.plugin.manifest.name;
+    page.kind === "core" ? t(`sections.${page.section.id}`) : pluginDisplayName(page.plugin.manifest);
 
   // Desktop: the page shown beside the rail.
   const [activeNavigation, setActiveNavigation] = useState(() =>

@@ -8,7 +8,7 @@ import { pluginSettingsKey } from "../../plugins/lib/plugin-settings";
 import { readerModesAtom, setActiveReaderMode, releaseActiveReaderMode } from "../../plugins/state/plugin-store";
 import { selectContribution } from "../../plugins/state/contribution-registry";
 import { useRegisteredContribution } from "../../plugins/hooks/useRegisteredContribution";
-import { resolvePluginText } from "../../plugins/lib/plugin-i18n";
+import { pluginTextIn, resolvePluginText } from "../../../i18n/plugin-text";
 import { ReadingModeController } from "../lib/reading-mode-controller";
 import { createLogger } from "../../../platform/logger";
 import {
@@ -73,7 +73,7 @@ export function useReadingModeControl(bookId: string, supported: boolean, readin
         .filter((mode) => mode.kind === "text-unit-navigator")
         .map((mode) => ({
           key: mode.key,
-          label: `${mode.pluginName}: ${resolvePluginText(mode.copy.title, locale)}`,
+          label: `${pluginTextIn(mode.pluginName, locale)}: ${resolvePluginText(mode.copy.title, locale)}`,
           defaultUnitId: mode.defaultUnitId,
           units: mode.units.map((unit) => ({ id: unit.id, label: resolvePluginText(unit.label, locale) })),
           implementation: selectContribution(readerModesAtom, mode.key).getSnapshot(),

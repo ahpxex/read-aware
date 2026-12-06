@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { useLocale, useTranslation } from "../../../i18n";
-import { resolvePluginText, contributionText } from "../../plugins/lib/plugin-i18n";
+import { resolvePluginText, contributionText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
 import type { RegisteredReaderMode, SelectionActionInput } from "../../plugins/lib/plugin-types";

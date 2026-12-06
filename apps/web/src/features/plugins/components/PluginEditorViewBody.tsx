@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Caption, InlineError, Stack, TextArea } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
-import { contributionText } from "../lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import type { PluginEditorView } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
 

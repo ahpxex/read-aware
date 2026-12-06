@@ -1,6 +1,6 @@
 import { atom } from "jotai";
 import { shortcutBindingsAtom } from "../../../state/ui";
-import { contributionText } from "../../plugins/lib/plugin-i18n";
+import { contributionText } from "../../../i18n/plugin-text";
 import { pluginCommandsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "../../plugins/state/plugin-store";
 import { shortcutRows, type ShortcutEnvironment } from "../lib/shortcut-catalog";
 

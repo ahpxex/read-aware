@@ -1,13 +1,13 @@
 import { AppError, type ResourceRef } from "@read-aware/core";
-import type { PluginView, PluginViewResult } from "./plugin-types";
+import type { PluginText, PluginView, PluginViewResult } from "./plugin-types";
 import { pluginCallbackOwner } from "../runtime/plugin-callback-wire";
 import type { ResourceOwner } from "../../../services/resource-owner";
 import { createLogger } from "../../../platform/logger";
 const log = createLogger("plugin-file-drop");
 
-type Owner = { name: string; resources: ResourceOwner; signal: AbortSignal };
+type Owner = { name: PluginText; resources: ResourceOwner; signal: AbortSignal };
 const owners = new WeakMap<AbortSignal, Owner>();
-export function registerPluginFileDropOwner(signal: AbortSignal, name: string, resources: ResourceOwner): void {
+export function registerPluginFileDropOwner(signal: AbortSignal, name: PluginText, resources: ResourceOwner): void {
   const entry = { name, resources, signal };
   owners.set(signal, entry);
   signal.addEventListener("abort", () => owners.delete(signal), { once: true });

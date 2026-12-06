@@ -408,6 +408,29 @@ const plugin: PluginModule = {
           {
             kind: "section",
             title: text("图片主题", "Image themes"),
+            // Views 1.13: "New theme" sits on the section's header line.
+            actions:
+              saved.length < maxThemes
+                ? [
+                    {
+                      id: "create",
+                      label: text("新建主题", "New theme"),
+                      icon: "plus",
+                      priority: "primary" as const,
+                      run: async () => {
+                        const resource = (await pickImage()).resources[0];
+                        if (!resource) return null;
+                        try {
+                          return { view: await draft(resource) };
+                        } catch (error) {
+                          // The draft view never mounted, so its onClose cannot release the pick.
+                          await ctx.services.resources.release(resource.id).catch(releaseFailed);
+                          throw error;
+                        }
+                      },
+                    },
+                  ]
+                : [],
             blocks: [
               {
                 kind: "list",
@@ -428,28 +451,6 @@ const plugin: PluginModule = {
                   "还没有图片主题。新建后，可在上方「页面颜色」中选择。",
                   "No image themes yet. Create one, then select it under Page color above.",
                 ),
-                actions:
-                  saved.length < maxThemes
-                    ? [
-                        {
-                          id: "create",
-                          label: text("新建主题", "New theme"),
-                          icon: "plus",
-                          priority: "primary" as const,
-                          run: async () => {
-                            const resource = (await pickImage()).resources[0];
-                            if (!resource) return null;
-                            try {
-                              return { view: await draft(resource) };
-                            } catch (error) {
-                              // The draft view never mounted, so its onClose cannot release the pick.
-                              await ctx.services.resources.release(resource.id).catch(releaseFailed);
-                              throw error;
-                            }
-                          },
-                        },
-                      ]
-                    : [],
               },
             ],
           },

@@ -197,14 +197,21 @@ function fixture(initial: unknown = null) {
     },
   };
 }
-async function listBlock(f: ReturnType<typeof fixture>) {
+async function themesSection(f: ReturnType<typeof fixture>) {
   const root = await f.root();
   if (root.kind !== "detail") throw new Error("Expected detail");
   const section = root.content.find((block) => block.kind === "section");
   if (section?.kind !== "section") throw new Error("Expected section");
-  const list = section.blocks.find((block) => block.kind === "list");
+  return section;
+}
+async function listBlock(f: ReturnType<typeof fixture>) {
+  const list = (await themesSection(f)).blocks.find((block) => block.kind === "list");
   if (list?.kind !== "list") throw new Error("Expected list");
   return list;
+}
+/** "New theme" lives on the themes section's header line (views 1.13). */
+async function createAction(f: ReturnType<typeof fixture>) {
+  return (await themesSection(f)).actions!.find((entry) => entry.id === "create")!;
 }
 async function action(view: PluginView, id: string) {
   if (view.kind !== "detail") throw new Error("Expected detail");
@@ -217,8 +224,7 @@ function removeAction(view: PluginView) {
   return block.actions.find((entry) => entry.id === "remove")!;
 }
 async function create(f: ReturnType<typeof fixture>, name: string, baseRef = "warm") {
-  const list = await listBlock(f);
-  const result = await list.actions!.find((entry) => entry.id === "create")!.run();
+  const result = await (await createAction(f)).run();
   if (result?.view?.kind !== "blocks") throw new Error("Expected draft blocks");
   const [image, form] = result.view.blocks;
   if (image?.kind !== "image" || form?.kind !== "form") throw new Error("Expected image and form blocks");
@@ -259,7 +265,7 @@ test("cancel and invalid fields do not create assets or publish a theme", async 
   await plugin.activate(f.ctx);
   expect(await create(f, " ")).toMatchObject({ fieldErrors: { name: expect.any(String) } });
   f.cancel();
-  expect(await (await listBlock(f)).actions!.find((entry) => entry.id === "create")!.run()).toBeNull();
+  expect(await (await createAction(f)).run()).toBeNull();
   expect(f.document).toBeNull();
   expect(f.active.size).toBe(0);
   expect(f.handles).toHaveLength(0);
@@ -269,7 +275,7 @@ test("a cancelled picker stays on the list and publishes nothing", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
   f.cancel();
-  expect(await (await listBlock(f)).actions!.find((entry) => entry.id === "create")!.run()).toBeNull();
+  expect(await (await createAction(f)).run()).toBeNull();
   expect(f.document).toBeNull();
   expect(f.active.size).toBe(0);
   expect(f.released).toHaveLength(0);
@@ -279,7 +285,7 @@ test("a cancelled picker stays on the list and publishes nothing", async () => {
 test("the draft shows the picked image, prefills its name and releases the resource exactly once", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
-  const result = await (await listBlock(f)).actions!.find((entry) => entry.id === "create")!.run();
+  const result = await (await createAction(f)).run();
   if (result?.view?.kind !== "blocks") throw new Error("Expected draft blocks");
   expect(result.view.blocks[0]).toMatchObject({ kind: "image", resourceId: "picked", alt: "background.png" });
   const form = result.view.blocks[1];
@@ -301,7 +307,7 @@ test("the draft shows the picked image, prefills its name and releases the resou
 test("closing the draft without saving releases the picked resource once and stores nothing", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
-  const result = await (await listBlock(f)).actions!.find((entry) => entry.id === "create")!.run();
+  const result = await (await createAction(f)).run();
   if (result?.view?.kind !== "blocks") throw new Error("Expected draft blocks");
   await result.view.onClose?.({ reason: "closed" });
   await result.view.onClose?.({ reason: "closed" });
@@ -522,4 +528,11 @@ test("live republishes the root after a settings change and stops after disposal
   disposable.dispose();
   await f.emitSettings();
   expect(f.published).toHaveLength(2);
+});
+
+test("New theme heads the themes section rather than a toolbar inside its list", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  expect((await createAction(f)).label).toBe("New theme");
+  expect((await listBlock(f)).actions).toBeUndefined();
 });

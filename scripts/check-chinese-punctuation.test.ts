@@ -38,3 +38,15 @@ test("other languages keep their own conventions", () => {
   ).toBe(0);
   expect(flagged("Many providers require an app-specific password (Nextcloud app password, 坚果云应用密码).")).toBe(0);
 });
+
+test("placeholders and markup do not make a short Chinese string look English", () => {
+  expect(flagged("书:{{title}}")).toBe(1);
+  expect(flagged("{{count}} 本书,共 {{duration}}")).toBe(1);
+  expect(flagged("由 <author>AHpx</author> 打造,谢谢")).toBe(1);
+});
+
+test("a string from a Chinese resource is checked whatever its script mix", () => {
+  const mostlyLatin = "service:network 需要明确的 networkAccess.origins 授权,否则拒绝。";
+  expect(misplacedPunctuation(mostlyLatin)).toEqual([]);
+  expect(misplacedPunctuation(mostlyLatin, true)).toHaveLength(1);
+});

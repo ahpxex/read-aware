@@ -9,10 +9,12 @@
  * Every user-facing string is checked: JSON resource values, and string
  * literals, template text and JSX text in the app, the design system, the
  * landing site, the relay and the first-party plugins (strings handed to
- * `RegExp` are patterns, not copy). A string counts as Chinese when it has no
- * kana or Hangul — Japanese strings carry kana and keep their own conventions —
- * and Han characters make up a fair share of it, so an English sentence that
- * names 坚果云 keeps its commas. In Chinese, `,` `;` `:` `?` `!` are wrong when
+ * `RegExp` are patterns, not copy). Every string in a Chinese resource file
+ * (`locales/zh-*`, `resources/zh*.json`) is Chinese. Elsewhere a string counts
+ * as Chinese when it has no kana or Hangul — Japanese strings carry kana and
+ * keep their own conventions — and Han characters make up a fair share of its
+ * words, placeholders and markup aside, so an English sentence that names
+ * 坚果云 keeps its commas. In Chinese, `,` `;` `:` `?` `!` are wrong when
  * a Han character or full-width punctuation sits beside them (a space between
  * allowed), and a pair of parentheses is wrong when it encloses Chinese; a
  * thousands separator, a Markdown link target, `HTTP(S)` or an English phrase
@@ -39,13 +41,17 @@ const SOURCE = /\.(?:tsx?|json)$/;
 const HAN = /\p{Script=Han}/u;
 const NOT_CHINESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 /** Han, or CJK / full-width punctuation such as 。、「」—— (the em dash pair is common in this copy). */
-const WIDE = String.raw`[\p{Script=Han}　-〿＀-￯—…]`;
+const WIDE = String.raw`[\p{Script=Han}\u3000-\u303f\uff00-\uffef\u2014\u2026]`;
 const HALF = String.raw`[,;:?!]`;
 const MISPLACED = new RegExp(String.raw`(?<=${WIDE} ?)${HALF}|${HALF}(?= ?${WIDE})`, "gu");
 /** A parenthesis pair around anything Chinese. */
 const CHINESE_PARENS = /\(([^()]*\p{Script=Han}[^()]*)\)/gu;
 const LATIN = /\p{Script=Latin}/gu;
 const HAN_ALL = /\p{Script=Han}/gu;
+/** `{{count}}`, `{name}`, `<author>`: names in the markup, not words of the sentence. */
+const PLACEHOLDERS = /\{\{[^}]*\}\}|\{[^}]*\}|<[^>]*>/g;
+/** Resource files whose every string is Chinese. */
+const CHINESE_RESOURCE = /(?:\/locales\/zh-[^/]+\/[^/]+|\/resources\/zh[.-][^/]*)\.json$/;
 
 const FULL_WIDTH: Record<string, string> = { ",": "，", ";": "；", ":": "：", "?": "？", "!": "！" };
 
@@ -67,14 +73,19 @@ function checkedSources(): string[] {
  */
 function isChinese(text: string): boolean {
   if (NOT_CHINESE.test(text)) return false;
-  const han = text.match(HAN_ALL)?.length ?? 0;
-  const latin = text.match(LATIN)?.length ?? 0;
+  const words = text.replace(PLACEHOLDERS, " ");
+  const han = words.match(HAN_ALL)?.length ?? 0;
+  const latin = words.match(LATIN)?.length ?? 0;
   return han > 0 && han * 3 >= latin;
 }
 
-/** Each misplaced mark in `text`, shown in its context with the fix. */
-export function misplacedPunctuation(text: string): string[] {
-  if (!isChinese(text)) return [];
+/**
+ * Each misplaced mark in `text`, shown in its context with the fix. `chinese`
+ * says the text is known to be Chinese (it comes from a Chinese resource);
+ * otherwise its script mix decides.
+ */
+export function misplacedPunctuation(text: string, chinese = isChinese(text)): string[] {
+  if (!chinese || !HAN.test(text)) return [];
   const excerpt = (at: number, length: number, fix: string) =>
     `${text.slice(Math.max(0, at - 12), at)}[${text.slice(at, at + length)} → ${fix}]${text.slice(at + length, at + length + 12)}`.replace(
       /\s+/g,
@@ -139,9 +150,11 @@ function checkJson(file: string, text: string, findings: Finding[]) {
     const index = lines.findIndex((line) => line.includes(quoted));
     return index === -1 ? 1 : index + 1;
   };
+  const chineseFile = CHINESE_RESOURCE.test(file);
   const visit = (value: unknown) => {
     if (typeof value === "string") {
-      for (const excerpt of misplacedPunctuation(value)) findings.push({ file, line: lineOf(value), excerpt });
+      const excerpts = misplacedPunctuation(value, chineseFile || isChinese(value));
+      for (const excerpt of excerpts) findings.push({ file, line: lineOf(value), excerpt });
     } else if (Array.isArray(value)) {
       value.forEach(visit);
     } else if (value !== null && typeof value === "object") {

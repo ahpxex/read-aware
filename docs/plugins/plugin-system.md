@@ -202,7 +202,17 @@ the [archived delivery evidence](../archive/capabilities/host-capability-deliver
 ### Book Object Access
 
 The user selects `all`, `current`, or `book` (one `bookId`) during installation
-or in plugin settings. Domain permissions remain required. The Worker receives
+or on the plugin's settings page (the gear on its Settings → Plugins row), where
+the choice is a draft until Save applies it. Domain permissions remain required.
+
+The choice is offered only to plugins that can reach a book on their own: a
+domain permission, an `agent:*` contribution or `library:metadata`
+(`apps/web/src/features/plugins/lib/plugin-book-access.ts` classifies every
+permission). Other plugins only see what the user hands them in the reader (a
+reader mode's text, a voice provider's speech, the book a selection, header or
+context action is invoked on) and install with `all`, without the question. The
+host still enforces whatever grant a plugin holds, so a plugin that already has a
+narrowed grant keeps the control until the user widens it. The Worker receives
 frozen `ctx.grants.book` metadata; changing that object cannot change authority.
 A missing historical record is explicitly shown as legacy full-library access;
 a malformed saved grant fails closed.
@@ -7194,12 +7204,14 @@ Manifest font validation is unchanged.
 
 `contributions.settingsPage` 1.0 registers one `{ view() }` provider per plugin.
 It uses the existing declarative view renderer and navigation, not custom DOM.
-An enabled plugin with a registered page or manifest settings gets its own
-settings page, nested under Settings → Plugins rather than listed in the
-Settings rail: its Configure button there opens the page, a breadcrumb (the top
-bar's back on phones) returns to Plugins, and `plugin:<id>` deep links land on
-it directly. If the plugin is disabled while its page is open, Settings returns
-to Plugins. The custom page replaces the manifest
+A plugin gets its own settings page when it is enabled with a registered page or
+manifest settings, or when its book access is offered (see Book Object Access;
+that part of the page stays while the plugin is disabled or restarting). The
+page is nested under Settings → Plugins rather than listed in the Settings rail:
+the gear on the plugin's row opens it, a breadcrumb (the top bar's back on
+phones) returns to Plugins, and `plugin:<id>` deep links land on it directly. If
+the page goes away while open (the plugin is disabled and has no book access to
+show, or is uninstalled), Settings returns to Plugins. The custom page replaces the manifest
 form on that surface; existing manifest-only forms remain unchanged. Registration
 is staged and owned by activation; replacement/disable retires callbacks and
 open views. Failed loading surfaces a localized error rather than an empty page.

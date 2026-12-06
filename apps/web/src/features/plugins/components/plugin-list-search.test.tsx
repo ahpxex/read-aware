@@ -60,13 +60,18 @@ test("a plugin-computed search box sends settled text once, keeps its field whil
       );
     });
   const input = () => dom.window.document.querySelector<HTMLInputElement>("input[type=search]")!;
-  // Under this JSDOM install React watches the focused input through its
+  // React picks its change channel once, when react-dom first loads: with a
+  // window already installed (another suite in the same `bun test` process left
+  // one) it listens for native `input` events; without one it falls back to the
   // polyfill (see attachEvent above), which notices value changes on keyup.
+  // Dispatch both so the test holds in either load order; React's value tracker
+  // reports the change only once.
   const type = (value: string) =>
     act(async () => {
       input().focus();
       const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value")!.set!;
       setter.call(input(), value);
+      input().dispatchEvent(new dom.window.Event("input", { bubbles: true }));
       input().dispatchEvent(new dom.window.KeyboardEvent("keyup", { key: value.at(-1) ?? "Backspace", bubbles: true }));
     });
   try {

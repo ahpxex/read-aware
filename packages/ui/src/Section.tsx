@@ -18,7 +18,15 @@ export function Section({ title, description, actions, children, className }: Se
   return (
     <section className={className}>
       {hasHeader && (
-        <Stack direction="horizontal" gap="md" align="start" justify="between" className="mb-3">
+        // A lone eyebrow sits level with the actions' center; a description
+        // makes the header two lines, and the actions then top-align with it.
+        <Stack
+          direction="horizontal"
+          gap="md"
+          align={description ? "start" : "center"}
+          justify="between"
+          className="mb-3"
+        >
           <Stack gap="xs" className="min-w-0">
             {title && <Eyebrow>{title}</Eyebrow>}
             {description && <Body className="text-sm text-fg-muted">{description}</Body>}

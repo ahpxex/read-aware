@@ -627,6 +627,10 @@ import { settled } from "../../../platform/write-settlement";
 export type PluginInstallConsentRequest = {
   manifest: PluginManifest;
   books?: Array<{ id: string; title: string }>;
+  /** The grant this plugin already holds on this device (an update or
+   * reinstall), else all books. Consent starts from it, so approving an
+   * update never silently widens a narrowed grant. */
+  currentGrant: PluginBookAccess;
   resolve: (approved: boolean, grant?: PluginBookAccess) => void;
 };
 
@@ -650,9 +654,11 @@ export function requestInstallConsent(
   signal?.throwIfAborted();
   if (store.get(pluginInstallConsentAtom)) return Promise.reject(new Error("Plugin consent is already open"));
   return new Promise((resolve) => {
+    const installed = store.get(installedPluginsAtom).find((plugin) => plugin.manifest.id === manifest.id);
     const request: PluginInstallConsentRequest = {
       manifest,
       books: books.map((book) => ({ id: book.id, title: book.title })),
+      currentGrant: structuredClone(installed?.bookAccess ?? { mode: "all" }),
       resolve: (approved, grant = { mode: "all" }) => {
         signal?.removeEventListener("abort", abort);
         if (store.get(pluginInstallConsentAtom) === request) store.set(pluginInstallConsentAtom, null);

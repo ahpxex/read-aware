@@ -25,8 +25,11 @@ export function PluginInstallConsentDialog() {
   const networkOrigins = manifest?.networkAccess?.origins ?? [];
   const books = request?.books ?? [];
   // Plugins that cannot reach a book on their own are not asked: the grant
-  // would have nothing to narrow, and they install with the default (all).
-  const asksBookAccess = pluginBookAccessApplies(permissions);
+  // would have nothing to narrow, so they keep what they hold (all books for
+  // a new install). A narrowed grant is still shown, so an update can neither
+  // hide it nor widen it unseen.
+  const currentGrant = request?.currentGrant;
+  const asksBookAccess = pluginBookAccessApplies(permissions) || (currentGrant?.mode ?? "all") !== "all";
   // Validated before consent; a subdomain pattern spells out that its apex is excluded.
   const networkOriginLabel = (origin: string) => {
     const pattern = parsePluginOriginPattern(origin);
@@ -40,7 +43,7 @@ export function PluginInstallConsentDialog() {
   );
 
   useEffect(() => {
-    setGrant({ mode: "all" });
+    setGrant(request?.currentGrant ?? { mode: "all" });
     setBusy(false);
     setInvalid(false);
   }, [request]);

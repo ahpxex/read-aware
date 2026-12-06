@@ -204,6 +204,9 @@ the [archived delivery evidence](../archive/capabilities/host-capability-deliver
 The user selects `all`, `current`, or `book` (one `bookId`) during installation
 or on the plugin's settings page (the gear on its Settings → Plugins row), where
 the choice is a draft until Save applies it. Domain permissions remain required.
+The Worker receives frozen `ctx.grants.book` metadata; changing that object
+cannot change authority. A missing historical record is explicitly shown as
+legacy full-library access; a malformed saved grant fails closed.
 
 The choice is offered only to plugins that can reach a book on their own: a
 domain permission, an `agent:*` contribution or `library:metadata`
@@ -212,10 +215,9 @@ permission). Other plugins only see what the user hands them in the reader (a
 reader mode's text, a voice provider's speech, the book a selection, header or
 context action is invoked on) and install with `all`, without the question. The
 host still enforces whatever grant a plugin holds, so a plugin that already has a
-narrowed grant keeps the control until the user widens it. The Worker receives
-frozen `ctx.grants.book` metadata; changing that object cannot change authority.
-A missing historical record is explicitly shown as legacy full-library access;
-a malformed saved grant fails closed.
+narrowed grant keeps the control until the user widens it. Consent for an update
+or reinstall starts from the grant the plugin holds on this device, so approving
+an update never widens it unseen.
 
 `current` follows the active reader book and fences in-flight work when that
 book/session changes. `book` remains bound to the selected book even while another

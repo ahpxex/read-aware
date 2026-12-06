@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { PLUGIN_PERMISSIONS, type PluginManifest } from "../lib/plugin-types";
+import { PLUGIN_PERMISSIONS, type PluginBookAccess, type PluginManifest } from "../lib/plugin-types";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";
@@ -22,8 +22,8 @@ const books = [
 ];
 
 /** Pairs a manifest with a resolver, as the install gate does. */
-const consent = (next: PluginManifest) =>
-  withAtoms(seed(pluginInstallConsentAtom, { manifest: next, books, resolve: () => {} }));
+const consent = (next: PluginManifest, currentGrant: PluginBookAccess = { mode: "all" }) =>
+  withAtoms(seed(pluginInstallConsentAtom, { manifest: next, books, currentGrant, resolve: () => {} }));
 
 /**
  * Installation is the trust boundary: this gate states who the plugin is, warns
@@ -79,6 +79,19 @@ export const SubdomainOrigins: Story = {
 /** Book scope is offered from the host's current library rows. */
 export const BookAccessChoices: Story = {
   decorators: [consent(manifest)],
+};
+
+/** Updating a plugin that holds one book: consent starts from that grant, not from all books. */
+export const UpdateKeepsNarrowedGrant: Story = {
+  decorators: [consent(manifest, { mode: "book", bookId: "the-trial" })],
+};
+
+/**
+ * A plugin that cannot reach a book on its own (themes only) is not asked for
+ * book access: there is nothing for the grant to narrow.
+ */
+export const NoBookAccessQuestion: Story = {
+  decorators: [consent({ ...manifest, permissions: ["ui:themes"], networkAccess: undefined })],
 };
 
 /** No author and no description: the identity line degrades to the version. */

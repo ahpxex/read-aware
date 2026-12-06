@@ -180,5 +180,35 @@
       },
       "value": true
     }
-  ]
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "逐句阅读",
+      "description": "逐句或逐段阅读可重排的书，聚焦当前句段，一步一步向前读。"
+    },
+    "zh-Hant": {
+      "name": "逐句閱讀",
+      "description": "逐句或逐段閱讀可重排的書，聚焦目前句段，一步一步向前讀。"
+    },
+    "ja": {
+      "name": "文ごとに読む",
+      "description": "リフロー型の本を一文ずつ、または一段落ずつ読めます。今読んでいる箇所に焦点を合わせ、ステップ操作で進みます。"
+    },
+    "ru": {
+      "name": "Чтение по предложениям",
+      "description": "Читайте книги с подстраиваемой вёрсткой по одному предложению или абзацу: текущий фрагмент в фокусе, переход — по шагам."
+    },
+    "fr": {
+      "name": "Lecture par phrase",
+      "description": "Lisez les livres à mise en page fluide phrase par phrase ou paragraphe par paragraphe, avec un focus guidé et des commandes pas à pas."
+    },
+    "de": {
+      "name": "Satzweises Lesen",
+      "description": "Umbrechbare Bücher Satz für Satz oder Absatz für Absatz lesen, mit geführtem Fokus und Schrittsteuerung."
+    },
+    "es": {
+      "name": "Lectura por frases",
+      "description": "Lee libros de diseño adaptable frase a frase o párrafo a párrafo, con enfoque guiado y controles de avance."
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import { refreshFeed } from "./feed-library";
 import { loadFeeds, reclaimFeedContent } from "./storage";
-import { tr } from "./strings";
+import { trCount } from "./strings";
 import type { RssPluginContext } from "./types";
 
 export const REFRESH_SCHEDULE = "refresh-feeds";
@@ -31,8 +31,8 @@ async function refreshFeeds(ctx: RssPluginContext) {
 export async function refreshAllFeeds(ctx: RssPluginContext): Promise<string> {
   const result = await refreshFeeds(ctx);
   return result.failed === 0
-    ? tr(ctx.locale, "refreshedAll", { n: result.refreshed })
-    : tr(ctx.locale, "refreshedSome", { ok: result.refreshed, total: result.total });
+    ? trCount(ctx.locale, "refreshedAll", result.refreshed, { n: result.refreshed })
+    : trCount(ctx.locale, "refreshedSome", result.total, { ok: result.refreshed, total: result.total });
 }
 
 export async function refreshScheduledFeeds(ctx: RssPluginContext): Promise<void> {

@@ -5,7 +5,7 @@
 
 type Localized = { default: string; [locale: string]: string };
 
-const STRINGS = {
+export const STRINGS = {
   pendingRemoval: {
     default:
       "Unsubscribe is pending. Opening and refresh are disabled until its saved removal finishes. It can be retried without recreating the book.",
@@ -277,27 +277,6 @@ const STRINGS = {
     de: "Artikel",
     es: "Artículos",
   },
-  /** `{n}` — the cached article count shown as a list tag. */
-  articlesTag: {
-    default: "{n} articles",
-    "zh-Hans": "{n} 篇文章",
-    "zh-Hant": "{n} 篇文章",
-    ja: "{n}件の記事",
-    ru: "Статей: {n}",
-    fr: "{n} articles",
-    de: "{n} Artikel",
-    es: "{n} artículos",
-  },
-  articlesTagOne: {
-    default: "1 article",
-    "zh-Hans": "1 篇文章",
-    "zh-Hant": "1 篇文章",
-    ja: "1件の記事",
-    ru: "1 статья",
-    fr: "1 article",
-    de: "1 Artikel",
-    es: "1 artículo",
-  },
   subscribedTo: {
     default: "Subscribed to “{title}”",
     "zh-Hans": "已订阅「{title}」",
@@ -327,28 +306,6 @@ const STRINGS = {
     fr: "Flux actualisé",
     de: "Feed aktualisiert",
     es: "Fuente actualizada",
-  },
-  /** `{n}` — every feed refreshed. */
-  refreshedAll: {
-    default: "Refreshed {n} feeds",
-    "zh-Hans": "已刷新 {n} 个订阅",
-    "zh-Hant": "已重新整理 {n} 個訂閱",
-    ja: "{n}件のフィードを更新しました",
-    ru: "Обновлено лент: {n}",
-    fr: "{n} flux actualisés",
-    de: "{n} Feeds aktualisiert",
-    es: "{n} fuentes actualizadas",
-  },
-  /** `{ok}` of `{total}` refreshed; the rest failed. */
-  refreshedSome: {
-    default: "Refreshed {ok} of {total} feeds",
-    "zh-Hans": "刷新了 {total} 个订阅中的 {ok} 个",
-    "zh-Hant": "重新整理了 {total} 個訂閱中的 {ok} 個",
-    ja: "{total}件中{ok}件のフィードを更新しました",
-    ru: "Обновлено {ok} из {total} лент",
-    fr: "{ok} flux actualisés sur {total}",
-    de: "{ok} von {total} Feeds aktualisiert",
-    es: "Actualizadas {ok} de {total} fuentes",
   },
   /** `{added}` of `{total}` OPML entries imported. */
   importedFeeds: {
@@ -401,27 +358,239 @@ const STRINGS = {
     de: "Keine Feed-URLs in diesem OPML gefunden",
     es: "No hay URLs de fuentes en este OPML",
   },
+  // Registration-time titles and agent tool labels: passed to the host as
+  // whole bundles (`localized`) so they follow a later language switch.
+  feedsTitle: {
+    default: "RSS Feeds",
+    "zh-Hans": "RSS 订阅",
+    "zh-Hant": "RSS 訂閱",
+    ja: "RSSフィード",
+    ru: "Ленты RSS",
+    fr: "Flux RSS",
+    de: "RSS-Feeds",
+    es: "Fuentes RSS",
+  },
+  commandTitle: {
+    default: "RSS: subscriptions",
+    "zh-Hans": "RSS：订阅列表",
+    "zh-Hant": "RSS：訂閱清單",
+    ja: "RSS：購読一覧",
+    ru: "RSS: подписки",
+    fr: "RSS : abonnements",
+    de: "RSS: Abonnements",
+    es: "RSS: suscripciones",
+  },
+  toolStoredData: {
+    default: "RSS stored data",
+    "zh-Hans": "RSS 存储数据",
+    "zh-Hant": "RSS 儲存資料",
+    ja: "RSSの保存データ",
+    ru: "Сохранённые данные RSS",
+    fr: "Données RSS stockées",
+    de: "Gespeicherte RSS-Daten",
+    es: "Datos de RSS almacenados",
+  },
+  toolUnsubscribe: {
+    default: "Unsubscribe from RSS",
+    "zh-Hans": "退订 RSS",
+    "zh-Hant": "退訂 RSS",
+    ja: "RSSの購読を解除",
+    ru: "Отписаться от RSS",
+    fr: "Se désabonner d’un flux RSS",
+    de: "RSS abbestellen",
+    es: "Cancelar suscripción RSS",
+  },
+  toolListFeeds: {
+    default: "RSS subscriptions",
+    "zh-Hans": "RSS 订阅列表",
+    "zh-Hant": "RSS 訂閱清單",
+    ja: "RSSの購読一覧",
+    ru: "Подписки RSS",
+    fr: "Abonnements RSS",
+    de: "RSS-Abonnements",
+    es: "Suscripciones RSS",
+  },
+  toolSubscribe: {
+    default: "Subscribe to RSS",
+    "zh-Hans": "订阅 RSS",
+    "zh-Hant": "訂閱 RSS",
+    ja: "RSSを購読",
+    ru: "Подписаться на RSS",
+    fr: "S’abonner à un flux RSS",
+    de: "RSS abonnieren",
+    es: "Suscribirse a RSS",
+  },
+  toolRefresh: {
+    default: "Refresh RSS feed",
+    "zh-Hans": "刷新 RSS 订阅",
+    "zh-Hant": "重新整理 RSS 訂閱",
+    ja: "RSSフィードを更新",
+    ru: "Обновить ленту RSS",
+    fr: "Actualiser un flux RSS",
+    de: "RSS-Feed aktualisieren",
+    es: "Actualizar fuente RSS",
+  },
+  // Chrome inside the generated book (article content itself is the feed's).
+  readOnWeb: {
+    default: "Read on the web",
+    "zh-Hans": "在网页上阅读",
+    "zh-Hant": "在網頁上閱讀",
+    ja: "ウェブで読む",
+    ru: "Читать на сайте",
+    fr: "Lire sur le web",
+    de: "Im Web lesen",
+    es: "Leer en la web",
+  },
+  /** `{n}` — 1-based position of an article the feed left untitled. */
+  untitledArticle: {
+    default: "Article {n}",
+    "zh-Hans": "文章 {n}",
+    "zh-Hant": "文章 {n}",
+    ja: "記事 {n}",
+    ru: "Статья {n}",
+    fr: "Article {n}",
+    de: "Artikel {n}",
+    es: "Artículo {n}",
+  },
+  noContent: {
+    default: "(no content in feed)",
+    "zh-Hans": "（订阅源中没有正文）",
+    "zh-Hant": "（訂閱來源中沒有內文）",
+    ja: "（フィードに本文がありません）",
+    ru: "(в ленте нет текста)",
+    fr: "(aucun contenu dans le flux)",
+    de: "(kein Inhalt im Feed)",
+    es: "(sin contenido en la fuente)",
+  },
 } satisfies Record<string, Localized>;
 
-export type RssStringKey = keyof typeof STRINGS;
+/**
+ * Count-bearing copy, one entry per CLDR plural category the language uses
+ * (`Intl.PluralRules`). `other` is always present and is the fallback for any
+ * category a language leaves out (French and Spanish `many`, fractions).
+ */
+type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+type LocalizedPlural = { default: PluralForms; [locale: string]: PluralForms };
 
-export function tr(locale: string, key: RssStringKey, params?: Record<string, string | number>): string {
-  const bundle: Localized = STRINGS[key];
+export const COUNTS = {
+  /** `{n}` — the cached article count shown as a list tag. */
+  articlesTag: {
+    default: { one: "{n} article", other: "{n} articles" },
+    "zh-Hans": { other: "{n} 篇文章" },
+    "zh-Hant": { other: "{n} 篇文章" },
+    ja: { other: "{n}件の記事" },
+    ru: { one: "{n} статья", few: "{n} статьи", many: "{n} статей", other: "{n} статьи" },
+    fr: { one: "{n} article", other: "{n} articles" },
+    de: { other: "{n} Artikel" },
+    es: { one: "{n} artículo", other: "{n} artículos" },
+  },
+  /** `{n}` — every feed refreshed; counted by `{n}`. */
+  refreshedAll: {
+    default: { one: "Refreshed {n} feed", other: "Refreshed {n} feeds" },
+    "zh-Hans": { other: "已刷新 {n} 个订阅" },
+    "zh-Hant": { other: "已重新整理 {n} 個訂閱" },
+    ja: { other: "{n}件のフィードを更新しました" },
+    ru: {
+      one: "Обновлена {n} лента",
+      few: "Обновлены {n} ленты",
+      many: "Обновлено {n} лент",
+      other: "Обновлено {n} ленты",
+    },
+    fr: { one: "{n} flux actualisé", other: "{n} flux actualisés" },
+    de: { one: "{n} Feed aktualisiert", other: "{n} Feeds aktualisiert" },
+    es: { one: "{n} fuente actualizada", other: "{n} fuentes actualizadas" },
+  },
+  /** `{ok}` of `{total}` refreshed, the rest failed; counted by `{total}`. */
+  refreshedSome: {
+    default: { one: "Refreshed {ok} of {total} feed", other: "Refreshed {ok} of {total} feeds" },
+    "zh-Hans": { other: "刷新了 {total} 个订阅中的 {ok} 个" },
+    "zh-Hant": { other: "重新整理了 {total} 個訂閱中的 {ok} 個" },
+    ja: { other: "{total}件中{ok}件のフィードを更新しました" },
+    ru: {
+      one: "Обновлено {ok} из {total} ленты",
+      few: "Обновлено {ok} из {total} лент",
+      many: "Обновлено {ok} из {total} лент",
+      other: "Обновлено {ok} из {total} ленты",
+    },
+    fr: { other: "Flux actualisés : {ok} sur {total}" },
+    de: { one: "{ok} von {total} Feed aktualisiert", other: "{ok} von {total} Feeds aktualisiert" },
+    es: { other: "Fuentes actualizadas: {ok} de {total}" },
+  },
+} satisfies Record<string, LocalizedPlural>;
+
+export type RssStringKey = keyof typeof STRINGS;
+export type RssCountKey = keyof typeof COUNTS;
+
+/** The bundle key for `locale`: exact tag, then base language, else `default`. */
+function resolveLocale(available: readonly string[], locale: string): string {
   const requested = locale.toLowerCase();
+  const exact = available.find((candidate) => candidate.toLowerCase() === requested);
+  if (exact) return exact;
   const base = requested.split("-")[0];
-  const exact = Object.keys(bundle).find(
-    (candidate) => candidate !== "default" && candidate.toLowerCase() === requested,
-  );
-  const match =
-    exact ?? Object.keys(bundle).find((candidate) => candidate !== "default" && candidate.toLowerCase() === base);
-  let text = bundle[match ?? "default"] ?? bundle.default;
+  // Chinese tags without a script subtag: zh-TW/zh-HK/zh-MO read Traditional, the rest Simplified.
+  if (base === "zh") return /-(tw|hk|mo|hant)\b/.test(requested) ? "zh-Hant" : "zh-Hans";
+  return available.find((candidate) => candidate.toLowerCase() === base) ?? "default";
+}
+
+/** Substitute `{name}` params; numbers are written the way `match`'s language groups them. */
+function fill(text: string, match: string, params?: Record<string, string | number>): string {
+  let numbers: Intl.NumberFormat | undefined;
   for (const [name, value] of Object.entries(params ?? {})) {
-    text = text.split(`{${name}}`).join(String(value));
+    if (typeof value === "number") numbers ??= numberFormat(match);
+    text = text.split(`{${name}}`).join(typeof value === "number" ? numbers!.format(value) : value);
   }
   return text;
 }
 
-/** Article-count tag with the one/many split handled per key. */
+function numberFormat(match: string): Intl.NumberFormat {
+  try {
+    return new Intl.NumberFormat(match === "default" ? "en" : match);
+  } catch (error) {
+    // No number data for this tag in the runtime: the default format still shows the figure.
+    console.warn("RSS number format unavailable", error);
+    return new Intl.NumberFormat();
+  }
+}
+
+export function tr(locale: string, key: RssStringKey, params?: Record<string, string | number>): string {
+  const bundle: Localized = STRINGS[key];
+  const match = resolveLocale(
+    Object.keys(bundle).filter((candidate) => candidate !== "default"),
+    locale,
+  );
+  return fill(bundle[match] ?? bundle.default, match, params);
+}
+
+/** Count-bearing copy, picking the plural form `count` takes in `locale`. */
+export function trCount(
+  locale: string,
+  key: RssCountKey,
+  count: number,
+  params?: Record<string, string | number>,
+): string {
+  const bundle: LocalizedPlural = COUNTS[key];
+  const match = resolveLocale(
+    Object.keys(bundle).filter((candidate) => candidate !== "default"),
+    locale,
+  );
+  const forms = bundle[match] ?? bundle.default;
+  let category: Intl.LDMLPluralRule = "other";
+  try {
+    category = new Intl.PluralRules(match === "default" ? "en" : match).select(count);
+  } catch (error) {
+    // No plural data for this tag in the runtime: `other` is always defined.
+    console.warn("RSS plural rules unavailable", error);
+  }
+  return fill(forms[category] ?? forms.other, match, params);
+}
+
+/** The whole bundle, for registration-time copy the host resolves against the live locale. */
+export function localized(key: RssStringKey): { default: string; translations: Record<string, string> } {
+  const { default: fallback, ...translations } = STRINGS[key] as Localized;
+  return { default: fallback, translations };
+}
+
+/** Article-count tag for a feed's list row. */
 export function articlesTag(locale: string, count: number): string {
-  return count === 1 ? tr(locale, "articlesTagOne") : tr(locale, "articlesTag", { n: count });
+  return trCount(locale, "articlesTag", count, { n: count });
 }

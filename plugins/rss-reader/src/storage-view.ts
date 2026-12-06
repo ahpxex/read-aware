@@ -93,11 +93,23 @@ const copies: Record<string, readonly string[]> = {
   ],
 };
 export const storageCopy = (locale: string) => copies[locale] ?? copies[locale.split("-")[0]!] ?? en;
-const bytes = (value: number) => `${(value / 1024 / 1024).toFixed(2)} MiB`;
+function numberFormats(locale: string): { count: Intl.NumberFormat; mebibytes: Intl.NumberFormat } {
+  const options = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  try {
+    return { count: new Intl.NumberFormat(locale), mebibytes: new Intl.NumberFormat(locale, options) };
+  } catch (error) {
+    // An unknown tag must not hide the figures: fall back to the runtime default.
+    console.warn("RSS storage view number format unavailable", error);
+    return { count: new Intl.NumberFormat(), mebibytes: new Intl.NumberFormat(undefined, options) };
+  }
+}
 export async function storageView(ctx: RssPluginContext): Promise<PluginDetailView> {
   await ctx.services.storage.flush();
   const policy = await ctx.services.storage.policy(),
-    t = storageCopy(ctx.locale);
+    t = storageCopy(ctx.locale),
+    formats = numberFormats(ctx.locale),
+    bytes = (value: number) => `${formats.mebibytes.format(value / 1024 / 1024)} MiB`,
+    count = (value: number) => formats.count.format(value);
   return {
     kind: "detail",
     title: t[0]!,
@@ -106,10 +118,13 @@ export async function storageView(ctx: RssPluginContext): Promise<PluginDetailVi
         kind: "keyValue",
         rows: [
           { label: t[1]!, value: bytes(policy.usage.kv.valueBytes) },
-          { label: t[2]!, value: `${policy.usage.documents.items} · ${bytes(policy.usage.documents.valueBytes)}` },
+          {
+            label: t[2]!,
+            value: `${count(policy.usage.documents.items)} · ${bytes(policy.usage.documents.valueBytes)}`,
+          },
           {
             label: t[3]!,
-            value: `${policy.usage.assets.items} / ${policy.assets.maxItems} · ${bytes(policy.usage.assets.valueBytes)} / ${bytes(policy.assets.maxBytes)}`,
+            value: `${count(policy.usage.assets.items)} / ${count(policy.assets.maxItems)} · ${bytes(policy.usage.assets.valueBytes)} / ${bytes(policy.assets.maxBytes)}`,
           },
           {
             label: t[8]!,

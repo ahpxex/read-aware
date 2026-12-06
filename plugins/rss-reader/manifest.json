@@ -80,5 +80,56 @@
       "max": 100,
       "step": 5
     }
-  ]
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "RSS 阅读器",
+      "description": "订阅 RSS/Atom 源，每个订阅都会作为一本书出现在书架上，文章就是章节。",
+      "schedules": {
+        "refresh-feeds": "刷新已订阅的订阅源"
+      }
+    },
+    "zh-Hant": {
+      "name": "RSS 閱讀器",
+      "description": "訂閱 RSS/Atom 來源，每個訂閱都會作為一本書出現在書架上，文章就是章節。",
+      "schedules": {
+        "refresh-feeds": "重新整理已訂閱的來源"
+      }
+    },
+    "ja": {
+      "name": "RSSリーダー",
+      "description": "RSS/Atomフィードを購読し、それぞれを本棚の本として読めます。記事が章になります。",
+      "schedules": {
+        "refresh-feeds": "購読中のフィードを更新"
+      }
+    },
+    "ru": {
+      "name": "RSS-ридер",
+      "description": "Подписывайтесь на ленты RSS/Atom и читайте каждую как книгу на полке — статьи становятся главами.",
+      "schedules": {
+        "refresh-feeds": "Обновление лент из подписок"
+      }
+    },
+    "fr": {
+      "name": "Lecteur RSS",
+      "description": "Abonnez-vous à des flux RSS/Atom et lisez chacun comme un livre de votre étagère — les articles deviennent des chapitres.",
+      "schedules": {
+        "refresh-feeds": "Actualiser les flux abonnés"
+      }
+    },
+    "de": {
+      "name": "RSS-Reader",
+      "description": "RSS-/Atom-Feeds abonnieren und jeden wie ein Buch im Regal lesen — Artikel werden zu Kapiteln.",
+      "schedules": {
+        "refresh-feeds": "Abonnierte Feeds aktualisieren"
+      }
+    },
+    "es": {
+      "name": "Lector RSS",
+      "description": "Suscríbete a fuentes RSS/Atom y lee cada una como un libro de tu estantería: los artículos se convierten en capítulos.",
+      "schedules": {
+        "refresh-feeds": "Actualizar las fuentes suscritas"
+      }
+    }
+  }
 }

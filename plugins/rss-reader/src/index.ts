@@ -2,7 +2,7 @@
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
 import { forgetRemovedBook, loadFeedContent } from "./feed-library";
-import { tr } from "./strings";
+import { localized, tr } from "./strings";
 import { migrateLegacyFeeds } from "./storage";
 import { assertPluginCapabilities, PROVIDER_ID } from "./types";
 import { addFeedView, rssPageView } from "./views";
@@ -32,7 +32,7 @@ const plugin: PluginModule = {
     });
     ctx.contributions.headerActions.register({
       id: "feeds",
-      title: "RSS Feeds",
+      title: localized("feedsTitle"),
       icon: "globe",
       surface: "shelf",
       presentation: "page",
@@ -55,7 +55,7 @@ const plugin: PluginModule = {
     );
     ctx.contributions.commands.register({
       id: "subscribe",
-      title: "RSS: subscriptions",
+      title: localized("commandTitle"),
       icon: "globe",
       keywords: "rss atom feed subscribe",
       run: async () => ({ view: await rssPageView(ctx) }),

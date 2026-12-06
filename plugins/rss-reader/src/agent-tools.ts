@@ -2,6 +2,7 @@ import { subscribe, unsubscribeFeed } from "./feed-library";
 import { getFeed, loadFeeds } from "./storage";
 import type { RssPluginContext } from "./types";
 import { importOpml } from "./opml-import";
+import { localized } from "./strings";
 
 export function feedToolLimit(value: unknown): number {
   return typeof value === "number" && value > 0 ? Math.min(30, Math.floor(value)) : 10;
@@ -10,7 +11,7 @@ export function feedToolLimit(value: unknown): number {
 export function registerAgentTools(ctx: RssPluginContext): void {
   ctx.contributions.agentTools.register({
     name: "storage_policy",
-    label: "RSS stored data",
+    label: localized("toolStoredData"),
     contexts: ["global"],
     description:
       "Query this RSS plugin's persisted payload usage, actual write limits and per-store backup/roaming policy. No other plugin data or credential values. Full app backup differs from OPML URL export. Roaming eligibility does not prove sync delivery; null quotas mean no enforced total limit, not infinite disk. Document usage includes feed metadata and article caches.",
@@ -22,7 +23,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
   });
   ctx.contributions.agentTools.register({
     name: "import_opml",
-    label: "Import OPML",
+    label: localized("importOpml"),
     contexts: ["global"],
     approval: "required",
     description:
@@ -51,7 +52,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
   });
   ctx.contributions.agentTools.register({
     name: "unsubscribe_feed",
-    label: "Unsubscribe from RSS",
+    label: localized("toolUnsubscribe"),
     contexts: ["global"],
     approval: "required",
     description:
@@ -82,7 +83,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
   });
   ctx.contributions.agentTools.register({
     name: "list_feeds",
-    label: "RSS subscriptions",
+    label: localized("toolListFeeds"),
     contexts: ["global"],
     description:
       "List the reader's RSS subscriptions and their recently cached article titles. Call without arguments to inspect the RSS backlog.",
@@ -117,7 +118,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
 
   ctx.contributions.agentTools.register({
     name: "subscribe_feed",
-    label: "Subscribe to RSS",
+    label: localized("toolSubscribe"),
     contexts: ["global"],
     description: "Subscribe to an RSS or Atom feed and add it to the shelf as a readable book.",
     parameters: {
@@ -152,7 +153,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
 
   ctx.contributions.agentTools.register({
     name: "refresh_feed",
-    label: "Refresh RSS feed",
+    label: localized("toolRefresh"),
     contexts: ["global"],
     description: "Refresh one existing RSS subscription and return its latest cached article titles.",
     parameters: {

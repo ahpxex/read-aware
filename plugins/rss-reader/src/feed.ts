@@ -2,6 +2,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import type { FeedArticle, FeedResult, RssPluginContext } from "./types";
 import { MAX_ARTICLES } from "./types";
 import { digest } from "./identity";
+import { tr } from "./strings";
 
 export function isHttpFeedUrl(value: string): boolean {
   try {
@@ -127,7 +128,16 @@ function articleLimit(ctx: RssPluginContext): number {
   return typeof value === "number" && value >= 5 && value <= 100 ? Math.floor(value) : MAX_ARTICLES;
 }
 
-export async function parseFeed(xmlText: string, feedUrl: string, limit = MAX_ARTICLES): Promise<FeedResult> {
+/**
+ * `locale` only shapes the book's own chrome (the web link, fallback titles);
+ * a snapshot keeps the language it was refreshed in until the next refresh.
+ */
+export async function parseFeed(
+  xmlText: string,
+  feedUrl: string,
+  limit = MAX_ARTICLES,
+  locale = "en",
+): Promise<FeedResult> {
   if (new TextEncoder().encode(xmlText).byteLength > 4 * 1024 * 1024) {
     throw Object.assign(new Error("Feed XML exceeds 4 MiB"), { code: "plugin/payload-too-large" });
   }
@@ -152,11 +162,10 @@ export async function parseFeed(xmlText: string, feedUrl: string, limit = MAX_AR
   for (const item of shape.items) {
     if (articles.length >= count) break;
     const index = articles.length;
-    const articleTitle = textOf(item.title) || `Article ${index + 1}`;
-    const body =
-      (shape.kind === "atom"
-        ? firstText(item, "content", "summary")
-        : firstText(item, "content:encoded", "description")) || "<p>(no content in feed)</p>";
+    const articleTitle = textOf(item.title) || tr(locale, "untitledArticle", { n: index + 1 });
+    const feedBody =
+      shape.kind === "atom" ? firstText(item, "content", "summary") : firstText(item, "content:encoded", "description");
+    const body = feedBody || `<p>${escapeHtml(tr(locale, "noContent"))}</p>`;
     const rawLink = shape.kind === "atom" ? atomLink(item.link) : firstText(item, "link");
     const link = resolveArticleLink(rawLink, feedUrl);
     const publishedAt =
@@ -170,13 +179,15 @@ export async function parseFeed(xmlText: string, feedUrl: string, limit = MAX_AR
       ? ["id", declaredId]
       : link
         ? ["link", link]
-        : ["content", textOf(item.title), publishedAt ?? "", body];
+        : // An empty body keys on the placeholder ids were first derived from, so an
+          // anonymous article keeps its id (and reading position) in every locale.
+          ["content", textOf(item.title), publishedAt ?? "", feedBody || "<p>(no content in feed)</p>"];
     const id = `article-${await digest(JSON.stringify([feedUrl, ...identity]))}`;
     if (seen.has(id)) continue;
     seen.add(id);
     const header = [
       publishedAt ? `<p><em>${escapeHtml(publishedAt)}</em></p>` : "",
-      link ? `<p><a href="${escapeHtml(link)}">Read on the web</a></p>` : "",
+      link ? `<p><a href="${escapeHtml(link)}">${escapeHtml(tr(locale, "readOnWeb"))}</a></p>` : "",
     ].join("");
 
     articles.push({ id, title: articleTitle, link, publishedAt, publishedAtIso });
@@ -211,5 +222,5 @@ export async function fetchFeed(ctx: RssPluginContext, url: string): Promise<Fee
     }
     throw Object.assign(new Error(`Feed returned ${status}`), { code, retryable: status === 429 || status >= 500 });
   }
-  return parseFeed(await response.text(), url, articleLimit(ctx));
+  return parseFeed(await response.text(), url, articleLimit(ctx), ctx.locale);
 }

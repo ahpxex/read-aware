@@ -1,9 +1,10 @@
 import { ArrowsDownUp, CaretRight, SortAscending, SortDescending } from "@phosphor-icons/react";
-import { Button, Caption, EmptyState, IconButton, Stack, Tooltip } from "@read-aware/ui";
+import { Button, Caption, IconButton, Stack, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import type { PluginTableView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
+import { PluginViewEmpty } from "./PluginViewEmpty";
 import { PluginViewPagination } from "./PluginViewPagination";
 import type { PluginResultRunner } from "./plugin-view-types";
 
@@ -136,7 +137,7 @@ export function PluginTableViewBody({
           </tbody>
         </table>
       </div>
-      {view.rows.length === 0 && <EmptyState title={view.emptyText ?? t("viewer.empty")} className="py-10" />}
+      {view.rows.length === 0 && <PluginViewEmpty>{view.emptyText ?? t("viewer.empty")}</PluginViewEmpty>}
       <PluginViewPagination pagination={view.pagination} busy={busy} onResult={onResult} />
     </Stack>
   );

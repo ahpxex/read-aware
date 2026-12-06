@@ -1,10 +1,11 @@
 import { CaretDown, CaretRight } from "@phosphor-icons/react";
-import { Caption, EmptyState, IconButton, Stack, Tooltip } from "@read-aware/ui";
+import { Caption, IconButton, Stack, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import type { PluginTreeView } from "../lib/plugin-types";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { usePluginTree } from "../hooks/usePluginTree";
 import { PluginActionGroup } from "./PluginActionGroup";
+import { PluginViewEmpty } from "./PluginViewEmpty";
 import { PluginViewPagination } from "./PluginViewPagination";
 import type { PluginResultRunner } from "./plugin-view-types";
 
@@ -104,7 +105,7 @@ export function PluginTreeViewBody({
           );
         })}
       </div>
-      {tree.rows.length === 0 && <EmptyState title={view.emptyText ?? t("viewer.empty")} className="py-10" />}
+      {tree.rows.length === 0 && <PluginViewEmpty>{view.emptyText ?? t("viewer.empty")}</PluginViewEmpty>}
       <PluginViewPagination pagination={view.pagination} busy={busy} onResult={onResult} />
     </Stack>
   );

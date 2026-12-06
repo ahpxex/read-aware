@@ -1,8 +1,6 @@
-import { ListBullets } from "@phosphor-icons/react";
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Caption,
-  EmptyState,
   Eyebrow,
   ItemList,
   SearchField,
@@ -21,6 +19,7 @@ import { renderPluginIcon } from "../lib/plugin-icons";
 import { filterPluginTimelineItems, groupPluginTimelineItems, type PluginTimelineRange } from "../lib/plugin-timeline";
 import type { PluginListAccessory, PluginListItem, PluginListView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
+import { PluginViewEmpty } from "./PluginViewEmpty";
 import { PluginViewPagination } from "./PluginViewPagination";
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 
@@ -198,10 +197,9 @@ export function PluginListViewBody({
           label: t(`viewer.timeline.${tabRange}`),
           content:
             rows.length === 0 ? (
-              <EmptyState
-                title={debouncedQuery.trim() ? t("viewer.noMatches") : t("viewer.timeline.noItems")}
-                className="py-10"
-              />
+              <PluginViewEmpty>
+                {debouncedQuery.trim() ? t("viewer.noMatches") : t("viewer.timeline.noItems")}
+              </PluginViewEmpty>
             ) : (
               <VirtualRows rows={rows} />
             ),
@@ -244,11 +242,9 @@ export function PluginListViewBody({
       <Stack gap="sm">
         {pluginSearch && searchField}
         {listActions}
-        <EmptyState
-          icon={<ListBullets size={28} weight="regular" aria-hidden="true" />}
-          title={view.emptyText ?? (pluginSearch && searchQuery ? t("viewer.noMatches") : t("viewer.empty"))}
-          className="py-10"
-        />
+        <PluginViewEmpty>
+          {view.emptyText ?? (pluginSearch && searchQuery ? t("viewer.noMatches") : t("viewer.empty"))}
+        </PluginViewEmpty>
         <PluginViewPagination pagination={view.pagination} busy={busy} onResult={onResult} />
       </Stack>
     );
@@ -267,7 +263,7 @@ export function PluginListViewBody({
           trailing={listActions}
         />
       ) : items.length === 0 ? (
-        <EmptyState title={t("viewer.noMatches")} className="py-10" />
+        <PluginViewEmpty>{t("viewer.noMatches")}</PluginViewEmpty>
       ) : (
         <Stack
           gap="sm"

@@ -6,13 +6,15 @@ type SettingsRowProps = {
   description?: ReactNode;
   /** The control rendered on the trailing edge (toggle, select, button). */
   control?: ReactNode;
+  /** A full-width line beneath the label and control (tags with row actions). */
+  footer?: ReactNode;
   /** Drop the hairline divider above this row (used for the first row in a list). */
   borderless?: boolean;
   className?: string;
 };
 
 /** A label/description pair with a trailing control, divided by a hairline. */
-export function SettingsRow({ title, description, control, borderless, className }: SettingsRowProps) {
+export function SettingsRow({ title, description, control, footer, borderless, className }: SettingsRowProps) {
   return (
     <div
       className={cn(
@@ -29,6 +31,7 @@ export function SettingsRow({ title, description, control, borderless, className
         {description && <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">{description}</p>}
       </div>
       {control && <div className="ml-auto flex max-w-full items-center pt-0.5">{control}</div>}
+      {footer && <div className="min-w-0 basis-full">{footer}</div>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Toggle } from "@read-aware/ui";
+import { GearSix, Trash } from "@phosphor-icons/react";
+import { Badge, Button, IconButton, Toggle } from "@read-aware/ui";
 import { PendingBadge } from "./PendingBadge";
 import { SettingsRow } from "./SettingsRow";
 
@@ -48,6 +49,32 @@ export const WithButtonControl: Story = {
       <Button variant="outline" size="sm" onClick={() => {}}>
         Check now
       </Button>
+    ),
+  },
+};
+
+/**
+ * A full-width footer line under the label and control — Settings → Plugins
+ * puts a plugin's permission tags there, with its settings and uninstall
+ * actions on the trailing edge beneath the toggle.
+ */
+export const WithFooter: Story = {
+  args: {
+    borderless: true,
+    title: "Dictionary",
+    description: "Look up words while you read and revisit them on a searchable timeline.",
+    control: <Toggle aria-label="Enabled" checked onChange={() => {}} />,
+    footer: (
+      <span className="flex items-end justify-between gap-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
+          <Badge className="text-[11px]">Read library</Badge>
+          <Badge className="text-[11px]">Agent tools</Badge>
+        </span>
+        <span className="-my-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
+          <IconButton size="sm" icon={<GearSix size={16} />} label="Settings for Dictionary" />
+          <IconButton size="sm" icon={<Trash size={16} />} label="Uninstall Dictionary" />
+        </span>
+      </span>
     ),
   },
 };

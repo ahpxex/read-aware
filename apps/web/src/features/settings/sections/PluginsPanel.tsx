@@ -157,9 +157,40 @@ export function PluginsPanel() {
                   </span>
                 }
                 description={
-                  <span className="flex flex-col gap-1.5">
-                    {manifest.description && <span>{manifest.description}</span>}
-                    <span className="flex flex-wrap items-center gap-1">
+                  (Boolean(manifest.description) || Boolean(manifest.schedules?.length) || Boolean(plugin.error)) && (
+                    <span className="flex flex-col gap-1.5">
+                      {manifest.description && <span>{manifest.description}</span>}
+                      {(manifest.schedules ?? []).map((schedule) => (
+                        <Caption key={schedule.id} className="text-fg-subtle">
+                          {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
+                            label: schedule.label,
+                            minutes: schedule.everyMinutes,
+                          })}
+                        </Caption>
+                      ))}
+                      {plugin.error && (
+                        <PluginActivationError
+                          error={plugin.error}
+                          update={updateOffer(plugin)}
+                          onCheckAppUpdate={() => setSectionRequest("about")}
+                        />
+                      )}
+                    </span>
+                  )
+                }
+                control={
+                  <Toggle
+                    aria-label={t("settings.enabled")}
+                    checked={plugin.enabled}
+                    onChange={(enabled) => void setPluginEnabled(manifest.id, enabled)}
+                  />
+                }
+                // The bottom line: permission tags, then the row's actions on
+                // its trailing edge, under the toggle and level with the last
+                // line of tags when they wrap.
+                footer={
+                  <span className="flex items-end justify-between gap-3">
+                    <span className="flex min-w-0 flex-wrap items-center gap-1">
                       {permissions.length === 0 ? (
                         <Caption className="text-fg-subtle">{t("settings.noPermissions")}</Caption>
                       ) : (
@@ -170,47 +201,27 @@ export function PluginsPanel() {
                         ))
                       )}
                     </span>
-                    {(manifest.schedules ?? []).map((schedule) => (
-                      <Caption key={schedule.id} className="text-fg-subtle">
-                        {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
-                          label: schedule.label,
-                          minutes: schedule.everyMinutes,
-                        })}
-                      </Caption>
-                    ))}
-                    {plugin.error && (
-                      <PluginActivationError
-                        error={plugin.error}
-                        update={updateOffer(plugin)}
-                        onCheckAppUpdate={() => setSectionRequest("about")}
-                      />
-                    )}
-                  </span>
-                }
-                control={
-                  <span className="flex shrink-0 items-center gap-1">
-                    {hasPluginSettingsPage(plugin, registeredPagePluginIds) && (
-                      // Plugin pages are not rail entries: this is the way in.
-                      <IconButton
-                        size="sm"
-                        icon={<GearSix size={16} />}
-                        label={t("settings.configureLabel", { name: manifest.name })}
-                        onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
-                      />
-                    )}
-                    {!plugin.builtin && (
-                      <IconButton
-                        size="sm"
-                        icon={<Trash size={16} />}
-                        label={t("settings.uninstallLabel", { name: manifest.name })}
-                        onClick={() => uninstall.ask(plugin)}
-                      />
-                    )}
-                    <Toggle
-                      aria-label={t("settings.enabled")}
-                      checked={plugin.enabled}
-                      onChange={(enabled) => void setPluginEnabled(manifest.id, enabled)}
-                    />
+                    {/* Pulled out by the icon buttons' padding so the glyphs
+                        line up with the toggle's edge without heightening the line. */}
+                    <span className="-my-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
+                      {hasPluginSettingsPage(plugin, registeredPagePluginIds) && (
+                        // Plugin pages are not rail entries: this is the way in.
+                        <IconButton
+                          size="sm"
+                          icon={<GearSix size={16} />}
+                          label={t("settings.configureLabel", { name: manifest.name })}
+                          onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
+                        />
+                      )}
+                      {!plugin.builtin && (
+                        <IconButton
+                          size="sm"
+                          icon={<Trash size={16} />}
+                          label={t("settings.uninstallLabel", { name: manifest.name })}
+                          onClick={() => uninstall.ask(plugin)}
+                        />
+                      )}
+                    </span>
                   </span>
                 }
               />

@@ -27,5 +27,35 @@
   "permissions": [
     "library:write"
   ],
-  "main": "main.js"
+  "main": "main.js",
+  "translations": {
+    "zh-Hans": {
+      "name": "Calibre 导入",
+      "description": "把你的 Calibre 书库搬过来：选择它的文件夹，每本书都会带上你在 Calibre 里整理的书名、作者、丛书、标签、评分、出版社、标识符、简介和封面。Calibre 的文件夹只会被读取，不会被修改。"
+    },
+    "zh-Hant": {
+      "name": "Calibre 匯入",
+      "description": "把你的 Calibre 書庫搬過來：選擇它的資料夾，每本書都會帶上你在 Calibre 中整理的書名、作者、叢書、標籤、評分、出版社、識別碼、簡介和封面。Calibre 的資料夾只會被讀取，不會被修改。"
+    },
+    "ja": {
+      "name": "Calibre インポート",
+      "description": "Calibre のライブラリをそのまま移せます。フォルダを選ぶと、Calibre で整えた書名、著者、シリーズ、タグ、評価、出版社、識別子、紹介文、表紙とともに、すべての本が取り込まれます。Calibre のフォルダは読み取るだけで、変更しません。"
+    },
+    "ru": {
+      "name": "Импорт из Calibre",
+      "description": "Перенесите свою библиотеку Calibre: выберите её папку, и каждая книга придёт с названием, авторами, серией, метками, оценкой, издателем, идентификаторами, описанием и обложкой, которые вы задали в Calibre. Папка Calibre только читается и не изменяется."
+    },
+    "fr": {
+      "name": "Import Calibre",
+      "description": "Rapatriez votre bibliothèque Calibre : choisissez son dossier et chaque livre arrive avec le titre, les auteurs, la série, les étiquettes, la note, l’éditeur, les identifiants, la description et la couverture soignés dans Calibre. Le dossier de Calibre est seulement lu, jamais modifié."
+    },
+    "de": {
+      "name": "Calibre-Import",
+      "description": "Hol deine Calibre-Bibliothek herüber: Wähle ihren Ordner, und jedes Buch kommt mit Titel, Autoren, Reihe, Schlagwörtern, Bewertung, Verlag, Kennungen, Beschreibung und Umschlag, wie du sie in Calibre gepflegt hast. Der Calibre-Ordner wird nur gelesen, nie verändert."
+    },
+    "es": {
+      "name": "Importación de Calibre",
+      "description": "Trae tu biblioteca de Calibre: elige su carpeta y cada libro llega con el título, autores, serie, etiquetas, valoración, editorial, identificadores, descripción y portada que cuidaste en Calibre. La carpeta de Calibre solo se lee, nunca se modifica."
+    }
+  }
 }

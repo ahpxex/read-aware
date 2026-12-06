@@ -111,9 +111,8 @@ async function desktopOnly(ctx: PluginContext): Promise<boolean> {
 }
 
 export async function importView(ctx: PluginContext, controller: ImportController): Promise<PluginView> {
-  const locale = ctx.locale;
   const unavailable = await desktopOnly(ctx);
-  const choose = (label: "choose" | "importAgain") => ({
+  const choose = (locale: string, label: "choose" | "importAgain") => ({
     id: "choose",
     label: tr(locale, label),
     icon: "folder",
@@ -126,6 +125,8 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
   });
 
   const render = (): PluginView => {
+    // Read per render: a live update after a language switch speaks the new language.
+    const locale = ctx.locale;
     const state = controller.state();
     const blocks: PluginBlock[] = [];
     if (!state || state.phase === "failed") {
@@ -135,7 +136,7 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
       );
       if (unavailable) blocks.push({ kind: "alert", message: tr(locale, "desktopOnly") });
       else if (state?.phase === "failed") blocks.push(failureMessage(locale, state.code));
-      blocks.push({ kind: "actions", actions: [choose("choose")] });
+      blocks.push({ kind: "actions", actions: [choose(locale, "choose")] });
     } else if (state.phase === "reading") {
       blocks.push({ kind: "progress", value: null, label: tr(locale, "reading") });
     } else if (state.phase === "importing") {
@@ -157,7 +158,7 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
           message: tr(locale, state.phase === "expired" ? "expired" : "cancelled"),
         });
       blocks.push(...summary(locale, state));
-      if (!controller.running()) blocks.push({ kind: "actions", actions: [choose("importAgain")] });
+      if (!controller.running()) blocks.push({ kind: "actions", actions: [choose(locale, "importAgain")] });
     }
     // No title of its own: the dialog and the settings page already name the
     // plugin, and a second heading above the intro only repeated it.

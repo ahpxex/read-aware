@@ -5,7 +5,7 @@
 
 type Localized = { default: string; [locale: string]: string };
 
-const STRINGS = {
+export const STRINGS = {
   command: {
     default: "Import a Calibre library",
     "zh-Hans": "导入 Calibre 书库",
@@ -77,10 +77,11 @@ const STRINGS = {
     "zh-Hans": "{handled} / {total} 本",
     "zh-Hant": "{handled} / {total} 本",
     ja: "{total} 冊中 {handled} 冊",
-    ru: "{handled} из {total} книг",
-    fr: "{handled} livres sur {total}",
-    de: "{handled} von {total} Büchern",
-    es: "{handled} de {total} libros",
+    // Count-neutral, so no noun has to agree with {total}.
+    ru: "Книги: {handled} из {total}",
+    fr: "Livres : {handled} sur {total}",
+    de: "Bücher: {handled} von {total}",
+    es: "Libros: {handled} de {total}",
   },
   current: {
     default: "Importing “{title}”",

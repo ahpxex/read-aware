@@ -257,11 +257,11 @@
   "aiConfig": {
     "provider": "AI 供應商",
     "readaware": {
-      "description": "內建模型,無需自己的 API key——用量按方案以 credits 逐月計量。",
-      "notConnected": "請先在「資料與同步」裡連接帳號,訂閱使用該帳號登入。",
-      "requiresPaid": "內建 AI 需要 Pro 或 Max 方案;免費方案請使用自己的 key。",
+      "description": "內建模型，無需自己的 API key——用量按方案以 credits 逐月計量。",
+      "notConnected": "請先在「資料與同步」裡連接帳號，訂閱使用該帳號登入。",
+      "requiresPaid": "內建 AI 需要 Pro 或 Max 方案；免費方案請使用自己的 key。",
       "credits": "本月已用 {{used}} / {{total}} credits",
-      "creditsUnlimited": "本月已用 {{used}} credits(不限量)"
+      "creditsUnlimited": "本月已用 {{used}} credits（不限量）"
     },
     "customBaseUrl": {
       "label": "自訂 Base URL",
@@ -508,7 +508,7 @@
       "cancel": "取消",
       "storageUsed": "雲端已用 {{used}}",
       "storageUsedOfLimit": "雲端已用 {{used}} / {{limit}}",
-      "plan": "方案:{{tier}}"
+      "plan": "方案：{{tier}}"
     },
     "transport": {
       "backendTitle": "同步後端",
@@ -539,7 +539,7 @@
     "billing": {
       "upgrade": "升級方案",
       "manage": "管理訂閱",
-      "failed": "無法開啟付款頁面,請重試。"
+      "failed": "無法開啟付款頁面，請重試。"
     },
     "progress": {
       "pulling": "正在接收變更… 已合併 {{count}} 條",
@@ -641,7 +641,7 @@
     },
     "channel": {
       "title": "更新通道",
-      "description": "穩定版只接收正式發佈;測試版還會接收預發佈版本——更早用上新功能,也更可能遇到毛邊。",
+      "description": "穩定版只接收正式發佈；測試版還會接收預發佈版本——更早用上新功能，也更可能遇到毛邊。",
       "stable": "穩定版",
       "beta": "測試版"
     },
@@ -671,12 +671,12 @@
       "description": "遇到問題時，可以把診斷包傳給我們或存成檔案。診斷包可能包含個人資料，傳送或儲存前你會看到完整內容。",
       "exportRow": {
         "title": "匯出診斷包",
-        "description": "儲存為 JSON 檔案,方便附在郵件或 issue 裡。",
+        "description": "儲存為 JSON 檔案，方便附在郵件或 issue 裡。",
         "button": "匯出"
       },
       "reportRow": {
         "title": "回報問題",
-        "description": "先檢視診斷包內容,再傳送給開發者。",
+        "description": "先檢視診斷包內容，再傳送給開發者。",
         "button": "傳送回報…"
       },
       "logsRow": {
@@ -689,7 +689,7 @@
       "send": "傳送",
       "cancel": "取消",
       "done": "完成",
-      "sentBody": "已傳送,謝謝。若就此問題聯絡我們,請附上這個回執編號:",
+      "sentBody": "已傳送，謝謝。若就此問題聯絡我們，請附上這個回執編號：",
       "noticeDone": "完成",
       "noticeError": "發生錯誤",
       "exportSuccess": "診斷包已儲存。",

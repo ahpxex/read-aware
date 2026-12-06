@@ -61,7 +61,7 @@
       "none": "不允许任意 HTTP 请求；仅限宿主控制的操作"
     },
     "title": "插件",
-    "trustWarning": "插件与应用运行在同一环境,拥有与应用相同的数据访问能力。请只安装你信任的插件。",
+    "trustWarning": "插件与应用运行在同一环境，拥有与应用相同的数据访问能力。请只安装你信任的插件。",
     "install": "安装插件…",
     "installMenu": "安装插件",
     "installFromZip": "从 zip…",
@@ -147,13 +147,13 @@
     "updateTo": "更新到 v{{version}}",
     "checkAppUpdate": "检查更新",
     "placement": "钉选按钮",
-    "placementHint": "钉选的动作以按钮显示,其余收在溢出菜单和命令面板中。",
+    "placementHint": "钉选的动作以按钮显示，其余收在溢出菜单和命令面板中。",
     "surface": {
       "shelfHeader": "书架顶栏",
       "readerHeader": "阅读器顶栏",
       "selection": "选区菜单"
     },
-    "pinLimit": "最多钉选 {{count}} 个,请先取下一个。",
+    "pinLimit": "最多钉选 {{count}} 个，请先取下一个。",
     "pin": "钉选",
     "unpin": "取消钉选",
     "tabInstalled": "已安装",

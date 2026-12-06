@@ -257,11 +257,11 @@
   "aiConfig": {
     "provider": "AI 提供方",
     "readaware": {
-      "description": "内置模型,无需自己的 API key——用量按方案以 credits 逐月计量。",
-      "notConnected": "请先在「数据与同步」里连接账号,订阅使用该账号登录。",
-      "requiresPaid": "内置 AI 需要 Pro 或 Max 方案;免费方案请使用自己的 key。",
+      "description": "内置模型，无需自己的 API key——用量按方案以 credits 逐月计量。",
+      "notConnected": "请先在「数据与同步」里连接账号，订阅使用该账号登录。",
+      "requiresPaid": "内置 AI 需要 Pro 或 Max 方案；免费方案请使用自己的 key。",
       "credits": "本月已用 {{used}} / {{total}} credits",
-      "creditsUnlimited": "本月已用 {{used}} credits(不限量)"
+      "creditsUnlimited": "本月已用 {{used}} credits（不限量）"
     },
     "customBaseUrl": {
       "label": "自定义 Base URL",
@@ -508,7 +508,7 @@
       "cancel": "取消",
       "storageUsed": "云端已用 {{used}}",
       "storageUsedOfLimit": "云端已用 {{used}} / {{limit}}",
-      "plan": "方案:{{tier}}"
+      "plan": "方案：{{tier}}"
     },
     "transport": {
       "backendTitle": "同步后端",
@@ -539,7 +539,7 @@
     "billing": {
       "upgrade": "升级方案",
       "manage": "管理订阅",
-      "failed": "打不开支付页面,请重试。"
+      "failed": "打不开支付页面，请重试。"
     },
     "progress": {
       "pulling": "正在接收更改… 已合并 {{count}} 条",
@@ -641,7 +641,7 @@
     },
     "channel": {
       "title": "更新通道",
-      "description": "稳定版只接收正式发布;测试版还会接收预发布版本——更早用上新功能,也更可能遇到毛边。",
+      "description": "稳定版只接收正式发布；测试版还会接收预发布版本——更早用上新功能，也更可能遇到毛边。",
       "stable": "稳定版",
       "beta": "测试版"
     },
@@ -671,12 +671,12 @@
       "description": "遇到问题时，可以把诊断包发给我们或存成文件。诊断包可能包含个人数据，发送或保存前你会看到完整内容。",
       "exportRow": {
         "title": "导出诊断包",
-        "description": "保存为 JSON 文件,便于附在邮件或 issue 里。",
+        "description": "保存为 JSON 文件，便于附在邮件或 issue 里。",
         "button": "导出"
       },
       "reportRow": {
         "title": "报告问题",
-        "description": "先查看诊断包内容,再发送给开发者。",
+        "description": "先查看诊断包内容，再发送给开发者。",
         "button": "发送报告…"
       },
       "logsRow": {
@@ -689,7 +689,7 @@
       "send": "发送",
       "cancel": "取消",
       "done": "完成",
-      "sentBody": "已发送,谢谢。若就此问题联系我们,请附上这个回执编号:",
+      "sentBody": "已发送，谢谢。若就此问题联系我们，请附上这个回执编号：",
       "noticeDone": "完成",
       "noticeError": "出错了",
       "exportSuccess": "诊断包已保存。",

@@ -102,35 +102,35 @@
     "ctaPaid": "订阅",
     "ctaPaidBusy": "正在打开支付页…",
     "purchaseSuccess": "支付成功——方案已生效。用你结账时填的邮箱登录应用即可。",
-    "checkoutFailed": "无法发起支付,请重试,或写邮件给我们。",
-    "paidNote": "对账单有疑问?",
+    "checkoutFailed": "无法发起支付，请重试，或写邮件给我们。",
+    "paidNote": "对账单有疑问？",
     "paidNoteLink": "写邮件给我们",
-    "finePrintTitle": "细则,说人话",
+    "finePrintTitle": "细则，说人话",
     "finePrint": [
-      "AI credits:1 credit = $0.001 的模型用量(按牌价)。一次典型提问花 2–4 credits,5,000 credits 约等于一千次对话。每月重置。",
+      "AI credits：1 credit = $0.001 的模型用量（按牌价）。一次典型提问花 2–4 credits，5,000 credits 约等于一千次对话。每月重置。",
       "所有方案均可自带 Key，无需向 ReadAware 支付 AI 订阅费；模型服务商可能收取 API 调用费用。",
-      "同步数据端到端加密。服务器只存它读不懂的密文;口令永远不离开你的设备。",
-      "内置 AI 的请求经我们的中继转发给模型服务商(TLS 加密),永不记录、永不存储——只计量 token 数。不接受这个取舍,就用自己的 key。",
-      "降级永远不删数据。超出配额的账号照常阅读、照常下载,只是暂停新的上传。"
+      "同步数据端到端加密。服务器只存它读不懂的密文；口令永远不离开你的设备。",
+      "内置 AI 的请求经我们的中继转发给模型服务商（TLS 加密），永不记录、永不存储——只计量 token 数。不接受这个取舍，就用自己的 key。",
+      "降级永远不删数据。超出配额的账号照常阅读、照常下载，只是暂停新的上传。"
     ],
     "plans": [
       {
         "id": "free",
         "name": "免费",
         "price": "$0",
-        "tagline": "完整的阅读应用,无需账号。",
+        "tagline": "完整的阅读应用，无需账号。",
         "features": [
           "全部阅读功能——EPUB、PDF、MOBI 等",
           "自带 API key 即可用 AI 对话与记忆",
           "所有数据都在你自己的磁盘上",
-          "50 MB 加密同步额度,体验多设备"
+          "50 MB 加密同步额度，体验多设备"
         ]
       },
       {
         "id": "sync",
         "name": "Sync",
         "price": "$5",
-        "tagline": "书库同步到每台设备,AI key 自带。",
+        "tagline": "书库同步到每台设备，AI key 自带。",
         "features": [
           "10 GB 端到端加密同步",
           "整个书库、标注、进度、记忆",
@@ -142,11 +142,11 @@
         "id": "pro",
         "name": "Pro",
         "price": "$20",
-        "tagline": "同步 + 内置 AI,什么都不用配。",
+        "tagline": "同步 + 内置 AI，什么都不用配。",
         "highlight": true,
         "features": [
           "包含 Sync 的全部内容",
-          "内置 AI,无需配置 key",
+          "内置 AI，无需配置 key",
           "每月 5,000 AI credits——约一千次对话",
           "DeepSeek V4 Flash 与 V4 Pro 模型"
         ]

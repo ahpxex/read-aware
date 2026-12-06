@@ -6,7 +6,7 @@
   },
   "errorBoundary": {
     "title": "该界面出现了问题",
-    "body": "错误已写入日志。ReadAware 的其余部分不受影响,你可以重试。",
+    "body": "错误已写入日志。ReadAware 的其余部分不受影响，你可以重试。",
     "retry": "重试",
     "copyDetails": "复制详情",
     "copied": "已复制"

@@ -1,9 +1,8 @@
 import { FolderOpen } from "@phosphor-icons/react";
-import { Button, InlineError, Spinner } from "@read-aware/ui";
+import { Button, InlineError, SettingsRow, Spinner } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { SettingsGroup } from "../components/SettingsGroup";
-import { SettingsRow } from "../components/SettingsRow";
 import { useDataLocation } from "../hooks/useDataLocation";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 

@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { appSettingsAtom, contentTypographyAtom } from "../../../state/ui";
 import { useTranslation } from "../../../i18n";
 import { contributionText } from "../../plugins/lib/plugin-i18n";
@@ -8,7 +8,6 @@ import { pluginThemesAtom } from "../../plugins/state/plugin-store";
 import { FontField } from "../components/FontField";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { isEinkActive, type AppThemePreference } from "../lib/app-settings";
 import { einkPanelDetected } from "../../../platform/display-profile";
 import { CONTENT_FONT_SIZES, type ContentFontSize } from "../lib/content-typography";

@@ -6,11 +6,10 @@
  * confirmation. Account, plan and billing are relay-only and stay out.
  */
 import type { ReactNode } from "react";
-import { Button, Dialog } from "@read-aware/ui";
+import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import { useTranslation, describeErrorCode } from "../../../i18n";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import { SettingsRow } from "../components/SettingsRow";
 import { syncCycleFraction } from "../../sync/lib/sync-progress";
 import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
 

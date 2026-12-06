@@ -2,8 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Trans } from "../../../i18n";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsPage } from "./SettingsPage";
-import { SettingsRow } from "./SettingsRow";
-import { Toggle } from "@read-aware/ui";
+import { SettingsRow, Toggle } from "@read-aware/ui";
 
 /**
  * The frame every settings section is built in: serif title, a lead

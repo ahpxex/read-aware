@@ -5,13 +5,12 @@
  * app never uploads anything on its own; this group is the entire reporting
  * surface.
  */
-import { Button, Dialog, Spinner } from "@read-aware/ui";
+import { Button, Dialog, SettingsRow, Spinner } from "@read-aware/ui";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMobileOS, isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
 import { useTranslation } from "../../../i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
-import { SettingsRow } from "../components/SettingsRow";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { useDiagnosticsReport } from "../hooks/useDiagnosticsReport";
 import { diagnosticsLogDir } from "../lib/diagnostics";

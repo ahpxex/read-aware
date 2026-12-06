@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, Select, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, Select, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { pluginThemesAtom } from "../../plugins/state/plugin-store";
 import {
@@ -14,7 +14,6 @@ import { ReaderTypographyControls } from "../components/ReaderTypographyControls
 import { ReaderBackgroundLayer } from "../components/ReaderBackgroundLayer";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { getReaderPreviewStyle } from "../lib/reader-css";
 import { applyReaderThemeSelection, type ReaderPalette } from "../lib/reader-theme";
 import type { ReaderThemePreference } from "../lib/reader-settings";

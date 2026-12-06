@@ -1,7 +1,7 @@
 import { Fragment, useCallback } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
-import { Button, IconButton, InlineError, Kbd } from "@read-aware/ui";
+import { Button, IconButton, InlineError, Kbd, SettingsRow } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { pageTurnSettingsAtom, shortcutBindingsAtom } from "../../../state/ui";
 import { isAndroid } from "../../../platform/environment";
@@ -11,7 +11,6 @@ import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
 import { pluginCommandsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "../../plugins/state/plugin-store";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { useShortcutRecorder } from "../hooks/useShortcutRecorder";
 import { useShortcutPreferences } from "../hooks/useShortcutPreferences";
 import { shortcutRowsAtom } from "../state/shortcut-state";

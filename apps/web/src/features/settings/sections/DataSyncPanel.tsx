@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { Button, Dialog, InlineError, TextField, useToast } from "@read-aware/ui";
+import { Button, Dialog, InlineError, SettingsRow, TextField, useToast } from "@read-aware/ui";
 import { ERR_DATA_WIPE_INCOMPLETE, errorCode } from "@read-aware/core";
 import { createLogger } from "../../../platform/logger";
 import { isMobileOS } from "../../../platform/environment";
@@ -7,7 +7,6 @@ import { unavailableMaintenanceSurface } from "../../../platform/maintenance-sur
 import { useTranslation } from "../../../i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { deleteAllData, getDataWipeState, subscribeDataWipe } from "../lib/delete-all-data";
 import { describeError } from "../../../i18n/describe-error";
 import { useBackupActions } from "../hooks/useBackupActions";

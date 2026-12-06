@@ -1,11 +1,10 @@
-import { ChoiceGroup, InlineError, Select, Spinner, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, InlineError, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeError } from "../../../i18n/describe-error";
 import { useGeneralSettings } from "../hooks/useGeneralSettings";
 import { isLinux, isMacOS, isWindows } from "../../../platform/environment";
 import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "../../../i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import type { StartView } from "../lib/general-settings";
 
 const START_VIEW_VALUES: StartView[] = ["shelf", "resume"];

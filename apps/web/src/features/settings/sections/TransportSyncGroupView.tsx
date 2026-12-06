@@ -11,12 +11,11 @@
  *  - connected elsewhere (the relay, another plugin): a pointer to Data &
  *    Sync, because one profile holds exactly one sync binding.
  */
-import { Button } from "@read-aware/ui";
+import { Button, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
 import { SettingsGroup } from "../components/SettingsGroup";
-import { SettingsRow } from "../components/SettingsRow";
 import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
 import { contributionText } from "../../plugins/lib/plugin-i18n";
 import type { useSyncConnection } from "../hooks/useSyncConnection";

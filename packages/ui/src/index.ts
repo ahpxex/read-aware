@@ -36,6 +36,7 @@ export { Metadata } from "./Metadata";
 export { Metric } from "./Metric";
 export { Quote } from "./Quote";
 export { Section } from "./Section";
+export { SettingsRow } from "./SettingsRow";
 export { Tabs } from "./Tabs";
 export { Dialog } from "./Dialog";
 export { Tooltip } from "./Tooltip";

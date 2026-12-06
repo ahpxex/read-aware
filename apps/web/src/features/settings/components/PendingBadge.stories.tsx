@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button } from "@read-aware/ui";
+import { Button, SettingsRow } from "@read-aware/ui";
 import { PendingBadge } from "./PendingBadge";
-import { SettingsRow } from "./SettingsRow";
 
 const meta = {
   title: "Interface/Settings/PendingBadge",

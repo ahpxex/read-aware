@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Toggle } from "@read-aware/ui";
-import { PendingBadge } from "./PendingBadge";
+import { Button } from "./Button";
 import { SettingsRow } from "./SettingsRow";
+import { Toggle } from "./Toggle";
 
 const meta = {
-  title: "Interface/Settings/SettingsRow",
+  title: "Design System/Components/SettingsRow",
   component: SettingsRow,
   parameters: { layout: "padded" },
   decorators: [
@@ -73,12 +73,9 @@ export const RowList: Story = {
         title="Stored memory"
         description="What the assistant has learned about your reading."
         control={
-          <span className="flex items-center gap-2">
-            <PendingBadge />
-            <Button variant="outline" size="sm" disabled>
-              Clear memory
-            </Button>
-          </span>
+          <Button variant="outline" size="sm" disabled>
+            Clear memory
+          </Button>
         }
       />
     </div>

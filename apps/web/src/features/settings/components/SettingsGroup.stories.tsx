@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChoiceGroup, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { PendingBadge } from "./PendingBadge";
 import { SettingsGroup } from "./SettingsGroup";
-import { SettingsRow } from "./SettingsRow";
 
 const meta = {
   title: "Interface/Settings/SettingsGroup",

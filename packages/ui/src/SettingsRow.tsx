@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@read-aware/ui/cn";
+import { cn } from "./lib/cn";
 
 type SettingsRowProps = {
   title: ReactNode;

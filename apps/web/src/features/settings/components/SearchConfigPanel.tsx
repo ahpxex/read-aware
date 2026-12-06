@@ -1,10 +1,19 @@
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { WEB_PROVIDERS } from "@read-aware/agent";
-import { Button, Caption, IconButton, InlineError, Select, Stack, TextField, Toggle } from "@read-aware/ui";
+import {
+  Button,
+  Caption,
+  IconButton,
+  InlineError,
+  Select,
+  SettingsRow,
+  Stack,
+  TextField,
+  Toggle,
+} from "@read-aware/ui";
 import { useExternalLink } from "../../../hooks/useExternalLink";
 import { useTranslation } from "../../../i18n";
 import { useSearchConfig } from "../hooks/useSearchConfig";
-import { SettingsRow } from "./SettingsRow";
 
 export function SearchConfigPanel() {
   const { t } = useTranslation("settings");

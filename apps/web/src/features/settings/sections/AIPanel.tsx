@@ -1,5 +1,5 @@
 import { useAtom } from "jotai";
-import { Button, Stack, Toggle } from "@read-aware/ui";
+import { Button, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "../../../state/ui";
 import { useTranslation } from "../../../i18n";
 import { AIConfigPanel } from "../components/AIConfigPanel";
@@ -7,7 +7,6 @@ import { LocalApiPanel } from "../components/LocalApiPanel";
 import { SearchConfigPanel } from "../components/SearchConfigPanel";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { PendingBadge } from "../components/PendingBadge";
 import { AI_FEATURE_KEYS, type AIPreferences } from "../lib/ai-preferences";
 

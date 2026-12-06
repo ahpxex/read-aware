@@ -21,13 +21,12 @@
  * rejected, over-quota and rejected-upload states can each be rendered and
  * reviewed on their own.
  */
-import { Button, Dialog } from "@read-aware/ui";
+import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import type { SyncProfile } from "../../../platform/sync/sync-store";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import { PendingBadge } from "../components/PendingBadge";
 import { SettingsGroup } from "../components/SettingsGroup";
-import { SettingsRow } from "../components/SettingsRow";
 import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
 import { contributionText } from "../../plugins/lib/plugin-i18n";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";

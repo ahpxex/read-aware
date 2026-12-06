@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { DiscordLogo, EnvelopeSimple, Globe, Heart, Star } from "@phosphor-icons/react";
-import { Button, buttonClassName, ChoiceGroup, Spinner } from "@read-aware/ui";
+import { Button, buttonClassName, ChoiceGroup, SettingsRow, Spinner } from "@read-aware/ui";
 import { useExternalLink } from "../../../hooks/useExternalLink";
 import { isAndroid, isIOS, isTauri } from "../../../platform/environment";
 import { unavailableMaintenanceSurface } from "../../../platform/maintenance-surfaces";
@@ -17,7 +17,6 @@ import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "../.
 import { versionCodename } from "../../update/lib/version-codename";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 

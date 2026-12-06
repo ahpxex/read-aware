@@ -2278,10 +2278,15 @@ toolbar to the "Image themes" section header.
 
 [验证] Normalization (size and section actions, both valid and rejected),
 how the session sizes a nested dialog when it opens, capability negotiation and
-the mounted renderer's heading-line toolbar have tests. The Storybook fixtures
-include a dialog list with a toolbar and a long plugin name at phone width.
-Running Image Background's settings page in the desktop app remains for
-concentrated E2E.
+the mounted renderer's heading-line toolbar have tests. These Storybook
+fixtures were checked by eye: PluginDialogHost `ListWithToolbar`,
+`LongPluginNameWithToolbar` at phone width (the toolbar wraps beneath the name),
+and `DetailManyActions` (the footer's "More" menu opens upward inside the
+dialog); PluginHeaderCluster `WidePopupAction`, where the popup opens at the
+standard width while loading and widens once when the view arrives; and
+PluginBlockRenderer `SectionActions`. In the desktop app the Image Background
+settings page shows "New theme" on the section header; creating a theme from
+there still needs concentrated E2E.
 
 ### Plugin-Computed List Search (Views 1.12)
 

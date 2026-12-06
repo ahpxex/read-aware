@@ -155,6 +155,34 @@ export const SingleItemPageAction: ItemStory = {
 };
 
 /**
+ * Views 1.13 `size: "wide"`: the popup opens wider than its standard width
+ * for a table, capped by the window edge.
+ */
+export const WidePopupAction: ItemStory = {
+  render: (args) => <PluginHeaderItem {...args} />,
+  args: {
+    action: {
+      ...readerActions[2]!,
+      view: () => ({
+        kind: "table",
+        size: "wide",
+        columns: [
+          { id: "chapter", label: "Chapter" },
+          { id: "words", label: "Words", align: "end" },
+          { id: "minutes", label: "Minutes", align: "end" },
+          { id: "notes", label: "Notes", align: "end" },
+        ],
+        rows: Array.from({ length: 6 }, (_, i) => ({
+          id: `c${i}`,
+          label: `Chapter ${i + 1}`,
+          cells: { chapter: `Chapter ${i + 1}`, words: 4200 + i * 310, minutes: 18 + i, notes: i },
+        })),
+      }),
+    },
+  },
+};
+
+/**
  * The popup variant of a single item, which loads its view when opened; the
  * view scrolls to the popover's edge.
  */

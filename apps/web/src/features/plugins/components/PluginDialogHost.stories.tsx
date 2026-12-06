@@ -15,7 +15,8 @@ const request = (view: PluginDialogRequest["view"]): PluginDialogRequest => ({
 });
 
 /** Seeds one pending dialog request. */
-const pending = (view: PluginDialogRequest["view"]) => withAtoms(seed(pluginDialogAtom, request(view)));
+const pending = (view: PluginDialogRequest["view"], pluginName = "Dictionary") =>
+  withAtoms(seed(pluginDialogAtom, { ...request(view), pluginName }));
 
 /**
  * The single modal container for plugin views raised by selection actions and
@@ -97,6 +98,49 @@ export const ListWithToolbar: Story = {
         { id: "import", label: "Import", run: () => undefined },
         { id: "export", label: "Export", priority: "secondary", run: () => undefined },
         { id: "clear", label: "Clear all", variant: "danger", priority: "secondary", run: () => undefined },
+      ],
+    }),
+  ],
+};
+
+/**
+ * A long plugin name with a toolbar: on a phone-width window the toolbar wraps
+ * beneath the name instead of squeezing it (narrow the viewport to see it).
+ */
+export const LongPluginNameWithToolbar: Story = {
+  decorators: [
+    pending(
+      {
+        kind: "list",
+        items: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, title: `Note ${i + 1}` })),
+        actions: [
+          { id: "new", label: "New note", priority: "primary", run: () => undefined },
+          { id: "import", label: "Import", run: () => undefined },
+          { id: "export", label: "Export", priority: "secondary", run: () => undefined },
+          { id: "clear", label: "Clear all", variant: "danger", priority: "secondary", run: () => undefined },
+        ],
+      },
+      "Vocabulary Builder Pro",
+    ),
+  ],
+};
+
+/**
+ * A detail with more actions than its footer shows inline: the rest fold into
+ * a "More" menu that opens upward, inside the dialog, while Close stays last.
+ */
+export const DetailManyActions: Story = {
+  decorators: [
+    pending({
+      kind: "detail",
+      title: "waxwing",
+      content: [{ kind: "text", text: "A crested passerine bird with waxy red tips on its wing feathers." }],
+      actions: [
+        { id: "save", label: "Save to notebook", priority: "primary", variant: "solid", run: () => undefined },
+        { id: "copy", label: "Copy", run: () => undefined },
+        { id: "share", label: "Share", run: () => undefined },
+        { id: "speak", label: "Pronounce", run: () => undefined },
+        { id: "report", label: "Report a problem", priority: "secondary", run: () => undefined },
       ],
     }),
   ],

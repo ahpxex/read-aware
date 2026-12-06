@@ -1,3 +1,5 @@
+import { tr } from "./strings";
+
 /**
  * The explanation-language vocabulary. Since the engine moved into this
  * plugin, the target-language type lives here too: a concrete app locale, or
@@ -16,6 +18,16 @@ export const LANGUAGE_OPTIONS = [
   { value: "ru", label: "Русский" },
   { value: "es", label: "Español" },
 ] satisfies { value: TargetLanguage; label: string }[];
+
+/**
+ * The picker's options for the current app language: each language keeps its
+ * own name, and only the "auto" choice is translated.
+ */
+export function languageOptions(locale: string): { value: TargetLanguage; label: string }[] {
+  return LANGUAGE_OPTIONS.map((option) =>
+    option.value === "auto" ? { ...option, label: tr(locale, "matchAppLanguage") } : option,
+  );
+}
 
 /**
  * English endonym per locale — what the model is told to explain in (a clear

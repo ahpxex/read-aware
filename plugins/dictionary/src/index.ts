@@ -8,6 +8,7 @@
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
 import { idFor } from "./format";
+import { COMMAND_KEYWORDS, localized, tr } from "./strings";
 import { assertPluginCapabilities, type SavedWord } from "./types";
 import { notebookView, wordDetailView } from "./views";
 import { saveWord, wordCollection } from "./words";
@@ -18,7 +19,7 @@ const plugin: PluginModule = {
 
     ctx.contributions.selectionActions.register({
       id: "lookup-save",
-      title: "Look up",
+      title: localized("lookUp"),
       icon: "book-bookmark",
       role: "lookup",
       presentation: "dialog",
@@ -33,7 +34,7 @@ const plugin: PluginModule = {
         const doc = await wordCollection(ctx).get<SavedWord>(idFor(term, language));
         if (!doc) throw new Error(`Could not load saved word “${term}”`);
         return {
-          toast: `Saved “${term}”`,
+          toast: tr(ctx.locale, "savedToast", { term }),
           view: await wordDetailView(ctx, doc),
         };
       },
@@ -42,7 +43,7 @@ const plugin: PluginModule = {
     ctx.contributions.headerActions.register({
       // Kept stable so existing pinned-layout preferences continue to resolve.
       id: "vocabulary",
-      title: "Dictionary",
+      title: localized("dictionary"),
       icon: "book-bookmark",
       surface: "shelf",
       presentation: "page",
@@ -51,9 +52,9 @@ const plugin: PluginModule = {
 
     ctx.contributions.commands.register({
       id: "open",
-      title: "Dictionary: saved words",
+      title: localized("openSavedWords"),
       icon: "book-bookmark",
-      keywords: "saved words dictionary notebook",
+      keywords: COMMAND_KEYWORDS,
       run: async () => ({ view: await notebookView(ctx) }),
     });
 

@@ -9,25 +9,29 @@ import type {
 } from "@read-aware/plugin-types";
 import { exportSavedWords } from "./export";
 import { definitionOf, formatDate } from "./format";
-import { isTargetLanguage, LANGUAGE_OPTIONS, LANGUAGE_VALUE_BY_NAME, type TargetLanguage } from "./languages";
+import { isTargetLanguage, LANGUAGE_VALUE_BY_NAME, languageOptions, type TargetLanguage } from "./languages";
 import { getTargetLanguage } from "./lookup";
+import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
 import { changeWordLanguage, wordCollection } from "./words";
 
 function wordDetail(
+  locale: string,
   word: SavedWord,
   targetLanguage: TargetLanguage,
   onLanguageChange: PluginSelectControl["onChange"],
   onRemove: PluginAction["run"],
 ): PluginDetailView {
   const metadata: PluginMetadataItem[] = [
-    ...(word.bookTitle ? [{ kind: "label" as const, label: "Book", value: word.bookTitle, icon: "book-open" }] : []),
-    ...(formatDate(word.addedAt)
+    ...(word.bookTitle
+      ? [{ kind: "label" as const, label: tr(locale, "book"), value: word.bookTitle, icon: "book-open" }]
+      : []),
+    ...(formatDate(word.addedAt, locale)
       ? [
           {
             kind: "label" as const,
-            label: "Added",
-            value: formatDate(word.addedAt),
+            label: tr(locale, "added"),
+            value: formatDate(word.addedAt, locale),
             icon: "calendar",
           },
         ]
@@ -47,17 +51,17 @@ function wordDetail(
       {
         kind: "select",
         id: "target-language",
-        label: "Target language",
+        label: tr(locale, "targetLanguage"),
         value: targetLanguage,
         icon: "translate",
-        options: LANGUAGE_OPTIONS,
+        options: languageOptions(locale),
         onChange: onLanguageChange,
       },
     ],
     actions: [
       {
         id: "remove",
-        label: "Delete word",
+        label: tr(locale, "deleteWord"),
         icon: "trash",
         variant: "danger",
         run: onRemove,
@@ -75,6 +79,7 @@ export async function wordDetailView(
   const targetLanguage = isTargetLanguage(inferredLanguage) ? inferredLanguage : getTargetLanguage(ctx);
 
   return wordDetail(
+    ctx.locale,
     word,
     targetLanguage,
     async (nextLanguage): Promise<PluginViewResult> => {
@@ -90,7 +95,7 @@ export async function wordDetailView(
     },
     async () => {
       await wordCollection(ctx).delete(doc.id);
-      return { close: true, toast: `Deleted “${word.term}”` };
+      return { close: true, toast: tr(ctx.locale, "deletedToast", { term: word.term }) };
     },
   );
 }
@@ -99,14 +104,14 @@ export async function notebookView(ctx: DictionaryContext): Promise<PluginListVi
   const saved = await wordCollection(ctx).list<SavedWord>();
   return {
     kind: "list",
-    emptyText: "No saved words yet. Select a word while reading and choose “Look up”.",
+    emptyText: tr(ctx.locale, "emptyNotebook", { action: tr(ctx.locale, "lookUp") }),
     searchable: true,
-    searchPlaceholder: "Search saved words",
+    searchPlaceholder: tr(ctx.locale, "searchSavedWords"),
     timeline: true,
     actions: [
       {
         id: "export",
-        label: "Export saved words",
+        label: tr(ctx.locale, "exportSavedWords"),
         icon: "export",
         run: () => exportSavedWords(ctx, saved),
       },

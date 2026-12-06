@@ -19,6 +19,7 @@ test("dictionary tools expose exact IDs, approved deletion and cancellable CSV e
     failDelete = false;
   const files: { content: string; mimeType: string }[] = [];
   const ctx = {
+    locale: "en",
     contributions: {
       agentRetrievalProviders: { register() {} },
       agentTools: {

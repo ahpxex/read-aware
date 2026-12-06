@@ -45,7 +45,7 @@ describe("dictionary formatting", () => {
       },
     ];
 
-    const csv = savedWordsCsv(saved);
+    const csv = savedWordsCsv(saved, "en");
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain('"noun: a happy, ""unexpected"" discovery');
     expect(csv).toContain('"Frankenstein"');

@@ -5,11 +5,12 @@ import type { DictionaryPluginContext, SavedWord } from "./types";
 import { saveWord, wordCollection } from "./words";
 import { currentBookTitle } from "./current-book";
 import { exportSavedWords } from "./export";
+import { localized } from "./strings";
 
 export function registerAgentTools(ctx: DictionaryPluginContext): void {
   ctx.contributions.agentTools.register({
     name: "delete_saved_word",
-    label: "Delete saved word",
+    label: localized("toolDeleteSavedWord"),
     contexts: ["global"],
     approval: "required",
     description:
@@ -31,7 +32,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
   });
   ctx.contributions.agentTools.register({
     name: "export_vocabulary",
-    label: "Export saved words",
+    label: localized("exportSavedWords"),
     contexts: ["global"],
     description:
       "Export the saved Dictionary entries as CSV through the host save dialog. The user chooses the destination or cancels. File contents are not returned to the model.",
@@ -62,7 +63,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
 
   ctx.contributions.agentTools.register({
     name: "lookup_word",
-    label: "Look up word",
+    label: localized("toolLookUpWord"),
     contexts: ["book", "global"],
     description:
       "Look up a word or short phrase in the AI dictionary and show the reader a word card with the full entry (pronunciation, senses, examples, etymology). Use it when the reader asks what a word means or when a precise definition genuinely helps; pass the surrounding sentence as context when you have it. The reader sees the full card; you receive only a one-line gist — the card IS the explanation, so after calling say nothing more about the definition, or add a single remark that ties the word to the passage or conversation. One lookup per word per reply: never call it again for a word whose card is already showing in this reply.",
@@ -107,7 +108,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
 
   ctx.contributions.agentTools.register({
     name: "get_vocabulary",
-    label: "Saved words",
+    label: localized("savedWords"),
     contexts: ["book", "global"],
     description:
       "List the words the reader saved in Dictionary, each with a short definition and the book it came from. Call it WITHOUT query to see the whole list.",
@@ -143,7 +144,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
 
   ctx.contributions.agentTools.register({
     name: "save_word",
-    label: "Save word",
+    label: localized("toolSaveWord"),
     contexts: ["book", "global"],
     description:
       "Look up a word with the built-in Dictionary and save it. Include the sentence it appeared in when available.",

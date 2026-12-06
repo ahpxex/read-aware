@@ -30,5 +30,35 @@
     "agent:tools",
     "agent:retrieval"
   ],
-  "main": "main.js"
+  "main": "main.js",
+  "translations": {
+    "zh-Hans": {
+      "name": "词典",
+      "description": "阅读时查词并保存，在可搜索的时间线上回顾完整词条。"
+    },
+    "zh-Hant": {
+      "name": "字典",
+      "description": "閱讀時查詞並儲存，在可搜尋的時間軸上回顧完整詞條。"
+    },
+    "ja": {
+      "name": "辞書",
+      "description": "読みながら単語を調べて保存し、検索できるタイムラインで辞書の項目全体を見返せます。"
+    },
+    "ru": {
+      "name": "Словарь",
+      "description": "Ищите слова во время чтения, сохраняйте их и возвращайтесь к полным словарным статьям на ленте с поиском."
+    },
+    "fr": {
+      "name": "Dictionnaire",
+      "description": "Cherchez des mots pendant la lecture, enregistrez-les et retrouvez les définitions complètes sur une chronologie consultable."
+    },
+    "de": {
+      "name": "Wörterbuch",
+      "description": "Schlage beim Lesen Wörter nach, speichere sie und sieh dir die vollständigen Wörterbucheinträge in einer durchsuchbaren Zeitleiste wieder an."
+    },
+    "es": {
+      "name": "Diccionario",
+      "description": "Consulta palabras mientras lees, guárdalas y vuelve a ver las entradas completas del diccionario en una cronología con búsqueda."
+    }
+  }
 }

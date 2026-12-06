@@ -1,4 +1,5 @@
 import type { PluginDictionaryEntry } from "@read-aware/plugin-types";
+import { tr } from "./strings";
 
 /** Term + explanation language, lowercased: the saved-word dedupe identity. */
 export function idFor(term: string, language: string): string {
@@ -12,23 +13,23 @@ export function definitionOf(entry: PluginDictionaryEntry): string {
   return first.partOfSpeech ? `(${first.partOfSpeech}) ${first.definition}` : first.definition;
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, locale: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(locale, {
         year: "numeric",
         month: "short",
         day: "numeric",
       });
 }
 
-export function definitionForExport(entry: PluginDictionaryEntry): string {
+export function definitionForExport(entry: PluginDictionaryEntry, locale: string): string {
   return (entry.senses ?? [])
     .map((sense) =>
       [
         sense.partOfSpeech ? `${sense.partOfSpeech}: ${sense.definition}` : sense.definition,
-        ...(sense.examples ?? []).map((example) => `Example: ${example}`),
+        ...(sense.examples ?? []).map((example) => tr(locale, "example", { text: example })),
       ].join("\n"),
     )
     .join("\n\n");

@@ -30,7 +30,7 @@ describe("Dictionary contributions", () => {
 
     expect(selectionAction).toMatchObject({
       id: "lookup-save",
-      title: "Look up",
+      title: { default: "Look up" },
       role: "lookup",
       presentation: "dialog",
     });

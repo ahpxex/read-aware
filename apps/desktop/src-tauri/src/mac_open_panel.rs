@@ -572,6 +572,14 @@ mod imp {
                 };
                 configure_panel(panel.as_id(), &config, true);
                 let last_root_bookmark = read_last_root_bookmark();
+                if let Some(bytes) = last_root_bookmark.as_deref() {
+                    if let Some(url) = resolve_bookmark_directory(bytes) {
+                        let _: () = msg_send![panel.as_id(), setDirectoryURL: url.as_id()];
+                    }
+                }
+                // Prime column/directory state without presenting a window or
+                // stealing focus (halves first `beginWithCompletionHandler:` time).
+                let _: () = msg_send![panel.as_id(), validateVisibleColumns];
                 log::info!(
                     "warmed macOS open panel in {} ms",
                     started.elapsed().as_millis()
@@ -602,8 +610,12 @@ mod imp {
         app: AppHandle,
         window_label: String,
         request: PanelRequest,
+        invoked_at: Instant,
         sender: oneshot::Sender<Option<Vec<PathBuf>>>,
     ) {
+        let queue_ms = Instant::now()
+            .saturating_duration_since(invoked_at)
+            .as_millis();
         if SHUTTING_DOWN.load(Ordering::Acquire) {
             let _ = sender.send(None);
             return;
@@ -806,10 +818,11 @@ mod imp {
             let _: () = msg_send![raw_panel, beginWithCompletionHandler: &*handler];
         }
         log::info!(
-            "opened macOS {} picker ({}) in {} ms (init {} ms, begin {} ms)",
+            "opened macOS {} picker ({}) in {} ms (queue {} ms, init {} ms, begin {} ms)",
             request.kind,
             mode,
-            started.elapsed().as_millis(),
+            invoked_at.elapsed().as_millis(),
+            queue_ms,
             init_ms,
             begin_started.elapsed().as_millis(),
         );
@@ -891,8 +904,9 @@ pub(crate) async fn pick_folder(
         can_create_directories: true,
         extensions: Vec::new(),
     };
+    let invoked_at = Instant::now();
     app.run_on_main_thread(move || {
-        imp::present_on_main(app_handle, window_label, request, sender);
+        imp::present_on_main(app_handle, window_label, request, invoked_at, sender);
     })
     .map_err(crate::tauri_error::tauri_error)?;
     let picked = receiver
@@ -936,8 +950,9 @@ pub async fn book_files_pick(
         can_create_directories: false,
         extensions,
     };
+    let invoked_at = Instant::now();
     app.run_on_main_thread(move || {
-        imp::present_on_main(app_handle, window_label, request, sender);
+        imp::present_on_main(app_handle, window_label, request, invoked_at, sender);
     })
     .map_err(crate::tauri_error::tauri_error)?;
     let Some(paths) = receiver

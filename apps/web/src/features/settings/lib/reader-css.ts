@@ -583,7 +583,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     /* 掌阅式内联脚注（<img zy-footnote="注文" class="epub-footnote">）：这是
-       正文里的角标记号,不是插图 —— 保持行内、缩到文字大小。注文本身在
+       正文里的角标记号，不是插图 —— 保持行内、缩到文字大小。注文本身在
        点击弹层里（见 FoliateReaderView 的 zy-footnote 点击接线）。 */
     ${INLINE_FOOTNOTE_SELECTOR} {
       display: inline-block !important;
@@ -595,16 +595,16 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     /* EPUB 3 内联注释体（<aside epub:type="footnote">…</aside> 直接躺在正文
-       段落之间）：规范要求阅读器把它们藏起来,只在 noteref 被点击时弹出 ——
+       段落之间）：规范要求阅读器把它们藏起来，只在 noteref 被点击时弹出 ——
        foliate 的 FootnoteHandler 正是这么做的（它对这种目标还专门回报
        hidden: true）。出版方 CSS 通常不自己隐藏（多看导出的 EPUB 甚至显式写
-       display: block）,所以隐藏得由我们来做,否则整章注文混在正文里。
+       display: block），所以隐藏得由我们来做，否则整章注文混在正文里。
 
-       弹层不受影响：它在另一个 foliate-view 里重新加载片段,而且抽取的是
-       aside 的子节点,我们注入的样式也不进那个 view。
+       弹层不受影响：它在另一个 foliate-view 里重新加载片段，而且抽取的是
+       aside 的子节点，我们注入的样式也不进那个 view。
 
-       只匹配 aside —— <section epub:type="footnote"> 是成章的尾注页,该照常
-       显示。两种属性写法都列上：XHTML 解析走命名空间,HTML 解析下属性名就是
+       只匹配 aside —— <section epub:type="footnote"> 是成章的尾注页，该照常
+       显示。两种属性写法都列上：XHTML 解析走命名空间，HTML 解析下属性名就是
        字面量 "epub:type"。 */
     aside[epub|type~="footnote"],
     aside[epub|type~="endnote"],

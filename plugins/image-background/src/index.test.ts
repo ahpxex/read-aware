@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test";
-import type { PluginContext, PluginReaderThemeBase, PluginRuntimeTheme, PluginView } from "@read-aware/plugin-types";
+import type {
+  PluginCommand,
+  PluginContext,
+  PluginReaderThemeBase,
+  PluginRuntimeTheme,
+  PluginView,
+} from "@read-aware/plugin-types";
+import manifest from "../manifest.json";
 import plugin from "./index";
+import { STRINGS } from "./strings";
+
+/** The app's translation tags; `en` is each bundle's `default`. */
+const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"];
 
 const base = (ref: string): PluginReaderThemeBase => ({
   ref,
@@ -29,6 +40,7 @@ function fixture(initial: unknown = null) {
     failUpdate = false;
   let openFailure: unknown = null;
   let themeValue = "auto";
+  let bases = [base("warm"), base("dark")];
   const deleted: string[] = [],
     released: string[] = [],
     storedAssets: string[] = [],
@@ -38,13 +50,14 @@ function fixture(initial: unknown = null) {
   const observers: { handler: (observation: unknown, delivery?: unknown) => unknown; disposed: boolean }[] = [];
   const assetNames = new Map<string, string>();
   const handles: { disposed: boolean }[] = [];
+  const commands: PluginCommand[] = [];
   let sequence = 0;
   const ctx = {
     locale: "en",
     contributions: {
       themes: {
         async readerBases() {
-          return [base("warm"), base("dark")];
+          return bases;
         },
         async register(theme: PluginRuntimeTheme) {
           if (failImage) {
@@ -67,7 +80,11 @@ function fixture(initial: unknown = null) {
           page = value;
         },
       },
-      commands: { register() {} },
+      commands: {
+        register(command: PluginCommand) {
+          commands.push(command);
+        },
+      },
     },
     domains: {
       settings: {
@@ -153,6 +170,7 @@ function fixture(initial: unknown = null) {
     ctx,
     active,
     handles,
+    commands,
     deleted,
     released,
     storedAssets,
@@ -168,6 +186,14 @@ function fixture(initial: unknown = null) {
     },
     setTheme(value: string) {
       themeValue = value;
+    },
+    /** What the host offers as bases on the next read. */
+    setBases(value: PluginReaderThemeBase[]) {
+      bases = value;
+    },
+    /** The host patches `ctx.locale` in place when the app language changes. */
+    setLocale(value: string) {
+      (ctx as { locale: string }).locale = value;
     },
     cancel() {
       picked = false;
@@ -535,4 +561,112 @@ test("New theme heads the themes section rather than a toolbar inside its list",
   await plugin.activate(f.ctx);
   expect((await createAction(f)).label).toBe("New theme");
   expect((await listBlock(f)).actions).toBeUndefined();
+});
+
+test("every string has a non-empty translation for each app language", () => {
+  for (const [key, bundle] of Object.entries(STRINGS)) {
+    expect(bundle.default.trim(), key).not.toBe("");
+    for (const locale of LOCALES) {
+      const value = (bundle as Record<string, string>)[locale];
+      expect(typeof value === "string" && value.trim() !== "", `${key} ${locale}`).toBe(true);
+    }
+  }
+});
+
+test("the manifest names and describes the plugin in each app language", () => {
+  expect(Object.keys(manifest.translations).sort()).toEqual([...LOCALES].sort());
+  for (const locale of LOCALES) {
+    const entry = (manifest.translations as Record<string, { name: string; description: string }>)[locale]!;
+    expect(entry.name.trim(), locale).not.toBe("");
+    expect(entry.description.trim(), locale).not.toBe("");
+  }
+});
+
+test("the command title is a bundle the host resolves after a language switch", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  const title = f.commands.find((command) => command.id === "open")!.title;
+  if (typeof title === "string") throw new Error("Expected a localized bundle");
+  expect(title.default).toBe("Image Background");
+  expect(Object.keys(title.translations ?? {}).sort()).toEqual([...LOCALES].sort());
+  expect(title.translations?.ja).toBe("画像背景");
+});
+
+test("the page follows a language switch made after activation, beyond Chinese", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  await create(f, "Paper");
+  f.setLocale("ja");
+  const root = await f.root();
+  if (root.kind !== "detail") throw new Error("Expected detail");
+  expect(root.title).toBe("画像背景");
+  const section = await themesSection(f);
+  expect(section.title).toBe("画像テーマ");
+  expect(section.actions![0]!.label).toBe("新しいテーマ");
+  const form = await themeForm(f);
+  const field = form.fields[0];
+  if (field?.kind !== "select") throw new Error("Expected select field");
+  expect(field.label).toBe("ページの色");
+  expect(field.options[0]!.label).toBe("自動");
+  expect((await listBlock(f)).items[0]!.subtitle).toBe("warm · 不透明度 40% · 暗さ 35%");
+  f.setLocale("fr");
+  // French spaces the percent sign; the exact space character is ICU's choice.
+  const fr = new Intl.NumberFormat("fr", { style: "percent" });
+  expect((await listBlock(f)).items[0]!.subtitle).toBe(
+    `warm · Opacité ${fr.format(0.4)} · Assombrissement ${fr.format(0.35)}`,
+  );
+  expect(fr.format(0.4)).not.toBe("40%");
+});
+
+test("an empty theme list explains itself in the current language", async () => {
+  const f = fixture();
+  f.setLocale("ru");
+  await plugin.activate(f.ctx);
+  expect((await listBlock(f)).emptyText).toBe(
+    "Тем с изображением пока нет. Создайте тему и выберите её выше в поле «Цвет страницы».",
+  );
+});
+
+test("a migrated picture is named in the live language until a save writes the list", async () => {
+  const legacy = { key: "old", revision: "a".repeat(32), name: "old.png", opacity: 0.25, dim: 0 };
+  const f = fixture(legacy);
+  await plugin.activate(f.ctx);
+  const registered = f.active.get("picture")!.name;
+  if (typeof registered === "string") throw new Error("Expected a localized bundle");
+  expect(registered.default).toBe("Image Background");
+  expect(registered.translations?.de).toBe("Hintergrundbild");
+  f.setLocale("de");
+  expect((await listBlock(f)).items[0]!.title).toBe("Hintergrundbild");
+  await create(f, "Second");
+  expect(f.document).toMatchObject({ themes: [{ id: "picture", name: "Hintergrundbild" }, { name: "Second" }] });
+  // The host's theme pickers now show the written name too.
+  expect(f.active.get("picture")!.name).toBe("Hintergrundbild");
+  f.setLocale("en");
+  expect((await listBlock(f)).items[0]!.title).toBe("Hintergrundbild");
+});
+
+test("replacing a migrated picture's image keeps the name it shows in the live language", async () => {
+  const legacy = { key: "old", revision: "a".repeat(32), name: "old.png", opacity: 0.25, dim: 0 };
+  const f = fixture(legacy);
+  await plugin.activate(f.ctx);
+  f.setLocale("de");
+  await action(await detail(f, "Hintergrundbild"), "replace");
+  expect(f.document).toMatchObject({ themes: [{ id: "picture", name: "Hintergrundbild" }] });
+  expect(f.active.get("picture")!.name).toBe("Hintergrundbild");
+});
+
+test("a saved theme names its base from the host's current list, not its stored snapshot", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  await create(f, "Paper");
+  // The snapshot saved with the theme says "warm"; the host now names it per language.
+  f.setBases([{ ...base("warm"), name: { default: "Warm", translations: { ja: "ウォーム" } } }, base("dark")]);
+  f.setLocale("ja");
+  expect((await listBlock(f)).items[0]!.subtitle).toBe("ウォーム · 不透明度 40% · 暗さ 35%");
+  const view = await detail(f, "Paper");
+  if (view.kind !== "detail" || view.content[1]?.kind !== "keyValue") throw new Error("Expected detail facts");
+  expect(view.content[1].rows[0]).toEqual({ label: "ベーステーマ", value: "ウォーム" });
+  // A base the host no longer offers keeps the name it was saved with.
+  f.setBases([base("dark")]);
+  expect((await listBlock(f)).items[0]!.subtitle).toBe("warm · 不透明度 40% · 暗さ 35%");
 });

@@ -9,6 +9,7 @@ import type {
   PluginText,
   PluginView,
 } from "@read-aware/plugin-types";
+import { localized, percent, resolveText, type StringKey, tr } from "./strings";
 
 type ImageAsset = { key: string; revision: string; name: string };
 type PickedResource = { id: string; name: string };
@@ -44,12 +45,16 @@ const plugin: PluginModule = {
     const themes = ctx.contributions.themes;
     const settingsPage = ctx.contributions.settingsPage;
     if (!themes || !settingsPage) throw new Error("Image background settings are unavailable");
-    const zh = ctx.locale.startsWith("zh");
-    const text = (cn: string, en: string) => (zh ? cn : en);
-    const label = (value: PluginText) =>
-      typeof value === "string"
-        ? value
-        : (value.translations?.[ctx.locale] ?? (zh ? value.translations?.["zh-Hans"] : undefined) ?? value.default);
+    // `ctx.locale` follows the app language, so copy is resolved when a view is
+    // built, never captured here; copy registered once uses `localized()`.
+    const t = (key: StringKey, params?: Record<string, string>) => tr(ctx.locale, key, params);
+    const label = (value: PluginText) => resolveText(ctx.locale, value);
+    // A saved theme keeps a snapshot of its base; name it from the host's
+    // current list so a built-in base reads in today's language, and fall back
+    // to the snapshot for a base that is no longer offered.
+    const baseLabel = (base: PluginReaderThemeBase, current: readonly PluginReaderThemeBase[]) =>
+      label(current.find((candidate) => candidate.ref === base.ref)?.name ?? base.name);
+    const pct = (fraction: number) => percent(ctx.locale, fraction);
     const code = (error: unknown) =>
       error && typeof error === "object" && "code" in error && typeof error.code === "string"
         ? error.code
@@ -59,22 +64,46 @@ const plugin: PluginModule = {
     // Read the old single-picture record without writing during activation.
     // Keep its id so an existing Reading selection continues to resolve.
     let saved: Background[] = [];
+    // The migrated picture has no name of its own until a save writes the
+    // list: until then it is named "Image Background" in the live app language.
+    let unnamed: Background | undefined;
     if (stored && "themes" in stored) saved = stored.themes;
     else if (stored) {
       const base = (await themes.readerBases()).find((entry) => entry.ref === "warm")!;
-      saved = [
-        {
-          id: "picture",
-          name: text("图片背景", "Image Background"),
-          base,
-          image: { key: stored.key, revision: stored.revision, name: stored.name },
-          opacity: stored.opacity,
-          dim: stored.dim,
-        },
-      ];
+      unnamed = {
+        id: "picture",
+        name: t("title"),
+        base,
+        image: { key: stored.key, revision: stored.revision, name: stored.name },
+        opacity: stored.opacity,
+        dim: stored.dim,
+      };
+      saved = [unnamed];
     }
+    const displayName = (entry: Background) => (entry === unnamed ? t("title") : entry.name);
+    const themeOf = (value: Background): PluginRuntimeTheme =>
+      value === unnamed ? { ...backgroundTheme(value), name: localized("title") } : backgroundTheme(value);
+    /** Fix the migrated picture's name in the current language before the list is written. */
+    const named = (values: Background[]) =>
+      values.map((entry) => (entry === unnamed ? { ...entry, name: t("title") } : entry));
     const registrations = new Map<string, PluginDisposable>();
-    for (const value of saved) registrations.set(value.id, await themes.register(backgroundTheme(value)));
+    for (const value of saved) registrations.set(value.id, await themes.register(themeOf(value)));
+    /** Once a save has written the migrated picture's name, register that name in place of the localized one. */
+    const settleUnnamed = async (values: Background[], registered?: Background) => {
+      const migrated = unnamed;
+      unnamed = undefined;
+      if (!migrated) return;
+      const written = values.find((entry) => entry.id === migrated.id);
+      if (!written || written === registered) return;
+      try {
+        const registration = await themes.register(backgroundTheme(written));
+        registrations.get(written.id)?.dispose();
+        registrations.set(written.id, registration);
+      } catch {
+        // The save succeeded; the localized registration stays until the next activation.
+        await ctx.services.logging.write({ level: "warn", event: "background.rename-register-failed" });
+      }
+    };
     let busy = false;
     const exclusive = async <T>(run: () => Promise<T>): Promise<T> => {
       if (busy) throw new Error("A theme update is already in progress");
@@ -93,14 +122,16 @@ const plugin: PluginModule = {
     const store = async (next: Background, previous?: Background) => {
       assertCurrent(previous);
       if (!previous && saved.length >= maxThemes) throw new Error("The theme limit has been reached");
-      const values = previous ? saved.map((entry) => (entry.id === previous.id ? next : entry)) : [...saved, next];
+      const values = named(
+        previous ? saved.map((entry) => (entry.id === previous.id ? next : entry)) : [...saved, next],
+      );
       const nextRegistration = await themes.register(backgroundTheme(next));
       try {
         await persist(values);
       } catch (error) {
         try {
           if (previous) {
-            const restored = await themes.register(backgroundTheme(previous));
+            const restored = await themes.register(themeOf(previous));
             registrations.get(previous.id)?.dispose();
             registrations.set(previous.id, restored);
           }
@@ -112,6 +143,7 @@ const plugin: PluginModule = {
       registrations.get(next.id)?.dispose();
       registrations.set(next.id, nextRegistration);
       saved = values;
+      await settleUnnamed(values, next);
     };
     const removeAsset = async (image: ImageAsset) => {
       try {
@@ -145,7 +177,7 @@ const plugin: PluginModule = {
         return {
           view: await root(),
           navigation: "reset" as const,
-          toast: text("已保存，可在上方「页面颜色」中选择此主题", "Saved. Select this theme under Page color above."),
+          toast: t("savedSelectAbove"),
         };
       } catch (error) {
         if (image && !saved.some((entry) => entry.image.key === image!.key)) await removeAsset(image);
@@ -163,37 +195,34 @@ const plugin: PluginModule = {
       }
     };
     const themeFields = (bases: PluginReaderThemeBase[], name: string, previous?: Background): PluginFormField[] => [
-      { id: "name", kind: "text", label: text("主题名称", "Theme name"), value: name },
+      { id: "name", kind: "text", label: t("themeName"), value: name },
       {
         id: "base",
         kind: "select",
-        label: text("基础主题", "Base theme"),
+        label: t("baseTheme"),
         value: previous?.base.ref ?? "warm",
         options: bases.map((base) => ({ value: base.ref, label: label(base.name) })),
-        helperText: text(
-          "保存基础主题的配色和排版副本，原主题之后的变化不会覆盖它。",
-          "Saves a copy of the base colors and typography; later changes to the base will not overwrite it.",
-        ),
+        helperText: t("baseThemeHelp"),
       },
       {
         id: "opacity",
         kind: "number",
-        label: text("图片不透明度（%）", "Image opacity (%)"),
+        label: t("opacityField"),
         value: (previous?.opacity ?? 0.25) * 100,
         min: 0,
         max: 100,
         step: 5,
-        helperText: text("0 为隐藏图片，100 为完全显示。", "0 hides the image; 100 shows it fully."),
+        helperText: t("opacityHelp"),
       },
       {
         id: "dim",
         kind: "number",
-        label: text("暗度（%）", "Dimming (%)"),
+        label: t("dimField"),
         value: (previous?.dim ?? 0) * 100,
         min: 0,
         max: 100,
         step: 5,
-        helperText: text("0 为不变暗；数值越大，背景越暗。", "0 leaves the image as is; higher values darken it."),
+        helperText: t("dimHelp"),
       },
     ];
     const checkFields = (
@@ -204,19 +233,20 @@ const plugin: PluginModule = {
       assertCurrent(previous);
       const name = String(values.name ?? "").trim();
       const errors: Record<string, string> = {};
-      if (!name || name.length > 80) errors.name = text("请输入 1–80 个字符的名称", "Enter a name of 1–80 characters");
+      if (!name || name.length > 80) errors.name = t("nameInvalid");
       if (
-        saved.some((entry) => entry.id !== previous?.id && entry.name.toLocaleLowerCase() === name.toLocaleLowerCase())
+        saved.some(
+          (entry) => entry.id !== previous?.id && displayName(entry).toLocaleLowerCase() === name.toLocaleLowerCase(),
+        )
       )
-        errors.name = text("已存在同名主题", "A theme with this name already exists");
+        errors.name = t("nameTaken");
       const base =
         previous?.base.ref === values.base ? previous.base : bases.find((entry) => entry.ref === values.base);
-      if (!base) errors.base = text("请选择基础主题", "Select a base theme");
+      if (!base) errors.base = t("baseMissing");
       const opacity = Number(values.opacity),
         dim = Number(values.dim);
       for (const [key, value] of Object.entries({ opacity, dim }))
-        if (!Number.isFinite(value) || value < 0 || value > 100)
-          errors[key] = text("请输入 0–100 的数值", "Enter a value from 0 to 100");
+        if (!Number.isFinite(value) || value < 0 || value > 100) errors[key] = t("valueRange");
       if (Object.keys(errors).length) return { errors };
       return {
         draft: {
@@ -234,15 +264,15 @@ const plugin: PluginModule = {
       if (!bases.some((base) => base.ref === previous.base.ref)) bases.push(previous.base);
       return {
         kind: "form",
-        title: text("编辑主题", "Edit theme"),
-        submitLabel: text("保存", "Save"),
-        fields: themeFields(bases, previous.name, previous),
+        title: t("editTheme"),
+        submitLabel: t("save"),
+        fields: themeFields(bases, displayName(previous), previous),
         onSubmit: (values) =>
           exclusive(async () => {
             const checked = checkFields(values, bases, previous);
             if ("errors" in checked) return { fieldErrors: checked.errors };
             await store({ ...checked.draft, image: previous.image }, previous);
-            return { view: await root(), navigation: "reset" as const, toast: text("已保存主题", "Theme saved") };
+            return { view: await root(), navigation: "reset" as const, toast: t("themeSaved") };
           }),
       };
     };
@@ -257,12 +287,12 @@ const plugin: PluginModule = {
       const releaseQuietly = () => release().catch(releaseFailed);
       return {
         kind: "blocks",
-        title: text("新建图片主题", "New image theme"),
+        title: t("newImageTheme"),
         blocks: [
           { kind: "image", resourceId: resource.id, alt: resource.name, aspectRatio: 16 / 10 },
           {
             kind: "form",
-            submitLabel: text("保存", "Save"),
+            submitLabel: t("save"),
             fields: themeFields(bases, resource.name.replace(/\.[^.]+$/, "")),
             onSubmit: (values) =>
               exclusive(async () => {
@@ -288,19 +318,20 @@ const plugin: PluginModule = {
         await ctx.services.logging.write({ level: "warn", event: "background.preview-failed" });
         preview = { kind: "error", code: code(error) };
       }
+      const bases = await themes.readerBases();
       return {
         kind: "detail",
-        title: value.name,
+        title: displayName(value),
         content: [
           preview,
           {
             kind: "keyValue",
             layout: "inline",
             rows: [
-              { label: text("基础主题", "Base theme"), value: label(value.base.name) },
-              { label: text("图片不透明度", "Image opacity"), value: `${Math.round(value.opacity * 100)}%` },
-              { label: text("暗度", "Dimming"), value: `${Math.round(value.dim * 100)}%` },
-              { label: text("图片文件", "Image file"), value: value.image.name },
+              { label: t("baseTheme"), value: baseLabel(value.base, bases) },
+              { label: t("imageOpacity"), value: pct(value.opacity) },
+              { label: t("dimming"), value: pct(value.dim) },
+              { label: t("imageFile"), value: value.image.name },
             ],
           },
           { kind: "divider" },
@@ -310,22 +341,23 @@ const plugin: PluginModule = {
             actions: [
               {
                 id: "remove",
-                label: text("删除主题", "Delete theme"),
+                label: t("deleteTheme"),
                 icon: "trash",
                 variant: "danger",
                 run: () =>
                   exclusive(async () => {
                     assertCurrent(value);
-                    const next = saved.filter((entry) => entry.id !== value.id);
+                    const next = named(saved.filter((entry) => entry.id !== value.id));
                     await persist(next);
                     registrations.get(value.id)?.dispose();
                     registrations.delete(value.id);
                     saved = next;
+                    await settleUnnamed(next);
                     await removeAsset(value.image);
                     return {
                       view: await root(),
                       navigation: "reset" as const,
-                      toast: text("已删除主题", "Theme deleted"),
+                      toast: t("themeDeleted"),
                     };
                   }),
               },
@@ -335,17 +367,17 @@ const plugin: PluginModule = {
         actions: [
           {
             id: "edit",
-            label: text("编辑主题", "Edit theme"),
+            label: t("editTheme"),
             icon: "sliders-horizontal",
             priority: "primary",
             run: async () => ({ view: await edit(value) }),
           },
           {
             id: "replace",
-            label: text("更换图片", "Replace image"),
+            label: t("replaceImage"),
             icon: "image",
             priority: "primary",
-            run: () => exclusive(() => saveWithImage(value, value)),
+            run: () => exclusive(() => saveWithImage({ ...value, name: displayName(value) }, value)),
           },
         ],
         onClose: previewId ? () => ctx.services.resources.release(previewId).catch(releaseFailed) : undefined,
@@ -359,12 +391,12 @@ const plugin: PluginModule = {
       try {
         current = String((await ctx.domains.settings.queries.read("reading.theme", { kind: "global" })).value);
         const options = [
-          { value: "auto", label: text("自动", "Auto") },
+          { value: "auto", label: t("auto") },
           ...bases.map((base) => ({ value: base.ref, label: label(base.name) })),
-          ...saved.map((entry) => ({ value: imageThemeRef(entry), label: entry.name })),
+          ...saved.map((entry) => ({ value: imageThemeRef(entry), label: displayName(entry) })),
         ];
         if (!options.some((option) => option.value === current))
-          options.push({ value: current, label: text("当前主题（不可用）", "Current theme (unavailable)") });
+          options.push({ value: current, label: t("currentUnavailable") });
         pageColor = {
           kind: "form",
           submitMode: "change",
@@ -372,11 +404,8 @@ const plugin: PluginModule = {
             {
               id: "theme",
               kind: "select",
-              label: text("页面颜色", "Page color"),
-              helperText: text(
-                "与「阅读」设置中的页面颜色是同一项；「自动」跟随应用主题。",
-                "Same as Page Color in Reading settings. Auto follows the app theme.",
-              ),
+              label: t("pageColor"),
+              helperText: t("pageColorHelp"),
               value: current,
               options,
             },
@@ -402,19 +431,19 @@ const plugin: PluginModule = {
       }
       return {
         kind: "detail",
-        title: text("图片背景", "Image Background"),
+        title: t("title"),
         content: [
           pageColor,
           {
             kind: "section",
-            title: text("图片主题", "Image themes"),
+            title: t("imageThemes"),
             // Views 1.13: "New theme" sits on the section's header line.
             actions:
               saved.length < maxThemes
                 ? [
                     {
                       id: "create",
-                      label: text("新建主题", "New theme"),
+                      label: t("newTheme"),
                       icon: "plus",
                       priority: "primary" as const,
                       run: async () => {
@@ -436,21 +465,18 @@ const plugin: PluginModule = {
                 kind: "list",
                 items: saved.map((entry) => ({
                   id: entry.id,
-                  title: entry.name,
-                  subtitle: `${label(entry.base.name)} · ${text("不透明度", "Opacity")} ${Math.round(
-                    entry.opacity * 100,
-                  )}% · ${text("暗度", "Dimming")} ${Math.round(entry.dim * 100)}%`,
+                  title: displayName(entry),
+                  subtitle: [
+                    baseLabel(entry.base, bases),
+                    t("opacityValue", { value: pct(entry.opacity) }),
+                    t("dimValue", { value: pct(entry.dim) }),
+                  ].join(" · "),
                   icon: "image",
                   accessories:
-                    current === imageThemeRef(entry)
-                      ? [{ kind: "text" as const, text: text("使用中", "In use") }]
-                      : undefined,
+                    current === imageThemeRef(entry) ? [{ kind: "text" as const, text: t("inUse") }] : undefined,
                   onSelect: async () => ({ view: await detail(entry) }),
                 })),
-                emptyText: text(
-                  "还没有图片主题。新建后，可在上方「页面颜色」中选择。",
-                  "No image themes yet. Create one, then select it under Page color above.",
-                ),
+                emptyText: t("empty"),
               },
             ],
           },
@@ -489,7 +515,7 @@ const plugin: PluginModule = {
     settingsPage.register({ view: root });
     ctx.contributions.commands.register({
       id: "open",
-      title: text("图片背景", "Image Background"),
+      title: localized("title"),
       icon: "image",
       run: async () => ({ view: await root() }),
     });

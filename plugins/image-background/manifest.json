@@ -35,5 +35,35 @@
     "write": [
       "reading.theme"
     ]
+  },
+  "translations": {
+    "zh-Hans": {
+      "name": "图片背景",
+      "description": "用基础主题和一张本地背景图片创建阅读主题。调整不透明度和暗度后，可在这里或“阅读”设置中选用。"
+    },
+    "zh-Hant": {
+      "name": "圖片背景",
+      "description": "用基礎主題和一張本機背景圖片建立閱讀主題。調整不透明度與暗度後，可在這裡或「閱讀」設定中選用。"
+    },
+    "ja": {
+      "name": "画像背景",
+      "description": "ベーステーマとローカルの背景画像から読書用のテーマを作成します。不透明度と暗さを調整したら、ここか「読書」設定でテーマを選べます。"
+    },
+    "ru": {
+      "name": "Фоновое изображение",
+      "description": "Создавайте темы для чтения из базовой темы и локального фонового изображения. Настройте непрозрачность и затемнение, затем выберите тему здесь или в настройках «Чтение»."
+    },
+    "fr": {
+      "name": "Image de fond",
+      "description": "Créez des thèmes de lecture à partir d’un thème de base et d’une image de fond locale. Réglez l’opacité et l’assombrissement, puis choisissez votre thème ici ou dans les réglages Lecture."
+    },
+    "de": {
+      "name": "Hintergrundbild",
+      "description": "Erstelle Lesedesigns aus einem Basisdesign und einem lokalen Hintergrundbild. Passe Deckkraft und Abdunkelung an und wähle dein Design dann hier oder in den Einstellungen unter „Lesen“."
+    },
+    "es": {
+      "name": "Imagen de fondo",
+      "description": "Crea temas de lectura a partir de un tema base y una imagen de fondo local. Ajusta la opacidad y el oscurecimiento y elige tu tema aquí o en los ajustes de Lectura."
+    }
   }
 }

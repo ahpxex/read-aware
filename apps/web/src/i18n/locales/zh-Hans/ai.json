@@ -5,7 +5,7 @@
       "send": "发送建议消息",
       "retry": "重试最后一条消息",
       "dismiss": "忽略请求",
-      "agent": "Agent",
+      "agent": "伴读",
       "failed": "无法执行对话请求"
     },
     "messageLabel": "消息",
@@ -222,7 +222,7 @@
         },
         "turnOffSpoilerProtection": {
           "question": "这本书不再防剧透？",
-          "description": "之后聊《{{subject}}》时，助手可以谈到你当前位置之后的内容。想恢复防剧透，跟它说一声就行。",
+          "description": "之后聊《{{subject}}》时，伴读可以谈到你当前位置之后的内容。想恢复防剧透，跟它说一声就行。",
           "approve": "不再防剧透",
           "decline": "继续防剧透"
         }

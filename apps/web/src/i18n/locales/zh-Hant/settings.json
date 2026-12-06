@@ -68,7 +68,7 @@
     },
     "contentType": {
       "title": "內容排版",
-      "description": "聊天回覆、筆記與外掛視圖的排版。智慧助理頁面與介面控制項保持應用程式本身的字體和字級。",
+      "description": "聊天回覆、筆記與外掛視圖的排版。伴讀頁面與介面控制項保持應用程式本身的字體和字級。",
       "follow": {
         "title": "跟隨閱讀設定",
         "description": "沿用你為書籍選擇的字型與行距，按對話的尺度縮小。"
@@ -198,7 +198,7 @@
   },
   "ai": {
     "title": "AI",
-    "description": "自備你的模型金鑰，再選擇助理可執行的功能與可存取的內容。",
+    "description": "自備你的模型金鑰，再選擇伴讀可執行的功能與可存取的內容。",
     "connection": "連線",
     "features": {
       "title": "功能",
@@ -782,7 +782,7 @@
     "testSearchSuccess": "搜尋連線成功。此服務商不支援正文讀取。",
     "title": "聯網搜尋",
     "enabled": "允許聯網搜尋",
-    "description": "Agent 可按需搜尋公開資料、讀取網頁。查詢詞和網址會使用你自己的 key 傳送給所選服務商。 搜尋和正文讀取使用同一家服務商和同一個 API Key。",
+    "description": "伴讀可按需搜尋公開資料、讀取網頁。查詢詞和網址會使用你自己的 key 傳送給所選服務商。 搜尋和正文讀取使用同一家服務商和同一個 API Key。",
     "provider": "搜尋服務商",
     "apiKey": "搜尋 API Key",
     "keyPlaceholder": "輸入搜尋服務商的 API Key",

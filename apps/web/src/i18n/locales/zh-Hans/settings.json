@@ -68,7 +68,7 @@
     },
     "contentType": {
       "title": "内容排版",
-      "description": "聊天回复、笔记与插件视图的排版。智能助理页面与界面控件保持应用自身的字体和字号。",
+      "description": "聊天回复、笔记与插件视图的排版。伴读页面与界面控件保持应用自身的字体和字号。",
       "follow": {
         "title": "跟随阅读设置",
         "description": "沿用你为书籍选择的字体与行距，按对话的尺度缩小。"
@@ -198,7 +198,7 @@
   },
   "ai": {
     "title": "AI",
-    "description": "自带模型密钥，然后选择助手可以做什么、能看到什么。",
+    "description": "自带模型密钥，然后选择伴读可以做什么、能看到什么。",
     "connection": "连接",
     "features": {
       "title": "功能",
@@ -782,7 +782,7 @@
     "testSearchSuccess": "搜索连接成功。此服务商不支持正文读取。",
     "title": "联网搜索",
     "enabled": "允许联网搜索",
-    "description": "Agent 可按需搜索公开资料、读取网页。查询词和网址会使用你自己的 key 发送给所选服务商。 搜索和正文读取使用同一家服务商和同一个 API Key。",
+    "description": "伴读可按需搜索公开资料、读取网页。查询词和网址会使用你自己的 key 发送给所选服务商。 搜索和正文读取使用同一家服务商和同一个 API Key。",
     "provider": "搜索服务商",
     "apiKey": "搜索 API Key",
     "keyPlaceholder": "输入搜索服务商的 API Key",

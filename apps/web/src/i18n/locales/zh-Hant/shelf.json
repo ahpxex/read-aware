@@ -146,7 +146,7 @@
     "imported_other": "新增 {{count}} 本書。",
     "duplicates_one": "{{count}} 本已在書架上。",
     "duplicates_other": "{{count}} 本已在書架上。",
-    "agentHint": "想按原本的資料夾分組，可以請 Agent 幫你整理。",
+    "agentHint": "想按原本的資料夾分組，可以請伴讀幫你整理。",
     "empty": "「{{folder}}」裡沒有可匯入的書。"
   },
   "batchEdit": {

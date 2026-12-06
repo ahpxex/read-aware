@@ -100,9 +100,25 @@ export function AppHeader({
   // Desktop: the surface's actions, then the shelf items — one row that
   // collapses from its tail, so the page's own controls stay inline longest.
   const clusterEntries = [...(actions ?? []), ...shelfEntries.visible];
-  const { containerRef, fixedLeftRef, navBoxRef, rightSpacerRef, capacity } = useHeaderClusterCapacity(
-    isPhone ? 1 + phoneActionCap : clusterEntries.length,
-  );
+  const activeDestinationIndex = primaryDestinations.findIndex((destination) => destination.topNav === activeTopNav);
+  const { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
+    useHeaderClusterCapacity(
+      isPhone ? 1 + phoneActionCap : clusterEntries.length,
+      isPhone ? { activeIndex: activeDestinationIndex } : undefined,
+    );
+  // Phones: what the navigation cannot fit once the icons are gone joins the
+  // dots menu, first in it — never a scroll area with no visible edge.
+  const shownDestinations = navVisible ? navVisible.map((index) => primaryDestinations[index]!) : primaryDestinations;
+  const foldedDestinationRows: MenuOverflowEntry[] = navVisible
+    ? primaryDestinations
+        .filter((_, index) => !navVisible.includes(index))
+        .map((destination) => ({
+          id: destination.id,
+          label: destination.label,
+          icon: destination.icon(16, false),
+          run: () => onTopNavChange(destination.topNav),
+        }))
+    : [];
   // Contextual actions collapse from the tail; on phones the search icon
   // folds FIRST (it stays reachable from the dots menu either way).
   const inlineActionCap = isPhone ? Math.min(phoneActionCap, capacity) : Math.min(actionCount, capacity);
@@ -165,10 +181,10 @@ export function AppHeader({
             ref={navBoxRef}
             className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {primaryDestinations.length > 0 && (
+            {shownDestinations.length > 0 && (
               <PrimaryNavigation
                 compact
-                destinations={primaryDestinations}
+                destinations={shownDestinations}
                 activeTopNav={activeTopNav}
                 onNavigate={onTopNavChange}
               />
@@ -176,7 +192,7 @@ export function AppHeader({
           </div>
           <div className="flex items-center justify-end gap-1.5">
             {/* Search yields to the overflow menu first; contextual actions
-                collapse next, from the tail. The navigation never yields. */}
+                collapse next, from the tail; the navigation's tail last. */}
             {showSearchInline && (
               <IconButton
                 label={t("header.search")}
@@ -193,6 +209,7 @@ export function AppHeader({
             ))}
             <MenuOverflow
               entries={[
+                ...foldedDestinationRows,
                 ...(!showSearchInline
                   ? [
                       {
@@ -221,6 +238,21 @@ export function AppHeader({
                 width: "calc(max(0px, calc(var(--ra-safe-right) - 0.75rem)) + var(--ra-window-controls-inset))",
               }}
             />
+          </div>
+        </div>
+        {/* The full navigation at its natural width, invisible and clipped to
+            nothing: what the fold is measured against (see
+            useHeaderClusterCapacity), so folding never feeds back into it. */}
+        <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden">
+          <div ref={navMeasureRef} className="w-max">
+            {primaryDestinations.length > 0 && (
+              <PrimaryNavigation
+                compact
+                destinations={primaryDestinations}
+                activeTopNav={activeTopNav}
+                onNavigate={onTopNavChange}
+              />
+            )}
           </div>
         </div>
         <WindowCaptionControls chrome={chrome} />

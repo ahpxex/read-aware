@@ -2,7 +2,10 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { ArrowsClockwise, Export, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
+import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { seed, withAtoms } from "../../../story-support/atoms";
+import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuConfig } from "../../menus/state/menu-config";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
 import type { HeaderActionEntry } from "../lib/header-actions";
@@ -206,4 +209,55 @@ export const PhoneWidth: Story = {
       </div>
     ),
   ],
+};
+
+/**
+ * A phone with all four destinations in the navigation. Once the icons have
+ * gone into the dots menu, the destinations that still do not fit fold into it
+ * too, from the tail, instead of scrolling out of sight. The page you are on
+ * always stays in the bar (see the Stats variant below).
+ */
+export const PhoneNavigationFolds: Story = {
+  globals: PhoneWidth.globals,
+  decorators: [
+    // The narrowest phone (320px): four destinations no longer fit beside the dots.
+    (Story) => (
+      <div className="w-[20rem] bg-[var(--ra-main-surface-color)]">
+        <Story />
+      </div>
+    ),
+    withAtoms(
+      seed(menuConfigAtom, {
+        ...Object.fromEntries(
+          Object.entries(CORE_MENU_DEFAULTS).map(([surface, visible]) => [surface, { visible, overflow: [] }]),
+        ),
+        primaryNav: {
+          visible: ["core:library", "core:agent", "core:annotations", "core:stats"],
+          overflow: [],
+        },
+      } as MenuConfig),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const view = canvasElement.ownerDocument.defaultView;
+    await expect(view?.matchMedia(PHONE_VIEWPORT_QUERY).matches, "rendered at phone width").toBe(true);
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole("navigation", { name: "Primary navigation" });
+    await expect(within(nav).queryByRole("button", { name: "Reading stats" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "More" }));
+    const folded = await canvas.findByRole("button", { name: "Reading stats" });
+    await waitFor(() => expect(folded).toBeVisible());
+  },
+};
+
+/** The same phone on the Reading stats page: the current page takes a slot. */
+export const PhoneNavigationFoldsOnStats: Story = {
+  ...PhoneNavigationFolds,
+  args: { activeTopNav: "stats" },
+  play: async ({ canvasElement }) => {
+    const nav = within(canvasElement).getByRole("navigation", { name: "Primary navigation" });
+    await expect(within(nav).getByRole("button", { name: "Reading stats" })).toHaveAttribute("aria-current", "page");
+    // It took the slot of the destination before it, which went into the dots menu.
+    await expect(within(nav).queryByRole("button", { name: "Notes" })).toBeNull();
+  },
 };

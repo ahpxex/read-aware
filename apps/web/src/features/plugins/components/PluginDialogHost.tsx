@@ -1,8 +1,9 @@
 /**
  * The one modal container for plugin views opened by selection actions and
  * palette commands. The dialog title names the owning plugin (provenance stays
- * visible); the view's own title renders inside unless it only repeats it. Compact and height-capped,
- * matching the app's dialog conventions.
+ * visible); the view's own title renders inside unless it only repeats it. Its
+ * width follows the root view's kind (pluginViewSize), and its height hugs the
+ * content up to the window, with longer views scrolling inside.
  *
  * A failed contribution renders an in-place error state (localized from the
  * failure's stable code, with retry — and a settings link when the fix lives
@@ -10,8 +11,10 @@
  */
 import { useAtom, useSetAtom } from "jotai";
 import { Button, Dialog, InlineError } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, useTranslation } from "../../../i18n";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
+import { PLUGIN_DIALOG_WIDTH, pluginViewSize } from "../lib/plugin-view-layout";
 import { pluginDialogAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 
@@ -23,7 +26,16 @@ export function PluginDialogHost() {
   const close = () => setRequest((current) => (current?.requestId === request?.requestId ? null : current));
   const described = request?.failure ? describeErrorCode(request.failure.code) : null;
   return (
-    <Dialog open={request !== null} onClose={close} title={request?.pluginName ?? ""} className="w-full max-w-md">
+    <Dialog
+      open={request !== null}
+      onClose={close}
+      title={request?.pluginName ?? ""}
+      bounded
+      className={cn(
+        "w-full max-h-[min(100%,48rem)]",
+        PLUGIN_DIALOG_WIDTH[request?.failure ? "compact" : pluginViewSize(request?.view)],
+      )}
+    >
       {request?.failure ? (
         <InlineError
           onRetry={request.failure.retry}
@@ -55,7 +67,7 @@ export function PluginDialogHost() {
             dialogFooter
             containerTitle={request.pluginName}
             viewStateKey={request.pluginId}
-            className="max-h-[min(24rem,60vh)]"
+            className="min-h-0 flex-1"
           />
         )
       )}

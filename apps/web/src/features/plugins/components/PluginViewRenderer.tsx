@@ -18,6 +18,7 @@ import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { Markdown } from "../../ai/components/Markdown";
 import type { PluginView } from "../lib/plugin-types";
+import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
 import { PluginFormDraftContext } from "../hooks/usePluginFormDraft";
@@ -232,7 +233,8 @@ export function PluginViewRenderer({
         open={detailDialog !== null}
         onClose={closeDetailDialog}
         aria-label={detailDialog?.title || t("viewer.detail")}
-        className="max-h-[85vh] w-[min(90vw,36rem)]"
+        bounded
+        className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH.standard)}
       >
         {detailDialog && (
           <PluginViewRenderer
@@ -240,7 +242,7 @@ export function PluginViewRenderer({
             session={detailDialog.session}
             onClose={closeDetailDialog}
             dialogFooter
-            className="max-h-[calc(85vh-4rem)]"
+            className="min-h-0 flex-1"
           />
         )}
       </Dialog>

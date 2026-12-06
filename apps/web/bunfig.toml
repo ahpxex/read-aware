@@ -1,0 +1,4 @@
+[test]
+# Pins react-dom to the browser's native `input` event channel for every suite,
+# whatever order the files run in. See the file for why.
+preload = ["./tests/helpers/react-dom-browser.ts"]

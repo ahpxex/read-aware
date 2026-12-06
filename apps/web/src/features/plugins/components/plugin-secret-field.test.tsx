@@ -52,12 +52,11 @@ async function mount(view: PluginFormView) {
 async function type(view: Awaited<ReturnType<typeof mount>>, value: string) {
   const input = view.input();
   const setter = Object.getOwnPropertyDescriptor(view.dom.window.HTMLInputElement.prototype, "value")!.set!;
-  // React's change detection under jsdom is the IE-era polyfill, which
-  // notices value changes on keyup (as in plugin-list-search.test.tsx).
+  // React listens for native `input` events (tests/helpers/react-dom-browser.ts).
   await act(async () => {
     input.focus();
     setter.call(input, value);
-    input.dispatchEvent(new view.dom.window.KeyboardEvent("keyup", { key: value.at(-1) ?? "", bubbles: true }));
+    input.dispatchEvent(new view.dom.window.Event("input", { bubbles: true }));
   });
   await act(async () => {
     input.dispatchEvent(new view.dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));

@@ -11,10 +11,6 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test("a plugin-computed search box sends settled text once, keeps its field while empty, and Enter takes the first row", async () => {
   const dom = new JSDOM("<!doctype html><div id='root'></div>", { pretendToBeVisual: true });
-  // React's input event fallback expects the legacy methods when react-dom is
-  // imported before this JSDOM window is installed (see plugin-editor-view.test).
-  Object.defineProperty(dom.window.HTMLElement.prototype, "attachEvent", { configurable: true, value: () => {} });
-  Object.defineProperty(dom.window.HTMLElement.prototype, "detachEvent", { configurable: true, value: () => {} });
   const globals = {
     window: dom.window,
     document: dom.window.document,
@@ -60,19 +56,13 @@ test("a plugin-computed search box sends settled text once, keeps its field whil
       );
     });
   const input = () => dom.window.document.querySelector<HTMLInputElement>("input[type=search]")!;
-  // React picks its change channel once, when react-dom first loads: with a
-  // window already installed (another suite in the same `bun test` process left
-  // one) it listens for native `input` events; without one it falls back to the
-  // polyfill (see attachEvent above), which notices value changes on keyup.
-  // Dispatch both so the test holds in either load order; React's value tracker
-  // reports the change only once.
+  // React listens for native `input` events (tests/helpers/react-dom-browser.ts).
   const type = (value: string) =>
     act(async () => {
       input().focus();
       const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value")!.set!;
       setter.call(input(), value);
       input().dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-      input().dispatchEvent(new dom.window.KeyboardEvent("keyup", { key: value.at(-1) ?? "Backspace", bubbles: true }));
     });
   try {
     await initI18n("en");

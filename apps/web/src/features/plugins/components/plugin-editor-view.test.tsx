@@ -35,10 +35,6 @@ async function flush(): Promise<void> {
 
 function installDom() {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
-  // React's input event fallback expects the legacy methods when this test
-  // suite imports react-dom before installing its JSDOM window.
-  Object.defineProperty(dom.window.HTMLElement.prototype, "attachEvent", { configurable: true, value: () => {} });
-  Object.defineProperty(dom.window.HTMLElement.prototype, "detachEvent", { configurable: true, value: () => {} });
   const globals = {
     window: dom.window,
     document: dom.window.document,

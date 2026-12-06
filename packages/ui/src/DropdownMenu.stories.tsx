@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DotsThreeVertical } from "@phosphor-icons/react";
+import { expect, userEvent, within } from "storybook/test";
 import { DropdownMenu } from "./DropdownMenu";
 import { buttonClassName } from "./Button";
 import { iconButtonClassName } from "./IconButton";
@@ -36,6 +37,22 @@ export const RightAligned: Story = {
     trigger: <span className={buttonClassName({ variant: "outline", size: "sm" })}>Actions</span>,
     items: sampleItems,
     align: "right",
+  },
+};
+
+/** A disabled trigger is dimmed like a disabled Button and never opens. */
+export const Disabled: Story = {
+  args: {
+    trigger: <span className={buttonClassName({ variant: "outline", size: "sm" })}>Actions</span>,
+    items: sampleItems,
+    disabled: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "Actions" });
+    await expect(trigger).toBeDisabled();
+    await userEvent.click(trigger, { pointerEventsCheck: 0 });
+    await expect(canvas.queryByRole("menu")).toBeNull();
   },
 };
 

@@ -30,6 +30,8 @@ type DropdownMenuProps = {
   className?: string;
   /** Controlled open state; leave undefined for internal (trigger-driven) state. */
   open?: boolean;
+  /** Disables the trigger (dimmed like a disabled Button) and keeps the menu shut. */
+  disabled?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
 
@@ -42,10 +44,11 @@ export function DropdownMenu({
   className,
   open: controlledOpen,
   onOpenChange,
+  disabled = false,
 }: DropdownMenuProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const open = !disabled && (isControlled ? controlledOpen : uncontrolledOpen);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -152,6 +155,7 @@ export function DropdownMenu({
           aria-label={triggerLabel}
           title={triggerLabel}
           aria-controls={open ? menuId : undefined}
+          disabled={disabled}
           onClick={() => {
             if (open) {
               close();
@@ -161,7 +165,9 @@ export function DropdownMenu({
             }
           }}
           onKeyDown={handleTriggerKeyDown}
-          className="inline-flex"
+          // The trigger content is a span, so it cannot see this button's
+          // disabled state; the dimming Button gives a disabled button lives here.
+          className="inline-flex disabled:pointer-events-none disabled:opacity-40"
         >
           {trigger}
         </button>

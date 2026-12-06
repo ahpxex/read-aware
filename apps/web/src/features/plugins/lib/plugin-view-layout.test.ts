@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pluginViewSize } from "./plugin-view-layout";
+import { pluginFormFieldLayout, pluginViewSize } from "./plugin-view-layout";
 
 test("forms, editors and prose open compact", () => {
   expect(pluginViewSize({ kind: "form" })).toBe("compact");
@@ -19,4 +19,14 @@ test("a table opens wide", () => {
 
 test("a view still on its way opens at the standard width", () => {
   expect(pluginViewSize(null)).toBe("standard");
+});
+
+test("short values sit in a settings row; free text takes the full width", () => {
+  expect(pluginFormFieldLayout({ kind: "toggle" })).toBe("row");
+  expect(pluginFormFieldLayout({ kind: "number" })).toBe("row");
+  expect(pluginFormFieldLayout({ kind: "select" })).toBe("row");
+  expect(pluginFormFieldLayout({ kind: "select", dynamicOptions: true })).toBe("stacked");
+  for (const kind of ["text", "textarea", "secret", "time", "choice", "checkbox"] as const) {
+    expect(pluginFormFieldLayout({ kind })).toBe("stacked");
+  }
 });

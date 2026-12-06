@@ -1,11 +1,23 @@
 import { useEffect, useState } from "react";
-import { Button, Checkbox, ChoiceGroup, Select, Stack, TextArea, TextField, TimeField, Toggle } from "@read-aware/ui";
+import {
+  Button,
+  Checkbox,
+  ChoiceGroup,
+  Select,
+  SettingsRow,
+  Stack,
+  TextArea,
+  TextField,
+  TimeField,
+  Toggle,
+} from "@read-aware/ui";
 import { usePluginFormDraft } from "../hooks/usePluginFormDraft";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
 import { usePluginFieldOptions } from "../hooks/usePluginFieldOptions";
 import { contributionText } from "../lib/plugin-i18n";
+import { pluginFormFieldLayout } from "../lib/plugin-view-layout";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import type { PluginFormField, PluginFormValues, PluginFormView } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
@@ -116,7 +128,6 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
     <Stack direction="horizontal" gap="sm" align="end">
       <TextField
         label={contributionText(field.label)}
-        variant="outlined"
         type="password"
         className="min-w-0 flex-1"
         placeholder={
@@ -215,7 +226,6 @@ function PluginDynamicSelectField({
     return (
       <Select
         label={contributionText(field.label)}
-        variant="outlined"
         helperText={field.helperText && contributionText(field.helperText)}
         error={error}
         placeholder={t("viewer.selectPlaceholder")}
@@ -234,7 +244,6 @@ function PluginDynamicSelectField({
     return (
       <TextField
         label={contributionText(field.label)}
-        variant="outlined"
         helperText={field.helperText && contributionText(field.helperText)}
         error={error}
         value={value}
@@ -254,7 +263,6 @@ function PluginDynamicSelectField({
   return (
     <Select
       label={contributionText(field.label)}
-      variant="outlined"
       helperText={field.helperText && contributionText(field.helperText)}
       error={error}
       placeholder={t("viewer.selectPlaceholder")}
@@ -275,193 +283,216 @@ function PluginDynamicSelectField({
   );
 }
 
+/** A row's description, replaced by the field's validation message when it has one. */
+function rowDescription(helper: string | undefined, error: string | undefined) {
+  if (!error) return helper;
+  return <span className="text-red-700 dark:text-red-400">{error}</span>;
+}
+
 export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyProps) {
   const { t } = useTranslation("plugins");
   const { values, errors, updateValue, submit, flush, reactive } = usePluginFormDraft(view, onResult);
   // Bumped when a secret field writes/clears, so state that depends on
   // stored credentials (dynamic option lists) knows to re-resolve.
   const [secretsRevision, setSecretsRevision] = useState(0);
+  const visibleFields = view.fields.filter((field) => fieldVisible(field, values));
+
+  /** A short value: the app's settings row, label left and control trailing. */
+  const rowField = (field: PluginFormField) => {
+    const label = contributionText(field.label);
+    const error = errors[field.id];
+    if (field.kind === "toggle") {
+      return {
+        description: rowDescription(field.description && contributionText(field.description), error),
+        control: (
+          <Toggle
+            aria-label={label}
+            checked={values[field.id] === true}
+            onChange={(checked) => updateValue(field.id, checked)}
+          />
+        ),
+      };
+    }
+    if (field.kind === "number") {
+      return {
+        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        control: (
+          <TextField
+            label={label}
+            hideLabel
+            variant="outlined"
+            type="number"
+            min={field.min}
+            max={field.max}
+            step={field.step}
+            aria-invalid={error ? true : undefined}
+            className="w-28"
+            value={String(values[field.id] ?? 0)}
+            onChange={(event) => updateValue(field.id, Number(event.target.value))}
+            onBlur={reactive ? flush : undefined}
+          />
+        ),
+      };
+    }
+    if (field.kind === "select") {
+      return {
+        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        control: (
+          <Select
+            ariaLabel={label}
+            variant="outlined"
+            className="w-56 max-w-full"
+            options={field.options.map((option) => ({
+              value: option.value,
+              label: contributionText(option.label),
+            }))}
+            value={String(values[field.id] ?? "")}
+            onChange={(value) => updateValue(field.id, value)}
+          />
+        ),
+      };
+    }
+    return null;
+  };
+
+  /** Free text, credentials and composite pickers: full width under the label. */
+  const stackedField = (field: PluginFormField) => {
+    if (field.kind === "text") {
+      return (
+        <TextField
+          label={contributionText(field.label)}
+          type={field.inputMode ?? "text"}
+          placeholder={field.placeholder && contributionText(field.placeholder)}
+          helperText={field.helperText && contributionText(field.helperText)}
+          error={errors[field.id]}
+          value={String(values[field.id] ?? "")}
+          onChange={(event) => updateValue(field.id, event.target.value)}
+          onBlur={reactive ? flush : undefined}
+        />
+      );
+    }
+    if (field.kind === "textarea") {
+      return (
+        <TextArea
+          label={contributionText(field.label)}
+          placeholder={field.placeholder && contributionText(field.placeholder)}
+          helperText={field.helperText && contributionText(field.helperText)}
+          rows={field.rows ?? 4}
+          error={errors[field.id]}
+          value={String(values[field.id] ?? "")}
+          onChange={(event) => updateValue(field.id, event.target.value)}
+          onBlur={reactive ? flush : undefined}
+        />
+      );
+    }
+    if (field.kind === "time") {
+      return (
+        <TimeField
+          label={contributionText(field.label)}
+          helperText={field.helperText && contributionText(field.helperText)}
+          error={errors[field.id]}
+          minuteStep={field.minuteStep}
+          hoursLabel={t("viewer.hours")}
+          minutesLabel={t("viewer.minutes")}
+          value={String(values[field.id] ?? "")}
+          onChange={(value) => {
+            updateValue(field.id, value);
+            if (reactive) flush();
+          }}
+        />
+      );
+    }
+    if (field.kind === "secret") {
+      return (
+        <PluginSecretField
+          field={field}
+          adapter={view.secrets}
+          error={errors[field.id]}
+          onChanged={() => setSecretsRevision((current) => current + 1)}
+        />
+      );
+    }
+    if (field.kind === "select") {
+      return (
+        <PluginDynamicSelectField
+          field={field}
+          value={String(values[field.id] ?? "")}
+          values={values}
+          resolve={view.resolveOptions}
+          revision={secretsRevision}
+          error={errors[field.id]}
+          onChange={(value) => updateValue(field.id, value)}
+          onBlur={reactive ? flush : undefined}
+        />
+      );
+    }
+    if (field.kind === "choice") {
+      return (
+        <ChoiceGroup
+          label={contributionText(field.label)}
+          error={errors[field.id]}
+          options={field.options.map((option) => ({
+            value: option.value,
+            label: contributionText(option.label),
+            icon: option.icon ? renderPluginIcon(option.icon, 15) : undefined,
+          }))}
+          value={String(values[field.id] ?? "")}
+          onChange={(value) => updateValue(field.id, value)}
+        />
+      );
+    }
+    if (field.kind === "checkbox") {
+      return (
+        <Checkbox
+          label={contributionText(field.label)}
+          description={field.description && contributionText(field.description)}
+          error={errors[field.id]}
+          checked={values[field.id] === true}
+          onChange={(event) => updateValue(field.id, event.target.checked)}
+        />
+      );
+    }
+    return null;
+  };
 
   return (
-    <Stack
-      as="form"
-      gap="md"
-      className="px-0.5 py-1"
+    <form
+      className="flex flex-col"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      {view.fields
-        .filter((field) => fieldVisible(field, values))
-        .map((field) => {
-          if (field.kind === "text") {
-            return (
-              <TextField
-                key={field.id}
-                label={contributionText(field.label)}
-                variant="outlined"
-                type={field.inputMode ?? "text"}
-                placeholder={field.placeholder && contributionText(field.placeholder)}
-                helperText={field.helperText && contributionText(field.helperText)}
-                error={errors[field.id]}
-                value={String(values[field.id] ?? "")}
-                onChange={(event) => updateValue(field.id, event.target.value)}
-                onBlur={reactive ? flush : undefined}
-              />
-            );
-          }
-          if (field.kind === "textarea") {
-            return (
-              <TextArea
-                key={field.id}
-                label={contributionText(field.label)}
-                placeholder={field.placeholder && contributionText(field.placeholder)}
-                helperText={field.helperText && contributionText(field.helperText)}
-                rows={field.rows ?? 4}
-                error={errors[field.id]}
-                value={String(values[field.id] ?? "")}
-                onChange={(event) => updateValue(field.id, event.target.value)}
-                onBlur={reactive ? flush : undefined}
-              />
-            );
-          }
-          if (field.kind === "time") {
-            return (
-              <TimeField
-                key={field.id}
-                label={contributionText(field.label)}
-                helperText={field.helperText && contributionText(field.helperText)}
-                error={errors[field.id]}
-                minuteStep={field.minuteStep}
-                hoursLabel={t("viewer.hours")}
-                minutesLabel={t("viewer.minutes")}
-                value={String(values[field.id] ?? "")}
-                onChange={(value) => {
-                  updateValue(field.id, value);
-                  if (reactive) flush();
-                }}
-              />
-            );
-          }
-          if (field.kind === "number") {
-            return (
-              <TextField
-                key={field.id}
-                label={contributionText(field.label)}
-                variant="outlined"
-                type="number"
-                min={field.min}
-                max={field.max}
-                step={field.step}
-                helperText={field.helperText && contributionText(field.helperText)}
-                error={errors[field.id]}
-                value={String(values[field.id] ?? 0)}
-                onChange={(event) => updateValue(field.id, Number(event.target.value))}
-                onBlur={reactive ? flush : undefined}
-              />
-            );
-          }
-          if (field.kind === "secret") {
-            return (
-              <PluginSecretField
-                key={field.id}
-                field={field}
-                adapter={view.secrets}
-                error={errors[field.id]}
-                onChanged={() => setSecretsRevision((current) => current + 1)}
-              />
-            );
-          }
-          if (field.kind === "select") {
-            if (field.dynamicOptions) {
-              return (
-                <PluginDynamicSelectField
-                  key={field.id}
-                  field={field}
-                  value={String(values[field.id] ?? "")}
-                  values={values}
-                  resolve={view.resolveOptions}
-                  revision={secretsRevision}
-                  error={errors[field.id]}
-                  onChange={(value) => updateValue(field.id, value)}
-                  onBlur={reactive ? flush : undefined}
-                />
-              );
-            }
-            return (
-              <Select
-                key={field.id}
-                label={contributionText(field.label)}
-                variant="outlined"
-                helperText={field.helperText && contributionText(field.helperText)}
-                options={field.options.map((option) => ({
-                  value: option.value,
-                  label: contributionText(option.label),
-                }))}
-                value={String(values[field.id] ?? "")}
-                error={errors[field.id]}
-                onChange={(value) => updateValue(field.id, value)}
-              />
-            );
-          }
-          if (field.kind === "choice") {
-            return (
-              <ChoiceGroup
-                key={field.id}
-                label={contributionText(field.label)}
-                error={errors[field.id]}
-                options={field.options.map((option) => ({
-                  value: option.value,
-                  label: contributionText(option.label),
-                  icon: option.icon ? renderPluginIcon(option.icon, 15) : undefined,
-                }))}
-                value={String(values[field.id] ?? "")}
-                onChange={(value) => updateValue(field.id, value)}
-              />
-            );
-          }
-          if (field.kind === "checkbox") {
-            return (
-              <Checkbox
-                key={field.id}
-                label={contributionText(field.label)}
-                description={field.description && contributionText(field.description)}
-                error={errors[field.id]}
-                checked={values[field.id] === true}
-                onChange={(event) => updateValue(field.id, event.target.checked)}
-              />
-            );
-          }
-          // Same row anatomy as the app's own settings panels (SettingsRow):
-          // title + optional description on the left, the switch trailing.
+      {visibleFields.map((field, index) => {
+        if (pluginFormFieldLayout(field) === "row") {
+          const row = rowField(field);
+          if (!row) return null;
+          // Consecutive rows are divided by hairlines, as in the app's own
+          // settings lists; a row after a full-width field starts a new run.
+          const previous = visibleFields[index - 1];
           return (
-            <div key={field.id} className="flex items-start justify-between gap-6">
-              <div className="min-w-0">
-                <p className="font-sans text-sm font-medium text-fg">{contributionText(field.label)}</p>
-                {field.description && (
-                  <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">
-                    {contributionText(field.description)}
-                  </p>
-                )}
-              </div>
-              <Toggle
-                aria-label={contributionText(field.label)}
-                error={errors[field.id]}
-                checked={values[field.id] === true}
-                onChange={(checked) => updateValue(field.id, checked)}
-                className="shrink-0 pt-0.5"
-              />
-            </div>
+            <SettingsRow
+              key={field.id}
+              borderless={!previous || pluginFormFieldLayout(previous) !== "row"}
+              title={contributionText(field.label)}
+              description={row.description}
+              control={row.control}
+            />
           );
-        })}
+        }
+        return (
+          <div key={field.id} className="py-2.5">
+            {stackedField(field)}
+          </div>
+        );
+      })}
       {!reactive && (
-        <Stack direction="horizontal" justify="end">
+        <div className="flex justify-end pt-3">
           <Button type="submit" size="sm" disabled={busy}>
             {view.submitLabel ?? t("viewer.submit")}
           </Button>
-        </Stack>
+        </div>
       )}
-    </Stack>
+    </form>
   );
 }

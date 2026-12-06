@@ -3,7 +3,7 @@
  * squeezed toolbars and lists into a form's column; the vocabulary's kinds
  * already say what a view needs, so the host sizes by kind.
  */
-import type { PluginViewContent } from "./plugin-types";
+import type { PluginFormField, PluginViewContent } from "./plugin-types";
 
 export type PluginViewSize = "compact" | "standard" | "wide";
 
@@ -23,3 +23,17 @@ export const PLUGIN_DIALOG_WIDTH: Record<PluginViewSize, string> = {
   standard: "max-w-xl",
   wide: "max-w-3xl",
 };
+
+/**
+ * Where a form field sits, matching the app's own settings: a field holding
+ * one short value (a switch, a number, a pick from a fixed list) is a settings
+ * row with its control trailing; free text, credentials and catalogs that may
+ * fall back to typing take the full width under their label.
+ */
+export function pluginFormFieldLayout(
+  field: Pick<PluginFormField, "kind"> & { dynamicOptions?: boolean },
+): "row" | "stacked" {
+  if (field.kind === "toggle" || field.kind === "number") return "row";
+  if (field.kind === "select" && !field.dynamicOptions) return "row";
+  return "stacked";
+}

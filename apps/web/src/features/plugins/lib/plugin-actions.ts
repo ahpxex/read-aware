@@ -1,4 +1,4 @@
-import type { PluginAction } from "./plugin-types";
+import type { PluginAction, PluginViewContent } from "./plugin-types";
 
 /** How many actions a view-level toolbar shows inline before folding the rest. */
 export const TOOLBAR_INLINE_LIMIT = 2;
@@ -52,4 +52,15 @@ export function splitToolbarActions(actions: readonly PluginAction[]): ToolbarAc
   }
   if (overflow.length === 1) return { inline: [...actions], overflow: [] };
   return { inline, overflow };
+}
+
+/**
+ * The actions a hosted view shows on its heading line: a list's, table's or
+ * tree's own toolbar. A timeline list keeps its actions beside its range tabs,
+ * and detail views place theirs with their content, so neither lifts.
+ */
+export function headingToolbarActions(view: PluginViewContent): PluginAction[] {
+  if (view.kind === "list") return view.timeline ? [] : (view.actions ?? []);
+  if (view.kind === "table" || view.kind === "tree") return view.actions ?? [];
+  return [];
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { PluginAction } from "./plugin-types";
-import { splitToolbarActions } from "./plugin-actions";
+import { headingToolbarActions, splitToolbarActions } from "./plugin-actions";
 
 const action = (id: string, extra: Partial<PluginAction> = {}): PluginAction => ({
   id,
@@ -94,5 +94,27 @@ describe("splitToolbarActions", () => {
     ]);
     expect(ids(split.inline)).toEqual(["x"]);
     expect(ids(split.overflow)).toEqual(["a", "b"]);
+  });
+});
+
+describe("headingToolbarActions", () => {
+  const actions = [action("add"), action("refresh")];
+
+  test("a list, table or tree puts its toolbar on the heading line", () => {
+    expect(ids(headingToolbarActions({ kind: "list", items: [], actions }))).toEqual(["add", "refresh"]);
+    expect(ids(headingToolbarActions({ kind: "table", columns: [], rows: [], actions }))).toEqual(["add", "refresh"]);
+    expect(ids(headingToolbarActions({ kind: "tree", title: "Contents", nodes: [], actions }))).toEqual([
+      "add",
+      "refresh",
+    ]);
+  });
+
+  test("a timeline keeps its actions beside its range tabs", () => {
+    expect(headingToolbarActions({ kind: "list", items: [], actions, timeline: true })).toEqual([]);
+  });
+
+  test("other views place their actions themselves", () => {
+    expect(headingToolbarActions({ kind: "detail", content: [], actions })).toEqual([]);
+    expect(headingToolbarActions({ kind: "list", items: [] })).toEqual([]);
   });
 });

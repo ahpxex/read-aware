@@ -11,16 +11,19 @@ export function PluginTableViewBody({
   view,
   busy,
   onResult,
+  actionsInHeader = false,
 }: {
   view: PluginTableView;
   busy: boolean;
   onResult: PluginResultRunner;
+  /** The host shows the view's toolbar on its heading line (headingToolbarActions). */
+  actionsInHeader?: boolean;
 }) {
   const { t } = useTranslation("plugins");
   const selectable = view.rows.some((row) => row.onSelect);
   return (
     <Stack gap="sm" className="min-w-0 max-w-full">
-      {view.actions?.length ? (
+      {!actionsInHeader && view.actions?.length ? (
         <PluginActionGroup actions={view.actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
       ) : null}
       <div

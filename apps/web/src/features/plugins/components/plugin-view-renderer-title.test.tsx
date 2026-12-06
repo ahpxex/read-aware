@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { initI18n } from "../../../i18n";
 import type { PluginView } from "../lib/plugin-types";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 
-test("a root title that repeats the container title is not rendered twice, pushed views keep theirs", async () => {
+/** Mounts into a fresh JSDOM with the globals React and the renderer need. */
+async function withDom(run: (dom: JSDOM, root: Root) => Promise<void>) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
   const globals = {
     window: dom.window,
@@ -25,16 +26,31 @@ test("a root title that repeats the container title is not rendered twice, pushe
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   const root = createRoot(dom.window.document.getElementById("root")!);
-  const detail: PluginView = { kind: "detail", title: "Jumper", content: [{ kind: "text", text: "Pushed body" }] };
-  const view: PluginView = {
-    kind: "detail",
-    title: "Jumper",
-    content: [{ kind: "text", text: "Root body" }],
-    actions: [{ id: "details", label: "Details", run: () => ({ view: detail }) }],
-  };
-  const headings = () => [...dom.window.document.querySelectorAll("p.font-semibold")].map((node) => node.textContent);
   try {
     await initI18n("en");
+    await run(dom, root);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    dom.window.close();
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
+test("a root title that repeats the container title is not rendered twice, pushed views keep theirs", async () => {
+  await withDom(async (dom, root) => {
+    const detail: PluginView = { kind: "detail", title: "Jumper", content: [{ kind: "text", text: "Pushed body" }] };
+    const view: PluginView = {
+      kind: "detail",
+      title: "Jumper",
+      content: [{ kind: "text", text: "Root body" }],
+      actions: [{ id: "details", label: "Details", run: () => ({ view: detail }) }],
+    };
+    const headings = () => [...dom.window.document.querySelectorAll("p.font-semibold")].map((node) => node.textContent);
     await act(async () => {
       root.render(
         <StrictMode>
@@ -65,14 +81,42 @@ test("a root title that repeats the container title is not rendered twice, pushe
     expect(headings()).toEqual(["Jumper"]);
     expect(dom.window.document.querySelector('button[aria-label="Back"]')).not.toBeNull();
     expect(dom.window.document.body.textContent).toContain("Pushed body");
-  } finally {
+  });
+});
+
+test("a list's toolbar shares the heading's line, once, and moves to a pushed view's own title row", async () => {
+  await withDom(async (dom, root) => {
+    const pushed: PluginView = {
+      kind: "list",
+      title: "Archive",
+      items: [{ id: "b", title: "Older" }],
+      actions: [{ id: "purge", label: "Purge", run: () => undefined }],
+    };
+    const view: PluginView = {
+      kind: "list",
+      items: [{ id: "a", title: "Entry" }],
+      actions: [{ id: "archive", label: "Archive", run: () => ({ view: pushed }) }],
+    };
+    const buttons = (label: string) =>
+      [...dom.window.document.querySelectorAll("button")].filter((button) => button.textContent === label);
     await act(async () => {
-      root.unmount();
+      root.render(
+        <StrictMode>
+          <PluginViewRenderer view={view} heading={<h2>Notes</h2>} />
+        </StrictMode>,
+      );
     });
-    dom.window.close();
-    for (const [key, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else Reflect.deleteProperty(globalThis, key);
-    }
-  }
+    expect(buttons("Archive")).toHaveLength(1);
+    const headingLine = dom.window.document.querySelector("h2")!.parentElement!.parentElement!;
+    expect(headingLine.contains(buttons("Archive")[0])).toBe(true);
+    await act(async () => {
+      buttons("Archive")[0].click();
+    });
+    expect(buttons("Purge")).toHaveLength(1);
+    expect(headingLine.contains(buttons("Purge")[0])).toBe(false);
+    const titleRow = [...dom.window.document.querySelectorAll("p.font-semibold")].find(
+      (node) => node.textContent === "Archive",
+    )!.parentElement!.parentElement!;
+    expect(titleRow.contains(buttons("Purge")[0])).toBe(true);
+  });
 });

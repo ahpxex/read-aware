@@ -1,6 +1,6 @@
 /** Host renderer for the declarative plugin component vocabulary. */
 import { CaretLeft } from "@phosphor-icons/react";
-import { useCallback, useEffect, useLayoutEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
 import {
   InlineError,
   Body,
@@ -17,6 +17,7 @@ import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { Markdown } from "../../ai/components/Markdown";
+import { headingToolbarActions } from "../lib/plugin-actions";
 import type { PluginView } from "../lib/plugin-types";
 import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
@@ -53,6 +54,13 @@ type PluginViewRendererProps = {
    * pushed views keep their own titles next to the back control.
    */
   containerTitle?: string;
+  /**
+   * The container's own heading (a dialog's plugin name, a page's title),
+   * shown above the view, loading and failure alike. A list, table or tree
+   * with no title of its own puts its toolbar on this line, beside the name
+   * it acts under, rather than on a row of its own.
+   */
+  heading?: ReactNode;
   /** Stable identity of the hosting view; lets a timeline persist its tab. */
   viewStateKey?: string;
   /**
@@ -74,6 +82,7 @@ export function PluginViewRenderer({
   onRequestRefresh,
   dialogFooter = false,
   containerTitle,
+  heading,
   viewStateKey,
   scroll = "contained",
   className,
@@ -112,14 +121,34 @@ export function PluginViewRenderer({
     [session, renderKey],
   );
 
-  if (viewError) {
-    return <InlineError className={className}>{t("viewer.invalidView")}</InlineError>;
-  }
+  // Lifted out of the view's body: the toolbar shares a line with the
+  // heading (or the view's title and back control) instead of taking a row of
+  // its own, and stays in place while a contained view scrolls.
+  const toolbarActions = current ? headingToolbarActions(current) : [];
+  const toolbar =
+    toolbarActions.length > 0 ? (
+      <PluginActionGroup actions={toolbarActions} busy={busy} align="end" display="toolbar" onResult={handleResult} />
+    ) : null;
+  const viewRow = stack.length > 1 || Boolean(title);
+  const headingLine = (trailing: ReactNode) =>
+    heading ? (
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 pb-2">
+        <div className="min-w-0 flex-1">{heading}</div>
+        {trailing && <div className="shrink-0">{trailing}</div>}
+      </div>
+    ) : null;
 
-  if (!current) {
+  if (viewError || !current) {
     return (
-      <Stack align="center" justify="center" className={cn("py-10", className)}>
-        <Spinner size="sm" label={t("viewer.loading")} />
+      <Stack gap="sm" className={cn("min-h-0", className)}>
+        {headingLine(null)}
+        {viewError ? (
+          <InlineError>{t("viewer.invalidView")}</InlineError>
+        ) : (
+          <Stack align="center" justify="center" className="py-10">
+            <Spinner size="sm" label={t("viewer.loading")} />
+          </Stack>
+        )}
       </Stack>
     );
   }
@@ -130,6 +159,7 @@ export function PluginViewRenderer({
       {current.kind === "list" && (
         <PluginListViewBody
           view={current}
+          actionsInHeader={toolbar !== null}
           busy={busy}
           onResult={handleResult}
           searchQuery={searchQuery}
@@ -140,8 +170,12 @@ export function PluginViewRenderer({
         />
       )}
       {current.kind === "form" && <PluginFormViewBody view={current} busy={busy} onResult={handleResult} />}
-      {current.kind === "table" && <PluginTableViewBody view={current} busy={busy} onResult={handleResult} />}
-      {current.kind === "tree" && <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} />}
+      {current.kind === "table" && (
+        <PluginTableViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
+      )}
+      {current.kind === "tree" && (
+        <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
+      )}
       {current.kind === "image" && <PluginImageViewBody view={current} />}
       {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
       {current.kind === "blocks" && (
@@ -169,6 +203,7 @@ export function PluginViewRenderer({
   return (
     <>
       <Stack gap="sm" className={cn("min-h-0", className)}>
+        {headingLine(viewRow ? null : toolbar)}
         {current.fileDrop && (
           <PluginFileDrop drop={current.fileDrop} busy={busy} visible={!detailDialog} onResult={handleResult} />
         )}
@@ -180,19 +215,24 @@ export function PluginViewRenderer({
             {liveFailure.body}
           </InlineError>
         )}
-        {(stack.length > 1 || title) && (
-          <Stack direction="horizontal" gap="xs" align="center" className="shrink-0">
-            {stack.length > 1 && (
-              <IconButton
-                label={t("viewer.back")}
-                size="sm"
-                onClick={session.back}
-                className="text-fg-muted hover:text-fg"
-                icon={<CaretLeft size={16} weight="regular" aria-hidden="true" />}
-              />
+        {(viewRow || (toolbar && !heading)) && (
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
+            {viewRow && (
+              <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-1">
+                {stack.length > 1 && (
+                  <IconButton
+                    label={t("viewer.back")}
+                    size="sm"
+                    onClick={session.back}
+                    className="text-fg-muted hover:text-fg"
+                    icon={<CaretLeft size={16} weight="regular" aria-hidden="true" />}
+                  />
+                )}
+                {title && <Body className="truncate text-sm font-semibold text-fg">{title}</Body>}
+              </Stack>
             )}
-            {title && <Body className="truncate text-sm font-semibold text-fg">{title}</Body>}
-          </Stack>
+            {toolbar && <div className="ml-auto shrink-0">{toolbar}</div>}
+          </div>
         )}
 
         {dialogFooter && current.kind === "detail" ? (
@@ -217,11 +257,18 @@ export function PluginViewRenderer({
         {dialogFooter && (
           <Stack gap="md" className="shrink-0 pt-2">
             <Divider />
-            <Stack direction="horizontal" gap="sm" align="center" justify="end" wrap>
+            {/* The detail's own actions lead; the host's Close stays at the end. */}
+            <Stack direction="horizontal" gap="sm" align="center" wrap>
               {current.kind === "detail" && current.actions && current.actions.length > 0 && (
-                <PluginActionGroup actions={current.actions} busy={busy} display="buttons" onResult={handleResult} />
+                <PluginActionGroup
+                  actions={current.actions}
+                  busy={busy}
+                  display="toolbar"
+                  menuSide="top"
+                  onResult={handleResult}
+                />
               )}
-              <Button variant="outline" size="sm" disabled={busy} onClick={session.close}>
+              <Button variant="outline" size="sm" disabled={busy} onClick={session.close} className="ml-auto">
                 {t("viewer.close")}
               </Button>
             </Stack>

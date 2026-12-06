@@ -40,6 +40,8 @@ type PluginListViewBodyProps = {
    * the timeline's selected range persists across reopens under it.
    */
   viewStateKey?: string;
+  /** The host shows the list's toolbar on its heading line (headingToolbarActions). */
+  actionsInHeader?: boolean;
 };
 
 const SEARCH_DEBOUNCE_MS = 200;
@@ -80,6 +82,7 @@ export function PluginListViewBody({
   searchQuery = "",
   onQuery,
   viewStateKey,
+  actionsInHeader = false,
 }: PluginListViewBodyProps) {
   const { t } = useTranslation("plugins");
   const locale = useLocale();
@@ -206,9 +209,10 @@ export function PluginListViewBody({
       })
     : [];
 
-  const listActions = view.actions?.length ? (
-    <PluginActionGroup actions={view.actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
-  ) : null;
+  const listActions =
+    !actionsInHeader && view.actions?.length ? (
+      <PluginActionGroup actions={view.actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
+    ) : null;
 
   // A go-to box stays put while its long answer scrolls under it: the field is
   // the whole point of the surface, so it must never leave the viewport.

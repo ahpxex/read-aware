@@ -12,13 +12,15 @@ type PluginActionGroupProps = {
   busy: boolean;
   align?: "start" | "end";
   /**
-   * `buttons`: every action as a labeled button — dialog footers and inline
-   * `actions` blocks, where the plugin composes the row itself.
-   * `toolbar`: a view-level command row — primary actions inline as labeled
-   * buttons, everything else behind one "More" menu, so a long action list
-   * never becomes a strip of icon-only buttons.
+   * `buttons`: every action as a labeled button — inline `actions` blocks,
+   * where the plugin composes the row itself.
+   * `toolbar`: a view-level command row or a dialog footer — primary actions
+   * inline as labeled buttons, everything else behind one "More" menu, so a
+   * long action list neither wraps nor becomes a strip of icon-only buttons.
    */
   display?: "buttons" | "toolbar";
+  /** Which way the "More" menu opens; a footer's opens upward. */
+  menuSide?: "top" | "bottom";
   onResult: PluginResultRunner;
 };
 
@@ -27,6 +29,7 @@ export function PluginActionGroup({
   busy,
   align = "start",
   display = "buttons",
+  menuSide = "bottom",
   onResult,
 }: PluginActionGroupProps) {
   const { t } = useTranslation("plugins");
@@ -50,6 +53,7 @@ export function PluginActionGroup({
       {overflow.length > 0 && (
         <DropdownMenu
           align={align === "end" ? "right" : "left"}
+          side={menuSide}
           triggerLabel={t("viewer.more")}
           trigger={
             // The "More" control sits in the same row as the labeled outline

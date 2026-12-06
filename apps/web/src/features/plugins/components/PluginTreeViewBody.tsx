@@ -12,16 +12,19 @@ export function PluginTreeViewBody({
   view,
   busy,
   onResult,
+  actionsInHeader = false,
 }: {
   view: PluginTreeView;
   busy: boolean;
   onResult: PluginResultRunner;
+  /** The host shows the view's toolbar on its heading line (headingToolbarActions). */
+  actionsInHeader?: boolean;
 }) {
   const { t } = useTranslation("plugins");
   const tree = usePluginTree(view, busy, onResult);
   return (
     <Stack gap="sm" className="min-w-0 max-w-full">
-      {view.actions?.length ? (
+      {!actionsInHeader && view.actions?.length ? (
         <PluginActionGroup actions={view.actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
       ) : null}
       <div

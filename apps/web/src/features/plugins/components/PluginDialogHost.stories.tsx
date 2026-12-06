@@ -78,6 +78,30 @@ export const ListView: Story = {
   },
 };
 
+/**
+ * A list with a toolbar and no title of its own: the toolbar shares the dialog
+ * title's line instead of taking a row above the list, and stays put while the
+ * list scrolls.
+ */
+export const ListWithToolbar: Story = {
+  decorators: [
+    pending({
+      kind: "list",
+      items: Array.from({ length: 14 }, (_, i) => ({
+        id: `n${i}`,
+        title: `Note ${i + 1}`,
+        subtitle: "Pale Fire · Canto Two",
+      })),
+      actions: [
+        { id: "new", label: "New note", priority: "primary", run: () => undefined },
+        { id: "import", label: "Import", run: () => undefined },
+        { id: "export", label: "Export", priority: "secondary", run: () => undefined },
+        { id: "clear", label: "Clear all", variant: "danger", priority: "secondary", run: () => undefined },
+      ],
+    }),
+  ],
+};
+
 /** A form view — the dialog gets a fixed footer for the submit action. */
 export const FormView: Story = {
   decorators: [

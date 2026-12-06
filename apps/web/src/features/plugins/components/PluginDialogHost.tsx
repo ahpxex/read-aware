@@ -1,7 +1,8 @@
 /**
  * The one modal container for plugin views opened by selection actions and
  * palette commands. The dialog title names the owning plugin (provenance stays
- * visible); the view's own title renders inside unless it only repeats it. Its
+ * visible) and carries a list's, table's or tree's toolbar on its line; the
+ * view's own title renders inside unless it only repeats it. Its
  * width follows the root view's kind (pluginViewSize), and its height hugs the
  * content up to the window, with longer views scrolling inside.
  *
@@ -10,7 +11,7 @@
  * there, e.g. AI not configured) instead of closing into a corner toast.
  */
 import { useAtom, useSetAtom } from "jotai";
-import { Button, Dialog, InlineError } from "@read-aware/ui";
+import { Button, Dialog, DialogTitle, InlineError, Stack } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, useTranslation } from "../../../i18n";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
@@ -25,11 +26,13 @@ export function PluginDialogHost() {
   const setSettingsSection = useSetAtom(settingsSectionRequestAtom);
   const close = () => setRequest((current) => (current?.requestId === request?.requestId ? null : current));
   const described = request?.failure ? describeErrorCode(request.failure.code) : null;
+  // The title is rendered with the body so the view's toolbar can share its line.
+  const heading = <DialogTitle>{request?.pluginName}</DialogTitle>;
   return (
     <Dialog
       open={request !== null}
       onClose={close}
-      title={request?.pluginName ?? ""}
+      aria-label={request?.pluginName}
       bounded
       className={cn(
         "w-full max-h-[min(100%,48rem)]",
@@ -37,27 +40,30 @@ export function PluginDialogHost() {
       )}
     >
       {request?.failure ? (
-        <InlineError
-          onRetry={request.failure.retry}
-          retryLabel={t("common:errorBoundary.retry")}
-          action={
-            described?.action === "open-ai-settings" ? (
-              <Button
-                variant="link"
-                onClick={() => {
-                  close();
-                  setSettingsSection("ai");
-                  setSettingsOpen(true);
-                }}
-                className="h-auto p-0 align-baseline text-xs underline underline-offset-2"
-              >
-                {t("common:actions.openSettings")}
-              </Button>
-            ) : undefined
-          }
-        >
-          {described?.body ?? t("plugins:runtime.actionFailed")}
-        </InlineError>
+        <Stack gap="md">
+          {heading}
+          <InlineError
+            onRetry={request.failure.retry}
+            retryLabel={t("common:errorBoundary.retry")}
+            action={
+              described?.action === "open-ai-settings" ? (
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    close();
+                    setSettingsSection("ai");
+                    setSettingsOpen(true);
+                  }}
+                  className="h-auto p-0 align-baseline text-xs underline underline-offset-2"
+                >
+                  {t("common:actions.openSettings")}
+                </Button>
+              ) : undefined
+            }
+          >
+            {described?.body ?? t("plugins:runtime.actionFailed")}
+          </InlineError>
+        </Stack>
       ) : (
         request && (
           <PluginViewRenderer
@@ -66,6 +72,7 @@ export function PluginDialogHost() {
             onClose={close}
             dialogFooter
             containerTitle={request.pluginName}
+            heading={heading}
             viewStateKey={request.pluginId}
             className="min-h-0 flex-1"
           />

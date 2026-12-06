@@ -8,7 +8,6 @@
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
 import { Caption, Heading, Stack } from "@read-aware/ui";
-import { cn } from "@read-aware/ui/cn";
 import { showPluginFailureToast } from "../lib/plugin-toast";
 import { headerActionsAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
@@ -56,14 +55,18 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
       // that same viewport (VirtualRows).
       className="mx-auto w-full max-w-5xl px-6 py-8 pb-[calc(2rem+var(--ra-safe-bottom))]"
     >
-      {viewDepth <= 1 && (
-        <Stack gap="xs" className={cn("shrink-0", action.pluginName === title ? "mb-4" : "mb-6")}>
-          <Heading as="h1">{title}</Heading>
-          {action.pluginName !== title && <Caption className="text-fg-subtle">{action.pluginName}</Caption>}
-        </Stack>
-      )}
       <PluginViewRenderer
         view={view}
+        // A pushed view takes over the page with its own title and back control.
+        heading={
+          viewDepth <= 1 ? (
+            <Stack gap="xs">
+              <Heading as="h1">{title}</Heading>
+              {action.pluginName !== title && <Caption className="text-fg-subtle">{action.pluginName}</Caption>}
+            </Stack>
+          ) : undefined
+        }
+        containerTitle={title}
         onClose={onExit}
         onDepthChange={setViewDepth}
         onRequestRefresh={refreshView}

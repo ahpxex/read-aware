@@ -24,6 +24,36 @@
     "sync:transport"
   ],
   "main": "main.js",
+  "translations": {
+    "zh-Hans": {
+      "name": "WebDAV 同步",
+      "description": "通过你自己的 WebDAV 服务器（Nextcloud、坚果云等）同步端到端加密的书库，而不经过 ReadAware 中继。"
+    },
+    "zh-Hant": {
+      "name": "WebDAV 同步",
+      "description": "透過你自己的 WebDAV 伺服器（Nextcloud、坚果云等）同步端對端加密的書庫，而不經過 ReadAware 中繼。"
+    },
+    "ja": {
+      "name": "WebDAV 同期",
+      "description": "ReadAware の中継の代わりに、自分の WebDAV サーバー（Nextcloud、坚果云など）経由でエンドツーエンド暗号化されたライブラリを同期します。"
+    },
+    "ru": {
+      "name": "WebDAV-синхронизация",
+      "description": "Синхронизируйте библиотеку со сквозным шифрованием через собственный сервер WebDAV (Nextcloud, 坚果云 и др.) вместо ретранслятора ReadAware."
+    },
+    "fr": {
+      "name": "Synchronisation WebDAV",
+      "description": "Synchronisez votre bibliothèque chiffrée de bout en bout via votre propre serveur WebDAV (Nextcloud, 坚果云…) plutôt que par le relais ReadAware."
+    },
+    "de": {
+      "name": "WebDAV-Sync",
+      "description": "Synchronisiere deine Ende-zu-Ende-verschlüsselte Bibliothek über deinen eigenen WebDAV-Server (Nextcloud, 坚果云 …) statt über das ReadAware-Relay."
+    },
+    "es": {
+      "name": "Sincronización WebDAV",
+      "description": "Sincroniza tu biblioteca cifrada de extremo a extremo a través de tu propio servidor WebDAV (Nextcloud, 坚果云…) en lugar del relé de ReadAware."
+    }
+  },
   "networkAccess": { "origins": ["*"] },
   "settings": [
     {

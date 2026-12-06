@@ -20,6 +20,19 @@ type DialogProps = {
 
 const EXIT_DURATION_MS = 240;
 
+/**
+ * A dialog's title line. Dialog renders one for `title`; a caller that lays
+ * out its own title row (a title with trailing actions) renders it in the body
+ * instead and names the panel with `aria-label`.
+ */
+export function DialogTitle({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className={cn("text-lg font-semibold tracking-tight text-fg", className)}>
+      {children}
+    </h2>
+  );
+}
+
 export function Dialog({
   open,
   onClose,
@@ -148,9 +161,9 @@ export function Dialog({
         }}
       >
         {title && (
-          <h2 id={titleId} className={cn("text-lg font-semibold tracking-tight", bounded && "shrink-0")}>
+          <DialogTitle id={titleId} className={cn(bounded && "shrink-0")}>
             {title}
-          </h2>
+          </DialogTitle>
         )}
         <div className={cn("text-sm leading-relaxed text-fg-muted", bounded && "flex min-h-0 flex-1 flex-col")}>
           {children}

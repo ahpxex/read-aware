@@ -38,7 +38,7 @@ export { Quote } from "./Quote";
 export { Section } from "./Section";
 export { SettingsRow } from "./SettingsRow";
 export { Tabs } from "./Tabs";
-export { Dialog } from "./Dialog";
+export { Dialog, DialogTitle } from "./Dialog";
 export { Tooltip } from "./Tooltip";
 export { Sidebar } from "./Sidebar";
 export { Spinner } from "./Spinner";

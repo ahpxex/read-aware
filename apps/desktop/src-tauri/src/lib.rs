@@ -23,6 +23,7 @@ mod file_associations;
 mod fonts;
 mod import;
 mod local_api;
+mod mac_open_panel;
 mod native_path;
 mod os_facts;
 mod palm_book;
@@ -1184,6 +1185,8 @@ pub fn run() {
             wheel_phase::install(app.handle().clone());
             #[cfg(target_os = "macos")]
             window_input::install();
+            #[cfg(target_os = "macos")]
+            mac_open_panel::schedule_initial_warmup(app.handle().clone());
 
             // No forced preference: the config painted light paper, so swap in
             // dark paper when the OS scheme is dark and a dark boot never
@@ -1199,6 +1202,10 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                #[cfg(target_os = "macos")]
+                if window.label() == "main" {
+                    mac_open_panel::on_main_window_destroyed();
+                }
                 if let Some(targets) = window.app_handle().try_state::<save_targets::SaveTargets>() {
                     targets.release_owner(window.label());
                 }
@@ -1461,6 +1468,8 @@ pub fn run() {
             move_task_to_back,
             book_pick_start,
             book_pick_poll,
+            mac_open_panel::book_files_pick,
+            mac_open_panel::book_picker_focus,
             book_folders::book_folder_pick,
             book_folders::book_folder_pick_start,
             book_folders::book_folder_pick_poll,
@@ -1503,6 +1512,8 @@ pub fn run() {
         // Preview expiry tasks retain AppHandles, so managed state may outlive
         // the event loop. Clean up at actual exit, after coordinated flushing.
         if matches!(&_event, tauri::RunEvent::Exit) {
+            #[cfg(target_os = "macos")]
+            mac_open_panel::shutdown();
             if let Err(error) = resources::external::shutdown(_app_handle) {
                 log::warn!("External resource exit cleanup failed: {error}");
             }

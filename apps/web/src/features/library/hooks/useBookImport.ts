@@ -5,7 +5,7 @@ import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
 import { importBook, type ImportOutcome } from "../lib/book-import";
-import { canUseNativeFilePicker, pickBookFilesNative } from "../lib/pick-book-files";
+import { canUseNativeFilePicker, focusBookPickerNative, pickBookFilesNative } from "../lib/pick-book-files";
 import { pickBookFolderNative } from "../lib/pick-book-folder";
 import {
   compareFolderPaths,
@@ -181,7 +181,10 @@ export function useBookImport({ reportError }: BookImportOptions) {
     // native OS dialog (with a real Books format filter) instead. Web/dev falls
     // back to the hidden file input.
     if (canUseNativeFilePicker()) {
-      if (pickerPendingRef.current) return;
+      if (pickerPendingRef.current) {
+        void focusBookPickerNative();
+        return;
+      }
       pickerPendingRef.current = true;
       void pickBookFilesNative(tRef.current)
         .then(importSources)
@@ -212,7 +215,10 @@ export function useBookImport({ reportError }: BookImportOptions) {
 
   const openFolderImportPicker = useCallback(() => {
     if (canUseNativeFilePicker()) {
-      if (pickerPendingRef.current) return;
+      if (pickerPendingRef.current) {
+        void focusBookPickerNative();
+        return;
+      }
       pickerPendingRef.current = true;
       void pickBookFolderNative(tRef.current)
         .then(async (pick) => {

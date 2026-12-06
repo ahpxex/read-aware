@@ -2,8 +2,11 @@ import { awaitParkedPick } from "../../../platform/android-parked-pick";
 import { invoke } from "../../../platform/ipc";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { TFunction } from "i18next";
-import { isAndroid, isTauri } from "../../../platform/environment";
+import { isAndroid, isMacOS, isTauri } from "../../../platform/environment";
+import { createLogger } from "../../../platform/logger";
 import type { BookImportSource } from "./library-types";
+
+const log = createLogger("library-import");
 
 type AndroidBookPickBridge = {
   startBookPick?: (generation: number) => void;
@@ -137,12 +140,36 @@ async function pickBooksAndroid(): Promise<AndroidBookPick[] | null> {
   return lines.length > 0 ? lines.map(parseParkedPick) : null;
 }
 
+type NativeBookPick = {
+  path: string;
+  name: string;
+  size: number;
+};
+
+/**
+ * macOS presents the pre-warmed book/folder picker as a standalone `NSOpenPanel`
+ * rather than a window sheet, so clicking the main window can tuck it behind.
+ * Re-triggering Import brings that live panel forward instead of appearing dead.
+ */
+export async function focusBookPickerNative(): Promise<void> {
+  if (!isTauri() || !isMacOS()) return;
+  try {
+    await invoke("book_picker_focus");
+  } catch (error) {
+    log.warn("Could not focus the open file picker", error);
+  }
+}
+
 /**
  * Open the native OS file dialog with a real "Books" format filter. Every
  * platform returns lightweight path descriptors — Rust copies and extracts
  * from the path directly (`native_path::materialize` resolves Android
  * `content://` URIs), so book bytes never cross the IPC bridge at import.
- * Android routes around the dialog plugin entirely (see pickBooksAndroid).
+ *
+ * - Android routes around `tauri-plugin-dialog` via park-and-poll (see `pickBooksAndroid`).
+ * - macOS routes through `book_files_pick` (`mac_open_panel.rs`), which keeps a
+ *   pre-warmed `NSOpenPanel`, uses `beginWithCompletionHandler:` instead of a
+ *   blocking sheet transition, and returns sizes in the same IPC round-trip.
  */
 export async function pickBookFilesNative(t: TFunction<"shelf">): Promise<BookImportSource[]> {
   if (isAndroid()) {
@@ -156,6 +183,20 @@ export async function pickBookFilesNative(t: TFunction<"shelf">): Promise<BookIm
         size: pick.size ?? (await invoke<number>("book_file_size", { path: pick.uri })),
       })),
     );
+  }
+
+  if (isMacOS()) {
+    const picks = await invoke<NativeBookPick[] | null>("book_files_pick", {
+      title: t("importDialog.title"),
+      extensions: [...BOOK_FILE_EXTENSIONS],
+    });
+    if (picks == null) return [];
+    return picks.map((pick) => ({
+      kind: "native-path" as const,
+      path: pick.path,
+      name: pick.name || fileNameFromPath(pick.path),
+      size: pick.size,
+    }));
   }
 
   const selection = await open({

@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 /// Simple book suffixes registered with the OS. The file picker additionally
 /// admits ZIP candidates; external opening only admits the `.fb2.zip` suffix.
-const BOOK_EXTENSIONS: [&str; 23] = [
+pub(crate) const BOOK_EXTENSIONS: [&str; 23] = [
     "epub", "mobi", "prc", "azw3", "azw", "kf8", "fb2", "fbz", "cbz", "cbr", "cb7", "cbt", "txt",
     "html", "htm", "pdf", "text", "xhtml", "md", "markdown", "docx", "odt", "rtf",
 ];

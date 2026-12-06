@@ -169,26 +169,34 @@ pub async fn book_folder_pick(
     window: tauri::Window,
     title: String,
 ) -> Result<Option<FolderScan>, CommandError> {
-    use tauri_plugin_dialog::{DialogExt, FilePath};
-    let (sender, receiver) = tokio::sync::oneshot::channel();
-    app.dialog()
-        .file()
-        .set_parent(&window)
-        .set_title(title)
-        .pick_folder(move |picked| {
-            // The waiter only disappears if the command itself was dropped.
-            let _ = sender.send(picked);
-        });
-    let picked = receiver
-        .await
-        .map_err(|_| CommandError::internal("folder dialog closed without a result"))?;
-    let path = match picked {
+    #[cfg(target_os = "macos")]
+    let path = match crate::mac_open_panel::pick_folder(&app, &window, title).await? {
         None => return Ok(None),
-        Some(FilePath::Path(path)) => path,
-        Some(FilePath::Url(url)) => {
-            return Err(CommandError::internal(format!(
-                "folder dialog returned a URL: {url}"
-            )));
+        Some(path) => path,
+    };
+    #[cfg(not(target_os = "macos"))]
+    let path = {
+        use tauri_plugin_dialog::{DialogExt, FilePath};
+        let (sender, receiver) = tokio::sync::oneshot::channel();
+        app.dialog()
+            .file()
+            .set_parent(&window)
+            .set_title(title)
+            .pick_folder(move |picked| {
+                // The waiter only disappears if the command itself was dropped.
+                let _ = sender.send(picked);
+            });
+        let picked = receiver
+            .await
+            .map_err(|_| CommandError::internal("folder dialog closed without a result"))?;
+        match picked {
+            None => return Ok(None),
+            Some(FilePath::Path(path)) => path,
+            Some(FilePath::Url(url)) => {
+                return Err(CommandError::internal(format!(
+                    "folder dialog returned a URL: {url}"
+                )));
+            }
         }
     };
     blocking("book_folder_pick", move || scan_folder(&path).map(Some)).await

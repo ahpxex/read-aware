@@ -7,6 +7,7 @@ import type {
 } from "./plugin-types";
 import type { PluginResultOptions } from "../components/plugin-view-types";
 import { navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
+import { pluginViewSize, type PluginViewSize } from "./plugin-view-layout";
 import {
   observePluginCallbackOwners,
   releasePluginCallbacks,
@@ -48,7 +49,13 @@ export type PluginViewSnapshot = {
   liveError: unknown;
   /** Text the top frame's plugin-computed search last answered; "" without one. */
   searchQuery: string;
-  dialog: { requestId: number; title: string; session: PluginViewSession } | null;
+  dialog: {
+    requestId: number;
+    title: string;
+    session: PluginViewSession;
+    /** Set once from the view the dialog opens with; standard while it loads. */
+    size?: PluginViewSize;
+  } | null;
 };
 
 /** Own the normalized callbacks, not discarded fields from a raw declaration. */
@@ -382,8 +389,12 @@ export class PluginViewSession {
       if (result.fieldErrors) {
         if (dialog) throw new PluginViewError("Dialog item cannot return form field errors");
       } else if (result.view) {
-        if (dialog) this.snapshot.dialog!.session.setRoot(result.view);
-        else {
+        if (dialog) {
+          const child = this.snapshot.dialog!.session;
+          child.setRoot(result.view);
+          const opened = child.getSnapshot().stack[0];
+          if (opened) this.publish({ dialog: { ...this.snapshot.dialog!, size: pluginViewSize(opened) } });
+        } else {
           const frame = this.ownFrame(result.view, ++this.nextFrameKey);
           try {
             const navigation = result.navigation === undefined ? options?.navigation : result.navigation;

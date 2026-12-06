@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pluginFormFieldLayout, pluginViewSize } from "./plugin-view-layout";
+import { declaredPluginViewSize, pluginFormFieldLayout, pluginViewSize } from "./plugin-view-layout";
 
 test("forms, editors and prose open compact", () => {
   expect(pluginViewSize({ kind: "form" })).toBe("compact");
@@ -29,4 +29,14 @@ test("short values sit in a settings row; free text takes the full width", () =>
   for (const kind of ["text", "textarea", "secret", "time", "choice", "checkbox"] as const) {
     expect(pluginFormFieldLayout({ kind })).toBe("stacked");
   }
+});
+
+test("a declared size wins over the kind; an invalid one falls back", () => {
+  expect(pluginViewSize({ kind: "table", size: "compact" })).toBe("compact");
+  expect(pluginViewSize({ kind: "form", size: "wide" })).toBe("wide");
+  expect(pluginViewSize({ kind: "form", size: "huge" })).toBe("compact");
+  expect(declaredPluginViewSize({ size: "wide" })).toBe("wide");
+  expect(declaredPluginViewSize({ size: "huge" })).toBeUndefined();
+  expect(declaredPluginViewSize({})).toBeUndefined();
+  expect(declaredPluginViewSize(null)).toBeUndefined();
 });

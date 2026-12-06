@@ -679,3 +679,29 @@ test("a list search answer swaps the frame in place, drops stale or malformed an
   f.session.dispose();
   expect(f.registry.size).toBe(0);
 });
+
+test("a nested dialog takes its width from the view it opens with, not from later frames", async () => {
+  const f = fixture();
+  f.session.setRoot(f.view("root"));
+  const pending = f.session.run(
+    () => ({ view: f.wire({ kind: "table", columns: [{ id: "a", label: "A" }], rows: [] }) }),
+    {
+      presentation: "dialog",
+    },
+  );
+  expect(f.session.getSnapshot().dialog?.size).toBeUndefined();
+  await pending;
+  expect(f.session.getSnapshot().dialog?.size).toBe("wide");
+  const child = f.session.getSnapshot().dialog!.session;
+  await child.run(() => ({ view: f.wire({ kind: "markdown", markdown: "pushed", size: "compact" }) }));
+  expect(child.getSnapshot().stack).toHaveLength(2);
+  expect(f.session.getSnapshot().dialog?.size).toBe("wide");
+
+  await f.session.run(
+    () => ({ view: f.wire({ kind: "table", columns: [{ id: "a", label: "A" }], rows: [], size: "standard" }) }),
+    {
+      presentation: "dialog",
+    },
+  );
+  expect(f.session.getSnapshot().dialog?.size).toBe("standard");
+});

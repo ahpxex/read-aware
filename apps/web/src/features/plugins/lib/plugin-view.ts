@@ -817,6 +817,7 @@ function normalizeBlock(input: unknown, context: string, depth: number): PluginB
           description: string(value.description, `${context}.description`, true),
           blocks,
           gap,
+          ...(value.actions == null ? {} : { actions: normalizeActions(value.actions, `${context}.actions`) }),
         }
       : { kind, blocks, gap };
   }
@@ -875,6 +876,9 @@ function normalizeDetailView(input: Record<string, unknown>, context: string): P
 export function normalizePluginView(input: unknown): PluginView {
   const value = record(input, "view");
   const view = normalizeViewContent(value);
+  if (value.size != null) {
+    view.size = oneOf(value.size, ["compact", "standard", "wide"] as const, "standard", "view.size");
+  }
   if (value.fileDrop != null) {
     const drop = record(value.fileDrop, "view.fileDrop");
     if (typeof drop.onDrop !== "function" || (drop.multiple !== undefined && typeof drop.multiple !== "boolean"))

@@ -173,11 +173,21 @@ describe("plugin capability negotiation", () => {
   });
 
   test("negotiates paged data views and bounded editor declarations without adding data permissions", () => {
-    for (const version of ["^1.5.0", "^1.6.0", "^1.7.0", "^1.8.0", "^1.9.0", "^1.10.0", "^1.11.0", "^1.12.0"]) {
+    for (const version of [
+      "^1.5.0",
+      "^1.6.0",
+      "^1.7.0",
+      "^1.8.0",
+      "^1.9.0",
+      "^1.10.0",
+      "^1.11.0",
+      "^1.12.0",
+      "^1.13.0",
+    ]) {
       const request = manifest({ requires: { schemas: { views: version } } });
       expect(() => assertPluginCapabilityRequirements(request)).not.toThrow();
       const visible = resolvePluginCapabilities(request);
-      expect(visible.schemas.views).toBe("1.12.0");
+      expect(visible.schemas.views).toBe("1.13.0");
       expect(visible.domains.library).toBeUndefined();
       expect(visible.domains.reading).toBeUndefined();
     }

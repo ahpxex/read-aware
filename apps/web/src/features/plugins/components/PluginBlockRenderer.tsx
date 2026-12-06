@@ -142,7 +142,15 @@ function PluginBlockRenderer({
   if (block.kind === "divider") return <Divider />;
   if (block.kind === "section") {
     return (
-      <Section title={block.title} description={block.description}>
+      <Section
+        title={block.title}
+        description={block.description}
+        actions={
+          block.actions?.length ? (
+            <PluginActionGroup actions={block.actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
+          ) : undefined
+        }
+      >
         <PluginBlocks blocks={block.blocks} gap={block.gap} stackDepth={stackDepth} busy={busy} onResult={onResult} />
       </Section>
     );

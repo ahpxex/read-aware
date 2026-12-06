@@ -14,6 +14,7 @@ import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { renderPluginIcon } from "../lib/plugin-icons";
+import { declaredPluginViewSize, PLUGIN_POPOVER_WIDTH } from "../lib/plugin-view-layout";
 import { showPluginFailureToast } from "../lib/plugin-toast";
 import type { HeaderActionInput, PluginHeaderSurface, RegisteredHeaderAction } from "../lib/plugin-types";
 import { HEADER_PIN_LIMIT, headerActionsAtom, pluginPlacementAtom } from "../state/plugin-store";
@@ -200,7 +201,7 @@ function PluginHeaderPopupButton({
           </span>
         )
       }
-      panelClassName="w-[28rem] max-w-[calc(100vw-2rem)]"
+      panelClassName={cn(PLUGIN_POPOVER_WIDTH[declaredPluginViewSize(view) ?? "standard"], "max-w-[calc(100vw-2rem)]")}
     >
       <PluginViewRenderer view={view} onClose={() => setOpen(false)} className="max-h-[min(32rem,70vh)]" />
     </Popover>

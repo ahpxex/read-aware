@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ScrollArea } from "@read-aware/ui";
 import type { PluginBlock } from "../lib/plugin-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { everyBlockKind, noopRunner, sampleActions } from "./plugin.fixtures";
@@ -134,6 +135,49 @@ export const SectionsAndGroups: Story = {
           { kind: "metric", label: "Streak", value: "12 days" },
           { kind: "progress", value: 40, label: "Weekly goal", showValue: true },
         ],
+      },
+    ],
+  },
+};
+
+/**
+ * Views 1.13 section actions: commands on the section's header line, a
+ * toolbar with the usual priorities. A section without a title still shows
+ * them, aligned to the end.
+ */
+export const SectionActions: Story = {
+  // A list virtualizes against the surface's scroll area, as in a dialog or page.
+  decorators: [
+    (Story) => (
+      <ScrollArea className="h-[28rem]">
+        <Story />
+      </ScrollArea>
+    ),
+  ],
+  args: {
+    blocks: [
+      {
+        kind: "section",
+        title: "Image themes",
+        actions: [{ id: "new", label: "New theme", icon: "plus", priority: "primary", run: () => null }],
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              { id: "a", title: "Paper", subtitle: "Light · Opacity 40% · Dimming 35%", icon: "image" },
+              { id: "b", title: "Night", subtitle: "Dark · Opacity 60% · Dimming 20%", icon: "image" },
+            ],
+          },
+        ],
+      },
+      {
+        kind: "section",
+        description: "Kept on this device only.",
+        actions: [
+          { id: "export", label: "Export", run: () => null },
+          { id: "clear", label: "Clear", variant: "danger", run: () => null },
+        ],
+        blocks: [{ kind: "text", text: "12 entries.", tone: "muted" }],
       },
     ],
   },

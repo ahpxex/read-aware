@@ -442,3 +442,36 @@ describe("plugin-computed list search (views 1.12)", () => {
     ).toThrow(PluginViewError);
   });
 });
+
+describe("container size and section actions (views 1.13)", () => {
+  test("a view may declare the width its container opens at; other values reject", () => {
+    for (const size of ["compact", "standard", "wide"] as const) {
+      expect(normalizePluginView({ kind: "markdown", markdown: "x", size }).size).toBe(size);
+    }
+    expect(normalizePluginView({ kind: "markdown", markdown: "x" }).size).toBeUndefined();
+    for (const size of ["huge", 3, true]) {
+      expect(() => normalizePluginView({ kind: "markdown", markdown: "x", size })).toThrow(PluginViewError);
+    }
+  });
+  test("a section carries its own actions, with or without a title", () => {
+    const run = () => null;
+    const titled = normalizePluginView({
+      kind: "blocks",
+      blocks: [{ kind: "section", title: "Themes", blocks: [], actions: [{ id: "new", label: "New theme", run }] }],
+    });
+    expect(titled).toMatchObject({ blocks: [{ kind: "section", actions: [{ id: "new", label: "New theme", run }] }] });
+    const untitled = normalizePluginView({
+      kind: "blocks",
+      blocks: [{ kind: "section", blocks: [], actions: [{ id: "new", label: "New", run }] }],
+    });
+    expect(untitled).toMatchObject({ blocks: [{ kind: "section", actions: [{ id: "new" }] }] });
+    const plain = normalizePluginView({ kind: "blocks", blocks: [{ kind: "section", blocks: [] }] });
+    expect(plain).toMatchObject({ blocks: [{ kind: "section" }] });
+    expect((plain as { blocks: Array<{ actions?: unknown }> }).blocks[0]!.actions).toBeUndefined();
+    for (const actions of [{}, [{ id: "new", label: "New", run: "fn" }]]) {
+      expect(() => normalizePluginView({ kind: "blocks", blocks: [{ kind: "section", blocks: [], actions }] })).toThrow(
+        PluginViewError,
+      );
+    }
+  });
+});

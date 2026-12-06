@@ -1070,6 +1070,9 @@ export type PluginBlock =
       description?: string;
       blocks: PluginBlock[];
       gap?: PluginLayoutGap;
+      /** Views 1.13: commands for this section, shown at the end of its header
+       * line as a toolbar (priorities as in a view toolbar). */
+      actions?: PluginAction[];
     }
   /** A vertical group for composing blocks without introducing raw layout. */
   | { kind: "group"; blocks: PluginBlock[]; gap?: PluginLayoutGap }
@@ -1143,6 +1146,14 @@ export type PluginViewCloseReason = "closed" | "back" | "replaced" | "reset" | "
 /** Error copy and retry eligibility are host-owned; never pass a raw Error/message. */
 export type PluginToast = string | { kind: "error"; code: string; retry?: () => void | Promise<void> };
 export type PluginView = PluginViewContent & {
+  /**
+   * Views 1.13: how wide a dialog or popup opens for this view — the same
+   * vocabulary as column `minWidth`. Without it a dialog sizes by kind (forms,
+   * editors and prose compact, tables wide, the rest standard) and a popup
+   * stays standard. Read once from the view a container opens with; pushed
+   * views and live snapshots never resize it, and full pages ignore it.
+   */
+  size?: "compact" | "standard" | "wide";
   /** Once when this accepted frame is removed, not when covered or live-updated.
    * Notification only: cannot veto closing or return navigation. Not guaranteed after
    * activation retirement/crash; use activate's disposer for activation resources. */

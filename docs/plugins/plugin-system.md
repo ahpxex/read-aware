@@ -2244,6 +2244,45 @@ remain for concentrated E2E. Tree is added in views 1.6 and resource raster imag
 in views 1.7 below; the bounded editor is available in views 1.11. The stated
 real-runtime acceptance gaps remain open.
 
+### Container Size and Section Actions (Views 1.13)
+
+[代码] Dialogs and popups size themselves to the view they open with. A dialog
+sizes by kind (forms, editors and markdown compact, tables wide, everything else
+standard), stays within the window's height and scrolls inside. A popup keeps one
+standard width. `schemas.views` 1.13 adds optional `PluginView.size:
+"compact" | "standard" | "wide"`, using the same vocabulary as column
+`minWidth`, for a view whose kind gives the wrong width: a detail that is mostly
+a wide table, or a list of short choices. The host reads the hint once, from the
+view a dialog or popup opens with (a dialog opened from a row with
+`presentation: "dialog"` included). Pushed views and live snapshots never
+resize the container, and full pages and the settings panel ignore the hint.
+Any value other than the three names fails validation.
+
+A section block may carry `actions`, which render at the end of its header line
+as a toolbar, with priorities as in a view toolbar. It suits commands that
+belong to that part of a composed view, such as "New theme" above a list of
+themes. A section without a title still shows its actions, aligned to the end.
+
+The host places a few things without new fields. A list's, table's or tree's
+own `actions` share the line with the container's heading (a dialog's plugin
+name or a page's title) or with the view's title, and they stay put while
+the view scrolls. Timeline lists keep their actions beside their range tabs, and
+lists nested in blocks keep their own toolbar. In a detail dialog the view's
+actions lead the footer and the host's Close stays at the end. Plugin forms
+follow the app's settings: a toggle, number or fixed-choice select is a row with
+its control at the end, and free text takes the full width under its label. An
+empty list, table or tree shows its `emptyText` as one muted line.
+
+Image Background 1.4 is the first consumer: "New theme" moves from its list's
+toolbar to the "Image themes" section header.
+
+[验证] Normalization (size and section actions, both valid and rejected),
+how the session sizes a nested dialog when it opens, capability negotiation and
+the mounted renderer's heading-line toolbar have tests. The Storybook fixtures
+include a dialog list with a toolbar and a long plugin name at phone width.
+Running Image Background's settings page in the desktop app remains for
+concentrated E2E.
+
 ### Plugin-Computed List Search (Views 1.12)
 
 [代码] `schemas.views` 1.12 adds `PluginListView.search` for lists whose

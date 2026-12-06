@@ -284,7 +284,7 @@ export function PluginViewRenderer({
         onClose={closeDetailDialog}
         aria-label={detailDialog?.title || t("viewer.detail")}
         bounded
-        className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH.standard)}
+        className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH[detailDialog?.size ?? "standard"])}
       >
         {detailDialog && (
           <PluginViewRenderer

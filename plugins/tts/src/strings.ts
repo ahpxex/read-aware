@@ -1,12 +1,57 @@
 /**
- * Runtime copy, resolved against the live app locale (`ctx.locale`) the same
- * way the host resolves PluginText: exact tag, then base language, then the
- * English default.
+ * Plugin copy in every app language. Two ways out:
+ *
+ *  - `tr(locale, key)` resolves one string now, the same way the host
+ *    resolves PluginText (exact tag, then base language, then the English
+ *    default). Use it only for copy built at call time.
+ *  - `localized(render)` builds a `{ default, translations }` bundle the host
+ *    resolves at render time, so the text follows a language switch. Use it
+ *    for anything the host keeps after the call returns (voice labels, the
+ *    provider label, settings options).
  */
+import type { PluginLocalizedText } from "@read-aware/plugin-types";
+import type { Vendor } from "./vendors";
 
-type Localized = { default: string; [locale: string]: string };
+/** The app's translation tags; English is each entry's `default`. */
+export const TRANSLATION_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"] as const;
+type TranslationLocale = (typeof TRANSLATION_LOCALES)[number];
 
-const STRINGS = {
+type Localized = { default: string } & Record<TranslationLocale, string>;
+
+export const STRINGS = {
+  /** The plugin's display name; must equal manifest `name` / `translations.*.name`. */
+  pluginName: {
+    default: "TTS Voices",
+    "zh-Hans": "TTS 声音",
+    "zh-Hant": "TTS 聲音",
+    ja: "TTS 音声",
+    ru: "Голоса TTS",
+    fr: "Voix TTS",
+    de: "TTS-Stimmen",
+    es: "Voces TTS",
+  },
+  /** The voice provider's name, shown alongside its voices. */
+  providerLabel: {
+    default: "TTS",
+    "zh-Hans": "语音合成",
+    "zh-Hant": "語音合成",
+    ja: "音声合成",
+    ru: "Синтез речи",
+    fr: "Synthèse vocale",
+    de: "Sprachsynthese",
+    es: "Síntesis de voz",
+  },
+  /** The custom provider's name (the brands keep their own names). */
+  vendorCustom: {
+    default: "Custom endpoint",
+    "zh-Hans": "自定义端点",
+    "zh-Hant": "自訂端點",
+    ja: "カスタムエンドポイント",
+    ru: "Свой сервер",
+    fr: "Point de terminaison",
+    de: "Eigener Endpunkt",
+    es: "Endpoint personalizado",
+  },
   /** The empty-value entry offered at the top of a listed voice catalog. */
   defaultVoice: {
     default: "Default voice",
@@ -40,16 +85,16 @@ const STRINGS = {
     de: "lokal",
     es: "local",
   },
-  /** `{vendor}` — the provider's display name. */
+  /** `{vendor}` — the provider's display name; `{plugin}` — pluginName. */
   keyMissing: {
-    default: "{vendor} API key not set — add it in Settings → TTS Voices",
-    "zh-Hans": "未设置 {vendor} API 密钥——请到 设置 → TTS Voices 填写",
-    "zh-Hant": "未設定 {vendor} API 金鑰——請到 設定 → TTS Voices 填寫",
-    ja: "{vendor} のAPIキーが未設定です。設定 → TTS Voices で追加してください",
-    ru: "Ключ API {vendor} не задан — добавьте его в Настройки → TTS Voices",
-    fr: "Clé API {vendor} manquante — ajoutez-la dans Réglages → TTS Voices",
-    de: "{vendor}-API-Schlüssel fehlt — in Einstellungen → TTS Voices hinterlegen",
-    es: "Falta la clave de API de {vendor}: añádela en Ajustes → TTS Voices",
+    default: "{vendor} API key not set — add it in Settings → {plugin}",
+    "zh-Hans": "未设置 {vendor} API 密钥，请在设置 → {plugin} 中填写",
+    "zh-Hant": "未設定 {vendor} API 金鑰，請在設定 → {plugin} 中填寫",
+    ja: "{vendor} のAPIキーが未設定です。設定 → {plugin} で追加してください",
+    ru: "Ключ API {vendor} не задан — добавьте его в Настройки → {plugin}",
+    fr: "Clé API {vendor} manquante — ajoutez-la dans Réglages → {plugin}",
+    de: "{vendor}-API-Schlüssel fehlt — in Einstellungen → {plugin} hinterlegen",
+    es: "Falta la clave de API de {vendor}: añádela en Ajustes → {plugin}",
   },
   /** `{vendor}` and `{status}` — a failed synthesis HTTP status. */
   vendorStatus: {
@@ -69,20 +114,20 @@ const STRINGS = {
     "zh-Hant": "{vendor} 未回傳可播放的音訊",
     ja: "{vendor} が再生可能な音声を返しませんでした",
     ru: "{vendor} не вернул воспроизводимое аудио",
-    fr: "{vendor} n'a renvoyé aucun audio lisible",
+    fr: "{vendor} n’a renvoyé aucun audio lisible",
     de: "{vendor} hat keine abspielbaren Audiodaten zurückgegeben",
     es: "{vendor} no devolvió audio reproducible",
   },
-  /** The custom provider needs its endpoint before it can speak. */
+  /** The custom provider needs its endpoint before it can speak; `{plugin}` — pluginName. */
   endpointMissing: {
-    default: "Set the custom endpoint URL in Settings → TTS Voices",
-    "zh-Hans": "请到 设置 → TTS Voices 填写自定义端点地址",
-    "zh-Hant": "請到 設定 → TTS Voices 填寫自訂端點位址",
-    ja: "設定 → TTS Voices でカスタムエンドポイントのURLを設定してください",
-    ru: "Укажите URL своего сервера в Настройки → TTS Voices",
-    fr: "Définissez l'URL du point de terminaison dans Réglages → TTS Voices",
-    de: "Die Endpunkt-URL in Einstellungen → TTS Voices setzen",
-    es: "Configura la URL del endpoint en Ajustes → TTS Voices",
+    default: "Set the custom endpoint URL in Settings → {plugin}",
+    "zh-Hans": "请在设置 → {plugin} 中填写自定义端点地址",
+    "zh-Hant": "請在設定 → {plugin} 中填寫自訂端點位址",
+    ja: "設定 → {plugin} でカスタムエンドポイントのURLを設定してください",
+    ru: "Укажите URL своего сервера в Настройки → {plugin}",
+    fr: "Définissez l’URL du point de terminaison dans Réglages → {plugin}",
+    de: "Die Endpunkt-URL in Einstellungen → {plugin} setzen",
+    es: "Configura la URL del endpoint en Ajustes → {plugin}",
   },
 } satisfies Record<string, Localized>;
 
@@ -90,16 +135,38 @@ export type TtsStringKey = keyof typeof STRINGS;
 
 export function tr(locale: string, key: TtsStringKey, params?: Record<string, string | number>): string {
   const bundle: Localized = STRINGS[key];
+  const entries = Object.entries(bundle).filter(([candidate]) => candidate !== "default");
   const requested = locale.toLowerCase();
   const base = requested.split("-")[0];
-  const exact = Object.keys(bundle).find(
-    (candidate) => candidate !== "default" && candidate.toLowerCase() === requested,
-  );
-  const baseMatch =
-    exact ?? Object.keys(bundle).find((candidate) => candidate !== "default" && candidate.toLowerCase() === base);
-  let text = bundle[baseMatch ?? "default"] ?? bundle.default;
+  const match =
+    entries.find(([candidate]) => candidate.toLowerCase() === requested) ??
+    entries.find(([candidate]) => candidate.toLowerCase() === base);
+  let text = match?.[1] ?? bundle.default;
   for (const [name, value] of Object.entries(params ?? {})) {
     text = text.split(`{${name}}`).join(String(value));
   }
   return text;
+}
+
+/**
+ * A bundle covering every app language, rendered once per locale. `render`
+ * receives `"en"` for the default, which `tr` resolves to the English text.
+ */
+export function localized(render: (locale: string) => string): PluginLocalizedText {
+  return {
+    default: render("en"),
+    translations: Object.fromEntries(TRANSLATION_LOCALES.map((locale) => [locale, render(locale)])),
+  };
+}
+
+const VENDOR_BRANDS: Record<Exclude<Vendor, "custom">, string> = {
+  elevenlabs: "ElevenLabs",
+  fishaudio: "Fish Audio",
+  openai: "OpenAI",
+  mimo: "MiMo",
+};
+
+/** A vendor's display name: the brand itself, or the localized custom label. */
+export function vendorLabel(locale: string, vendor: Vendor): string {
+  return vendor === "custom" ? tr(locale, "vendorCustom") : VENDOR_BRANDS[vendor];
 }

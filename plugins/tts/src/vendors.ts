@@ -35,14 +35,6 @@ export type VoiceListRequest = {
 
 export type VoiceOption = { value: string; label: string };
 
-export const VENDOR_LABELS: Record<Vendor, string> = {
-  elevenlabs: "ElevenLabs",
-  fishaudio: "Fish Audio",
-  openai: "OpenAI",
-  mimo: "MiMo",
-  custom: "Custom endpoint",
-};
-
 /** The custom (often local) endpoint may be an open server — no key, no gate. */
 export function vendorNeedsKey(vendor: Vendor): boolean {
   return vendor !== "custom";

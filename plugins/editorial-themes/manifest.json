@@ -15,6 +15,36 @@
   "author": "ReadAware",
   "permissions": ["ui:themes"],
   "main": "main.js",
+  "translations": {
+    "zh-Hans": {
+      "name": "书卷主题",
+      "description": "两款书卷风格的主题，同时作用于整个应用和书页：“活字”是旧纸色的浅色主题，“夜曲”是沉静墨蓝的深色主题，正文使用 EB Garamond 书籍字体。"
+    },
+    "zh-Hant": {
+      "name": "書卷主題",
+      "description": "兩款書卷風格的主題，同時套用於整個應用程式與書頁：「活字」是舊紙色的淺色主題，「夜曲」是沉靜墨藍的深色主題，內文使用 EB Garamond 書籍字型。"
+    },
+    "ja": {
+      "name": "エディトリアルテーマ",
+      "description": "アプリ全体と本文ページに使える 2 つのエディトリアルテーマ。古い紙の色のライトテーマ「グーテンベルク」と、静かなインクブルーのダークテーマ「ノクターン」。本文は書籍用書体 EB Garamond で組まれます。"
+    },
+    "ru": {
+      "name": "Книжные темы",
+      "description": "Две книжные темы для всего приложения и страницы книги — «Гутенберг», светлая тема цвета старой бумаги, и «Ноктюрн», спокойная тёмная тема в чернильно-синих тонах, — набранные книжным шрифтом EB Garamond."
+    },
+    "fr": {
+      "name": "Thèmes éditoriaux",
+      "description": "Deux thèmes éditoriaux pour toute l’application et la page du livre — Gutenberg, un thème clair couleur papier ancien, et Nocturne, un thème sombre et discret bleu encre — composés en EB Garamond, un caractère de livre."
+    },
+    "de": {
+      "name": "Editorial-Designs",
+      "description": "Zwei Editorial-Designs für die ganze App und die Buchseite – Gutenberg, ein helles Design in der Farbe alten Papiers, und Nocturne, ein ruhiges, tintenblaues dunkles Design – gesetzt in der Buchschrift EB Garamond."
+    },
+    "es": {
+      "name": "Temas editoriales",
+      "description": "Dos temas editoriales para toda la aplicación y la página del libro —Gutenberg, un tema claro color papel envejecido, y Nocturno, un tema oscuro y sereno azul tinta—, compuestos con la tipografía de libro EB Garamond."
+    }
+  },
   "fonts": [
     {
       "id": "eb-garamond",
@@ -55,7 +85,15 @@
       "id": "gutenberg",
       "name": {
         "default": "Gutenberg",
-        "translations": { "zh-Hans": "活字", "zh-Hant": "活字", "ja": "グーテンベルク" }
+        "translations": {
+          "zh-Hans": "活字",
+          "zh-Hant": "活字",
+          "ja": "グーテンベルク",
+          "ru": "Гутенберг",
+          "fr": "Gutenberg",
+          "de": "Gutenberg",
+          "es": "Gutenberg"
+        }
       },
       "polarity": "light",
       "app": {
@@ -92,7 +130,15 @@
       "id": "nocturne",
       "name": {
         "default": "Nocturne",
-        "translations": { "zh-Hans": "夜曲", "zh-Hant": "夜曲", "ja": "ノクターン" }
+        "translations": {
+          "zh-Hans": "夜曲",
+          "zh-Hant": "夜曲",
+          "ja": "ノクターン",
+          "ru": "Ноктюрн",
+          "fr": "Nocturne",
+          "de": "Nocturne",
+          "es": "Nocturno"
+        }
       },
       "polarity": "dark",
       "app": {

@@ -17,14 +17,13 @@ import {
   workRating,
   type Fields,
 } from "./open-library";
+import { localized } from "./strings";
 
 const ORIGIN = "https://openlibrary.org";
 const SEARCH_FIELDS =
   "key,title,subtitle,author_name,first_publish_year,ratings_average,ratings_count,number_of_pages_median,subject,cover_i";
 
 type Network = NonNullable<PluginContext["services"]["network"]>;
-
-const label = (value: string, translations: Record<string, string>) => ({ default: value, translations });
 
 async function getJson(network: Network, path: string, query: Record<string, string> = {}): Promise<unknown> {
   const url = new URL(path, ORIGIN);
@@ -127,67 +126,27 @@ const plugin: PluginModule = {
           key: "rating",
           type: "rating",
           max: 5,
-          label: label("Open Library rating", {
-            "zh-Hans": "Open Library 评分",
-            "zh-Hant": "Open Library 評分",
-            ja: "Open Library の評価",
-            de: "Open-Library-Bewertung",
-            fr: "Note Open Library",
-            es: "Valoración en Open Library",
-            ru: "Оценка Open Library",
-          }),
+          label: localized("rating"),
         },
         {
           key: "ratingCount",
           type: "number",
-          label: label("Open Library ratings", {
-            "zh-Hans": "Open Library 评分人数",
-            "zh-Hant": "Open Library 評分人數",
-            ja: "Open Library の評価数",
-            de: "Open-Library-Bewertungen",
-            fr: "Nombre de notes Open Library",
-            es: "Valoraciones en Open Library",
-            ru: "Число оценок Open Library",
-          }),
+          label: localized("ratingCount"),
         },
         {
           key: "pages",
           type: "number",
-          label: label("Pages", {
-            "zh-Hans": "页数",
-            "zh-Hant": "頁數",
-            ja: "ページ数",
-            de: "Seiten",
-            fr: "Pages",
-            es: "Páginas",
-            ru: "Страниц",
-          }),
+          label: localized("pages"),
         },
         {
           key: "firstPublished",
           type: "date",
-          label: label("First published", {
-            "zh-Hans": "首次出版",
-            "zh-Hant": "首次出版",
-            ja: "初版",
-            de: "Erstausgabe",
-            fr: "Première publication",
-            es: "Primera publicación",
-            ru: "Первое издание",
-          }),
+          label: localized("firstPublished"),
         },
         {
           key: "url",
           type: "url",
-          label: label("Open Library page", {
-            "zh-Hans": "Open Library 页面",
-            "zh-Hant": "Open Library 頁面",
-            ja: "Open Library のページ",
-            de: "Open-Library-Seite",
-            fr: "Page Open Library",
-            es: "Página de Open Library",
-            ru: "Страница Open Library",
-          }),
+          label: localized("url"),
         },
       ],
       lookup: (book) => lookUp(network, book),

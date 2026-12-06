@@ -26,5 +26,35 @@
       "https://*.us.archive.org"
     ]
   },
-  "main": "main.js"
+  "main": "main.js",
+  "translations": {
+    "zh-Hans": {
+      "name": "Open Library",
+      "description": "在 Open Library（Internet Archive 的开放书目）中查找书籍：为你查询的书获取出版社、出版日期、主题、简介、页数、读者评分和封面。"
+    },
+    "zh-Hant": {
+      "name": "Open Library",
+      "description": "在 Open Library（Internet Archive 的開放書目）中查找書籍：為你查詢的書取得出版社、出版日期、主題、簡介、頁數、讀者評分和封面。"
+    },
+    "ja": {
+      "name": "Open Library",
+      "description": "Internet Archive の公開目録 Open Library で本を調べ、指定した本の出版社、出版日、主題、内容紹介、ページ数、読者の評価、表紙を取得します。"
+    },
+    "ru": {
+      "name": "Open Library",
+      "description": "Поиск книг в Open Library, открытом каталоге Internet Archive: издательство, дата издания, темы, аннотация, число страниц, оценки читателей и обложка для книг, о которых вы спрашиваете."
+    },
+    "fr": {
+      "name": "Open Library",
+      "description": "Recherchez des livres dans Open Library, le catalogue ouvert d’Internet Archive : éditeur, date de parution, sujets, résumé, nombre de pages, notes des lecteurs et couverture des livres que vous demandez."
+    },
+    "de": {
+      "name": "Open Library",
+      "description": "Schlage Bücher in Open Library nach, dem offenen Katalog von Internet Archive: Verlag, Erscheinungsdatum, Themen, Beschreibung, Seitenzahl, Leserbewertungen und Cover für die Bücher, nach denen du fragst."
+    },
+    "es": {
+      "name": "Open Library",
+      "description": "Busca libros en Open Library, el catálogo abierto de Internet Archive: editorial, fecha de publicación, temas, descripción, número de páginas, valoraciones de lectores y portada de los libros que consultes."
+    }
+  }
 }

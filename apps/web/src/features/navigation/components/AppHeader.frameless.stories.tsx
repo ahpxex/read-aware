@@ -1,11 +1,10 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
-import { ArrowsClockwise } from "@phosphor-icons/react";
-import { IconButton } from "@read-aware/ui";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
 import { AppHeader } from "./AppHeader";
+import { shelfViewControl } from "./header.fixtures";
 
 const pluginActions: RegisteredHeaderAction[] = [
   {
@@ -31,10 +30,6 @@ const pluginActions: RegisteredHeaderAction[] = [
     view: () => ({ kind: "detail", content: [] }),
   },
 ];
-
-const viewControl = (
-  <IconButton size="sm" label="Shelf view" icon={<ArrowsClockwise size={16} weight="regular" aria-hidden="true" />} />
-);
 
 /**
  * Stamps the shell attributes the desktop app sets on `<html>`.
@@ -105,20 +100,20 @@ type Story = StoryObj<typeof meta>;
 
 /** The cluster on the left, the caption controls owning the right. */
 export const Windows: Story = {
-  args: { viewControl },
+  args: { viewControl: shelfViewControl },
 };
 
 /** Linux is the same arrangement — one undecorated GTK window. */
 export const Linux: Story = {
   decorators: [withShellAttrs("linux")],
-  args: { viewControl },
+  args: { viewControl: shelfViewControl },
 };
 
 /** A full cluster on the left: the crowded case this layout has to survive. */
 export const Crowded: Story = {
   args: {
     isImporting: true,
-    viewControl,
+    viewControl: shelfViewControl,
     leadingStatus: <span className="text-caption text-fg-muted">Update available</span>,
   },
   decorators: [withAtoms(seed(headerActionsAtom, pluginActions))],

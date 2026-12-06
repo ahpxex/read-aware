@@ -4,4 +4,4 @@
  */
 
 // A surface hands the app header its contextual actions in this shape.
-export type { HeaderActionEntry } from "./lib/header-actions";
+export type { HeaderActionEntry, HeaderViewControl } from "./lib/header-actions";

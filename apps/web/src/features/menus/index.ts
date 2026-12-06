@@ -13,7 +13,7 @@ export { readerToolbarPlacementAtom, type ReaderToolbarPlacement } from "./state
 
 // The app header renders the primary navigation and the shelf header from
 // the resolved layouts, and shares the generic dots menu.
-export { MenuOverflow, type MenuOverflowEntry } from "./components/MenuOverflow";
+export { MenuOverflow, menuOverflowRowClass, type MenuOverflowEntry } from "./components/MenuOverflow";
 export { useMenuCatalog, useMenuLayouts } from "./hooks/useMenuLayouts";
 // Pages are described once for the navigation, the shelf header and the
 // command palette's "Go to" section.

@@ -11,7 +11,7 @@ import { MenuOverflow, type MenuOverflowEntry } from "../../menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
-import type { HeaderActionEntry } from "../lib/header-actions";
+import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { WindowCaptionControls } from "./WindowCaptionControls";
 
@@ -26,8 +26,9 @@ type AppHeaderProps = {
   onTopNavChange: (topNav: TopNav) => void;
   /** Quiet status/action rendered beside the native window controls. */
   leadingStatus?: ReactNode;
-  /** Optional context-specific control (e.g. the shelf view menu) shown in the cluster. */
-  viewControl?: ReactNode;
+  /** Optional context-specific control (e.g. the shelf view menu) shown in the
+   *  cluster, or as a full-width row when it sits in the dots menu. */
+  viewControl?: HeaderViewControl;
   /** The surface's own actions (the Agent page's conversation controls),
    *  shown ahead of the user-arranged shelf items. Atomized so narrow
    *  windows collapse the cluster one icon at a time into the dots menu —

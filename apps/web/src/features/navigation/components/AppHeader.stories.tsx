@@ -7,6 +7,7 @@ import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
 import type { HeaderActionEntry } from "../lib/header-actions";
 import { AppHeader } from "./AppHeader";
+import { shelfViewControl } from "./header.fixtures";
 
 const pluginActions: RegisteredHeaderAction[] = [
   {
@@ -163,13 +164,7 @@ export const Importing: Story = {
 /** With a contextual control in the cluster — the shelf's view menu. */
 export const WithViewControl: Story = {
   args: {
-    viewControl: (
-      <IconButton
-        size="sm"
-        label="Shelf view"
-        icon={<ArrowsClockwise size={16} weight="regular" aria-hidden="true" />}
-      />
-    ),
+    viewControl: shelfViewControl,
   },
 };
 
@@ -196,13 +191,7 @@ export const Crowded: Story = {
   args: {
     isImporting: true,
     leadingStatus: <span className="text-caption text-fg-muted">Update available</span>,
-    viewControl: (
-      <IconButton
-        size="sm"
-        label="Shelf view"
-        icon={<ArrowsClockwise size={16} weight="regular" aria-hidden="true" />}
-      />
-    ),
+    viewControl: shelfViewControl,
   },
   decorators: [withAtoms(seed(headerActionsAtom, pluginActions))],
 };

@@ -8,7 +8,6 @@
  * the primary navigation does not hold (see `resolveMenuLayouts`) and shelf
  * plugin contributions.
  */
-import type { ReactNode } from "react";
 import { FolderPlus, GearSix, MagnifyingGlass, Plus, SlidersHorizontal, type Icon } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -26,7 +25,7 @@ import {
   renderPluginIcon,
   type RegisteredHeaderAction,
 } from "../../plugins";
-import type { HeaderActionEntry } from "../lib/header-actions";
+import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
 
 export const headerIconButtonClass =
   "relative text-fg-muted hover:text-fg before:absolute before:-inset-1 before:content-['']";
@@ -40,7 +39,7 @@ type ShelfHeaderOptions = {
   onOpenSearch: () => void;
   onTopNavChange: (topNav: TopNav) => void;
   /** The shelf view widget, when the current surface has one. */
-  viewControl?: ReactNode;
+  viewControl?: HeaderViewControl;
 };
 
 type CoreAction = { label: string; tooltip?: string; Icon: Icon; run: () => void; disabled?: boolean };
@@ -160,7 +159,11 @@ export function useShelfHeaderEntries({
       if (!viewControl) return null;
       const label = tSettings("menus.items.viewControl");
       const icon = <SlidersHorizontal size={16} weight="regular" aria-hidden="true" />;
-      return { id, inline: viewControl, overflow: { id, label, icon, node: viewControl } };
+      return {
+        id,
+        inline: viewControl.inline,
+        overflow: { id, label, icon, node: viewControl.menuRow, nodeLayout: "row" },
+      };
     }
     if (id.startsWith("plugin:")) {
       const action = headerActions.find((entry) => pluginMenuId(entry.key) === id);

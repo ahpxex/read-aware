@@ -512,7 +512,11 @@ function App() {
             onOpenSearch={() => setSearchModalOpen(true)}
             onTopNavChange={setActiveTopNav}
             leadingStatus={<UpdateIndicator />}
-            viewControl={activeTopNav === "shelf" ? <ShelfManagementMenu /> : undefined}
+            viewControl={
+              activeTopNav === "shelf"
+                ? { inline: <ShelfManagementMenu />, menuRow: <ShelfManagementMenu menuItem /> }
+                : undefined
+            }
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
           />
 

@@ -14,3 +14,15 @@ export type HeaderActionEntry = {
   /** Rendering when collapsed into the dots overflow menu. */
   overflow: MenuOverflowEntry;
 };
+
+/**
+ * A surface's view control (the shelf's view menu) in both places it can sit:
+ * a compact trigger in the header cluster, or a full-width row in the dots
+ * menu whose trigger looks like the plain rows around it (see
+ * `menuOverflowRowClass`). A popover cannot restyle its own trigger from the
+ * outside, so the surface renders each placement.
+ */
+export type HeaderViewControl = {
+  inline: ReactNode;
+  menuRow: ReactNode;
+};

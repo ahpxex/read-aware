@@ -6,7 +6,7 @@
  */
 import { Check, DotsThreeVertical } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
-import { Button, Popover } from "@read-aware/ui";
+import { Button, buttonClassName, Popover } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 
@@ -25,6 +25,14 @@ export type MenuOverflowEntry = {
   disabled?: boolean;
   checked?: boolean;
 };
+
+const ROW_CLASS = "w-full justify-start rounded-control px-2 text-left";
+
+/** The plain action row's button styling, for a widget that owns its whole row
+ *  (`nodeLayout: "row"`): its popover trigger matches the rows around it. Lay
+ *  out the trigger content like a plain row — the icon in a `text-fg-muted`
+ *  span, then the label in a `min-w-0 flex-1 truncate` span. */
+export const menuOverflowRowClass = buttonClassName({ variant: "ghost", size: "sm", className: ROW_CLASS });
 
 type MenuOverflowProps = {
   entries: MenuOverflowEntry[];
@@ -92,7 +100,7 @@ export function MenuOverflow({ entries, className, align = "right", size = "md" 
                 }}
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start rounded-control px-2 text-left"
+                className={ROW_CLASS}
               >
                 <span className="text-fg-muted">{entry.icon}</span>
                 <span className="min-w-0 flex-1 truncate">{entry.label}</span>

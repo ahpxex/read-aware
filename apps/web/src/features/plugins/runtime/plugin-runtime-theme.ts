@@ -4,22 +4,26 @@ import { getDefaultStore } from "jotai";
 import { pluginThemesAtom } from "../state/plugin-store";
 import { BUILTIN_READER_PALETTES } from "../../settings";
 import { invoke } from "../../../platform/ipc";
+import { i18n } from "../../../i18n";
 import type { NativeResource, ResourceOwner } from "../../../services/resource-owner";
 import { validateThemeContributions, toPluginRef, isPluginRef } from "../lib/plugin-theme";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
+const BUILTIN_BASE_NAMES = { light: "Light", warm: "Warm", dark: "Dark" } as const;
+
 /** Copy public style values only: image assets/URLs and callbacks never leave
- * their owner. Auto/system are preferences, not concrete bases. */
+ * their owner. Auto/system are preferences, not concrete bases. Built-in base
+ * names come from the app's own page-color copy in the current language;
+ * plugins read the bases each time they build a view, so a language switch
+ * reaches them on the next read. */
 export function readerThemeBases(): PluginReaderThemeBase[] {
+  const locale = i18n.language;
   return structuredClone([
     ...(["light", "warm", "dark"] as const).map((ref) => ({
       ref,
       name: {
-        default: { light: "Light", warm: "Warm", dark: "Dark" }[ref],
-        translations: {
-          "zh-Hans": { light: "浅色", warm: "暖色", dark: "深色" }[ref],
-          "zh-Hant": { light: "淺色", warm: "暖色", dark: "深色" }[ref],
-        },
+        default: BUILTIN_BASE_NAMES[ref],
+        translations: { [locale]: i18n.t(`reader:pageColorOption.${ref}`) },
       },
       polarity: ref === "dark" ? ("dark" as const) : ("light" as const),
       reader: { palette: BUILTIN_READER_PALETTES[ref] },

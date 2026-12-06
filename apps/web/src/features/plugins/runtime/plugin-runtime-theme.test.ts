@@ -7,6 +7,9 @@ import { pluginThemesAtom, pluginSettingsPagesAtom, registerThemeContribution } 
 import { buildPluginContext } from "./plugin-context";
 import { resolveReaderPalette } from "../../settings/lib/reader-theme";
 import { describeContext } from "./plugin-worker-host";
+import { readerThemeBases } from "./plugin-runtime-theme";
+import { isPluginRef } from "../lib/plugin-theme";
+import { i18n, initI18n } from "../../../i18n";
 
 const manifest: PluginManifest = {
   id: "background-test",
@@ -192,4 +195,25 @@ test("custom settings pages are staged, replaceable and retired with their callb
   runtime.lifecycle.stop();
   expect(page()).toBeUndefined();
   expect(() => current.view()).toThrow();
+});
+
+test("built-in reader bases are named with the app's page-color copy in the current language", async () => {
+  await initI18n("en");
+  const original = i18n.language;
+  try {
+    for (const locale of ["ja", "de", "zh-Hant"]) {
+      const reader = await Bun.file(new URL(`../../../i18n/locales/${locale}/reader.json`, import.meta.url)).json();
+      await i18n.changeLanguage(locale);
+      const bases = readerThemeBases().filter((base) => !isPluginRef(base.ref));
+      expect(bases.map((base) => base.ref)).toEqual(["light", "warm", "dark"]);
+      for (const base of bases) {
+        const name = base.name as { default: string; translations?: Record<string, string> };
+        expect(name.translations?.[locale]).toBe(reader.pageColorOption[base.ref]);
+      }
+    }
+    await i18n.changeLanguage("en");
+    expect(readerThemeBases()[1]?.name).toMatchObject({ default: "Warm" });
+  } finally {
+    await i18n.changeLanguage(original);
+  }
 });

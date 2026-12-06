@@ -130,11 +130,14 @@ export function PluginViewRenderer({
       <PluginActionGroup actions={toolbarActions} busy={busy} align="end" display="toolbar" onResult={handleResult} />
     ) : null;
   const viewRow = stack.length > 1 || Boolean(title);
+  // Heading and title keep their own width (`flex-auto`, not a zero basis),
+  // so on a narrow window the toolbar wraps beneath them instead of squeezing
+  // the name to nothing.
   const headingLine = (trailing: ReactNode) =>
     heading ? (
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 pb-2">
-        <div className="min-w-0 flex-1">{heading}</div>
-        {trailing && <div className="shrink-0">{trailing}</div>}
+        <div className="min-w-0 flex-auto">{heading}</div>
+        {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
       </div>
     ) : null;
 
@@ -218,7 +221,7 @@ export function PluginViewRenderer({
         {(viewRow || (toolbar && !heading)) && (
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
             {viewRow && (
-              <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-1">
+              <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-auto">
                 {stack.length > 1 && (
                   <IconButton
                     label={t("viewer.back")}

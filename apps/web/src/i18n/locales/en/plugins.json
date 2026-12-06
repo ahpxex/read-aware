@@ -66,13 +66,17 @@
     "installFailed": "Install failed. Details are in the app log.",
     "empty": "No plugins installed. A plugin is a folder with a manifest.json and a main.js.",
     "uninstall": "Uninstall",
-    "uninstallLabel": "Uninstall {{name}}",
+    "uninstallGroup": {
+      "title": "Uninstall",
+      "row": "Uninstall this plugin"
+    },
     "uninstallDialog": {
       "title": "Uninstall {{name}}?",
       "body": "Its files and the documents it stored are removed. Its settings are kept in case you reinstall it.",
       "cancel": "Cancel"
     },
-    "enabled": "Enabled",
+    "enabledLabel": "Enable {{name}}",
+    "notRunning": "Not running — open for details",
     "permissions": "Permissions",
     "noPermissions": "No extra permissions",
     "settingsAccess": {
@@ -192,7 +196,12 @@
       "saving": "Saving…",
       "updateFailed": "Could not update book access. Try again or choose another scope."
     },
-    "configureLabel": "Settings for {{name}}",
+    "info": {
+      "version": "Version",
+      "author": "Author"
+    },
+    "ownSettings": "Settings",
+    "ownSettingsOff": "Turn {{name}} on to change its settings.",
     "builtin": "Built-in",
     "installFailedManifest": "This file isn't a valid plugin package.",
     "uninstallFailed": "Uninstall failed. Details are in the app log."

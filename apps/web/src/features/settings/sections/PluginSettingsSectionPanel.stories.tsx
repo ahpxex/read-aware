@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { installStoryPluginSecrets } from "../../../story-support/plugin-secrets";
 import type { InstalledPlugin, PluginManifest } from "../../plugins/lib/plugin-types";
@@ -47,9 +48,9 @@ const manifest: PluginManifest = {
 const plugin: InstalledPlugin = { manifest, enabled: true, bookAccess: { mode: "all" }, bookAccessSource: "user" };
 
 /**
- * One plugin's settings page, reached from the gear on its Plugins row: the
- * plugin's declared settings while it is enabled, then the host's book access
- * for it when the plugin can reach books on its own.
+ * One installed plugin's page, opened from its row on Plugins: what it is and
+ * may do, its declared settings while it is enabled, the host's book access
+ * for it when the plugin can reach books on its own, and uninstalling it.
  *
  * The values live in the plugin's own storage, so these stories read and write
  * this Storybook origin's copy: editing a field here persists exactly as it
@@ -144,4 +145,39 @@ export const BookAccessOnly: Story = {
 /** A legacy install: its book access was derived from old domain consent, and the page says so. */
 export const LegacyBookAccess: Story = {
   args: { plugin: { ...plugin, bookAccess: undefined, bookAccessSource: undefined } },
+};
+
+/** Uninstalling sits at the bottom of the page and asks in a dialog first. */
+export const ConfirmingUninstall: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Uninstall" }));
+    // The dialog portals to the body and fades in.
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Uninstall Dictionary?" });
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+
+/** A built-in plugin cannot be uninstalled, so its page has no uninstall group. */
+export const BuiltIn: Story = {
+  args: { plugin: { ...plugin, builtin: true } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("button", { name: "Uninstall" })).toBeNull();
+  },
+};
+
+/** A plugin that cannot run says why at the top of its page; its row only says it is not running. */
+export const NotRunning: Story = {
+  args: {
+    plugin: {
+      ...plugin,
+      error: new AppError(ERR_PLUGIN_UPDATE_REQUIRED, "requires services.storage ^1.0.0, but the host provides 2.6.0"),
+    },
+  },
+};
+
+/** Turned off: the declared form waits for the plugin, while book access stays editable. */
+export const TurnedOff: Story = {
+  args: { plugin: { ...plugin, enabled: false } },
 };

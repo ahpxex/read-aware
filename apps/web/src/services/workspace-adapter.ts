@@ -1,10 +1,9 @@
 import { causalActor, type DomainActor } from "../platform/domain-actor";
 import { AppError, type WorkspaceTarget } from "@read-aware/core";
 import type { createStore } from "jotai";
-import { hasPluginSettingsPage } from "../domain/plugin-book-access-offer";
 import { readingRuntime } from "../domain/reading-runtime";
 import { listCollections, listLibraryBooks } from "../features/library/lib/library-db";
-import { installedPluginsAtom, pluginSettingsPagesAtom } from "../features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "../features/plugins/state/plugin-store";
 import { libraryBooksAtom, libraryCollectionsAtom, libraryReadyAtom } from "../features/library/state/library-store";
 import {
   activeCollectionAtom,
@@ -21,9 +20,8 @@ async function validateTargetData(store: Store, target: WorkspaceTarget, signal:
   signal.throwIfAborted();
   if (target.surface === "settings" && target.section?.startsWith("plugin:")) {
     const id = target.section.slice(7);
-    const registeredPagePluginIds = new Set(store.get(pluginSettingsPagesAtom).map((page) => page.pluginId));
-    const plugin = store.get(installedPluginsAtom).find((candidate) => candidate.manifest.id === id);
-    if (!plugin || !hasPluginSettingsPage(plugin, registeredPagePluginIds)) {
+    // Every installed plugin has a page, enabled or not.
+    if (!store.get(installedPluginsAtom).some((plugin) => plugin.manifest.id === id)) {
       throw new AppError("ui/target-not-found", "Plugin settings section is unavailable");
     }
   }

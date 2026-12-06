@@ -3,12 +3,16 @@
  * action (install from folder, refresh registry) sits on the tab strip's
  * trailing edge; both lists are searchable. Arrangement moved to the Menus
  * settings page (docs/plugins/plugin-system.md §7).
+ *
+ * An installed plugin is one row: its name, a line of description and its
+ * permissions, with the on/off toggle beside it. The row opens the plugin's
+ * page, which holds everything else — details, its own settings, book
+ * access, a failure and its fix, and uninstalling.
  */
 import { useState } from "react";
-import { GearSix, Trash } from "@phosphor-icons/react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
-import { Badge, Button, Caption, IconButton, Tabs, Toggle, useToast } from "@read-aware/ui";
+import { Button, Caption, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { isMobileOS, isTauri } from "../../../platform/environment";
 import { settingsSectionRequestAtom } from "../../../state/ui";
@@ -16,17 +20,13 @@ import { libraryBooksAtom } from "../../library/state/library-store";
 import { PluginMarketplace } from "../../plugins/components/PluginMarketplace";
 import { PluginSearchInput } from "../../plugins/components/PluginSearchInput";
 import { matchesPluginQuery } from "../../plugins/lib/search";
-import { permissionNameKey, type PluginPermission } from "../../plugins/lib/plugin-types";
+import { permissionNameKey } from "../../plugins/lib/plugin-types";
 import { preparePluginInstall, preparePluginZipInstall, setPluginEnabled } from "../../plugins/runtime/plugin-host";
-import { installedPluginsAtom, pluginSettingsPagesAtom, requestInstallConsent } from "../../plugins/state/plugin-store";
+import { installedPluginsAtom, requestInstallConsent } from "../../plugins/state/plugin-store";
 import { createLogger } from "../../../platform/logger";
-import { PluginActivationError, describePluginInstallFailure, useOutdatedPluginUpdates } from "../../plugins";
-import { hasPluginSettingsPage } from "../../../domain/plugin-book-access-offer";
-import { PluginUninstallDialog } from "../components/PluginUninstallDialog";
+import { describePluginInstallFailure } from "../../plugins";
 import { SettingsPage } from "../components/SettingsPage";
-import { SettingsRow } from "../components/SettingsRow";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
-import { usePluginUninstall } from "../hooks/usePluginUninstall";
 
 const log = createLogger("plugins");
 
@@ -35,21 +35,17 @@ export function PluginsPanel() {
   const { t } = useTranslation(["plugins", "common"]);
   const { toast } = useToast();
   const installed = useAtomValue(installedPluginsAtom);
-  const pluginPages = useAtomValue(pluginSettingsPagesAtom);
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const [activeTab, setActiveTab] = useState(0);
   const [installedQuery, setInstalledQuery] = useState("");
   const [installing, setInstalling] = useState(false);
-  const uninstall = usePluginUninstall();
   const [marketRefreshToken, setMarketRefreshToken] = useState(0);
   const desktop = isTauri();
   // Installing from a folder is a desktop workflow: the mobile system pickers
   // cannot hand the native side a readable directory, so mobile installs zips.
   const folderInstall = desktop && !isMobileOS();
   const books = libraryBooks.map(({ id, title }) => ({ id, title }));
-  const registeredPagePluginIds = new Set(pluginPages.map((page) => page.pluginId));
-  const updateOffer = useOutdatedPluginUpdates(installed, books, { enabled: desktop });
 
   async function handleInstall() {
     setInstalling(true);
@@ -136,99 +132,54 @@ export function PluginsPanel() {
         placeholder={t("settings.searchPlaceholder")}
       />
 
-      <div className="mt-1">
-        {installed.length === 0 ? (
-          <Caption className="block py-4 text-fg-subtle">{t("settings.empty")}</Caption>
-        ) : filteredInstalled.length === 0 ? (
-          <Caption className="block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
-        ) : (
-          filteredInstalled.map((plugin, index) => {
+      {installed.length === 0 ? (
+        <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.empty")}</Caption>
+      ) : filteredInstalled.length === 0 ? (
+        <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
+      ) : (
+        // Pulled out by the rows' inner padding, so their text lines up with
+        // the search field and the hover fill reaches past it.
+        <ItemList className="-mx-2 mt-1">
+          {filteredInstalled.map((plugin) => {
             const { manifest } = plugin;
             const permissions = manifest.permissions ?? [];
+            const meta = [`v${manifest.version}`, plugin.builtin ? t("settings.builtin") : null].filter(Boolean);
             return (
-              <SettingsRow
+              <ItemList.Item
                 key={manifest.id}
-                borderless={index === 0}
                 title={
-                  <span className="flex items-center gap-2">
-                    <span>{manifest.name}</span>
-                    <Caption className="text-fg-subtle">v{manifest.version}</Caption>
-                    {plugin.builtin && <Badge className="text-[11px]">{t("settings.builtin")}</Badge>}
-                  </span>
+                  <>
+                    {manifest.name}
+                    <span className="ml-2 text-caption text-fg-subtle">{meta.join(" · ")}</span>
+                  </>
                 }
-                description={
-                  (Boolean(manifest.description) || Boolean(manifest.schedules?.length) || Boolean(plugin.error)) && (
-                    <span className="flex flex-col gap-1.5">
-                      {manifest.description && <span>{manifest.description}</span>}
-                      {(manifest.schedules ?? []).map((schedule) => (
-                        <Caption key={schedule.id} className="text-fg-subtle">
-                          {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
-                            label: schedule.label,
-                            minutes: schedule.everyMinutes,
-                          })}
-                        </Caption>
-                      ))}
-                      {plugin.error && (
-                        <PluginActivationError
-                          error={plugin.error}
-                          update={updateOffer(plugin)}
-                          onCheckAppUpdate={() => setSectionRequest("about")}
-                        />
-                      )}
-                    </span>
-                  )
+                subtitle={
+                  <>
+                    {manifest.description && <span className="block truncate">{manifest.description}</span>}
+                    {plugin.error ? (
+                      <span className="block truncate text-red-800">{t("settings.notRunning")}</span>
+                    ) : (
+                      <span className="block truncate">
+                        {permissions.length === 0
+                          ? t("settings.noPermissions")
+                          : permissions.map((permission) => t(permissionNameKey(permission) as never)).join(" · ")}
+                      </span>
+                    )}
+                  </>
                 }
-                control={
+                onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
+                actions={
                   <Toggle
-                    aria-label={t("settings.enabled")}
+                    aria-label={t("settings.enabledLabel", { name: manifest.name })}
                     checked={plugin.enabled}
                     onChange={(enabled) => void setPluginEnabled(manifest.id, enabled)}
                   />
                 }
-                // The bottom line: permission tags, then the row's actions on
-                // its trailing edge, under the toggle and level with the last
-                // line of tags when they wrap.
-                footer={
-                  <span className="flex items-end justify-between gap-3">
-                    <span className="flex min-w-0 flex-wrap items-center gap-1">
-                      {permissions.length === 0 ? (
-                        <Caption className="text-fg-subtle">{t("settings.noPermissions")}</Caption>
-                      ) : (
-                        permissions.map((permission: PluginPermission) => (
-                          <Badge key={permission} className="text-[11px]">
-                            {t(permissionNameKey(permission) as never)}
-                          </Badge>
-                        ))
-                      )}
-                    </span>
-                    {/* Pulled out by the icon buttons' padding so the glyphs
-                        line up with the toggle's edge without heightening the line. */}
-                    <span className="-my-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
-                      {hasPluginSettingsPage(plugin, registeredPagePluginIds) && (
-                        // Plugin pages are not rail entries: this is the way in.
-                        <IconButton
-                          size="sm"
-                          icon={<GearSix size={16} />}
-                          label={t("settings.configureLabel", { name: manifest.name })}
-                          onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
-                        />
-                      )}
-                      {!plugin.builtin && (
-                        <IconButton
-                          size="sm"
-                          icon={<Trash size={16} />}
-                          label={t("settings.uninstallLabel", { name: manifest.name })}
-                          onClick={() => uninstall.ask(plugin)}
-                        />
-                      )}
-                    </span>
-                  </span>
-                }
               />
             );
-          })
-        )}
-      </div>
+          })}
+        </ItemList>
+      )}
     </>
   );
 
@@ -268,13 +219,6 @@ export function PluginsPanel() {
             content: <PluginMarketplace refreshToken={marketRefreshToken} />,
           },
         ]}
-      />
-      <PluginUninstallDialog
-        open={uninstall.open}
-        pluginName={uninstall.pluginName}
-        busy={uninstall.busy}
-        onClose={uninstall.cancel}
-        onConfirm={() => void uninstall.confirm()}
       />
     </SettingsPage>
   );

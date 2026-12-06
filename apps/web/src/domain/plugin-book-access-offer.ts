@@ -12,11 +12,6 @@
  * a voice provider speaks it, a selection/header/context action runs on the
  * book the user invoked it on. For those plugins the choice has nothing to
  * narrow, so the install consent and plugin settings do not ask for it.
- *
- * Whether a plugin has a settings page (`plugin:<id>`, nested under Settings →
- * Plugins) follows from the same facts, so the rule for the gear on its
- * Plugins row, the settings dialog's page set and workspace navigation
- * targets lives here too.
  */
 import type { PluginBookAccess, PluginManifest, PluginPermission } from "@read-aware/plugin-types";
 
@@ -25,8 +20,7 @@ import type { PluginBookAccess, PluginManifest, PluginPermission } from "@read-a
  * live below the features that own the installed-plugin record.
  */
 export type PluginBookAccessSubject = {
-  manifest: Pick<PluginManifest, "id" | "permissions" | "settings">;
-  enabled: boolean;
+  manifest: Pick<PluginManifest, "permissions">;
   /** Absent for legacy installs, which hold all books. */
   bookAccess?: PluginBookAccess;
 };
@@ -76,27 +70,4 @@ export function installedPluginBookAccess(plugin: PluginBookAccessSubject): Plug
  */
 export function showsPluginBookAccess(plugin: PluginBookAccessSubject): boolean {
   return pluginBookAccessApplies(plugin.manifest.permissions) || installedPluginBookAccess(plugin).mode !== "all";
-}
-
-/**
- * The plugin's own settings — its declared form or a page it registered —
- * exist only while it is enabled. Book access is the host's and is edited
- * whether or not the plugin runs, so it keeps the page present on its own,
- * including while a grant change restarts the plugin.
- */
-export function hasPluginSettingsPage(
-  plugin: PluginBookAccessSubject,
-  registeredPagePluginIds: ReadonlySet<string>,
-): boolean {
-  return hasPluginOwnSettings(plugin, registeredPagePluginIds) || showsPluginBookAccess(plugin);
-}
-
-/** Whether the page shows settings the plugin itself provides. */
-export function hasPluginOwnSettings(
-  plugin: PluginBookAccessSubject,
-  registeredPagePluginIds: ReadonlySet<string>,
-): boolean {
-  return (
-    plugin.enabled && (Boolean(plugin.manifest.settings?.length) || registeredPagePluginIds.has(plugin.manifest.id))
-  );
 }

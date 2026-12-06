@@ -72,13 +72,17 @@
     "installFailed": "La instalación falló. Los detalles están en el registro de la aplicación.",
     "empty": "No hay plugins instalados. Un plugin es una carpeta con manifest.json y main.js.",
     "uninstall": "Desinstalar",
-    "uninstallLabel": "Desinstalar {{name}}",
+    "uninstallGroup": {
+      "title": "Desinstalar",
+      "row": "Desinstalar este plugin"
+    },
     "uninstallDialog": {
       "title": "¿Desinstalar {{name}}?",
       "body": "Se eliminarán sus archivos y los documentos que guardó. Sus ajustes se conservan por si lo vuelves a instalar.",
       "cancel": "Cancelar"
     },
-    "enabled": "Activado",
+    "enabledLabel": "Activar {{name}}",
+    "notRunning": "No se está ejecutando: abre para ver los detalles",
     "permissions": "Permisos",
     "noPermissions": "Sin permisos adicionales",
     "scheduleLine": "Programado: {{label}} — al menos cada {{minutes}} min con la app abierta",
@@ -187,7 +191,12 @@
       "saving": "Guardando…",
       "updateFailed": "No se pudo actualizar el acceso a libros. Inténtalo de nuevo o elige otro alcance."
     },
-    "configureLabel": "Ajustes de {{name}}",
+    "info": {
+      "version": "Versión",
+      "author": "Autor"
+    },
+    "ownSettings": "Ajustes",
+    "ownSettingsOff": "Activa {{name}} para cambiar sus ajustes.",
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",
     "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación."

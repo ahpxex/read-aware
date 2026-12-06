@@ -72,13 +72,17 @@
     "installFailed": "L'installation a échoué. Les détails sont dans le journal de l'application.",
     "empty": "Aucune extension installée. Une extension est un dossier contenant manifest.json et main.js.",
     "uninstall": "Désinstaller",
-    "uninstallLabel": "Désinstaller {{name}}",
+    "uninstallGroup": {
+      "title": "Désinstaller",
+      "row": "Désinstaller ce plugin"
+    },
     "uninstallDialog": {
       "title": "Désinstaller {{name}} ?",
       "body": "Ses fichiers et les documents qu'il a enregistrés seront supprimés. Ses réglages sont conservés au cas où vous le réinstalleriez.",
       "cancel": "Annuler"
     },
-    "enabled": "Activée",
+    "enabledLabel": "Activer {{name}}",
+    "notRunning": "Ne fonctionne pas — ouvrez pour les détails",
     "permissions": "Autorisations",
     "noPermissions": "Aucune autorisation supplémentaire",
     "scheduleLine": "Planifié : {{label}} — au moins toutes les {{minutes}} min quand l'app est ouverte",
@@ -187,7 +191,12 @@
       "saving": "Enregistrement…",
       "updateFailed": "Impossible de modifier l'accès aux livres. Réessayez ou choisissez une autre portée."
     },
-    "configureLabel": "Réglages de {{name}}",
+    "info": {
+      "version": "Version",
+      "author": "Auteur"
+    },
+    "ownSettings": "Réglages",
+    "ownSettingsOff": "Activez {{name}} pour modifier ses réglages.",
     "builtin": "Intégré",
     "installFailedManifest": "Ce fichier n'est pas un paquet de plugin valide.",
     "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l'application."

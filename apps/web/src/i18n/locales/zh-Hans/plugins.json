@@ -72,13 +72,17 @@
     "installFailed": "安装失败，详情已写入应用日志。",
     "empty": "尚未安装插件。插件是一个包含 manifest.json 和 main.js 的文件夹。",
     "uninstall": "卸载",
-    "uninstallLabel": "卸载 {{name}}",
+    "uninstallGroup": {
+      "title": "卸载",
+      "row": "卸载此插件"
+    },
     "uninstallDialog": {
       "title": "卸载 {{name}}？",
       "body": "插件文件及其保存的文档将被删除，设置会保留，以便重新安装后继续使用。",
       "cancel": "取消"
     },
-    "enabled": "已启用",
+    "enabledLabel": "启用 {{name}}",
+    "notRunning": "未在运行，点开查看详情",
     "permissions": "权限",
     "noPermissions": "无额外权限",
     "scheduleLine": "定时任务：{{label}} — 应用打开时至少每 {{minutes}} 分钟执行一次",
@@ -187,7 +191,12 @@
       "saving": "保存中…",
       "updateFailed": "无法更新书籍访问范围，请重试或选择其他范围。"
     },
-    "configureLabel": "{{name}} 的设置",
+    "info": {
+      "version": "版本",
+      "author": "作者"
+    },
+    "ownSettings": "设置",
+    "ownSettingsOff": "启用 {{name}} 后才能修改它的设置。",
     "builtin": "内置",
     "installFailedManifest": "这个文件不是有效的插件包。",
     "uninstallFailed": "卸载失败，详情已写入应用日志。"

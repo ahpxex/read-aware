@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test";
 import type { PluginPermission } from "@read-aware/plugin-types";
 import {
-  hasPluginOwnSettings,
-  hasPluginSettingsPage,
   type PluginBookAccessSubject,
   pluginBookAccessApplies,
   showsPluginBookAccess,
@@ -13,8 +11,7 @@ function plugin(
   patch: Partial<PluginBookAccessSubject> = {},
 ): PluginBookAccessSubject {
   return {
-    manifest: { id: "example", permissions },
-    enabled: true,
+    manifest: { permissions },
     bookAccess: { mode: "all" },
     ...patch,
   };
@@ -39,24 +36,4 @@ test("a narrowed grant stays visible even when the plugin's permissions make it 
   expect(showsPluginBookAccess(plugin(["ui:themes"]))).toBe(false);
   expect(showsPluginBookAccess(plugin(["ui:themes"], { bookAccess: { mode: "current" } }))).toBe(true);
   expect(showsPluginBookAccess(plugin(["ui:themes"], { bookAccess: undefined }))).toBe(false);
-});
-
-test("a settings page exists for the plugin's own settings while enabled, and for book access always", () => {
-  const none = new Set<string>();
-  const withForm = plugin(["ui:themes"], {
-    manifest: {
-      ...plugin([]).manifest,
-      permissions: ["ui:themes"],
-      settings: [{ kind: "toggle", id: "on", label: "On" }],
-    },
-  });
-  expect(hasPluginSettingsPage(withForm, none)).toBe(true);
-  expect(hasPluginSettingsPage({ ...withForm, enabled: false }, none)).toBe(false);
-
-  expect(hasPluginSettingsPage(plugin(["ui:themes"]), new Set(["example"]))).toBe(true);
-  expect(hasPluginSettingsPage(plugin(["ui:themes"]), none)).toBe(false);
-
-  const reader = plugin(["library:read"], { enabled: false });
-  expect(hasPluginOwnSettings(reader, new Set(["example"]))).toBe(false);
-  expect(hasPluginSettingsPage(reader, none)).toBe(true);
 });

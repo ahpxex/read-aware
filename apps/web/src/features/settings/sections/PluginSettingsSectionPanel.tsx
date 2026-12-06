@@ -1,23 +1,30 @@
 /**
- * One plugin's settings page, nested under Plugins: while it is enabled, its
+ * One installed plugin's page, nested under Plugins and opened from its row
+ * there. Top to bottom: why it is not running (with the fix, when there is
+ * one), what it is and may do, its own settings while it is enabled — its
  * registered custom page or the declarative form from its manifest, with any
- * registered sync transport; and the host's book access for it, when that
- * applies (`hasPluginSettingsPage`), whether or not the plugin runs.
+ * registered sync transport — the host's book access for it when that applies,
+ * and uninstalling it.
  */
 import { useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
-import { useAtomValue } from "jotai";
-import { InlineError } from "@read-aware/ui";
+import { useAtomValue, useSetAtom } from "jotai";
+import { Caption, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
 import { onAppEvent } from "../../../platform/app-events";
+import { isTauri } from "../../../platform/environment";
+import { settingsSectionRequestAtom } from "../../../state/ui";
 import { listSyncTransports, onSyncTransportsChanged } from "../../../platform/sync/transport-registry";
 import { PluginViewRenderer } from "../../plugins/components/PluginViewRenderer";
 import { buildPluginSettingsView } from "../../plugins/lib/plugin-settings";
 import { showsPluginBookAccess } from "../../../domain/plugin-book-access-offer";
 import { libraryBooksAtom } from "../../library";
-import type { InstalledPlugin } from "../../plugins";
+import { type InstalledPlugin, PluginActivationError, useOutdatedPluginUpdates } from "../../plugins";
+import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
+import { PluginInfoGroup } from "./PluginInfoGroup";
+import { PluginUninstallGroup } from "./PluginUninstallGroup";
 import { TransportSyncGroup } from "./TransportSyncGroup";
 
 export function PluginSettingsSectionPanel({
@@ -31,6 +38,8 @@ export function PluginSettingsSectionPanel({
   const { manifest, enabled } = plugin;
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const books = useMemo(() => libraryBooks.map(({ id, title }) => ({ id, title })), [libraryBooks]);
+  const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
+  const updateOffer = useOutdatedPluginUpdates([plugin], books, { enabled: isTauri() });
   const custom = usePluginSettingsPage(manifest.id);
   const { t } = useTranslation("plugins");
   // Rebuild the settings view when the plugin's storage changes — an agent
@@ -65,31 +74,50 @@ export function PluginSettingsSectionPanel({
   );
   return (
     <SettingsPage title={manifest.name} description={manifest.description} parent={parent}>
+      {plugin.error && (
+        <PluginActivationError
+          error={plugin.error}
+          update={updateOffer(plugin)}
+          onCheckAppUpdate={() => setSectionRequest("about")}
+        />
+      )}
+      <PluginInfoGroup plugin={plugin} />
       {custom.page ? (
-        custom.failed ? (
-          <InlineError>{t("viewer.liveFailed")}</InlineError>
-        ) : (
-          <PluginViewRenderer
-            view={custom.view}
-            onRequestRefresh={custom.refresh}
-            onClose={custom.refresh}
-            viewStateKey={`plugin-settings:${manifest.id}`}
-            containerTitle={manifest.name}
-            scroll="flow"
-          />
-        )
-      ) : (
-        view && (
+        <SettingsGroup title={t("settings.ownSettings")}>
+          {custom.failed ? (
+            <InlineError>{t("viewer.liveFailed")}</InlineError>
+          ) : (
+            <PluginViewRenderer
+              view={custom.view}
+              onRequestRefresh={custom.refresh}
+              onClose={custom.refresh}
+              viewStateKey={`plugin-settings:${manifest.id}`}
+              containerTitle={manifest.name}
+              scroll="flow"
+            />
+          )}
+        </SettingsGroup>
+      ) : view ? (
+        <SettingsGroup title={t("settings.ownSettings")}>
           <PluginViewRenderer
             view={view}
             viewStateKey={`plugin-settings:${manifest.id}`}
             // The settings dialog's own viewport scrolls this panel.
             scroll="flow"
           />
+        </SettingsGroup>
+      ) : (
+        // A turned-off plugin registers nothing; its declared form waits for it.
+        !enabled &&
+        Boolean(manifest.settings?.length) && (
+          <SettingsGroup title={t("settings.ownSettings")}>
+            <Caption className="block text-fg-muted">{t("settings.ownSettingsOff", { name: manifest.name })}</Caption>
+          </SettingsGroup>
         )
       )}
       {providesTransport && <TransportSyncGroup pluginId={manifest.id} />}
       {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
+      {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
     </SettingsPage>
   );
 }

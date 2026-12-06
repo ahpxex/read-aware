@@ -37,8 +37,7 @@ import {
   type DomainActor,
 } from "../../platform/domain-actor";
 import { workspace } from "../../services/workspace";
-import { installedPluginsAtom, pluginSettingsPagesAtom } from "../plugins/state/plugin-store";
-import { hasPluginSettingsPage } from "../../domain/plugin-book-access-offer";
+import { installedPluginsAtom } from "../plugins/state/plugin-store";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import {
   PLUGIN_PAGES_PARENT,
@@ -125,10 +124,9 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const [indicatorY, setIndicatorY] = useState<number | null>(null);
 
   const installedPlugins = useAtomValue(installedPluginsAtom);
-  const pluginPages = useAtomValue(pluginSettingsPagesAtom);
   const coreSections = SECTIONS.filter((section) => section.available?.() ?? true);
-  const registeredPagePluginIds = new Set(pluginPages.map((page) => page.pluginId));
-  const pagePlugins = installedPlugins.filter((plugin) => hasPluginSettingsPage(plugin, registeredPagePluginIds));
+  // Every installed plugin has its page, opened from its row on Plugins.
+  const pagePlugins = installedPlugins;
   const pages: SettingsPages = {
     core: coreSections.map((section) => section.id),
     plugins: new Set(pagePlugins.map((plugin): SettingsSectionId => `plugin:${plugin.manifest.id}`)),

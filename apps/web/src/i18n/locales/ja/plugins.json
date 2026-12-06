@@ -72,13 +72,17 @@
     "installFailed": "インストールに失敗しました。詳細はアプリのログに記録されています。",
     "empty": "プラグインはまだありません。プラグインは manifest.json と main.js を含むフォルダです。",
     "uninstall": "アンインストール",
-    "uninstallLabel": "{{name}} をアンインストール",
+    "uninstallGroup": {
+      "title": "アンインストール",
+      "row": "このプラグインをアンインストール"
+    },
     "uninstallDialog": {
       "title": "{{name}} をアンインストールしますか?",
       "body": "ファイルとプラグインが保存したドキュメントは削除されます。設定は再インストールに備えて残ります。",
       "cancel": "キャンセル"
     },
-    "enabled": "有効",
+    "enabledLabel": "{{name}} を有効にする",
+    "notRunning": "実行されていません — 開いて詳細を確認",
     "permissions": "権限",
     "noPermissions": "追加の権限なし",
     "scheduleLine": "スケジュール: {{label}} — アプリ起動中は{{minutes}}分ごとに実行",
@@ -187,7 +191,12 @@
       "saving": "保存中…",
       "updateFailed": "書籍アクセスを更新できませんでした。もう一度試すか、別の範囲を選択してください。"
     },
-    "configureLabel": "{{name}} の設定",
+    "info": {
+      "version": "バージョン",
+      "author": "作者"
+    },
+    "ownSettings": "設定",
+    "ownSettingsOff": "設定を変更するには {{name}} を有効にしてください。",
     "builtin": "内蔵",
     "installFailedManifest": "このファイルは有効なプラグインパッケージではありません。",
     "uninstallFailed": "アンインストールに失敗しました。詳細はアプリのログに記録されています。"

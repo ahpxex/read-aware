@@ -20,6 +20,7 @@ export {
 } from "./components/PluginBookAccessSelector";
 export { uninstallPlugin, updatePluginBookAccess } from "./runtime/plugin-host";
 export type { InstalledPlugin, PluginBookAccess } from "./lib/plugin-types";
+export { permissionLabelKey, permissionNameKey } from "./lib/plugin-types";
 
 export {
   headerActionsAtom,

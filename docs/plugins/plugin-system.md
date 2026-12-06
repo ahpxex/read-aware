@@ -202,7 +202,7 @@ the [archived delivery evidence](../archive/capabilities/host-capability-deliver
 ### Book Object Access
 
 The user selects `all`, `current`, or `book` (one `bookId`) during installation
-or on the plugin's settings page (the gear on its Settings → Plugins row), where
+or on the plugin's page (opened from its row in Settings → Plugins), where
 the choice is a draft until Save applies it. Domain permissions remain required.
 The Worker receives frozen `ctx.grants.book` metadata; changing that object
 cannot change authority. A missing historical record is explicitly shown as
@@ -7206,14 +7206,16 @@ Manifest font validation is unchanged.
 
 `contributions.settingsPage` 1.0 registers one `{ view() }` provider per plugin.
 It uses the existing declarative view renderer and navigation, not custom DOM.
-A plugin gets its own settings page when it is enabled with a registered page or
-manifest settings, or when its book access is offered (see Book Object Access;
-that part of the page stays while the plugin is disabled or restarting). The
-page is nested under Settings → Plugins rather than listed in the Settings rail:
-the gear on the plugin's row opens it, a breadcrumb (the top bar's back on
-phones) returns to Plugins, and `plugin:<id>` deep links land on it directly. If
-the page goes away while open (the plugin is disabled and has no book access to
-show, or is uninstalled), Settings returns to Plugins. The custom page replaces the manifest
+Every installed plugin has its own page, nested under Settings → Plugins rather
+than listed in the Settings rail. Its row there (name, a line of description,
+its permissions, and the on/off toggle) opens it; a breadcrumb (the top bar's
+back on phones) returns to Plugins, and `plugin:<id>` deep links land on it
+directly. The page shows, top to bottom: why the plugin is not running and the
+fix when there is one, its version, author, permissions and schedules, its own
+settings while it is enabled (a registered page or the manifest form), any sync
+transport it registered, its book access when that is offered (see Book Object
+Access), and uninstalling it unless it is built in. If the plugin is uninstalled
+while its page is open, Settings returns to Plugins. The custom page replaces the manifest
 form on that surface; existing manifest-only forms remain unchanged. Registration
 is staged and owned by activation; replacement/disable retires callbacks and
 open views. Failed loading surfaces a localized error rather than an empty page.

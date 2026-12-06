@@ -1,8 +1,7 @@
 /**
  * The settings dialog's page hierarchy. Core sections are the top level (the
- * desktop rail and the phone section list); each plugin with settings
- * (`hasPluginSettingsPage`) has a page one level below Plugins, reached from
- * the settings button on its row there. Plugin pages stay deep-linkable as `plugin:<id>` — only their
+ * desktop rail and the phone section list); each installed plugin has a page
+ * one level below Plugins, reached from its row there. Plugin pages stay deep-linkable as `plugin:<id>` — only their
  * place in the navigation is nested — so the workspace contract is unchanged.
  */
 import type { CoreSettingsSectionId, SettingsSectionId } from "../../../state/ui";
@@ -30,8 +29,8 @@ export function hasSettingsPage(pages: SettingsPages, section: SettingsSectionId
 
 /**
  * The page a navigation target shows. A plugin page that went away (the
- * plugin was disabled or uninstalled, or no longer has settings) falls back
- * to its parent, Plugins; an unavailable core section falls back to the first.
+ * plugin was uninstalled) falls back to its parent, Plugins; an unavailable
+ * core section falls back to the first.
  */
 export function resolveSettingsSection(pages: SettingsPages, section: SettingsSectionId): SettingsSectionId {
   if (hasSettingsPage(pages, section)) return section;

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import type { InstalledPlugin, PluginPermission } from "../../plugins/lib/plugin-types";
 import { installedPluginsAtom } from "../../plugins/state/plugin-store";
@@ -30,8 +30,7 @@ function plugin(
   };
 }
 
-// Rows with book-reaching permissions get a settings gear for their book
-// access (even when turned off); theme-only and network-only rows do not.
+// Each row opens the plugin's page; the toggle beside it turns the plugin on or off.
 const installed: InstalledPlugin[] = [
   plugin("dictionary", "Dictionary", { builtin: true }, ["reading:read", "library:read", "service:llm", "agent:tools"]),
   plugin("editorial-themes", "Editorial Themes", { builtin: true }, ["ui:themes"]),
@@ -117,17 +116,5 @@ export const NoMatches: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getAllByRole("searchbox")[0], "zzzz");
-  },
-};
-
-/** A row's trash button asks for confirmation in a dialog before uninstalling. */
-export const ConfirmingUninstall: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Uninstall Focus Timer" }));
-    // The dialog portals to the body and fades in.
-    const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Uninstall Focus Timer?" });
-    await waitFor(() => expect(dialog).toBeVisible());
   },
 };

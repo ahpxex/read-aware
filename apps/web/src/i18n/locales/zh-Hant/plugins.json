@@ -72,13 +72,17 @@
     "installFailed": "安裝失敗，詳情已寫入應用程式日誌。",
     "empty": "尚未安裝外掛。外掛是一個包含 manifest.json 和 main.js 的資料夾。",
     "uninstall": "解除安裝",
-    "uninstallLabel": "解除安裝 {{name}}",
+    "uninstallGroup": {
+      "title": "解除安裝",
+      "row": "解除安裝此外掛"
+    },
     "uninstallDialog": {
       "title": "解除安裝 {{name}}？",
       "body": "外掛檔案及其儲存的文件將被刪除，設定會保留，以便重新安裝後繼續使用。",
       "cancel": "取消"
     },
-    "enabled": "已啟用",
+    "enabledLabel": "啟用 {{name}}",
+    "notRunning": "未在執行，點開查看詳情",
     "permissions": "權限",
     "noPermissions": "無額外權限",
     "scheduleLine": "排程任務：{{label}} — 應用開啟時至少每 {{minutes}} 分鐘執行一次",
@@ -187,7 +191,12 @@
       "saving": "儲存中…",
       "updateFailed": "無法更新書籍存取範圍，請重試或選擇其他範圍。"
     },
-    "configureLabel": "{{name}} 的設定",
+    "info": {
+      "version": "版本",
+      "author": "作者"
+    },
+    "ownSettings": "設定",
+    "ownSettingsOff": "啟用 {{name}} 後才能修改它的設定。",
     "builtin": "內建",
     "installFailedManifest": "這個檔案不是有效的外掛套件。",
     "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。"

@@ -72,13 +72,17 @@
     "installFailed": "Installation fehlgeschlagen. Details stehen im App-Protokoll.",
     "empty": "Keine Plugins installiert. Ein Plugin ist ein Ordner mit manifest.json und main.js.",
     "uninstall": "Deinstallieren",
-    "uninstallLabel": "{{name}} deinstallieren",
+    "uninstallGroup": {
+      "title": "Deinstallieren",
+      "row": "Dieses Plugin deinstallieren"
+    },
     "uninstallDialog": {
       "title": "{{name}} deinstallieren?",
       "body": "Die Dateien und die vom Plugin gespeicherten Dokumente werden entfernt. Die Einstellungen bleiben für eine erneute Installation erhalten.",
       "cancel": "Abbrechen"
     },
-    "enabled": "Aktiviert",
+    "enabledLabel": "{{name}} aktivieren",
+    "notRunning": "Läuft nicht – öffnen für Details",
     "permissions": "Berechtigungen",
     "noPermissions": "Keine zusätzlichen Berechtigungen",
     "scheduleLine": "Geplant: {{label}} — mindestens alle {{minutes}} Min. bei geöffneter App",
@@ -187,7 +191,12 @@
       "saving": "Wird gespeichert…",
       "updateFailed": "Der Buchzugriff konnte nicht aktualisiert werden. Versuchen Sie es erneut oder wählen Sie einen anderen Bereich."
     },
-    "configureLabel": "Einstellungen für {{name}}",
+    "info": {
+      "version": "Version",
+      "author": "Autor"
+    },
+    "ownSettings": "Einstellungen",
+    "ownSettingsOff": "Aktivieren Sie {{name}}, um seine Einstellungen zu ändern.",
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",
     "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll."

@@ -10,6 +10,12 @@ type DialogProps = {
   children: ReactNode;
   className?: string;
   backdrop?: "blur" | "dim";
+  /**
+   * Caps the panel to the viewport and lays its body out as a column, so a
+   * child given `min-h-0 flex-1` scrolls inside the dialog rather than the
+   * dialog outgrowing the window. The panel still hugs shorter content.
+   */
+  bounded?: boolean;
 };
 
 const EXIT_DURATION_MS = 240;
@@ -22,6 +28,7 @@ export function Dialog({
   children,
   className,
   backdrop = "blur",
+  bounded = false,
 }: DialogProps) {
   const id = useId();
   const titleId = `${id}-title`;
@@ -132,6 +139,7 @@ export function Dialog({
           // changes it with `[--ra-surface-inset:…]` rather than `p-*`.
           "relative w-full max-w-lg rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-[var(--ra-surface-inset)] font-sans text-fg outline-none [--ra-surface-inset:2rem]",
           "transition-[opacity,transform] duration-280 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
+          bounded && "flex max-h-full flex-col",
           isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.985] opacity-0",
           className,
         )}
@@ -140,11 +148,13 @@ export function Dialog({
         }}
       >
         {title && (
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+          <h2 id={titleId} className={cn("text-lg font-semibold tracking-tight", bounded && "shrink-0")}>
             {title}
           </h2>
         )}
-        <div className="text-sm leading-relaxed text-fg-muted">{children}</div>
+        <div className={cn("text-sm leading-relaxed text-fg-muted", bounded && "flex min-h-0 flex-1 flex-col")}>
+          {children}
+        </div>
       </section>
     </div>,
     document.body,

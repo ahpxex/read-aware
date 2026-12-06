@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "./Dialog";
 import { Button } from "./Button";
+import { ScrollArea } from "./ScrollArea";
 
 const meta = {
   title: "Design System/Components/Dialog",
@@ -29,6 +30,28 @@ export const DimBackdrop: Story = {
     title: "Open external link?",
     backdrop: "dim",
     children: "This link will open in your default browser.",
+  },
+};
+
+/**
+ * A bounded dialog never outgrows the window: long content scrolls in a
+ * region that fills the panel below its title.
+ */
+export const Bounded: Story = {
+  args: {
+    open: true,
+    onClose: () => {},
+    title: "Chapter notes",
+    bounded: true,
+    children: (
+      <ScrollArea className="min-h-0 flex-1">
+        {Array.from({ length: 40 }, (_, index) => (
+          <p key={index} className="py-1">
+            Note {index + 1}: a passage worth coming back to.
+          </p>
+        ))}
+      </ScrollArea>
+    ),
   },
 };
 

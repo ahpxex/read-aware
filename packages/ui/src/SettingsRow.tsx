@@ -31,9 +31,7 @@ export function SettingsRow({ title, description, control, borderless, className
         <p className="font-sans text-sm font-medium text-fg">{title}</p>
         {description && <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">{description}</p>}
       </div>
-      {control && (
-        <div className={cn("ml-auto flex max-w-full items-center", description && "pt-0.5")}>{control}</div>
-      )}
+      {control && <div className={cn("ml-auto flex max-w-full items-center", description && "pt-0.5")}>{control}</div>}
     </div>
   );
 }

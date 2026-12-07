@@ -23,6 +23,7 @@
     "lint:deps": "bun ../../scripts/check-dependency-baseline.ts",
     "lint:deps:baseline": "bun ../../scripts/check-dependency-baseline.ts --update",
     "vendor:fflate": "bun scripts/vendor-fflate.ts",
+    "vendor:pdfjs-css": "bun scripts/vendor-pdfjs-css.ts",
     "check:engine": "bun scripts/check-engine-compat.ts"
   },
   "dependencies": {

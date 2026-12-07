@@ -52,7 +52,15 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   while Mozilla's legacy build exposes the same API with its supported
   compatibility layer. Also vendored PDF.js's `wasm/` assets and configured
   `wasmUrl` in `pdf.js` so image decoders do not depend on missing runtime
-  files. Re-apply both changes after any upstream update.
+  files. The layer stylesheets follow the runtime: `text_layer_builder.css` and
+  `annotation_layer_builder.css` are the same rules cut from the legacy
+  build's `legacy/web/pdf_viewer.css`, where they are flattened. The modern
+  ones are written with CSS nesting, which Chrome before 112 (the frozen
+  system WebView of Android e-readers and tablets without Google Play) drops
+  rule by rule; the text layer then painted the page's whole text over the
+  page (issue #59). `bun run vendor:pdfjs-css` regenerates both from the
+  pinned `pdfjs-dist` (selected by selector, not by line), and a test fails
+  when they drift. Re-apply all three changes after any upstream update.
 - **`search.js` — linear folded search:** upstream's case/accent-insensitive
   search compared every grapheme window through `Intl.Collator`, one string
   allocation and one comparison per position, which took minutes on a
@@ -327,6 +335,7 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
 Re-clone upstream at the desired commit, port the top-level `*.js` changes (minus
 the demo/config) into `apps/web/foliate-js/src/*.ts`, and copy `vendor/`. Replace
 the PDF.js modern build with the same version's official legacy build, include
-its `wasm/` assets, drop the `.map` files, and reapply the ReadAware patches
-above. Then run `bun --filter @read-aware/web build:foliate` and update the
-pinned commit above.
+its `wasm/` assets, drop the `.map` files, bump `pdfjs-dist` in
+`apps/web/package.json` to the same version and run `bun run vendor:pdfjs-css`,
+and reapply the ReadAware patches above. Then run
+`bun --filter @read-aware/web build:foliate` and update the pinned commit above.

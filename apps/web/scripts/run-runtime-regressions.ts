@@ -42,6 +42,10 @@ async function main(): Promise<number> {
     chrome = await launchHeadlessChrome();
     const devtools = chrome.devtools;
     const { sessionId } = await chrome.newPage();
+    // The reader runs in a focused window. Older headless Chrome leaves the page
+    // unfocused, and focus() inside it then fires no focus events at all; the
+    // emulation keeps every Chrome the suites run on (CHROME_PATH) focused.
+    await devtools.send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
     await devtools.send("Page.navigate", { url: new URL("tests/runtime/index.html", origin).href }, sessionId);
 
     const deadline = Date.now() + TIMEOUT_MS;

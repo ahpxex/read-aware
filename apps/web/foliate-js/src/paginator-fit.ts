@@ -9,7 +9,8 @@
 // - code set `white-space: pre` whose long lines never wrap;
 // - text set `nowrap`, blocks with a fixed pixel width, and absolutely
 //   positioned blocks sized against the multi-page viewport;
-// - tables wider than a column.
+// - tables wider than a column (scaled with `zoom`, or scrolled where the
+//   engine would report the zoomed table's geometry unzoomed).
 //
 // Only elements that are measured to overflow are touched, and only through
 // `data-foliate-fit` markers styled by one injected sheet, so each pass starts
@@ -53,6 +54,27 @@ const widest = (element: Element) => {
   for (const rect of element.getClientRects()) width = Math.max(width, rect.width);
   return width;
 };
+
+/**
+ * Whether this engine reports the geometry of a CSS-zoomed element zoomed.
+ * Blink before Chrome 128 (the frozen system WebView of Android e-readers and
+ * tablets without Google Play) draws a zoomed table at its zoomed size but
+ * reports its client rects, and every range inside it, at the unzoomed size
+ * and position: highlights, the selection menu and hit tests inside the table
+ * land beside its text. WebKit and current Blink report zoomed geometry. The
+ * engine is the same for every document, so it is measured once, and only
+ * when a table would be zoomed.
+ */
+let zoomGeometry: boolean | undefined;
+function zoomReportsGeometry(doc: Document): boolean {
+  if (zoomGeometry !== undefined) return zoomGeometry;
+  const probe = doc.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;left:0;top:0;width:100px;height:1px;zoom:0.5";
+  doc.documentElement.append(probe);
+  zoomGeometry = Math.abs(probe.getBoundingClientRect().width - 50) < 1;
+  probe.remove();
+  return zoomGeometry;
+}
 
 function mark(element: Element, fit: string) {
   const current = element.getAttribute(FIT);
@@ -120,9 +142,12 @@ export function fitWideContent(doc: Document, joined?: readonly Element[]): void
       element.localName === "table" &&
       !wide.some((other) => other.element.localName === "table" && within(element, other.element)),
   );
+  // Probed (once per session) between the measurements and the first write.
+  const zoomable = tables.some(({ width }) => limit / width >= MIN_TABLE_SCALE) && zoomReportsGeometry(doc);
   for (const { element, width } of tables) {
     const scale = limit / width;
-    if (scale >= MIN_TABLE_SCALE) {
+    // Where zoom would misplace everything measured inside the table, it scrolls.
+    if (scale >= MIN_TABLE_SCALE && zoomable) {
       mark(element, "zoom");
       (element as HTMLElement).style.setProperty("--foliate-fit-zoom", scale.toFixed(3));
     } else mark(element, "scroll");

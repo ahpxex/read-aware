@@ -73,12 +73,30 @@ export async function runFitRegressions(ViewClass: typeof View): Promise<Result[
       },
     },
     {
-      name: "a table wider than the column is scaled to it",
-      markup: `<!doctype html><html><body><table id="table" style="width:720px"><tr>${"<td>cell</td>".repeat(6)}</tr></table></body></html>`,
+      name: "a table wider than the column fits it, and what is measured inside it is where it is drawn",
+      markup: `<!doctype html><html><body><table id="table" style="width:720px"><tr>${"<td>cell</td>".repeat(2)}<td id="middle">middle</td>${"<td>cell</td>".repeat(3)}</tr></table></body></html>`,
       check: ({ doc, fits }) => {
-        assert(doc.querySelector("#table")!.getAttribute("data-foliate-fit") === "zoom", "Table was not scaled");
+        // Blink before Chrome 128 reports a zoomed element's geometry unzoomed;
+        // there the table must scroll rather than be zoomed.
+        const probe = doc.createElement("div");
+        probe.style.cssText = "position:absolute;visibility:hidden;width:100px;height:1px;zoom:0.5";
+        doc.documentElement.append(probe);
+        const zoomGeometry = Math.abs(probe.getBoundingClientRect().width - 50) < 1;
+        probe.remove();
+        const fit = doc.querySelector("#table")!.getAttribute("data-foliate-fit");
+        assert(fit === (zoomGeometry ? "zoom" : "scroll"), `Table fit is ${fit} (zoomed geometry: ${zoomGeometry})`);
         const { width, limit, ok } = fits("#table");
         assert(ok, `Table is ${width}px wide in a ${limit}px column`);
+        // A range's rects are what highlights, the selection menu and hit
+        // tests use; the point they name must be the text they were taken from.
+        // (A middle cell: a scrolled table shows its start, not its end.)
+        const cell = doc.querySelector("#middle")!;
+        const range = doc.createRange();
+        range.selectNodeContents(cell);
+        const rect = range.getClientRects()[0];
+        assert(!!rect, "The middle cell has no rect");
+        const hit = doc.elementFromPoint(rect!.left + rect!.width / 2, rect!.top + rect!.height / 2);
+        assert(hit === cell, `The middle cell's rect points at ${hit?.localName ?? "nothing"}`);
       },
     },
     {

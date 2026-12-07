@@ -79,6 +79,12 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   the clean fix. The rules read the app's `--ra-scrollbar-*` tokens (which
   inherit across the shadow boundary) with standalone fallbacks. Re-apply this
   after any upstream update.
+- **`paginator.js` — flat shadow stylesheet:** upstream nests the vertical-text
+  and portrait column caps inside `#top` (`&.vertical`, `@container` with `&`).
+  The shadow stylesheet reaches the webview verbatim, and Chrome before 112
+  drops nested rules: portrait views paired pages and vertical books took the
+  horizontal spread (issue #59). The same rules are written as flat `#top` /
+  `#top.vertical` selectors. Re-apply after any upstream update.
 - **`fixed-layout.js` — local patch:** made the fixed-layout renderer honor
   ReadAware's `flow` and `max-column-count` attributes. `scrolled` uses a
   fit-width, single-page native scroller with bounded page crossing;

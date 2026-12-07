@@ -202,18 +202,22 @@ export class Paginator extends HTMLElement {
                 minmax(var(--_margin-top), 1fr)
                 minmax(0, var(--_max-height))
                 minmax(var(--_margin-bottom), 1fr);
-            &.vertical {
+        }
+        /* ReadAware patch: upstream nests the rules below inside #top. This
+           stylesheet reaches the webview verbatim (no CSS pipeline lowers
+           it), and Chrome before 112 drops nested rules, losing the portrait
+           and vertical-text column caps (issue #59). Same rules, flat. */
+        #top.vertical {
+            --_max-column-count-spread: var(--_max-column-count-portrait);
+            --_max-width: var(--_max-block-size);
+            --_max-height: calc(var(--_max-inline-size) * var(--_max-column-count-spread));
+        }
+        @container (orientation: portrait) {
+            #top {
                 --_max-column-count-spread: var(--_max-column-count-portrait);
-                --_max-width: var(--_max-block-size);
-                --_max-height: calc(var(--_max-inline-size) * var(--_max-column-count-spread));
             }
-            @container (orientation: portrait) {
-                & {
-                    --_max-column-count-spread: var(--_max-column-count-portrait);
-                }
-                &.vertical {
-                    --_max-column-count-spread: var(--_max-column-count);
-                }
+            #top.vertical {
+                --_max-column-count-spread: var(--_max-column-count);
             }
         }
         #background {

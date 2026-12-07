@@ -127,6 +127,37 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
     },
   );
 
+  // The orientation and writing-mode caps on the column count live in the
+  // paginator's shadow stylesheet. Written nested, Chrome < 112 dropped them
+  // (issue #59): portrait views paired pages, and vertical books in a
+  // landscape view took the horizontal spread.
+  const vertical = "html { writing-mode: vertical-rl; }";
+  for (const [name, [width, height], style, expected] of [
+    ["a landscape view pairs horizontal pages", [900, 600], "", 2],
+    ["a portrait view shows one horizontal page", [600, 900], "", 1],
+    ["a landscape view shows one vertical page", [900, 600], vertical, 1],
+    ["a portrait view pairs vertical pages", [600, 900], vertical, 2],
+  ] as const)
+    await check(`paginated: ${name} under a two-column cap`, async () => {
+      const urls = [page("Columns of text ".repeat(3000), style)],
+        renderer = mount();
+      renderer.style.width = `${width}px`;
+      renderer.style.height = `${height}px`;
+      try {
+        renderer.setLayoutAttributes({ flow: "paginated", "max-column-count": "2", "max-inline-size": "200px" }, {});
+        renderer.open({ sections: [{ id: 0, size: 48000, load: () => urls[0]! }] });
+        await renderer.goTo({ index: 0, context: {} });
+        const root = renderer.getContents()[0]!.doc.documentElement;
+        const extent = parseFloat(root.style.getPropertyValue(style ? "height" : "width"));
+        const pitch =
+          parseFloat(root.style.getPropertyValue("column-width")) +
+          parseFloat(root.style.getPropertyValue("column-gap"));
+        equal(Math.round(extent / pitch), expected);
+      } finally {
+        dispose(renderer, urls);
+      }
+    });
+
   await check("a touch settles only a drag, so a turn made by a tap keeps its page", async () => {
     const urls = [page("Tap to turn ".repeat(1500))],
       renderer = mount();

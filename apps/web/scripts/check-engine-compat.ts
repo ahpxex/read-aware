@@ -18,22 +18,32 @@
 // lookbehind take the other branch. Bindings are resolved by the TypeScript
 // checker, not by name, because minified bundles reuse short names per scope.
 //
+// CSS nesting guard (issue #59): Chrome before 112 — the frozen system WebView
+// of Android e-readers and tablets without Google Play — drops every nested
+// rule. Vite lowers the app's own stylesheets, but the foliate runtime reaches
+// the webview verbatim, so every `.css` under dist is scanned, and so is every
+// stylesheet written into a string or template literal of a dist script
+// (`<style>` templates, `replaceSync` arguments); see css-nesting.ts.
+//
 // Run via `bun run check:engine` after `vite build`.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { embeddedStylesheets, findNestedRules } from "./css-nesting";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(web, "dist");
 
 const scripts: string[] = [];
+const stylesheets: string[] = [];
 const walk = (dir: string) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) walk(path);
     else if (entry.name.endsWith(".js")) scripts.push(path);
+    else if (entry.name.endsWith(".css")) stylesheets.push(path);
   }
 };
 walk(dist);
@@ -54,6 +64,24 @@ const lookbehindAt = (pattern: string): number => {
 };
 
 const findings: string[] = [];
+const nesting: string[] = [];
+
+const reportNesting = (where: string, css: string) => {
+  for (const rule of findNestedRules(css))
+    nesting.push(
+      `${where}  \`${rule.selector.slice(0, 80)}\` nested in \`${rule.parent.slice(0, 80)}\` (line ${rule.line})`,
+    );
+};
+
+for (const file of stylesheets) reportNesting(relative(web, file), readFileSync(file, "utf8"));
+
+/** The text of a string or template literal, `${…}` substituted by `0`. */
+const literalText = (node: ts.Node): string | undefined => {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isTemplateExpression(node))
+    return node.head.text + node.templateSpans.map((span) => `0${span.literal.text}`).join("");
+  return undefined;
+};
 
 const isLookbehindLiteral = (node: ts.Node, source: ts.SourceFile): boolean => {
   if (ts.isRegularExpressionLiteral(node)) {
@@ -115,6 +143,19 @@ for (const file of scripts) {
     return symbol !== undefined && probes.has(symbol);
   };
 
+  const scanStyles = (node: ts.Node): void => {
+    const text = literalText(node);
+    if (text !== undefined) {
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+      for (const css of embeddedStylesheets(text)) reportNesting(`${relative(web, file)}:${line + 1}`, css);
+    }
+    // A template's `${…}` can hold literals of its own (a nested template, a
+    // string). Its head and span texts are not literals to literalText, so
+    // recursing reaches only those substitutions, never the same text twice.
+    ts.forEachChild(node, scanStyles);
+  };
+  scanStyles(source);
+
   const visit = (node: ts.Node, exempt: boolean): void => {
     if (ts.isTryStatement(node)) {
       visit(node.tryBlock, true);
@@ -139,10 +180,15 @@ for (const file of scripts) {
   visit(source, false);
 }
 
-if (findings.length) {
+if (findings.length)
   console.error(
     `engine-compat: regex lookbehind shipped in the bundle — a parse error on Safari < 16.4 (issue #41):\n\n${findings.join("\n")}\n`,
   );
-  process.exit(1);
-}
-console.log(`engine-compat: no regex lookbehind in ${scripts.length} dist scripts`);
+if (nesting.length)
+  console.error(
+    `engine-compat: CSS nesting shipped outside Vite's CSS pipeline — Chrome < 112 drops these rules (issue #59):\n\n${nesting.join("\n")}\n`,
+  );
+if (findings.length || nesting.length) process.exit(1);
+console.log(
+  `engine-compat: no regex lookbehind in ${scripts.length} dist scripts; no CSS nesting in ${stylesheets.length} dist stylesheets or their stylesheet literals`,
+);

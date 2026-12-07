@@ -59,8 +59,9 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   system WebView of Android e-readers and tablets without Google Play) drops
   rule by rule; the text layer then painted the page's whole text over the
   page (issue #59). `bun run vendor:pdfjs-css` regenerates both from the
-  pinned `pdfjs-dist` (selected by selector, not by line), and a test fails
-  when they drift. Re-apply all three changes after any upstream update.
+  pinned `pdfjs-dist` (selected by selector, not by line), a test fails when
+  they drift, and `check:engine` rejects CSS nesting anywhere the foliate
+  runtime ships it. Re-apply all three changes after any upstream update.
 - **`search.js` — linear folded search:** upstream's case/accent-insensitive
   search compared every grapheme window through `Intl.Collator`, one string
   allocation and one comparison per position, which took minutes on a
@@ -92,7 +93,8 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   The shadow stylesheet reaches the webview verbatim, and Chrome before 112
   drops nested rules: portrait views paired pages and vertical books took the
   horizontal spread (issue #59). The same rules are written as flat `#top` /
-  `#top.vertical` selectors. Re-apply after any upstream update.
+  `#top.vertical` selectors; `check:engine` rejects nesting in shipped engine
+  stylesheets. Re-apply after any upstream update.
 - **`fixed-layout.js` — local patch:** made the fixed-layout renderer honor
   ReadAware's `flow` and `max-column-count` attributes. `scrolled` uses a
   fit-width, single-page native scroller with bounded page crossing;

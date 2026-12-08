@@ -17,6 +17,12 @@ export type OneShotInput = InferenceSourceTracking &
     images?: import("@read-aware/core").ModelImageInput[];
     system?: string;
     model?: ModelRole;
+    /**
+     * `"off"` sends this request without thinking, whatever the role's
+     * configured effort: for short answers a reader waits on, where reasoning
+     * first only delays the reply. Models that cannot disable it still think.
+     */
+    thinking?: "off";
     readingContext?: ModelReadingContext;
     schema?: Record<string, unknown>;
     /** A returned promise paces the stream: the next delta waits for it. */
@@ -33,6 +39,8 @@ type OneShotDeps = {
   resolveModel: (role: ModelRole) => Model<Api>;
   completeFns: Record<ModelRole, CompleteFn>;
   streamFns: Record<ModelRole, StreamFn>;
+  /** The same seams with thinking off, used when a request asks for it. */
+  unthinking: { complete: CompleteFn; stream: StreamFn };
   readingContextPolicy?: ReadingContextPolicy;
 };
 
@@ -48,6 +56,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
   ) {
     throw new Error("ask: maxOutputTokens must be a positive safe integer");
   }
+  if (input.thinking !== undefined && input.thinking !== "off") throw new Error('ask: thinking may only be "off"');
   const budget = new InferenceBudget(input);
   const images = input.images === undefined ? [] : validateModelImages(input.images);
   const attempts: InferenceAttemptReceipt[] = [];
@@ -62,6 +71,8 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
       call?.assertAllowed();
       const role = input.model ?? "fast";
       const model = deps.resolveModel(role);
+      const completeFn = input.thinking === "off" ? deps.unthinking.complete : deps.completeFns[role];
+      const streamFn = input.thinking === "off" ? deps.unthinking.stream : deps.streamFns[role];
       if (images.length && !model.input?.includes("image"))
         throw new AppError("ai/image-unsupported", "Selected model does not support images");
       budget.input(system, prompt);
@@ -105,7 +116,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
       const run = async () => {
         let message;
         if (input.onText) {
-          const stream = deps.streamFns[role](model, context, { signal: call.signal, trackSource, maxTokens });
+          const stream = streamFn(model, context, { signal: call.signal, trackSource, maxTokens });
           for await (const event of stream) {
             call?.assertAllowed();
             if (event.type === "text_delta") {
@@ -115,7 +126,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
           }
           message = await stream.result();
         } else {
-          message = await deps.completeFns[role](model, context, { signal: call.signal, trackSource, maxTokens });
+          message = await completeFn(model, context, { signal: call.signal, trackSource, maxTokens });
         }
         record(message);
         call?.assertAllowed();

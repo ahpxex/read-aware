@@ -14,6 +14,14 @@ function fixture(
   stream: StreamFn = () => {
     throw Error("Unexpected stream");
   },
+  unthinking: { complete: CompleteFn; stream: StreamFn } = {
+    complete: async () => {
+      throw Error("Unexpected unthinking completion");
+    },
+    stream: () => {
+      throw Error("Unexpected unthinking stream");
+    },
+  },
 ) {
   const policy = contextPolicyState({ selection: true, surrounding: true });
   return {
@@ -22,6 +30,7 @@ function fixture(
       resolveModel: () => model,
       completeFns: { fast: complete, smart: complete },
       streamFns: { fast: stream, smart: stream },
+      unthinking,
       readingContextPolicy: policy,
     },
   };
@@ -524,4 +533,45 @@ test("stream output budget rejects the overflowing delta before notifying the ca
   source.push({ type: "done", reason: "stop", message });
   await expect(pending).rejects.toMatchObject({ code: "ai/budget-exceeded" });
   expect(deltas).toEqual(["ab"]);
+});
+
+test("a request with thinking off uses the unthinking seams for either role and only accepts off", async () => {
+  const roleCalls: string[] = [];
+  const offCalls: string[] = [];
+  const source = createAssistantMessageEventStream();
+  const f = fixture(
+    async () => {
+      roleCalls.push("complete");
+      return fauxAssistantMessage("role");
+    },
+    () => {
+      roleCalls.push("stream");
+      return createAssistantMessageEventStream();
+    },
+    {
+      complete: async () => {
+        offCalls.push("complete");
+        return fauxAssistantMessage("quick");
+      },
+      stream: () => {
+        offCalls.push("stream");
+        return source;
+      },
+    },
+  );
+  expect(await askOneShot({ prompt: "p", model: "smart", thinking: "off" }, f.deps)).toBe("quick");
+  // Both structured attempts stay unthinking.
+  await expect(askOneShot({ prompt: "p", thinking: "off", schema: { type: "object" } }, f.deps)).rejects.toThrow(
+    "schema validation",
+  );
+  const deltas: string[] = [];
+  const streamed = askOneShot({ prompt: "p", thinking: "off", onText: (delta) => deltas.push(delta) }, f.deps);
+  source.push({ type: "text_delta", contentIndex: 0, delta: "qu", partial: fauxAssistantMessage("qu") });
+  source.push({ type: "done", reason: "stop", message: fauxAssistantMessage("quick") });
+  expect(await streamed).toBe("quick");
+  expect(deltas).toEqual(["qu"]);
+  expect(await askOneShot({ prompt: "p" }, f.deps)).toBe("role");
+  await expect(askOneShot({ prompt: "p", thinking: "high" as never }, f.deps)).rejects.toThrow('only be "off"');
+  expect(offCalls).toEqual(["complete", "complete", "complete", "stream"]);
+  expect(roleCalls).toEqual(["complete"]);
 });

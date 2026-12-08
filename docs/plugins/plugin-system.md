@@ -1426,6 +1426,20 @@ termination uses controlled promises/streams. Actual desktop Stop, slow provider
 retirement and business-plugin composition remain for concentrated acceptance.
 Usage/cost budgeting, durable tasks and the generic TaskRef contract remain gaps.
 
+### Inference Without Thinking (LLM 1.7)
+
+[代码] `services.llm.ask` and `askDetailed` accept `thinking?: "off"`. The request
+is then sent with thinking disabled, whatever effort the user configured for the
+role; the role still selects the model. It is meant for short answers a reader is
+waiting on, such as a dictionary entry, where a reasoning pass delays the first
+streamed text by seconds to minutes. A plugin can only lower the setting: any
+other value rejects `plugin/invalid-argument`, and there is no way to request
+thinking or a particular effort. Both structured attempts use the same setting.
+The host passes it to the shared one-shot runtime (`OneShotInput.thinking`),
+which uses the same provider request path the configured "off" effort uses.
+Models whose provider cannot disable thinking still think, so latency is not
+guaranteed; models selected outside the catalog are sent no thinking parameter.
+
 ### Plugin Diagnostics (Logging 1.0)
 
 [代码] `services.logging.write(entry)` and `policy()` are an always-available,

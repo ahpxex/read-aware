@@ -2812,6 +2812,11 @@ export type PluginInferenceInput = {
   requestId?: string;
   system?: string;
   model?: "fast" | "smart";
+  /** llm 1.7: `"off"` sends this request without thinking, whatever effort the
+   * user set for the role, so a short answer starts arriving at once. A plugin can
+   * only turn thinking off, never on or up. Models that cannot disable thinking
+   * still think. Omit it to keep the user's setting. */
+  thinking?: "off";
   /** Keep book fragments here: host privacy filtering and live revocation apply. */
   readingContext?: import("@read-aware/core").ModelReadingContext;
   /** Cancellation reaches host inference; no remote rollback guarantee. */

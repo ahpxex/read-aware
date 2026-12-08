@@ -69,6 +69,7 @@ function normalize(input: Input): Input {
   if (!input || typeof input !== "object" || typeof input.prompt !== "string") return invalid();
   if (input.system !== undefined && typeof input.system !== "string") return invalid();
   if (input.model !== undefined && input.model !== "fast" && input.model !== "smart") return invalid();
+  if (input.thinking !== undefined && input.thinking !== "off") return invalid();
   if (input.schema !== undefined && (!input.schema || typeof input.schema !== "object" || Array.isArray(input.schema)))
     return invalid();
   if (input.onText !== undefined && typeof input.onText !== "function") return invalid();
@@ -124,6 +125,7 @@ function normalize(input: Input): Input {
     prompt: input.prompt,
     system: input.system,
     model: input.model ?? "fast",
+    thinking: input.thinking,
     timeoutMs,
     signal: input.signal,
     maxOutputTokens: input.maxOutputTokens,
@@ -211,6 +213,7 @@ export function createPluginLlm(
             prompt: input.prompt,
             system: input.system,
             model: input.model,
+            thinking: input.thinking,
             readingContext: input.readingContext,
             signal: controller.signal,
             trackSource,

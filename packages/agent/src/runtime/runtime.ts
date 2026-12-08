@@ -47,6 +47,8 @@ export class AgentRuntime {
   private readonly thinking: RoleThinking;
   private readonly completeFns: Record<ModelRole, CompleteFn>;
   private readonly streamFns: Record<ModelRole, StreamFn>;
+  /** Thinking off regardless of role, for one-shot requests that ask for it. */
+  private readonly unthinking: { complete: CompleteFn; stream: StreamFn };
   private readonly threads = new Map<string, AgentThread>();
   private readonly titler: ThreadTitler;
   /** Title calls started after turns, until they settle; `flushBackgroundWork` drains them. */
@@ -68,6 +70,10 @@ export class AgentRuntime {
     this.streamFns = {
       smart: createStreamFn(registry, options.account, this.thinking.smart, options.fetch),
       fast: createStreamFn(registry, options.account, this.thinking.fast, options.fetch),
+    };
+    this.unthinking = {
+      complete: createCompleteFn(registry, options.account, "off", options.fetch),
+      stream: createStreamFn(registry, options.account, "off", options.fetch),
     };
     this.titler = new ThreadTitler({
       conversations: this.deps.conversations,
@@ -156,6 +162,7 @@ export class AgentRuntime {
       resolveModel: this.resolveModel,
       completeFns: this.completeFns,
       streamFns: this.streamFns,
+      unthinking: this.unthinking,
       readingContextPolicy: this.deps.readingContextPolicy,
     });
   }
@@ -171,6 +178,7 @@ export class AgentRuntime {
       resolveModel: this.resolveModel,
       completeFns: this.completeFns,
       streamFns: this.streamFns,
+      unthinking: this.unthinking,
       readingContextPolicy: this.deps.readingContextPolicy,
     });
   }

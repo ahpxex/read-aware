@@ -128,6 +128,11 @@ test("LLM policy, validation and pre-cancellation reject before inference", asyn
   await expect(f.api.ask({ prompt: "p", schema: {}, onText() {} } as never)).rejects.toMatchObject({
     code: "plugin/invalid-argument",
   });
+  // A plugin can only turn thinking off, never choose an effort.
+  for (const thinking of ["high", "on", "", true])
+    await expect(f.api.ask({ prompt: "p", thinking } as never)).rejects.toMatchObject({
+      code: "plugin/invalid-argument",
+    });
   const controller = new AbortController();
   controller.abort();
   await expect(f.api.ask({ prompt: "p", signal: controller.signal })).rejects.toMatchObject({
@@ -145,6 +150,7 @@ test("detailed calls forward output caps and share ordinary inference capacity a
   const cancelled = Promise.allSettled([detailed]);
   await tick();
   expect(f.calls[0].input.maxOutputTokens).toBe(128);
+  expect(f.calls[0].input.thinking).toBeUndefined();
   await expect(f.api.askDetailed({ prompt: "busy" })).rejects.toMatchObject({ code: "ai/busy" });
   controller.abort();
   expect(await cancelled).toMatchObject([{ status: "rejected", reason: { code: "ai/request-cancelled" } }]);
@@ -369,4 +375,19 @@ test("plugin inference resolves only owned IDs before dispatch, snapshots input,
   release();
   await tick();
   expect(calls).toHaveLength(1);
+});
+
+test("a request for no thinking reaches the runtime, streaming or structured", async () => {
+  const f = fixture();
+  const streamed = f.api.ask({ prompt: "p", thinking: "off", onText() {} });
+  const structured = f.api.askDetailed({ prompt: "p", thinking: "off", schema: { type: "object" } });
+  await tick();
+  expect(f.calls.map((call) => call.input.thinking)).toEqual(["off", "off"]);
+  expect(f.calls[0].input.onText).toBeFunction();
+  f.calls[0].finish("quick");
+  f.calls[1].finish({ value: {}, attempts: [] });
+  expect(await streamed).toBe("quick");
+  await structured;
+  f.lifecycle.stop();
+  await f.lifecycle.drainCleanups();
 });

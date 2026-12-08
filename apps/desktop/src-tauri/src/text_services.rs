@@ -203,38 +203,70 @@ mod mac {
     use crate::error::CommandError;
     use cocoa::base::{id, nil, BOOL, NO};
     use cocoa::foundation::{NSAutoreleasePool, NSPoint, NSRect, NSString};
+    use objc::runtime::{Class, Sel};
     use objc::{class, msg_send, sel, sel_impl};
+    use std::ffi::CStr;
 
     #[link(name = "AppKit", kind = "framework")]
     extern "C" {
         static NSFontAttributeName: id;
-        static NSFontDescriptorSystemDesignSerif: id;
-        static NSFontDescriptorSystemDesignRounded: id;
+    }
+
+    // The Intel build runs on macOS releases older than some of the AppKit API
+    // used here, so anything newer than the launch floor is looked up at run
+    // time: a hard-linked constant missing from AppKit would stop the app from
+    // launching, and an unknown selector raises. The system designs and the
+    // monospaced system font arrived in 10.15, WKWebView's pageZoom in 11.
+
+    unsafe fn responds(receiver: id, selector: Sel) -> bool {
+        let responds: BOOL = msg_send![receiver, respondsToSelector: selector];
+        responds != NO
+    }
+
+    fn font_class() -> id {
+        class!(NSFont) as *const Class as id
+    }
+
+    /// An AppKit `NSString` constant by symbol name, when this macOS has it.
+    unsafe fn appkit_constant(name: &CStr) -> Option<id> {
+        let symbol = libc::dlsym(libc::RTLD_DEFAULT, name.as_ptr());
+        if symbol.is_null() {
+            return None;
+        }
+        let value = *symbol.cast::<id>();
+        (value != nil).then_some(value)
     }
 
     /// A system font for a CSS generic family, at `size` points.
     unsafe fn generic_font(family: &str, size: f64) -> Option<id> {
         let design = match family.to_ascii_lowercase().as_str() {
             "sans-serif" | "system-ui" | "ui-sans-serif" | "-apple-system" => {
-                return Some(msg_send![class!(NSFont), systemFontOfSize: size]);
+                return Some(msg_send![font_class(), systemFontOfSize: size]);
             }
             "monospace" | "ui-monospace" => {
-                // NSFontWeightRegular is 0.0.
-                return Some(
-                    msg_send![class!(NSFont), monospacedSystemFontOfSize: size weight: 0.0f64],
-                );
+                if responds(font_class(), sel!(monospacedSystemFontOfSize:weight:)) {
+                    // NSFontWeightRegular is 0.0.
+                    return Some(
+                        msg_send![font_class(), monospacedSystemFontOfSize: size weight: 0.0f64],
+                    );
+                }
+                let font: id = msg_send![font_class(), userFixedPitchFontOfSize: size];
+                return (font != nil).then_some(font);
             }
-            "serif" | "ui-serif" => NSFontDescriptorSystemDesignSerif,
-            "ui-rounded" => NSFontDescriptorSystemDesignRounded,
+            "serif" | "ui-serif" => appkit_constant(c"NSFontDescriptorSystemDesignSerif")?,
+            "ui-rounded" => appkit_constant(c"NSFontDescriptorSystemDesignRounded")?,
             _ => return None,
         };
-        let system: id = msg_send![class!(NSFont), systemFontOfSize: size];
+        let system: id = msg_send![font_class(), systemFontOfSize: size];
         let descriptor: id = msg_send![system, fontDescriptor];
+        if !responds(descriptor, sel!(fontDescriptorWithDesign:)) {
+            return None;
+        }
         let designed: id = msg_send![descriptor, fontDescriptorWithDesign: design];
         if designed == nil {
             return None;
         }
-        let font: id = msg_send![class!(NSFont), fontWithDescriptor: designed size: size];
+        let font: id = msg_send![font_class(), fontWithDescriptor: designed size: size];
         (font != nil).then_some(font)
     }
 
@@ -252,7 +284,7 @@ mod mac {
         if font != nil {
             return Some(font);
         }
-        let font: id = msg_send![class!(NSFont), fontWithName: name size: size];
+        let font: id = msg_send![font_class(), fontWithName: name size: size];
         (font != nil).then_some(font)
     }
 
@@ -284,7 +316,7 @@ mod mac {
                 return font;
             }
         }
-        msg_send![class!(NSFont), systemFontOfSize: size]
+        msg_send![font_class(), systemFontOfSize: size]
     }
 
     pub(super) unsafe fn show_definition(
@@ -296,7 +328,11 @@ mod mac {
             return Err(CommandError::internal("the webview is not available"));
         }
         // CSS pixels → view points: page zoom and magnification both scale.
-        let page_zoom: f64 = msg_send![view, pageZoom];
+        let page_zoom: f64 = if responds(view, sel!(pageZoom)) {
+            msg_send![view, pageZoom]
+        } else {
+            1.0
+        };
         let magnification: f64 = msg_send![view, magnification];
         let scale = page_zoom * magnification;
         let font = font_for(request, scale);

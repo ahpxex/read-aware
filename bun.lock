@@ -260,7 +260,7 @@
     },
     "plugins/dictionary": {
       "name": "@read-aware/plugin-dictionary",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -280,7 +280,7 @@
     },
     "plugins/image-background": {
       "name": "@read-aware/plugin-image-background",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",

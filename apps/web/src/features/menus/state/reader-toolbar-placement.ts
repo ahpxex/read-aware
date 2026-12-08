@@ -4,6 +4,7 @@
  * like a Kindle's. Device-local: a layout preference of this screen.
  */
 import { atom, getDefaultStore } from "jotai";
+import { atomWithLazy } from "jotai/utils";
 import { localKV, onLocalKVChange } from "../../../platform/local-store";
 
 export type ReaderToolbarPlacement = "bottom" | "top";
@@ -14,7 +15,8 @@ function readPlacement(): ReaderToolbarPlacement {
   return localKV.getItem(READER_TOOLBAR_PLACEMENT_KEY) === "top" ? "top" : "bottom";
 }
 
-const placementBaseAtom = atom<ReaderToolbarPlacement>(readPlacement());
+// Read on first use, not at import: importing the menus feature must not touch storage.
+const placementBaseAtom = atomWithLazy<ReaderToolbarPlacement>(readPlacement);
 
 onLocalKVChange((key) => {
   if (key === READER_TOOLBAR_PLACEMENT_KEY) getDefaultStore().set(placementBaseAtom, readPlacement());

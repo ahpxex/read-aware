@@ -2260,8 +2260,9 @@ real-runtime acceptance gaps remain open.
 
 ### Dictionary Gist (Views 1.14)
 
-[代码] A `dictionary` block's entry may carry `gist?: string`, the shortest
-useful meaning of the headword: a phrase or one short sentence. The host shows
+[代码] A `dictionary` block's entry may carry `gist?: string`: what the headword
+means in a sentence or two, or, for a term looked up in a passage, what it
+means there. The host shows
 it above the numbered senses, in the reader's entry body and in the chat's word
 cards. It suits a lookup that streams its entry through a live view: the gist
 arrives first, so the reader has an answer while the senses are still being

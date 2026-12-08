@@ -35,7 +35,11 @@ const ENTRY_SCHEMA: Record<string, unknown> = {
   properties: {
     headword: { type: "string", description: "The term, kept in its original language" },
     pronunciation: { type: "string", description: "IPA; omit when unsure" },
-    gist: { type: "string", description: "The shortest useful meaning: a phrase or one short sentence" },
+    gist: {
+      type: "string",
+      description:
+        "One or two plain sentences on what the term means; with a passage, what it means there, joining its basic meaning with how the passage uses it",
+    },
     senses: {
       type: "array",
       items: {
@@ -49,10 +53,6 @@ const ENTRY_SCHEMA: Record<string, unknown> = {
       },
     },
     etymology: { type: "string", description: "Origin and roots; omit if genuinely unknown" },
-    contextualMeaning: {
-      type: "string",
-      description: "What the term means in the provided sentence; omit when no context is given",
-    },
   },
   required: ["headword", "senses"],
 };
@@ -85,7 +85,6 @@ function normalizeEntry(parsed: Partial<PluginDictionaryEntry>, term: string): P
     gist: typeof parsed.gist === "string" && parsed.gist.trim() ? parsed.gist.trim() : undefined,
     senses,
     etymology: typeof parsed.etymology === "string" ? parsed.etymology : undefined,
-    contextualMeaning: typeof parsed.contextualMeaning === "string" ? parsed.contextualMeaning : undefined,
   };
 }
 
@@ -176,7 +175,7 @@ export async function lookUpTerm(
     context ? "Use the host reading context's surrounding field to identify its meaning in the passage." : "",
     input.bookTitle ? `The book is ${JSON.stringify(input.bookTitle)}.` : "",
     "Write every human-readable field (definitions, part-of-speech labels, examples, " +
-      `etymology, contextual meaning) in ${languageName}.`,
+      `etymology, gist) in ${languageName}.`,
     "Keep the headword itself in its original language.",
   ]
     .filter(Boolean)

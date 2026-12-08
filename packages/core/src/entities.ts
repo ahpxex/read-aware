@@ -60,9 +60,10 @@ export interface DictionaryEntrySnapshot {
   headword: string;
   pronunciation?: string;
   /**
-   * Views 1.14: the shortest useful meaning, a phrase or one short sentence,
-   * shown above the senses. A streaming lookup writes it first, so the reader
-   * has an answer while the rest of the entry is still being written.
+   * Views 1.14: what the headword means in a sentence or two, shown above the
+   * senses; for a term looked up in a passage, what it means there. A
+   * streaming lookup writes it first, so the reader has an answer while the
+   * rest of the entry is still being written.
    */
   gist?: string;
   senses: { partOfSpeech: string; definition: string; examples: string[] }[];

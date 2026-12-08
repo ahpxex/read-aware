@@ -1,9 +1,9 @@
 /**
  * The streamed entry format and its parser.
  *
- * A lookup streams its entry as tagged plain-text lines, the shortest meaning
- * first, so the reader has an answer within a second or two while the senses
- * are still being written. JSON could not do this: a partial object is not
+ * A lookup streams its entry as tagged plain-text lines, the gist first (what
+ * the term means in the passage, in a sentence or two), so the reader has an
+ * answer within a second or two while the senses are still being written. JSON could not do this: a partial object is not
  * readable, and the model cannot be relied on to order its keys.
  *
  * The parser is a pure function of the text received so far, so the result
@@ -21,10 +21,9 @@ export function entryFormatInstruction(languageName: string): string {
   return [
     "Reply in this plain-text line format and nothing else: no JSON, no Markdown, no code fences.",
     "Each line starts with its tag in capitals and a colon. Write the lines in this order:",
-    `GIST: the shortest useful meaning, a phrase or one short sentence in ${languageName}; when a passage is given, the meaning it has there`,
+    `GIST: one or two plain sentences in ${languageName} telling the reader what the term means. When a passage is given, say what it means there: its basic meaning joined with how this passage uses it, enough to keep reading without the rest of the entry`,
     "HEADWORD: the term in its dictionary form, in its original language",
     "PRONUNCIATION: IPA; leave this line out when unsure",
-    `CONTEXT: what the term means in the passage, in ${languageName}; leave this line out when no passage is given`,
     `SENSE: part of speech | a detailed, precise definition in ${languageName}`,
     `EXAMPLE: a natural example sentence for the sense above, in ${languageName}`,
     "Repeat SENSE with one or two EXAMPLE lines for each common sense.",
@@ -88,13 +87,14 @@ export function parseStreamedEntry(text: string, term: string): PluginDictionary
     if (tag === "headword") headword = value;
     else if (tag === "gist") entry.gist = value;
     else if (tag === "pronunciation") entry.pronunciation = value;
-    else if (tag === "context") entry.contextualMeaning = value;
-    else entry.etymology = value;
+    else if (tag !== "context") entry.etymology = value;
+    // The gist carries the meaning in the passage. A CONTEXT line the model
+    // writes anyway is still read as a field, so it (and its wrapped lines)
+    // cannot run into a neighbor, but it is not kept: it would repeat the gist.
     last = { tag };
   });
   if (headword) entry.headword = headword;
-  for (const key of ["gist", "pronunciation", "contextualMeaning", "etymology"] as const)
-    if (!entry[key]) delete entry[key];
+  for (const key of ["gist", "pronunciation", "etymology"] as const) if (!entry[key]) delete entry[key];
   // The host's limits for a dictionary block; past them a live view would stop updating.
   entry.senses = entry.senses.filter((sense) => sense.definition).slice(0, MAX_SENSES);
   for (const sense of entry.senses) sense.examples = sense.examples.filter(Boolean).slice(0, MAX_EXAMPLES);
@@ -103,7 +103,7 @@ export function parseStreamedEntry(text: string, term: string): PluginDictionary
 
 /** Whether the entry has something to read yet; a headword alone does not count. */
 export function hasMeaning(entry: PluginDictionaryEntry): boolean {
-  return Boolean(entry.gist || entry.contextualMeaning || entry.senses.length);
+  return Boolean(entry.gist || entry.senses.length);
 }
 
 /** A trailing bold marker the model closed after the value. */
@@ -125,6 +125,5 @@ function append(
     sense.examples[field.example!] = join(sense.examples[field.example!]);
   } else if (field.tag === "gist") entry.gist = join(entry.gist);
   else if (field.tag === "pronunciation") entry.pronunciation = join(entry.pronunciation);
-  else if (field.tag === "context") entry.contextualMeaning = join(entry.contextualMeaning);
   else if (field.tag === "etymology") entry.etymology = join(entry.etymology);
 }

@@ -19,7 +19,6 @@ const FULL = {
   headword: "ineffable",
   gist: "too great or extreme to be expressed in words",
   pronunciation: "/ɪnˈɛfəbl/",
-  contextualMeaning: "here, the joy the narrator cannot describe",
   senses: [
     {
       partOfSpeech: "adjective",
@@ -32,8 +31,13 @@ const FULL = {
 };
 
 describe("streamed entry parsing", () => {
-  test("reads the whole format", () => {
+  test("reads the whole format, leaving out a CONTEXT line the gist already covers", () => {
     expect(parseStreamedEntry(REPLY, "Ineffable")).toEqual(FULL);
+    expect(parseStreamedEntry("GIST: g\nCONTEXT: here\n  and more\nSENSE: noun | n\n", "x")).toEqual({
+      headword: "x",
+      gist: "g",
+      senses: [{ partOfSpeech: "noun", definition: "n", examples: [] }],
+    });
   });
 
   test("every prefix parses to a sensible partial entry and never shows a half-written tag", () => {

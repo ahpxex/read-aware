@@ -1,11 +1,14 @@
 /**
  * The dictionary ENGINE — this plugin's own since the host's
- * `service:dictionary` was retired: the lexicographer prompt and entry
- * schema run through the LLM host service's structured mode,
- * entries cache in the "lookups" document collection, and the explanation
- * language is a plugin preference ("auto" follows `ctx.locale`).
+ * `service:dictionary` was retired. The lexicographer prompt runs through the
+ * LLM host service with thinking off and streams its entry in the line format
+ * of entry-stream.ts, gist first, so callers can show the entry as it is
+ * written. A reply that ignores the format falls back to the service's
+ * structured mode. Entries cache in the "lookups" document collection, and
+ * the explanation language is a plugin preference ("auto" follows `ctx.locale`).
  */
 import type { PluginDictionaryEntry } from "@read-aware/plugin-types";
+import { entryFormatInstruction, hasMeaning, parseStreamedEntry } from "./entry-stream";
 import { LANGUAGE_NAME_BY_VALUE, isTargetLanguage, type TargetLanguage } from "./languages";
 import type { DictionaryContext } from "./types";
 
@@ -32,6 +35,7 @@ const ENTRY_SCHEMA: Record<string, unknown> = {
   properties: {
     headword: { type: "string", description: "The term, kept in its original language" },
     pronunciation: { type: "string", description: "IPA; omit when unsure" },
+    gist: { type: "string", description: "The shortest useful meaning: a phrase or one short sentence" },
     senses: {
       type: "array",
       items: {
@@ -78,6 +82,7 @@ function normalizeEntry(parsed: Partial<PluginDictionaryEntry>, term: string): P
   return {
     headword: typeof parsed.headword === "string" && parsed.headword.trim() ? parsed.headword.trim() : term,
     pronunciation: typeof parsed.pronunciation === "string" ? parsed.pronunciation : undefined,
+    gist: typeof parsed.gist === "string" && parsed.gist.trim() ? parsed.gist.trim() : undefined,
     senses,
     etymology: typeof parsed.etymology === "string" ? parsed.etymology : undefined,
     contextualMeaning: typeof parsed.contextualMeaning === "string" ? parsed.contextualMeaning : undefined,
@@ -116,9 +121,27 @@ export type LookUpTermInput = {
   language?: TargetLanguage;
 };
 
+/** Called with each readable stage of an entry being written; it must not throw. */
+export type EntryProgress = (entry: PluginDictionaryEntry) => void;
+
+/** One entry being written, shared by every lookup of the same request meanwhile. */
+type Flight = {
+  progress: { latest?: PluginDictionaryEntry };
+  listeners: Set<EntryProgress>;
+  result: Promise<PluginDictionaryEntry>;
+};
+const flights = new WeakMap<DictionaryContext, Map<string, Flight>>();
+
+/**
+ * The entry for a term, from the cache or written by the model. `onProgress`
+ * sees the entry as it streams in, starting once it has a meaning to read; a
+ * cached entry resolves without progress. A second lookup of a request that
+ * is still being written joins it rather than starting another.
+ */
 export async function lookUpTerm(
   ctx: DictionaryContext,
   input: LookUpTermInput,
+  onProgress?: EntryProgress,
 ): Promise<{ entry: PluginDictionaryEntry; language: string }> {
   const term = input.term.trim();
   const languageName = resolveLanguageName(ctx, input.language ?? getTargetLanguage(ctx));
@@ -159,29 +182,102 @@ export async function lookUpTerm(
     .filter(Boolean)
     .join("\n");
 
-  const raw = (await ctx.services.llm.ask({
+  const readingContext =
+    selected || context
+      ? {
+          selection: selected ? term : undefined,
+          surrounding: context,
+          // Required fragments make a settings race fail instead of caching a different request.
+          required: [...(selected ? ["selection" as const] : []), ...(context ? ["surrounding" as const] : [])],
+        }
+      : undefined;
+
+  let inFlight = flights.get(ctx);
+  if (!inFlight) flights.set(ctx, (inFlight = new Map()));
+  let flight = inFlight.get(id);
+  if (!flight) {
+    const flying = inFlight;
+    // Progress can arrive before writeEntry returns, so its targets exist first.
+    const progress: Flight["progress"] = {};
+    const listeners = new Set<EntryProgress>();
+    if (onProgress) listeners.add(onProgress);
+    const result = writeEntry(ctx, { term, languageName, prompt, readingContext }, (entry) => {
+      progress.latest = entry;
+      for (const listener of listeners) listener(entry);
+    })
+      .then(async (entry) => {
+        await cache.put(id, {
+          term,
+          language: languageName,
+          entry,
+          context,
+          at: new Date().toISOString(),
+        } satisfies CachedLookup);
+        return entry;
+      })
+      .finally(() => {
+        if (flying.get(id)?.listeners === listeners) flying.delete(id);
+      });
+    flight = { progress, listeners, result };
+    inFlight.set(id, flight);
+  } else if (onProgress) {
+    flight.listeners.add(onProgress);
+    if (flight.progress.latest) onProgress(flight.progress.latest);
+  }
+  try {
+    return { entry: await flight.result, language: languageName };
+  } finally {
+    if (onProgress) flight.listeners.delete(onProgress);
+  }
+}
+
+/**
+ * Streams one entry. A reply cut off by the output limit is a failure, so a
+ * half-written entry is never cached or saved; a reply with no sense in it
+ * (the model ignored the line format) is asked again in structured mode.
+ */
+async function writeEntry(
+  ctx: DictionaryContext,
+  request: {
+    term: string;
+    languageName: string;
+    prompt: string;
+    readingContext: Parameters<DictionaryContext["services"]["llm"]["ask"]>[0]["readingContext"];
+  },
+  emit: EntryProgress,
+): Promise<PluginDictionaryEntry> {
+  const { term, languageName, prompt, readingContext } = request;
+  let text = "";
+  let shown = "";
+  const reply = await ctx.services.llm.askDetailed({
     prompt,
-    system: SYSTEM_PROMPT,
-    schema: ENTRY_SCHEMA,
-    readingContext:
-      selected || context
-        ? {
-            selection: selected ? term : undefined,
-            surrounding: context,
-            // Required fragments make a settings race fail instead of caching a different request.
-            required: [...(selected ? ["selection" as const] : []), ...(context ? ["surrounding" as const] : [])],
-          }
-        : undefined,
-  })) as Partial<PluginDictionaryEntry>;
-  const entry = normalizeEntry(raw, term);
+    system: `${SYSTEM_PROMPT}\n\n${entryFormatInstruction(languageName)}`,
+    thinking: "off",
+    readingContext,
+    onText: (delta) => {
+      text += delta;
+      const entry = parseStreamedEntry(text, term);
+      const snapshot = JSON.stringify(entry);
+      if (snapshot === shown || !hasMeaning(entry)) return;
+      shown = snapshot;
+      emit(entry);
+    },
+  });
+  if (reply.attempts[reply.attempts.length - 1]?.stopReason === "length")
+    throw Object.assign(new Error("The dictionary entry was cut off by the output limit"), { code: "ai/unknown" });
+  const streamed = parseStreamedEntry(reply.value, term);
+  if (streamed.senses.length) return streamed;
 
-  await cache.put(id, {
+  console.warn("Dictionary: the streamed entry had no senses; asking again in structured mode");
+  const structured = normalizeEntry(
+    (await ctx.services.llm.ask({
+      prompt,
+      system: SYSTEM_PROMPT,
+      schema: ENTRY_SCHEMA,
+      thinking: "off",
+      readingContext,
+    })) as Partial<PluginDictionaryEntry>,
     term,
-    language: languageName,
-    entry,
-    context,
-    at: new Date().toISOString(),
-  } satisfies CachedLookup);
-
-  return { entry, language: languageName };
+  );
+  return { ...structured, gist: structured.gist ?? streamed.gist };
 }

@@ -8,8 +8,9 @@ import type {
   PluginViewResult,
 } from "@read-aware/plugin-types";
 import { exportSavedWords } from "./export";
-import { definitionOf, formatDate } from "./format";
+import { definitionOf, formatDate, passageOf } from "./format";
 import { isTargetLanguage, LANGUAGE_VALUE_BY_NAME, languageOptions, type TargetLanguage } from "./languages";
+import { liveEntryView } from "./live-entry";
 import { getTargetLanguage } from "./lookup";
 import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
@@ -37,8 +38,7 @@ function wordDetail(
         ]
       : []),
   ];
-  const passage =
-    word.context && word.context.trim().toLowerCase() !== word.term.trim().toLowerCase() ? word.context : undefined;
+  const passage = passageOf(word.term, word.context);
 
   return {
     kind: "detail",
@@ -70,10 +70,7 @@ function wordDetail(
   };
 }
 
-export async function wordDetailView(
-  ctx: DictionaryContext,
-  doc: PluginDocument<SavedWord>,
-): Promise<PluginDetailView> {
+export function wordDetailView(ctx: DictionaryContext, doc: PluginDocument<SavedWord>): PluginDetailView {
   const word = doc.data;
   const inferredLanguage = word.targetLanguage ?? LANGUAGE_VALUE_BY_NAME[word.language] ?? getTargetLanguage(ctx);
   const targetLanguage = isTargetLanguage(inferredLanguage) ? inferredLanguage : getTargetLanguage(ctx);
@@ -87,11 +84,14 @@ export async function wordDetailView(
         throw new Error(`Unsupported target language: ${String(nextLanguage)}`);
       }
       if (nextLanguage === word.targetLanguage) return undefined;
-      const nextDoc = await changeWordLanguage(ctx, doc, nextLanguage);
-      return {
-        view: await wordDetailView(ctx, nextDoc),
-        navigation: "replace",
-      };
+      const { view } = await liveEntryView(ctx, {
+        job: (onProgress) => changeWordLanguage(ctx, doc, nextLanguage, onProgress),
+        term: word.term,
+        passage: passageOf(word.term, word.context),
+        bookTitle: word.bookTitle,
+        savedView: (nextDoc) => wordDetailView(ctx, nextDoc),
+      });
+      return { view, navigation: "replace" };
     },
     async () => {
       await wordCollection(ctx).delete(doc.id);
@@ -127,7 +127,7 @@ export async function notebookView(ctx: DictionaryContext): Promise<PluginListVi
       ),
       accessories: doc.data.bookTitle ? [{ kind: "text", text: doc.data.bookTitle }] : undefined,
       presentation: "dialog",
-      onSelect: async () => ({ view: await wordDetailView(ctx, doc) }),
+      onSelect: () => ({ view: wordDetailView(ctx, doc) }),
     })),
   };
 }

@@ -27,6 +27,10 @@ describe("dictionary formatting", () => {
     expect(definitionOf(entry)).toBe('(noun) a happy, "unexpected" discovery');
   });
 
+  test("summarizes an entry with a gist by its gist", () => {
+    expect(definitionOf({ ...entry, gist: "a lucky find" })).toBe("a lucky find");
+  });
+
   test("exports a UTF-8 Excel-friendly CSV with escaped cells", () => {
     const saved: PluginDocument<SavedWord>[] = [
       {

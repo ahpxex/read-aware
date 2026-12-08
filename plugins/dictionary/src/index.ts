@@ -7,11 +7,12 @@
  */
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
-import { idFor } from "./format";
+import { passageOf } from "./format";
+import { liveEntryView } from "./live-entry";
 import { COMMAND_KEYWORDS, localized, tr } from "./strings";
-import { assertPluginCapabilities, type SavedWord } from "./types";
+import { assertPluginCapabilities } from "./types";
 import { notebookView, wordDetailView } from "./views";
-import { saveWord, wordCollection } from "./words";
+import { savedTermOf, saveWord } from "./words";
 
 const plugin: PluginModule = {
   activate(ctx) {
@@ -23,20 +24,23 @@ const plugin: PluginModule = {
       icon: "book-bookmark",
       role: "lookup",
       presentation: "dialog",
-      run: async (input) => {
-        const { term, language } = await saveWord(ctx, {
-          text: input.text,
-          source: "selection",
-          context: input.context ?? input.text.trim().slice(0, 300),
-          bookId: input.book.id,
+      // Opens once the entry has its gist and fills in the rest as it is written.
+      run: (input) => {
+        const term = savedTermOf(input.text);
+        const context = input.context ?? input.text.trim().slice(0, 300);
+        return liveEntryView(ctx, {
+          job: (onProgress) =>
+            saveWord(
+              ctx,
+              { text: input.text, source: "selection", context, bookId: input.book.id, bookTitle: input.book.title },
+              onProgress,
+            ),
+          term,
+          passage: passageOf(term, context),
           bookTitle: input.book.title,
+          savedView: (doc) => wordDetailView(ctx, doc),
+          savedToast: tr(ctx.locale, "savedToast", { term }),
         });
-        const doc = await wordCollection(ctx).get<SavedWord>(idFor(term, language));
-        if (!doc) throw new Error(`Could not load saved word “${term}”`);
-        return {
-          toast: tr(ctx.locale, "savedToast", { term }),
-          view: await wordDetailView(ctx, doc),
-        };
       },
     });
 

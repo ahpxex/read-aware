@@ -6,11 +6,17 @@ export function idFor(term: string, language: string): string {
   return `${language} ${term.trim().toLowerCase()}`;
 }
 
-/** One-line rendering of the first sense, part-of-speech prefixed. */
+/** One line: the gist, or the first sense with its part of speech before it. */
 export function definitionOf(entry: PluginDictionaryEntry): string {
+  if (entry.gist) return entry.gist;
   const first = entry.senses?.[0];
   if (!first) return entry.contextualMeaning ?? "";
   return first.partOfSpeech ? `(${first.partOfSpeech}) ${first.definition}` : first.definition;
+}
+
+/** The passage a word was saved from, unless it is only the word itself. */
+export function passageOf(term: string, context: string | undefined): string | undefined {
+  return context && context.trim().toLowerCase() !== term.trim().toLowerCase() ? context.trim() : undefined;
 }
 
 export function formatDate(iso: string, locale: string): string {

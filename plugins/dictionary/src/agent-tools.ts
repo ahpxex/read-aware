@@ -97,7 +97,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
       return {
         gist: {
           presented: headword,
-          definition: entry.senses[0]?.definition,
+          definition: entry.gist ?? entry.senses[0]?.definition,
           contextualMeaning: entry.contextualMeaning,
           note: "The reader is now looking at the full entry card (pronunciation, every sense with examples, etymology). Do not repeat any of it in prose.",
         },
@@ -161,14 +161,14 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
     execute: async (params) => {
       const term = typeof params.word === "string" ? params.word.trim() : "";
       if (!term) throw new Error("word is required");
-      const { language } = await saveWord(ctx, {
+      const saved = await saveWord(ctx, {
         text: term,
         context: typeof params.context === "string" ? params.context : undefined,
         bookTitle: typeof params.bookTitle === "string" ? params.bookTitle : undefined,
       });
       return {
         saved: term,
-        language,
+        language: saved.data.language,
         total: (await wordCollection(ctx).list<SavedWord>()).length,
       };
     },

@@ -1,7 +1,7 @@
 import type { PluginDocument, PluginDocumentCollection } from "@read-aware/plugin-types";
-import { idFor } from "./format";
+import { idFor, passageOf } from "./format";
 import { isTargetLanguage, type TargetLanguage } from "./languages";
-import { getTargetLanguage, lookUpTerm, saveTargetLanguage } from "./lookup";
+import { getTargetLanguage, lookUpTerm, saveTargetLanguage, type EntryProgress } from "./lookup";
 import type { DictionaryContext, SavedWord, SaveWordInput } from "./types";
 
 const WORDS_COLLECTION = "words";
@@ -10,24 +10,35 @@ export function wordCollection(ctx: DictionaryContext): PluginDocumentCollection
   return ctx.services.storage.collection(WORDS_COLLECTION);
 }
 
+/** The term a saved word keeps for `text`. */
+export function savedTermOf(text: string): string {
+  return text.trim().slice(0, 60);
+}
+
+/** Looks the word up (`onProgress` sees the entry as it is written) and saves the finished entry. */
 export async function saveWord(
   ctx: DictionaryContext,
   input: SaveWordInput,
-): Promise<Pick<SavedWord, "term" | "language" | "targetLanguage" | "entry">> {
-  const term = input.text.trim().slice(0, 60);
+  onProgress?: EntryProgress,
+): Promise<PluginDocument<SavedWord>> {
+  const term = savedTermOf(input.text);
   const targetLanguage = input.language ?? getTargetLanguage(ctx);
-  const { language, entry } = await lookUpTerm(ctx, {
-    term,
-    source: input.source,
-    context: input.context,
-    bookTitle: input.bookTitle,
-    language: targetLanguage,
-  });
-  const passage =
-    input.context && input.context.trim().toLowerCase() !== term.toLowerCase() ? input.context.trim() : undefined;
+  const { language, entry } = await lookUpTerm(
+    ctx,
+    {
+      term,
+      source: input.source,
+      context: input.context,
+      bookTitle: input.bookTitle,
+      language: targetLanguage,
+    },
+    onProgress,
+  );
+  const passage = passageOf(term, input.context);
+  const id = idFor(term, language);
 
   await wordCollection(ctx).put(
-    idFor(term, language),
+    id,
     {
       term,
       source: input.source ?? "provided",
@@ -41,26 +52,34 @@ export async function saveWord(
     { bookId: input.bookId },
   );
 
-  return { term, language, targetLanguage, entry };
+  const saved = await wordCollection(ctx).get<SavedWord>(id);
+  if (!saved) throw new Error(`Could not load saved word “${term}”`);
+  return saved;
 }
 
+/** Rewrites a saved word's entry in another language; `onProgress` sees it as it is written. */
 export async function changeWordLanguage(
   ctx: DictionaryContext,
   doc: PluginDocument<SavedWord>,
   targetLanguage: TargetLanguage,
+  onProgress?: EntryProgress,
 ): Promise<PluginDocument<SavedWord>> {
   if (!isTargetLanguage(targetLanguage)) {
     throw new Error(`Unsupported target language: ${String(targetLanguage)}`);
   }
 
   const word = doc.data;
-  const { language, entry } = await lookUpTerm(ctx, {
-    term: word.term,
-    source: word.source ?? "selection",
-    context: word.context,
-    bookTitle: word.bookTitle,
-    language: targetLanguage,
-  });
+  const { language, entry } = await lookUpTerm(
+    ctx,
+    {
+      term: word.term,
+      source: word.source ?? "selection",
+      context: word.context,
+      bookTitle: word.bookTitle,
+      language: targetLanguage,
+    },
+    onProgress,
+  );
   const nextData: SavedWord = { ...word, language, targetLanguage, entry };
   const nextId = idFor(word.term, language);
 

@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { lookUpTerm, lookupCacheId } from "../src/lookup";
+import type { PluginInferenceInput } from "@read-aware/plugin-types";
 import type { DictionaryContext } from "../src/types";
 
 const entry = { headword: "SELECTION_947", senses: [{ definition: "A controlled definition" }] };
+const REPLY = "GIST: controlled\nSENSE: noun | A controlled definition\n";
 function fixture() {
   const documents = new Map<string, unknown>();
   type Request = Parameters<DictionaryContext["services"]["llm"]["ask"]>[0];
@@ -30,6 +32,12 @@ function fixture() {
         }),
       },
       llm: {
+        askDetailed: async (input: PluginInferenceInput & { onText?: (delta: string) => void }) => {
+          requests.push(input as Request);
+          if (failure) throw failure;
+          input.onText?.(REPLY);
+          return { value: REPLY, attempts: [{ stopReason: "stop" }] };
+        },
         ask: async (input: Request) => {
           requests.push(input);
           if (failure) throw failure;

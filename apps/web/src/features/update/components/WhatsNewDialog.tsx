@@ -8,16 +8,6 @@ import { useWhatsNewDialog } from "../hooks/useWhatsNewDialog";
 import { WhatsNewDialogView } from "./WhatsNewDialogView";
 
 export function WhatsNewDialog() {
-  const { version, codename, entry, loading, close, configureSearch, wechatGroupUrl } = useWhatsNewDialog();
-  return (
-    <WhatsNewDialogView
-      version={version}
-      codename={codename}
-      entry={entry}
-      loading={loading}
-      close={close}
-      configureSearch={configureSearch}
-      wechatGroupUrl={wechatGroupUrl}
-    />
-  );
+  const { version, codename, entry, loading, close } = useWhatsNewDialog();
+  return <WhatsNewDialogView version={version} codename={codename} entry={entry} loading={loading} close={close} />;
 }

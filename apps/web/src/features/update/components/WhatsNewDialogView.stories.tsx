@@ -76,11 +76,6 @@ type Story = StoryObj<typeof meta>;
 /** A curated release: summary, then New / Improved / Fixed in that order. */
 export const Curated: Story = {};
 
-/** Enabled by default, with no separate search API key configured yet. */
-export const SearchSetup: Story = {
-  args: { configureSearch: () => {} },
-};
-
 /**
  * The dialog opens immediately and fills in when the notes land, so the
  * skeletons echo the filled layout's shape and the swap-in doesn't reflow.
@@ -95,17 +90,6 @@ export const Loading: Story = {
  */
 export const Uncurated: Story = {
   args: { version: "0.6.0-rc.1", codename: null, entry: null },
-};
-
-/**
- * Chinese-language readers are also offered the WeChat group, as a code to
- * scan beside the community text. The container passes the invitation only
- * while it works; without it the section is the text and the two links alone.
- */
-export const WithWechatGroup: Story = {
-  args: {
-    wechatGroupUrl: "https://weixin.qq.com/g/storybook-sample-invitation-not-a-real-group-0000000000000000000000",
-  },
 };
 
 /** A release with no codename — the version stands alone. */

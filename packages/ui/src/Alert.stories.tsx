@@ -51,3 +51,12 @@ export const NoTitle: Story = {
     children: "This is a simple inline message without a title.",
   },
 };
+
+/** Standing content read in place, such as a release's notice: set apart, not announced. */
+export const Note: Story = {
+  args: {
+    role: "note",
+    title: "Plugin settings have moved",
+    children: "Open Settings → Plugins and select a plugin to find its settings.",
+  },
+};

@@ -6,6 +6,13 @@ type AlertProps = {
   title?: string;
   children: ReactNode;
   action?: ReactNode;
+  /**
+   * `alert` (the default) announces the message the moment it appears, for
+   * failures and outcomes the reader is waiting on. `note` sets apart standing
+   * content that is read in place, such as a release's notice, which a screen
+   * reader should reach in order rather than have interrupt.
+   */
+  role?: "alert" | "note";
   className?: string;
 };
 
@@ -24,10 +31,10 @@ const titleClasses = {
   success: "text-emerald-950 dark:text-emerald-100",
 };
 
-export function Alert({ variant = "default", title, children, action, className }: AlertProps) {
+export function Alert({ variant = "default", title, children, action, role = "alert", className }: AlertProps) {
   return (
     <div
-      role="alert"
+      role={role}
       className={cn(
         "flex items-start gap-3 rounded-surface border px-4 py-3 text-sm",
         variantClasses[variant],

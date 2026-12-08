@@ -8,10 +8,11 @@
  *
  * The parser is a pure function of the text received so far, so the result
  * never depends on how the reply was split into deltas. It forgives the usual
- * drift from the format (Markdown bullets or bold around tags, a fullwidth
- * colon, code fences, CRLF, a field wrapped onto a second line). The line still
- * being written is read only once its tag is complete, and an untagged partial
- * line is held back, so text never flickers into the wrong field.
+ * drift from the format (Markdown bullets or bold around tags, numbered tags
+ * like `SENSE 1:`, a fullwidth colon, code fences, CRLF, a field wrapped onto
+ * a second line). The line still being written is read only once its tag is
+ * complete, and an untagged partial line is held back, so text never flickers
+ * into the wrong field.
  */
 import type { PluginDictionaryEntry } from "@read-aware/plugin-types";
 
@@ -35,7 +36,7 @@ export function entryFormatInstruction(languageName: string): string {
 type Tag = "gist" | "headword" | "pronunciation" | "context" | "sense" | "example" | "etymology";
 
 const TAG_LINE =
-  /^\s*(?:[-*•]\s+|\d+[.)]\s+|#+\s*)?(?:\*\*|__)?\s*(GIST|HEADWORD|PRONUNCIATION|CONTEXT|SENSE|EXAMPLE|ETYMOLOGY)\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.*)$/i;
+  /^\s*(?:[-*•]\s+|\d+[.)]\s+|#+\s*)?(?:\*\*|__)?\s*(GIST|HEADWORD|PRONUNCIATION|CONTEXT|SENSE|EXAMPLE|ETYMOLOGY)(?:\s*\d+)?\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.*)$/i;
 const FENCE = /^\s*```/;
 const MAX_SENSES = 60;
 const MAX_EXAMPLES = 30;

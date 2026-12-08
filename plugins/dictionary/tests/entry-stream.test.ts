@@ -82,6 +82,17 @@ describe("streamed entry parsing", () => {
     });
   });
 
+  test("numbered tags are still tags", () => {
+    expect(parseStreamedEntry("GIST: g\nSENSE 1: noun | first\nEXAMPLE 1: e\nSENSE 2: verb | second\n", "x")).toEqual({
+      headword: "x",
+      gist: "g",
+      senses: [
+        { partOfSpeech: "noun", definition: "first", examples: ["e"] },
+        { partOfSpeech: "verb", definition: "second", examples: [] },
+      ],
+    });
+  });
+
   test("a sense without a divider is a definition once its line is complete", () => {
     expect(parseStreamedEntry("SENSE: a quick definition\n", "x").senses).toEqual([
       { partOfSpeech: "", definition: "a quick definition", examples: [] },

@@ -31,20 +31,12 @@ import {
   type AIProvider,
   type ThinkingLevel,
 } from "../../ai/lib/ai-config";
-import { ModelPicker } from "./ModelPicker";
+import { ModelField } from "./ModelField";
 import { useModelCatalog } from "../hooks/useModelCatalog";
-import { isCatalogProvider } from "../../ai/lib/model-catalog";
-
-type ModelOption = { label: string; value: string };
 
 type AIConfigPanelProps = {
   advancedContent?: ReactNode;
 };
-
-function includeSelectedModel(options: ModelOption[], value: string): ModelOption[] {
-  if (!value || options.some((option) => option.value === value)) return options;
-  return [{ label: value, value }, ...options];
-}
 
 function parsePositiveInteger(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -200,9 +192,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
     provider === "readaware"
       ? SUBSCRIPTION_MODELS
       : catalog.models.map((entry) => ({ label: entry.name, value: entry.id }));
-  const hasModelCatalog = provider === "readaware" || isCatalogProvider(provider);
-  const primaryModelOptions = includeSelectedModel(modelOptions, model);
-  const fastModelOptions = includeSelectedModel(modelOptions, fastModel);
   const thinkingOptions = THINKING_LEVELS.map((level) => ({
     value: level,
     label: t(`aiConfig.thinkingLevels.${level}`),
@@ -365,32 +354,16 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
 
         {/* The simple setup has one model. Fast follows it unless the advanced
             override is enabled below. */}
-        {isCatalogProvider(provider) ? (
-          <ModelPicker
-            label={t("aiConfig.model")}
-            value={model}
-            onChange={handleModelChange}
-            catalog={catalog}
-            helperText={t("aiConfig.modelHelper")}
-          />
-        ) : hasModelCatalog ? (
-          <Select
-            label={t("aiConfig.model")}
-            value={model}
-            onChange={handleModelChange}
-            options={primaryModelOptions}
-            helperText={t("aiConfig.modelHelper")}
-          />
-        ) : (
-          <TextField
-            label={t("aiConfig.model")}
-            value={model}
-            onChange={(event) => handleModelChange(event.target.value)}
-            onBlur={flushConfig}
-            placeholder={t("aiConfig.model")}
-            helperText={t("aiConfig.modelHelper")}
-          />
-        )}
+        <ModelField
+          provider={provider}
+          catalog={catalog}
+          label={t("aiConfig.model")}
+          value={model}
+          onChange={handleModelChange}
+          onBlur={flushConfig}
+          placeholder={t("aiConfig.model")}
+          helperText={t("aiConfig.modelHelper")}
+        />
       </Stack>
 
       <Stack gap="sm">
@@ -458,42 +431,21 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                   onChange={handleSeparateFastModelChange}
                 />
 
-                {useSeparateFastModel &&
-                  (isCatalogProvider(provider) ? (
-                    <ModelPicker
-                      label={t("aiConfig.fastModel")}
-                      value={fastModel}
-                      onChange={(value) => {
-                        setFastModel(value);
-                        markConfigChanged();
-                      }}
-                      catalog={catalog}
-                      helperText={t("aiConfig.fastModelHelper")}
-                    />
-                  ) : hasModelCatalog ? (
-                    <Select
-                      label={t("aiConfig.fastModel")}
-                      value={fastModel}
-                      onChange={(value) => {
-                        setFastModel(value);
-                        markConfigChanged();
-                      }}
-                      options={fastModelOptions}
-                      helperText={t("aiConfig.fastModelHelper")}
-                    />
-                  ) : (
-                    <TextField
-                      label={t("aiConfig.fastModel")}
-                      value={fastModel}
-                      onChange={(event) => {
-                        setFastModel(event.target.value);
-                        markConfigChanged();
-                      }}
-                      onBlur={flushConfig}
-                      placeholder={t("aiConfig.model")}
-                      helperText={t("aiConfig.fastModelHelper")}
-                    />
-                  ))}
+                {useSeparateFastModel && (
+                  <ModelField
+                    provider={provider}
+                    catalog={catalog}
+                    label={t("aiConfig.fastModel")}
+                    value={fastModel}
+                    onChange={(value) => {
+                      setFastModel(value);
+                      markConfigChanged();
+                    }}
+                    onBlur={flushConfig}
+                    placeholder={t("aiConfig.model")}
+                    helperText={t("aiConfig.fastModelHelper")}
+                  />
+                )}
 
                 {/* pi maps these levels onto each provider's thinking
                     parameters. Unsupported models ignore them. A shared model

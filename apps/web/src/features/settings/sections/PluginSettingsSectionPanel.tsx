@@ -2,9 +2,9 @@
  * One installed plugin's page, nested under Plugins and opened from its row
  * there. Top to bottom: why it is not running (with the fix, when there is
  * one), what it is and may do, its own settings while it is enabled — its
- * registered custom page or the declarative form from its manifest, with any
- * registered sync transport — the host's book access for it when that applies,
- * and uninstalling it.
+ * registered custom page or the declarative form from its manifest — the AI
+ * models it lets the user choose, any registered sync transport, the host's
+ * book access for it when that applies, and uninstalling it.
  */
 import { useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -30,6 +30,7 @@ import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
 import { PluginInfoGroup } from "./PluginInfoGroup";
+import { PluginModelGroup } from "./PluginModelGroup";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 import { TransportSyncGroup } from "./TransportSyncGroup";
 
@@ -123,6 +124,7 @@ export function PluginSettingsSectionPanel({
           </SettingsGroup>
         )
       )}
+      {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
       {providesTransport && <TransportSyncGroup pluginId={manifest.id} />}
       {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
       {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}

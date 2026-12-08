@@ -181,3 +181,65 @@ export const NotRunning: Story = {
 export const TurnedOff: Story = {
   args: { plugin: { ...plugin, enabled: false } },
 };
+
+const AI_CONFIG_KEY = "read-aware-ai-config";
+const modelChoicePlugin: InstalledPlugin = {
+  ...plugin,
+  manifest: {
+    ...manifest,
+    id: "story-model-dictionary",
+    permissions: ["service:llm"],
+    requires: { services: { llm: "^1.8.0" } },
+    settings: [],
+    modelChoices: [{ id: "lookup", role: "fast", label: "Dictionary model" }],
+  },
+};
+const storedPick = () =>
+  JSON.parse(localStorage.getItem(AI_CONFIG_KEY) ?? "{}")?.models?.custom?.pluginModels?.["story-model-dictionary"]
+    ?.lookup;
+
+/**
+ * A plugin that declares a model choice (llm 1.8). It follows the app's Fast
+ * model until the user turns on a separate one; the pick is kept per AI provider
+ * in the connection settings, here this Storybook origin's copy. A custom
+ * endpoint takes a typed model id, saved when the field loses focus.
+ */
+export const ModelChoice: Story = {
+  args: { plugin: modelChoicePlugin },
+  beforeEach: () => {
+    localStorage.setItem(
+      AI_CONFIG_KEY,
+      JSON.stringify({
+        provider: "custom",
+        models: { custom: { model: "story-main", customBaseUrl: "https://example.invalid/v1" } },
+      }),
+    );
+    return () => localStorage.removeItem(AI_CONFIG_KEY);
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Dictionary model" })).toBeVisible();
+    await expect(canvas.getByText("Uses the app's Fast model: story-main")).toBeVisible();
+    await userEvent.click(canvas.getByRole("switch", { name: "Use a separate model" }));
+    const field = await canvas.findByLabelText("Model");
+    await expect(field).toHaveValue("story-main");
+    await userEvent.clear(field);
+    await userEvent.type(field, "story-quick");
+    await userEvent.tab();
+    await waitFor(() => expect(storedPick()).toBe("story-quick"));
+    await userEvent.click(canvas.getByRole("switch", { name: "Use a separate model" }));
+    await waitFor(() => expect(storedPick()).toBeUndefined());
+    await expect(canvas.getByText("Uses the app's Fast model: story-main")).toBeVisible();
+  },
+};
+
+/** Before AI is set up there is no provider to pick for, so the group points to AI settings. */
+export const ModelChoiceWithoutAI: Story = {
+  args: { plugin: modelChoicePlugin },
+  beforeEach: () => localStorage.removeItem(AI_CONFIG_KEY),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Set up AI to choose the model this plugin uses.")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Open AI settings" })).toBeVisible();
+  },
+};

@@ -54,6 +54,18 @@
     "actions": "外掛動作"
   },
   "settings": {
+    "models": {
+      "title": "AI 模型",
+      "description": "{{name}} 預設使用應用程式的模型，也可以另選。這裡的選擇只對 {{provider}} 生效。",
+      "separate": "使用單獨的模型",
+      "model": "模型",
+      "followsFast": "使用應用程式的 Fast 模型：{{model}}",
+      "followsSmart": "使用應用程式的主模型：{{model}}",
+      "noAppModel": "請先在「設定 → AI」中選擇模型。",
+      "notConfigured": "設定好 AI 後，才能選擇這個插件使用的模型。",
+      "openAI": "開啟 AI 設定",
+      "saveFailed": "無法儲存模型選擇"
+    },
     "networkAccess": {
       "title": "網路存取範圍",
       "all": "所有 HTTP 和 HTTPS 位址，包括本機服務",

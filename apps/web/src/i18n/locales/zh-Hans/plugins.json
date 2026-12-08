@@ -54,6 +54,18 @@
     "actions": "插件动作"
   },
   "settings": {
+    "models": {
+      "title": "AI 模型",
+      "description": "{{name}} 默认使用应用的模型，也可以另选。这里的选择只对 {{provider}} 生效。",
+      "separate": "使用单独的模型",
+      "model": "模型",
+      "followsFast": "使用应用的 Fast 模型：{{model}}",
+      "followsSmart": "使用应用的主模型：{{model}}",
+      "noAppModel": "请先在“设置 → AI”中选择模型。",
+      "notConfigured": "设置好 AI 后，才能选择这个插件使用的模型。",
+      "openAI": "打开 AI 设置",
+      "saveFailed": "无法保存模型选择"
+    },
     "networkAccess": {
       "title": "网络访问范围",
       "all": "所有 HTTP 和 HTTPS 地址，包括本地服务",

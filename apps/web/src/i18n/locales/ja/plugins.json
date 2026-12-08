@@ -54,6 +54,18 @@
     "actions": "プラグイン操作"
   },
   "settings": {
+    "models": {
+      "title": "AI モデル",
+      "description": "{{name}} は、別のモデルを選ばない限りアプリのモデルを使います。ここでの選択は {{provider}} にのみ適用されます。",
+      "separate": "別のモデルを使う",
+      "model": "モデル",
+      "followsFast": "アプリの高速モデルを使用：{{model}}",
+      "followsSmart": "アプリのメインモデルを使用：{{model}}",
+      "noAppModel": "先に「設定 → AI」でモデルを選んでください。",
+      "notConfigured": "AI を設定すると、このプラグインが使うモデルを選べます。",
+      "openAI": "AI 設定を開く",
+      "saveFailed": "モデルの選択を保存できませんでした"
+    },
     "networkAccess": {
       "title": "ネットワーク接続先",
       "all": "ローカルサービスを含むすべての HTTP・HTTPS 接続先",

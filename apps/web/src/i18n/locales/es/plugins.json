@@ -54,6 +54,18 @@
     "actions": "Acciones de plugins"
   },
   "settings": {
+    "models": {
+      "title": "Modelos de IA",
+      "description": "{{name}} usa el modelo de la app, salvo que elijas otro. La elección solo se aplica a {{provider}}.",
+      "separate": "Usar un modelo aparte",
+      "model": "Modelo",
+      "followsFast": "Usa el modelo rápido de la app: {{model}}",
+      "followsSmart": "Usa el modelo principal de la app: {{model}}",
+      "noAppModel": "Primero elige un modelo en Ajustes → IA.",
+      "notConfigured": "Configura la IA para elegir el modelo que usa este plugin.",
+      "openAI": "Abrir ajustes de IA",
+      "saveFailed": "No se pudo guardar el modelo elegido"
+    },
     "networkAccess": {
       "title": "Destinos de red",
       "all": "Todos los destinos HTTP y HTTPS, incluidos los servicios locales",

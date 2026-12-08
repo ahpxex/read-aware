@@ -54,6 +54,18 @@
     "actions": "Actions des extensions"
   },
   "settings": {
+    "models": {
+      "title": "Modèles d’IA",
+      "description": "{{name}} utilise le modèle de l’app, sauf si vous en choisissez un autre. Ce choix ne s’applique qu’à {{provider}}.",
+      "separate": "Utiliser un modèle distinct",
+      "model": "Modèle",
+      "followsFast": "Utilise le modèle rapide de l’app : {{model}}",
+      "followsSmart": "Utilise le modèle principal de l’app : {{model}}",
+      "noAppModel": "Choisissez d’abord un modèle dans Réglages → IA.",
+      "notConfigured": "Configurez l’IA pour choisir le modèle de ce plugin.",
+      "openAI": "Ouvrir les réglages de l’IA",
+      "saveFailed": "Impossible d’enregistrer le choix du modèle"
+    },
     "networkAccess": {
       "title": "Destinations réseau",
       "all": "Toutes les destinations HTTP et HTTPS, y compris les services locaux",

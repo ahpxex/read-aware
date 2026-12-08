@@ -54,6 +54,18 @@
     "actions": "Plugin actions"
   },
   "settings": {
+    "models": {
+      "title": "AI models",
+      "description": "{{name}} uses the app's model unless you choose another. A choice here applies to {{provider}} only.",
+      "separate": "Use a separate model",
+      "model": "Model",
+      "followsFast": "Uses the app's Fast model: {{model}}",
+      "followsSmart": "Uses the app's primary model: {{model}}",
+      "noAppModel": "Choose a model in Settings → AI first.",
+      "notConfigured": "Set up AI to choose the model this plugin uses.",
+      "openAI": "Open AI settings",
+      "saveFailed": "Couldn't save the model choice"
+    },
     "title": "Plugins",
     "trustWarning": "Plugins run inside the app with the same access as the app itself. Install only plugins you trust.",
     "install": "Install plugin…",

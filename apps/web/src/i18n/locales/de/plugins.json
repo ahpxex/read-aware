@@ -54,6 +54,18 @@
     "actions": "Plugin-Aktionen"
   },
   "settings": {
+    "models": {
+      "title": "KI-Modelle",
+      "description": "{{name}} verwendet das Modell der App, sofern du kein anderes wählst. Die Auswahl hier gilt nur für {{provider}}.",
+      "separate": "Eigenes Modell verwenden",
+      "model": "Modell",
+      "followsFast": "Verwendet das Fast-Modell der App: {{model}}",
+      "followsSmart": "Verwendet das Primärmodell der App: {{model}}",
+      "noAppModel": "Wähle zuerst unter Einstellungen → KI ein Modell.",
+      "notConfigured": "Richte KI ein, um das Modell dieses Plugins zu wählen.",
+      "openAI": "KI-Einstellungen öffnen",
+      "saveFailed": "Die Modellauswahl konnte nicht gespeichert werden"
+    },
     "networkAccess": {
       "title": "Netzwerkziele",
       "all": "Alle HTTP- und HTTPS-Ziele, einschließlich lokaler Dienste",

@@ -3,7 +3,8 @@
  * if the request that leaves the app tells the provider not to think. This
  * drives the real registry and adapters through a host fetch and reads the
  * request bodies for catalogued reasoning models: Z.ai's chat format and
- * Gemini's generation config.
+ * Gemini's generation config. A host-chosen model id (a plugin's declared
+ * model choice) must resolve to its catalog entry for the same to hold.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Api, Model } from "@earendil-works/pi-ai";
@@ -11,6 +12,8 @@ import type { LlmAccount } from "./accounts";
 import { parseCatalogModels } from "./catalog-data";
 import { createCompleteFn } from "./complete";
 import { buildProviderRegistry, setModelCatalogReader } from "./registry";
+import { createAgentRuntime } from "../runtime/runtime";
+import { createInMemoryDeps } from "../testing/fixtures";
 import type { ThinkingLevel } from "./roles";
 import type { AgentFetch } from "./transport";
 
@@ -90,5 +93,30 @@ describe('thinking "off" reaches the provider', () => {
     expect(off.generationConfig).toMatchObject({ thinkingConfig: { thinkingBudget: 0 } });
     const medium = (await bodySent(account, GEMINI, "medium", geminiStream)) as { generationConfig?: object };
     expect(medium.generationConfig).not.toMatchObject({ thinkingConfig: { thinkingBudget: 0 } });
+  });
+});
+
+describe("a host-chosen model id", () => {
+  test("resolves to its catalog entry, so thinking off still reaches the provider", async () => {
+    const [glm] = parseCatalogModels("zai", [GLM]);
+    setModelCatalogReader((provider) => (provider === "zai" ? [glm!] : []));
+    const bodies: Record<string, unknown>[] = [];
+    const runtime = createAgentRuntime({
+      deps: createInMemoryDeps().deps,
+      account: { kind: "api-key", provider: "zai", apiKey: "k" },
+      models: { smart: "glm-role", fast: "glm-role" },
+      thinking: { smart: "medium", fast: "medium" },
+      fetch: async (input, init) => {
+        const text = input instanceof Request ? await input.text() : typeof init?.body === "string" ? init.body : "";
+        bodies.push(JSON.parse(text) as Record<string, unknown>);
+        return openAIStream();
+      },
+    });
+    await runtime.ask({ prompt: "define gist", modelId: "glm-5.3", thinking: "off" });
+    await runtime.ask({ prompt: "define gist", modelId: "glm-5.3" });
+    expect(bodies.map((body) => [body.model, body.thinking])).toEqual([
+      ["glm-5.3", { type: "disabled" }],
+      ["glm-5.3", expect.objectContaining({ type: "enabled" })],
+    ]);
   });
 });

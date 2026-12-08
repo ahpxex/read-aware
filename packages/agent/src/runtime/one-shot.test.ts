@@ -28,6 +28,7 @@ function fixture(
     policy,
     deps: {
       resolveModel: () => model,
+      lookupModel: (id: string): Model<Api> => ({ ...model, id }),
       completeFns: { fast: complete, smart: complete },
       streamFns: { fast: stream, smart: stream },
       unthinking,
@@ -574,4 +575,25 @@ test("a request with thinking off uses the unthinking seams for either role and 
   await expect(askOneShot({ prompt: "p", thinking: "high" as never }, f.deps)).rejects.toThrow('only be "off"');
   expect(offCalls).toEqual(["complete", "complete", "complete", "stream"]);
   expect(roleCalls).toEqual(["complete"]);
+});
+
+test("a host-chosen model id replaces the role's model but keeps the role's seams", async () => {
+  const sent: Array<[string, string]> = [];
+  const role =
+    (seam: string): CompleteFn =>
+    async (target) => {
+      sent.push([seam, target.id]);
+      return fauxAssistantMessage("ok");
+    };
+  const f = fixture(role("fast"));
+  f.deps.completeFns = { fast: role("fast"), smart: role("smart") };
+  f.deps.unthinking.complete = role("off");
+  await askOneShot({ prompt: "p", model: "smart", modelId: "chosen-model" }, f.deps);
+  await askOneShot({ prompt: "p", modelId: "chosen-model", thinking: "off" }, f.deps);
+  await askOneShot({ prompt: "p", model: "smart" }, f.deps);
+  expect(sent).toEqual([
+    ["smart", "chosen-model"],
+    ["off", "chosen-model"],
+    ["smart", "probe"],
+  ]);
 });

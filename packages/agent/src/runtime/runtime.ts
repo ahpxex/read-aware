@@ -9,10 +9,16 @@ import { runConsolidationPass, type ConsolidationReport } from "../memory/consol
 import { ConsolidationCheckpoint } from "../memory/consolidation-checkpoint";
 import { runIdentityConsolidation } from "../memory/identity-consolidation";
 import { runMemoryBuild } from "../memory/build-policy";
-import { accountCredential, createModelResolver, type LlmAccount, type RoleModels } from "../models/accounts";
+import {
+  accountCredential,
+  createModelLookup,
+  type LlmAccount,
+  type ModelLookup,
+  type RoleModels,
+} from "../models/accounts";
 import { createCompleteFn, createStreamFn, type CompleteFn, type StreamFn } from "../models/complete";
 import { buildProviderRegistry } from "../models/registry";
-import type { ModelRole, RoleThinking } from "../models/roles";
+import type { ModelRole, ResolveModel, RoleThinking } from "../models/roles";
 import type { AgentFetch } from "../models/transport";
 import { AppError, type Id } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
@@ -43,7 +49,9 @@ export interface AgentRuntimeOptions {
 export class AgentRuntime {
   private readonly options: AgentRuntimeOptions;
   private readonly deps: RuntimeDeps;
-  private readonly resolveModel: ReturnType<typeof createModelResolver>;
+  private readonly resolveModel: ResolveModel;
+  /** Any model id of the account, for one-shot requests the host routes to a chosen model. */
+  private readonly lookupModel: ModelLookup;
   private readonly thinking: RoleThinking;
   private readonly completeFns: Record<ModelRole, CompleteFn>;
   private readonly streamFns: Record<ModelRole, StreamFn>;
@@ -60,8 +68,10 @@ export class AgentRuntime {
     this.options = options;
     this.deps = options.deps;
     const registry = buildProviderRegistry();
-    const baseResolve = createModelResolver(options.account, options.models, registry);
-    this.resolveModel = options.transformModel ? (role) => options.transformModel!(baseResolve(role)) : baseResolve;
+    const lookup = createModelLookup(options.account, [options.models.smart, options.models.fast], registry);
+    const transform = options.transformModel ?? (<T>(model: T) => model);
+    this.lookupModel = (id) => transform(lookup(id));
+    this.resolveModel = (role) => this.lookupModel(options.models[role]);
     this.thinking = options.thinking ?? { smart: "off", fast: "off" };
     this.completeFns = {
       smart: createCompleteFn(registry, options.account, this.thinking.smart, options.fetch),
@@ -160,6 +170,7 @@ export class AgentRuntime {
   async ask(input: OneShotInput): Promise<unknown> {
     return askOneShot(input, {
       resolveModel: this.resolveModel,
+      lookupModel: this.lookupModel,
       completeFns: this.completeFns,
       streamFns: this.streamFns,
       unthinking: this.unthinking,
@@ -176,6 +187,7 @@ export class AgentRuntime {
   async askDetailed(input: OneShotInput): Promise<import("@read-aware/core").InferenceResult> {
     return askOneShotDetailed(input, {
       resolveModel: this.resolveModel,
+      lookupModel: this.lookupModel,
       completeFns: this.completeFns,
       streamFns: this.streamFns,
       unthinking: this.unthinking,

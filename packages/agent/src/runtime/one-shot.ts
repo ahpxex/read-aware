@@ -18,6 +18,12 @@ export type OneShotInput = InferenceSourceTracking &
     system?: string;
     model?: ModelRole;
     /**
+     * Host only: send with this model of the active account instead of the
+     * role's. The role still sets the thinking effort and output defaults; a
+     * plugin names a declared choice and never sees or supplies an id.
+     */
+    modelId?: string;
+    /**
      * `"off"` sends this request without thinking, whatever the role's
      * configured effort: for short answers a reader waits on, where reasoning
      * first only delays the reply. Models that cannot disable it still think.
@@ -37,6 +43,7 @@ export type OneShotInput = InferenceSourceTracking &
 
 type OneShotDeps = {
   resolveModel: (role: ModelRole) => Model<Api>;
+  lookupModel: (id: string) => Model<Api>;
   completeFns: Record<ModelRole, CompleteFn>;
   streamFns: Record<ModelRole, StreamFn>;
   /** The same seams with thinking off, used when a request asks for it. */
@@ -70,7 +77,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
     const complete = async (system: string | undefined, prompt: string): Promise<string> => {
       call?.assertAllowed();
       const role = input.model ?? "fast";
-      const model = deps.resolveModel(role);
+      const model = input.modelId === undefined ? deps.resolveModel(role) : deps.lookupModel(input.modelId);
       const completeFn = input.thinking === "off" ? deps.unthinking.complete : deps.completeFns[role];
       const streamFn = input.thinking === "off" ? deps.unthinking.stream : deps.streamFns[role];
       if (images.length && !model.input?.includes("image"))

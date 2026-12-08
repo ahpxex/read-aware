@@ -4628,20 +4628,6 @@
   {
     "type": "dependency",
     "from": "src/features/update/hooks/useWhatsNewDialog.ts",
-    "to": "src/features/ai/lib/search-config.ts",
-    "unresolvedTo": "../../ai/lib/search-config",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/update/hooks/useWhatsNewDialog.ts",
     "to": "src/features/settings/lib/general-settings.ts",
     "unresolvedTo": "../../settings/lib/general-settings",
     "dependencyTypes": [

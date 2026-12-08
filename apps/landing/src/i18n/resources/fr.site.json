@@ -171,6 +171,83 @@
     "leadIn": " : ",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire ouvre une nouvelle série : les fichiers Word, OpenDocument, RTF et Markdown rejoignent la bibliothèque, chaque livre porte ses informations complètes avec vos propres tags et votre note, et votre bibliothèque et vos surlignages peuvent être importés depuis Calibre, Kindle, KOReader et Kobo.",
+        "notices": [
+          {
+            "title": "Les réglages des extensions ont déménagé",
+            "body": "Les extensions n'ajoutent plus leurs propres entrées dans la barre latérale des Paramètres. Ouvrez Paramètres → Extensions et sélectionnez une extension : ses réglages se trouvent sur sa propre page, avec ses permissions."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Plus de formats",
+                "body": "Les fichiers Word, OpenDocument, RTF et Markdown s'ouvrent comme des livres, avec leurs titres, listes, tableaux, images, liens et notes de bas de page. Les bandes dessinées CB7 et CBT s'ouvrent comme les fichiers CBR."
+              },
+              {
+                "title": "Informations du livre",
+                "body": "Chaque livre porte son éditeur, sa série, ses identifiants, sa description et plus encore, avec vos propres tags et votre note en étoiles. Modifiez-les dans les détails du livre, ou sélectionnez plusieurs livres et modifiez-les ensemble ; les tags peuvent être renommés, fusionnés ou supprimés."
+              },
+              {
+                "title": "Couvertures selon la source",
+                "body": "Choisissez la couverture d'un livre à partir du fichier, d'un fournisseur de métadonnées ou de votre propre image, et revenez à tout moment à la couverture automatique."
+              },
+              {
+                "title": "Open Library et Import Calibre",
+                "body": "Deux extensions intégrées : Open Library recherche les informations et la couverture d'un livre, et Import Calibre transfère une bibliothèque Calibre sur l'ordinateur, en lisant son dossier sans le modifier."
+              },
+              {
+                "title": "Surlignages d'autres applications",
+                "body": "Importez les surlignages et les notes depuis Kindle, KOReader et Kobo. Chacun n'est placé que là où son passage peut être retrouvé avec certitude, et conserve l'heure à laquelle il a été créé."
+              },
+              {
+                "title": "Rechercher, partager et envoyer vers des applications",
+                "body": "Le menu de sélection propose ce que votre système offre : Rechercher dans le dictionnaire système sur macOS et iOS, Partager, et sur Android vos applications de dictionnaire et de traduction installées."
+              },
+              {
+                "title": "Un dictionnaire plus rapide",
+                "body": "La recherche s'affiche au fil de l'eau, le sens bref du mot dans son passage en premier. Le dictionnaire peut utiliser son propre modèle, choisi sur sa page d'extension."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Une page par extension",
+                "body": "Chaque extension ouvre sa propre page avec sa version, son auteur, ses permissions, ses planifications et ses réglages, et les extensions intégrées sont nommées et décrites dans toutes les langues de l'application."
+              },
+              {
+                "title": "Protection anti-spoiler sur simple demande",
+                "body": "Demandez à l'agent d'activer ou de désactiver la protection anti-spoiler pour un livre, ou de lire et de modifier les informations, les tags et la note d'un livre."
+              },
+              {
+                "title": "Une lecture plus fluide",
+                "body": "Les changements de page et la mise en page sont plus rapides, et sur les téléphones, les destinations qui ne tiennent pas dans l'en-tête passent dans le menu Plus."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "PDF sur les anciens Android",
+                "body": "Les pages PDF n'affichent plus leur texte peint par-dessus la page sur les anciens WebView d'Android."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Les clés Gemini de Google AI Studio fonctionnent de nouveau pour les tests de connexion et le chat."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

@@ -171,6 +171,83 @@
     "leadIn": "：",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire 开启新的系列：Word、OpenDocument、RTF 和 Markdown 文件加入书架，每本书都带有完整的信息和你自己的标签与评分，书库和高亮可以从 Calibre、Kindle、KOReader 和 Kobo 迁移过来。",
+        "notices": [
+          {
+            "title": "插件设置换了位置",
+            "body": "插件不再在设置侧栏里各占一项。打开设置 → 插件，点选一个插件，它的设置就在它自己的页面里，权限也一并列在那里。"
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "更多格式",
+                "body": "Word、OpenDocument、RTF 和 Markdown 文件可以作为书籍打开，保留其中的标题、列表、表格、图片、链接和脚注。CB7 和 CBT 漫画可以像 CBR 一样打开。"
+              },
+              {
+                "title": "书籍信息",
+                "body": "每本书都带有出版社、丛书、标识符、简介等信息，以及你自己的标签和星级评分。可以在书籍详情中编辑，也可以选中多本书一起编辑；标签可以重命名、合并或移除。"
+              },
+              {
+                "title": "封面来源",
+                "body": "可以从书籍文件、元数据提供方或你自己的图片中选择一本书的封面，随时都能换回自动封面。"
+              },
+              {
+                "title": "Open Library 和 Calibre 导入",
+                "body": "两个内置插件：Open Library 查询书籍的信息和封面；Calibre 导入在桌面端把 Calibre 书库迁移过来，只读取它的文件夹，不做修改。"
+              },
+              {
+                "title": "来自其他应用的高亮",
+                "body": "可以从 Kindle、KOReader 和 Kobo 导入高亮和笔记。每一条都只放在能确定找到对应段落的位置，并保留创建时间。"
+              },
+              {
+                "title": "查询、分享和发送到应用",
+                "body": "选区菜单会提供系统支持的功能：macOS 和 iOS 上的系统词典查询、分享，以及 Android 上你安装的词典和翻译应用。"
+              },
+              {
+                "title": "更快的词典",
+                "body": "查询结果流式载入，先给出词语在当前段落中的简短释义。词典可以使用自己的模型，在它的插件页面上选择。"
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "插件页面",
+                "body": "每个插件都会打开自己的页面，显示版本、作者、权限、定时任务和设置；内置插件的名称和描述已翻译为应用支持的每种语言。"
+              },
+              {
+                "title": "对话中开关防剧透",
+                "body": "可以让伴读为某本书开启或关闭防剧透，也可以让它读取和编辑书籍的信息、标签和评分。"
+              },
+              {
+                "title": "更流畅的阅读",
+                "body": "翻页和排版更快，手机上顶栏放不下的入口会移入「更多」菜单。"
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "旧版 Android 上的 PDF",
+                "body": "在较旧的 Android WebView 上，PDF 页面不再出现文字覆盖在页面上的问题。"
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "来自 Google AI Studio 的 Gemini 密钥重新可用于连接测试和聊天。"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

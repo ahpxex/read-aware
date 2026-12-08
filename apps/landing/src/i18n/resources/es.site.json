@@ -171,6 +171,83 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire abre una nueva serie: los archivos Word, OpenDocument, RTF y Markdown se suman al estante, cada libro lleva su información completa con tus propias etiquetas y valoración, y tu biblioteca y tus destacados pueden llegar desde Calibre, Kindle, KOReader y Kobo.",
+        "notices": [
+          {
+            "title": "Los ajustes de los plugins han cambiado de sitio",
+            "body": "Los plugins ya no añaden sus propias entradas a la barra lateral de Ajustes. Abre Ajustes → Plugins y selecciona un plugin: sus ajustes están en su propia página, junto con sus permisos."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Más formatos",
+                "body": "Los archivos Word, OpenDocument, RTF y Markdown se abren como libros, con sus encabezados, listas, tablas, imágenes, enlaces y notas al pie. Los cómics CB7 y CBT se abren igual que los CBR."
+              },
+              {
+                "title": "Información del libro",
+                "body": "Cada libro lleva su editorial, serie, identificadores, descripción y más, junto con tus propias etiquetas y tu valoración con estrellas. Edítalos en los detalles del libro, o selecciona varios libros y edítalos a la vez; las etiquetas se pueden renombrar, fusionar o eliminar."
+              },
+              {
+                "title": "Portadas por origen",
+                "body": "Elige la portada de un libro entre el propio archivo, un proveedor de metadatos o tu propia imagen, y vuelve en cualquier momento a la automática."
+              },
+              {
+                "title": "Open Library e Importación de Calibre",
+                "body": "Dos plugins integrados: Open Library busca la información y la portada de un libro, e Importación de Calibre trae una biblioteca de Calibre al escritorio, leyendo su carpeta sin modificarla."
+              },
+              {
+                "title": "Destacados de otras aplicaciones",
+                "body": "Importa destacados y notas de Kindle, KOReader y Kobo. Cada uno se coloca solo donde su fragmento puede encontrarse con certeza, y conserva el momento en que se creó."
+              },
+              {
+                "title": "Consultar, compartir y enviar a aplicaciones",
+                "body": "El menú de selección ofrece lo que tu sistema pone a tu disposición: Consultar en el diccionario del sistema en macOS e iOS, Compartir, y en Android las aplicaciones de diccionario y de traducción que tengas instaladas."
+              },
+              {
+                "title": "Un diccionario más rápido",
+                "body": "Una consulta llega en directo, primero con el significado breve de la palabra en su fragmento. El diccionario puede usar su propio modelo, elegido en su página de plugin."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Páginas de plugins",
+                "body": "Cada plugin abre su propia página con su versión, autor, permisos, programaciones y ajustes, y los plugins integrados tienen nombre y descripción en todos los idiomas de la aplicación."
+              },
+              {
+                "title": "Protección contra spoilers con solo pedirlo",
+                "body": "Pide al agente que active o desactive la protección contra spoilers de un libro, o que lea y edite la información, las etiquetas y la valoración de un libro."
+              },
+              {
+                "title": "Lectura más fluida",
+                "body": "El paso de páginas y la maquetación son más rápidos, y en los teléfonos la cabecera mueve al menú Más los destinos que no caben."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "PDF en Android más antiguo",
+                "body": "Las páginas PDF ya no muestran su texto pintado por encima de la página en los WebView más antiguos de Android."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Las claves de Gemini de Google AI Studio vuelven a funcionar en las pruebas de conexión y en el chat."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

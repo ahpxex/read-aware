@@ -171,6 +171,83 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire opens a new series: Word, OpenDocument, RTF and Markdown files join the shelf, every book carries its full information with your own tags and rating, and your library and highlights can come over from Calibre, Kindle, KOReader and Kobo.",
+        "notices": [
+          {
+            "title": "Plugin settings have moved",
+            "body": "Plugins no longer add their own entries to the Settings sidebar. Open Settings → Plugins and select a plugin: its settings are on its own page, along with its permissions."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "More formats",
+                "body": "Word, OpenDocument, RTF and Markdown files open as books, with their headings, lists, tables, images, links and footnotes. CB7 and CBT comics open like CBR."
+              },
+              {
+                "title": "Book information",
+                "body": "Every book carries its publisher, series, identifiers, description and more, along with your own tags and star rating. Edit them in book details, or select several books and edit them together; tags can be renamed, merged or removed."
+              },
+              {
+                "title": "Covers by source",
+                "body": "Choose a book's cover from the file, a metadata provider or your own image, and go back to the automatic one at any time."
+              },
+              {
+                "title": "Open Library and Calibre Import",
+                "body": "Two built-in plugins: Open Library looks up a book's information and cover, and Calibre Import brings a Calibre library over on the desktop, reading its folder without changing it."
+              },
+              {
+                "title": "Highlights from other apps",
+                "body": "Import highlights and notes from Kindle, KOReader and Kobo. Each one is placed only where its passage can be found for certain, and keeps the time it was made."
+              },
+              {
+                "title": "Look up, share and send to apps",
+                "body": "The selection menu offers what your system provides: Look Up in the system dictionary on macOS and iOS, Share, and on Android your installed dictionary and translator apps."
+              },
+              {
+                "title": "A faster dictionary",
+                "body": "A lookup streams in, the short meaning of the word in its passage first. Dictionary can use its own model, picked on its plugin page."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Plugin pages",
+                "body": "Each plugin opens its own page with its version, author, permissions, schedules and settings, and built-in plugins are named and described in every app language."
+              },
+              {
+                "title": "Spoiler protection by asking",
+                "body": "Ask the agent to turn spoiler protection on or off for a book, or to read and edit a book's information, tags and rating."
+              },
+              {
+                "title": "Smoother reading",
+                "body": "Page turns and layout are faster, and on phones the header moves destinations that do not fit into the More menu."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "PDF on older Android",
+                "body": "PDF pages no longer show their text painted over the page on older Android WebViews."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Gemini keys from Google AI Studio work again for connection tests and chat."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

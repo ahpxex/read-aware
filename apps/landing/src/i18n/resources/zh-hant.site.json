@@ -171,6 +171,83 @@
     "leadIn": "：",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "這次 Recalire 更新開啟新的系列：Word、OpenDocument、RTF 與 Markdown 檔案加入書架，每本書都帶有完整的資訊以及你自己的標籤與評分，而你的書庫與重點可以從 Calibre、Kindle、KOReader 與 Kobo 帶過來。",
+        "notices": [
+          {
+            "title": "外掛設定換了位置",
+            "body": "外掛不再於設定側邊欄各佔一項。開啟設定 → 外掛，點選一個外掛，它的設定就在它自己的頁面裡，權限也一併列在那裡。"
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "更多檔案格式",
+                "body": "Word、OpenDocument、RTF 與 Markdown 檔案可當作書籍開啟，其中的標題、清單、表格、圖片、連結與註腳都會保留。CB7 與 CBT 漫畫會像 CBR 一樣開啟。"
+              },
+              {
+                "title": "書籍資訊",
+                "body": "每本書都帶有出版社、叢書、識別碼、簡介等資訊，以及你自己的標籤與星級評分。可以在書籍詳情中編輯，也可以選取多本書一起編輯；標籤可以重新命名、合併或移除。"
+              },
+              {
+                "title": "依來源選擇封面",
+                "body": "可以從檔案本身、詮釋資料來源或你自己的圖片中選擇一本書的封面，並隨時換回自動封面。"
+              },
+              {
+                "title": "Open Library 與 Calibre 匯入",
+                "body": "兩個內建外掛：Open Library 能查詢書籍的資訊與封面，而 Calibre 匯入能在桌機上把 Calibre 書庫帶過來，只讀取它的資料夾而不加以變更。"
+              },
+              {
+                "title": "來自其他 App 的重點",
+                "body": "可以從 Kindle、KOReader 與 Kobo 匯入重點與筆記。每一條都只放在能確定找到對應段落的位置，並保留原本建立的時間。"
+              },
+              {
+                "title": "查詢、分享與傳送給其他 App",
+                "body": "選取選單會提供系統支援的功能：macOS 與 iOS 上的系統字典查詢、分享，以及 Android 上你安裝的字典與翻譯 App。"
+              },
+              {
+                "title": "更快的字典",
+                "body": "查詢結果會串流進來，先顯示這個詞在其段落中的簡短釋義。字典可以使用自己的模型，在其外掛頁面上挑選。"
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "外掛頁面",
+                "body": "每個外掛都開啟自己的頁面，列出版本、作者、權限、排程與設定，而內建外掛的名稱與說明在 App 的每一種語言中都有翻譯。"
+              },
+              {
+                "title": "在對話中開關防劇透",
+                "body": "可以請伴讀為一本書開啟或關閉防劇透，也可以請它讀取與編輯書籍的資訊、標籤與評分。"
+              },
+              {
+                "title": "更流暢的閱讀",
+                "body": "翻頁與排版變快了，而在手機上，頂端列會把放不下的項目移進「更多」選單。"
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "較舊 Android 上的 PDF",
+                "body": "在較舊的 Android WebView 上，PDF 頁面不再出現文字疊印在頁面上的問題。"
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "從 Google AI Studio 取得的 Gemini 金鑰，在連線測試與聊天中再次正常運作。"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

@@ -171,6 +171,83 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire eröffnet eine neue Reihe: Word-, OpenDocument-, RTF- und Markdown-Dateien kommen ins Regal, jedes Buch trägt seine vollständigen Informationen samt deiner eigenen Tags und Bewertung, und deine Bibliothek und deine Markierungen lassen sich aus Calibre, Kindle, KOReader und Kobo übernehmen.",
+        "notices": [
+          {
+            "title": "Plugin-Einstellungen sind umgezogen",
+            "body": "Plugins fügen der Seitenleiste der Einstellungen keine eigenen Einträge mehr hinzu. Öffne Einstellungen → Plugins und wähle ein Plugin aus: Seine Einstellungen liegen auf einer eigenen Seite, zusammen mit seinen Berechtigungen."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Weitere Formate",
+                "body": "Word-, OpenDocument-, RTF- und Markdown-Dateien öffnen sich als Bücher, mit ihren Überschriften, Listen, Tabellen, Bildern, Links und Fußnoten. CB7- und CBT-Comics öffnen sich wie CBR."
+              },
+              {
+                "title": "Buchinformationen",
+                "body": "Jedes Buch führt Verlag, Reihe, Kennungen, Beschreibung und mehr mit, dazu deine eigenen Tags und deine Sternebewertung. Bearbeite sie in den Buchdetails, oder wähle mehrere Bücher aus und bearbeite sie gemeinsam; Tags lassen sich umbenennen, zusammenführen oder entfernen."
+              },
+              {
+                "title": "Cover nach Quelle",
+                "body": "Wähle das Cover eines Buchs aus der Datei, von einem Metadatenanbieter oder aus deinem eigenen Bild, und kehre jederzeit zum automatischen Cover zurück."
+              },
+              {
+                "title": "Open Library und Calibre-Import",
+                "body": "Zwei eingebaute Plugins: Open Library schlägt die Informationen und das Cover eines Buchs nach, und Calibre-Import übernimmt am Desktop eine Calibre-Bibliothek, liest deren Ordner und verändert ihn dabei nicht."
+              },
+              {
+                "title": "Markierungen aus anderen Apps",
+                "body": "Importiere Markierungen und Notizen aus Kindle, KOReader und Kobo. Jede Markierung wird nur dort platziert, wo ihre Textstelle sicher gefunden werden kann, und behält den Zeitpunkt, zu dem sie entstanden ist."
+              },
+              {
+                "title": "Nachschlagen, teilen und an Apps senden",
+                "body": "Das Auswahlmenü bietet an, was dein System bereitstellt: Nachschlagen im Systemwörterbuch auf macOS und iOS, Teilen, und auf Android deine installierten Wörterbuch- und Übersetzer-Apps."
+              },
+              {
+                "title": "Ein schnelleres Wörterbuch",
+                "body": "Ein Nachschlagen liefert sein Ergebnis als Stream, zuerst die kurze Bedeutung des Wortes in seiner Textstelle. Das Wörterbuch kann ein eigenes Modell verwenden, das auf seiner Plugin-Seite auswählbar ist."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Plugin-Seiten",
+                "body": "Jedes Plugin öffnet eine eigene Seite mit seiner Version, seinem Autor, seinen Berechtigungen, Zeitplänen und Einstellungen, und eingebaute Plugins sind in jeder App-Sprache benannt und beschrieben."
+              },
+              {
+                "title": "Spoilerschutz auf Anfrage",
+                "body": "Bitte den Agenten, den Spoilerschutz für ein Buch ein- oder auszuschalten oder die Informationen, Tags und die Bewertung eines Buchs zu lesen und zu bearbeiten."
+              },
+              {
+                "title": "Flüssigeres Lesen",
+                "body": "Umblättern und Layout sind schneller, und auf Handys verschiebt die Kopfzeile Ziele, die nicht mehr Platz finden, ins „Mehr“-Menü."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "PDF auf älterem Android",
+                "body": "Auf älteren Android-WebViews wird der Text von PDF-Seiten nicht mehr über die Seite gezeichnet."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Gemini-Schlüssel aus Google AI Studio funktionieren wieder für Verbindungstests und Chat."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",

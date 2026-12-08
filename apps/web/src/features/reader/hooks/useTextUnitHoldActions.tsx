@@ -25,11 +25,13 @@ import { runPluginContribution } from "../../plugins/lib/run-result";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
+import { useSystemTextMenuItems, type SystemTextHandlers } from "./useSystemTextActions";
 
 /**
  * The touch reader's hold menu content in text-unit mode. The first tier is
  * what a reader does to the passage in front of them; navigation, the step
- * unit, plugin lookups and the panels sit one tier behind "more". The same
+ * unit, plugin lookups, the system text services and the panels sit one tier
+ * behind "more". The same
  * inputs drive the desktop navigator bar, so the two surfaces never drift.
  */
 export function useTextUnitHoldActions({
@@ -43,6 +45,7 @@ export function useTextUnitHoldActions({
   askAiEnabled,
   readAloud,
   pluginInput,
+  systemText,
   on,
 }: {
   /** Null while no text-unit mode is registered: the menu then has no content. */
@@ -57,6 +60,8 @@ export function useTextUnitHoldActions({
   readAloud: { available: boolean; playing: boolean; canStart: boolean; toggle: () => void };
   /** The resting unit as plugin input; null hides plugin lookups. */
   pluginInput: SelectionActionInput | null;
+  /** The operating system's text services for the resting unit (null hides them). */
+  systemText: SystemTextHandlers | null;
   on: {
     highlight: () => void;
     underline: () => void;
@@ -74,6 +79,7 @@ export function useTextUnitHoldActions({
   const { t } = useTranslation("reader");
   const locale = useLocale();
   const pluginActions = useAtomValue(selectionActionsAtom).filter((action) => action.state?.visible !== false);
+  const systemItems = useSystemTextMenuItems(systemText);
   if (!mode) return { title: "", moreLabel: "", actions: [], moreItems: [] };
   const activeUnit = resolveReaderModeUnit(mode, unitId);
   const quickUnits = mode.units.filter((unit) => unit.id !== mode.defaultUnitId);
@@ -174,6 +180,7 @@ export function useTextUnitHoldActions({
             }),
         }))
       : []),
+    ...systemItems.map((item) => ({ label: item.label, icon: item.renderIcon(14), onClick: item.run })),
     { label: t("tableOfContents"), onClick: () => on.openPanel("toc"), icon: <ListBullets size={14} /> },
     { label: t("notes"), onClick: () => on.openPanel("annotations"), icon: <Notebook size={14} /> },
     { label: t("readingAppearance"), onClick: () => on.openPanel("appearance"), icon: <TextAa size={14} /> },

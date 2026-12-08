@@ -104,7 +104,9 @@
     "addNote": "添加笔记",
     "askAi": "就此询问 AI",
     "remove": "移除",
-    "removeMark": "移除标注"
+    "removeMark": "移除标注",
+    "lookUp": "查询",
+    "share": "分享"
   },
   "holdMenu": {
     "hint": "长按正文可打开当前句或段的操作菜单；按住滑到某项后松手即可执行。"
@@ -309,5 +311,11 @@
       "stopped": "导入已停止。此前已导入的内容会保留。",
       "close": "关闭"
     }
+  },
+  "textServices": {
+    "lookUpFailed": "无法打开词典",
+    "shareFailed": "无法分享这段文字",
+    "openFailed": "无法打开 {{app}}",
+    "more": "查询与分享"
   }
 }

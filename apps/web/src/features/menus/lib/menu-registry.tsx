@@ -10,6 +10,7 @@
  */
 import {
   BookmarkSimple,
+  BookOpenText,
   Books,
   ChartLineUp,
   ChatCircle,
@@ -24,6 +25,7 @@ import {
   NotePencil,
   Plus,
   Rows,
+  ShareNetwork,
   SlidersHorizontal,
   TextAa,
   TextUnderline,
@@ -97,6 +99,10 @@ export const CORE_MENU_ITEMS: Record<MenuSurface, CoreMenuItemMeta[]> = {
     { id: "core:underline", labelKey: "underline", Icon: TextUnderline },
     { id: "core:addNote", labelKey: "addNote", Icon: NotePencil },
     { id: "core:askAI", labelKey: "askAI", Icon: ChatCircleDots },
+    // Platform text services (platform/text-services): offered only where the
+    // host provides them — Look Up on macOS/iOS, Share on Android.
+    { id: "core:lookUp", labelKey: "lookUp", Icon: BookOpenText },
+    { id: "core:share", labelKey: "share", Icon: ShareNetwork },
   ],
 };
 

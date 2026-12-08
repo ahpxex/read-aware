@@ -743,7 +743,9 @@
       "underline": "底線",
       "addNote": "新增筆記",
       "askAI": "問 AI",
-      "importFolder": "匯入資料夾"
+      "importFolder": "匯入資料夾",
+      "lookUp": "查詢",
+      "share": "分享"
     },
     "headerFooter": {
       "title": "頁首頁尾",
@@ -774,7 +776,8 @@
       "label": "位置",
       "bottom": "底部",
       "top": "頂部"
-    }
+    },
+    "textAppCaption": "已安裝的應用程式"
   },
   "search": {
     "braveFetchHint": "Brave 讀取指定網址可用的擷取片段，不保證完整正文或即時抓取。",

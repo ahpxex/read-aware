@@ -219,7 +219,8 @@
     "fontInvalid": "Ce fichier n'est pas une police prise en charge (TTF, OTF, TTC, WOFF ou WOFF2).",
     "fontTooLarge": "Ce fichier de police est trop volumineux (la limite est de 128 Mo).",
     "fontStillPresent": "Cette police est toujours importée.",
-    "fontCleanupStale": "Les polices sont encore en cours de restauration — réessayez dans un instant."
+    "fontCleanupStale": "Les polices sont encore en cours de restauration — réessayez dans un instant.",
+    "textServiceUnavailable": "Cette app n’est plus disponible. Choisissez-en une autre dans le menu."
   },
   "crashPrompt": {
     "title": "ReadAware a rencontré un problème la dernière fois",

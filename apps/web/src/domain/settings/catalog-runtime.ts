@@ -116,7 +116,7 @@ function cloneDraft(draft: SettingsDraft): SettingsDraft {
           { visible: [...layout.visible], overflow: [...layout.overflow] },
         ]),
       ) as SettingsDraft["menus"]["config"],
-      plugins: draft.menus.plugins,
+      sources: draft.menus.sources,
     },
     pluginSettings: {
       declared: draft.pluginSettings.declared,

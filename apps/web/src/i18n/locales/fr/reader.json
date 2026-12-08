@@ -104,7 +104,9 @@
     "addNote": "Ajouter une note",
     "askAi": "Interroger l’IA à ce sujet",
     "remove": "Supprimer",
-    "removeMark": "Retirer la marque"
+    "removeMark": "Retirer la marque",
+    "lookUp": "Rechercher",
+    "share": "Partager"
   },
   "holdMenu": {
     "hint": "Maintenez la page appuyée pour ouvrir les actions de la phrase ou du paragraphe en cours. Glissez sur une action et relâchez pour l’exécuter."
@@ -323,5 +325,11 @@
       "stopped": "L'importation a été interrompue. Ce qui a déjà été importé est conservé.",
       "close": "Fermer"
     }
+  },
+  "textServices": {
+    "lookUpFailed": "Impossible d’ouvrir le dictionnaire",
+    "shareFailed": "Impossible de partager le texte",
+    "openFailed": "Impossible d’ouvrir {{app}}",
+    "more": "Rechercher et partager"
   }
 }

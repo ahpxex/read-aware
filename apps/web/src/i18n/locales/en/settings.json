@@ -743,7 +743,9 @@
       "underline": "Underline",
       "addNote": "Add note",
       "askAI": "Ask AI",
-      "importFolder": "Import folder"
+      "importFolder": "Import folder",
+      "lookUp": "Look Up",
+      "share": "Share"
     },
     "headerFooter": {
       "title": "Reader header & footer",
@@ -774,7 +776,8 @@
       "label": "Position",
       "bottom": "Bottom",
       "top": "Top"
-    }
+    },
+    "textAppCaption": "Installed app"
   },
   "search": {
     "braveFetchHint": "Brave reads extracted text for the requested URL when available. It does not guarantee the complete page or a fresh crawl.",

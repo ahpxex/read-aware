@@ -104,7 +104,9 @@
     "addNote": "Add a note",
     "askAi": "Ask AI about this",
     "remove": "Remove",
-    "removeMark": "Remove mark"
+    "removeMark": "Remove mark",
+    "lookUp": "Look Up",
+    "share": "Share"
   },
   "holdMenu": {
     "hint": "Press and hold the page to open actions for the current sentence or paragraph. Slide onto one and lift to run it."
@@ -316,5 +318,11 @@
       "stopped": "The import was stopped. What was imported before stays.",
       "close": "Close"
     }
+  },
+  "textServices": {
+    "lookUpFailed": "Couldn't open the dictionary",
+    "shareFailed": "Couldn't share the text",
+    "openFailed": "Couldn't open {{app}}",
+    "more": "Look up and share"
   }
 }

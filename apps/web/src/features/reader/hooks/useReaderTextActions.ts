@@ -26,6 +26,7 @@ import { getDefaultMarkColor, setDefaultMarkColor } from "../../annotations/lib/
 import type { Highlight, Note } from "../../annotations/lib/annotation-types";
 import type { LibraryBook } from "../../library/lib/library-types";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SystemTextPassage } from "./useSystemTextActions";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
@@ -446,6 +447,33 @@ export function useReaderTextActions({
     [activeAnnotationTarget, navigatorTarget, pluginInputFor, selection],
   );
 
+  /**
+   * The passage a system text service (Look Up, an Android text app, Share)
+   * acts on, for whichever surface is asking — the same passage its plugin
+   * actions receive — with the rect its menu is anchored to.
+   */
+  const systemTextPassageFor = useCallback(
+    (source: SelectionActionSource): SystemTextPassage | null => {
+      if (source === "selection") {
+        if (!selection) return null;
+        return {
+          text: selection.text,
+          cfiRange: selection.cfiRange,
+          anchorRect: selection.anchorRect ?? null,
+        };
+      }
+      if (source === "navigator") {
+        const target = navigatorTarget();
+        return target ? { text: target.text, cfiRange: target.cfiRange, anchorRect: null } : null;
+      }
+      const target = activeAnnotationTarget();
+      return target
+        ? { text: target.text, cfiRange: target.cfiRange, anchorRect: activeAnnotation?.anchorRect ?? null }
+        : null;
+    },
+    [activeAnnotation, activeAnnotationTarget, navigatorTarget, selection],
+  );
+
   return {
     copyTargetText,
     // selection
@@ -466,6 +494,7 @@ export function useReaderTextActions({
     handleNavigatorAskAI,
     openExistingNote,
     pluginInputForSource,
+    systemTextPassageFor,
     // note editor
     noteEditor,
     setPassageMark,

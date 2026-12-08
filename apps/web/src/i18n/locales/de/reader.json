@@ -104,7 +104,9 @@
     "addNote": "Notiz hinzufügen",
     "askAi": "KI dazu fragen",
     "remove": "Entfernen",
-    "removeMark": "Markierung entfernen"
+    "removeMark": "Markierung entfernen",
+    "lookUp": "Nachschlagen",
+    "share": "Teilen"
   },
   "holdMenu": {
     "hint": "Halte die Seite gedrückt, um die Aktionen für den aktuellen Satz oder Absatz zu öffnen. Ziehe auf eine Aktion und lass los, um sie auszuführen."
@@ -316,5 +318,11 @@
       "stopped": "Der Import wurde angehalten. Bereits Importiertes bleibt erhalten.",
       "close": "Schließen"
     }
+  },
+  "textServices": {
+    "lookUpFailed": "Das Wörterbuch konnte nicht geöffnet werden",
+    "shareFailed": "Der Text konnte nicht geteilt werden",
+    "openFailed": "{{app}} konnte nicht geöffnet werden",
+    "more": "Nachschlagen und teilen"
   }
 }

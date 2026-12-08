@@ -38,7 +38,7 @@ import {
   knownSurfaceItems,
   menuCatalog,
   resolvedSurfaceLayout,
-  type MenuPluginState,
+  type MenuSources,
 } from "../../features/menus/lib/menu-catalog";
 import {
   arrangeSurface,
@@ -100,8 +100,9 @@ export type SettingsDraft = {
   menus: {
     /** Mutable: the user-arranged layouts (menuConfigAtom). */
     config: MenuConfig;
-    /** Environment: plugin contributions that define the known items. */
-    plugins: MenuPluginState;
+    /** Environment: plugin contributions and the host's text services that
+     *  define the known items. */
+    sources: MenuSources;
   };
   pluginSettings: {
     /** Environment: agent-visible declared fields of enabled plugins. */
@@ -565,17 +566,17 @@ function menuListDefinition(
     ...(description ? { description } : {}),
     kind: "id-list",
     options: (draft) =>
-      knownSurfaceItems(surface, draft.menus.plugins).map((item) => ({
+      knownSurfaceItems(surface, draft.menus.sources).map((item) => ({
         value: item.id,
         label: item.label,
         source: item.source,
         ...(item.pluginName ? { pluginName: item.pluginName } : {}),
       })),
     supportedTargets: GLOBAL_TARGETS,
-    read: (draft) => resolvedSurfaceLayout(surface, draft.menus.config, draft.menus.plugins)[zone],
+    read: (draft) => resolvedSurfaceLayout(surface, draft.menus.config, draft.menus.sources)[zone],
     validate: (value, draft) => {
       const ids = menuListValue(path, value);
-      const known = new Set(knownSurfaceItems(surface, draft.menus.plugins).map((item) => item.id));
+      const known = new Set(knownSurfaceItems(surface, draft.menus.sources).map((item) => item.id));
       const unknown = ids.filter((id) => !known.has(id));
       if (unknown.length > 0) {
         throw new Error(`${path}: unknown ids ${unknown.join(", ")} — use ids from this path's options`);
@@ -596,7 +597,7 @@ function menuListDefinition(
       const sibling = zone === "visible" ? "overflow" : "visible";
       // Work from the RESOLVED layout (what read reported), so items the
       // stored config never placed still move coherently.
-      const current = resolvedSurfaceLayout(surface, draft.menus.config, draft.menus.plugins);
+      const current = resolvedSurfaceLayout(surface, draft.menus.config, draft.menus.sources);
       // "This zone contains exactly these": anything evicted moves to the
       // other zone (hide = drop from visible → lands in overflow), anything
       // adopted leaves it.
@@ -610,7 +611,7 @@ function menuListDefinition(
       // of every surface it touches.
       const arrangement = arrangeSurface(
         draft.menus.config,
-        menuCatalog(draft.menus.plugins),
+        menuCatalog(draft.menus.sources),
         surface,
         zone === "visible" ? { visible: ids, overflow: siblingIds } : { visible: siblingIds, overflow: ids },
       );

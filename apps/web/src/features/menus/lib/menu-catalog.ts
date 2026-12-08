@@ -1,6 +1,7 @@
 /**
  * The menu catalog: every item each customizable surface can hold right now
- * (core registry + registered plugin contributions), and the layouts as
+ * (core registry + registered plugin contributions + the operating system's
+ * text services), and the layouts as
  * rendered. The Customize editor, the app header and the agent's settings
  * catalog all read through here, so they agree on what exists and where it
  * is — including the destination rule in `resolveMenuLayouts`.
@@ -8,6 +9,7 @@
 // Leaf modules, not the plugins index: the settings domain imports this
 // catalog, and the index would pull the plugin runtime into its graph.
 import { contributionText } from "../../../i18n/plugin-text";
+import type { TextServices } from "../../../platform/text-services";
 import type {
   RegisteredHeaderAction,
   RegisteredReaderMode,
@@ -17,6 +19,7 @@ import { CORE_DESTINATIONS, CORE_MENU_ITEMS } from "./menu-registry";
 import {
   CORE_DESTINATION_IDS,
   pluginMenuId,
+  textAppMenuId,
   resolveMenuLayouts,
   type MenuCatalog,
   type MenuConfig,
@@ -27,14 +30,19 @@ import {
 export type MenuSurfaceItem = {
   id: string;
   label: string;
-  source: "builtin" | "plugin";
+  /** `system`: an app the operating system offers for selected text. */
+  source: "builtin" | "plugin" | "system";
   pluginName?: string;
 };
 
-export type MenuPluginState = {
+/** Everything outside the core registry that defines the known items. */
+export type MenuSources = {
   headerActions: RegisteredHeaderAction[];
   selectionActions: RegisteredSelectionAction[];
   textUnitReaderMode: RegisteredReaderMode | null;
+  /** What the host offers for selected text: gates Look Up and Share, and
+   *  lists the apps (platform/text-services). */
+  textServices: TextServices;
 };
 
 /** A shelf plugin action that opens a full page — a destination. */
@@ -46,44 +54,66 @@ export function isPluginPage(action: RegisteredHeaderAction): boolean {
  *  destinations, so the primary navigation offers them too. */
 function pluginActionsForSurface(
   surface: MenuSurface,
-  plugins: MenuPluginState,
+  sources: MenuSources,
 ): Array<RegisteredHeaderAction | RegisteredSelectionAction> {
   switch (surface) {
     case "primaryNav":
-      return plugins.headerActions.filter(isPluginPage);
+      return sources.headerActions.filter(isPluginPage);
     case "shelfHeader":
-      return plugins.headerActions.filter((action) => action.surface === "shelf");
+      return sources.headerActions.filter((action) => action.surface === "shelf");
     case "readerHeader":
     case "readerToolbar":
-      return plugins.headerActions.filter((action) => action.surface === "reader");
+      return sources.headerActions.filter((action) => action.surface === "reader");
     case "selection":
-      return plugins.selectionActions;
+      return sources.selectionActions;
   }
 }
 
-function coreActionIds(surface: MenuSurface, plugins: MenuPluginState): string[] {
-  return CORE_MENU_ITEMS[surface]
-    .filter((meta) => meta.id !== "core:navigator" || plugins.textUnitReaderMode)
-    .map((meta) => meta.id);
+/** Whether the host can perform a built-in: some exist only with a reader
+ *  mode or a platform text service behind them. */
+function coreItemAvailable(id: string, sources: MenuSources): boolean {
+  switch (id) {
+    case "core:navigator":
+      return sources.textUnitReaderMode !== null;
+    case "core:lookUp":
+      return sources.textServices.lookUp;
+    case "core:share":
+      return sources.textServices.share;
+    default:
+      return true;
+  }
 }
 
-export function menuCatalog(plugins: MenuPluginState): MenuCatalog {
+function coreActionIds(surface: MenuSurface, sources: MenuSources): string[] {
+  return CORE_MENU_ITEMS[surface].filter((meta) => coreItemAvailable(meta.id, sources)).map((meta) => meta.id);
+}
+
+/** The selection menu's text-processing apps (Android), in label order. */
+function textAppIds(surface: MenuSurface, sources: MenuSources): string[] {
+  return surface === "selection" ? sources.textServices.apps.map(textAppMenuId) : [];
+}
+
+export function menuCatalog(sources: MenuSources): MenuCatalog {
   const pluginIds = (surface: MenuSurface) =>
-    pluginActionsForSurface(surface, plugins).map((action) => pluginMenuId(action.key));
+    pluginActionsForSurface(surface, sources).map((action) => pluginMenuId(action.key));
   const destinations = [...CORE_DESTINATION_IDS, ...pluginIds("primaryNav")];
-  const known = (surface: MenuSurface) => [...coreActionIds(surface, plugins), ...pluginIds(surface)];
+  const known = (surface: MenuSurface) => [
+    ...coreActionIds(surface, sources),
+    ...pluginIds(surface),
+    ...textAppIds(surface, sources),
+  ];
   return {
     known: {
       primaryNav: destinations,
       // Shelf plugin actions already include the plugin pages.
-      shelfHeader: [...coreActionIds("shelfHeader", plugins), ...CORE_DESTINATION_IDS, ...pluginIds("shelfHeader")],
+      shelfHeader: [...coreActionIds("shelfHeader", sources), ...CORE_DESTINATION_IDS, ...pluginIds("shelfHeader")],
       readerHeader: known("readerHeader"),
       readerToolbar: known("readerToolbar"),
       selection: known("selection"),
     },
     destinations,
     defaultVisible: {
-      selection: plugins.selectionActions
+      selection: sources.selectionActions
         .filter((action) => action.role === "lookup")
         .map((action) => pluginMenuId(action.key)),
     },
@@ -114,18 +144,21 @@ const CORE_ITEM_LABELS: Record<string, string> = {
   underline: "Underline",
   addNote: "Add note",
   askAI: "Ask AI",
+  lookUp: "Look Up (system dictionary)",
+  share: "Share",
 };
 
 /** All arrangeable items for one surface, in catalog order, with English labels. */
-export function knownSurfaceItems(surface: MenuSurface, plugins: MenuPluginState): MenuSurfaceItem[] {
+export function knownSurfaceItems(surface: MenuSurface, sources: MenuSources): MenuSurfaceItem[] {
   const coreLabelKeys = new Map<string, string>([
     ...CORE_DESTINATIONS.map((meta) => [meta.id, meta.labelKey] as const),
     ...CORE_MENU_ITEMS[surface].map((meta) => [meta.id, meta.labelKey] as const),
   ]);
   const pluginActions = new Map(
-    pluginActionsForSurface(surface, plugins).map((action) => [pluginMenuId(action.key), action] as const),
+    pluginActionsForSurface(surface, sources).map((action) => [pluginMenuId(action.key), action] as const),
   );
-  return menuCatalog(plugins).known[surface].map((id): MenuSurfaceItem => {
+  const textApps = new Map(sources.textServices.apps.map((app) => [textAppMenuId(app), app] as const));
+  return menuCatalog(sources).known[surface].map((id): MenuSurfaceItem => {
     const action = pluginActions.get(id);
     if (action) {
       return {
@@ -135,16 +168,14 @@ export function knownSurfaceItems(surface: MenuSurface, plugins: MenuPluginState
         pluginName: contributionText(action.pluginName),
       };
     }
+    const app = textApps.get(id);
+    if (app) return { id, label: app.label, source: "system" };
     const labelKey = coreLabelKeys.get(id) ?? id;
     return { id, label: CORE_ITEM_LABELS[labelKey] ?? labelKey, source: "builtin" };
   });
 }
 
 /** One surface's layout as rendered (see `resolveMenuLayouts`). */
-export function resolvedSurfaceLayout(
-  surface: MenuSurface,
-  config: MenuConfig,
-  plugins: MenuPluginState,
-): SurfaceLayout {
-  return resolveMenuLayouts(config, menuCatalog(plugins))[surface];
+export function resolvedSurfaceLayout(surface: MenuSurface, config: MenuConfig, sources: MenuSources): SurfaceLayout {
+  return resolveMenuLayouts(config, menuCatalog(sources))[surface];
 }

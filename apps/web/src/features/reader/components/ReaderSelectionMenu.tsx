@@ -6,13 +6,19 @@ import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { useAskAiEnabled } from "../../ai/hooks/useAskAiEnabled";
 import { MenuOverflow, type MenuOverflowEntry } from "../../menus/components/MenuOverflow";
-import { coreMenuMeta } from "../../menus/lib/menu-registry";
-import { CORE_MENU_DEFAULTS, menuConfigAtom, pluginMenuId, resolveSurfaceLayout } from "../../menus/state/menu-config";
+import { CORE_MENU_ITEMS, coreMenuMeta } from "../../menus/lib/menu-registry";
+import {
+  CORE_OVERFLOW_DEFAULTS,
+  menuConfigAtom,
+  pluginMenuId,
+  resolveSurfaceLayout,
+} from "../../menus/state/menu-config";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import { runPluginContribution } from "../../plugins/lib/run-result";
 import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
+import { useSystemTextMenuItems, type SystemTextHandlers } from "../hooks/useSystemTextActions";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
 import { contributionText } from "../../../i18n/plugin-text";
 import { useReadingAiControls } from "../../ai/hooks/useReadingAiControls";
@@ -38,6 +44,8 @@ type ReaderSelectionMenuProps = {
   allowAnnotations?: boolean;
   /** Selection context for plugin-contributed actions (null hides them). */
   pluginInput?: SelectionActionInput | null;
+  /** The operating system's text services for this passage (null hides them). */
+  systemText?: SystemTextHandlers | null;
 };
 
 /** Hairline divider separating action groups within the bar. */
@@ -58,6 +66,7 @@ export function ReaderSelectionMenu({
   onAskAI,
   allowAnnotations = true,
   pluginInput = null,
+  systemText = null,
 }: ReaderSelectionMenuProps) {
   const { t } = useTranslation("reader");
   const { t: tMenus } = useTranslation("settings");
@@ -68,6 +77,7 @@ export function ReaderSelectionMenu({
   const readingAi = useReadingAiControls(!!selection, selection?.captured?.id ?? null);
   const menuConfig = useAtomValue(menuConfigAtom);
   const pluginActions = useAtomValue(selectionActionsAtom).filter((action) => action.state?.visible !== false);
+  const systemItems = useSystemTextMenuItems(systemText);
 
   useEffect(() => {
     return () => {
@@ -102,18 +112,30 @@ export function ReaderSelectionMenu({
   // Quiet, monochrome ghost button — matches the design system's menu surfaces.
   const actionButtonClass = "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg";
 
-  // Availability gates: fixed-layout books offer copy only; Ask AI needs a key.
-  const availableCore = CORE_MENU_DEFAULTS.selection.filter((id) => {
-    if (!allowAnnotations && id !== "core:copy") return false;
-    if (id === "core:askAI" && !askEnabled) return false;
-    return true;
-  });
+  // Availability gates: fixed-layout books offer copy (and the system text
+  // services, which only read the text) without marks; Ask AI needs a key;
+  // Look Up and Share exist where the host offers them.
+  const systemById = new Map(systemItems.map((item) => [item.id, item] as const));
+  const availableCore = CORE_MENU_ITEMS.selection
+    .map((meta) => meta.id)
+    .filter((id) => {
+      if (id === "core:lookUp" || id === "core:share") return systemById.has(id);
+      if (!allowAnnotations && id !== "core:copy") return false;
+      if (id === "core:askAI" && !askEnabled) return false;
+      return true;
+    });
   const availablePluginIds = pluginInput ? pluginActions.map((action) => pluginMenuId(action.key)) : [];
-  const layout = resolveSurfaceLayout(menuConfig.selection, [...availableCore, ...availablePluginIds], {
-    defaultVisibleIds: pluginInput
-      ? pluginActions.filter((action) => action.role === "lookup").map((action) => pluginMenuId(action.key))
-      : [],
-  });
+  const availableAppIds = systemItems.filter((item) => !item.id.startsWith("core:")).map((item) => item.id);
+  const layout = resolveSurfaceLayout(
+    menuConfig.selection,
+    [...availableCore, ...availablePluginIds, ...availableAppIds],
+    {
+      defaultOverflowIds: CORE_OVERFLOW_DEFAULTS.selection,
+      defaultVisibleIds: pluginInput
+        ? pluginActions.filter((action) => action.role === "lookup").map((action) => pluginMenuId(action.key))
+        : [],
+    },
+  );
 
   const coreNodes: Record<string, ReactNode> = {
     "core:copy": (
@@ -190,6 +212,8 @@ export function ReaderSelectionMenu({
   };
   const overflowEntries = layout.overflow
     .map((id): MenuOverflowEntry | null => {
+      const system = systemById.get(id);
+      if (system) return { id, label: system.label, icon: system.renderIcon(15), run: system.run };
       if (id.startsWith("plugin:")) {
         const action = pluginActions.find((entry) => pluginMenuId(entry.key) === id);
         if (!action || !pluginInput) return null;
@@ -253,6 +277,20 @@ export function ReaderSelectionMenu({
                   />
                 </Tooltip>
               </span>
+            );
+          }
+          const system = systemById.get(id);
+          if (system) {
+            return (
+              <Tooltip key={id} content={system.label} side="top">
+                <IconButton
+                  label={system.label}
+                  size="sm"
+                  onClick={system.run}
+                  className={actionButtonClass}
+                  icon={system.renderIcon(14)}
+                />
+              </Tooltip>
             );
           }
           const node = coreNodes[id];

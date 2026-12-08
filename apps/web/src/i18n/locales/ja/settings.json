@@ -743,7 +743,9 @@
       "underline": "下線",
       "addNote": "ノート追加",
       "askAI": "AI に聞く",
-      "importFolder": "フォルダを読み込む"
+      "importFolder": "フォルダを読み込む",
+      "lookUp": "調べる",
+      "share": "共有"
     },
     "headerFooter": {
       "title": "ヘッダーとフッター",
@@ -774,7 +776,8 @@
       "label": "位置",
       "bottom": "下部",
       "top": "上部"
-    }
+    },
+    "textAppCaption": "インストール済みアプリ"
   },
   "search": {
     "title": "ウェブ検索",

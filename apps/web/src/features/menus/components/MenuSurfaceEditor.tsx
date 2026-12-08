@@ -25,6 +25,8 @@ import {
   selectionActionsAtom,
   textUnitReaderModeAtom,
 } from "../../plugins";
+import { TextAppIcon } from "../../../components/TextAppIcon";
+import { useTextServices } from "../../../hooks/useTextServices";
 import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
 import {
@@ -33,6 +35,7 @@ import {
   moveMenuItem,
   pluginMenuId,
   resetSurfaceLayout,
+  textAppMenuId,
   resolveMenuLayouts,
   type MenuItemRef,
   type MenuSurface,
@@ -60,6 +63,7 @@ function useEditorItems(surface: MenuSurface, ids: readonly string[]): Map<strin
   const selectionActions = useAtomValue(selectionActionsAtom);
   const textUnitReaderMode = useAtomValue(textUnitReaderModeAtom);
   const pluginActions = surface === "selection" ? selectionActions : headerActions;
+  const textApps = useTextServices().apps;
 
   const describe = (id: string): EditorItem | null => {
     const destination = coreDestination(id);
@@ -78,6 +82,10 @@ function useEditorItems(surface: MenuSurface, ids: readonly string[]): Map<strin
         caption: contributionText(action.pluginName),
         icon: renderPluginIcon(action.icon, 16),
       };
+    }
+    const app = surface === "selection" ? textApps.find((entry) => textAppMenuId(entry) === id) : undefined;
+    if (app) {
+      return { id, label: app.label, caption: t("menus.textAppCaption"), icon: <TextAppIcon app={app} size={16} /> };
     }
     const meta = CORE_MENU_ITEMS[surface].find((item) => item.id === id);
     if (!meta) return null;

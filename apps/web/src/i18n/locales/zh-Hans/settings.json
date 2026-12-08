@@ -743,7 +743,9 @@
       "underline": "下划线",
       "addNote": "添加笔记",
       "askAI": "问 AI",
-      "importFolder": "导入文件夹"
+      "importFolder": "导入文件夹",
+      "lookUp": "查询",
+      "share": "分享"
     },
     "headerFooter": {
       "title": "页眉页脚",
@@ -774,7 +776,8 @@
       "label": "位置",
       "bottom": "底部",
       "top": "顶部"
-    }
+    },
+    "textAppCaption": "已安装的应用"
   },
   "search": {
     "braveFetchHint": "Brave 读取指定网址可用的提取片段，不保证完整正文或实时抓取。",

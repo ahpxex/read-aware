@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { headerActionsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "../../plugins";
+import { useTextServices } from "../../../hooks/useTextServices";
 import { menuCatalog } from "../lib/menu-catalog";
 import { menuConfigAtom, resolveMenuLayouts, type MenuCatalog, type MenuConfig } from "../state/menu-config";
 
@@ -9,9 +10,10 @@ export function useMenuCatalog(): MenuCatalog {
   const headerActions = useAtomValue(headerActionsAtom);
   const selectionActions = useAtomValue(selectionActionsAtom);
   const textUnitReaderMode = useAtomValue(textUnitReaderModeAtom);
+  const textServices = useTextServices();
   return useMemo(
-    () => menuCatalog({ headerActions, selectionActions, textUnitReaderMode }),
-    [headerActions, selectionActions, textUnitReaderMode],
+    () => menuCatalog({ headerActions, selectionActions, textUnitReaderMode, textServices }),
+    [headerActions, selectionActions, textUnitReaderMode, textServices],
   );
 }
 

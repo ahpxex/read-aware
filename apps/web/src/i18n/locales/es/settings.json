@@ -743,7 +743,9 @@
       "underline": "Subrayado",
       "addNote": "Añadir nota",
       "askAI": "Preguntar a la IA",
-      "importFolder": "Importar carpeta"
+      "importFolder": "Importar carpeta",
+      "lookUp": "Consultar",
+      "share": "Compartir"
     },
     "headerFooter": {
       "title": "Encabezado y pie de página",
@@ -774,7 +776,8 @@
       "label": "Posición",
       "bottom": "Abajo",
       "top": "Arriba"
-    }
+    },
+    "textAppCaption": "App instalada"
   },
   "search": {
     "title": "Búsqueda web",

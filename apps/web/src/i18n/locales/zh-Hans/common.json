@@ -221,7 +221,8 @@
     "fontInvalid": "这个文件不是受支持的字体（TTF、OTF、TTC、WOFF 或 WOFF2）。",
     "fontTooLarge": "这个字体文件过大（上限为 128 MB）。",
     "fontStillPresent": "这个字体仍在使用中。",
-    "fontCleanupStale": "字体仍在恢复中——请稍后再试。"
+    "fontCleanupStale": "字体仍在恢复中——请稍后再试。",
+    "textServiceUnavailable": "这个应用已不可用，请在菜单里另选一个。"
   },
   "crashPrompt": {
     "title": "ReadAware 上次运行出了问题",

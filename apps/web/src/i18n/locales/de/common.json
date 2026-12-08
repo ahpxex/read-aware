@@ -219,7 +219,8 @@
     "fontInvalid": "Diese Datei ist keine unterstützte Schrift (TTF, OTF, TTC, WOFF oder WOFF2).",
     "fontTooLarge": "Diese Schriftdatei ist zu groß (das Limit ist 128 MB).",
     "fontStillPresent": "Diese Schrift ist noch importiert.",
-    "fontCleanupStale": "Schriften werden noch wiederhergestellt — versuche es gleich erneut."
+    "fontCleanupStale": "Schriften werden noch wiederhergestellt — versuche es gleich erneut.",
+    "textServiceUnavailable": "Diese App ist nicht mehr verfügbar. Wähle im Menü eine andere."
   },
   "crashPrompt": {
     "title": "ReadAware hatte beim letzten Mal ein Problem",

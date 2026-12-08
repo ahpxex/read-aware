@@ -5,10 +5,14 @@
  * the surfaces render from it.
  *
  * Item ids: built-ins are `core:<name>`; plugin contributions are
- * `plugin:<contributionKey>`. Resolution is tolerant by design — stored ids
+ * `plugin:<contributionKey>`; the apps the operating system offers for
+ * selected text (Android text processors, platform/text-services) are
+ * `textapp:<package>/<activity>`. Resolution is tolerant by design — stored ids
  * whose item no longer exists are skipped at render (but kept in config so a
- * temporarily disabled plugin keeps its slot), and items never seen before
- * slot in at their default position (built-ins) or the overflow (plugins).
+ * temporarily disabled plugin or uninstalled app keeps its slot), and items
+ * never seen before slot in at their default position (built-ins) or the
+ * overflow (plugins, apps). Built-ins the platform cannot perform (Look Up off
+ * macOS/iOS, Share off Android) are simply not known there.
  *
  * Destinations — the pages the app can land on: Library, Agent, Notes,
  * Reading stats and plugin pages — are offered by both the primary
@@ -53,7 +57,7 @@ export const CORE_MENU_DEFAULTS: Record<MenuSurface, string[]> = {
   // in the top bar, so every action here — contents and notes included — is
   // the user's to arrange; what doesn't fit the width joins the overflow.
   readerToolbar: ["core:toc", "core:notes", "core:find", "core:navigator", "core:appearance", "core:chat"],
-  selection: ["core:copy", "core:highlight", "core:underline", "core:addNote", "core:askAI"],
+  selection: ["core:copy", "core:highlight", "core:underline", "core:addNote", "core:askAI", "core:lookUp"],
 };
 
 /**
@@ -70,7 +74,8 @@ export const CORE_OVERFLOW_DEFAULTS: Record<MenuSurface, string[]> = {
   readerHeader: [],
   // A phone's bottom bar is full; bookmarking a page waits in "More".
   readerToolbar: ["core:bookmark"],
-  selection: [],
+  // Sharing a passage is occasional; Look Up is the everyday text service.
+  selection: ["core:share"],
 };
 
 /** Per-surface arrangement rules the Menus editor enforces. */
@@ -91,6 +96,11 @@ const LEGACY_PLACEMENT_KEY = "read-aware-plugin-placement";
 
 export function pluginMenuId(contributionKey: string): string {
   return `plugin:${contributionKey}`;
+}
+
+/** The menu id of an app the operating system offers for selected text. */
+export function textAppMenuId(app: { package: string; activity: string }): string {
+  return `textapp:${app.package}/${app.activity}`;
 }
 
 function defaultLayout(surface: MenuSurface): SurfaceLayout {

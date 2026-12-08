@@ -8,8 +8,10 @@ import type { Highlight } from "../../annotations/lib/annotation-types";
 import { PluginSelectionCluster } from "../../plugins/components/PluginSelectionCluster";
 import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
+import type { SystemTextHandlers } from "../hooks/useSystemTextActions";
 import { HIGHLIGHT_COLORS } from "../lib/highlight-renderer";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import { SystemTextCluster } from "./SystemTextCluster";
 
 type ReaderAnnotationMenuProps = {
   /** Anchor of the tapped highlight/underline, or null when nothing is active. */
@@ -22,6 +24,8 @@ type ReaderAnnotationMenuProps = {
   onRemove: () => void;
   /** Annotation context for plugin-contributed actions (null hides them). */
   pluginInput?: SelectionActionInput | null;
+  /** The operating system's text services for the marked passage (null hides them). */
+  systemText?: SystemTextHandlers | null;
 };
 
 const COLOR_OPTIONS: Highlight["color"][] = ["yellow", "green", "blue", "pink"];
@@ -45,6 +49,7 @@ export function ReaderAnnotationMenu({
   onAskAI,
   onRemove,
   pluginInput = null,
+  systemText = null,
 }: ReaderAnnotationMenuProps) {
   const { t } = useTranslation("reader");
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
@@ -150,6 +155,7 @@ export function ReaderAnnotationMenu({
           </Tooltip>
         )}
 
+        <SystemTextCluster handlers={systemText} />
         <PluginSelectionCluster input={pluginInput} divider={<MenuDivider />} />
 
         <MenuDivider />

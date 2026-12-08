@@ -79,6 +79,7 @@ import { localKV } from "../../../platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
 import { useReaderHoldMenu } from "../hooks/useReaderHoldMenu";
 import { useTextUnitHoldActions } from "../hooks/useTextUnitHoldActions";
+import { useSystemTextActions } from "../hooks/useSystemTextActions";
 import { resolveDrawnRangeTap } from "../lib/content-tap";
 import { forwardKeyDownToApp, isEditableKeyTarget } from "../../../platform/app-keydown";
 import { subscribeWheelPhaseEdges } from "../../../platform/wheel-phase";
@@ -1191,6 +1192,7 @@ export function FoliateReaderView({
     handleNavigatorAskAI,
     openExistingNote,
     pluginInputForSource,
+    systemTextPassageFor,
     noteEditor,
     setPassageMark,
     removePassageMark,
@@ -1255,6 +1257,11 @@ export function FoliateReaderView({
   // ── Touch: the hold menu stands in for the navigator bar ──────────────────
   // A finger held on the page opens the resting unit's actions where it
   // rests; the desktop keeps the floating bar and the anchored sentence menu.
+  const { handlersFor: systemTextFor } = useSystemTextActions({
+    viewRef,
+    readerRootRef,
+    passageFor: systemTextPassageFor,
+  });
   const coarsePointer = hasCoarsePointer();
   const holdMenuRowRef = useRef<HTMLDivElement | null>(null);
   const holdContent = useTextUnitHoldActions({
@@ -1273,6 +1280,7 @@ export function FoliateReaderView({
       toggle: readAloud.toggle,
     },
     pluginInput: pluginInputForSource("navigator"),
+    systemText: textUnitNavigator.current ? systemTextFor("navigator") : null,
     on: {
       highlight: () => {
         void handleNavigatorMark("highlight");
@@ -3041,6 +3049,7 @@ export function FoliateReaderView({
         onAddNote={handleAddNote}
         onAskAI={handleAskAI}
         pluginInput={pluginInputForSource("selection")}
+        systemText={selection ? systemTextFor("selection") : null}
       />
       {/* 逐句模式的句级菜单：点中当前句的 wash 弹出，动作与选区菜单同一套
           （含用户在设置里的排布），只是目标换成静息句。与选区菜单互斥：
@@ -3077,6 +3086,7 @@ export function FoliateReaderView({
           }}
           allowAnnotations={textUnitNavigator.current.cfiRange != null}
           pluginInput={pluginInputForSource("navigator")}
+          systemText={systemTextFor("navigator")}
         />
       )}
       {textUnitMode && coarsePointer && (
@@ -3179,6 +3189,7 @@ export function FoliateReaderView({
           void handleRemoveAnnotation();
         }}
         pluginInput={pluginInputForSource("annotation")}
+        systemText={activeAnnotation ? systemTextFor("annotation") : null}
       />
 
       {showLoader && (

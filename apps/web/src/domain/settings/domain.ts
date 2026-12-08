@@ -62,6 +62,7 @@ import { getUpdateChannel } from "../../features/update/lib/update-channel";
 import { shortcutEnvironmentAtom } from "../../features/settings/state/shortcut-state";
 import { applySettingChangesToDraft, settingsSnapshotFromDraft, type SettingsDraft } from "./catalog-runtime";
 import { settled } from "../../platform/write-settlement";
+import { getTextServices } from "../../platform/text-services";
 
 const log = createLogger("settings-domain");
 const dynamicOptions = new DynamicOptionsCache((error) => log.warn("Dynamic setting options failed", error));
@@ -126,10 +127,11 @@ function readDraft(): SettingsDraft {
     pluginFonts: store.get(pluginFontsAtom),
     menus: {
       config: store.get(menuConfigAtom),
-      plugins: {
+      sources: {
         headerActions: store.get(headerActionsAtom),
         selectionActions: store.get(selectionActionsAtom),
         textUnitReaderMode: store.get(textUnitReaderModeAtom),
+        textServices: getTextServices(),
       },
     },
     pluginSettings: readPluginSettingsDraft(),

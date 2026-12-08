@@ -391,3 +391,53 @@ test("a request for no thinking reaches the runtime, streaming or structured", a
   f.lifecycle.stop();
   await f.lifecycle.drainCleanups();
 });
+
+test("a declared model choice sends with the user's pick, or its role while there is none", async () => {
+  const lifecycle = new PluginLifecycleController([]);
+  lifecycle.promote();
+  const inputs: OneShotInput[] = [];
+  const runtime = {
+    ask: async (input: OneShotInput) => {
+      inputs.push(input);
+      return "ok";
+    },
+  } as unknown as Pick<AgentRuntime, "ask" | "askDetailed">;
+  // The pick under the active provider; none after switching to another one.
+  let pick: string | undefined = "picked-model";
+  const checked: unknown[] = [];
+  const api = createPluginLlm(
+    "sample",
+    lifecycle,
+    () => runtime,
+    undefined,
+    undefined,
+    undefined,
+    {
+      check: async (query) => {
+        checked.push((query as { model: unknown }).model);
+        return { operation: "llm.infer", status: "available", conditions: [] } as never;
+      },
+    },
+    (choice) => (choice === "lookup" ? { role: "smart", ...(pick ? { modelId: pick } : {}) } : undefined),
+  );
+  await api.ask({ prompt: "p", model: { choice: "lookup" } });
+  pick = undefined;
+  await api.ask({ prompt: "p", model: { choice: "lookup" } });
+  await api.ask({ prompt: "p", model: "fast" });
+  expect(inputs.map((input) => [input.model, input.modelId])).toEqual([
+    ["smart", "picked-model"],
+    ["smart", undefined],
+    ["fast", undefined],
+  ]);
+  // Availability is asked for the choice's role.
+  expect(checked).toEqual(["smart", "smart", "fast"]);
+  await expect(api.ask({ prompt: "p", model: { choice: "undeclared" } })).rejects.toMatchObject({
+    code: "plugin/invalid-argument",
+  });
+  for (const model of [{ choice: 1 }, { choice: "lookup", modelId: "x" }, null, "best"])
+    await expect(api.ask({ prompt: "p", model } as never)).rejects.toMatchObject({ code: "plugin/invalid-argument" });
+  // A plugin cannot name a model id of its own.
+  await api.ask({ prompt: "p", modelId: "smuggled" } as never);
+  expect(inputs.at(-1)?.modelId).toBeUndefined();
+  expect(inputs).toHaveLength(4);
+});

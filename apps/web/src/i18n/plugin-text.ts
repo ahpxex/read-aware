@@ -3,6 +3,7 @@ import type {
   PluginLocalizedText,
   PluginManifest,
   PluginManifestTranslation,
+  PluginModelChoiceDeclaration,
   PluginScheduleDeclaration,
   PluginText,
 } from "@read-aware/plugin-types";
@@ -102,4 +103,14 @@ export function scheduleLabelText(
   schedule: Pick<PluginScheduleDeclaration, "id" | "label">,
 ): PluginText {
   return manifestText(schedule.label, manifest.translations, (entry) => entry.schedules?.[schedule.id]);
+}
+
+/** A declared model choice's label in the current app language (llm 1.8). */
+export function modelChoiceLabel(
+  manifest: Pick<PluginManifest, "translations">,
+  choice: Pick<PluginModelChoiceDeclaration, "id" | "label">,
+): string {
+  return contributionText(
+    manifestText(choice.label, manifest.translations, (entry) => entry.modelChoices?.[choice.id]),
+  );
 }

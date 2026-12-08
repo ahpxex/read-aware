@@ -16,6 +16,10 @@ import {
   SUBSCRIPTION_MODELS,
   saveAIConfig,
   clearAIConfig,
+  encodeAIConfig,
+  getPluginModel,
+  pluginModelIds,
+  savePluginModel,
 } from "./ai-config";
 import { hydrateSecrets, getSecret, setSecret, deleteSecret } from "../../../platform/secret-store";
 
@@ -267,4 +271,35 @@ test("configuration save and clear retain one cause across preferences and crede
     offKV();
     offSecret();
   }
+});
+
+describe("plugin model picks", () => {
+  test("belong to one provider and survive every other kind of save", () => {
+    saveAIConfig({ provider: "openai", apiKey: "", model: "gpt-main" });
+    savePluginModel("openai", "dictionary", "lookup", " gpt-quick ");
+    savePluginModel("anthropic", "dictionary", "lookup", "claude-quick");
+    expect(getPluginModel("openai", "dictionary", "lookup")).toBe("gpt-quick");
+    expect(getPluginModel("zai", "dictionary", "lookup")).toBeUndefined();
+    expect(pluginModelIds("openai")).toEqual(["gpt-quick"]);
+    const before = getAIConfig();
+    // Not part of the connection config, so its draft diffing is unaffected.
+    expect(before).not.toHaveProperty("pluginModels");
+    // The settings panel's own save shape, and the settings domain's re-encode.
+    saveAIConfig({ provider: "openai", apiKey: "", model: "gpt-other", thinkingLevel: "low" });
+    storage.set("read-aware-ai-config", encodeAIConfig(getAIConfig()!));
+    saveAIConfig({ provider: "anthropic", apiKey: "", model: "claude-main" });
+    expect(getPluginModel("openai", "dictionary", "lookup")).toBe("gpt-quick");
+    expect(getPluginModel("anthropic", "dictionary", "lookup")).toBe("claude-quick");
+  });
+
+  test("a cleared pick follows the role again, and clearing the AI setup forgets them all", () => {
+    saveAIConfig({ provider: "openai", apiKey: "", model: "gpt-main" });
+    savePluginModel("openai", "dictionary", "lookup", "gpt-quick");
+    savePluginModel("openai", "dictionary", "lookup", null);
+    expect(getPluginModel("openai", "dictionary", "lookup")).toBeUndefined();
+    expect(JSON.parse(storage.get("read-aware-ai-config")!).models.openai).not.toHaveProperty("pluginModels");
+    savePluginModel("openai", "dictionary", "lookup", "gpt-quick");
+    clearAIConfig();
+    expect(getPluginModel("openai", "dictionary", "lookup")).toBeUndefined();
+  });
 });

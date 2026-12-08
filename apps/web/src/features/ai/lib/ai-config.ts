@@ -98,7 +98,12 @@ type ProviderSettings = {
   customApi?: CustomOpenAIApi;
   customSupportsThinking?: boolean;
   customMaxOutputTokens?: number;
+  /** Models picked for plugins' declared model choices; see {@link getPluginModel}. */
+  pluginModels?: PluginModels;
 };
+
+/** Plugin id → declared model choice id → model id (llm 1.8). */
+type PluginModels = Record<string, Record<string, string>>;
 
 export type ResolvedProviderSettings = {
   model: string;
@@ -265,6 +270,9 @@ export function encodeAIConfig(config: AIConfig): string {
   const resolvedCustomMaxOutputTokens = positiveInteger(customMaxOutputTokens);
   // Merge this provider's settings into the map; other providers keep theirs.
   const models = { ...readStored()?.models };
+  // Plugin model picks are not part of AIConfig: they are written only by
+  // savePluginModel, so every other save carries them through.
+  const pluginModels = sanitizePluginModels(models[provider]?.pluginModels);
   const resolvedRouting = provider === "openrouter" ? sanitizeOpenRouterRouting(openRouterRouting) : undefined;
   models[provider] = {
     model,
@@ -282,8 +290,83 @@ export function encodeAIConfig(config: AIConfig): string {
           ...(resolvedCustomMaxOutputTokens ? { customMaxOutputTokens: resolvedCustomMaxOutputTokens } : {}),
         }
       : {}),
+    ...(pluginModels ? { pluginModels } : {}),
   };
   return JSON.stringify({ provider, models } satisfies StoredAIConfig);
+}
+
+const PLUGIN_MODEL_ID_MAX = 256;
+
+/** Well-formed picks only; an empty map is no map. */
+function sanitizePluginModels(value: unknown): PluginModels | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const result: PluginModels = {};
+  for (const [pluginId, choices] of Object.entries(value as Record<string, unknown>)) {
+    if (!choices || typeof choices !== "object" || Array.isArray(choices)) continue;
+    const picked: Record<string, string> = {};
+    for (const [choiceId, modelId] of Object.entries(choices as Record<string, unknown>)) {
+      if (typeof modelId === "string" && modelId.trim() && modelId.length <= PLUGIN_MODEL_ID_MAX)
+        picked[choiceId] = modelId.trim();
+    }
+    if (Object.keys(picked).length) result[pluginId] = picked;
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
+/**
+ * The model the user picked for a plugin's declared model choice under one
+ * provider (llm 1.8), or undefined while the choice follows its role. Model
+ * ids belong to a provider, so a pick never carries over to another one.
+ */
+export function getPluginModel(provider: AIProvider, pluginId: string, choiceId: string): string | undefined {
+  return sanitizePluginModels(readStored()?.models?.[provider]?.pluginModels)?.[pluginId]?.[choiceId];
+}
+
+/** Every model picked for plugins under a provider: the catalog keeps their entries. */
+export function pluginModelIds(provider: AIProvider): string[] {
+  const picks = sanitizePluginModels(readStored()?.models?.[provider]?.pluginModels) ?? {};
+  return [...new Set(Object.values(picks).flatMap((choices) => Object.values(choices)))];
+}
+
+/**
+ * Picks a model for a plugin's choice under a provider, or with null returns
+ * the choice to its role. Rewrites only that pick, in the same roaming record
+ * as the rest of the connection settings. Like a plugin's own settings, picks
+ * survive an uninstall, so a reinstall finds them again.
+ */
+export function savePluginModel(
+  provider: AIProvider,
+  pluginId: string,
+  choiceId: string,
+  modelId: string | null,
+  origin: DomainActor = "user",
+): void {
+  updatePluginModels((models) => {
+    const picks = sanitizePluginModels(models[provider]?.pluginModels) ?? {};
+    const choices = { ...picks[pluginId] };
+    const trimmed = modelId?.trim();
+    if (trimmed) choices[choiceId] = trimmed.slice(0, PLUGIN_MODEL_ID_MAX);
+    else delete choices[choiceId];
+    if (Object.keys(choices).length) picks[pluginId] = choices;
+    else delete picks[pluginId];
+    return { ...models, [provider]: { ...models[provider], pluginModels: sanitizePluginModels(picks) } };
+  }, origin);
+}
+
+function updatePluginModels(
+  change: (models: NonNullable<StoredAIConfig["models"]>) => NonNullable<StoredAIConfig["models"]>,
+  origin: DomainActor,
+): void {
+  const stored = readStored(true) ?? {};
+  const models = stored.models ?? {};
+  const next = change(models);
+  if (next === models) return;
+  localKV.setItem(
+    CONFIG_KEY,
+    JSON.stringify({ ...stored, models: next } satisfies StoredAIConfig),
+    "local",
+    causalActor(origin),
+  );
 }
 
 export function saveAIConfig(config: AIConfig, origin: DomainActor = "user"): void {

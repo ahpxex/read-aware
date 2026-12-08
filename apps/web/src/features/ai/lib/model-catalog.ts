@@ -2,7 +2,7 @@ import { ModelCatalogStore, setModelCatalogReader, type KnownProviderId } from "
 import { appHttpFetch } from "../../../platform/http-client";
 import { localKV, replaceLocalKVPrefix } from "../../../platform/local-store";
 import { createLogger } from "../../../platform/logger";
-import { getAIConfig, getStoredProviderSettings, PROVIDER_LABELS } from "./ai-config";
+import { getAIConfig, getStoredProviderSettings, pluginModelIds, PROVIDER_LABELS } from "./ai-config";
 
 const CACHE_PREFIX = "read-aware-model-catalog-v1:";
 
@@ -13,7 +13,9 @@ export const modelCatalog = new ModelCatalogStore({
   selected: (provider) => {
     if (provider === "openai-codex") return [];
     const saved = getStoredProviderSettings(provider);
-    return [saved.model, saved.fastModel];
+    // Plugin picks too: an id missing from the catalog loses what it knows of
+    // the model, such as whether it reasons and so needs thinking turned off.
+    return [saved.model, saved.fastModel, ...pluginModelIds(provider)];
   },
   log: createLogger("model-catalog"),
 });

@@ -328,7 +328,45 @@ export function validateManifest(raw: unknown): PluginManifest {
     schedules = record.schedules as PluginManifest["schedules"];
   }
 
-  const translations = validateManifestTranslations(record.translations, new Set(schedules?.map((entry) => entry.id)));
+  let modelChoices: PluginManifest["modelChoices"];
+  if (record.modelChoices != null) {
+    if (!permissions?.includes("service:llm")) {
+      throw new PluginManifestError("manifest.modelChoices requires service:llm");
+    }
+    const range = requires.services?.llm;
+    if (!range || intersects(range, ">=0.0.0 <1.8.0")) {
+      throw new PluginManifestError(
+        "manifest.modelChoices requires an llm capability range excluding hosts before 1.8",
+      );
+    }
+    if (!Array.isArray(record.modelChoices) || record.modelChoices.length > 8) {
+      throw new PluginManifestError("manifest.modelChoices must be an array of at most 8 entries");
+    }
+    const seen = new Set<string>();
+    modelChoices = (record.modelChoices as unknown[]).map((raw) => {
+      const entry = raw as Record<string, unknown>;
+      if (
+        typeof raw !== "object" ||
+        raw === null ||
+        typeof entry.id !== "string" ||
+        !/^[a-z][a-z0-9-]{0,63}$/.test(entry.id) ||
+        (entry.role !== "fast" && entry.role !== "smart") ||
+        typeof entry.label !== "string" ||
+        entry.label.trim() === "" ||
+        entry.label.length > 256
+      ) {
+        throw new PluginManifestError("manifest.modelChoices entries need an id, a role of fast or smart, and a label");
+      }
+      if (seen.has(entry.id)) throw new PluginManifestError(`manifest.modelChoices repeats the id "${entry.id}"`);
+      seen.add(entry.id);
+      return { id: entry.id, role: entry.role, label: entry.label.trim() };
+    });
+  }
+
+  const translations = validateManifestTranslations(record.translations, {
+    schedules: new Set(schedules?.map((entry) => entry.id)),
+    modelChoices: new Set(modelChoices?.map((entry) => entry.id)),
+  });
 
   const main = optionalString(record, "main");
   if (main && (main.includes("..") || main.startsWith("/") || main.includes("\\"))) {
@@ -370,6 +408,7 @@ export function validateManifest(raw: unknown): PluginManifest {
     main,
     settings,
     schedules,
+    modelChoices,
     services,
     themes,
     fonts,
@@ -384,7 +423,10 @@ const LOCALE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
  * strings. Keys a later host may add inside an entry are dropped, the same
  * way unknown top-level fields are, so a newer manifest still installs here.
  */
-function validateManifestTranslations(raw: unknown, scheduleIds: ReadonlySet<string>): PluginManifest["translations"] {
+function validateManifestTranslations(
+  raw: unknown,
+  declared: { schedules: ReadonlySet<string>; modelChoices: ReadonlySet<string> },
+): PluginManifest["translations"] {
   if (raw == null) return undefined;
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new PluginManifestError("manifest.translations must be an object keyed by locale");
@@ -407,27 +449,33 @@ function validateManifestTranslations(raw: unknown, scheduleIds: ReadonlySet<str
     const fields = entry as Record<string, unknown>;
     const name = text(fields.name, `${locale}.name`);
     const description = text(fields.description, `${locale}.description`);
-    let schedules: Record<string, string> | undefined;
-    if (fields.schedules !== undefined) {
-      if (typeof fields.schedules !== "object" || fields.schedules === null || Array.isArray(fields.schedules)) {
-        throw new PluginManifestError(`manifest.translations.${locale}.schedules must be an object`);
+    // Labels keyed by the ids the manifest declares for that field.
+    const labels = (field: "schedules" | "modelChoices", noun: string): Record<string, string> | undefined => {
+      const value = fields[field];
+      if (value === undefined) return undefined;
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw new PluginManifestError(`manifest.translations.${locale}.${field} must be an object`);
       }
-      schedules = {};
-      for (const [id, label] of Object.entries(fields.schedules as Record<string, unknown>)) {
-        if (!scheduleIds.has(id)) {
-          throw new PluginManifestError(`manifest.translations.${locale}.schedules names undeclared schedule "${id}"`);
+      const result: Record<string, string> = {};
+      for (const [id, label] of Object.entries(value as Record<string, unknown>)) {
+        if (!declared[field].has(id)) {
+          throw new PluginManifestError(`manifest.translations.${locale}.${field} names undeclared ${noun} "${id}"`);
         }
-        const value = text(label, `${locale}.schedules.${id}`) as string;
-        if (value.length > 256) {
-          throw new PluginManifestError(`manifest.translations.${locale}.schedules.${id} exceeds 256 characters`);
+        const resolved = text(label, `${locale}.${field}.${id}`) as string;
+        if (resolved.length > 256) {
+          throw new PluginManifestError(`manifest.translations.${locale}.${field}.${id} exceeds 256 characters`);
         }
-        schedules[id] = value;
+        result[id] = resolved;
       }
-    }
+      return result;
+    };
+    const schedules = labels("schedules", "schedule");
+    const modelChoices = labels("modelChoices", "model choice");
     translations[locale] = {
       ...(name ? { name } : {}),
       ...(description ? { description } : {}),
       ...(schedules ? { schedules } : {}),
+      ...(modelChoices ? { modelChoices } : {}),
     };
   }
   return translations;

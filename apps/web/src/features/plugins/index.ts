@@ -42,6 +42,7 @@ export {
   pluginNameText,
   pluginTextVariants,
   resolvePluginText,
+  modelChoiceLabel,
   scheduleLabelText,
 } from "../../i18n/plugin-text";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";

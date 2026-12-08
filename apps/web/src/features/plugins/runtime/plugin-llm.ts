@@ -1,5 +1,5 @@
 import type { InferenceHistoryStorage } from "./plugin-inference-history";
-import type { AgentRuntime, OneShotInput } from "@read-aware/agent";
+import type { AgentRuntime, ModelRole, OneShotInput } from "@read-aware/agent";
 import {
   validateModelImages,
   MODEL_IMAGES_MAX_COUNT,
@@ -33,11 +33,19 @@ const LIMITS = {
   maxInputChars: 262_144,
 };
 const log = createLogger("plugin-llm");
-type Input = Omit<OneShotInput, "trackSource" | "onAttempt" | "images"> & {
+type Input = Omit<OneShotInput, "trackSource" | "onAttempt" | "images" | "model" | "modelId"> & {
   images?: { resourceId: string }[];
+  model?: ModelRole | { choice: string };
   timeoutMs?: number;
   requestId?: string;
 };
+
+/**
+ * A plugin's declared model choice (llm 1.8), resolved when its request runs:
+ * the role it falls back to and the user's pick for the current provider, if
+ * any. Undefined for a choice the manifest does not declare.
+ */
+export type PluginModelChoiceResolver = (choice: string) => { role: ModelRole; modelId?: string } | undefined;
 
 export class PluginInferenceSlots {
   private total = 0;
@@ -68,7 +76,18 @@ function normalize(input: Input): Input {
   };
   if (!input || typeof input !== "object" || typeof input.prompt !== "string") return invalid();
   if (input.system !== undefined && typeof input.system !== "string") return invalid();
-  if (input.model !== undefined && input.model !== "fast" && input.model !== "smart") return invalid();
+  if (
+    input.model !== undefined &&
+    input.model !== "fast" &&
+    input.model !== "smart" &&
+    !(
+      typeof input.model === "object" &&
+      input.model !== null &&
+      typeof input.model.choice === "string" &&
+      Object.keys(input.model).length === 1
+    )
+  )
+    return invalid();
   if (input.thinking !== undefined && input.thinking !== "off") return invalid();
   if (input.schema !== undefined && (!input.schema || typeof input.schema !== "object" || Array.isArray(input.schema)))
     return invalid();
@@ -124,7 +143,7 @@ function normalize(input: Input): Input {
     images: input.images?.map((image) => ({ resourceId: image.resourceId })),
     prompt: input.prompt,
     system: input.system,
-    model: input.model ?? "fast",
+    model: typeof input.model === "object" ? { choice: input.model.choice } : (input.model ?? "fast"),
     thinking: input.thinking,
     timeoutMs,
     signal: input.signal,
@@ -146,11 +165,19 @@ export function createPluginLlm(
   readImage?: (id: string, signal: AbortSignal) => Promise<ModelImageInput>,
   historyStorage?: InferenceHistoryStorage,
   availability?: OperationAvailabilityPort,
+  modelChoice: PluginModelChoiceResolver = () => undefined,
 ): NonNullable<PluginHostServices["llm"]> {
   const receipts = new PluginInferenceReceipts(lifecycle, historyStorage);
   const run = async (raw: Input, detailed: boolean): Promise<unknown> => {
     lifecycle.assertActive(detailed ? "services.llm.askDetailed" : "services.llm.ask");
     const input = normalize(raw);
+    const choice = typeof input.model === "object" ? input.model.choice : undefined;
+    const chosen = choice === undefined ? undefined : modelChoice(choice);
+    if (choice !== undefined && !chosen)
+      throw new AppError(ERR_PLUGIN_INVALID_ARGUMENT, "Plugin inference names an undeclared model choice");
+    // Resolved once, before admission: the request keeps the model it started with.
+    const role: ModelRole = chosen?.role ?? (input.model as ModelRole);
+    const modelId = chosen?.modelId;
     const deadlineAt = Date.now() + input.timeoutMs!;
     const controller = new AbortController();
     const cancel = () => controller.abort(new AppError(ERR_AI_REQUEST_CANCELLED, "Plugin inference was cancelled"));
@@ -198,8 +225,9 @@ export function createPluginLlm(
           }
           if (availability)
             assertOperationAvailable(
+              // Checked for the role: the runtime itself rejects images a picked model cannot read.
               await availability.check(
-                { operation: "llm.infer", model: input.model, images: images.length > 0 },
+                { operation: "llm.infer", model: role, images: images.length > 0 },
                 controller.signal,
               ),
             );
@@ -212,7 +240,8 @@ export function createPluginLlm(
             images,
             prompt: input.prompt,
             system: input.system,
-            model: input.model,
+            model: role,
+            ...(modelId === undefined ? {} : { modelId }),
             thinking: input.thinking,
             readingContext: input.readingContext,
             signal: controller.signal,

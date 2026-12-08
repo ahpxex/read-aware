@@ -8,7 +8,7 @@ import { canUseHostService } from "@read-aware/core";
 import { hostIO } from "../../../../services/host-io";
 import { checkOperationAvailability } from "../../../../services/operation-availability";
 import { hostSync } from "../../../../services/sync";
-import { getAgentRuntime } from "../../../ai";
+import { getAgentRuntime, getAIConfig, getPluginModel } from "../../../ai";
 import { createPluginLlm } from "../plugin-llm";
 import type { PluginContext } from "../../lib/plugin-types";
 import type { PluginActorKit } from "./kit";
@@ -84,6 +84,13 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       (id, signal) => resourceModelImage(resources, id, signal),
       inferenceHistoryStorage(manifest.id),
       { check: checkOperationAvailability },
+      (choice) => {
+        const declared = manifest.modelChoices?.find((entry) => entry.id === choice);
+        if (!declared) return undefined;
+        const provider = getAIConfig()?.provider;
+        const modelId = provider ? getPluginModel(provider, manifest.id, choice) : undefined;
+        return { role: declared.role, ...(modelId ? { modelId } : {}) };
+      },
     );
   }
 

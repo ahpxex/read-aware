@@ -348,6 +348,14 @@ export type PluginManifest = {
    * the actual work at activate() via `ctx.services.schedules.bind(id, run)`.
    */
   schedules?: PluginScheduleDeclaration[];
+  /**
+   * LLM 1.8: models the user may pick for this plugin's requests, on its page
+   * in Settings → Plugins. Each choice uses its role's app model until the user
+   * picks another; a request names it with `model: { choice: id }`. The pick is
+   * per AI provider and stays with the host: the plugin never learns which model
+   * answered. Requires `service:llm` and an llm range excluding hosts before 1.8.
+   */
+  modelChoices?: PluginModelChoiceDeclaration[];
   /** Plugins 1.8: explicit versioned module service exports, executed with shared authority. */
   services?: import("@read-aware/core").PluginServiceDeclaration[];
   /**
@@ -387,6 +395,8 @@ export type PluginManifestTranslation = {
   description?: string;
   /** Schedule label overrides keyed by declared schedule id. */
   schedules?: Record<string, string>;
+  /** Model choice label overrides keyed by declared choice id. */
+  modelChoices?: Record<string, string>;
 };
 
 // ─── Voice providers (read-aloud) ────────────────────────────────────────────
@@ -420,6 +430,17 @@ export type PluginVoiceProvider = {
 
 /** The floor the host clamps `everyMinutes` to. */
 export const MIN_SCHEDULE_MINUTES = 15;
+
+/** One model choice a plugin declares (llm 1.8). */
+export type PluginModelChoiceDeclaration = {
+  /** Unique within the plugin: lowercase letters, digits, hyphens. */
+  id: string;
+  /** The app model the choice follows until the user picks one. Its thinking
+   * effort applies to the picked model too, unless a request turns thinking off. */
+  role: "fast" | "smart";
+  /** Names the choice on the plugin's settings page, e.g. "Dictionary model". */
+  label: string;
+};
 
 export type PluginScheduleDeclaration = {
   /** Unique within the plugin: lowercase letters, digits, hyphens. */
@@ -2811,7 +2832,10 @@ export type PluginInferenceInput = {
    * among retained requests; this is not a retry/idempotency key. */
   requestId?: string;
   system?: string;
-  model?: "fast" | "smart";
+  /** The app's Fast (default) or Smart model, or llm 1.8: a model choice the
+   * manifest declares, which uses the user's pick for the current AI provider
+   * and otherwise the choice's role. An undeclared choice is an invalid argument. */
+  model?: "fast" | "smart" | { choice: string };
   /** llm 1.7: `"off"` sends this request without thinking, whatever effort the
    * user set for the role, so a short answer starts arriving at once. A plugin can
    * only turn thinking off, never on or up. Models that cannot disable thinking

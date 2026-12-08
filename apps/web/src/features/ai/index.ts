@@ -6,6 +6,8 @@
 
 // Plugin inference runs on the app's one agent runtime, not a parallel client.
 export { getAgentRuntime } from "./agent/agent-runtime";
+// A plugin's declared model choices (llm 1.8) resolve against the connection settings.
+export { getAIConfig, getPluginModel } from "./lib/ai-config";
 
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";

@@ -9,6 +9,7 @@
 // Leaf modules, not the plugins index: the settings domain imports this
 // catalog, and the index would pull the plugin runtime into its graph.
 import { contributionText } from "../../../i18n/plugin-text";
+import { lookupEntryAction } from "../../plugins/lib/plugin-action-state";
 import type { TextServices } from "../../../platform/text-services";
 import type {
   RegisteredHeaderAction,
@@ -76,7 +77,9 @@ function coreItemAvailable(id: string, sources: MenuSources): boolean {
     case "core:navigator":
       return sources.textUnitReaderMode !== null;
     case "core:lookUp":
-      return sources.textServices.lookUp;
+      // Where a lookup plugin shows its entry, the system dictionary is that
+      // entry's other source (plugins/lib/lookup-source), not a second item.
+      return sources.textServices.lookUp && lookupEntryAction(sources.selectionActions) === null;
     case "core:share":
       return sources.textServices.share;
     default:

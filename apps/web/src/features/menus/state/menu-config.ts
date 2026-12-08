@@ -12,7 +12,9 @@
  * temporarily disabled plugin or uninstalled app keeps its slot), and items
  * never seen before slot in at their default position (built-ins) or the
  * overflow (plugins, apps). Built-ins the platform cannot perform (Look Up off
- * macOS/iOS, Share off Android) are simply not known there.
+ * macOS/iOS, Share off Android) are simply not known there, and neither is
+ * Look Up where a lookup plugin's entry offers the system dictionary as its
+ * other source (plugins/lib/lookup-source).
  *
  * Destinations — the pages the app can land on: Library, Agent, Notes,
  * Reading stats and plugin pages — are offered by both the primary

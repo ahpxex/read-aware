@@ -21,11 +21,12 @@ import { resolvePluginText, contributionText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
 import type { RegisteredReaderMode, SelectionActionInput } from "../../plugins/lib/plugin-types";
-import { runPluginContribution } from "../../plugins/lib/run-result";
+import { useLookupAlternate } from "../../plugins/hooks/useLookupAlternate";
+import { runSelectionAction } from "../../plugins/lib/lookup-source";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
-import { useSystemTextMenuItems, type SystemTextHandlers } from "./useSystemTextActions";
+import { useSystemLookUp, useSystemTextMenuItems, type SystemTextHandlers } from "./useSystemTextActions";
 
 /**
  * The touch reader's hold menu content in text-unit mode. The first tier is
@@ -80,6 +81,8 @@ export function useTextUnitHoldActions({
   const locale = useLocale();
   const pluginActions = useAtomValue(selectionActionsAtom).filter((action) => action.state?.visible !== false);
   const systemItems = useSystemTextMenuItems(systemText);
+  const systemLookUp = useSystemLookUp(systemText);
+  const lookupAlternate = useLookupAlternate(pluginInput, systemLookUp);
   if (!mode) return { title: "", moreLabel: "", actions: [], moreItems: [] };
   const activeUnit = resolveReaderModeUnit(mode, unitId);
   const quickUnits = mode.units.filter((unit) => unit.id !== mode.defaultUnitId);
@@ -173,12 +176,11 @@ export function useTextUnitHoldActions({
           disabled: action.state?.enabled === false,
           checked: action.state?.checked,
           icon: renderPluginIcon(action.icon, 14),
-          onClick: () =>
-            void runPluginContribution(action.pluginId, action.pluginName, () => action.run(pluginInput), {
-              presentation: action.presentation,
-              owner: action.run,
-            }),
+          onClick: () => runSelectionAction(action, pluginInput, systemLookUp),
         }))
+      : []),
+    ...(lookupAlternate
+      ? [{ label: lookupAlternate.label, icon: lookupAlternate.renderIcon(14), onClick: lookupAlternate.run }]
       : []),
     ...systemItems.map((item) => ({ label: item.label, icon: item.renderIcon(14), onClick: item.run })),
     { label: t("tableOfContents"), onClick: () => on.openPanel("toc"), icon: <ListBullets size={14} /> },

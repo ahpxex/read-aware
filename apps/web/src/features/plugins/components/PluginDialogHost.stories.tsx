@@ -189,6 +189,35 @@ export const LongContentScrolls: Story = {
   },
 };
 
+/** The system dictionary, offered on a lookup's heading line (lib/lookup-source). */
+const systemDictionary = { openSystem: () => {} };
+
+/**
+ * A lookup where the host also has a system dictionary (macOS, iOS): the
+ * heading offers it while the answer loads, and choosing it is remembered
+ * for the next lookup.
+ */
+export const LookupOffersSystemDictionary: Story = {
+  decorators: [withAtoms(seed(pluginDialogAtom, { ...request(null), lookup: systemDictionary }))],
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await within(dialog).findByRole("button", { name: "Use the system dictionary" });
+  },
+};
+
+/** The offer stays when the lookup fails — e.g. before AI is set up. */
+export const LookupFailedOffersSystemDictionary: Story = {
+  decorators: [
+    withAtoms(
+      seed(pluginDialogAtom, {
+        ...request(null),
+        lookup: systemDictionary,
+        failure: { code: "ai/not-configured", retry: () => {} },
+      }),
+    ),
+  ],
+};
+
 /** Nothing pending: the host renders a closed dialog. */
 export const Closed: Story = {
   decorators: [withAtoms(seed(pluginDialogAtom, null))],

@@ -8,7 +8,7 @@ import type { Highlight } from "../../annotations/lib/annotation-types";
 import { PluginSelectionCluster } from "../../plugins/components/PluginSelectionCluster";
 import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import type { SystemTextHandlers } from "../hooks/useSystemTextActions";
+import { useSystemLookUp, type SystemTextHandlers } from "../hooks/useSystemTextActions";
 import { HIGHLIGHT_COLORS } from "../lib/highlight-renderer";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 import { SystemTextCluster } from "./SystemTextCluster";
@@ -55,6 +55,7 @@ export function ReaderAnnotationMenu({
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
   const [copied, setCopied] = useState(false);
   const askEnabled = useAskAiEnabled();
+  const systemLookUp = useSystemLookUp(systemText);
   const copyResetTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -156,7 +157,7 @@ export function ReaderAnnotationMenu({
         )}
 
         <SystemTextCluster handlers={systemText} />
-        <PluginSelectionCluster input={pluginInput} divider={<MenuDivider />} />
+        <PluginSelectionCluster input={pluginInput} divider={<MenuDivider />} systemLookUp={systemLookUp} />
 
         <MenuDivider />
         <Tooltip content={t("menu.remove")} side="top">

@@ -541,6 +541,15 @@ export type PluginDialogRequest = {
    * logged at the catch site, never stored here.
    */
   failure?: { code?: string; retry?: () => void };
+  /** A lookup-role action's dialog, offered the other dictionary
+   *  (lib/lookup-source) in every state: loading, failed and answered. */
+  lookup?: PluginDialogLookup;
+};
+
+/** The system dictionary as the lookup dialog's other source. */
+export type PluginDialogLookup = {
+  /** Close the dialog first: the system's panel must not open beneath it. */
+  openSystem: () => void;
 };
 
 const pluginDialogStateAtom = atom<PluginDialogRequest | null>(null);

@@ -10,6 +10,7 @@ import {
   openPluginDialog,
   pluginDialogAtom,
   resolvePluginDialog,
+  type PluginDialogLookup,
 } from "../state/plugin-store";
 import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
@@ -24,7 +25,7 @@ export async function runPluginContribution(
   pluginId: string,
   pluginName: PluginText,
   run: () => PluginViewResult | Promise<PluginViewResult>,
-  options?: { presentation?: "dialog"; owner?: unknown },
+  options?: { presentation?: "dialog"; owner?: unknown; lookup?: PluginDialogLookup },
 ): Promise<void> {
   try {
     observePluginCallbackOwners(options?.owner ?? run, () => {})();
@@ -34,7 +35,7 @@ export async function runPluginContribution(
   }
   const pendingDialogId =
     options?.presentation === "dialog"
-      ? openPluginDialog({ pluginId, pluginName, view: null, owner: options?.owner ?? run })
+      ? openPluginDialog({ pluginId, pluginName, view: null, owner: options?.owner ?? run, lookup: options?.lookup })
       : null;
   let result: PluginViewResult;
   try {

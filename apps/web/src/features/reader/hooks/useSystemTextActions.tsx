@@ -8,8 +8,13 @@
  * text-unit menu, the touch hold menu, the annotation menu) takes its items
  * from `useSystemTextMenuItems`, so they agree on what exists and how it is
  * named; where an item sits is the user's selection-menu arrangement.
+ *
+ * Where a lookup plugin shows its Look up entry, the system dictionary is not
+ * a second item: it is that entry's other source (plugins/lib/lookup-source),
+ * reached through `useSystemLookUp`.
  */
 import { BookOpenText, ShareNetwork } from "@phosphor-icons/react";
+import { useAtomValue } from "jotai";
 import { useCallback, useRef, type ReactNode, type RefObject } from "react";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "../../../i18n";
@@ -17,7 +22,9 @@ import { useTextServices } from "../../../hooks/useTextServices";
 import { TextAppIcon } from "../../../components/TextAppIcon";
 import { lookUpText, openTextApp, shareText, type TextApp } from "../../../platform/text-services";
 import { createLogger } from "../../../platform/logger";
+import { lookupEntryAction } from "../../plugins/lib/plugin-action-state";
 import type { SelectionActionSource } from "../../plugins/lib/plugin-types";
+import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import { textAppMenuId } from "../../menus/state/menu-config";
 import type { FoliateView } from "../lib/foliate-engine";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
@@ -123,14 +130,22 @@ export function useSystemTextActions({
   return { handlersFor };
 }
 
+/** The system dictionary for the passage `handlers` are bound to, or null
+ *  where the host has none: the Look up entry's other source. */
+export function useSystemLookUp(handlers: SystemTextHandlers | null): (() => void) | null {
+  const services = useTextServices();
+  return handlers && services.lookUp ? handlers.lookUp : null;
+}
+
 /** The system text items this host offers, bound to `handlers`; none when the
  *  menu has no passage (null handlers). */
 export function useSystemTextMenuItems(handlers: SystemTextHandlers | null): SystemTextMenuItem[] {
   const { t } = useTranslation("reader");
   const services = useTextServices();
+  const pluginLookUp = lookupEntryAction(useAtomValue(selectionActionsAtom)) !== null;
   if (!handlers) return [];
   const items: SystemTextMenuItem[] = [];
-  if (services.lookUp) {
+  if (services.lookUp && !pluginLookUp) {
     items.push({
       id: "core:lookUp",
       label: t("menu.lookUp"),

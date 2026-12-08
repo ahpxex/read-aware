@@ -16,7 +16,7 @@ import {
   getStoredProviderSettings,
   savePluginModel,
   type AIProvider,
-} from "../../ai/lib/ai-config";
+} from "../../ai";
 
 const log = createLogger("plugin-model-choices");
 

@@ -3052,20 +3052,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/components/AIConfigPanel.tsx",
-    "to": "src/features/ai/lib/model-catalog.ts",
-    "unresolvedTo": "../../ai/lib/model-catalog",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/hooks/useAIConnectionTest.ts",
     "to": "src/features/ai/lib/ai-config.ts",
     "unresolvedTo": "../../ai/lib/ai-config",

@@ -46,6 +46,8 @@ export {
 } from "../../i18n/plugin-text";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
 export type { RegisteredHeaderAction } from "./lib/plugin-types";
+// The reader's system text actions take the same selection sources as plugin ones.
+export type { SelectionActionSource } from "./lib/plugin-types";
 
 // Book details show provider fields and look books up with active providers.
 export { useMetadataProviders, type MetadataProviders } from "./hooks/useMetadataProviders";

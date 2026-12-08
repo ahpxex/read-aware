@@ -21,3 +21,6 @@ export { useDestination, useDestinations, type Destination } from "./hooks/useDe
 export { isPluginPage } from "./lib/menu-catalog";
 export { CORE_DESTINATIONS, coreDestination, type CoreDestinationMeta } from "./lib/menu-registry";
 export { pluginMenuId } from "./state/menu-config";
+// The reader's selection menus place the system text actions (Look up, Share,
+// installed text apps) by the same user-owned layout as every other item.
+export { CORE_OVERFLOW_DEFAULTS, menuConfigAtom, resolveSurfaceLayout, textAppMenuId } from "./state/menu-config";

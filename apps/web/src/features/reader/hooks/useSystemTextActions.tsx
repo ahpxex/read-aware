@@ -17,8 +17,8 @@ import { useTextServices } from "../../../hooks/useTextServices";
 import { TextAppIcon } from "../../../components/TextAppIcon";
 import { lookUpText, openTextApp, shareText } from "../../../platform/text-services";
 import { createLogger } from "../../../platform/logger";
-import type { SelectionActionSource } from "../../plugins/lib/plugin-types";
-import { textAppMenuId } from "../../menus/state/menu-config";
+import type { SelectionActionSource } from "../../plugins";
+import { textAppMenuId } from "../../menus";
 import type { FoliateView } from "../lib/foliate-engine";
 import {
   bindSystemTextHandlers,

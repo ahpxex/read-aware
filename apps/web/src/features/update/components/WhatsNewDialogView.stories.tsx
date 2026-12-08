@@ -106,7 +106,7 @@ export const WithNotice: Story = {
         notices: [
           {
             title: "Plugin settings have moved",
-            body: "Plugins no longer add entries to the Settings sidebar. Open Settings → Plugins and select a plugin: its page holds its settings, permissions, book access and uninstall.",
+            body: "Plugins no longer add their own entries to the Settings sidebar. Open Settings → Plugins and select a plugin: its settings are on its own page, along with its permissions.",
           },
         ],
       },

@@ -20,14 +20,19 @@ import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "../../../i18n";
 import { useTextServices } from "../../../hooks/useTextServices";
 import { TextAppIcon } from "../../../components/TextAppIcon";
-import { lookUpText, openTextApp, shareText, type TextApp } from "../../../platform/text-services";
+import { lookUpText, openTextApp, shareText } from "../../../platform/text-services";
 import { createLogger } from "../../../platform/logger";
 import { lookupEntryAction } from "../../plugins/lib/plugin-action-state";
 import type { SelectionActionSource } from "../../plugins/lib/plugin-types";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import { textAppMenuId } from "../../menus/state/menu-config";
 import type { FoliateView } from "../lib/foliate-engine";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import {
+  bindSystemTextHandlers,
+  type SystemTextFailureKey,
+  type SystemTextHandlers,
+  type SystemTextPassage,
+} from "../lib/system-text-handlers";
 import {
   liveRangeForCfi,
   rangePlacement,
@@ -37,20 +42,7 @@ import {
 
 const log = createLogger("reader");
 
-/** A passage a menu acts on: its text, its CFI when it has one, and the
- *  rect (reader-root coordinates) its menu is anchored to. */
-export type SystemTextPassage = {
-  text: string;
-  cfiRange: string | null;
-  anchorRect: SelectionOverlayRect | null;
-};
-
-/** The system text actions, bound to one passage. */
-export type SystemTextHandlers = {
-  lookUp: () => void;
-  share: () => void;
-  openApp: (app: TextApp) => void;
-};
+export type { SystemTextHandlers, SystemTextPassage } from "../lib/system-text-handlers";
 
 export type SystemTextMenuItem = {
   /** The selection-menu id (`core:lookUp`, `core:share`, `textapp:…`). */
@@ -59,8 +51,6 @@ export type SystemTextMenuItem = {
   renderIcon: (size: number) => ReactNode;
   run: () => void;
 };
-
-type FailureKey = "textServices.lookUpFailed" | "textServices.shareFailed" | "textServices.openFailed";
 
 export function useSystemTextActions({
   viewRef,
@@ -73,7 +63,7 @@ export function useSystemTextActions({
 }): { handlersFor: (source: SelectionActionSource) => SystemTextHandlers } {
   const { toast } = useToast();
   const { t } = useTranslation("reader");
-  const failRef = useRef<(key: FailureKey, error: unknown, app?: string) => void>(() => {});
+  const failRef = useRef<(key: SystemTextFailureKey, error: unknown, app?: string) => void>(() => {});
   failRef.current = (key, error, app) => {
     log.error(`system text service failed (${key})`, error);
     toast({ variant: "destructive", title: t(key, { app: app ?? "" }), description: describeError(error).body });
@@ -102,28 +92,17 @@ export function useSystemTextActions({
     [readerRootRef, viewRef],
   );
 
+  /** The surface's passage as it is now, pinned into its handlers
+   *  (lib/system-text-handlers): a handler can run after the menu is gone. */
   const handlersFor = useCallback(
-    (source: SelectionActionSource): SystemTextHandlers => ({
-      lookUp: () => {
-        const passage = passageForRef.current(source);
-        if (!passage) return;
-        lookUpText({ text: passage.text, ...placementOf(passage) }).catch((error: unknown) =>
-          failRef.current("textServices.lookUpFailed", error),
-        );
-      },
-      share: () => {
-        const passage = passageForRef.current(source);
-        if (!passage) return;
-        shareText(passage.text).catch((error: unknown) => failRef.current("textServices.shareFailed", error));
-      },
-      openApp: (app) => {
-        const passage = passageForRef.current(source);
-        if (!passage) return;
-        openTextApp(app, passage.text).catch((error: unknown) =>
-          failRef.current("textServices.openFailed", error, app.label),
-        );
-      },
-    }),
+    (source: SelectionActionSource): SystemTextHandlers =>
+      bindSystemTextHandlers(passageForRef.current(source), {
+        lookUpText,
+        shareText,
+        openTextApp,
+        placementOf,
+        fail: (key, error, app) => failRef.current(key, error, app),
+      }),
     [placementOf],
   );
 

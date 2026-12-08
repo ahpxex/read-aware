@@ -9,12 +9,7 @@
  * A failed contribution renders an in-place error state (localized from the
  * failure's stable code, with retry — and a settings link when the fix lives
  * there, e.g. AI not configured) instead of closing into a corner toast.
- *
- * A lookup-role action's dialog also offers the system dictionary on its
- * heading line (lib/lookup-source), while it loads, fails or answers: failing
- * is when that matters most, e.g. before AI is set up.
  */
-import { BookOpenText } from "@phosphor-icons/react";
 import { useAtom, useSetAtom } from "jotai";
 import { Button, Dialog, DialogTitle, InlineError, Stack } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -34,27 +29,7 @@ export function PluginDialogHost() {
   const described = request?.failure ? describeErrorCode(request.failure.code) : null;
   // The title is rendered with the body so the view's toolbar can share its line.
   const pluginName = request ? contributionText(request.pluginName) : undefined;
-  const lookup = request?.lookup;
-  const title = <DialogTitle>{pluginName}</DialogTitle>;
-  const heading = lookup ? (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      {title}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-mr-2 px-2"
-        onClick={() => {
-          close();
-          lookup.openSystem();
-        }}
-      >
-        <BookOpenText size={15} aria-hidden="true" />
-        {t("plugins:lookup.useSystemDictionary")}
-      </Button>
-    </div>
-  ) : (
-    title
-  );
+  const heading = <DialogTitle>{pluginName}</DialogTitle>;
   return (
     <Dialog
       open={request !== null}

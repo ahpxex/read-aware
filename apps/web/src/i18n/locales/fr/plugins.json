@@ -205,9 +205,5 @@
   },
   "runtime": {
     "actionFailed": "Ce plugin a rencontré un problème. Les détails sont dans le journal de l'application."
-  },
-  "lookup": {
-    "useSystemDictionary": "Utiliser le dictionnaire du système",
-    "usePlugin": "Utiliser {{name}}"
   }
 }

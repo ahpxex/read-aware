@@ -205,9 +205,5 @@
   },
   "runtime": {
     "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"
-  },
-  "lookup": {
-    "useSystemDictionary": "改用系統字典",
-    "usePlugin": "改用{{name}}"
   }
 }

@@ -83,8 +83,6 @@ import { useSystemTextActions } from "../hooks/useSystemTextActions";
 import { resolveDrawnRangeTap } from "../lib/content-tap";
 import { forwardKeyDownToApp, isEditableKeyTarget } from "../../../platform/app-keydown";
 import { subscribeWheelPhaseEdges } from "../../../platform/wheel-phase";
-import { getTextServices } from "../../../platform/text-services";
-import type { SelectionActionSource } from "../../plugins/lib/plugin-types";
 import { SLOW_OPEN_MS, useDelayedFlag } from "../hooks/useDelayedFlag";
 import { useReaderTypography } from "../hooks/useReaderTypography";
 import { useFixedLayoutZoom } from "../hooks/useFixedLayoutZoom";
@@ -1264,10 +1262,6 @@ export function FoliateReaderView({
     readerRootRef,
     passageFor: systemTextPassageFor,
   });
-  /** The system dictionary for a surface's passage, read when a shortcut
-   *  fires: the Look up entry's other source (plugins/lib/lookup-source). */
-  const systemLookUpFor = (source: SelectionActionSource): (() => void) | null =>
-    getTextServices().lookUp ? systemTextFor(source).lookUp : null;
   const coarsePointer = hasCoarsePointer();
   const holdMenuRowRef = useRef<HTMLDivElement | null>(null);
   const holdContent = useTextUnitHoldActions({
@@ -1704,7 +1698,7 @@ export function FoliateReaderView({
         }
         if (shortcut === "selection-look-up") {
           event.preventDefault();
-          handleNavigatorLookUp(systemLookUpFor("navigator"));
+          handleNavigatorLookUp();
           return;
         }
         if (askAiEnabled && shortcut === "selection-ask-ai") {
@@ -1747,7 +1741,7 @@ export function FoliateReaderView({
       }
       if (shortcut === "selection-look-up") {
         event.preventDefault();
-        handleLookUp(systemLookUpFor("selection"));
+        handleLookUp();
         return;
       }
       if (askAiEnabled && shortcut === "selection-ask-ai") {

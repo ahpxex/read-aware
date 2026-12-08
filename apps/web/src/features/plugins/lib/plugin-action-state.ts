@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import type { PluginActionState, RegisteredSelectionAction } from "./plugin-types";
+import type { PluginActionState } from "./plugin-types";
 
 export function normalizeActionState(raw: PluginActionState): PluginActionState {
   if (
@@ -24,9 +24,3 @@ export function normalizeActionState(raw: PluginActionState): PluginActionState 
 export const actionVisible = (action: { state?: PluginActionState }) => action.state?.visible !== false;
 export const actionEnabled = (action: { state?: PluginActionState }) =>
   actionVisible(action) && action.state?.enabled !== false;
-
-/** The lookup-role action that is the reader's Look up entry, if a plugin
- *  contributes one that is currently shown (lib/lookup-source). */
-export function lookupEntryAction(actions: readonly RegisteredSelectionAction[]): RegisteredSelectionAction | null {
-  return actions.find((action) => action.role === "lookup" && actionVisible(action)) ?? null;
-}

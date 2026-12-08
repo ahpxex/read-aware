@@ -14,12 +14,11 @@ import {
   resolveSurfaceLayout,
 } from "../../menus/state/menu-config";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
-import { runSelectionAction } from "../../plugins/lib/lookup-source";
-import { useLookupAlternate } from "../../plugins/hooks/useLookupAlternate";
+import { runPluginContribution } from "../../plugins/lib/run-result";
 import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import { useSystemLookUp, useSystemTextMenuItems, type SystemTextHandlers } from "../hooks/useSystemTextActions";
+import { useSystemTextMenuItems, type SystemTextHandlers } from "../hooks/useSystemTextActions";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
 import { contributionText } from "../../../i18n/plugin-text";
 import { useReadingAiControls } from "../../ai/hooks/useReadingAiControls";
@@ -79,8 +78,6 @@ export function ReaderSelectionMenu({
   const menuConfig = useAtomValue(menuConfigAtom);
   const pluginActions = useAtomValue(selectionActionsAtom).filter((action) => action.state?.visible !== false);
   const systemItems = useSystemTextMenuItems(systemText);
-  const systemLookUp = useSystemLookUp(systemText);
-  const lookupAlternate = useLookupAlternate(pluginInput, systemLookUp);
 
   useEffect(() => {
     return () => {
@@ -226,7 +223,11 @@ export function ReaderSelectionMenu({
           disabled: action.state?.enabled === false,
           checked: action.state?.checked,
           icon: renderPluginIcon(action.icon, 15),
-          run: () => runSelectionAction(action, pluginInput, systemLookUp),
+          run: () =>
+            void runPluginContribution(action.pluginId, action.pluginName, () => action.run(pluginInput), {
+              presentation: action.presentation,
+              owner: action.run,
+            }),
         };
       }
       const meta = coreMenuMeta("selection", id);
@@ -265,7 +266,12 @@ export function ReaderSelectionMenu({
                     disabled={action.state?.enabled === false}
                     aria-pressed={action.state?.checked}
                     size="sm"
-                    onClick={() => runSelectionAction(action, pluginInput, systemLookUp)}
+                    onClick={() =>
+                      void runPluginContribution(action.pluginId, action.pluginName, () => action.run(pluginInput), {
+                        presentation: action.presentation,
+                        owner: action.run,
+                      })
+                    }
                     className={actionButtonClass}
                     icon={renderPluginIcon(action.icon, 14)}
                   />
@@ -297,16 +303,6 @@ export function ReaderSelectionMenu({
         <MenuOverflow
           entries={[
             ...overflowEntries,
-            ...(lookupAlternate
-              ? [
-                  {
-                    id: lookupAlternate.id,
-                    label: lookupAlternate.label,
-                    icon: lookupAlternate.renderIcon(15),
-                    run: lookupAlternate.run,
-                  },
-                ]
-              : []),
             ...readingAi.actions.map((action) => {
               const Icon = READING_AI_ICONS[action];
               return {

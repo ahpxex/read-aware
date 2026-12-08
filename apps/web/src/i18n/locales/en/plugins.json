@@ -210,9 +210,5 @@
   },
   "runtime": {
     "actionFailed": "This plugin ran into a problem. Details are in the app log."
-  },
-  "lookup": {
-    "useSystemDictionary": "Use the system dictionary",
-    "usePlugin": "Use {{name}}"
   }
 }

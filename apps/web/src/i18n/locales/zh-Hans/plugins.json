@@ -205,9 +205,5 @@
   },
   "runtime": {
     "actionFailed": "这个插件出了点问题，详情已写入应用日志。"
-  },
-  "lookup": {
-    "useSystemDictionary": "改用系统词典",
-    "usePlugin": "改用{{name}}"
   }
 }

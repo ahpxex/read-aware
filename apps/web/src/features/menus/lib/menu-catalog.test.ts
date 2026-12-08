@@ -43,33 +43,6 @@ describe("selection menu text services", () => {
     expect(resolvedSurfaceLayout("selection", defaultConfig(), withLookUp).visible).toContain("core:lookUp");
   });
 
-  test("where a lookup plugin shows its entry, Look Up is that entry's other source, not a second item", () => {
-    const lookupAction = {
-      key: "dictionary/lookup-save",
-      pluginId: "dictionary",
-      pluginName: "Dictionary",
-      id: "lookup-save",
-      title: "Look up",
-      icon: "book-bookmark",
-      role: "lookup",
-      presentation: "dialog",
-      run: () => undefined,
-    } as MenuSources["selectionActions"][number];
-    const both: MenuSources = {
-      ...sources({ ...NO_TEXT_SERVICES, lookUp: true }),
-      selectionActions: [lookupAction],
-    };
-    const known = menuCatalog(both).known.selection;
-    expect(known).toContain("plugin:dictionary/lookup-save");
-    expect(known).not.toContain("core:lookUp");
-
-    const hidden = {
-      ...both,
-      selectionActions: [{ ...lookupAction, state: { revision: 1, visible: false, enabled: true } }],
-    };
-    expect(menuCatalog(hidden).known.selection).toContain("core:lookUp");
-  });
-
   test("Share and the text apps start in the overflow, and the apps are named as the system names them", () => {
     const android = sources({ lookUp: false, share: true, apps: [dictionary] });
     const appId = "textapp:com.example.dict/com.example.dict.Lookup";

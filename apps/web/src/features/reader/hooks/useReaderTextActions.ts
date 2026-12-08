@@ -16,8 +16,7 @@ import type { ReadingModePosition, ReadingSelectionSnapshot } from "@read-aware/
 import { useAtomValue, useSetAtom } from "jotai";
 import { askAiRequestAtom } from "../../ai/state/chat-intent";
 import { selectionActionsAtom } from "../../plugins/state/plugin-store";
-import { runSelectionAction } from "../../plugins/lib/lookup-source";
-import { lookupEntryAction } from "../../plugins/lib/plugin-action-state";
+import { runPluginContribution } from "../../plugins/lib/run-result";
 import type { SelectionActionInput, SelectionActionSource } from "../../plugins/lib/plugin-types";
 import { createHighlight } from "../../annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "../../annotations/lib/native-annotation-mutations";
@@ -109,7 +108,10 @@ export function useReaderTextActions({
 
   const dispatchAskAi = useSetAtom(askAiRequestAtom);
   const pluginSelectionActions = useAtomValue(selectionActionsAtom);
-  const lookupAction = lookupEntryAction(pluginSelectionActions);
+  const lookupAction =
+    pluginSelectionActions.find(
+      (action) => action.role === "lookup" && action.state?.visible !== false && action.state?.enabled !== false,
+    ) ?? null;
 
   const reportNoteFailure = useCallback((error: unknown, action: "save" | "delete") => {
     log.error(action === "save" ? "failed to save note" : "failed to delete note", error);
@@ -162,12 +164,13 @@ export function useReaderTextActions({
     [selectedBook],
   );
 
-  /** The Look up entry, opening the remembered source (plugins/lib/lookup-source);
-   *  `systemLookUp` is the system dictionary for the same passage, if any. */
   const runLookupAction = useCallback(
-    (input: SelectionActionInput | null, systemLookUp: (() => void) | null) => {
+    (input: SelectionActionInput | null) => {
       if (!lookupAction || !input) return;
-      runSelectionAction(lookupAction, input, systemLookUp);
+      void runPluginContribution(lookupAction.pluginId, lookupAction.pluginName, () => lookupAction.run(input), {
+        presentation: lookupAction.presentation,
+        owner: lookupAction.run,
+      });
     },
     [lookupAction],
   );
@@ -235,26 +238,22 @@ export function useReaderTextActions({
     void handleHighlight(getDefaultMarkColor(), "underline");
   }, [handleHighlight]);
 
-  const handleLookUp = useCallback(
-    (systemLookUp: (() => void) | null) => {
-      if (!selection) return;
-      runLookupAction(
-        pluginInputFor(
-          {
-            text: selection.text,
-            cfiRange: selection.cfiRange,
-            chapterHref: selection.chapterHref,
-            range: selection.captured?.range,
-          },
-          "selection",
-          selection.context,
-        ),
-        systemLookUp,
-      );
-      clearSelection();
-    },
-    [clearSelection, pluginInputFor, runLookupAction, selection],
-  );
+  const handleLookUp = useCallback(() => {
+    if (!selection) return;
+    runLookupAction(
+      pluginInputFor(
+        {
+          text: selection.text,
+          cfiRange: selection.cfiRange,
+          chapterHref: selection.chapterHref,
+          range: selection.captured?.range,
+        },
+        "selection",
+        selection.context,
+      ),
+    );
+    clearSelection();
+  }, [clearSelection, pluginInputFor, runLookupAction, selection]);
 
   const handleAddNote = useCallback(() => {
     if (!selection) return;
@@ -413,12 +412,9 @@ export function useReaderTextActions({
     [navigatorTarget, openNotesFor],
   );
 
-  const handleNavigatorLookUp = useCallback(
-    (systemLookUp: (() => void) | null) => {
-      runLookupAction(pluginInputFor(navigatorTarget(), "navigator"), systemLookUp);
-    },
-    [navigatorTarget, pluginInputFor, runLookupAction],
-  );
+  const handleNavigatorLookUp = useCallback(() => {
+    runLookupAction(pluginInputFor(navigatorTarget(), "navigator"));
+  }, [navigatorTarget, pluginInputFor, runLookupAction]);
 
   const handleNavigatorAskAI = useCallback(() => {
     const target = navigatorTarget();

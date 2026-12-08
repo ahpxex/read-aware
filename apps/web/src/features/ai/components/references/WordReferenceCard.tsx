@@ -3,7 +3,7 @@
  * entry travels with the message, whether it came from the vocabulary or a live
  * lookup) and always fully open: the entry IS the reply, so there is nothing to
  * collapse. Reads like a dictionary entry — headword line with the
- * pronunciation, senses with quiet indented examples, then hairline-separated
+ * pronunciation, the gist when the entry has one, senses with quiet indented examples, then hairline-separated
  * context and origin sections.
  */
 import { Eyebrow } from "@read-aware/ui";
@@ -27,6 +27,7 @@ export function WordReferenceCard({ reference }: { reference: ChatWordReference 
       </div>
 
       <div className="mt-1.5 flex flex-col gap-2 text-xs">
+        {entry.gist && <p className="font-serif text-sm leading-relaxed text-fg">{entry.gist}</p>}
         {entry.senses.map((sense, index) => (
           <div key={index} className="flex flex-col gap-1">
             <p className="leading-relaxed text-fg">

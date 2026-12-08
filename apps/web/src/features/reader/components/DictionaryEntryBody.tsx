@@ -1,8 +1,8 @@
 /**
  * The canonical rendering of a DictionaryEntry — extracted from
  * Host-rendered body shared by every plugin surface showing a dictionary entry:
- * numbered senses with part-of-speech, example quotes, contextual meaning,
- * etymology.
+ * the gist, numbered senses with part-of-speech, example quotes, contextual
+ * meaning, etymology.
  */
 import { Fragment, type ReactNode } from "react";
 import type { DictionaryEntrySnapshot } from "@read-aware/core";
@@ -45,6 +45,7 @@ export function DictionaryEntryBody({ entry }: { entry: DictionaryEntrySnapshot 
   const { t } = useTranslation("reader");
   return (
     <div className="flex flex-col gap-4">
+      {entry.gist && <Body className="font-serif text-base leading-relaxed text-fg">{inlineEmphasis(entry.gist)}</Body>}
       {entry.senses.map((sense, index) => (
         <div key={index} className="flex gap-3">
           <span className="mt-0.5 font-mono text-xs tabular-nums text-fg-subtle">{index + 1}</span>

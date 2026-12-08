@@ -186,6 +186,20 @@ describe("normalizePluginView", () => {
     ).toThrow(/senses must be an array/);
   });
 
+  test("keeps a dictionary entry's gist and rejects one that is not text", () => {
+    const view = normalizePluginView({
+      kind: "blocks",
+      blocks: [{ kind: "dictionary", entry: { headword: "ineffable", gist: "Too great for words.", senses: [] } }],
+    });
+    expect(view).toMatchObject({ blocks: [{ entry: { gist: "Too great for words.", senses: [] } }] });
+    expect(() =>
+      normalizePluginView({
+        kind: "blocks",
+        blocks: [{ kind: "dictionary", entry: { headword: "ineffable", gist: 3, senses: [] } }],
+      }),
+    ).toThrow(/gist must be a string/);
+  });
+
   test("normalizes searchable lists and their accessories", () => {
     const view = normalizePluginView({
       kind: "list",

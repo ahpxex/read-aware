@@ -684,6 +684,7 @@ function normalizeDictionaryEntry(input: unknown, context: string): PluginDictio
   return {
     headword: string(value.headword, `${context}.headword`)!,
     pronunciation: string(value.pronunciation, `${context}.pronunciation`, true),
+    gist: string(value.gist, `${context}.gist`, true),
     senses: array(value.senses, `${context}.senses`, 60).map((sense, index) => {
       const entry = record(sense, `${context}.senses[${index}]`);
       return {

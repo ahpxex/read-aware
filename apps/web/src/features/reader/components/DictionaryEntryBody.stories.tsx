@@ -16,6 +16,7 @@ import { DictionaryEntryBody, DictionaryEntryHeading } from "./DictionaryEntryBo
 const entry: DictionaryEntrySnapshot = {
   headword: "waxwing",
   pronunciation: "/ˈwakswɪŋ/",
+  gist: "A small crested songbird with *waxy* red wing tips.",
   senses: [
     {
       partOfSpeech: "noun",
@@ -65,12 +66,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const composed: Story["render"] = (args) => (
+  <Stack gap="md">
+    <DictionaryEntryHeading headword={args.entry.headword} pronunciation={args.entry.pronunciation} />
+    <DictionaryEntryBody {...args} />
+  </Stack>
+);
+
 /** Heading and body together, as every consuming surface composes them. */
-export const Default: Story = {
-  render: (args) => (
-    <Stack gap="md">
-      <DictionaryEntryHeading headword={args.entry.headword} pronunciation={args.entry.pronunciation} />
-      <DictionaryEntryBody {...args} />
-    </Stack>
-  ),
+export const Default: Story = { render: composed };
+
+/**
+ * An entry still being written: a streaming lookup shows the gist first, and
+ * the first sense as far as it has arrived, before the rest of the entry.
+ */
+export const Streaming: Story = {
+  args: {
+    entry: {
+      headword: "waxwing",
+      gist: entry.gist,
+      senses: [{ partOfSpeech: "noun", definition: "A crested passerine bird with silky", examples: [] }],
+    },
+  },
+  render: composed,
 };

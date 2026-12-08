@@ -2258,6 +2258,16 @@ remain for concentrated E2E. Tree is added in views 1.6 and resource raster imag
 in views 1.7 below; the bounded editor is available in views 1.11. The stated
 real-runtime acceptance gaps remain open.
 
+### Dictionary Gist (Views 1.14)
+
+[代码] A `dictionary` block's entry may carry `gist?: string`, the shortest
+useful meaning of the headword: a phrase or one short sentence. The host shows
+it above the numbered senses, in the reader's entry body and in the chat's word
+cards. It suits a lookup that streams its entry through a live view: the gist
+arrives first, so the reader has an answer while the senses are still being
+written. Every other entry field is unchanged, and an entry without a gist
+renders as before. A gist that is not a string fails validation.
+
 ### Container Size and Section Actions (Views 1.13)
 
 [代码] Dialogs and popups size themselves to the view they open with. A dialog

@@ -20,7 +20,7 @@ export type OneShotInput = InferenceSourceTracking &
     /**
      * Host only: send with this model of the active account instead of the
      * role's. The role still sets the thinking effort and output defaults; a
-     * plugin names a declared choice and never sees or supplies an id.
+     * plugin names a declared choice and cannot supply an id.
      */
     modelId?: string;
     /**

@@ -352,8 +352,9 @@ export type PluginManifest = {
    * LLM 1.8: models the user may pick for this plugin's requests, on its page
    * in Settings → Plugins. Each choice uses its role's app model until the user
    * picks another; a request names it with `model: { choice: id }`. The pick is
-   * per AI provider and stays with the host: the plugin never learns which model
-   * answered. Requires `service:llm` and an llm range excluding hosts before 1.8.
+   * per AI provider and only the user makes it: a plugin cannot name or supply a
+   * model id (its `askDetailed` receipts still report the model that answered).
+   * Requires `service:llm` and an llm range excluding hosts before 1.8.
    */
   modelChoices?: PluginModelChoiceDeclaration[];
   /** Plugins 1.8: explicit versioned module service exports, executed with shared authority. */

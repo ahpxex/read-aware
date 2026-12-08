@@ -2,7 +2,7 @@
  * The models a plugin declares it can use (llm 1.8), on its settings page.
  * Each choice follows one of the app's models until the user turns on a
  * separate one and picks it with the same control as Settings → AI. A pick
- * belongs to the current AI provider, and the plugin never learns it.
+ * belongs to the current AI provider, and only the user makes it.
  */
 import { useState } from "react";
 import { useSetAtom } from "jotai";

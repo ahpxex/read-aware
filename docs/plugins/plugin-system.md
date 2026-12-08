@@ -1461,7 +1461,8 @@ of the connection settings carries it through. At request time the host sends
 the pick for the current provider as `OneShotInput.modelId`, or the role's
 model when there is none (no pick yet, or a pick made under another provider).
 The role still sets the thinking effort, and `thinking: "off"` still applies.
-The plugin never receives the model id. Picked ids are kept in the model
+A plugin cannot name or supply a model id; as for any request, its
+`askDetailed` receipts report the model that answered. Picked ids are kept in the model
 catalog so a picked reasoning model still has thinking turned off; an id typed
 by hand that the catalog does not list is sent no thinking parameter. Operation
 availability is checked for the role; the runtime rejects images a picked model

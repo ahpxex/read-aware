@@ -744,7 +744,7 @@
       "addNote": "ノート追加",
       "askAI": "AI に聞く",
       "importFolder": "フォルダを読み込む",
-      "lookUp": "調べる",
+      "lookUp": "システム辞書",
       "share": "共有"
     },
     "headerFooter": {

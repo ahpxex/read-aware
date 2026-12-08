@@ -144,7 +144,7 @@ const CORE_ITEM_LABELS: Record<string, string> = {
   underline: "Underline",
   addNote: "Add note",
   askAI: "Ask AI",
-  lookUp: "Look Up (system dictionary)",
+  lookUp: "System dictionary",
   share: "Share",
 };
 

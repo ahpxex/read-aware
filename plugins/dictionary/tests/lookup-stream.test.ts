@@ -68,7 +68,8 @@ test("an entry streams with thinking off, its gist first, and the finished entry
   const seen: PluginDictionaryEntry[] = [];
   const { entry } = await lookUpTerm(f.ctx, { term: "ineffable", source: "provided" }, (next) => seen.push(next));
   expect(f.requests).toHaveLength(1);
-  expect(f.requests[0]).toMatchObject({ thinking: "off" });
+  // The user's dictionary model, or the app's Fast model while there is none.
+  expect(f.requests[0]).toMatchObject({ thinking: "off", model: { choice: "lookup" } });
   expect(f.requests[0]!.schema).toBeUndefined();
   expect(f.requests[0]!.system).toContain("GIST:");
   // The first piece, "GIST: t", is already something to read.
@@ -94,9 +95,9 @@ test("a reply that ignores the format is asked again in structured mode, also wi
     structured: { headword: "ineffable", senses: [{ definition: "unspeakable", partOfSpeech: "adj" }] },
   });
   const { entry } = await lookUpTerm(f.ctx, { term: "ineffable", source: "provided" });
-  expect(f.requests.map((request) => [request.thinking, Boolean(request.schema)])).toEqual([
-    ["off", false],
-    ["off", true],
+  expect(f.requests.map((request) => [request.thinking, request.model, Boolean(request.schema)])).toEqual([
+    ["off", { choice: "lookup" }, false],
+    ["off", { choice: "lookup" }, true],
   ]);
   expect(entry.senses).toEqual([{ partOfSpeech: "adj", definition: "unspeakable", examples: [] }]);
   expect(f.documents.size).toBe(1);

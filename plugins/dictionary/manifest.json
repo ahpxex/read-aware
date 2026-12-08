@@ -16,7 +16,7 @@
     "services": {
       "storage": "^2.0.0",
       "ui": "^1.2.0",
-      "llm": "^1.7.0"
+      "llm": "^1.8.0"
     },
     "schemas": { "views": "^1.14.0" }
   },
@@ -30,35 +30,43 @@
     "agent:tools",
     "agent:retrieval"
   ],
+  "modelChoices": [{ "id": "lookup", "role": "fast", "label": "Dictionary model" }],
   "main": "main.js",
   "translations": {
     "zh-Hans": {
       "name": "词典",
-      "description": "阅读时查词并保存，在可搜索的时间线上回顾完整词条。"
+      "description": "阅读时查词并保存，在可搜索的时间线上回顾完整词条。",
+      "modelChoices": { "lookup": "词典模型" }
     },
     "zh-Hant": {
       "name": "字典",
-      "description": "閱讀時查詞並儲存，在可搜尋的時間軸上回顧完整詞條。"
+      "description": "閱讀時查詞並儲存，在可搜尋的時間軸上回顧完整詞條。",
+      "modelChoices": { "lookup": "字典模型" }
     },
     "ja": {
       "name": "辞書",
-      "description": "読みながら単語を調べて保存し、検索できるタイムラインで辞書の項目全体を見返せます。"
+      "description": "読みながら単語を調べて保存し、検索できるタイムラインで辞書の項目全体を見返せます。",
+      "modelChoices": { "lookup": "辞書モデル" }
     },
     "ru": {
       "name": "Словарь",
-      "description": "Ищите слова во время чтения, сохраняйте их и возвращайтесь к полным словарным статьям на ленте с поиском."
+      "description": "Ищите слова во время чтения, сохраняйте их и возвращайтесь к полным словарным статьям на ленте с поиском.",
+      "modelChoices": { "lookup": "Модель словаря" }
     },
     "fr": {
       "name": "Dictionnaire",
-      "description": "Cherchez des mots pendant la lecture, enregistrez-les et retrouvez les définitions complètes sur une chronologie consultable."
+      "description": "Cherchez des mots pendant la lecture, enregistrez-les et retrouvez les définitions complètes sur une chronologie consultable.",
+      "modelChoices": { "lookup": "Modèle du dictionnaire" }
     },
     "de": {
       "name": "Wörterbuch",
-      "description": "Schlage beim Lesen Wörter nach, speichere sie und sieh dir die vollständigen Wörterbucheinträge in einer durchsuchbaren Zeitleiste wieder an."
+      "description": "Schlage beim Lesen Wörter nach, speichere sie und sieh dir die vollständigen Wörterbucheinträge in einer durchsuchbaren Zeitleiste wieder an.",
+      "modelChoices": { "lookup": "Wörterbuchmodell" }
     },
     "es": {
       "name": "Diccionario",
-      "description": "Consulta palabras mientras lees, guárdalas y vuelve a ver las entradas completas del diccionario en una cronología con búsqueda."
+      "description": "Consulta palabras mientras lees, guárdalas y vuelve a ver las entradas completas del diccionario en una cronología con búsqueda.",
+      "modelChoices": { "lookup": "Modelo del diccionario" }
     }
   }
 }

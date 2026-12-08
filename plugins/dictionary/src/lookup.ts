@@ -57,6 +57,9 @@ const ENTRY_SCHEMA: Record<string, unknown> = {
   required: ["headword", "senses"],
 };
 
+/** The manifest's model choice: the user's dictionary model, or the app's Fast model. */
+const LOOKUP_MODEL = { choice: "lookup" } as const;
+
 const SYSTEM_PROMPT = [
   "You are a meticulous lexicographer embedded in a reading app.",
   "Given a term (a word or short phrase) and, optionally, the sentence it appears in,",
@@ -254,6 +257,7 @@ async function writeEntry(
   const reply = await ctx.services.llm.askDetailed({
     prompt,
     system: `${SYSTEM_PROMPT}\n\n${entryFormatInstruction(languageName)}`,
+    model: LOOKUP_MODEL,
     thinking: "off",
     readingContext,
     onText: (delta) => {
@@ -276,6 +280,7 @@ async function writeEntry(
       prompt,
       system: SYSTEM_PROMPT,
       schema: ENTRY_SCHEMA,
+      model: LOOKUP_MODEL,
       thinking: "off",
       readingContext,
     })) as Partial<PluginDictionaryEntry>,

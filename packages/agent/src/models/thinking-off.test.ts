@@ -65,7 +65,7 @@ async function bodySent(
   setModelCatalogReader((provider) => (provider === entry.provider ? [model!] : []));
   let body: Record<string, unknown> | undefined;
   const hostFetch: AgentFetch = async (input, init) => {
-    const text = input instanceof Request ? await input.text() : String(init?.body);
+    const text = input instanceof Request ? await input.text() : typeof init?.body === "string" ? init.body : "";
     body = JSON.parse(text) as Record<string, unknown>;
     return reply();
   };

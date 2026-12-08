@@ -6,6 +6,16 @@
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <!-- Apps that accept selected text (dictionaries, translators): the reader's
+         selection menu offers them (MainActivity.textProcessors). Android 11+
+         hides other packages unless their intent is declared here. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

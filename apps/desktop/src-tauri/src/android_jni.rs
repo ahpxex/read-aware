@@ -1,4 +1,4 @@
-//! Failure reporting for JNI calls into the Android activity.
+//! JNI calls into the Android activity: reaching it and reporting failures.
 
 use jni::{errors::Error, objects::JString, JNIEnv};
 
@@ -30,4 +30,17 @@ pub(crate) fn take_failure(env: &mut JNIEnv, error: Error) -> String {
             error.to_string()
         }
     }
+}
+
+/// Run `task` against the Android activity. Call it on the UI thread (inside
+/// `on_main_thread`); `None` when the activity is not reachable yet.
+pub(crate) fn with_activity<T>(
+    task: impl FnOnce(&mut JNIEnv, &jni::objects::JObject) -> Option<T>,
+) -> Option<T> {
+    use tao::platform::android::prelude::main_android_context;
+    let ctx = main_android_context()?;
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.java_vm.cast()) }.ok()?;
+    let mut env = vm.attach_current_thread().ok()?;
+    let activity = unsafe { jni::objects::JObject::from_raw(ctx.context_jobject.cast()) };
+    task(&mut env, &activity)
 }

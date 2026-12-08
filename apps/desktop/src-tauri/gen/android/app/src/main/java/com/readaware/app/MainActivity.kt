@@ -1,11 +1,16 @@
 package com.readaware.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -14,6 +19,7 @@ import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -263,6 +269,102 @@ class MainActivity : TauriActivity() {
       "error:${error.message ?: error.javaClass.name}"
     }
   }
+
+  /**
+   * The installed apps that accept selected text (`ACTION_PROCESS_TEXT`:
+   * offline dictionaries, translators), as the JSON array `text_services.rs`
+   * reads: `{package, activity, label, icon}`, sorted by label. Called from
+   * Rust (`text_services_list`) on the UI thread. The reader draws its own
+   * selection menu, so these appear there instead of in the system text menu;
+   * the manifest's `<queries>` entry makes them visible on Android 11+.
+   */
+  fun textProcessors(): String {
+    val query = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+    val matches =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        packageManager.queryIntentActivities(query, PackageManager.ResolveInfoFlags.of(0))
+      } else {
+        @Suppress("DEPRECATION")
+        packageManager.queryIntentActivities(query, 0)
+      }
+    val apps =
+      matches
+        .mapNotNull { match ->
+          val info = match.activityInfo ?: return@mapNotNull null
+          // Our own app and activities other apps may not start are not offered.
+          if (info.packageName == packageName || !info.exported) return@mapNotNull null
+          Triple(info, match.loadLabel(packageManager).toString(), match)
+        }
+        .sortedBy { (_, label, _) -> label.lowercase() }
+    val result = org.json.JSONArray()
+    for ((info, label, match) in apps) {
+      result.put(
+        org.json.JSONObject().apply {
+          put("package", info.packageName)
+          put("activity", info.name)
+          put("label", label)
+          put("icon", textProcessorIcon(match) ?: org.json.JSONObject.NULL)
+        },
+      )
+    }
+    return result.toString()
+  }
+
+  /** The app's icon as a PNG data URL at menu size, or null when it can't render. */
+  private fun textProcessorIcon(match: ResolveInfo): String? =
+    try {
+      val size = (resources.displayMetrics.density * 32).toInt().coerceAtLeast(32)
+      val bitmap = match.loadIcon(packageManager).toBitmap(size, size)
+      val bytes = java.io.ByteArrayOutputStream()
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+      "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+    } catch (error: Throwable) {
+      Logger.warn("text processor icon failed for ${match.activityInfo?.packageName}: $error")
+      null
+    }
+
+  /**
+   * Hand `text` to one text-processing app as read-only input — what the
+   * system text menu does for the app. Called from Rust (`text_service_open`)
+   * on the UI thread. Returns null when the app opened, "missing" when it is
+   * no longer installed (the web layer refreshes its list), or the failure.
+   */
+  fun processText(appPackage: String, activity: String, text: String): String? =
+    try {
+      startActivity(
+        Intent(Intent.ACTION_PROCESS_TEXT).apply {
+          setClassName(appPackage, activity)
+          type = "text/plain"
+          putExtra(Intent.EXTRA_PROCESS_TEXT, text)
+          putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+        },
+      )
+      null
+    } catch (_: ActivityNotFoundException) {
+      "missing"
+    } catch (error: Throwable) {
+      error.message ?: error.javaClass.name
+    }
+
+  /**
+   * Offer `text` to the system share sheet, for dictionaries that receive
+   * shared text but not `ACTION_PROCESS_TEXT`. Called from Rust
+   * (`text_service_share`) on the UI thread; same returns as [processText].
+   */
+  fun shareText(text: String): String? =
+    try {
+      val send =
+        Intent(Intent.ACTION_SEND).apply {
+          type = "text/plain"
+          putExtra(Intent.EXTRA_TEXT, text)
+        }
+      startActivity(Intent.createChooser(send, null))
+      null
+    } catch (_: ActivityNotFoundException) {
+      "missing"
+    } catch (error: Throwable) {
+      error.message ?: error.javaClass.name
+    }
 
   /** Called from Rust (`book_pick_start`) or the webview JS bridge: launch the system document picker
    *  for book files. The result is parked in [bookPickResult] rather than

@@ -86,6 +86,9 @@ export const ERR_UPDATE_INSTALL_FAILED = "update/install-failed";
 export const ERR_DESKTOP_ONLY = "platform/desktop-only";
 /** A write to a save target the native save dialog did not issue, or that expired. */
 export const ERR_EXPORT_TARGET_INVALID = "export/target-invalid";
+/** The app chosen to receive selected text (an Android text processor) is no
+ *  longer installed or cannot be opened. Not retryable: the app list refreshes. */
+export const ERR_TEXT_SERVICE_UNAVAILABLE = "text-service/unavailable";
 
 /** Sync/relay failure codes (classified in apps/web platform/sync). */
 export const ERR_SYNC_NETWORK = "sync/network";

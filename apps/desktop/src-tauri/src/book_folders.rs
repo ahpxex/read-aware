@@ -211,20 +211,6 @@ pub fn book_folder_pick() -> Option<FolderScan> {
 
 // ── Mobile folder pickers ───────────────────────────────────────────────────
 
-/// Run `task` against the Android activity. Call it on the UI thread (inside
-/// `on_main_thread`); `None` when the activity is not reachable yet.
-#[cfg(target_os = "android")]
-fn with_activity<T>(
-    task: impl FnOnce(&mut jni::JNIEnv, &jni::objects::JObject) -> Option<T>,
-) -> Option<T> {
-    use tao::platform::android::prelude::main_android_context;
-    let ctx = main_android_context()?;
-    let vm = unsafe { jni::JavaVM::from_raw(ctx.java_vm.cast()) }.ok()?;
-    let mut env = vm.attach_current_thread().ok()?;
-    let activity = unsafe { jni::objects::JObject::from_raw(ctx.context_jobject.cast()) };
-    task(&mut env, &activity)
-}
-
 /// Open the platform folder picker (Android SAF tree picker, iOS folder
 /// document picker). The walk runs natively once the user picks; collect the
 /// outcome with `book_folder_pick_poll`. No-op on desktop, which picks through
@@ -236,7 +222,7 @@ pub async fn book_folder_pick_start(
     generation: i32,
 ) -> Result<(), CommandError> {
     crate::storage::on_main_thread(&app, move || {
-        with_activity(|env, activity| {
+        crate::android_jni::with_activity(|env, activity| {
             if let Err(err) = env.call_method(
                 activity,
                 "startFolderPick",
@@ -258,7 +244,7 @@ pub async fn book_folder_pick_start(
 #[tauri::command]
 pub async fn book_folder_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
     crate::storage::on_main_thread(&app, || {
-        with_activity(|env, activity| {
+        crate::android_jni::with_activity(|env, activity| {
             let value = env
                 .call_method(
                     activity,

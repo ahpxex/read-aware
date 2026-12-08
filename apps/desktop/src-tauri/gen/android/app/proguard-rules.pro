@@ -42,4 +42,7 @@
     public java.lang.String takeFolderPickResult();
     public int batteryLevelPercent();
     public boolean batteryCharging();
+    public java.lang.String textProcessors();
+    public java.lang.String processText(java.lang.String, java.lang.String, java.lang.String);
+    public java.lang.String shareText(java.lang.String);
 }

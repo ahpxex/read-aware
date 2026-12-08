@@ -65,6 +65,9 @@ pub const CODE_FONT_TOO_LARGE: &str = "font/too-large";
 pub const CODE_FONT_STILL_PRESENT: &str = "font/still-present";
 /// A byte release raced with projection recovery — retry after it settles.
 pub const CODE_FONT_CLEANUP_STALE: &str = "font/cleanup-stale";
+/// The app chosen to receive selected text (an Android text processor) is no
+/// longer installed or cannot be opened.
+pub const CODE_TEXT_SERVICE_UNAVAILABLE: &str = "text-service/unavailable";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct CommandError {

@@ -40,6 +40,7 @@ mod storefront;
 #[cfg(desktop)]
 mod store_watch;
 mod tauri_error;
+mod text_services;
 mod web_image_cache;
 #[cfg(target_os = "macos")]
 mod wheel_phase;
@@ -1460,6 +1461,10 @@ pub fn run() {
             set_status_bar_hidden,
             sync_safe_area,
             battery_status,
+            text_services::text_services_list,
+            text_services::text_service_look_up,
+            text_services::text_service_open,
+            text_services::text_service_share,
             display_profile::display_profile,
             set_volume_key_capture,
             storefront::app_store_storefront,

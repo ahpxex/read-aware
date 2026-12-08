@@ -27,7 +27,7 @@ export function entryFormatInstruction(languageName: string): string {
     `SENSE: part of speech | a detailed, precise definition in ${languageName}`,
     `EXAMPLE: a natural example sentence for the sense above, in ${languageName}`,
     "Repeat SENSE with one or two EXAMPLE lines for each common sense.",
-    `ETYMOLOGY: origin and roots, in ${languageName}; leave this line out when genuinely unknown`,
+    `ETYMOLOGY: the origin and roots of the word itself, in ${languageName}; leave this line out when genuinely unknown`,
     "Keep each field on one line.",
   ].join("\n");
 }

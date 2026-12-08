@@ -172,7 +172,10 @@ export async function lookUpTerm(
     selected
       ? "Define the term supplied in the host reading context's selection field."
       : `Term to define: ${JSON.stringify(term)}.`,
-    context ? "Use the host reading context's surrounding field to identify its meaning in the passage." : "",
+    context
+      ? "Use the host reading context's surrounding field to identify its meaning in the passage. " +
+        "Only the gist speaks about the passage; the senses, examples and etymology describe the term in general."
+      : "",
     input.bookTitle ? `The book is ${JSON.stringify(input.bookTitle)}.` : "",
     "Write every human-readable field (definitions, part-of-speech labels, examples, " +
       `etymology, gist) in ${languageName}.`,

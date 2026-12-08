@@ -96,4 +96,49 @@ describe("pickChangelogEntry", () => {
     expect(news?.items[0].title).toBe("Open with ReadAware");
     expect(news?.items[1].title).toBeUndefined();
   });
+
+  test("a release without notices has none", () => {
+    expect(pickChangelogEntry(REGISTRY, "0.4.2", "en")?.text.notices).toEqual([]);
+  });
+
+  test("notices come through in the requested locale", () => {
+    const registry = [
+      {
+        version: "0.6.13",
+        date: "2026-12-10",
+        text: {
+          en: {
+            summary: "A release.",
+            notices: [{ title: "Plugin settings have moved", body: "Open Settings → Plugins." }],
+            groups: [],
+          },
+          zh: {
+            summary: "一个版本。",
+            notices: [{ title: "插件设置换了位置", body: "打开设置 → 插件。" }],
+            groups: [],
+          },
+        },
+      },
+    ];
+    expect(pickChangelogEntry(registry, "0.6.13", "zh-Hans")?.text.notices).toEqual([
+      { title: "插件设置换了位置", body: "打开设置 → 插件。" },
+    ]);
+  });
+
+  test("a malformed notice falls back to English, which still carries it", () => {
+    const notice = { title: "Plugin settings have moved", body: "Open Settings → Plugins." };
+    const registry = [
+      {
+        version: "0.6.13",
+        date: "2026-12-10",
+        text: {
+          en: { summary: "A release.", notices: [notice], groups: [] },
+          ja: { summary: "リリース。", notices: [{ title: "タイトルだけ" }], groups: [] },
+        },
+      },
+    ];
+    const entry = pickChangelogEntry(registry, "0.6.13", "ja");
+    expect(entry?.text.summary).toBe("A release.");
+    expect(entry?.text.notices).toEqual([notice]);
+  });
 });

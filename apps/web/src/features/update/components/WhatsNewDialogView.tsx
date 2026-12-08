@@ -1,5 +1,5 @@
 import { ArrowSquareOut, DiscordLogo, Star } from "@phosphor-icons/react";
-import { Body, Button, buttonClassName, Dialog, Heading, Skeleton } from "@read-aware/ui";
+import { Alert, Body, Button, buttonClassName, Dialog, Heading, Skeleton } from "@read-aware/ui";
 import { useExternalLink } from "../../../hooks/useExternalLink";
 import { useLocale, useTranslation } from "../../../i18n";
 import { PROJECT_DISCORD_URL, PROJECT_REPOSITORY_URL } from "../../../platform/site-url";
@@ -12,7 +12,10 @@ import { changelogUrlForLocale } from "../lib/whats-new";
  * competed with (and on phones overlapped) the primary navigation. The
  * release notes render right here — the same hand-written registry the
  * website changelog serves — with the series codename beside the version,
- * mirroring the site's typography. Versions the site hasn't curated
+ * mirroring the site's typography. A release's notices — what a reader must
+ * not miss, like a setting that moved — lead the notes, set apart in a box
+ * above the summary, so they are the first thing read rather than one change
+ * among many. Versions the site hasn't curated
  * (pre-releases) fall back to one line plus the external link; closing the
  * dialog — Continue reading, Escape, or the backdrop — dismisses it for good.
  * Community links stay available while the notes load and leave the dialog
@@ -110,6 +113,11 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
             </div>
           ) : entry ? (
             <div className="space-y-5 px-6 py-5 sm:px-8">
+              {entry.text.notices.map((notice, index) => (
+                <Alert key={index} role="note" title={notice.title}>
+                  {notice.body}
+                </Alert>
+              ))}
               <Body as="p">{entry.text.summary}</Body>
               {GROUP_ORDER.map((kind) => {
                 const group = entry.text.groups.find((g) => g.kind === kind);

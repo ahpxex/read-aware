@@ -48,6 +48,8 @@ type Entry = {
   version: string;
   date: string;
   summary: string;
+  /** Optional: what a reader must not miss in this release. */
+  notices?: Array<{ title: string; body: string }>;
   groups: Array<{ kind: string; items: Array<{ title: string; body: string }> }>;
 };
 
@@ -64,7 +66,7 @@ function buildPrompt(language: string, styleAnchor: Entry | undefined, entry: En
     "Rules:",
     "- Output ONLY the translated JSON object — no prose, no code fences.",
     '- Preserve the JSON structure and every key exactly. Never translate keys, "version", "date", or "kind" values.',
-    '- Translate only the human-readable values: "summary", "title", "body".',
+    '- Translate only the human-readable values: "summary", "title", "body" (in "notices" as well as in "groups").',
     '- Product name "ReadAware" stays in Latin script. UI terms should match the app\'s conventions visible in the style sample.',
     "- Tone: match the style sample — plain, precise, quietly enthusiastic release notes; no marketing fluff.",
     "- For Chinese and Japanese, use full-width CJK punctuation (，。：；！？——) exactly as the style sample does; never half-width commas or periods in prose.",

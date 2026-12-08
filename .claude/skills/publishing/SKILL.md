@@ -177,9 +177,17 @@ CI 的每个 job 都带 `generate_release_notes: true`，会把 release body 追
 `/de` `/es` `/fr` `/ru`）的数据在
 **`apps/landing/src/i18n/resources/<locale>.site.json` 的 `changelog.entries`**
 （2026-08 从旧的 `lib/changelog.ts` CHANGELOG 数组迁移过来；每条 =
-`{version, date, summary, groups: [{kind: new|improved|fixed, items:
-[{title, body}]}]}`）。这是手写的**给人读的**版本，不是 GitHub release 的
-翻译：丢掉不可感知的部分，只留用户真会注意到的。
+`{version, date, summary, notices?: [{title, body}], groups: [{kind:
+new|improved|fixed, items: [{title, body}]}]}`）。这是手写的**给人读的**版本，
+不是 GitHub release 的翻译：丢掉不可感知的部分，只留用户真会注意到的。
+
+**`notices`（可选，重要通知）**：用户不看就会找不到东西或被行为变化绊倒的
+事——设置挪了位置、默认行为变了、需要用户动手的迁移。应用的更新弹窗和官网
+changelog 都把它放在 summary 之上、单独框出来（`Alert` 的 `note` 角色）。
+大多数版本**没有**通知，别为了显眼把普通新功能塞进来；同一件事也要在
+groups 里照常列出。title 是无标点短语，body 写清楚现在去哪里/怎么做，必须
+照着 HEAD 的真实界面写（先在运行中的应用里看一眼）。键放在 `summary` 与
+`groups` 之间；8 个语言的通知条数必须一致，否则预渲染报 drift。
 
 流程（**agent 只手写英文，7 个非英语语言一律机翻，不许自己手写**）：
 

@@ -29,8 +29,18 @@ export type ChangelogGroup = {
   items: { title?: string; body: string }[];
 };
 
+/**
+ * Something a reader must not miss — a setting that moved, a behavior that
+ * changed under them. A release carries notices only when it has one; the
+ * dialog and the site set them apart above the summary instead of leaving
+ * them among the release's other changes.
+ */
+export type ChangelogNotice = { title: string; body: string };
+
 export type ChangelogEntryText = {
   summary: string;
+  /** Empty for most releases. */
+  notices: ChangelogNotice[];
   groups: ChangelogGroup[];
 };
 
@@ -80,16 +90,32 @@ function parseGroup(value: unknown): ChangelogGroup | null {
   return { kind, items };
 }
 
+function parseNotices(value: unknown): ChangelogNotice[] | null {
+  // Absent is the common case: most releases have nothing to set apart.
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const notices: ChangelogNotice[] = [];
+  for (const notice of value) {
+    if (!isRecord(notice) || typeof notice.title !== "string" || typeof notice.body !== "string") return null;
+    notices.push({ title: notice.title, body: notice.body });
+  }
+  return notices;
+}
+
 function parseEntryText(value: unknown): ChangelogEntryText | null {
   if (!isRecord(value)) return null;
   if (typeof value.summary !== "string" || !Array.isArray(value.groups)) return null;
+  // A malformed notice rejects the locale like a malformed group does, so the
+  // reader falls back to English with the notice rather than losing it.
+  const notices = parseNotices(value.notices);
+  if (!notices) return null;
   const groups: ChangelogGroup[] = [];
   for (const group of value.groups) {
     const parsed = parseGroup(group);
     if (!parsed) return null;
     groups.push(parsed);
   }
-  return { summary: value.summary, groups };
+  return { summary: value.summary, notices, groups };
 }
 
 /**

@@ -8,6 +8,7 @@ const entry: WhatsNewEntry = {
   date: "2026-09-20",
   text: {
     summary: "A more capable reading companion, reliable offline progress, and more ways to make ReadAware your own.",
+    notices: [],
     groups: [
       {
         kind: "new",
@@ -92,6 +93,27 @@ export const Uncurated: Story = {
   args: { version: "0.6.0-rc.1", codename: null, entry: null },
 };
 
+/**
+ * A release with something the reader must not miss: its notice leads the
+ * notes, set apart above the summary.
+ */
+export const WithNotice: Story = {
+  args: {
+    entry: {
+      ...entry,
+      text: {
+        ...entry.text,
+        notices: [
+          {
+            title: "Plugin settings have moved",
+            body: "Plugins no longer add entries to the Settings sidebar. Open Settings → Plugins and select a plugin: its page holds its settings, permissions, book access and uninstall.",
+          },
+        ],
+      },
+    },
+  },
+};
+
 /** A release with no codename — the version stands alone. */
 export const WithoutCodename: Story = {
   args: { codename: null, entry: { ...entry, codename: null } },
@@ -109,6 +131,7 @@ export const FixesOnly: Story = {
       ...entry,
       text: {
         summary: "A maintenance release.",
+        notices: [],
         groups: [entry.text.groups[2]],
       },
     },
@@ -122,6 +145,7 @@ export const UntitledItems: Story = {
       ...entry,
       text: {
         summary: "A quiet release.",
+        notices: [],
         groups: [
           {
             kind: "improved",

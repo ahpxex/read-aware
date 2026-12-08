@@ -1,3 +1,4 @@
+import { Alert } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useSiteCopy } from "../i18n/use-site-copy";
 import { useDocumentLang } from "../hooks/useDocumentLang";
@@ -12,10 +13,25 @@ import { SiteHeader } from "./SiteHeader";
  */
 type ChangelogGroupKind = "new" | "improved" | "fixed";
 
+/**
+ * The resource's shape, declared rather than inferred: a release's `notices`
+ * are optional, and the JSON's inferred type only knows the keys some entry
+ * happens to carry today.
+ */
+type ChangelogEntry = {
+  version: string;
+  date: string;
+  codename?: string;
+  summary: string;
+  notices?: readonly { title: string; body: string }[];
+  groups: readonly { kind: string; items: readonly { title?: string; body: string }[] }[];
+};
+
 export function ChangelogPage({ locale }: { locale: Locale }) {
   useDocumentLang(locale);
   const strings = useSiteCopy("chrome");
   const copy = useSiteCopy("changelog");
+  const entries: readonly ChangelogEntry[] = copy.entries;
 
   const groupHeading: Record<ChangelogGroupKind, string> = {
     new: strings.changelogNew,
@@ -31,7 +47,7 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
           <h1 className="text-[2rem] font-medium tracking-tight">{strings.changelogTitle}</h1>
           <p className="mt-3 text-[1.0625rem] leading-relaxed text-fg-muted">{strings.changelogLead}</p>
 
-          {copy.entries.map((entry) => {
+          {entries.map((entry) => {
             return (
               <section key={entry.version} className="mt-14">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border pb-3">
@@ -59,6 +75,14 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                   </a>
                 </div>
 
+                {/* What a reader must not miss leads the release, set apart
+                    from its other changes — the app's update dialog does the same. */}
+                {entry.notices?.map((notice, index) => (
+                  <Alert key={index} role="note" title={notice.title} className="mt-5">
+                    {notice.body}
+                  </Alert>
+                ))}
+
                 <p className="mt-5 leading-relaxed text-fg-muted">{entry.summary}</p>
 
                 {entry.groups.map((group) => (
@@ -83,7 +107,7 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                     >
                       {group.items.map((item, index) => (
                         <li key={index} className="pl-[0.15em] leading-relaxed text-fg-muted">
-                          {"title" in item && item.title && (
+                          {item.title && (
                             <strong className="font-medium text-fg">
                               {item.title}
                               {copy.leadIn}

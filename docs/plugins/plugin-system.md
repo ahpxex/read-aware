@@ -1440,6 +1440,33 @@ which uses the same provider request path the configured "off" effort uses.
 Models whose provider cannot disable thinking still think, so latency is not
 guaranteed; models selected outside the catalog are sent no thinking parameter.
 
+### Model Choices (LLM 1.8)
+
+[代码] A manifest may declare `modelChoices: [{ id, role, label }]` (at most 8;
+ids are lowercase letters, digits and hyphens; `role` is `fast` or `smart`). It
+needs `service:llm` and an llm range excluding hosts before 1.8, and
+`translations.<locale>.modelChoices.<id>` overrides a label the way schedule
+labels are overridden. A request names a choice with `model: { choice: id }`;
+an undeclared id rejects `plugin/invalid-argument`, and `"fast"`/`"smart"` keep
+their meaning.
+
+[代码] The plugin's settings page shows a host group for the declared choices.
+Each follows its role's app model until the user turns on a separate model and
+picks one with the same control as Settings → AI. The pick is stored per AI
+provider inside the connection record (`read-aware-ai-config`,
+`models.<provider>.pluginModels`), so it roams with the other connection
+settings, is cleared with them, and is kept when the plugin is uninstalled, like
+the plugin's own settings. Only the host's setter writes it; every other save
+of the connection settings carries it through. At request time the host sends
+the pick for the current provider as `OneShotInput.modelId`, or the role's
+model when there is none (no pick yet, or a pick made under another provider).
+The role still sets the thinking effort, and `thinking: "off"` still applies.
+The plugin never receives the model id. Picked ids are kept in the model
+catalog so a picked reasoning model still has thinking turned off; an id typed
+by hand that the catalog does not list is sent no thinking parameter. Operation
+availability is checked for the role; the runtime rejects images a picked model
+cannot read.
+
 ### Plugin Diagnostics (Logging 1.0)
 
 [代码] `services.logging.write(entry)` and `policy()` are an always-available,

@@ -151,6 +151,9 @@
           "md",
           "markdown"
         ],
+        "contentTypes": [
+          "net.daringfireball.markdown"
+        ],
         "name": "Markdown",
         "description": "Markdown document",
         "mimeType": "text/markdown",
@@ -161,6 +164,9 @@
         "ext": [
           "docx"
         ],
+        "contentTypes": [
+          "org.openxmlformats.wordprocessingml.document"
+        ],
         "name": "DOCX",
         "description": "Word document",
         "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -170,6 +176,9 @@
       {
         "ext": [
           "odt"
+        ],
+        "contentTypes": [
+          "org.oasis-open.opendocument.text"
         ],
         "name": "ODT",
         "description": "OpenDocument text",

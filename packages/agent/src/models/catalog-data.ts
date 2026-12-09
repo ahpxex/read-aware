@@ -62,10 +62,27 @@ function parseCost(value: Record<string, unknown>): ModelCost {
   return cost;
 }
 
+/**
+ * Whether a catalog entry names a model this app can call: conversations are
+ * synchronous requests. Vercel AI Gateway also lists a `<model>-batch` id for
+ * each batch-capable model, and its docs define those ids as the complete set
+ * of batch models, which synchronous requests do not accept
+ * (https://vercel.com/docs/ai-gateway/models-and-providers/batch-processing#supported-models).
+ */
+function callableEntry(provider: KnownProviderId, entry: unknown): boolean {
+  return !(
+    provider === "vercel-ai-gateway" &&
+    record(entry) &&
+    typeof entry.id === "string" &&
+    entry.id.endsWith("-batch")
+  );
+}
+
 /** Only model metadata may cross this boundary, never request destinations or headers. */
 export function parseCatalogModels(provider: KnownProviderId, value: unknown): CatalogModel[] {
-  const entries = Array.isArray(value) ? value : record(value) ? Object.values(value) : invalid();
-  if (entries.length > 5_000) invalid();
+  const listed = Array.isArray(value) ? value : record(value) ? Object.values(value) : invalid();
+  if (listed.length > 5_000) invalid();
+  const entries = listed.filter((entry) => callableEntry(provider, entry));
   const ids = new Set<string>();
   return entries.map((entry) => {
     if (

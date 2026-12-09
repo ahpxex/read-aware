@@ -293,6 +293,76 @@ describe("remote model catalog", () => {
     ).toBe("https://openrouter.ai/api");
   });
 
+  test("Vercel AI Gateway lists only models a synchronous request accepts", () => {
+    const gateway = (id: string): CatalogModel => ({
+      ...model(id),
+      provider: "vercel-ai-gateway",
+      api: "anthropic-messages",
+      baseUrl: "https://ai-gateway.vercel.sh",
+      compat: { allowEmptySignature: true },
+    });
+    const listed = [gateway("anthropic/claude-haiku-4.5"), gateway("anthropic/claude-haiku-4.5-batch")];
+    expect(parseCatalogModels("vercel-ai-gateway", listed)).toEqual([gateway("anthropic/claude-haiku-4.5")]);
+    // The suffix is the gateway's batch contract, not a rule for other hosts.
+    expect(parseCatalogModels(provider, [model("glm-batch")]).map(({ id }) => id)).toEqual(["glm-batch"]);
+  });
+
+  test("a Vercel AI Gateway model sends an Anthropic Messages request to the gateway", async () => {
+    setModelCatalogReader((id) =>
+      id === "vercel-ai-gateway"
+        ? parseCatalogModels(id, [
+            {
+              ...model("deepseek/deepseek-v4-flash"),
+              provider: id,
+              api: "anthropic-messages",
+              thinkingLevelMap: undefined,
+              compat: { allowEmptySignature: true },
+            },
+          ])
+        : [],
+    );
+    const registry = buildProviderRegistry();
+    const account = { kind: "api-key", provider: "vercel-ai-gateway", apiKey: "vck-test" } as const;
+    const resolve = createModelResolver(
+      account,
+      { smart: "deepseek/deepseek-v4-flash", fast: "deepseek/deepseek-v4-flash" },
+      registry,
+    );
+    let request: Record<string, unknown> | undefined;
+    const complete = createCompleteFn(registry, account, undefined, async (url, init) => {
+      const target = new URL(fetchInputUrl(url));
+      expect(target.origin + target.pathname).toBe("https://ai-gateway.vercel.sh/v1/messages");
+      expect(new Headers(init?.headers).get("x-api-key")).toBe("vck-test");
+      request = JSON.parse(init?.body as string);
+      const event = (type: string, data: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+      return new Response(
+        [
+          event("message_start", {
+            message: {
+              id: "msg_1",
+              type: "message",
+              role: "assistant",
+              model: "deepseek/deepseek-v4-flash",
+              content: [],
+              stop_reason: null,
+              usage: { input_tokens: 1, output_tokens: 0 },
+            },
+          }),
+          event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }),
+          event("content_block_delta", { index: 0, delta: { type: "text_delta", text: "ok" } }),
+          event("content_block_stop", { index: 0 }),
+          event("message_delta", { delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } }),
+          event("message_stop", {}),
+        ].join(""),
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    });
+    const result = await complete(resolve("smart"), { messages: [{ role: "user", content: "hello", timestamp: 0 }] });
+    expect(result.content).toContainEqual({ type: "text", text: "ok" });
+    expect(result.stopReason).toBe("stop");
+    expect(request).toMatchObject({ model: "deepseek/deepseek-v4-flash", stream: true });
+  });
+
   test("accepts unknown routing prices without negative spend, preserving tiered pricing", () => {
     const [parsed] = parseCatalogModels(provider, [
       {

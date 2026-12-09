@@ -25,6 +25,13 @@ export const PROVIDER_DEFINITIONS = {
   mistral: { baseUrl: "https://api.mistral.ai", api: "mistral-conversations", env: "MISTRAL_API_KEY" },
   moonshotai: { baseUrl: "https://api.moonshot.ai/v1", api: "openai-completions", env: "MOONSHOT_API_KEY" },
   "ollama-cloud": { baseUrl: "https://ollama.com/v1", api: "openai-completions", env: "OLLAMA_API_KEY" },
+  // Vercel AI Gateway serves every catalogued model, Anthropic or not, over its
+  // Anthropic Messages endpoint (https://vercel.com/docs/ai-gateway/sdks-and-apis/anthropic-messages-api).
+  "vercel-ai-gateway": {
+    baseUrl: "https://ai-gateway.vercel.sh",
+    api: "anthropic-messages",
+    env: "AI_GATEWAY_API_KEY",
+  },
 } as const;
 
 export type KnownProviderId = keyof typeof PROVIDER_DEFINITIONS;

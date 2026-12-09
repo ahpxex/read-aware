@@ -34,6 +34,7 @@ export type AIProvider =
   | "mistral"
   | "moonshotai"
   | "ollama-cloud"
+  | "vercel-ai-gateway"
   | "custom";
 
 /**
@@ -410,6 +411,7 @@ export const DEFAULT_MODELS: Record<AIProvider, string> = {
   mistral: "",
   moonshotai: "",
   "ollama-cloud": "",
+  "vercel-ai-gateway": "",
   custom: "",
 };
 
@@ -437,6 +439,7 @@ export const PROVIDER_LABELS: Record<AIProvider, string> = {
   mistral: "Mistral",
   moonshotai: "Moonshot (Kimi)",
   "ollama-cloud": "Ollama Cloud",
+  "vercel-ai-gateway": "Vercel AI Gateway",
   custom: "Custom (OpenAI-compatible)",
 };
 
@@ -455,6 +458,7 @@ export const PROVIDER_KEY_URLS: Record<AIProvider, string | null> = {
   mistral: "https://console.mistral.ai/home?profile_dialog=api-keys",
   moonshotai: "https://platform.kimi.ai/console/api-keys",
   "ollama-cloud": "https://ollama.com/settings/keys",
+  "vercel-ai-gateway": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
   readaware: null,
   custom: null,
 };

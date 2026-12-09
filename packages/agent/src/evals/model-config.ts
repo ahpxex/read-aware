@@ -34,6 +34,7 @@ const envKeys: Record<KnownProviderId, string> = {
   mistral: "MISTRAL_API_KEY",
   moonshotai: "MOONSHOTAI_API_KEY",
   "ollama-cloud": "OLLAMA_API_KEY",
+  "vercel-ai-gateway": "AI_GATEWAY_API_KEY",
 };
 
 export interface ResolvedEvalModel {

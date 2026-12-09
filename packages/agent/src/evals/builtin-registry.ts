@@ -11,6 +11,7 @@ import { xaiProvider } from "@earendil-works/pi-ai/providers/xai";
 import { groqProvider } from "@earendil-works/pi-ai/providers/groq";
 import { mistralProvider } from "@earendil-works/pi-ai/providers/mistral";
 import { moonshotaiProvider } from "@earendil-works/pi-ai/providers/moonshotai";
+import { vercelAIGatewayProvider } from "@earendil-works/pi-ai/providers/vercel-ai-gateway";
 import { ollamaCloudProvider } from "../models/ollama-cloud";
 
 import type { ProviderRegistry } from "../models/registry";
@@ -29,5 +30,6 @@ export function buildBuiltinProviderRegistry(options?: Parameters<typeof createM
   models.setProvider(mistralProvider());
   models.setProvider(moonshotaiProvider());
   models.setProvider(ollamaCloudProvider());
+  models.setProvider(vercelAIGatewayProvider());
   return models;
 }

@@ -1,6 +1,7 @@
 import { readPiCliKey } from "../dev-key";
 import type { LlmAccount } from "../models/accounts";
 import { accountCredential, accountProviderId, createModelResolver } from "../models/accounts";
+import { parseCatalogModels } from "../models/catalog-data";
 import { createCompleteFn } from "../models/complete";
 import { isCustomOpenAIApi } from "../models/custom-openai";
 import { KNOWN_PROVIDERS, type KnownProviderId, type ProviderRegistry } from "../models/registry";
@@ -167,6 +168,55 @@ export function resolveEvalModel(
   return { account: { kind: "api-key", provider, apiKey }, modelId };
 }
 
+/** The host-independent HTTP the eval CLI runs on; tests substitute their own. */
+type CatalogFetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+/**
+ * The app resolves models from pi.dev's remote catalog (models/catalog-store.ts),
+ * while the eval registry carries the SDK's bundled inventory, which lags it. A
+ * requested id the bundled inventory lacks takes its descriptor from the same
+ * remote catalog the app reads, so the run sends what the app would send. Ids
+ * the bundled inventory has keep it, so pinned baselines do not move with the
+ * remote catalog; ids the remote catalog lacks keep the pass-through.
+ */
+export async function includeRemoteCatalogModel(
+  registry: ProviderRegistry,
+  providerInput: string,
+  modelId: string,
+  fetch: CatalogFetch = globalThis.fetch,
+): Promise<void> {
+  const provider = providerInput.trim() as KnownProviderId;
+  if (
+    !KNOWN_PROVIDERS.includes(provider) ||
+    OAUTH_PROVIDERS.has(provider) ||
+    provider === "ollama-cloud" ||
+    registry.getModel(provider, modelId)
+  )
+    return;
+  const existing = registry.getProvider(provider);
+  if (!existing) return;
+  const response = await fetch(`https://pi.dev/api/models/providers/${encodeURIComponent(provider)}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`model catalog HTTP ${response.status}: ${provider}`);
+  const model = parseCatalogModels(provider, await response.json()).find((entry) => entry.id === modelId);
+  if (!model) return;
+  const bundled = existing.getModels();
+  registry.setProvider({ ...existing, getModels: () => [...bundled, model] });
+}
+
+/** {@link resolveEvalModel}, with a model only the remote catalog knows registered first. */
+export async function resolveEvalModelFromCatalogs(
+  registry: ProviderRegistry,
+  providerInput: string,
+  requestedModel?: string,
+): Promise<ResolvedEvalModel> {
+  const resolved = resolveEvalModel(registry, providerInput, requestedModel);
+  await includeRemoteCatalogModel(registry, providerInput, resolved.modelId);
+  return resolved;
+}
+
 export interface ResolvedJudgeCompletion {
   complete: (prompt: string, options?: { signal?: AbortSignal }) => Promise<string>;
   secret: string;
@@ -174,9 +224,12 @@ export interface ResolvedJudgeCompletion {
 }
 
 /** judge 用的单次非流式补全：与 eval 变体同一套 provider 解析。 */
-export function resolveJudgeCompletion(providerInput: string, requestedModel?: string): ResolvedJudgeCompletion {
+export async function resolveJudgeCompletion(
+  providerInput: string,
+  requestedModel?: string,
+): Promise<ResolvedJudgeCompletion> {
   const registry = evalProviderRegistry();
-  const resolved = resolveEvalModel(registry, providerInput, requestedModel);
+  const resolved = await resolveEvalModelFromCatalogs(registry, providerInput, requestedModel);
   const completeFn = createCompleteFn(registry, resolved.account, "off");
   const model = applyEvalRouting(
     createModelResolver(resolved.account, { smart: resolved.modelId, fast: resolved.modelId }, registry)("smart"),

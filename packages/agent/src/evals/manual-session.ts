@@ -8,7 +8,7 @@ import type { ResolveModel } from "../models/roles";
 import { AgentThread } from "../runtime/thread";
 import { createInMemoryEnvironment } from "./host";
 import { hostTurn } from "../testing/transcript-host";
-import { applyEvalRouting, evalProviderRegistry, resolveEvalModel } from "./model-config";
+import { applyEvalRouting, evalProviderRegistry, resolveEvalModelFromCatalogs } from "./model-config";
 import type { AgentEvalScenario, AgentEvalTurn } from "./agent-harness";
 import { buildAgentObservation, captureModelRequest } from "./trace";
 import type { AgentEvalObservation } from "./types";
@@ -58,7 +58,7 @@ function noMemoryComplete(model: Model<Api>, _context: Context): Promise<Assista
 export async function createManualEvalSession(options: ManualEvalSessionOptions): Promise<ManualEvalSession> {
   const thinkingLevel = options.thinkingLevel ?? "medium";
   const registry = evalProviderRegistry();
-  const resolved = resolveEvalModel(registry, options.provider, options.modelId);
+  const resolved = await resolveEvalModelFromCatalogs(registry, options.provider, options.modelId);
   const baseResolve = createModelResolver(
     resolved.account,
     { smart: resolved.modelId, fast: resolved.modelId },

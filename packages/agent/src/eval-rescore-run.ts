@@ -29,7 +29,7 @@ if (parsed.values.help || !directory) {
   let judge: AgentEvalJudge | undefined;
   let judgeMetadata: Record<string, string | number | boolean> = { enabled: false };
   if (parsed.values.judge) {
-    const completion = resolveJudgeCompletion(
+    const completion = await resolveJudgeCompletion(
       parsed.values["judge-provider"] ?? "deepseek",
       parsed.values["judge-model"],
     );

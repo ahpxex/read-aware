@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { applyEvalRouting, EVAL_DEFAULT_PROVIDER, evalProviderRegistry, resolveEvalModel } from "./model-config";
+import { createModelResolver } from "../models/accounts";
+import {
+  applyEvalRouting,
+  EVAL_DEFAULT_PROVIDER,
+  evalProviderRegistry,
+  includeRemoteCatalogModel,
+  resolveEvalModel,
+} from "./model-config";
 
 test("fixed OpenRouter eval snapshot fits preferred endpoint completion capacity", () => {
   const model = {
@@ -38,4 +45,52 @@ test("an eval with no provider named runs DeepSeek's own flash model", () => {
     if (previous === undefined) delete process.env.DEEPSEEK_API_KEY;
     else process.env.DEEPSEEK_API_KEY = previous;
   }
+});
+
+const museEmber = {
+  id: "meta/muse-ember-1.1",
+  name: "Muse Ember 1.1",
+  api: "anthropic-messages",
+  baseUrl: "https://ai-gateway.vercel.sh",
+  provider: "vercel-ai-gateway",
+  reasoning: true,
+  input: ["text", "image"],
+  compat: { allowEmptySignature: true },
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  contextWindow: 1_048_576,
+  maxTokens: 1_048_576,
+};
+
+test("a model only the remote catalog knows takes the descriptor the app would use", async () => {
+  const registry = evalProviderRegistry();
+  expect(registry.getModel("vercel-ai-gateway", museEmber.id)).toBeUndefined();
+  const requested: string[] = [];
+  await includeRemoteCatalogModel(registry, "vercel-ai-gateway", museEmber.id, async (url) => {
+    requested.push(url);
+    return Response.json([museEmber]);
+  });
+  expect(requested).toEqual(["https://pi.dev/api/models/providers/vercel-ai-gateway"]);
+  const account = { kind: "api-key", provider: "vercel-ai-gateway", apiKey: "test" } as const;
+  const resolved = createModelResolver(account, { smart: museEmber.id, fast: museEmber.id }, registry)("smart");
+  expect(resolved).toMatchObject({ id: museEmber.id, reasoning: true, maxTokens: 1_048_576, input: ["text", "image"] });
+  // The bundled inventory is kept alongside it.
+  expect(registry.getModels("vercel-ai-gateway").length).toBeGreaterThan(1);
+});
+
+test("a bundled model keeps its bundled descriptor and never reaches the network", async () => {
+  const registry = evalProviderRegistry();
+  const bundled = registry.getModel("deepseek", "deepseek-flash");
+  expect(bundled).toBeDefined();
+  await includeRemoteCatalogModel(registry, "deepseek", "deepseek-flash", async () => {
+    throw new Error("unexpected catalog request");
+  });
+  expect(registry.getModel("deepseek", "deepseek-flash")).toBe(bundled);
+});
+
+test("an id neither catalog knows keeps the pass-through", async () => {
+  const registry = evalProviderRegistry();
+  await includeRemoteCatalogModel(registry, "vercel-ai-gateway", "meta/not-listed", async () =>
+    Response.json([museEmber]),
+  );
+  expect(registry.getModel("vercel-ai-gateway", "meta/not-listed")).toBeUndefined();
 });

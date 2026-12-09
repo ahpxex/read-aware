@@ -10,7 +10,7 @@ import { AgentEvalJudge, JUDGE_IMPLEMENTATION_VERSION, withJudge } from "./judge
 import {
   EVAL_DEFAULT_PROVIDER,
   EVAL_DEFAULT_THINKING_LEVEL,
-  resolveEvalModel,
+  resolveEvalModelFromCatalogs,
   resolveJudgeCompletion,
 } from "./model-config";
 import { formatEvalReport, formatRunCauses, formatRunFailures, formatRunLine } from "./report";
@@ -281,12 +281,12 @@ function printVerboseRun(record: EvalRunRecord): void {
   if (answer) console.log(`  answer: ${answer.slice(0, 800)}`);
 }
 
-function buildVariant(
+async function buildVariant(
   spec: CandidateSpec,
   thinkingLevel: ThinkingLevel,
-): { variant: EvalVariant<AgentEvalScenario, AgentEvalObservation>; secret: string } {
+): Promise<{ variant: EvalVariant<AgentEvalScenario, AgentEvalObservation>; secret: string }> {
   const registry = evalProviderRegistry();
-  const resolved = resolveEvalModel(registry, spec.provider, spec.model);
+  const resolved = await resolveEvalModelFromCatalogs(registry, spec.provider, spec.model);
   return {
     variant: createAgentEvalVariant({
       id: spec.id,
@@ -324,7 +324,7 @@ export async function runEvalCli(args: string[], adHoc?: AdHocEvalSuite): Promis
   let judgeLabel = "";
   let judgeMetadata: JsonObject = { enabled: false };
   if (options.judge) {
-    const judgeCompletion = resolveJudgeCompletion(options.judgeProvider ?? options.provider, options.judgeModel);
+    const judgeCompletion = await resolveJudgeCompletion(options.judgeProvider ?? options.provider, options.judgeModel);
     judgeSecret = judgeCompletion.secret;
     judgeLabel = `${judgeCompletion.metadata.provider}:${judgeCompletion.metadata.model}`;
     judgeMetadata = {
@@ -340,7 +340,7 @@ export async function runEvalCli(args: string[], adHoc?: AdHocEvalSuite): Promis
     { id: options.baselineName, provider: options.provider, model: options.model },
     ...options.candidates,
   ];
-  const built = specs.map((spec) => buildVariant(spec, options.thinkingLevel));
+  const built = await Promise.all(specs.map((spec) => buildVariant(spec, options.thinkingLevel)));
   const variants = built.map((entry) => entry.variant);
   if (judge) {
     const total = targets.reduce((sum, target) => sum + target.scenarios.length, 0);

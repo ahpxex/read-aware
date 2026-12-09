@@ -227,7 +227,7 @@ function parseArgs(argv: string[]) {
 const args = parseArgs(process.argv.slice(2));
 const source = args.file === "-" ? readFileSync(0, "utf8") : readFileSync(args.file, "utf8");
 
-const { complete, metadata } = resolveJudgeCompletion(args.provider, args.model);
+const { complete, metadata } = await resolveJudgeCompletion(args.provider, args.model);
 console.error(`[translate] ${metadata.provider}:${metadata.model} → ${args.to.join(", ")}`);
 
 // 各语言并行——翻译彼此独立，等最慢的那个即可。

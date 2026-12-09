@@ -97,9 +97,18 @@ pub struct LookUpRequest {
 
 /// Longest text handed to the system. A dictionary or translator needs a word
 /// or passage, and an Android intent extra travels through a Binder
-/// transaction capped at 1 MB for the whole transaction.
+/// transaction capped at 1 MB for the whole transaction. Windows and Linux hand
+/// no text to the system, so only the tests read it there.
+#[cfg_attr(
+    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    allow(dead_code)
+)]
 const MAX_TEXT_CHARS: usize = 20_000;
 
+#[cfg_attr(
+    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    allow(dead_code)
+)]
 fn bounded_text(text: &str) -> Result<String, CommandError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {

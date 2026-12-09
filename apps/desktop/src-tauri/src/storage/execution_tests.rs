@@ -95,6 +95,22 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
         "book_folder_release",
         "iOS: ends a security-scoped grant; no I/O",
     ),
+    (
+        "text_services_list",
+        "macOS: a constant; iOS: reads a OnceLock; Android's variant is async via on_main_thread",
+    ),
+    (
+        "text_service_look_up",
+        "iOS: the ObjC bridge presents on the main queue itself; macOS's variant is async via with_webview",
+    ),
+    (
+        "text_service_open",
+        "off Android: returns an unavailable error; Android's variant is async via on_main_thread",
+    ),
+    (
+        "text_service_share",
+        "off Android: returns an unavailable error; Android's variant is async via on_main_thread",
+    ),
 ];
 
 /// Async commands that only await non-blocking futures — HTTP clients,
@@ -204,7 +220,11 @@ impl<'ast> Visit<'ast> for ExecutionBoundary {
     }
     fn visit_expr_method_call(&mut self, node: &'ast ExprMethodCall) {
         self.work += 1;
-        if node.method == "run_on_main_thread" {
+        // Both post the closure to the event loop, which runs it on the main thread.
+        if matches!(
+            node.method.to_string().as_str(),
+            "run_on_main_thread" | "with_webview"
+        ) {
             self.main_thread += 1;
         }
         if node.method == "lock" && self.inside_pool == 0 {
@@ -268,7 +288,7 @@ fn source_files(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
 /// Every `#[tauri::command]` in the crate (all platforms' variants: syn sees
 /// through `cfg`) must keep the UI thread free: async, with its blocking work
 /// on the pool (`blocking`/`spawn_blocking`) or main-thread-only OS calls
-/// marshalled through `run_on_main_thread`, and no blocking lock outside the
+/// marshalled through `run_on_main_thread` or `with_webview`, and no blocking lock outside the
 /// pool. Exceptions are the two commented lists above, plus pure stubs whose
 /// bodies perform no calls at all.
 #[test]

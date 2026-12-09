@@ -16,6 +16,7 @@
  */
 import {
   AppError,
+  ERR_AI_ACCESS,
   ERR_AI_AUTH,
   ERR_AI_MEMORY_DISABLED,
   ERR_AI_CONTEXT_CHANGED,
@@ -36,11 +37,13 @@ const CATEGORIES: Array<{ code: string; retryable: boolean; pattern: RegExp }> =
   { code: ERR_AI_CONTEXT_WITHHELD, retryable: false, pattern: /\[ai\/context-withheld\]/ },
   { code: ERR_AI_INVALID_READING_CONTEXT, retryable: false, pattern: /\[ai\/invalid-reading-context\]/ },
   {
-    // Key problems — fixable in Settings, never by retrying.
+    // Key problems — fixable in Settings, never by retrying. A 401 is the
+    // provider refusing the credential itself; key wording wins whatever the
+    // status, since some providers reject a bad key with a 400 or 403.
     code: ERR_AI_AUTH,
     retryable: false,
     pattern:
-      /\b40[13]\b|unauthorized|forbidden|invalid[\s_-]?(api[\s_-]?key|x-api-key|token)|incorrect api key|api key (not valid|expired|missing)|authentication[\s_-]?(error|failed)|no auth credentials/i,
+      /\b401\b|unauthorized|invalid[\s_-]?(api[\s_-]?key|x-api-key|token)|incorrect api key|api key (not valid|expired|missing)|authentication[\s_-]?(error|failed)|no auth credentials/i,
   },
   {
     // Billing/quota exhaustion — terminal until the account changes. Checked
@@ -50,6 +53,16 @@ const CATEGORIES: Array<{ code: string; retryable: boolean; pattern: RegExp }> =
     retryable: false,
     pattern:
       /insufficient[\s_-]?quota|exceeded your current quota|quota exceeded|out of budget|billing|credit balance|purchase credits|payment required|\b402\b/i,
+  },
+  {
+    // A valid key whose account may not use this model: a free tier, plan,
+    // region or project without access (Vercel AI Gateway's free tier, OpenAI's
+    // unsupported regions, Anthropic's `permission_error`). Choosing another
+    // model or changing the plan fixes it; a new key does not.
+    code: ERR_AI_ACCESS,
+    retryable: false,
+    pattern:
+      /\b403\b|forbidden|permission[\s_-]?(denied|error)|(do(es)? not|don't) have access|not (allowed|permitted) to (use|access|sample)|unsupported[\s_-]?country|(country|region|territory|location) (is )?not supported/i,
   },
   {
     // Transient throttling — retry after a pause is the honest advice.

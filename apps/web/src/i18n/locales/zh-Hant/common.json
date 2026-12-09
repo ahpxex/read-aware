@@ -158,6 +158,7 @@
     "aiContextWithheld": "此操作需要隱私設定禁止傳送的閱讀文字。請檢查 AI 隱私設定後繼續。",
     "aiInvalidReadingContext": "此操作提供的閱讀上下文無效。請更新應用程式或外掛後重試。",
     "aiAuth": "AI 服務商拒絕了這個 API 金鑰，請在設定中檢查。",
+    "aiAccess": "你的 AI 帳戶無權使用這個模型。請檢查服務商的方案，或在設定中換一個模型。",
     "aiRateLimited": "AI 服務商正在限流，請稍候片刻再試。",
     "aiQuota": "AI 帳戶額度或餘額已用完，請檢查你的服務商帳戶。",
     "aiNetwork": "無法連線 AI 服務商，請檢查網路後重試。",

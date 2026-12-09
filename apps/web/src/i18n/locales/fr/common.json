@@ -158,6 +158,7 @@
     "aiContextWithheld": "Cette action nécessite du texte de lecture dont vos paramètres de confidentialité empêchent l’envoi. Vérifiez les paramètres de confidentialité de l’IA.",
     "aiInvalidReadingContext": "Cette action a fourni un contexte de lecture invalide. Mettez à jour l’application ou le plugin avant de réessayer.",
     "aiAuth": "Le fournisseur d'IA a refusé la clé d'API. Vérifiez-la dans les réglages.",
+    "aiAccess": "Votre compte d'IA ne peut pas utiliser ce modèle. Vérifiez votre offre auprès du fournisseur ou choisissez un autre modèle dans les réglages.",
     "aiRateLimited": "Le fournisseur d'IA limite les requêtes pour le moment. Patientez un instant puis réessayez.",
     "aiQuota": "Le crédit ou le quota de votre compte IA est épuisé. Vérifiez votre compte fournisseur.",
     "aiNetwork": "Impossible de joindre le fournisseur d'IA. Vérifiez votre connexion puis réessayez.",

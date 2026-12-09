@@ -8,7 +8,14 @@
  * 本次扫描；其余失败或不像标题的输出，本会话内不再为该线程重试。
  */
 import type { Api, Model } from "@earendil-works/pi-ai";
-import { ERR_AI_AUTH, ERR_AI_NOT_CONFIGURED, ERR_AI_QUOTA, ERR_AI_RATE_LIMITED, errorCode } from "@read-aware/core";
+import {
+  ERR_AI_ACCESS,
+  ERR_AI_AUTH,
+  ERR_AI_NOT_CONFIGURED,
+  ERR_AI_QUOTA,
+  ERR_AI_RATE_LIMITED,
+  errorCode,
+} from "@read-aware/core";
 import type { CompleteFn } from "../models/complete";
 import { classifyModelFailure } from "../models/failure";
 import type { AgentLogPort, ConversationPort } from "../ports";
@@ -103,7 +110,13 @@ export async function generateThreadTitle(input: GenerateThreadTitleInput): Prom
 }
 
 /** Failures that will fail the same way for every thread until the account changes. */
-const ACCOUNT_FAILURES = new Set<string>([ERR_AI_AUTH, ERR_AI_QUOTA, ERR_AI_RATE_LIMITED, ERR_AI_NOT_CONFIGURED]);
+const ACCOUNT_FAILURES = new Set<string>([
+  ERR_AI_AUTH,
+  ERR_AI_ACCESS,
+  ERR_AI_QUOTA,
+  ERR_AI_RATE_LIMITED,
+  ERR_AI_NOT_CONFIGURED,
+]);
 
 export interface ThreadTitleReport {
   titled: number;

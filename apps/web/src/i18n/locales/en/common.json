@@ -158,6 +158,7 @@
     "aiContextWithheld": "This action needs reading text that your privacy settings withhold. Review AI privacy settings to continue.",
     "aiInvalidReadingContext": "This action supplied invalid reading context. Update the app or plugin before trying again.",
     "aiAuth": "The AI provider rejected the API key. Check it in Settings.",
+    "aiAccess": "Your AI account can't use this model. Check your plan with the provider, or choose another model in Settings.",
     "aiRateLimited": "The AI provider is limiting requests right now. Wait a moment and try again.",
     "aiQuota": "Your AI account is out of credit or quota. Check your provider account.",
     "aiNetwork": "Couldn't reach the AI provider. Check your connection and try again.",

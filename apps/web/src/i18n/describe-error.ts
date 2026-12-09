@@ -49,6 +49,7 @@ import {
   ERR_SYNC_TRANSPORT_UNAVAILABLE,
   ERR_SYNC_UNAUTHORIZED,
   ERR_AI_AUTH,
+  ERR_AI_ACCESS,
   ERR_AI_CONTEXT_OVERFLOW,
   ERR_AI_NETWORK,
   ERR_AI_NOT_CONFIGURED,
@@ -308,6 +309,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   // the old spelling in their errorCode column. Never remove.
   "ai-not-configured": { key: "aiNotConfigured", retryable: false, action: AI_SETTINGS },
   [ERR_AI_AUTH]: { key: "aiAuth", retryable: false, action: AI_SETTINGS },
+  [ERR_AI_ACCESS]: { key: "aiAccess", retryable: false, action: AI_SETTINGS },
   [ERR_AI_RATE_LIMITED]: { key: "aiRateLimited", retryable: true },
   [ERR_AI_QUOTA]: { key: "aiQuota", retryable: false },
   [ERR_AI_NETWORK]: { key: "aiNetwork", retryable: true },

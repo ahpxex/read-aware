@@ -158,6 +158,7 @@
     "aiContextWithheld": "Diese Aktion benötigt Lesetext, dessen Übermittlung Ihre Datenschutzeinstellungen verhindern. Prüfen Sie die KI-Datenschutzeinstellungen.",
     "aiInvalidReadingContext": "Diese Aktion hat ungültigen Lesekontext übergeben. Aktualisieren Sie die App oder das Plugin, bevor Sie es erneut versuchen.",
     "aiAuth": "Der KI-Anbieter hat den API-Schlüssel abgelehnt. Bitte in den Einstellungen prüfen.",
+    "aiAccess": "Dein KI-Konto darf dieses Modell nicht verwenden. Prüfe deinen Tarif beim Anbieter oder wähle in den Einstellungen ein anderes Modell.",
     "aiRateLimited": "Der KI-Anbieter begrenzt gerade die Anfragen. Bitte kurz warten und erneut versuchen.",
     "aiQuota": "Guthaben oder Kontingent des KI-Kontos ist aufgebraucht. Bitte das Anbieterkonto prüfen.",
     "aiNetwork": "Der KI-Anbieter ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",

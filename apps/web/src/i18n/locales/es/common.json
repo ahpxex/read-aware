@@ -158,6 +158,7 @@
     "aiContextWithheld": "Esta acción necesita texto de lectura que tus ajustes de privacidad no permiten enviar. Revisa los ajustes de privacidad de la IA.",
     "aiInvalidReadingContext": "Esta acción proporcionó un contexto de lectura no válido. Actualiza la aplicación o el complemento antes de volver a intentarlo.",
     "aiAuth": "El proveedor de IA rechazó la clave de API. Revísala en Ajustes.",
+    "aiAccess": "Tu cuenta de IA no puede usar este modelo. Revisa tu plan con el proveedor o elige otro modelo en Ajustes.",
     "aiRateLimited": "El proveedor de IA está limitando las solicitudes. Espera un momento e inténtalo de nuevo.",
     "aiQuota": "Tu cuenta de IA se quedó sin crédito o cuota. Revisa tu cuenta del proveedor.",
     "aiNetwork": "No se pudo conectar con el proveedor de IA. Comprueba tu conexión e inténtalo de nuevo.",

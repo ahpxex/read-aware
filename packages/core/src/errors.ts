@@ -137,6 +137,9 @@ export const ERR_AI_CONTEXT_CHANGED = "ai/context-changed";
 export const ERR_AI_CONTEXT_WITHHELD = "ai/context-withheld";
 export const ERR_AI_INVALID_READING_CONTEXT = "ai/invalid-reading-context";
 export const ERR_AI_AUTH = "ai/auth";
+/** The provider accepted the credential but this account may not use the
+ *  requested model: its plan, tier, region or project lacks access (HTTP 403). */
+export const ERR_AI_ACCESS = "ai/access";
 export const ERR_AI_RATE_LIMITED = "ai/rate-limited";
 export const ERR_AI_QUOTA = "ai/quota";
 export const ERR_AI_NETWORK = "ai/network";

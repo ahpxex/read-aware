@@ -158,6 +158,7 @@
     "aiContextWithheld": "此操作需要隐私设置禁止发送的阅读文本。请检查 AI 隐私设置后继续。",
     "aiInvalidReadingContext": "此操作提供的阅读上下文无效。请更新应用或插件后重试。",
     "aiAuth": "AI 服务商拒绝了这个 API 密钥，请在设置中检查。",
+    "aiAccess": "你的 AI 账户无权使用这个模型。请检查服务商的套餐，或在设置中换一个模型。",
     "aiRateLimited": "AI 服务商正在限流，请稍等片刻再试。",
     "aiQuota": "AI 账户额度或余额已用完，请检查你的服务商账户。",
     "aiNetwork": "无法连接 AI 服务商，请检查网络后重试。",

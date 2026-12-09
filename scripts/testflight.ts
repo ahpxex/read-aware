@@ -1,8 +1,9 @@
 /**
  * Hand an uploaded iOS build to public TestFlight: wait until App Store
- * Connect has processed it, give it What to Test text, add it to the public
- * (external) beta group and submit it for Beta App Review. Run by
- * .github/workflows/testflight.yml after `altool` has uploaded the IPA.
+ * Connect and TestFlight have both processed it, give it What to Test text,
+ * add it to the public (external) beta group and submit it for Beta App
+ * Review. Run by .github/workflows/testflight.yml after `altool` has uploaded
+ * the IPA.
  *
  * bun scripts/testflight.ts --version 0.6.11 --build-number 202611181230 --tag v0.6.11 [--dry-run]
  *
@@ -16,6 +17,13 @@
  * review. Every step reads state first and skips work already done, so a
  * re-run after a partial failure finishes the job without duplicating it, and
  * What to Test that a person already wrote in App Store Connect is kept.
+ *
+ * A build is ready for the beta steps only when TestFlight has processed it
+ * too: `processingState` turns VALID once App Store Connect has processed the
+ * upload, but TestFlight (which owns beta groups) learns of the build later, and
+ * until then adding it to a group answers 404 "no resource of type 'builds'"
+ * (v0.7.0's release run). Its own progress is the build's
+ * `buildBetaDetail.externalBuildState`, PROCESSING until it is done.
  */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -47,11 +55,24 @@ const signingKey = await importKey(
   readFileSync(required(process.env.APPLE_API_KEY_PATH, "APPLE_API_KEY_PATH"), "utf8"),
 );
 
-type Resource = { id: string; type: string; attributes: Record<string, unknown> };
+type Linkage = { id: string; type: string };
+type Resource = {
+  id: string;
+  type: string;
+  attributes: Record<string, unknown>;
+  relationships?: Record<string, { data?: Linkage | Linkage[] | null }>;
+};
 type Document = { data: Resource | Resource[]; included?: Resource[] };
 
+/** TestFlight states that no amount of waiting turns into a build testers can get. */
+const EXTERNAL_DEAD_ENDS: Record<string, string> = {
+  PROCESSING_EXCEPTION: "TestFlight could not process it",
+  MISSING_EXPORT_COMPLIANCE:
+    "it lacks export compliance information (ITSAppUsesNonExemptEncryption in Info.plist, or the answer in App Store Connect)",
+};
+
 const build = await waitForProcessedBuild();
-console.log(`Build ${build.id} (${version} build ${buildNumber}) is VALID`);
+console.log(`Build ${build.id} (${version} build ${buildNumber}) is processed for TestFlight`);
 await setWhatToTest(build.id);
 await addToPublicGroup(build.id);
 await submitForBetaReview(build.id);
@@ -62,19 +83,32 @@ async function waitForProcessedBuild(): Promise<Resource> {
     const found = await call<Document>(
       "GET",
       `/builds?filter[app]=${APP_ID}&filter[preReleaseVersion.version]=${encodeURIComponent(version)}` +
-        `&filter[version]=${encodeURIComponent(buildNumber)}&limit=2`,
+        `&filter[version]=${encodeURIComponent(buildNumber)}&limit=2&include=buildBetaDetail`,
     );
     const builds = found.data as Resource[];
     if (builds.length > 1) throw new Error(`More than one build is numbered ${version} (${buildNumber})`);
-    const state = (builds[0] && text(builds[0], "processingState")) || undefined;
-    if (state === "VALID") return builds[0]!;
+    const build = builds[0];
+    const state = (build && text(build, "processingState")) || undefined;
     if (state === "FAILED" || state === "INVALID") {
       throw new Error(`App Store Connect rejected build ${version} (${buildNumber}): ${state}`);
     }
-    if (Date.now() > deadline) {
-      throw new Error(`Build ${version} (${buildNumber}) was not processed within an hour (${state ?? "not listed"})`);
+    const link = build?.relationships?.buildBetaDetail?.data;
+    const betaDetail =
+      link && !Array.isArray(link)
+        ? found.included?.find((resource) => resource.type === link.type && resource.id === link.id)
+        : undefined;
+    const external = (betaDetail && text(betaDetail, "externalBuildState")) || undefined;
+    if (external && external in EXTERNAL_DEAD_ENDS) {
+      throw new Error(
+        `Build ${version} (${buildNumber}) cannot reach testers: ${EXTERNAL_DEAD_ENDS[external]} (${external})`,
+      );
     }
-    console.log(`Waiting for App Store Connect: ${state ?? "not listed yet"}`);
+    if (state === "VALID" && external && external !== "PROCESSING") return build!;
+    const progress = state ? `${state}, TestFlight ${external ?? "not reporting yet"}` : "not listed yet";
+    if (Date.now() > deadline) {
+      throw new Error(`Build ${version} (${buildNumber}) was not processed within an hour (${progress})`);
+    }
+    console.log(`Waiting for App Store Connect: ${progress}`);
     await Bun.sleep(POLL_MS);
   }
 }

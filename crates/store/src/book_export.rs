@@ -105,6 +105,10 @@ pub fn export_file_name(title: &str, author: &str, file_name: &str, format: &str
     } else if author.is_empty() || author.eq_ignore_ascii_case(UNKNOWN_AUTHOR) {
         title
     } else {
+        // A long title gives way, not the author, so the name still says
+        // whose book it is; the author keeps at most half the room.
+        let author = truncate_bytes(&author, MAX_STEM_BYTES / 2).trim_end();
+        let title = truncate_bytes(&title, MAX_STEM_BYTES - " - ".len() - author.len()).trim_end();
         format!("{title} - {author}")
     };
     let stem = safe_stem(&stem);

@@ -110,6 +110,19 @@ fn names_are_safe_on_every_platform() {
     let name = export_file_name(&"书".repeat(200), "", "long.epub", "epub");
     assert!(name.len() <= 255, "{} bytes", name.len());
     assert!(name.ends_with(".epub"));
+    // A long title is cut before the author, never the author with it.
+    let name = export_file_name(
+        &"卡拉马佐夫兄弟".repeat(20),
+        "陀思妥耶夫斯基",
+        "k.epub",
+        "epub",
+    );
+    assert!(name.len() <= 255, "{} bytes", name.len());
+    assert!(name.ends_with(" - 陀思妥耶夫斯基.epub"), "{name}");
+    // …and an absurdly long author leaves the title room too.
+    let name = export_file_name("Title", &"Author ".repeat(60), "t.epub", "epub");
+    assert!(name.starts_with("Title - Author"), "{name}");
+    assert!(name.len() <= 255, "{} bytes", name.len());
 }
 
 #[test]

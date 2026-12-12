@@ -101,7 +101,7 @@ export function buildResourceTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       label: "Prepare original book file",
       executionMode: "sequential",
       description:
-        "After user approval, obtain a temporary export-only reference to a book's locally available original file. null means no local original; it does not download missing content. Book threads are limited to the current book. Never use this to bypass spoiler/privacy-aware reading tools: original book bytes cannot be read into the model. No path or storage key is returned. Use manage_resource(request.operation=save) to let the user choose a destination, then manage_resource(request.operation=release).",
+        "After user approval, obtain a temporary export-only reference to a book's locally available original file. null means no local original; it does not download missing content. Book threads are limited to the current book. Never use this to bypass spoiler/privacy-aware reading tools: original book bytes cannot be read into the model. No path or storage key is returned. Use manage_resource(request.operation=save) to let the user choose a destination, then manage_resource(request.operation=release). To export books' files for the user (one or many), use export_book_files instead: one call, no reference to release.",
       parameters: obj({ bookId: opt(str({ minLength: 1, maxLength: 256 })) }),
       execute: async (toolCallId, params, signal, onUpdate) => {
         const bookId = (params as { bookId?: string }).bookId ?? (scope.kind === "book" ? scope.bookId : "");

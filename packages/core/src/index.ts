@@ -2,6 +2,7 @@ export * from "./entities";
 export * from "./errors";
 export * from "./interaction-form";
 export * from "./book-removal";
+export * from "./book-export";
 export * from "./reading-time";
 export * from "./reading-insights";
 export * from "./model-catalog";

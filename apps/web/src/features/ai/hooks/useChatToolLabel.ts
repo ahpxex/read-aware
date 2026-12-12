@@ -55,6 +55,7 @@ const TOOL_LABEL_KEYS = {
   look_up_book_metadata: "chat.tools.look_up_book_metadata",
   delete_book: "chat.tools.delete_book",
   delete_books: "chat.tools.delete_books",
+  export_book_files: "chat.tools.export_book_files",
   list_book_removal_cleanup: "chat.tools.list_book_removal_cleanup",
   check_book_files: "chat.tools.check_book_files",
   delete_collection: "chat.tools.delete_collection",

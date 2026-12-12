@@ -79,7 +79,7 @@ export function buildHostIOTools(deps: RuntimeDeps): AgentTool[] {
       name: "export_text_file",
       label: "Export text file",
       description:
-        "Export supplied text through the host's native save dialog in response to the user's export request. The user chooses the destination; filename is only a suggested basename, never a filesystem path grant. A cancelled dialog returns saved:false. Does not export raw database data or read any file. Cancellation before the chosen file write prevents it; committed writes are not rolled back.",
+        "Export supplied text through the host's native save dialog in response to the user's export request. The user chooses the destination; filename is only a suggested basename, never a filesystem path grant. A cancelled dialog returns saved:false. Does not export raw database data, read any file or export books' files (that is export_book_files). Cancellation before the chosen file write prevents it; committed writes are not rolled back.",
       parameters: obj({
         filename: str({ minLength: 1, maxLength: 256 }),
         content: str({ maxLength: 1_000_000 }),

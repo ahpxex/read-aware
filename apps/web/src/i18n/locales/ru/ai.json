@@ -25,6 +25,7 @@
       "get_reading_time": "Проверяю текущее время чтения",
       "get_reading_insights": "Тенденции чтения",
       "delete_books": "Удаление книг",
+      "export_book_files": "Экспорт файлов книг",
       "list_book_removal_cleanup": "Проверка ожидающей очистки файлов",
       "check_book_files": "Проверка файлов книг",
       "search_memory": "Вспоминаю",

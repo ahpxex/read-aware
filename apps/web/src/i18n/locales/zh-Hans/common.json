@@ -106,6 +106,8 @@
     "readingTimeUnavailable": "无法读取阅读时长。",
     "readingTimeLimit": "请先关闭另一个实时阅读时长视图。",
     "bookRemovalInvalid": "请选择 1–1000 个有效的书籍 ID。",
+    "bookExportInvalid": "请选择 1–1000 个要导出的有效书籍 ID。",
+    "bookExportBusy": "另一项书籍导出还没完成，请先完成或取消它，再重试。",
     "bookRemovalCleanupPending": "书籍已移除，但本地文件清理尚未完成。",
     "bookRemovalReappeared": "书籍已重新出现，未释放其文件。",
     "bookCleanupInvalid": "文件清理查询参数无效。",

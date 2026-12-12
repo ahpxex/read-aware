@@ -7,7 +7,7 @@ import type { BookOverview, LibraryPort } from "@read-aware/agent";
 import type { BookStats, BookSummary, Id } from "@read-aware/core";
 import { createDomainApi } from "../../../../domain";
 import { classifyBookIfUnclassified } from "../../../../domain/book-classification";
-import { checkBookFiles } from "../../../library";
+import { checkBookFiles, exportBookOriginals } from "../../../library";
 import { agentBookImportTasks } from "../../../../domain/library-import-tasks";
 import { inspectResourceBook } from "../../../../domain/book-inspection";
 import { agentResources } from "../../../../services/resources";
@@ -62,6 +62,7 @@ export function createLibraryPort(): LibraryPort {
     getContentState: library.queries.books.getContentState,
     // Host composition, like import tasks: not part of the library domain surface plugins receive.
     checkBookFiles: (bookIds, signal) => checkBookFiles(bookIds, signal),
+    exportBookFiles: (bookIds, signal) => exportBookOriginals(bookIds, signal),
     retryEnrichment: library.commands.books.retryEnrichment,
     startImportResource: (threadKey, id, signal) =>
       agentBookImportTasks(threadKey).start({ kind: "resource", resourceId: id }, signal),

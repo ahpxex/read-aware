@@ -106,6 +106,8 @@
     "readingTimeUnavailable": "読書時間を読み込めませんでした。",
     "readingTimeLimit": "別の読書時間ビューを閉じてください。",
     "bookRemovalInvalid": "有効な書籍 ID を 1～1000 件選択してください。",
+    "bookExportInvalid": "書き出す有効な本の ID を 1〜1000 件選んでください。",
+    "bookExportBusy": "別の本の書き出しがまだ開いています。完了するかキャンセルしてから、もう一度お試しください。",
     "bookRemovalCleanupPending": "本は削除されましたが、ローカルファイルの削除は完了していません。",
     "bookRemovalReappeared": "本が再び存在するため、ファイルは削除されませんでした。",
     "bookCleanupInvalid": "ファイル削除の検索条件が無効です。",

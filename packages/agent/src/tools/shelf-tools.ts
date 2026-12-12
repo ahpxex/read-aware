@@ -8,6 +8,7 @@ import { presentBookStats, presentStatsOverview } from "./format-stats";
 import { textResult } from "./tool-result";
 import { requestUserInteraction } from "./user-interaction";
 import { buildDeleteBooksTool, buildListBookRemovalCleanupTool } from "./delete-books";
+import { buildExportBookFilesTool } from "./export-book-files";
 import { buildReadingTimeTool } from "./reading-time";
 import { buildReadingInsightsTool } from "./reading-insights";
 import { arr, bool, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
@@ -321,6 +322,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
       buildReadingInsightsTool(scope, deps),
       updateBook,
       deleteBook,
+      buildExportBookFilesTool(scope, deps),
     ];
   }
 
@@ -333,6 +335,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     manageCollection,
     deleteBook,
     buildDeleteBooksTool(scope, deps),
+    buildExportBookFilesTool(scope, deps),
     buildListBookRemovalCleanupTool(deps),
     deleteCollection,
   ];

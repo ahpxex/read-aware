@@ -106,6 +106,8 @@
     "readingTimeUnavailable": "Reading time could not be loaded.",
     "readingTimeLimit": "Close another live reading-time view before opening this one.",
     "bookRemovalInvalid": "Choose 1-1000 valid book IDs.",
+    "bookExportInvalid": "Choose 1-1000 valid book IDs to export.",
+    "bookExportBusy": "Another book export is still open. Finish or cancel it, then try again.",
     "bookRemovalCleanupPending": "The books were removed, but local file cleanup did not finish.",
     "bookRemovalReappeared": "A book is present again. Its files were not released.",
     "bookCleanupInvalid": "The file cleanup query is invalid.",

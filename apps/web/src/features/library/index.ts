@@ -23,3 +23,4 @@ export type { BookQuoteLocations, BookQuoteMatch, BookQuoteResult } from "./lib/
 export { warmupBookPickerNative } from "./lib/pick-book-files";
 // The shelf offers "export original file" only for books with a file on this device.
 export { canExportBook } from "./lib/book-export";
+export { exportBookOriginals } from "./lib/export-book-originals";

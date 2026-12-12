@@ -106,6 +106,8 @@
     "readingTimeUnavailable": "Die Lesezeit konnte nicht geladen werden.",
     "readingTimeLimit": "Schließe zuerst eine andere Live-Lesezeitansicht.",
     "bookRemovalInvalid": "Wähle 1–1000 gültige Buch-IDs.",
+    "bookExportInvalid": "Wählen Sie 1–1000 gültige Buch-IDs zum Exportieren.",
+    "bookExportBusy": "Ein anderer Buchexport ist noch geöffnet. Schließen Sie ihn ab oder brechen Sie ihn ab und versuchen Sie es dann erneut.",
     "bookRemovalCleanupPending": "Die Bücher wurden entfernt, aber die lokalen Dateien wurden noch nicht vollständig bereinigt.",
     "bookRemovalReappeared": "Ein Buch ist wieder vorhanden. Seine Dateien wurden nicht entfernt.",
     "bookCleanupInvalid": "Die Abfrage zur Dateibereinigung ist ungültig.",

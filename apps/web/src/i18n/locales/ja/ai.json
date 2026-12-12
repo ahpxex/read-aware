@@ -25,6 +25,7 @@
       "get_reading_time": "現在の読書時間を確認しています",
       "get_reading_insights": "読書傾向",
       "delete_books": "本を削除しています",
+      "export_book_files": "本のファイルを書き出しています",
       "list_book_removal_cleanup": "未完了のファイル削除を確認しています",
       "check_book_files": "書籍ファイルを確認しています",
       "search_memory": "記憶を呼び出しています",

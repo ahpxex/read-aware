@@ -642,6 +642,22 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
           remaining: 0,
         };
       },
+      // A user who saves where the dialog suggests: books here are exported,
+      // the rest are not on this device. One book goes through a save dialog,
+      // where the user may rename it, so it carries no file name.
+      exportBookFiles: async (bookIds) => {
+        const unknown = bookIds.filter((id) => !books.some((book) => book.id === id));
+        if (unknown.length) throw new AppError("library/book-not-found", `Unknown book IDs: ${unknown.join(", ")}`);
+        const results = [...new Set(bookIds)].map((bookId) => {
+          const book = books.find((entry) => entry.id === bookId)!;
+          if (book.format === "virtual" || book.fileOnDevice === false)
+            return { status: "unavailable" as const, bookId };
+          return bookIds.length === 1
+            ? { status: "exported" as const, bookId }
+            : { status: "exported" as const, bookId, fileName: `${book.title}.${book.format}` };
+        });
+        return { cancelled: false, results };
+      },
       retryEnrichment: async () => {
         throw new AppError("ui/unavailable", "Attach an enrichment fixture");
       },

@@ -1,3 +1,4 @@
+import type { BookExportReceipt } from "@read-aware/core";
 import { invoke } from "./ipc";
 import { isAndroid, isTauri } from "./environment";
 
@@ -9,18 +10,9 @@ import { isAndroid, isTauri } from "./environment";
  * never replaces a file already at the destination.
  */
 
-/** What happened to one book of a bulk export. */
-export type BookExportResult =
-  /** `fileName` is absent when the user named the file in a save dialog. */
-  | { status: "exported"; bookId: string; fileName?: string }
-  | { status: "unavailable"; bookId: string }
-  | { status: "failed"; bookId: string; code: string; message: string };
-
-export type BulkBookExport = {
-  /** The user backed out of the last platform step (iOS); nothing was written. */
-  cancelled: boolean;
-  results: BookExportResult[];
-};
+/** What happened to one book; the shell's bulk receipt is the core receipt. */
+export type { BookExportResult } from "@read-aware/core";
+export type BulkBookExport = BookExportReceipt;
 
 /** Exports need the native shell: the browser preview has no library files. */
 export function canExportBookFiles(): boolean {

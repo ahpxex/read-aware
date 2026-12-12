@@ -144,6 +144,15 @@ export interface LibraryPort {
     bookIds?: readonly string[],
     signal?: AbortSignal,
   ): Promise<import("@read-aware/core").BookFileCheckResult>;
+  /**
+   * Export books' original files where the user chooses in a native dialog:
+   * one book through the save dialog, several into a folder. Rejects with
+   * library/export-busy while another export's dialog is open.
+   */
+  exportBookFiles(
+    bookIds: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<import("@read-aware/core").BookExportReceipt>;
   retryEnrichment(bookId: string, signal?: AbortSignal): Promise<import("@read-aware/core").BookEnrichmentReceipt>;
   startImportResource(
     threadKey: string,

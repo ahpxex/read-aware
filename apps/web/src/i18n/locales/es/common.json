@@ -106,6 +106,8 @@
     "readingTimeUnavailable": "No se pudo cargar el tiempo de lectura.",
     "readingTimeLimit": "Cierra primero otra vista del tiempo de lectura en directo.",
     "bookRemovalInvalid": "Selecciona entre 1 y 1000 identificadores de libros válidos.",
+    "bookExportInvalid": "Elige entre 1 y 1000 ID de libros válidos para exportar.",
+    "bookExportBusy": "Otra exportación de libros sigue abierta. Termínala o cancélala y vuelve a intentarlo.",
     "bookRemovalCleanupPending": "Los libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
     "bookRemovalReappeared": "Un libro vuelve a estar presente. Sus archivos no se eliminaron.",
     "bookCleanupInvalid": "La consulta de limpieza de archivos no es válida.",

@@ -51,6 +51,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   },
   delete_book: { keywords: ["remove", "shelf", "trash"] },
   delete_books: { keywords: ["remove", "shelf", "trash", "bulk", "several", "many"] },
+  export_book_files: { keywords: ["export book", "save book", "epub", "pdf", "copy out", "original file"] },
   list_book_removal_cleanup: { keywords: ["leftover", "orphan", "disk space"] },
   list_collections: { keywords: ["folder", "group", "category", "shelf"] },
   manage_collection: {
@@ -159,7 +160,7 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   // Files and resources
   acquire_resource: { keywords: ["pick file", "choose file", "upload", "download", "original file", "cover image"] },
   manage_resource: {
-    keywords: ["save file", "export book", "copy image", "open with"],
+    keywords: ["save file", "copy image", "open with"],
     companions: ["acquire_resource"],
   },
   resource_directory: { keywords: ["folder", "directory", "browse"] },

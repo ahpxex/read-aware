@@ -194,18 +194,29 @@ fn truncate_bytes(value: &str, max: usize) -> &str {
     &value[..end]
 }
 
+/// `name`, then "stem (2).ext", "stem (3).ext"… for a name that is taken.
+fn candidate_names(name: &str) -> impl Iterator<Item = String> + '_ {
+    let (stem, extension) = split_extension(name);
+    (1..=MAX_NAME_ATTEMPTS).map(move |attempt| match (attempt, extension) {
+        (1, _) => name.to_owned(),
+        (n, Some(extension)) => format!("{stem} ({n}).{extension}"),
+        (n, None) => format!("{stem} ({n})"),
+    })
+}
+
+fn names_exhausted(name: &str, dir: &Path) -> CommandError {
+    CommandError::internal(format!(
+        "Too many files named like {name} in {}",
+        dir.display()
+    ))
+}
+
 /// Create `name` in `dir`, or "stem (2).ext", "stem (3).ext"… when a file by
 /// that name (in any case, on a case-insensitive volume) is already there.
 /// Creation is exclusive, so an existing file is never opened, let alone
 /// truncated, even if another process creates it concurrently.
 pub fn create_unique(dir: &Path, name: &str) -> Result<(File, PathBuf), CommandError> {
-    let (stem, extension) = split_extension(name);
-    for attempt in 1..=MAX_NAME_ATTEMPTS {
-        let candidate = match (attempt, extension) {
-            (1, _) => name.to_owned(),
-            (n, Some(extension)) => format!("{stem} ({n}).{extension}"),
-            (n, None) => format!("{stem} ({n})"),
-        };
+    for candidate in candidate_names(name) {
         let path = dir.join(&candidate);
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(file) => return Ok((file, path)),
@@ -218,10 +229,31 @@ pub fn create_unique(dir: &Path, name: &str) -> Result<(File, PathBuf), CommandE
             }
         }
     }
-    Err(CommandError::internal(format!(
-        "Too many files named like {name} in {}",
-        dir.display()
-    )))
+    Err(names_exhausted(name, dir))
+}
+
+/// Put `original` into a private staging `dir` under its export name (made
+/// unique) as a hard link to the stored blob, so staging a whole library for
+/// a platform export picker does not double its size on disk; a copy when the
+/// file system cannot link. Only for an app-private stage that is read once
+/// and deleted: a linked file *is* the library's blob, so nothing may write
+/// to it. Returns the staged file's name.
+pub fn stage_into_dir(original: &BookOriginal, dir: &Path) -> Result<String, CommandError> {
+    for candidate in candidate_names(&original.export_name) {
+        match std::fs::hard_link(&original.path, dir.join(&candidate)) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+            Err(error) => {
+                log::info!("staging by copy, the blob cannot be linked: {error}");
+                let path = export_into_dir(original, dir)?;
+                return Ok(path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default());
+            }
+        }
+    }
+    Err(names_exhausted(&original.export_name, dir))
 }
 
 /// Copy `original` into `dir` under its export name (made unique). The new

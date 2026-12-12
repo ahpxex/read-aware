@@ -189,3 +189,23 @@ fn a_book_whose_file_is_not_here_is_unavailable() {
     assert!(matches!(&results[0], BookExport::Unavailable { .. }));
     assert_eq!(std::fs::read_dir(out.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn staging_links_the_blob_under_unique_names() {
+    let lib = library();
+    let bytes = b"Call me Ishmael.\n";
+    let id = import(&lib, "moby dick - herman melville.txt", bytes);
+    let original = {
+        let conn = lib.db.0.lock().unwrap();
+        book_original(&conn, lib.dir.path(), &id).unwrap().unwrap()
+    };
+    let stage = tempfile::tempdir_in(lib.dir.path()).unwrap();
+    let first = stage_into_dir(&original, stage.path()).unwrap();
+    let second = stage_into_dir(&original, stage.path()).unwrap();
+    assert_eq!(first, "Moby Dick - Herman Melville.txt");
+    assert_eq!(second, "Moby Dick - Herman Melville (2).txt");
+    assert_eq!(std::fs::read(stage.path().join(&second)).unwrap(), bytes);
+    // Removing the stage leaves the library's file in place.
+    drop(stage);
+    assert_eq!(std::fs::read(&original.path).unwrap(), bytes);
+}

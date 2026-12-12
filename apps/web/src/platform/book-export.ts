@@ -11,7 +11,8 @@ import { isAndroid, isTauri } from "./environment";
 
 /** What happened to one book of a bulk export. */
 export type BookExportResult =
-  | { status: "exported"; bookId: string; fileName: string }
+  /** `fileName` is absent when the user named the file in a save dialog. */
+  | { status: "exported"; bookId: string; fileName?: string }
   | { status: "unavailable"; bookId: string }
   | { status: "failed"; bookId: string; code: string; message: string };
 

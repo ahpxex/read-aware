@@ -2,8 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { describeError, describeErrorCode, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
-import { canExportBookFiles, chooseExportFolder, exportBookFile, exportBookFiles } from "../../../platform/book-export";
+import { canExportBookFiles } from "../../../platform/book-export";
 import { summarizeBookExport } from "../lib/book-export";
+import { exportBooksToFolder, exportOneBook } from "../lib/book-export-flow";
 import { focusBookPickerNative } from "../lib/pick-book-files";
 import type { LibraryBook } from "../lib/library-types";
 
@@ -20,11 +21,6 @@ export function useBookExport() {
   const tRef = useRef(t);
   tRef.current = t;
   const [exporting, setExporting] = useState(false);
-  const busyRef = useRef(false);
-  // The folder panel is the shared standalone macOS open panel, which a click
-  // on the main window can tuck behind it. While it is open, the export button
-  // brings it forward instead of looking dead.
-  const choosingFolderRef = useRef(false);
 
   const reportFailure = useCallback(
     (error: unknown) => {
@@ -41,20 +37,26 @@ export function useBookExport() {
   /** Starts the save dialog for one book; the outcome is reported, never thrown. */
   const exportBook = useCallback(
     (book: LibraryBook) => {
-      if (busyRef.current) return;
-      busyRef.current = true;
-      exportBookFile(book.id)
-        .then((saved) => {
-          if (!saved) return;
+      exportOneBook(book.id)
+        .then((outcome) => {
+          // Another export's panel is open — on macOS the folder panel can sit
+          // behind the main window — so bring it forward instead of looking dead.
+          if (outcome.status === "busy") return void focusBookPickerNative();
+          if (outcome.status === "cancelled") return;
+          if (outcome.results[0]?.status === "exported") {
+            toast({
+              title: tRef.current("export.doneTitle"),
+              description: tRef.current("export.savedOne", { title: book.title }),
+            });
+            return;
+          }
           toast({
-            title: tRef.current("export.doneTitle"),
-            description: tRef.current("export.savedOne", { title: book.title }),
+            variant: "destructive",
+            title: tRef.current("export.failedTitle"),
+            description: describeErrorCode("library/content-unavailable")?.body ?? tRef.current("export.failed"),
           });
         })
-        .catch(reportFailure)
-        .finally(() => {
-          busyRef.current = false;
-        });
+        .catch(reportFailure);
     },
     [reportFailure, toast],
   );
@@ -62,25 +64,19 @@ export function useBookExport() {
   /** Resolves true once the books were exported (in full or in part), false when the user cancelled or nothing could be. */
   const exportBooks = useCallback(
     async (books: readonly LibraryBook[]): Promise<boolean> => {
-      if (choosingFolderRef.current) {
-        void focusBookPickerNative();
-        return false;
-      }
-      if (busyRef.current || books.length === 0) return false;
-      busyRef.current = true;
+      if (books.length === 0) return false;
       try {
-        choosingFolderRef.current = true;
-        const token = await chooseExportFolder(tRef.current("export.folderDialogTitle")).finally(() => {
-          choosingFolderRef.current = false;
-        });
-        if (!token) return false;
-        setExporting(true);
-        const receipt = await exportBookFiles(
+        const outcome = await exportBooksToFolder(
           books.map((book) => book.id),
-          token,
+          tRef.current("export.folderDialogTitle"),
+          { onWriting: () => setExporting(true) },
         );
-        if (receipt.cancelled) return false;
-        const { exported, unavailable, failed } = summarizeBookExport(receipt.results);
+        if (outcome.status === "busy") {
+          void focusBookPickerNative();
+          return false;
+        }
+        if (outcome.status === "cancelled") return false;
+        const { exported, unavailable, failed } = summarizeBookExport(outcome.results);
         for (const failure of failed) log.error("book export failed", failure);
         if (unavailable === 0 && failed.length === 0) {
           toast({
@@ -107,7 +103,6 @@ export function useBookExport() {
         reportFailure(error);
         return false;
       } finally {
-        busyRef.current = false;
         setExporting(false);
       }
     },

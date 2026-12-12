@@ -12,6 +12,7 @@
 // 0 exported, 1 cancelled, 2 error — no parking, no polling.
 
 #import <UIKit/UIKit.h>
+#import "PresentingWindow.h"
 #include <stdint.h>
 
 // Defined in the Rust crate (src/export_pick.rs); resolved when the app links libapp.a.
@@ -49,19 +50,6 @@ static NSMutableDictionary<NSNumber *, NSObject *> *raExportPickDelegates;
 }
 @end
 
-static UIViewController *ra_export_presenting_controller(void) {
-  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-    if (![scene isKindOfClass:[UIWindowScene class]]) continue;
-    for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-      if (!window.isKeyWindow) continue;
-      UIViewController *controller = window.rootViewController;
-      while (controller.presentedViewController != nil) controller = controller.presentedViewController;
-      return controller;
-    }
-  }
-  return nil;
-}
-
 // Copies every path before returning: the caller's strings do not outlive this call.
 static void ra_export_pick_start(uint64_t pickId, const char *const *paths, size_t count) {
   NSMutableArray<NSURL *> *urls = [NSMutableArray arrayWithCapacity:count];
@@ -74,7 +62,7 @@ static void ra_export_pick_start(uint64_t pickId, const char *const *paths, size
     [urls addObject:[NSURL fileURLWithPath:filePath]];
   }
   dispatch_async(dispatch_get_main_queue(), ^{
-    UIViewController *presenter = ra_export_presenting_controller();
+    UIViewController *presenter = ra_presenting_controller();
     if (presenter == nil || urls.count == 0) {
       ra_export_pick_finished(pickId, 2,
                               urls.count == 0 ? "invalid staged path" : "no window to present from");

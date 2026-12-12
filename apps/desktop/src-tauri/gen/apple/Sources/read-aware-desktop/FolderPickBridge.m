@@ -15,6 +15,7 @@
 
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import "PresentingWindow.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -141,19 +142,6 @@ static NSDictionary *ra_walk(NSURL *root, int generation) {
 @end
 
 static RAFolderPickDelegate *raFolderPickDelegate;
-
-static UIViewController *ra_presenting_controller(void) {
-  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-    if (![scene isKindOfClass:[UIWindowScene class]]) continue;
-    for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-      if (!window.isKeyWindow) continue;
-      UIViewController *controller = window.rootViewController;
-      while (controller.presentedViewController != nil) controller = controller.presentedViewController;
-      return controller;
-    }
-  }
-  return nil;
-}
 
 static void ra_folder_pick_start(int32_t generation) {
   @synchronized(raFolderPickLock) {

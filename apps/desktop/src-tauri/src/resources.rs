@@ -227,24 +227,11 @@ pub async fn resource_open_book(
         let file = {
             let db = app.state::<crate::storage::Db>();
             let conn = db.0.lock()?;
-            let exists: bool = conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM books WHERE id=?1)",
-                [&book_id],
-                |row| row.get(0),
-            )?;
-            if !exists {
-                return Err(CommandError::new("fs/not-found", "Book no longer exists"));
-            }
             let data = app.state::<crate::storage::DataDir>();
-            let Some((path, _)) = crate::storage::get_blob_record_inner(
-                &conn,
-                &data.0,
-                &format!("bookfile:{book_id}"),
-            )?
-            else {
-                return Ok(None);
-            };
-            File::open(path)?
+            match read_aware_store::book_export::book_original(&conn, &data.0, &book_id)? {
+                Some(original) => File::open(original.path)?,
+                None => return Ok(None),
+            }
         };
         let scratch = scratch_dir(&app)?;
         let resources = app.state::<ResourceFiles>();

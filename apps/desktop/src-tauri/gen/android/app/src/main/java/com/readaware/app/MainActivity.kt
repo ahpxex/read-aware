@@ -36,6 +36,8 @@ class MainActivity : TauriActivity() {
     /** The font-file picker (custom reading fonts). */
     private const val FONT_PICK_REQUEST = 51735
     private const val RESOURCE_PICK_REQUEST = 51736
+    /** The folder (SAF tree) picker for bulk book exports. */
+    private const val EXPORT_FOLDER_PICK_REQUEST = 51737
     /** Mirrors `MAX_FOLDER_BOOKS` / `MAX_FOLDER_DEPTH` in book_folders.rs. */
     private const val FOLDER_PICK_MAX_BOOKS = 5000
     private const val FOLDER_PICK_MAX_DEPTH = 32
@@ -81,6 +83,11 @@ class MainActivity : TauriActivity() {
    *  polling for the same reason as [bookPickResult]. Null while the picker
    *  is open or the walk is still running. */
   @Volatile private var folderPickResult: String? = null
+  /** Generation of the export-folder pick in flight; 0 = none. */
+  @Volatile private var exportFolderPickGeneration = 0
+  /** Parked export-folder pick as JSON (see library_export.rs), collected by
+   *  polling for the same reason as [bookPickResult]. */
+  @Volatile private var exportFolderPickResult: String? = null
   /** APK waiting for the user to grant this app install-source permission. */
   @Volatile private var pendingUpdateApkPath: String? = null
 
@@ -543,6 +550,72 @@ class MainActivity : TauriActivity() {
     return result
   }
 
+  /** Called from Rust (`export_folder_pick_start`): open the system folder
+   *  picker to choose where a bulk book export goes. The outcome (the granted
+   *  tree's URI) is parked in [exportFolderPickResult]; Rust turns it into a
+   *  single-use grant, so the webview never sees the URI. */
+  fun startExportFolderPick(generation: Int) {
+    exportFolderPickGeneration = generation
+    exportFolderPickResult = null
+    runOnUiThread {
+      try {
+        // A picked tree comes with read and write access for this activity.
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), EXPORT_FOLDER_PICK_REQUEST)
+      } catch (error: Throwable) {
+        exportFolderPickResult = folderPickOutcome(generation, "error")
+          .put("error", error.message ?: error.javaClass.name)
+          .toString()
+        exportFolderPickGeneration = 0
+      }
+    }
+  }
+
+  /** Called from Rust (`export_folder_pick_poll`): hand over (and clear) the
+   *  parked export-folder pick, or null while the picker is open. */
+  fun takeExportFolderPickResult(): String? {
+    val result = exportFolderPickResult
+    if (result != null) exportFolderPickResult = null
+    return result
+  }
+
+  private fun onExportFolderPicked(resultCode: Int, data: Intent?) {
+    val generation = exportFolderPickGeneration
+    exportFolderPickGeneration = 0
+    val tree = data?.data
+    exportFolderPickResult = if (resultCode != RESULT_OK || tree == null) {
+      folderPickOutcome(generation, "cancelled").toString()
+    } else {
+      folderPickOutcome(generation, "picked").put("tree", tree.toString()).toString()
+    }
+  }
+
+  /** Called from Rust (`library_export_books`): create an empty document named
+   *  [displayName] at the top of the granted [tree]; Rust then writes the
+   *  book into it. The provider never replaces an existing file — it picks a
+   *  free name ("Title (1).epub") instead. Returns "<uri>\n<name it got>";
+   *  throws when the provider refuses. */
+  fun createExportDocument(tree: String, mimeType: String, displayName: String): String {
+    val treeUri = Uri.parse(tree)
+    val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+      treeUri,
+      android.provider.DocumentsContract.getTreeDocumentId(treeUri),
+    )
+    val created = android.provider.DocumentsContract.createDocument(
+      contentResolver,
+      parent,
+      mimeType.ifEmpty { "application/octet-stream" },
+      displayName,
+    ) ?: throw IllegalStateException("the document provider did not create $displayName")
+    val name = queryDisplayName(created) ?: displayName
+    return "$created\n$name"
+  }
+
+  /** Called from Rust when writing a created export document failed: remove
+   *  it so no partial book is left behind. */
+  fun deleteExportDocument(uri: String): Boolean =
+    android.provider.DocumentsContract.deleteDocument(contentResolver, Uri.parse(uri))
+
   private fun folderPickOutcome(generation: Int, status: String) =
     org.json.JSONObject().put("generation", generation).put("status", status)
 
@@ -640,6 +713,10 @@ class MainActivity : TauriActivity() {
     super.onActivityResult(requestCode, resultCode, data)
     if (requestCode == FOLDER_PICK_REQUEST) {
       onFolderPicked(resultCode, data)
+      return
+    }
+    if (requestCode == EXPORT_FOLDER_PICK_REQUEST) {
+      onExportFolderPicked(resultCode, data)
       return
     }
     if (requestCode == RESOURCE_PICK_REQUEST) {

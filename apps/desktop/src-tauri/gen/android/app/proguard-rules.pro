@@ -40,6 +40,10 @@
     public java.lang.String takeFontPickResult();
     public void startFolderPick(int);
     public java.lang.String takeFolderPickResult();
+    public void startExportFolderPick(int);
+    public java.lang.String takeExportFolderPickResult();
+    public java.lang.String createExportDocument(java.lang.String, java.lang.String, java.lang.String);
+    public boolean deleteExportDocument(java.lang.String);
     public int batteryLevelPercent();
     public boolean batteryCharging();
     public java.lang.String textProcessors();

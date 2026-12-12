@@ -13,6 +13,10 @@
 //!   destroyed. Preparing and capturing a large library can outlast any fixed
 //!   lifetime, and the grant is useless outside that task.
 //!
+//! Folder grants are single-use tokens too, kept apart from file tokens so
+//! one kind can never be redeemed as the other: a folder the user picked to
+//! export several books into (`library_export_books`).
+//!
 //! Checked alternatives: the dialog plugin's fs-scope grant is process-wide
 //! and permanent, and also covers every file the user ever OPENED (picked
 //! books), so it cannot express "this save, once".
@@ -59,9 +63,26 @@ pub(crate) enum SaveTarget {
     Export { filename: String },
 }
 
+/// A folder the user picked to export files into. Every file written there
+/// is created new; nothing in the folder is ever replaced.
+#[derive(Debug)]
+pub(crate) enum FolderTarget {
+    /// Desktop: a folder from the native folder dialog.
+    #[cfg_attr(mobile, allow(dead_code))]
+    Path(PathBuf),
+    /// Android: a document tree from the system folder picker, as its URI.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    Tree(String),
+    /// iOS: the destination is chosen in the export picker once the files
+    /// are staged (see `StagedExport`).
+    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    Export,
+}
+
 #[derive(Default)]
 struct Grants {
     tokens: HashMap<String, (SaveTarget, Instant)>,
+    folders: HashMap<String, (FolderTarget, Instant)>,
     /// One pending session grant per window: a newer choice replaces it.
     sessions: HashMap<String, (String, SaveTarget)>,
 }
@@ -83,6 +104,32 @@ impl SaveTargets {
 
     pub(crate) fn redeem(&self, token: &str, now: Instant) -> Result<SaveTarget, CommandError> {
         let issued = self.0.lock()?.tokens.remove(token);
+        match issued {
+            Some((target, at)) if now.duration_since(at) < TARGET_LIFETIME => Ok(target),
+            _ => Err(invalid_target()),
+        }
+    }
+
+    pub(crate) fn issue_folder(
+        &self,
+        target: FolderTarget,
+        now: Instant,
+    ) -> Result<String, CommandError> {
+        let token = uuid::Uuid::new_v4().to_string();
+        let mut grants = self.0.lock()?;
+        grants
+            .folders
+            .retain(|_, (_, issued)| now.duration_since(*issued) < TARGET_LIFETIME);
+        grants.folders.insert(token.clone(), (target, now));
+        Ok(token)
+    }
+
+    pub(crate) fn redeem_folder(
+        &self,
+        token: &str,
+        now: Instant,
+    ) -> Result<FolderTarget, CommandError> {
+        let issued = self.0.lock()?.folders.remove(token);
         match issued {
             Some((target, at)) if now.duration_since(at) < TARGET_LIFETIME => Ok(target),
             _ => Err(invalid_target()),
@@ -211,9 +258,10 @@ pub(crate) enum Delivery {
     Export(StagedExport),
 }
 
-/// A produced file staged for the iOS export picker at
-/// `export-staging/<uuid>/<filename>`; the directory is removed when
-/// `present` returns and on drop — staged output never outlives the attempt.
+/// Produced files staged for the iOS export picker at
+/// `export-staging/<uuid>/<filename>` (one file for a save, several for a
+/// bulk export); the directory is removed when `present` returns and on
+/// drop — staged output never outlives the attempt.
 /// The staging root is never purged while the app runs (two exports can
 /// overlap: a second picker may be open while a first stage still exists);
 /// leftovers from a killed process are removed at startup by
@@ -221,18 +269,57 @@ pub(crate) enum Delivery {
 pub(crate) struct StagedExport {
     root: PathBuf,
     #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
-    filename: String,
+    filenames: Vec<String>,
 }
 
 impl StagedExport {
-    /// The staged file the export picker copies out.
+    /// A fresh, empty stage under `<cache>/export-staging`; fill it with
+    /// [`StagedExport::dir`] and record each file with [`StagedExport::add`].
     #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn create(cache_dir: &Path) -> Result<Self, CommandError> {
+        let root = cache_dir
+            .join("export-staging")
+            .join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&root)?;
+        Ok(StagedExport {
+            root,
+            filenames: Vec::new(),
+        })
+    }
+
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn dir(&self) -> &Path {
+        &self.root
+    }
+
+    /// Record a finished file in the stage; the picker exports it.
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn add(&mut self, filename: String) {
+        self.filenames.push(filename);
+    }
+
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.filenames.is_empty()
+    }
+
+    /// The staged file the export picker copies out (a single-file save).
+    #[cfg(test)]
     pub(crate) fn staged_file(&self) -> PathBuf {
-        self.root.join(&self.filename)
+        self.root.join(&self.filenames[0])
+    }
+
+    /// Every staged file, in the order they were added.
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn staged_files(&self) -> Vec<PathBuf> {
+        self.filenames
+            .iter()
+            .map(|name| self.root.join(name))
+            .collect()
     }
 
     /// Presents the export picker and blocks until it resolves: `true` when
-    /// the file was exported, `false` when the user cancelled.
+    /// the files were exported, `false` when the user cancelled.
     pub(crate) fn present(self, io: &impl SaveIo) -> Result<bool, CommandError> {
         io.present_export(&self)
     }
@@ -248,7 +335,8 @@ impl Drop for StagedExport {
 pub(crate) trait SaveIo {
     fn publish(&self, target: SaveTarget, produce: Produce<'_>) -> Result<Delivery, CommandError>;
     /// Moves a staged export into place through the platform picker. Only
-    /// reachable on iOS, where `choose` grants `SaveTarget::Export`.
+    /// reachable on iOS, where `choose` grants `SaveTarget::Export` and a
+    /// folder choice grants `FolderTarget::Export`.
     fn present_export(&self, staged: &StagedExport) -> Result<bool, CommandError>;
 }
 
@@ -284,7 +372,7 @@ fn stage_export(
     match result {
         Ok(()) => Ok(StagedExport {
             root: dir,
-            filename,
+            filenames: vec![filename],
         }),
         Err(error) => {
             let _ = std::fs::remove_dir_all(&dir);
@@ -337,7 +425,7 @@ impl SaveIo for tauri::AppHandle {
     fn present_export(&self, staged: &StagedExport) -> Result<bool, CommandError> {
         #[cfg(target_os = "ios")]
         {
-            crate::export_pick::present(&staged.staged_file())
+            crate::export_pick::present(&staged.staged_files())
         }
         #[cfg(not(target_os = "ios"))]
         {
@@ -350,14 +438,14 @@ impl SaveIo for tauri::AppHandle {
 }
 
 #[cfg(test)]
-type TestPresenter = Box<dyn Fn(PathBuf) -> Result<bool, CommandError> + Send + Sync>;
+type TestPresenter = Box<dyn Fn(Vec<PathBuf>) -> Result<bool, CommandError> + Send + Sync>;
 
 /// Plain filesystem paths only; document-provider targets need the app.
 #[cfg(test)]
 pub(crate) struct LocalFiles {
     /// Root the `export-staging` directory is created under.
     staging: PathBuf,
-    /// Test stand-in for the iOS export picker; receives the staged file.
+    /// Test stand-in for the iOS export picker; receives the staged files.
     present: TestPresenter,
 }
 
@@ -372,11 +460,11 @@ impl LocalFiles {
         }
     }
 
-    /// Stages under `staging` and hands the staged file to `present`, the
+    /// Stages under `staging` and hands the staged files to `present`, the
     /// test's iOS picker stand-in.
     pub(crate) fn exporting(
         staging: PathBuf,
-        present: impl Fn(PathBuf) -> Result<bool, CommandError> + Send + Sync + 'static,
+        present: impl Fn(Vec<PathBuf>) -> Result<bool, CommandError> + Send + Sync + 'static,
     ) -> Self {
         Self {
             staging,
@@ -404,7 +492,7 @@ impl SaveIo for LocalFiles {
     }
 
     fn present_export(&self, staged: &StagedExport) -> Result<bool, CommandError> {
-        (self.present)(staged.staged_file())
+        (self.present)(staged.staged_files())
     }
 }
 
@@ -542,7 +630,8 @@ mod tests {
         let staging = tempfile::tempdir().unwrap();
         let destination = tempfile::tempdir().unwrap();
         let moved = destination.path().to_owned();
-        let io = LocalFiles::exporting(staging.path().to_owned(), move |file: PathBuf| {
+        let io = LocalFiles::exporting(staging.path().to_owned(), move |files: Vec<PathBuf>| {
+            let file = files[0].clone();
             // The picker sees a complete file: content was synced before it ran.
             assert_eq!(std::fs::read(&file).unwrap(), b"full export");
             std::fs::copy(&file, moved.join(file.file_name().unwrap()))?;
@@ -576,7 +665,7 @@ mod tests {
     #[test]
     fn export_targets_drop_the_stage_on_cancel_and_producer_failure() {
         let staging = tempfile::tempdir().unwrap();
-        let io = LocalFiles::exporting(staging.path().to_owned(), |_: PathBuf| Ok(false));
+        let io = LocalFiles::exporting(staging.path().to_owned(), |_: Vec<PathBuf>| Ok(false));
         let Delivery::Export(staged) = io
             .publish(
                 SaveTarget::Export {
@@ -616,7 +705,8 @@ mod tests {
         let staging = tempfile::tempdir().unwrap();
         let moved = tempfile::tempdir().unwrap();
         let destination = moved.path().to_owned();
-        let io = LocalFiles::exporting(staging.path().to_owned(), move |file: PathBuf| {
+        let io = LocalFiles::exporting(staging.path().to_owned(), move |files: Vec<PathBuf>| {
+            let file = files[0].clone();
             std::fs::copy(&file, destination.join(file.file_name().unwrap()))?;
             Ok(true)
         });
@@ -673,5 +763,43 @@ mod tests {
         assert_eq!(sanitize("///", Some("txt")), "export.txt");
         assert_eq!(sanitize("../..", Some("..")), "export");
         assert_eq!(sanitize("dir/", None), "export");
+    }
+
+    #[test]
+    fn a_folder_stage_presents_every_file_and_is_removed_either_way() {
+        let cache = tempfile::tempdir().unwrap();
+        let destination = tempfile::tempdir().unwrap();
+        let moved = destination.path().to_owned();
+        let io = LocalFiles::exporting(cache.path().to_owned(), move |files: Vec<PathBuf>| {
+            for file in &files {
+                std::fs::copy(file, moved.join(file.file_name().unwrap()))?;
+            }
+            Ok(true)
+        });
+        let mut stage = StagedExport::create(cache.path()).unwrap();
+        assert!(stage.is_empty());
+        for name in ["a.epub", "b.pdf"] {
+            std::fs::write(stage.dir().join(name), name).unwrap();
+            stage.add(name.to_owned());
+        }
+        let root = stage.dir().to_path_buf();
+        assert_eq!(
+            stage.staged_files(),
+            [root.join("a.epub"), root.join("b.pdf")]
+        );
+        assert!(stage.present(&io).unwrap());
+        assert_eq!(
+            std::fs::read(destination.path().join("b.pdf")).unwrap(),
+            b"b.pdf"
+        );
+        assert!(!root.exists(), "the stage is removed once presented");
+
+        let cancelled = LocalFiles::exporting(cache.path().to_owned(), |_: Vec<PathBuf>| Ok(false));
+        let mut stage = StagedExport::create(cache.path()).unwrap();
+        std::fs::write(stage.dir().join("c.txt"), "c").unwrap();
+        stage.add("c.txt".to_owned());
+        let root = stage.dir().to_path_buf();
+        assert!(!stage.present(&cancelled).unwrap());
+        assert!(!root.exists());
     }
 }

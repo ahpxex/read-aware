@@ -20,8 +20,10 @@ mod export_file;
 mod export_pick;
 mod external_open;
 mod file_associations;
+mod folder_dialog;
 mod fonts;
 mod import;
+mod library_export;
 mod local_api;
 mod mac_open_panel;
 mod native_path;
@@ -1428,6 +1430,11 @@ pub fn run() {
             read_book_head,
             export_file::export_choose_target,
             export_file::write_export_file,
+            library_export::library_export_book,
+            library_export::export_choose_folder,
+            library_export::library_export_books,
+            library_export::export_folder_pick_start,
+            library_export::export_folder_pick_poll,
             resources::resource_open_file,
             annotation_import::annotations_read_kobo,
             resources::external::resource_open_associated,

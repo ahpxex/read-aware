@@ -1,8 +1,9 @@
 // iOS exports: the dialog plugin's save picker cannot deliver content there —
 // it writes an empty file into Documents and copies it during presentation,
-// before the app has produced anything. Instead Rust stages the finished file
+// before the app has produced anything. Instead Rust stages the finished files
 // and this bridge presents a UIDocumentPickerViewController in export mode:
-// the user picks a destination and the staged copy lands there.
+// the user picks a destination and the staged copies land there (one file for
+// a save, several — placed in one folder — for a bulk book export).
 //
 // Called from Rust (src/export_pick.rs) over plain C FFI. A load-time
 // constructor hands the entry point over, since release builds strip the
@@ -15,7 +16,7 @@
 
 // Defined in the Rust crate (src/export_pick.rs); resolved when the app links libapp.a.
 extern void ra_export_pick_finished(uint64_t pickId, int32_t status, const char *error);
-extern void ra_register_export_pick_bridge(void (*start)(uint64_t, const char *));
+extern void ra_register_export_pick_bridge(void (*start)(uint64_t, const char *const *, size_t));
 
 // UIDocumentPickerViewController's delegate is weak, so each pick keeps its
 // own delegate alive in this map until its outcome arrives.
@@ -61,13 +62,22 @@ static UIViewController *ra_export_presenting_controller(void) {
   return nil;
 }
 
-static void ra_export_pick_start(uint64_t pickId, const char *path) {
-  NSString *filePath = path == NULL ? nil : [NSString stringWithUTF8String:path];
+// Copies every path before returning: the caller's strings do not outlive this call.
+static void ra_export_pick_start(uint64_t pickId, const char *const *paths, size_t count) {
+  NSMutableArray<NSURL *> *urls = [NSMutableArray arrayWithCapacity:count];
+  for (size_t i = 0; i < count; i++) {
+    NSString *filePath = paths[i] == NULL ? nil : [NSString stringWithUTF8String:paths[i]];
+    if (filePath == nil) {
+      urls = nil;
+      break;
+    }
+    [urls addObject:[NSURL fileURLWithPath:filePath]];
+  }
   dispatch_async(dispatch_get_main_queue(), ^{
     UIViewController *presenter = ra_export_presenting_controller();
-    if (presenter == nil || filePath == nil) {
+    if (presenter == nil || urls.count == 0) {
       ra_export_pick_finished(pickId, 2,
-                              filePath == nil ? "invalid staged path" : "no window to present from");
+                              urls.count == 0 ? "invalid staged path" : "no window to present from");
       return;
     }
     RAExportPickDelegate *delegate = [RAExportPickDelegate new];
@@ -76,7 +86,7 @@ static void ra_export_pick_start(uint64_t pickId, const char *path) {
       raExportPickDelegates[@(pickId)] = delegate;
     }
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
-        initForExportingURLs:@[ [NSURL fileURLWithPath:filePath] ]
+        initForExportingURLs:urls
                       asCopy:YES];
     picker.delegate = delegate;
     [presenter presentViewController:picker animated:YES completion:nil];

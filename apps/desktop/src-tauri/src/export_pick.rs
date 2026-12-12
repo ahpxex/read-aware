@@ -1,5 +1,7 @@
 //! iOS export picker: `ExportPickBridge.m` presents a
-//! `UIDocumentPickerViewController` in export mode over a staged file and the
+//! `UIDocumentPickerViewController` in export mode over staged files (one for
+//! a save, several for a bulk book export, which the user places in one
+//! folder) and the
 //! delegate reports the outcome straight back into Rust (`ra_export_pick_finished`)
 //! — no parked JSON, no polling.
 //!
@@ -11,7 +13,7 @@
 use std::collections::HashMap;
 use std::ffi::{c_char, CStr, CString};
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, LazyLock, Mutex, OnceLock};
 
@@ -22,13 +24,15 @@ type Outcome = Result<bool, CommandError>;
 /// The bridge's `start` entry point, handed over from its load-time
 /// constructor — release builds strip the export table a runtime symbol
 /// lookup would need (see `FolderPickBridge.m`).
-static BRIDGE: OnceLock<extern "C" fn(u64, *const c_char)> = OnceLock::new();
+type Start = extern "C" fn(u64, *const *const c_char, usize);
+
+static BRIDGE: OnceLock<Start> = OnceLock::new();
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static PENDING: LazyLock<Mutex<HashMap<u64, mpsc::Sender<Outcome>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 #[no_mangle]
-pub extern "C" fn ra_register_export_pick_bridge(start: extern "C" fn(u64, *const c_char)) {
+pub extern "C" fn ra_register_export_pick_bridge(start: Start) {
     let _ = BRIDGE.set(start);
 }
 
@@ -57,18 +61,28 @@ pub extern "C" fn ra_export_pick_finished(id: u64, status: i32, error: *const c_
     }
 }
 
-/// Present the export picker for `staged` and block the (dedicated blocking)
-/// thread until the user exports or cancels. `true` = exported.
-pub(crate) fn present(staged: &Path) -> Result<bool, CommandError> {
+/// Present the export picker for the `staged` files and block the (dedicated
+/// blocking) thread until the user exports or cancels. `true` = exported.
+pub(crate) fn present(staged: &[PathBuf]) -> Result<bool, CommandError> {
     let start = *BRIDGE
         .get()
         .ok_or_else(|| CommandError::internal("ExportPickBridge was not registered"))?;
-    let path = CString::new(staged.as_os_str().as_bytes())
-        .map_err(|_| CommandError::internal("staged export path contains NUL"))?;
+    if staged.is_empty() {
+        return Err(CommandError::internal("nothing staged to export"));
+    }
+    let paths = staged
+        .iter()
+        .map(|path| {
+            CString::new(path.as_os_str().as_bytes())
+                .map_err(|_| CommandError::internal("staged export path contains NUL"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    // The bridge copies every path before `start` returns.
+    let pointers: Vec<*const c_char> = paths.iter().map(|path| path.as_ptr()).collect();
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let (sender, receiver) = mpsc::channel();
     PENDING.lock()?.insert(id, sender);
-    start(id, path.as_ptr());
+    start(id, pointers.as_ptr(), pointers.len());
     receiver
         .recv()
         .map_err(|_| CommandError::internal("export pick bridge dropped"))?

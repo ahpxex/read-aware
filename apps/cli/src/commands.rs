@@ -1,6 +1,7 @@
 //! The `ra` commands.
 use crate::library;
 use crate::output::{plain, Output};
+use read_aware_store::book_export::{export_books_to_dir, BookExport};
 use read_aware_store::error::CommandError;
 use read_aware_store::import::{
     import_book, ImportBookOutcome, ImportBookRequest, ImportIntent, StageFrom,
@@ -87,6 +88,94 @@ pub fn books_show(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, Comman
         }
     });
     Ok(ExitCode::SUCCESS)
+}
+
+/// `books export <id>... | --all [--to DIR]`: each book's original file,
+/// copied into `to` without replacing anything there. Every book is attempted;
+/// the exit code is 1 when any failed or had no file on this device.
+pub fn books_export(
+    dir: &Path,
+    ids: &[String],
+    all: bool,
+    to: &Path,
+    out: &Output,
+) -> Result<ExitCode, CommandError> {
+    let library = library::open(dir)?;
+    let books = {
+        let conn = library.db.0.lock()?;
+        let shelf = list_books_inner(&conn)?;
+        if all {
+            // Books without a local file have nothing to export; `--all`
+            // means every book that can be, so they are not failures here.
+            let mut books: Vec<LibraryBook> =
+                shelf.into_iter().filter(|book| book.file_local).collect();
+            books.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
+            books
+        } else {
+            let mut books = Vec::with_capacity(ids.len());
+            for id in ids {
+                let book = match get_book_inner(&conn, id)? {
+                    Some(book) => book,
+                    None => by_prefix(list_books_inner(&conn)?, id)?,
+                };
+                books.push(book);
+            }
+            books
+        }
+    };
+    std::fs::create_dir_all(to).map_err(|error| {
+        CommandError::context(&format!("Cannot create {}", to.display()), error)
+    })?;
+    let book_ids: Vec<String> = books.iter().map(|book| book.id.clone()).collect();
+    let results = export_books_to_dir(&library.db, &library.dir, &book_ids, to);
+    let failed = results
+        .iter()
+        .any(|result| !matches!(result, BookExport::Exported { .. }));
+    if out.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "dir": to, "results": results }))
+                .expect("JSON values always serialize")
+        );
+    } else {
+        let mut exported = 0;
+        for (book, result) in books.iter().zip(&results) {
+            match result {
+                BookExport::Exported { path, .. } => {
+                    exported += 1;
+                    let shown = path.as_deref().unwrap_or(to);
+                    println!(
+                        "exported   {}  {}  → {}",
+                        short_id(&book.id),
+                        summary(book),
+                        plain(shown.display())
+                    );
+                }
+                BookExport::Unavailable { .. } => eprintln!(
+                    "skipped    {}  {}: its file is not on this device",
+                    short_id(&book.id),
+                    plain(&book.title)
+                ),
+                BookExport::Failed { message, .. } => eprintln!(
+                    "failed     {}  {}: {}",
+                    short_id(&book.id),
+                    plain(&book.title),
+                    plain(message)
+                ),
+            }
+        }
+        println!(
+            "{exported} of {} book{} exported to {}",
+            books.len(),
+            if books.len() == 1 { "" } else { "s" },
+            plain(to.display())
+        );
+    }
+    Ok(if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
 }
 
 fn by_prefix(books: Vec<LibraryBook>, prefix: &str) -> Result<LibraryBook, CommandError> {

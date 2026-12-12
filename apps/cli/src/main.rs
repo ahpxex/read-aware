@@ -16,7 +16,7 @@ use std::process::ExitCode;
 #[command(
     name = "ra",
     version,
-    about = "Headless ReadAware: read the library and import books"
+    about = "Headless ReadAware: read the library, import books and export their files"
 )]
 struct Cli {
     /// Library directory (default: the desktop app's, or $READAWARE_DATA_DIR)
@@ -56,6 +56,25 @@ enum BooksCommand {
     List,
     /// Show one book by id (or a unique id prefix)
     Show { id: String },
+    /// Copy books' original files out of the library, named "Title - Author.ext"
+    ///
+    /// Files already in the folder are never replaced: a name that is taken
+    /// gets " (2)", " (3)"… instead.
+    Export {
+        /// Book ids (or unique id prefixes)
+        #[arg(
+            value_name = "ID",
+            required_unless_present = "all",
+            conflicts_with = "all"
+        )]
+        ids: Vec<String>,
+        /// Export every book whose file is on this device
+        #[arg(long)]
+        all: bool,
+        /// Folder to write into (created if missing; default: the current folder)
+        #[arg(long, value_name = "DIR", default_value = ".")]
+        to: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -69,6 +88,9 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Books(BooksCommand::List) => commands::books_list(&dir, &out),
         Command::Books(BooksCommand::Show { id }) => commands::books_show(&dir, &id, &out),
+        Command::Books(BooksCommand::Export { ids, all, to }) => {
+            commands::books_export(&dir, &ids, all, &to, &out)
+        }
         Command::Import { files } => commands::import(&dir, &files, &out),
         Command::Init => commands::init(&dir, &out),
     };

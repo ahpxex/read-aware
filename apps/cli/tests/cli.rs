@@ -227,3 +227,62 @@ fn file_names_cannot_drive_the_terminal() {
         assert!(terminal_safe(&stderr(&output)), "{:?}", stderr(&output));
     }
 }
+
+#[test]
+fn export_copies_originals_without_replacing_anything() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let book = dir
+        .path()
+        .join("a tale of two cities - charles dickens.txt");
+    std::fs::write(&book, PROSE).unwrap();
+    let imported = ra(&library, &["--json", "import", book.to_str().unwrap()]);
+    let id = json(&imported)["results"][0]["book"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let out = dir.path().join("exported");
+    let out_arg = out.to_str().unwrap();
+    let first = ra(&library, &["books", "export", &id[..8], "--to", out_arg]);
+    assert!(first.status.success(), "{}", stderr(&first));
+    let name = "A Tale Of Two Cities - Charles Dickens.txt";
+    assert_eq!(std::fs::read_to_string(out.join(name)).unwrap(), PROSE);
+
+    // A second export keeps the first file and takes the next free name.
+    std::fs::write(out.join(name), "edited by hand").unwrap();
+    let second = ra(
+        &library,
+        &["--json", "books", "export", "--all", "--to", out_arg],
+    );
+    assert!(second.status.success(), "{}", stderr(&second));
+    let result = &json(&second)["results"][0];
+    assert_eq!(result["status"], "exported");
+    assert_eq!(
+        result["fileName"],
+        "A Tale Of Two Cities - Charles Dickens (2).txt"
+    );
+    assert_eq!(
+        std::fs::read_to_string(out.join(name)).unwrap(),
+        "edited by hand"
+    );
+
+    // An unknown id fails without writing anything.
+    let missing = ra(
+        &library,
+        &["--json", "books", "export", "nope", "--to", out_arg],
+    );
+    assert_eq!(missing.status.code(), Some(1));
+    assert_eq!(json(&missing)["error"]["code"], "library/book-not-found");
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 2);
+
+    // Ids and --all are alternatives; neither is a usage error.
+    assert_eq!(ra(&library, &["books", "export"]).status.code(), Some(2));
+    assert_eq!(
+        ra(&library, &["books", "export", "--all", &id])
+            .status
+            .code(),
+        Some(2)
+    );
+}

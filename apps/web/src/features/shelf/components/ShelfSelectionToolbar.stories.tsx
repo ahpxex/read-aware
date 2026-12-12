@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { Collection } from "../../library/lib/library-types";
+import { book } from "./book-dialogs.fixtures";
 import { ShelfSelectionToolbar } from "./ShelfSelectionToolbar";
 
 const collections: Collection[] = [
@@ -33,6 +34,7 @@ const meta = {
     }),
     onRemove: () => {},
     onEdited: () => {},
+    onExport: () => {},
     onDone: () => {},
   },
 } satisfies Meta<typeof ShelfSelectionToolbar>;
@@ -51,6 +53,16 @@ export const AllSelected: Story = {
 /** Selection mode entered with nothing picked: the batch actions are disabled. */
 export const NothingSelected: Story = {
   args: { count: 0 },
+};
+
+/** Exporting the selected books' original files: the button holds a spinner until the export finishes. */
+export const Exporting: Story = {
+  args: { selected: [book, { ...book, id: "book-2" }], count: 2, exporting: true },
+};
+
+/** Only books whose files are on this device can be exported; none here, so the button is disabled. */
+export const NothingToExport: Story = {
+  args: { selected: [{ ...book, fileLocal: false }], count: 1 },
 };
 
 /** One book, to check the count line's singular form. */

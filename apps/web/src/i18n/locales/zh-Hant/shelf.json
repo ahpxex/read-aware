@@ -36,10 +36,12 @@
     "unstar": "取消 {{title}} 的星號",
     "info": "關於 {{title}} 的資訊",
     "remove": "移除 {{title}}",
+    "export": "匯出 {{title}} 的原始檔案",
     "menu": {
       "star": "標星",
       "unstar": "取消標星",
       "info": "圖書資訊",
+      "export": "匯出原始檔案…",
       "remove": "移除",
       "label": "圖書操作"
     }
@@ -127,8 +129,21 @@
     "editSelected": "編輯所選書籍",
     "addToCollection": "加入收藏",
     "addSelected": "將選取項目加入收藏",
+    "export": "匯出原始檔案",
+    "exportSelected": "匯出所選圖書的原始檔案",
     "removeTooltip": "移除",
     "removeSelected": "移除選取項目"
+  },
+  "export": {
+    "doneTitle": "匯出完成",
+    "folderDialogTitle": "選擇匯出的資料夾",
+    "savedOne": "已匯出《{{title}}》",
+    "savedMany_other": "已匯出 {{count}} 本書",
+    "partialTitle": "已匯出 {{exported}}/{{total}} 本",
+    "unavailableMany_other": "{{count}} 本書的檔案不在這台裝置上。",
+    "failedMany_other": "{{count}} 本書匯出失敗。",
+    "failedTitle": "匯出失敗",
+    "failed": "無法匯出原始檔案。"
   },
   "errors": {
     "generic": "更新你的書庫時發生問題。",

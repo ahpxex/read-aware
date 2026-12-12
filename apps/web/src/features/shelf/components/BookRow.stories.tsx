@@ -34,6 +34,7 @@ const meta = {
     onClick: () => {},
     onRemove: () => {},
     onToggleStar: () => {},
+    onExport: () => {},
     onToggleSelect: () => {},
   },
   decorators: [

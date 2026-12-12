@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { FolderPlus, PencilSimple, Trash } from "@phosphor-icons/react";
-import { Button, IconButton, Tooltip } from "@read-aware/ui";
+import { Export, FolderPlus, PencilSimple, Trash } from "@phosphor-icons/react";
+import { Button, IconButton, Spinner, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { canExportBook } from "../../library";
 import type { Collection, LibraryBook } from "../../library/lib/library-types";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { BooksRemoveDialog } from "./BookDialogs";
@@ -22,6 +23,10 @@ type ShelfSelectionToolbarProps = {
   onRemove: () => void;
   /** The selected books were edited together. */
   onEdited: () => void;
+  /** Export the selected books' original files into a folder; absent where the platform cannot. */
+  onExport?: () => void;
+  /** A bulk export is running. */
+  exporting?: boolean;
   onDone: () => void;
 };
 
@@ -30,7 +35,8 @@ type ShelfSelectionToolbarProps = {
  * bottom of the window. Rendered through a portal to `document.body` so its
  * `fixed` position resolves against the viewport rather than the shelf's
  * transformed (will-change) page-enter container. Holds the count,
- * select-all/clear, and the batch actions: edit, add to a collection, remove.
+ * select-all/clear, and the batch actions: edit, add to a collection, export
+ * the original files, remove.
  */
 export function ShelfSelectionToolbar({
   selected,
@@ -43,6 +49,8 @@ export function ShelfSelectionToolbar({
   onCreateCollection,
   onRemove,
   onEdited,
+  onExport,
+  exporting = false,
   onDone,
 }: ShelfSelectionToolbarProps) {
   const { t } = useTranslation("shelf");
@@ -81,6 +89,19 @@ export function ShelfSelectionToolbar({
             icon={<FolderPlus size={16} weight="regular" aria-hidden="true" />}
           />
         </Tooltip>
+        {onExport && (
+          <Tooltip content={t("toolbar.export")} side="top">
+            <IconButton
+              label={t("toolbar.exportSelected")}
+              size="sm"
+              // Only books whose files are on this device have one to export.
+              disabled={exporting || !selected.some(canExportBook)}
+              aria-busy={exporting}
+              onClick={onExport}
+              icon={exporting ? <Spinner size="sm" /> : <Export size={16} weight="regular" aria-hidden="true" />}
+            />
+          </Tooltip>
+        )}
         <Tooltip content={t("toolbar.removeTooltip")} side="top">
           <IconButton
             label={t("toolbar.removeSelected")}

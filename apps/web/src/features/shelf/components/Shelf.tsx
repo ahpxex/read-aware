@@ -23,6 +23,8 @@ type SectionBodyProps = {
   onSelect?: (book: LibraryBook) => void;
   onRemove?: (book: LibraryBook) => void;
   onToggleStar?: (book: LibraryBook) => void;
+  /** Export the book's original file; absent where the platform cannot. */
+  onExport?: (book: LibraryBook) => void;
   onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
   onToggleSelect?: (book: LibraryBook) => void;
   /** Ids a card drags for this book (selection-aware); absence disables dragging. */
@@ -64,6 +66,7 @@ function SectionBody({
   onSelect,
   onRemove,
   onToggleStar,
+  onExport,
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
@@ -97,6 +100,7 @@ function SectionBody({
         onClick={onSelect}
         onRemove={onRemove}
         onToggleStar={onToggleStar}
+        onExport={onExport}
         onUpdateMetadata={onUpdateMetadata}
         onToggleSelect={onToggleSelect}
       />
@@ -125,6 +129,8 @@ type ShelfProps = {
   onSelect?: (book: LibraryBook) => void;
   onRemove?: (book: LibraryBook) => void;
   onToggleStar?: (book: LibraryBook) => void;
+  /** Export the book's original file; absent where the platform cannot. */
+  onExport?: (book: LibraryBook) => void;
   onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
   onToggleSelect?: (book: LibraryBook) => void;
   /** Ids a card drags for this book (selection-aware); absence disables dragging. */
@@ -146,6 +152,7 @@ export function Shelf({
   onSelect,
   onRemove,
   onToggleStar,
+  onExport,
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
@@ -168,6 +175,7 @@ export function Shelf({
             onSelect={onSelect}
             onRemove={onRemove}
             onToggleStar={onToggleStar}
+            onExport={onExport}
             onUpdateMetadata={onUpdateMetadata}
             onToggleSelect={onToggleSelect}
             getDragIds={getDragIds}

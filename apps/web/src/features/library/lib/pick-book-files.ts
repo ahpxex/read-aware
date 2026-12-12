@@ -162,7 +162,8 @@ export async function warmupBookPickerNative(): Promise<void> {
 /**
  * macOS presents the reusable book/folder picker as a standalone `NSOpenPanel`
  * rather than a window sheet, so clicking the main window can tuck it behind.
- * Re-triggering Import brings that live panel forward instead of appearing dead.
+ * Re-triggering Import (or a bulk export's folder choice) brings that live
+ * panel forward instead of appearing dead.
  */
 export async function focusBookPickerNative(): Promise<void> {
   if (!isTauri() || !isMacOS()) return;

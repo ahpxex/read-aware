@@ -36,10 +36,12 @@
     "unstar": "取消收藏 {{title}}",
     "info": "关于 {{title}} 的信息",
     "remove": "移除 {{title}}",
+    "export": "导出 {{title}} 的原文件",
     "menu": {
       "star": "标星",
       "unstar": "取消标星",
       "info": "图书信息",
+      "export": "导出原文件…",
       "remove": "移除",
       "label": "图书操作"
     }
@@ -127,8 +129,21 @@
     "editSelected": "编辑所选书籍",
     "addToCollection": "加入收藏集",
     "addSelected": "将所选加入收藏集",
+    "export": "导出原文件",
+    "exportSelected": "导出所选图书的原文件",
     "removeTooltip": "移除",
     "removeSelected": "移除所选"
+  },
+  "export": {
+    "doneTitle": "导出完成",
+    "folderDialogTitle": "选择导出到的文件夹",
+    "savedOne": "已导出《{{title}}》",
+    "savedMany_other": "已导出 {{count}} 本书",
+    "partialTitle": "已导出 {{exported}}/{{total}} 本",
+    "unavailableMany_other": "{{count}} 本书的文件不在这台设备上。",
+    "failedMany_other": "{{count}} 本书导出失败。",
+    "failedTitle": "导出失败",
+    "failed": "无法导出原文件。"
   },
   "errors": {
     "generic": "更新书库时出错。",

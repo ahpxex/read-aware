@@ -38,10 +38,12 @@
     "unstar": "Stern von {{title}} entfernen",
     "info": "Informationen zu {{title}}",
     "remove": "{{title}} entfernen",
+    "export": "Originaldatei von {{title}} exportieren",
     "menu": {
       "star": "Markieren",
       "unstar": "Markierung entfernen",
       "info": "Buchinfo",
+      "export": "Originaldatei exportieren…",
       "remove": "Entfernen",
       "label": "Buchaktionen"
     }
@@ -133,8 +135,24 @@
     "editSelected": "Ausgewählte Bücher bearbeiten",
     "addToCollection": "Zur Sammlung hinzufügen",
     "addSelected": "Auswahl zur Sammlung hinzufügen",
+    "export": "Originaldateien exportieren",
+    "exportSelected": "Originaldateien der Auswahl exportieren",
     "removeTooltip": "Entfernen",
     "removeSelected": "Auswahl entfernen"
+  },
+  "export": {
+    "doneTitle": "Export abgeschlossen",
+    "folderDialogTitle": "Ordner für die exportierten Bücher wählen",
+    "savedOne": "„{{title}}“ exportiert",
+    "savedMany_one": "{{count}} Buch exportiert",
+    "savedMany_other": "{{count}} Bücher exportiert",
+    "partialTitle": "{{exported}} von {{total}} exportiert",
+    "unavailableMany_one": "Die Datei von {{count}} Buch ist nicht auf diesem Gerät.",
+    "unavailableMany_other": "Die Dateien von {{count}} Büchern sind nicht auf diesem Gerät.",
+    "failedMany_one": "{{count}} Buch konnte nicht exportiert werden.",
+    "failedMany_other": "{{count}} Bücher konnten nicht exportiert werden.",
+    "failedTitle": "Export fehlgeschlagen",
+    "failed": "Die Originaldatei konnte nicht exportiert werden."
   },
   "errors": {
     "generic": "Beim Aktualisieren deiner Bibliothek ist etwas schiefgelaufen.",

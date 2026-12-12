@@ -38,6 +38,7 @@ const meta = {
     onClick: () => {},
     onRemove: () => {},
     onToggleStar: () => {},
+    onExport: () => {},
     onToggleSelect: () => {},
   },
 } satisfies Meta<typeof BookCover>;

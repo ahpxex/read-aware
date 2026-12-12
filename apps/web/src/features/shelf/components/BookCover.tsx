@@ -1,9 +1,10 @@
 import { memo, useState } from "react";
-import { Check, DotsThreeVertical, Info, Star, Trash } from "@phosphor-icons/react";
+import { Check, DotsThreeVertical, Export, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
+import { canExportBook } from "../../library";
 import { useLongPress } from "../hooks/useLongPress";
 import { setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
@@ -19,6 +20,8 @@ type BookCoverProps = {
   onClick?: (book: LibraryBook) => void;
   onRemove?: (book: LibraryBook) => void;
   onToggleStar?: (book: LibraryBook) => void;
+  /** Export the book's original file; absent where the platform cannot. */
+  onExport?: (book: LibraryBook) => void;
   onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
   onToggleSelect?: (book: LibraryBook) => void;
   /**
@@ -38,6 +41,7 @@ export const BookCover = memo(function BookCover({
   onClick,
   onRemove,
   onToggleStar,
+  onExport,
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
@@ -204,6 +208,16 @@ export const BookCover = memo(function BookCover({
                 icon: <Info size={14} weight="regular" aria-hidden="true" />,
                 onClick: () => setInfoOpen(true),
               },
+              // Only a book whose file is on this device has one to export.
+              ...(onExport && canExportBook(book)
+                ? [
+                    {
+                      label: t("book.menu.export"),
+                      icon: <Export size={14} weight="regular" aria-hidden="true" />,
+                      onClick: () => onExport(book),
+                    },
+                  ]
+                : []),
               {
                 label: t("book.menu.remove"),
                 icon: <Trash size={14} weight="regular" aria-hidden="true" />,

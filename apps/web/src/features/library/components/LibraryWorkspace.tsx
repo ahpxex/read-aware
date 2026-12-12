@@ -13,6 +13,7 @@ import { ShelfSelectionToolbar } from "../../shelf/components/ShelfSelectionTool
 import { deriveShelfView, type ShelfCollection } from "../../shelf/lib/derive-shelf-view";
 import { useShelfBookDrag } from "../../shelf/hooks/useShelfBookDrag";
 import { useShelfSelection } from "../../shelf/hooks/useShelfSelection";
+import { useBookExport } from "../hooks/useBookExport";
 import { useCollectionLevel } from "../hooks/useCollectionLevel";
 import { activeCollectionAtom, shelfViewAtom } from "../../../state/ui";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
@@ -149,6 +150,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
 
   // Batch edits reach durable books only; an import still in flight has no record to edit yet.
   const selectedBooks = useMemo(() => books.filter((book) => selectedIds.has(book.id)), [books, selectedIds]);
+  const bookExport = useBookExport();
 
   // Collections stand among the books at the top level only, with their true members.
   const shelfCollections: ShelfCollection[] = useMemo(() => {
@@ -203,6 +205,17 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
             exit();
           }}
           onEdited={exit}
+          onExport={
+            bookExport.available
+              ? () => {
+                  // exportBooks reports its own failures and never rejects.
+                  void bookExport.exportBooks(selectedBooks).then((exported) => {
+                    if (exported) exit();
+                  });
+                }
+              : undefined
+          }
+          exporting={bookExport.exporting}
           onDone={exit}
         />
       )}
@@ -271,6 +284,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               onSelect={onOpenBook}
               onRemove={onRemoveBook}
               onToggleStar={onToggleStar}
+              onExport={bookExport.available ? bookExport.exportBook : undefined}
               onUpdateMetadata={onUpdateBookMetadata}
               onToggleSelect={toggleBook}
             />

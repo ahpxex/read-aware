@@ -1,9 +1,10 @@
 import { memo, useState } from "react";
-import { Check, Info, Star, Trash } from "@phosphor-icons/react";
+import { Check, Export, Info, Star, Trash } from "@phosphor-icons/react";
 import { IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
+import { canExportBook } from "../../library";
 import { setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
@@ -18,6 +19,8 @@ type BookRowProps = {
   onClick?: (book: LibraryBook) => void;
   onRemove?: (book: LibraryBook) => void;
   onToggleStar?: (book: LibraryBook) => void;
+  /** Export the book's original file; absent where the platform cannot. */
+  onExport?: (book: LibraryBook) => void;
   onUpdateMetadata?: (book: LibraryBook, patch: BookMetadataPatch) => void;
   onToggleSelect?: (book: LibraryBook) => void;
   /**
@@ -37,6 +40,7 @@ export const BookRow = memo(function BookRow({
   onClick,
   onRemove,
   onToggleStar,
+  onExport,
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
@@ -145,6 +149,14 @@ export const BookRow = memo(function BookRow({
               onClick={() => setInfoOpen(true)}
               icon={<Info size={16} weight="regular" aria-hidden="true" />}
             />
+            {onExport && canExportBook(book) && (
+              <IconButton
+                label={t("book.export", { title: book.title })}
+                size="sm"
+                onClick={() => onExport(book)}
+                icon={<Export size={16} weight="regular" aria-hidden="true" />}
+              />
+            )}
             <IconButton
               label={t("book.remove", { title: book.title })}
               size="sm"

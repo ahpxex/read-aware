@@ -38,10 +38,12 @@
     "unstar": "Unstar {{title}}",
     "info": "Info about {{title}}",
     "remove": "Remove {{title}}",
+    "export": "Export the original file of {{title}}",
     "menu": {
       "star": "Star",
       "unstar": "Unstar",
       "info": "Book info",
+      "export": "Export original file…",
       "remove": "Remove",
       "label": "Book actions"
     }
@@ -133,8 +135,24 @@
     "editSelected": "Edit selected books",
     "addToCollection": "Add to collection",
     "addSelected": "Add selected to collection",
+    "export": "Export original files",
+    "exportSelected": "Export the selected books’ original files",
     "removeTooltip": "Remove",
     "removeSelected": "Remove selected"
+  },
+  "export": {
+    "doneTitle": "Export finished",
+    "folderDialogTitle": "Choose a folder for the exported books",
+    "savedOne": "Exported “{{title}}”",
+    "savedMany_one": "Exported {{count}} book",
+    "savedMany_other": "Exported {{count}} books",
+    "partialTitle": "Exported {{exported}} of {{total}}",
+    "unavailableMany_one": "{{count}} book’s file isn’t on this device.",
+    "unavailableMany_other": "{{count}} books’ files aren’t on this device.",
+    "failedMany_one": "{{count}} book couldn’t be exported.",
+    "failedMany_other": "{{count}} books couldn’t be exported.",
+    "failedTitle": "Couldn’t export",
+    "failed": "Couldn’t export the original file."
   },
   "errors": {
     "generic": "Something went wrong while updating your library.",

@@ -42,10 +42,12 @@
     "unstar": "Убрать {{title}} из избранного",
     "info": "Сведения о {{title}}",
     "remove": "Удалить {{title}}",
+    "export": "Экспортировать исходный файл «{{title}}»",
     "menu": {
       "star": "В избранное",
       "unstar": "Убрать из избранного",
       "info": "О книге",
+      "export": "Экспортировать исходный файл…",
       "remove": "Удалить",
       "label": "Действия с книгой"
     }
@@ -145,8 +147,30 @@
     "editSelected": "Изменить выбранные книги",
     "addToCollection": "Добавить в коллекцию",
     "addSelected": "Добавить выбранные в коллекцию",
+    "export": "Экспортировать исходные файлы",
+    "exportSelected": "Экспортировать исходные файлы выбранных книг",
     "removeTooltip": "Удалить",
     "removeSelected": "Удалить выбранные"
+  },
+  "export": {
+    "doneTitle": "Экспорт завершён",
+    "folderDialogTitle": "Выберите папку для экспортированных книг",
+    "savedOne": "Экспортировано: «{{title}}»",
+    "savedMany_one": "Экспортировано книг: {{count}}",
+    "savedMany_few": "Экспортировано книг: {{count}}",
+    "savedMany_many": "Экспортировано книг: {{count}}",
+    "savedMany_other": "Экспортировано книг: {{count}}",
+    "partialTitle": "Экспортировано {{exported}} из {{total}}",
+    "unavailableMany_one": "Книг без файла на этом устройстве: {{count}}.",
+    "unavailableMany_few": "Книг без файла на этом устройстве: {{count}}.",
+    "unavailableMany_many": "Книг без файла на этом устройстве: {{count}}.",
+    "unavailableMany_other": "Книг без файла на этом устройстве: {{count}}.",
+    "failedMany_one": "Не удалось экспортировать книг: {{count}}.",
+    "failedMany_few": "Не удалось экспортировать книг: {{count}}.",
+    "failedMany_many": "Не удалось экспортировать книг: {{count}}.",
+    "failedMany_other": "Не удалось экспортировать книг: {{count}}.",
+    "failedTitle": "Не удалось экспортировать",
+    "failed": "Не удалось экспортировать исходный файл."
   },
   "errors": {
     "generic": "Что-то пошло не так при обновлении библиотеки.",

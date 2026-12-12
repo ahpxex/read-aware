@@ -40,10 +40,12 @@
     "unstar": "Dejar de destacar {{title}}",
     "info": "Información sobre {{title}}",
     "remove": "Quitar {{title}}",
+    "export": "Exportar el archivo original de {{title}}",
     "menu": {
       "star": "Destacar",
       "unstar": "Quitar destacado",
       "info": "Información del libro",
+      "export": "Exportar archivo original…",
       "remove": "Eliminar",
       "label": "Acciones del libro"
     }
@@ -139,8 +141,27 @@
     "editSelected": "Editar los libros seleccionados",
     "addToCollection": "Añadir a colección",
     "addSelected": "Añadir la selección a una colección",
+    "export": "Exportar archivos originales",
+    "exportSelected": "Exportar los archivos originales de la selección",
     "removeTooltip": "Quitar",
     "removeSelected": "Quitar la selección"
+  },
+  "export": {
+    "doneTitle": "Exportación completada",
+    "folderDialogTitle": "Elige una carpeta para los libros exportados",
+    "savedOne": "Se exportó «{{title}}»",
+    "savedMany_one": "Se exportó {{count}} libro",
+    "savedMany_many": "Se exportaron {{count}} libros",
+    "savedMany_other": "Se exportaron {{count}} libros",
+    "partialTitle": "{{exported}} de {{total}} exportados",
+    "unavailableMany_one": "El archivo de {{count}} libro no está en este dispositivo.",
+    "unavailableMany_many": "Los archivos de {{count}} libros no están en este dispositivo.",
+    "unavailableMany_other": "Los archivos de {{count}} libros no están en este dispositivo.",
+    "failedMany_one": "No se pudo exportar {{count}} libro.",
+    "failedMany_many": "No se pudieron exportar {{count}} libros.",
+    "failedMany_other": "No se pudieron exportar {{count}} libros.",
+    "failedTitle": "No se pudo exportar",
+    "failed": "No se pudo exportar el archivo original."
   },
   "errors": {
     "generic": "Algo salió mal al actualizar tu biblioteca.",

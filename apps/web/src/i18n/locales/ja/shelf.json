@@ -36,10 +36,12 @@
     "unstar": "{{title}}のスターを外す",
     "info": "{{title}}の情報",
     "remove": "{{title}}を削除",
+    "export": "{{title}} の元ファイルを書き出す",
     "menu": {
       "star": "スターを付ける",
       "unstar": "スターを外す",
       "info": "書籍情報",
+      "export": "元ファイルを書き出す…",
       "remove": "削除",
       "label": "書籍の操作"
     }
@@ -127,8 +129,21 @@
     "editSelected": "選択した本を編集",
     "addToCollection": "コレクションに追加",
     "addSelected": "選択項目をコレクションに追加",
+    "export": "元ファイルを書き出す",
+    "exportSelected": "選択した書籍の元ファイルを書き出す",
     "removeTooltip": "削除",
     "removeSelected": "選択項目を削除"
+  },
+  "export": {
+    "doneTitle": "書き出しが完了しました",
+    "folderDialogTitle": "書き出し先のフォルダを選択",
+    "savedOne": "「{{title}}」を書き出しました",
+    "savedMany_other": "{{count}}冊を書き出しました",
+    "partialTitle": "{{total}}冊中{{exported}}冊を書き出しました",
+    "unavailableMany_other": "{{count}}冊のファイルはこのデバイスにありません。",
+    "failedMany_other": "{{count}}冊を書き出せませんでした。",
+    "failedTitle": "書き出せませんでした",
+    "failed": "元ファイルを書き出せませんでした。"
   },
   "errors": {
     "generic": "ライブラリの更新中に問題が発生しました。",

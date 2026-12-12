@@ -7,6 +7,7 @@
 //! and webview integration.
 
 pub mod book_archive;
+pub mod book_export;
 pub mod book_format;
 pub mod book_metadata;
 pub mod comic_metadata;

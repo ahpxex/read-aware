@@ -41,6 +41,7 @@
 		8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExportPickBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BatteryBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TextServicesBridge.m; sourceTree = "<group>"; };
+		8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PresentingWindow.h; sourceTree = "<group>"; };
 		9007086C0316C5D10BFD5572 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		99B3E6DD7281927706328695 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A56A034A5C62A4A142838976 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
@@ -95,6 +96,7 @@
 				8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */,
 				8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */,
 				8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */,
+				8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */,
 				8EB76D97869CAEE9CE62CCCC /* StatusBarBridge.m */,
 				9CDD7A92070BBE3EDC8CB180 /* bindings */,
 			);

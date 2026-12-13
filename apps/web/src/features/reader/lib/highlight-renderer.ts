@@ -1,6 +1,7 @@
 import type { Highlight, Note } from "../../annotations/lib/annotation-types";
 import type { FoliateAnnotation, FoliateDrawAnnotationDetail, FoliateView } from "./foliate-engine";
 import { loadDrawFns } from "./foliate-engine";
+import { type Box, disjointUnion, mergeLineBoxes } from "./line-boxes";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const NAVIGATOR_OVERLAY_PREFIX = "read-aware:navigator:";
@@ -66,15 +67,17 @@ function drawUnderline(rects: Iterable<DOMRect>, options: { color?: string; dash
   // that says both "marked" and "noted".
   if (dashed) group.setAttribute("stroke-dasharray", "4 4.5");
   group.style.opacity = "0.9";
-  for (const rect of rects) {
+  // One rule per stretch of line: an element's box and its text's box would
+  // otherwise draw two rules a few pixels apart (see `mergeLineBoxes`).
+  for (const rect of mergeLineBoxes(rects)) {
     if (rect.width < 1) continue;
     // Sit a little below the text (not hugging the descenders) so the slightly
     // heavier rule reads as a clear underline rather than a strikethrough.
-    const y = rect.bottom - Math.min(5, rect.height * 0.16);
+    const y = rect.top + rect.height - Math.min(5, rect.height * 0.16);
     const line = document.createElementNS(SVG_NS, "line");
     line.setAttribute("x1", String(rect.left + 0.75));
     line.setAttribute("y1", String(y));
-    line.setAttribute("x2", String(rect.right - 0.75));
+    line.setAttribute("x2", String(rect.left + rect.width - 0.75));
     line.setAttribute("y2", String(y));
     group.append(line);
   }
@@ -96,22 +99,24 @@ function drawNote(rects: Iterable<DOMRect>, options: { color?: string; writingMo
   group.setAttribute("stroke-width", "1.75");
   group.setAttribute("stroke-linecap", "round");
   group.setAttribute("stroke-dasharray", "3 3.5");
-  for (const rect of rects) {
+  for (const rect of mergeLineBoxes(rects)) {
     if (rect.width < 1 || rect.height < 1) continue;
+    const right = rect.left + rect.width,
+      bottom = rect.top + rect.height;
     const line = document.createElementNS(SVG_NS, "line");
     if (vertical) {
       // Vertical text: the line runs beside the column, on the side an underline takes.
-      const x = rect.right - 0.5;
+      const x = right - 0.5;
       line.setAttribute("x1", String(x));
       line.setAttribute("y1", String(rect.top + 0.75));
       line.setAttribute("x2", String(x));
-      line.setAttribute("y2", String(rect.bottom - 0.75));
+      line.setAttribute("y2", String(bottom - 0.75));
     } else {
       // An underline's rule sits about four pixels up from the box's bottom; this sits at the bottom.
-      const y = rect.bottom - 0.5;
+      const y = bottom - 0.5;
       line.setAttribute("x1", String(rect.left + 0.75));
       line.setAttribute("y1", String(y));
-      line.setAttribute("x2", String(rect.right - 0.75));
+      line.setAttribute("x2", String(right - 0.75));
       line.setAttribute("y2", String(y));
     }
     group.append(line);
@@ -155,14 +160,18 @@ export function navigatorLineBox(
  * covering everything except windows over the unit's line boxes. The
  * overlay SVG paints above the text, so the fill reads as the text fading into
  * the page. Windows are cut with counterclockwise subpaths under the nonzero
- * fill rule — overlapping line boxes merge instead of XOR-ing back to filled
- * (which fill-rule="evenodd" would do).
+ * fill rule, one per piece of the boxes' union: two windows over the same
+ * spot would wind the fill back to −1 — still nonzero, so filled — and veil
+ * that text again (as would fill-rule="evenodd").
  */
-function drawNavigatorVeil(rects: DOMRect[], color: string, writingMode: string): SVGPathElement {
+function drawNavigatorVeil(rects: readonly Box[], color: string, writingMode: string): SVGPathElement {
   let d = `M ${-VEIL_EXTENT} ${-VEIL_EXTENT} H ${VEIL_EXTENT} V ${VEIL_EXTENT} H ${-VEIL_EXTENT} Z`;
-  for (const rect of rects) {
+  const windows = rects.map((rect) => {
     const { x, y, width, height } = navigatorLineBox(rect, 2, writingMode);
-    d += ` M ${x} ${y} v ${height} h ${width} v ${-height} Z`;
+    return { left: x, top: y, width, height };
+  });
+  for (const { left, top, width, height } of disjointUnion(windows)) {
+    d += ` M ${left} ${top} v ${height} h ${width} v ${-height} Z`;
   }
   const veil = document.createElementNS(SVG_NS, "path");
   veil.setAttribute("d", d);
@@ -185,7 +194,7 @@ function drawNavigatorTarget(
 ): SVGGElement {
   const { color: veilColor, writingMode = "horizontal-tb" } = options;
   const group = document.createElementNS(SVG_NS, "g");
-  const lineRects = Array.from(rects).filter((rect) => rect.width >= 1);
+  const lineRects = mergeLineBoxes(Array.from(rects).filter((rect) => rect.width >= 1));
   // No line boxes to spare; drawing the veil would dim the target itself.
   if (veilColor && lineRects.length) {
     group.append(drawNavigatorVeil(lineRects, veilColor, writingMode));

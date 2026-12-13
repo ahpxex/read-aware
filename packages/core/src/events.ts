@@ -1,4 +1,5 @@
 import type { BookmarkKind, BookmarkTarget } from "./bookmarks";
+import type { ReminderFields } from "./reminders";
 import type { MetadataFields } from "./book-metadata";
 import type { BookTextRange } from "./book-range";
 // Event-sourced foundation. `raw events` are the unit of sync; every higher
@@ -442,6 +443,13 @@ export type DomainEvent =
     >
   | DomainEventEnvelope<"bookmark.renamed", { bookmarkId: Id; bookId: Id; name: string }>
   | DomainEventEnvelope<"bookmark.removed", { bookmarkId: Id; bookId: Id }>
+  // --- Reminders (system notifications and alarms; see reminders.ts) -----
+  // `created` / `updated` carry the whole editable shape; device-local
+  // delivery state is never an event.
+  | DomainEventEnvelope<"reminder.created", { reminderId: Id } & ReminderFields>
+  | DomainEventEnvelope<"reminder.updated", { reminderId: Id } & ReminderFields>
+  | DomainEventEnvelope<"reminder.enabledSet", { reminderId: Id; enabled: boolean }>
+  | DomainEventEnvelope<"reminder.removed", { reminderId: Id }>
   // --- AI conversation (book threads + user-created global threads) ------
   | DomainEventEnvelope<
       "aiConversation.started",

@@ -28,9 +28,13 @@ pub mod annotation_range;
 pub mod annotations;
 pub mod book_metadata;
 pub mod bookmarks;
+pub mod reminders;
 pub use annotations::*;
 pub use bookmarks::{
     adopt_plugin_documents_inner, bookmarks_list_inner, BookmarkAdoption, BookmarkRow,
+};
+pub use reminders::{
+    occurrences_between, reminder_get_inner, reminders_list_inner, Occurrence, ReminderRow,
 };
 pub mod annotation_pages;
 pub use annotation_pages::*;

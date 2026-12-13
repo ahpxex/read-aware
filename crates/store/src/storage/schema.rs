@@ -1057,6 +1057,23 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     // column). No new table; the version exists so an older build's logged
     // but unapplied copies are replayed after the upgrade (below).
     (66, "book_spoiler_protection", ""),
+    // Reminders (`reminder.*` events, reminders.rs): system notifications and
+    // alarms. `schedule_json` is the canonical schedule; `origin` the actor
+    // that created it. What each device scheduled or delivered stays in its
+    // own app_kv, never here.
+    (67, "reminders", "CREATE TABLE reminders (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        note TEXT,
+        schedule_json TEXT NOT NULL,
+        alarm INTEGER NOT NULL DEFAULT 0,
+        book_id TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        origin TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_reminders_book ON reminders (book_id);"),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1075,7 +1092,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 66;
+pub const SCHEMA_VERSION: i64 = 67;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1185,6 +1202,18 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             if *version == 66 {
                 let unapplied: bool = tx.query_row(
                     "SELECT EXISTS(SELECT 1 FROM domain_events WHERE type = 'book.spoilerProtectionSet')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if unapplied {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
+            }
+            if *version == 67 {
+                // Reminders an older build received from a newer device were
+                // logged but not projected; a rebuild at boot replays them.
+                let unapplied: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM domain_events WHERE type LIKE 'reminder.%')",
                     [],
                     |row| row.get(0),
                 )?;

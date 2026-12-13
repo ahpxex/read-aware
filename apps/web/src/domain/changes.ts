@@ -86,6 +86,11 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "bookmark.created": NONE,
   "bookmark.renamed": NONE,
   "bookmark.removed": NONE,
+  // Reminders are host data with no plugin change area of their own yet.
+  "reminder.created": NONE,
+  "reminder.updated": NONE,
+  "reminder.enabledSet": NONE,
+  "reminder.removed": NONE,
   // Settings notices come from the authorized settings keys, not from this event.
   "preference.changed": NONE,
   // A restore announces itself as a projection invalidation.

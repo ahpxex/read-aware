@@ -354,6 +354,11 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             // are not emitted per-annotation on a book delete.
             tx.execute("DELETE FROM annotations WHERE book_id = ?1", params![id])?;
             tx.execute("DELETE FROM bookmarks WHERE book_id = ?1", params![id])?;
+            // A reminder outlives the book it opened; it just opens nothing.
+            tx.execute(
+                "UPDATE reminders SET book_id = NULL WHERE book_id = ?1",
+                params![id],
+            )?;
             tx.execute(
                 "DELETE FROM chapter_digests WHERE book_id = ?1",
                 params![id],
@@ -390,6 +395,10 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             )?;
             tx.execute(
                 "UPDATE bookmarks SET book_id = ?2 WHERE book_id = ?1",
+                params![merged, keep],
+            )?;
+            tx.execute(
+                "UPDATE reminders SET book_id = ?2 WHERE book_id = ?1",
                 params![merged, keep],
             )?;
             // Reading time is additive: same-key rows sum, then the old rows go.
@@ -739,6 +748,29 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             tx.execute(
                 "DELETE FROM bookmarks WHERE id = ?1",
                 params![require(p, "bookmarkId", t)?],
+            )?;
+        }
+
+        // ── Reminders (notifications and alarms; see reminders.rs) ───────────
+        "reminder.created" => {
+            super::reminders::apply_created(
+                tx,
+                &require(p, "reminderId", t)?,
+                p,
+                ev.origin.as_deref().unwrap_or("user"),
+                &at,
+            )?;
+        }
+        "reminder.updated" => {
+            super::reminders::apply_updated(tx, &require(p, "reminderId", t)?, p, &at)?;
+        }
+        "reminder.enabledSet" => {
+            super::reminders::apply_enabled_set(tx, &require(p, "reminderId", t)?, p, &at)?;
+        }
+        "reminder.removed" => {
+            tx.execute(
+                "DELETE FROM reminders WHERE id = ?1",
+                params![require(p, "reminderId", t)?],
             )?;
         }
 
@@ -1461,6 +1493,7 @@ pub const DERIVED_TABLES: &[&str] = &[
     "user_profile",
     "annotations",
     "bookmarks",
+    "reminders",
     "book_metadata",
     "book_tags",
     "book_covers",
@@ -1521,6 +1554,11 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
     },
     DiffSpec {
         table: "bookmarks",
+        local_columns: &[],
+        domain_rows: None,
+    },
+    DiffSpec {
+        table: "reminders",
         local_columns: &[],
         domain_rows: None,
     },

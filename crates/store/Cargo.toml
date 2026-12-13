@@ -35,6 +35,10 @@ zeroize = "1"
 tempfile = "3"
 # File-name title guesses (file_name.rs), ported from the web placeholder.
 regex = "1"
+# Reminder occurrences (reminders.rs): wall-clock schedules in the device's
+# IANA zone, DST-aware. Reads the system tzdb (zoneinfo, Android's
+# concatenated tzdata) and bundles one only where the platform has none.
+jiff = "0.2"
 
 # macOS only: PDF covers render through PDFKit (pdf_metadata.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

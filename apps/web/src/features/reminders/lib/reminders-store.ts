@@ -9,6 +9,7 @@ import type { Reminder } from "@read-aware/core";
 import { listReminders, observeReminderInvalidation } from "../../../domain/reminders";
 import {
   reminderDelivery,
+  type AlarmPermission,
   type MissedReminder,
   type NotificationPermission,
 } from "../../../platform/reminder-delivery";
@@ -21,6 +22,8 @@ type RemindersData = {
   missed: MissedReminder[];
   /** Whether this device may show notifications; null until read. */
   permission: NotificationPermission | null;
+  /** Whether alarm reminders ring as real alarms here; null until read. */
+  alarmPermission: AlarmPermission | null;
 };
 
 export type RemindersSnapshot =
@@ -28,7 +31,13 @@ export type RemindersSnapshot =
   | ({ status: "ready" } & RemindersData)
   | ({ status: "failed"; error: unknown } & RemindersData);
 
-const EMPTY: RemindersSnapshot = { status: "loading", reminders: [], missed: [], permission: null };
+const EMPTY: RemindersSnapshot = {
+  status: "loading",
+  reminders: [],
+  missed: [],
+  permission: null,
+  alarmPermission: null,
+};
 let snapshot: RemindersSnapshot = EMPTY;
 const listeners = new Set<() => void>();
 let teardown: (() => void) | null = null;
@@ -56,23 +65,27 @@ function scheduleAfterNext(reminders: Reminder[]): void {
 export async function refreshReminders(): Promise<void> {
   const current = ++request;
   try {
-    const [reminders, missed, permission] = await Promise.all([
+    const [reminders, missed, permission, alarmPermission] = await Promise.all([
       listReminders(),
       reminderDelivery.missed(),
-      // Unknown permission hides its row; it must not hide the reminders.
+      // Unknown permissions hide their rows; they must not hide the reminders.
       reminderDelivery.permission().catch((error: unknown) => {
         log.warn("Reading the notification permission failed", error);
         return null;
       }),
+      reminderDelivery.alarmPermission().catch((error: unknown) => {
+        log.warn("Reading the alarm permission failed", error);
+        return null;
+      }),
     ]);
     if (current !== request) return;
-    publish({ status: "ready", reminders, missed, permission });
+    publish({ status: "ready", reminders, missed, permission, alarmPermission });
     scheduleAfterNext(reminders);
   } catch (error) {
     if (current !== request) return;
     log.error("Reading reminders failed", error);
-    const { reminders, missed, permission } = snapshot;
-    publish({ status: "failed", reminders, missed, permission, error });
+    const { reminders, missed, permission, alarmPermission } = snapshot;
+    publish({ status: "failed", reminders, missed, permission, alarmPermission, error });
   }
 }
 

@@ -379,6 +379,105 @@ fn plugin_notification_ids_never_meet_reminder_ids() {
     }
 }
 
+fn os_request(id: i32, trigger: Trigger) -> OsRequest {
+    OsRequest {
+        id,
+        reminder_id: format!("r{id}"),
+        title: "Read".into(),
+        body: None,
+        book_id: Some("b".into()),
+        alarm: true,
+        trigger,
+    }
+}
+
+fn labels(snooze_minutes: u32) -> AlarmLabels {
+    AlarmLabels {
+        stop: "Stop".into(),
+        snooze: "Snooze".into(),
+        snooze_minutes,
+        channel: "Alarms".into(),
+        reminder_channel: "Reminders".into(),
+    }
+}
+
+#[test]
+fn native_alarm_plan_carries_instants_in_ms_and_sunday_first_weekdays() {
+    let once = os_request(1, Trigger::At(ts("2027-01-15T08:00:00Z")));
+    let weekly = OsRequest {
+        alarm: false,
+        ..os_request(
+            2,
+            Trigger::Repeating {
+                weekday: Some(7),
+                hour: 7,
+                minute: 30,
+            },
+        )
+    };
+    let daily = os_request(
+        3,
+        Trigger::Repeating {
+            weekday: None,
+            hour: 21,
+            minute: 0,
+        },
+    );
+    let plan: Value = serde_json::from_str(&native_alarm_plan(
+        &[&once, &weekly, &daily],
+        &labels(10),
+        "readaware://reminder",
+    ))
+    .unwrap();
+    assert_eq!(plan["openLink"], "readaware://reminder");
+    assert_eq!(plan["labels"]["stop"], "Stop");
+    assert_eq!(plan["labels"]["snoozeMinutes"], 10);
+    assert_eq!(plan["labels"]["reminderChannel"], "Reminders");
+    assert_eq!(
+        plan["alarms"][0]["at"],
+        ts("2027-01-15T08:00:00Z").as_millisecond()
+    );
+    assert!(plan["alarms"][0].get("hour").is_none());
+    assert_eq!(plan["alarms"][0]["reminderId"], "r1");
+    // ISO Sunday (7) is the schedulers' 1.
+    assert_eq!(plan["alarms"][1]["weekday"], 1);
+    assert_eq!(plan["alarms"][1]["hour"], 7);
+    assert_eq!(plan["alarms"][1]["minute"], 30);
+    assert!(plan["alarms"][2].get("weekday").is_none());
+    assert_eq!(plan["alarms"][2]["bookId"], "b");
+    assert!(plan["alarms"][2].get("body").is_none());
+    // Each entry says whether it rings as an alarm.
+    assert_eq!(plan["alarms"][0]["alarm"], true);
+    assert_eq!(plan["alarms"][1]["alarm"], false);
+}
+
+#[test]
+fn native_alarm_plan_clamps_the_snooze_and_can_be_empty() {
+    let plan: Value =
+        serde_json::from_str(&native_alarm_plan(&[], &labels(0), "x://reminder")).unwrap();
+    assert_eq!(plan["alarms"], json!([]));
+    assert_eq!(plan["labels"]["snoozeMinutes"], 1);
+    let plan: Value =
+        serde_json::from_str(&native_alarm_plan(&[], &labels(600), "x://reminder")).unwrap();
+    assert_eq!(plan["labels"]["snoozeMinutes"], 60);
+}
+
+#[test]
+fn a_native_alarm_answer_is_its_fallback_or_its_failure() {
+    assert_eq!(
+        native_alarm_answer(r#"{"fallback":[3,4]}"#).unwrap(),
+        vec![3, 4]
+    );
+    assert!(native_alarm_answer("{}").unwrap().is_empty());
+    assert_eq!(
+        native_alarm_answer(r#"{"error":"refused"}"#)
+            .unwrap_err()
+            .code,
+        "reminders/schedule-failed"
+    );
+    assert!(native_alarm_answer("not json").is_err());
+}
+
 #[test]
 fn reminder_and_plugin_request_ids_never_mix() {
     assert!(is_reminder_request_id(request_id("r1", "once")));

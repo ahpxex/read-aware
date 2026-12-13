@@ -2,19 +2,22 @@
  * The app's side of reminder notifications, mounted once in App:
  *
  * - hands the native shell its strings in the current language (it posts the
- *   "missed reminders" notification by itself, maybe before any window, and
- *   labels the background-mode tray menu), and
- * - follows a tapped notification: to its book when it names one on the
- *   shelf; otherwise a plugin's notification to that plugin's settings page
- *   and a reminder's to Settings → Reminders.
+ *   "missed reminders" notification by itself, maybe before any window,
+ *   labels the background-mode tray menu, and the buttons of an alarm the
+ *   phone rings with the app closed), and
+ * - follows a tapped notification or ringing Android alarm (an app link): to
+ *   its book when it names one on the shelf; otherwise a plugin's
+ *   notification to that plugin's settings page and a reminder's to
+ *   Settings → Reminders.
  */
 import { useEffect, useEffectEvent } from "react";
 import { useSetAtom } from "jotai";
 import { useLocale, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
-import { reminderDelivery } from "../../../platform/reminder-delivery";
+import { reminderDelivery, type OpenedNotification } from "../../../platform/reminder-delivery";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
 import type { LibraryBook } from "../../library";
+import { SNOOZE_MINUTES } from "./useAlarmRinger";
 
 const log = createLogger("reminders");
 
@@ -39,12 +42,15 @@ export function useReminderShell({
       listSeparator: t("reminders.shell.listSeparator"),
       trayOpen: t("general.desktopIntegration.keepRunningInBackground.trayOpen"),
       trayQuit: t("general.desktopIntegration.keepRunningInBackground.trayQuit"),
+      alarmStop: t("reminders.alarm.stop"),
+      alarmSnooze: t("reminders.alarm.snooze", { minutes: SNOOZE_MINUTES }),
+      alarmSnoozeMinutes: SNOOZE_MINUTES,
+      alarmChannel: t("reminders.shell.alarmChannel"),
+      reminderChannel: t("reminders.shell.reminderChannel"),
     });
   }, [locale, t]);
 
-  const follow = useEffectEvent(async () => {
-    const opened = await reminderDelivery.takeOpened();
-    if (!opened) return;
+  const go = useEffectEvent((opened: OpenedNotification) => {
     const book = opened.bookId ? books.find((candidate) => candidate.id === opened.bookId) : undefined;
     if (book && !opened.missed) {
       openBook(book);
@@ -57,8 +63,25 @@ export function useReminderShell({
   useEffect(() => {
     if (!ready) return;
     const take = () =>
-      void follow().catch((error) => log.error("Opening what a reminder notification points to failed", error));
+      void reminderDelivery
+        .takeOpened()
+        .then((opened) => opened && go(opened))
+        .catch((error) => log.error("Opening what a reminder notification points to failed", error));
     take();
-    return reminderDelivery.onOpened(take);
+    const stopTaps = reminderDelivery.onOpened(take);
+    let disposed = false;
+    let stopLinks: (() => void) | null = null;
+    reminderDelivery
+      .onOpenedLink((opened) => go(opened))
+      .then((unlisten) => {
+        if (disposed) unlisten();
+        else stopLinks = unlisten;
+      })
+      .catch((error) => log.error("Following ringing alarms' links failed", error));
+    return () => {
+      disposed = true;
+      stopTaps();
+      stopLinks?.();
+    };
   }, [ready]);
 }

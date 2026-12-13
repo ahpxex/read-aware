@@ -76,5 +76,15 @@ export function useReminderActions() {
       }
       await refreshReminders();
     },
+    /** iOS asks in place; Android opens its settings, and the answer shows
+     * when the reader comes back (the store re-reads on focus). */
+    async requestAlarmPermission(): Promise<void> {
+      try {
+        await reminderDelivery.alarmPermission(true);
+      } catch (error) {
+        fail("Asking for alarm permission", error);
+      }
+      await refreshReminders();
+    },
   };
 }

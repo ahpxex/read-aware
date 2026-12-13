@@ -261,6 +261,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Alarm reminders ring as alarms, even in silent mode, until you stop them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Development builds load the app and sync relay from your development machine over the local network.</string>
 	<key>UILaunchStoryboardName</key>

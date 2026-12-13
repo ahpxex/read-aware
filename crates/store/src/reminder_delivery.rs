@@ -427,6 +427,130 @@ pub fn plan_fingerprint(plan: &[OsRequest], tz: &TimeZone, strings: &str) -> Str
     format!("{:x}", hash.finalize())
 }
 
+// ── Native alarms (mobile) ──────────────────────────────────────────────────
+//
+// An alarm reminder rings as a real alarm where the platform lets the app set
+// one (Android's AlarmManager, iOS 26's AlarmKit). This is the plan the shell
+// hands those native schedulers, and their answer.
+
+/// The labels a native alarm shows, in the app's language.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlarmLabels {
+    pub stop: String,
+    pub snooze: String,
+    /// How long the snooze button waits (1 to 60).
+    pub snooze_minutes: u32,
+    /// Android's notification channel the alarms ring on.
+    pub channel: String,
+    /// Android's notification channel plain (not alarm) reminders ring on.
+    pub reminder_channel: String,
+}
+
+/// One entry as the native scheduler takes it. A one-off has `at` (Unix ms);
+/// a repeating one has `hour`/`minute` and, unless it is daily, a Sunday-first
+/// `weekday` (1 = Sunday … 7 = Saturday).
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeAlarm<'a> {
+    id: i32,
+    /// Rings as an alarm; false is a plain reminder notification (Android,
+    /// whose scheduler takes every reminder).
+    alarm: bool,
+    reminder_id: &'a str,
+    title: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    body: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    book_id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    at: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weekday: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hour: Option<i8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    minute: Option<i8>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeAlarmPlan<'a> {
+    labels: &'a AlarmLabels,
+    /// The app link a tapped alarm opens, before `/<reminderId>?book=<bookId>`
+    /// (`readaware://reminder`; the dev build has its own scheme).
+    open_link: &'a str,
+    alarms: Vec<NativeAlarm<'a>>,
+}
+
+/// The JSON the native scheduler replaces its entries with: exactly
+/// `requests` (an empty list clears them). iOS's AlarmKit takes only alarm
+/// reminders; Android's scheduler takes every reminder, each flagged by
+/// whether it rings as an alarm.
+pub fn native_alarm_plan(requests: &[&OsRequest], labels: &AlarmLabels, open_link: &str) -> String {
+    let alarms = requests
+        .iter()
+        .map(|request| {
+            let (at, weekday, hour, minute) = match request.trigger {
+                Trigger::At(at) => (Some(at.as_millisecond()), None, None, None),
+                Trigger::Repeating {
+                    weekday,
+                    hour,
+                    minute,
+                } => (
+                    None,
+                    weekday.map(sunday_first_weekday),
+                    Some(hour),
+                    Some(minute),
+                ),
+            };
+            NativeAlarm {
+                id: request.id,
+                alarm: request.alarm,
+                reminder_id: &request.reminder_id,
+                title: &request.title,
+                body: request.body.as_deref(),
+                book_id: request.book_id.as_deref(),
+                at,
+                weekday,
+                hour,
+                minute,
+            }
+        })
+        .collect();
+    let mut clamped = labels.clone();
+    clamped.snooze_minutes = clamped.snooze_minutes.clamp(1, 60);
+    serde_json::to_string(&NativeAlarmPlan {
+        labels: &clamped,
+        open_link,
+        alarms,
+    })
+    .expect("a plan of strings and numbers serializes")
+}
+
+#[derive(Deserialize)]
+struct NativeAlarmAnswer {
+    #[serde(default)]
+    fallback: Vec<i32>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+/// The native scheduler's answer: the ids it could not set (over the
+/// platform's limit, refused), which ring as notifications instead, or its
+/// failure.
+pub fn native_alarm_answer(answer: &str) -> Result<Vec<i32>, CommandError> {
+    let answer: NativeAlarmAnswer = serde_json::from_str(answer).map_err(|error| {
+        CommandError::internal(format!(
+            "unreadable answer from the alarm scheduler: {error}"
+        ))
+    })?;
+    match answer.error {
+        Some(error) => Err(CommandError::new("reminders/schedule-failed", error)),
+        None => Ok(answer.fallback),
+    }
+}
+
 #[cfg(test)]
 #[path = "reminder_delivery_tests.rs"]
 mod tests;

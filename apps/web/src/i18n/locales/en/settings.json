@@ -862,6 +862,12 @@
         "prompt": "ReadAware has not asked to show notifications on this device yet.",
         "allow": "Allow",
         "denied": "Notifications for ReadAware are off in system settings, so reminders cannot ring here."
+      },
+      "alarms": {
+        "title": "Alarms",
+        "prompt": "Alarm reminders ring as ordinary notifications until ReadAware may set alarms on this device.",
+        "allow": "Allow",
+        "denied": "Alarms for ReadAware are off in system settings, so alarm reminders ring as ordinary notifications here."
       }
     },
     "editor": {
@@ -907,7 +913,9 @@
     },
     "shell": {
       "missedTitle": "Reminders you missed",
-      "listSeparator": ", "
+      "listSeparator": ", ",
+      "alarmChannel": "Alarms",
+      "reminderChannel": "Reminders"
     }
   }
 }

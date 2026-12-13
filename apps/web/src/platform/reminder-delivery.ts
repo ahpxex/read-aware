@@ -4,6 +4,8 @@
  * lives in domain/reminders.ts.
  */
 import { listen } from "@tauri-apps/api/event";
+import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
+import { appLinkScheme } from "./app-identity";
 import { isTauri } from "./environment";
 import { invoke } from "./ipc";
 import { localKV } from "./local-store";
@@ -30,6 +32,11 @@ export type RingingAlarm = { reminderId: string; title: string; note?: string; b
 
 export type NotificationPermission = "granted" | "denied" | "prompt";
 
+/** Whether alarm reminders ring as real alarms here (Android's exact alarms,
+ * iOS 26's AlarmKit); `unsupported` where they ring otherwise (desktop rings
+ * them in its window, older iOS as notifications). */
+export type AlarmPermission = NotificationPermission | "unsupported";
+
 /** The native event names (`reminders::ALARM_EVENT`, `OPENED_EVENT`). */
 const ALARM_EVENT = "reminder-alarm";
 const OPENED_EVENT = "reminder-opened";
@@ -46,6 +53,15 @@ export type ShellStrings = {
   /** The background-mode tray / menu-bar menu (desktop). */
   trayOpen: string;
   trayQuit: string;
+  /** A ringing alarm's buttons where the OS shows it (mobile). */
+  alarmStop: string;
+  alarmSnooze: string;
+  /** How long that snooze waits; the label says so. */
+  alarmSnoozeMinutes: number;
+  /** Android's notification channel the alarms ring on, as its settings list it. */
+  alarmChannel: string;
+  /** Android's notification channel plain reminders ring on. */
+  reminderChannel: string;
 };
 
 export const reminderDelivery = {
@@ -83,6 +99,26 @@ export const reminderDelivery = {
     if (!isTauri()) return "denied";
     return invoke<NotificationPermission>("reminders_permission", { request });
   },
+  /** With `request`, asks the reader: iOS shows its prompt, Android opens the
+   * screen where they allow alarms (the answer arrives when the app resumes). */
+  async alarmPermission(request = false): Promise<AlarmPermission> {
+    if (!isTauri()) return "unsupported";
+    return invoke<AlarmPermission>("reminders_alarm_permission", { request });
+  },
+  /** The reader opened the app from a ringing Android alarm: its app link,
+   * with the startup link drained after subscribing. At least once. */
+  async onOpenedLink(handler: (opened: OpenedNotification) => void): Promise<() => void> {
+    if (!isTauri()) return () => {};
+    const deliver = (urls: readonly string[] | null | undefined) => {
+      for (const url of urls ?? []) {
+        const opened = parseReminderLink(url);
+        if (opened) handler(opened);
+      }
+    };
+    const unlisten = await onOpenUrl(deliver);
+    deliver(await getCurrent());
+    return unlisten;
+  },
   /** An alarm started ringing; read `ringing()` for all of them. */
   onAlarm(handler: () => void): () => void {
     return subscribe<RingingAlarm>(ALARM_EVENT, () => handler());
@@ -114,4 +150,22 @@ function subscribe<T>(event: string, handler: (payload: T) => void): () => void 
       .then((dispose) => dispose?.())
       .catch((error) => log.warn(`Releasing the ${event} subscription failed`, error));
   };
+}
+
+/** `readaware://reminder/<id>?book=<bookId>`, the link a ringing Android
+ * alarm opens (`ReminderAlarms.kt`); null for any other link. */
+export function parseReminderLink(url: string): OpenedNotification | null {
+  let parsed: URL;
+  let id: string;
+  try {
+    parsed = new URL(url.trim());
+    id = decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, ""));
+  } catch {
+    // Not a URL, or a malformed escape: not one of ours.
+    return null;
+  }
+  if (parsed.protocol !== `${appLinkScheme()}:` || parsed.hostname !== "reminder") return null;
+  if (!id || id.includes("/")) return null;
+  const bookId = parsed.searchParams.get("book");
+  return { reminderId: id, ...(bookId ? { bookId } : {}), missed: false };
 }

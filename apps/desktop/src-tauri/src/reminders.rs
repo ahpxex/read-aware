@@ -30,9 +30,8 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 /// Localized strings the shell shows itself, published by the webview (the
-/// one place translations live) under this app_kv key. Desktop only: on
-/// mobile the OS shows the reminders themselves.
-#[cfg(desktop)]
+/// one place translations live) under this app_kv key: the missed summary and
+/// tray menu on desktop, the native alarm's buttons on mobile.
 pub const SHELL_STRINGS_KEY: &str = "device:shell-strings";
 /// Emitted when an alarm rings on desktop: the webview rings until the reader
 /// stops or snoozes it.
@@ -50,7 +49,6 @@ const MAX_WAIT: Duration = Duration::from_secs(30);
 #[cfg(mobile)]
 const OS_PLAN_LIMIT: usize = 64;
 
-#[cfg(desktop)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ShellStrings {
@@ -61,9 +59,17 @@ pub struct ShellStrings {
     /// The background-mode tray menu (background.rs).
     pub tray_open: String,
     pub tray_quit: String,
+    /// A ringing alarm's buttons on mobile, where the OS shows it.
+    pub alarm_stop: String,
+    pub alarm_snooze: String,
+    /// How long the snooze button waits; its label says so.
+    pub alarm_snooze_minutes: u32,
+    /// Android's notification channel the alarms ring on, as Settings lists it.
+    pub alarm_channel: String,
+    /// Android's notification channel plain reminders ring on.
+    pub reminder_channel: String,
 }
 
-#[cfg(desktop)]
 impl Default for ShellStrings {
     fn default() -> Self {
         Self {
@@ -71,6 +77,11 @@ impl Default for ShellStrings {
             list_separator: ", ".into(),
             tray_open: "Open ReadAware".into(),
             tray_quit: "Quit ReadAware".into(),
+            alarm_stop: "Stop".into(),
+            alarm_snooze: "Snooze 10 min".into(),
+            alarm_snooze_minutes: 10,
+            alarm_channel: "Alarms".into(),
+            reminder_channel: "Reminders".into(),
         }
     }
 }
@@ -93,7 +104,6 @@ fn missed_titles(missed: &[DeliveredOccurrence], separator: &str) -> String {
     body
 }
 
-#[cfg(desktop)]
 impl ShellStrings {
     pub fn read(conn: &Connection) -> Self {
         match get_kv_inner(conn, SHELL_STRINGS_KEY) {
@@ -406,32 +416,30 @@ fn model_instant(at: Timestamp) -> String {
 /// One pass on mobile: hand the OS the plan when it changed.
 #[cfg(mobile)]
 fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
-    use tauri_plugin_notification::PermissionState;
+    use crate::reminders_mobile::Delivery;
     let tz = TimeZone::system();
     let now = Timestamp::now();
-    let notifications = app.notification();
-    // Without permission nothing can be scheduled; the permission prompt
-    // (`reminders_permission`) writes nothing, so re-plan on the next change.
-    let granted = matches!(
-        notifications.permission_state(),
-        Ok(PermissionState::Granted)
-    );
-    let (plan, fingerprint, mut state) = {
+    // A permission the reader grants or revokes in system settings commits
+    // nothing; the app's resume pokes the worker, and the fingerprint below
+    // re-plans only when it changed.
+    let delivery = Delivery::read(app);
+    let (plan, strings, fingerprint, mut state) = {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
         let state = DeliveryState::read(&conn)?;
-        let plan = if receives(&conn) && granted {
+        let strings = ShellStrings::read(&conn);
+        let plan = if receives(&conn) && delivery.any() {
             model::os_plan(&conn, &state, now, &tz, OS_PLAN_LIMIT)?
         } else {
             Vec::new()
         };
-        let fingerprint = model::plan_fingerprint(&plan, &tz, if granted { "granted" } else { "" });
-        (plan, fingerprint, state)
+        let fingerprint = model::plan_fingerprint(&plan, &tz, &delivery.context(&strings));
+        (plan, strings, fingerprint, state)
     };
     if state.os_plan.as_deref() == Some(fingerprint.as_str()) {
         return Ok(None);
     }
-    crate::reminders_mobile::schedule(app, &plan)?;
+    crate::reminders_mobile::schedule(app, &plan, delivery, &strings)?;
     state.os_plan = Some(fingerprint);
     let db = app.state::<Db>();
     let conn = db.0.lock()?;
@@ -660,6 +668,46 @@ pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<Strin
         .into())
     })
     .await
+}
+
+/// This device's permission to ring alarm reminders as real alarms:
+/// `granted`, `denied`, `prompt` or `unsupported` (desktop, which rings them
+/// in its window, and iOS before 26). With `request`, asks the reader: iOS
+/// shows its prompt, Android opens the screen where they allow it.
+#[tauri::command]
+pub async fn reminders_alarm_permission(
+    app: AppHandle,
+    request: bool,
+) -> Result<String, CommandError> {
+    #[cfg(mobile)]
+    {
+        // JNI on Android, and a wait for the reader's answer on iOS: the pool.
+        crate::storage::blocking("reminders_alarm_permission", move || {
+            let access = crate::reminders_mobile::alarm_access(&app, request)?;
+            if request {
+                if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+                    delivery.poke();
+                }
+            }
+            Ok(access.as_str().to_owned())
+        })
+        .await
+    }
+    #[cfg(desktop)]
+    {
+        let _ = (app, request);
+        Ok("unsupported".into())
+    }
+}
+
+/// The app came back to the foreground: a permission changed in system
+/// settings meanwhile reaches the plan, which nothing else re-plans because
+/// nothing was committed.
+#[cfg(mobile)]
+pub fn on_resumed(app: &AppHandle) {
+    if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+        delivery.poke();
+    }
 }
 
 #[cfg(all(test, desktop))]

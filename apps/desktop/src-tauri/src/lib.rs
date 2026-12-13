@@ -1361,6 +1361,7 @@ pub fn run() {
             reminders::reminders_ringing,
             reminders::reminders_alarm_stop,
             reminders::reminders_permission,
+            reminders::reminders_alarm_permission,
             reminders::notifications_send,
             background::background_hide_main,
             storage::bookmarks_adopt_plugin_documents,
@@ -1560,6 +1561,22 @@ pub fn run() {
         } = &_event
         {
             background::on_reopen(_app_handle, *has_visible_windows);
+        }
+
+        // A permission granted in system settings meanwhile reaches the
+        // reminder plan (mobile alarms and notifications). Returning to the
+        // foreground is the window's Resumed (Android onResume, iOS
+        // willEnterForeground); RunEvent::Resumed only means the event loop
+        // woke from polling.
+        #[cfg(mobile)]
+        if matches!(
+            &_event,
+            tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::Resumed,
+                ..
+            }
+        ) {
+            reminders::on_resumed(_app_handle);
         }
 
         // A system exit request waits once for the webview's coordinated flush.

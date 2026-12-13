@@ -840,6 +840,12 @@
         "prompt": "ReadAware n’a pas encore demandé à afficher des notifications sur cet appareil.",
         "allow": "Autoriser",
         "denied": "Les notifications de ReadAware sont désactivées dans les réglages du système : les rappels ne peuvent pas sonner ici."
+      },
+      "alarms": {
+        "title": "Alarmes",
+        "prompt": "Les rappels avec alarme sonnent comme des notifications ordinaires tant que ReadAware ne peut pas régler d’alarmes sur cet appareil.",
+        "allow": "Autoriser",
+        "denied": "Les alarmes de ReadAware sont désactivées dans les réglages du système : ici, les rappels avec alarme sonnent comme des notifications ordinaires."
       }
     },
     "editor": {
@@ -885,7 +891,9 @@
     },
     "shell": {
       "missedTitle": "Rappels manqués",
-      "listSeparator": ", "
+      "listSeparator": ", ",
+      "alarmChannel": "Alarmes",
+      "reminderChannel": "Rappels"
     }
   }
 }

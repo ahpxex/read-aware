@@ -862,6 +862,12 @@
         "prompt": "ReadAware 还没有请求在本设备上显示通知。",
         "allow": "允许",
         "denied": "系统设置里关闭了 ReadAware 的通知，提醒无法在这里响起。"
+      },
+      "alarms": {
+        "title": "闹钟",
+        "prompt": "在允许 ReadAware 在此设备上设置闹钟之前，闹钟提醒会以普通通知响起。",
+        "allow": "允许",
+        "denied": "系统设置中已关闭 ReadAware 的闹钟，闹钟提醒在此设备上会以普通通知响起。"
       }
     },
     "editor": {
@@ -907,7 +913,9 @@
     },
     "shell": {
       "missedTitle": "错过的提醒",
-      "listSeparator": "、"
+      "listSeparator": "、",
+      "alarmChannel": "闹钟",
+      "reminderChannel": "提醒"
     }
   }
 }

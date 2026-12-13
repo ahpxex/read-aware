@@ -843,6 +843,12 @@
         "prompt": "ReadAware 尚未請求在本裝置上顯示通知。",
         "allow": "允許",
         "denied": "系統設定中關閉了 ReadAware 的通知，提醒無法在這裡響起。"
+      },
+      "alarms": {
+        "title": "鬧鐘",
+        "prompt": "在允許 ReadAware 於此裝置設定鬧鐘之前，鬧鐘提醒會以一般通知響起。",
+        "allow": "允許",
+        "denied": "系統設定中已關閉 ReadAware 的鬧鐘，鬧鐘提醒在此裝置上會以一般通知響起。"
       }
     },
     "editor": {
@@ -888,7 +894,9 @@
     },
     "shell": {
       "missedTitle": "錯過的提醒",
-      "listSeparator": "、"
+      "listSeparator": "、",
+      "alarmChannel": "鬧鐘",
+      "reminderChannel": "提醒"
     }
   }
 }

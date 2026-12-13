@@ -39,6 +39,8 @@ export function RemindersPanel() {
   const plugins = useAtomValue(installedPluginsAtom);
   const failure = snapshot.status === "failed" ? describeError(snapshot.error) : null;
   const full = remindersFull(snapshot.reminders);
+  // The alarm permission matters only once a reminder would ring as one.
+  const hasAlarms = snapshot.reminders.some((reminder) => reminder.enabled && reminder.alarm);
 
   const setBy = (reminder: Reminder): string | null => {
     if (reminder.origin === "agent") return t("reminders.list.setByAgent");
@@ -197,6 +199,20 @@ export function RemindersPanel() {
             title={t("reminders.device.permission.title")}
             description={t("reminders.device.permission.denied")}
           />
+        )}
+        {device.receive && hasAlarms && snapshot.alarmPermission === "prompt" && (
+          <SettingsRow
+            title={t("reminders.device.alarms.title")}
+            description={t("reminders.device.alarms.prompt")}
+            control={
+              <Button variant="outline" size="sm" onClick={() => void actions.requestAlarmPermission()}>
+                {t("reminders.device.alarms.allow")}
+              </Button>
+            }
+          />
+        )}
+        {device.receive && hasAlarms && snapshot.alarmPermission === "denied" && (
+          <SettingsRow title={t("reminders.device.alarms.title")} description={t("reminders.device.alarms.denied")} />
         )}
       </SettingsGroup>
 

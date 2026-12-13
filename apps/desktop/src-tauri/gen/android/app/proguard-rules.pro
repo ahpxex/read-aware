@@ -31,6 +31,9 @@
     java.lang.String installUpdateApk(java.lang.String);
     long installedVersionCode();
     public void sendToBackground();
+    public int reminderAlarmPermission();
+    public int requestReminderAlarmPermission();
+    public java.lang.String replaceReminderAlarms(java.lang.String);
     public void setStatusBarHidden(boolean);
     public void syncSafeArea();
     public void setVolumeKeyCapture(boolean);

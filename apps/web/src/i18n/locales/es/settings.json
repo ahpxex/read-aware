@@ -840,6 +840,12 @@
         "prompt": "ReadAware aún no ha pedido permiso para mostrar notificaciones en este dispositivo.",
         "allow": "Permitir",
         "denied": "Las notificaciones de ReadAware están desactivadas en los ajustes del sistema, así que los recordatorios no pueden sonar aquí."
+      },
+      "alarms": {
+        "title": "Alarmas",
+        "prompt": "Los recordatorios con alarma suenan como notificaciones normales hasta que ReadAware pueda poner alarmas en este dispositivo.",
+        "allow": "Permitir",
+        "denied": "Las alarmas de ReadAware están desactivadas en los ajustes del sistema, así que aquí los recordatorios con alarma suenan como notificaciones normales."
       }
     },
     "editor": {
@@ -885,7 +891,9 @@
     },
     "shell": {
       "missedTitle": "Recordatorios perdidos",
-      "listSeparator": ", "
+      "listSeparator": ", ",
+      "alarmChannel": "Alarmas",
+      "reminderChannel": "Recordatorios"
     }
   }
 }

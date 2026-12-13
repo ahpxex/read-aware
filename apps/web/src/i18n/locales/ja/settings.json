@@ -840,6 +840,12 @@
         "prompt": "ReadAware はこのデバイスでまだ通知の許可を求めていません。",
         "allow": "許可",
         "denied": "システム設定で ReadAware の通知がオフのため、ここではリマインダーが鳴りません。"
+      },
+      "alarms": {
+        "title": "アラーム",
+        "prompt": "ReadAware がこのデバイスでアラームを設定できるようになるまで、アラームのリマインダーは通常の通知として鳴ります。",
+        "allow": "許可",
+        "denied": "システム設定で ReadAware のアラームがオフになっているため、このデバイスではアラームのリマインダーが通常の通知として鳴ります。"
       }
     },
     "editor": {
@@ -885,7 +891,9 @@
     },
     "shell": {
       "missedTitle": "見逃したリマインダー",
-      "listSeparator": "、"
+      "listSeparator": "、",
+      "alarmChannel": "アラーム",
+      "reminderChannel": "リマインダー"
     }
   }
 }

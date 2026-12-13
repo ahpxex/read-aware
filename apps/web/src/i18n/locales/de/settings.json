@@ -840,6 +840,12 @@
         "prompt": "ReadAware hat auf diesem Gerät noch nicht um Erlaubnis für Mitteilungen gebeten.",
         "allow": "Erlauben",
         "denied": "Mitteilungen für ReadAware sind in den Systemeinstellungen aus, daher können Erinnerungen hier nicht klingeln."
+      },
+      "alarms": {
+        "title": "Wecker",
+        "prompt": "Weckererinnerungen klingeln als normale Mitteilungen, bis ReadAware auf diesem Gerät Wecker stellen darf.",
+        "allow": "Erlauben",
+        "denied": "Wecker für ReadAware sind in den Systemeinstellungen aus, daher klingeln Weckererinnerungen hier als normale Mitteilungen."
       }
     },
     "editor": {
@@ -885,7 +891,9 @@
     },
     "shell": {
       "missedTitle": "Verpasste Erinnerungen",
-      "listSeparator": ", "
+      "listSeparator": ", ",
+      "alarmChannel": "Wecker",
+      "reminderChannel": "Erinnerungen"
     }
   }
 }

@@ -20,6 +20,7 @@ export { Divider } from "./Divider";
 export { EmptyState } from "./EmptyState";
 export { TextField } from "./TextField";
 export { TimeField, splitTimeValue } from "./TimeField";
+export { DateField, dateFieldOrder, daysInMonth, splitDateValue } from "./DateField";
 export { SearchField } from "./SearchField";
 export { TextArea } from "./TextArea";
 export { Select } from "./Select";

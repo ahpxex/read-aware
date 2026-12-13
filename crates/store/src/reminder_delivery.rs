@@ -282,6 +282,11 @@ pub fn request_id(reminder_id: &str, slot: &str) -> i32 {
     value.max(1) as i32
 }
 
+/// Whether a pending OS request is one of the reminders' (not a plugin's).
+pub fn is_reminder_request_id(id: i32) -> bool {
+    id > 0 && (id as u32) < PLUGIN_NOTIFICATION_BIT
+}
+
 /// The id of one notification a plugin posts, in the plugin range.
 pub fn plugin_notification_id(plugin_id: &str, nonce: &str) -> i32 {
     let value = digest_id(&format!("plugin:{plugin_id}/{nonce}")) & (PLUGIN_NOTIFICATION_BIT - 1);

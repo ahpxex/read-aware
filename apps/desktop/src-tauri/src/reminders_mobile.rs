@@ -1,7 +1,9 @@
 //! Mobile reminder delivery: the OS scheduler rings the plan with the app
 //! closed (reminders.rs decides when the plan changed).
 use crate::error::CommandError;
-use read_aware_store::reminder_delivery::{sunday_first_weekday, OsRequest, Trigger};
+use read_aware_store::reminder_delivery::{
+    is_reminder_request_id, sunday_first_weekday, OsRequest, Trigger,
+};
 use tauri::AppHandle;
 use tauri_plugin_notification::{NotificationExt, Schedule, ScheduleInterval};
 
@@ -36,9 +38,19 @@ pub fn schedule(app: &AppHandle, plan: &[OsRequest]) -> Result<(), CommandError>
     let failed = |error: tauri_plugin_notification::Error| {
         CommandError::new("reminders/schedule-failed", error.to_string())
     };
-    // Reminders are the only notifications this app schedules ahead; shown
-    // ones (a plugin's) are not pending and stay.
-    notifications.cancel_all().map_err(failed)?;
+    // Withdraw the reminder requests the OS still holds, by id: a plugin's
+    // notifications are in their own id range and stay. (The plugin's
+    // `cancel_all` sends no arguments, which its iOS side rejects.)
+    let stale: Vec<i32> = notifications
+        .pending()
+        .map_err(failed)?
+        .iter()
+        .map(|pending| pending.id())
+        .filter(|id| is_reminder_request_id(*id))
+        .collect();
+    if !stale.is_empty() {
+        notifications.cancel(stale).map_err(failed)?;
+    }
     for request in plan {
         let mut builder = notifications
             .builder()

@@ -378,3 +378,11 @@ fn plugin_notification_ids_never_meet_reminder_ids() {
         assert!((0x4000_0000..=i32::MAX).contains(&plugin), "{plugin}");
     }
 }
+
+#[test]
+fn reminder_and_plugin_request_ids_never_mix() {
+    assert!(is_reminder_request_id(request_id("r1", "once")));
+    assert!(!is_reminder_request_id(plugin_notification_id("p", "n")));
+    assert!(!is_reminder_request_id(0));
+    assert!(!is_reminder_request_id(-5));
+}

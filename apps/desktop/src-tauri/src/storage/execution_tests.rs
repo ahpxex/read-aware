@@ -123,6 +123,10 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
         "reminders_take_opened",
         "takes the parked notification tap; no holder keeps that lock across I/O",
     ),
+    (
+        "background_hide_main",
+        "hides the main window from the main thread, where sync commands run",
+    ),
 ];
 
 /// Async commands that only await non-blocking futures — HTTP clients,

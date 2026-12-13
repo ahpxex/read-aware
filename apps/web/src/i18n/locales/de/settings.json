@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "Hinweis nach Updates anzeigen",
         "description": "Nach einem Update einmalig einen kleinen Dialog mit den Neuerungen anzeigen."
+      },
+      "keepRunningInBackground": {
+        "title": "Im Hintergrund weiterlaufen",
+        "description": "Beim Schließen des Fensters bleibt ReadAware im Infobereich, damit Erinnerungen weiter klingeln. Beenden über das Symbol dort.",
+        "descriptionMac": "Beim Schließen des Fensters bleibt ReadAware in der Menüleiste, damit Erinnerungen weiter klingeln. Beenden über das Symbol oder mit ⌘Q.",
+        "trayOpen": "ReadAware öffnen",
+        "trayQuit": "ReadAware beenden"
       }
     },
     "languagePrivacy": "Sprache & Datenschutz",

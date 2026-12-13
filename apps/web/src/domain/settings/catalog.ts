@@ -748,6 +748,11 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         ["general.autoUpdate", "Automatic updates", "autoUpdate"],
         ["general.whatsNewDialog", "Show release notes after updating", "whatsNewDialog"],
         ["general.receiveReminders", "Ring reminders on this device", "receiveReminders"],
+        [
+          "general.keepRunningInBackground",
+          "Keep running in the background when the window closes",
+          "keepRunningInBackground",
+        ],
       ] as const
     ).map(([path, label, key]) =>
       globalDefinition({

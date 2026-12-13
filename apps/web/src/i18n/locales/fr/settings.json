@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "Afficher la note « nouveautés » après les mises à jour",
         "description": "Après une mise à jour, afficher une petite boîte de dialogue une seule fois."
+      },
+      "keepRunningInBackground": {
+        "title": "Continuer en arrière-plan",
+        "description": "Fermer la fenêtre garde ReadAware dans la zone de notification, pour que les rappels sonnent toujours. Quittez depuis son icône.",
+        "descriptionMac": "Fermer la fenêtre garde ReadAware dans la barre des menus, pour que les rappels sonnent toujours. Quittez depuis son icône ou avec ⌘Q.",
+        "trayOpen": "Ouvrir ReadAware",
+        "trayQuit": "Quitter ReadAware"
       }
     },
     "languagePrivacy": "Langue et confidentialité",

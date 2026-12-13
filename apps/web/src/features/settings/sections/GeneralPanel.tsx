@@ -74,6 +74,24 @@ export function GeneralPanel() {
             }
           />
         )}
+        {startup.status !== "unsupported" && (
+          <SettingsRow
+            title={t("general.desktopIntegration.keepRunningInBackground.title")}
+            description={
+              isMacOS()
+                ? t("general.desktopIntegration.keepRunningInBackground.descriptionMac")
+                : t("general.desktopIntegration.keepRunningInBackground.description")
+            }
+            control={
+              <Toggle
+                aria-label={t("general.desktopIntegration.keepRunningInBackground.title")}
+                checked={settings.keepRunningInBackground}
+                disabled={busy}
+                onChange={(keepRunningInBackground) => void update("keepRunningInBackground", keepRunningInBackground)}
+              />
+            }
+          />
+        )}
         <SettingsRow
           title={t("general.desktopIntegration.fileAssociations.title")}
           description={

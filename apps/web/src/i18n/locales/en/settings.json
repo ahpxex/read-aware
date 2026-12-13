@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "Show the \"what's new\" notice after updates",
         "description": "After an update, show a small dialog once summarizing where to find what changed."
+      },
+      "keepRunningInBackground": {
+        "title": "Keep running in the background",
+        "description": "Closing the window keeps ReadAware in the system tray, so reminders still ring. Quit from the tray icon.",
+        "descriptionMac": "Closing the window keeps ReadAware in the menu bar, so reminders still ring. Quit from the menu bar icon or with ⌘Q.",
+        "trayOpen": "Open ReadAware",
+        "trayQuit": "Quit ReadAware"
       }
     },
     "languagePrivacy": "Language & privacy",

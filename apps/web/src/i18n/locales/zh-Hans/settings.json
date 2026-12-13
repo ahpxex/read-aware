@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "更新后显示“新内容”提示",
         "description": "应用更新后，弹一次小弹窗提示去哪里查看更新内容。"
+      },
+      "keepRunningInBackground": {
+        "title": "关闭窗口后在后台运行",
+        "description": "关闭窗口后 ReadAware 保留在系统托盘，提醒照常响起。从托盘图标退出。",
+        "descriptionMac": "关闭窗口后 ReadAware 保留在菜单栏，提醒照常响起。从菜单栏图标或用 ⌘Q 退出。",
+        "trayOpen": "打开 ReadAware",
+        "trayQuit": "退出 ReadAware"
       }
     },
     "languagePrivacy": "语言与隐私",

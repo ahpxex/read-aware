@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "アップデート後にお知らせを表示",
         "description": "アップデートのあと、変更内容への案内を一度だけダイアログで表示します。"
+      },
+      "keepRunningInBackground": {
+        "title": "ウィンドウを閉じてもバックグラウンドで実行",
+        "description": "ウィンドウを閉じても ReadAware はシステムトレイに残り、リマインダーは通常どおり鳴ります。終了はトレイアイコンから。",
+        "descriptionMac": "ウィンドウを閉じても ReadAware はメニューバーに残り、リマインダーは通常どおり鳴ります。終了はメニューバーアイコンか ⌘Q で。",
+        "trayOpen": "ReadAware を開く",
+        "trayQuit": "ReadAware を終了"
       }
     },
     "languagePrivacy": "言語とプライバシー",

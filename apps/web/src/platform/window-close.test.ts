@@ -6,6 +6,7 @@ function fixture() {
   const calls: string[] = [],
     reports: string[] = [];
   let prepareGate: Promise<void> | undefined, prepareFailure: Error | undefined, destroyFailure: Error | undefined;
+  let background: boolean | Error = false;
   const receipt: ShutdownReceipt = { status: "ready", owners: [], elapsedMs: 1 };
   let closeHandler: ((event: { preventDefault(): void }) => Promise<void> | void) | undefined,
     exitHandler: (() => Promise<void> | void) | undefined;
@@ -21,6 +22,11 @@ function fixture() {
       return () => {
         exitHandler = undefined;
       };
+    },
+    hideToBackground: async () => {
+      if (background instanceof Error) throw background;
+      if (background) calls.push("hide");
+      return background;
     },
     destroy: async () => {
       calls.push("destroy");
@@ -57,6 +63,9 @@ function fixture() {
       destroyFailure = error;
     },
     handlers: () => ({ close: closeHandler, exit: exitHandler }),
+    background: (value: boolean | Error) => {
+      background = value;
+    },
   };
 }
 const event = () => {
@@ -108,4 +117,31 @@ test("a failed flush still closes, a failed native close reopens the coordinatio
   stop();
   expect(f.handlers().close).toBeUndefined();
   expect(f.handlers().exit).toBeUndefined();
+});
+
+test("in background mode the close button only hides the window, and quitting still flushes", async () => {
+  const f = fixture();
+  f.background(true);
+  const first = event(),
+    second = event();
+  const hiding = f.coordination.closeRequested(first);
+  expect(f.coordination.closeRequested(second)).toBe(hiding);
+  expect(first.prevented + second.prevented).toBe(2);
+  expect(f.coordination.closing).toBe(true);
+  await hiding;
+  // Hidden, not closed: nothing flushed, and the next close can hide again.
+  expect(f.calls).toEqual(["hide"]);
+  expect(f.coordination.closing).toBe(false);
+  await f.coordination.closeRequested(event());
+  expect(f.calls).toEqual(["hide", "hide"]);
+  await f.coordination.exitRequested();
+  expect(f.calls).toEqual(["hide", "hide", "prepare", "confirm-exit"]);
+});
+
+test("if the shell cannot keep the app in the background, the close proceeds as usual", async () => {
+  const f = fixture();
+  f.background(new Error("PRIVATE SHELL FAILURE"));
+  await f.coordination.closeRequested(event());
+  expect(f.calls).toEqual(["prepare", "destroy"]);
+  expect(f.reports).toEqual(["Keeping the app in the background failed; closing instead"]);
 });

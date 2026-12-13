@@ -30,10 +30,13 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 /// Localized strings the shell shows itself, published by the webview (the
-/// one place translations live) under this app_kv key.
+/// one place translations live) under this app_kv key. Desktop only: on
+/// mobile the OS shows the reminders themselves.
+#[cfg(desktop)]
 pub const SHELL_STRINGS_KEY: &str = "device:shell-strings";
 /// Emitted when an alarm rings on desktop: the webview rings until the reader
 /// stops or snoozes it.
+#[cfg(desktop)]
 pub const ALARM_EVENT: &str = "reminder-alarm";
 /// Emitted when the reader opened the app from a reminder notification.
 pub const OPENED_EVENT: &str = "reminder-opened";
@@ -47,6 +50,7 @@ const MAX_WAIT: Duration = Duration::from_secs(30);
 #[cfg(mobile)]
 const OS_PLAN_LIMIT: usize = 64;
 
+#[cfg(desktop)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ShellStrings {
@@ -54,13 +58,19 @@ pub struct ShellStrings {
     pub missed_title: String,
     /// What joins those titles: ", " / "、".
     pub list_separator: String,
+    /// The background-mode tray menu (background.rs).
+    pub tray_open: String,
+    pub tray_quit: String,
 }
 
+#[cfg(desktop)]
 impl Default for ShellStrings {
     fn default() -> Self {
         Self {
             missed_title: "Reminders you missed".into(),
             list_separator: ", ".into(),
+            tray_open: "Open ReadAware".into(),
+            tray_quit: "Quit ReadAware".into(),
         }
     }
 }
@@ -83,19 +93,26 @@ fn missed_titles(missed: &[DeliveredOccurrence], separator: &str) -> String {
     body
 }
 
+#[cfg(desktop)]
 impl ShellStrings {
     pub fn read(conn: &Connection) -> Self {
         match get_kv_inner(conn, SHELL_STRINGS_KEY) {
-            Ok(Some(json)) => serde_json::from_str(&json).unwrap_or_else(|error| {
-                log::warn!("shell strings unreadable, using English: {error}");
-                Self::default()
-            }),
-            Ok(None) => Self::default(),
+            Ok(value) => Self::parse(value.as_deref()),
             Err(error) => {
                 log::warn!("shell strings could not be read, using English: {error}");
                 Self::default()
             }
         }
+    }
+
+    /// The stored record; English when absent or unreadable.
+    pub fn parse(json: Option<&str>) -> Self {
+        json.map_or_else(Self::default, |json| {
+            serde_json::from_str(json).unwrap_or_else(|error| {
+                log::warn!("shell strings unreadable, using English: {error}");
+                Self::default()
+            })
+        })
     }
 }
 
@@ -251,7 +268,7 @@ pub(crate) fn park_opened(app: &AppHandle, opened: OpenedNotification) {
     }
 }
 
-fn show_main_window(app: &AppHandle) {
+pub(crate) fn show_main_window(app: &AppHandle) {
     #[cfg(desktop)]
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();

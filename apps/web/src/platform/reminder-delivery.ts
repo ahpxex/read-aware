@@ -43,6 +43,9 @@ export type ShellStrings = {
   missedTitle: string;
   /** What joins those titles: ", " / "、". */
   listSeparator: string;
+  /** The background-mode tray / menu-bar menu (desktop). */
+  trayOpen: string;
+  trayQuit: string;
 };
 
 export const reminderDelivery = {

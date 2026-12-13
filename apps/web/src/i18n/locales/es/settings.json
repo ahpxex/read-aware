@@ -45,6 +45,13 @@
       "whatsNewDialog": {
         "title": "Mostrar el aviso de novedades tras actualizar",
         "description": "Tras una actualización, mostrar una vez un pequeño diálogo con las novedades."
+      },
+      "keepRunningInBackground": {
+        "title": "Seguir en segundo plano",
+        "description": "Al cerrar la ventana, ReadAware sigue en la bandeja del sistema y los recordatorios siguen sonando. Sal desde su icono.",
+        "descriptionMac": "Al cerrar la ventana, ReadAware sigue en la barra de menús y los recordatorios siguen sonando. Sal desde su icono o con ⌘Q.",
+        "trayOpen": "Abrir ReadAware",
+        "trayQuit": "Salir de ReadAware"
       }
     },
     "languagePrivacy": "Idioma y privacidad",

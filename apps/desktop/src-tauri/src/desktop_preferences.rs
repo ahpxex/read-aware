@@ -37,12 +37,26 @@ pub(crate) fn initialize(app: &tauri::AppHandle, conn: &Connection) -> Result<()
             log::error!("External file intake policy could not be published: {error}");
         }
     }
+    #[cfg(desktop)]
+    crate::background::initialize(app, conn);
     Ok(())
 }
 
 /// Caller holds Db. The queue is locked only around SQLite persistence, never
 /// around a potentially slow OS operation. A failed commit publishes nothing.
 pub(crate) fn commit_entries<T>(
+    app: &tauri::AppHandle,
+    entries: &[(String, Option<String>)],
+    persist: impl FnOnce() -> Result<T, CommandError>,
+) -> Result<T, CommandError> {
+    let committed = commit_os_preferences(app, entries, persist)?;
+    // Shell-only consumers follow what was committed, never what was refused.
+    #[cfg(desktop)]
+    crate::background::after_commit(app, entries);
+    Ok(committed)
+}
+
+fn commit_os_preferences<T>(
     app: &tauri::AppHandle,
     entries: &[(String, Option<String>)],
     persist: impl FnOnce() -> Result<T, CommandError>,
@@ -67,6 +81,12 @@ pub(crate) fn commit_entries<T>(
             return Err(CommandError::new(
                 "ui/unavailable",
                 "Startup registration requires desktop",
+            ));
+        }
+        if desired.keep_running_in_background {
+            return Err(CommandError::new(
+                "ui/unavailable",
+                "Running in the background requires desktop",
             ));
         }
         publish()

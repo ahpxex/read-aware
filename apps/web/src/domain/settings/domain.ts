@@ -64,6 +64,8 @@ import { applySettingChangesToDraft, settingsSnapshotFromDraft, type SettingsDra
 import { settled } from "../../platform/write-settlement";
 import { getTextServices } from "../../platform/text-services";
 
+/** Settings with a desktop shell side effect: read-only elsewhere, and a write rejects there. */
+const DESKTOP_ONLY_PATHS: ReadonlySet<string> = new Set(["general.launchAtStartup", "general.keepRunningInBackground"]);
 const log = createLogger("settings-domain");
 const dynamicOptions = new DynamicOptionsCache((error) => log.warn("Dynamic setting options failed", error));
 onAppEvent("plugin-storage-changed", ({ pluginId }) => dynamicOptions.invalidate(pluginId));
@@ -167,7 +169,7 @@ function filterSnapshot(policy: SettingsAccessPolicy, snapshot: SettingsSnapshot
         writable:
           setting.writable &&
           canAccess(policy, "write", setting.path) &&
-          (setting.path !== "general.launchAtStartup" || desktopStartup.supported()),
+          (!DESKTOP_ONLY_PATHS.has(setting.path) || desktopStartup.supported()),
         ...(setting.shortcut
           ? {
               shortcut: {
@@ -205,6 +207,9 @@ async function applySettingsChanges(
   }
   if (changes.some((change) => change.path === "general.launchAtStartup") && !desktopStartup.supported()) {
     throw new AppError(ERR_DESKTOP_ONLY, "Startup registration requires desktop");
+  }
+  if (changes.some((change) => change.path === "general.keepRunningInBackground") && !desktopStartup.supported()) {
+    throw new AppError(ERR_DESKTOP_ONLY, "Running in the background requires desktop");
   }
   signal?.throwIfAborted();
   const result = applySettingChangesToDraft(before, changes);
@@ -369,7 +374,7 @@ export function createSettingsDomain(
             writable:
               definition.writable &&
               canAccess(policy, "write", definition.path) &&
-              (definition.path !== "general.launchAtStartup" || desktopStartup.supported()),
+              (!DESKTOP_ONLY_PATHS.has(definition.path) || desktopStartup.supported()),
           }));
       },
       options: async (query, signal) => {
@@ -479,7 +484,9 @@ export async function prepareAtomicSettings(
   const policy = actorPolicy(origin, access);
   for (const change of accepted) {
     if (!canAccess(policy, "write", change.path)) throw new AppError("settings/forbidden", "Setting is not writable");
-    if (["general.launchAtStartup", "general.fileAssociations"].includes(change.path)) {
+    if (
+      ["general.launchAtStartup", "general.fileAssociations", "general.keepRunningInBackground"].includes(change.path)
+    ) {
       throw new AppError("transaction/invalid-operation", "System side effects cannot join an atomic transaction");
     }
   }

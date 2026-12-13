@@ -30,6 +30,8 @@ export type GeneralSettings = {
   whatsNewDialog: boolean;
   /** This device rings reminders (the native shell reads it). */
   receiveReminders: boolean;
+  /** Desktop: closing the window hides it and keeps ReadAware in the menu bar / tray (the native shell reads it). */
+  keepRunningInBackground: boolean;
 };
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
@@ -41,6 +43,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   autoUpdate: true,
   whatsNewDialog: true,
   receiveReminders: true,
+  keepRunningInBackground: false,
 };
 
 export function getGeneralSettings(): GeneralSettings {
@@ -57,6 +60,7 @@ export function getGeneralSettings(): GeneralSettings {
       autoUpdate: parsed.autoUpdate ?? DEFAULT_GENERAL_SETTINGS.autoUpdate,
       whatsNewDialog: parsed.whatsNewDialog ?? DEFAULT_GENERAL_SETTINGS.whatsNewDialog,
       receiveReminders: parsed.receiveReminders ?? DEFAULT_GENERAL_SETTINGS.receiveReminders,
+      keepRunningInBackground: parsed.keepRunningInBackground ?? DEFAULT_GENERAL_SETTINGS.keepRunningInBackground,
     };
   } catch {
     return DEFAULT_GENERAL_SETTINGS;

@@ -4888,18 +4888,22 @@ focus. Catalog, Agent and granted-plugin writes and the tap resolver have
 directed tests; real Android key presses and touch taps remain desktop/device
 acceptance.
 
-### Reminder delivery on this device (Settings 1.12)
+### Reminder delivery and background mode (Settings 1.12)
 
-[代码] `domains.settings` 1.12 adds one global, device-local path to the same
+[代码] `domains.settings` 1.12 adds two global, device-local paths to the same
 catalog used by product Agent tools and granted plugins:
 
 | Path | Values | Effect |
 | --- | --- | --- |
 | `general.receiveReminders` | boolean | Whether this device rings reminders. Reminders themselves are synced library data; this only decides whether this device notifies, so a second computer can keep them silently. Default true |
+| `general.keepRunningInBackground` | boolean | Desktop: closing the main window hides it, and ReadAware stays in the menu bar / system tray (Open, Quit) so reminders still ring; the Dock icon reopens it on macOS. Quitting still flushes first. Default false; read-only elsewhere, and a write there rejects `platform/desktop-only` |
 
-Book and `all-books` targets reject. The native shell reads the value when it
-next sweeps; turning it off cancels this device's pending system notifications
-on mobile and leaves the reminders, and other devices, untouched.
+Book and `all-books` targets reject. The native shell reads `receiveReminders`
+when it next sweeps; turning it off cancels this device's pending system
+notifications on mobile and leaves the reminders, and other devices, untouched.
+`keepRunningInBackground` takes effect as it is saved, and cannot join an
+atomic settings transaction (`transaction/invalid-operation`), like the other
+desktop-integration paths.
 
 ### Reminders 1.0 and Notifications 1.0
 

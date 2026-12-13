@@ -6,12 +6,17 @@ import { isTauri } from "./environment";
 export type CloseAdapter = {
   onCloseRequested(handler: (event: { preventDefault(): void }) => Promise<void> | void): Promise<() => void>;
   onExitRequested(handler: () => Promise<void> | void): Promise<() => void>;
+  /** Background mode (General → Keep running in the background): the shell hides the window
+   * instead of closing it and answers true; false when the mode is off. */
+  hideToBackground(): Promise<boolean>;
   destroy(): Promise<void>;
   confirmExit(): Promise<void>;
 };
 
 /** The native close button and app quit both wait for one coordinated flush; a second request
- * during the flush is absorbed, and a flush that fails or times out still lets the app close. */
+ * during the flush is absorbed, and a flush that fails or times out still lets the app close.
+ * In background mode the close button only hides the window: nothing is flushed or stopped,
+ * because the app keeps running. Quitting always takes the coordinated path. */
 export function createCloseCoordination(
   adapter: CloseAdapter,
   coordinator: Pick<ShutdownCoordinator, "prepare">,
@@ -32,14 +37,30 @@ export function createCloseCoordination(
         closing = undefined;
       }
     })());
+  /** A close request still deciding between hiding and closing. */
+  let deciding: Promise<void> | undefined;
   return {
+    /** A close is in progress: deciding, flushing or closing. */
     get closing() {
-      return closing !== undefined;
+      return closing !== undefined || deciding !== undefined;
     },
     closeRequested(event: { preventDefault(): void }) {
       // Never let the default close race the flush; the coordinated path destroys the window itself.
       event.preventDefault();
-      return finish(() => adapter.destroy());
+      if (closing) return closing;
+      return (deciding ??= (async () => {
+        try {
+          let hidden = false;
+          try {
+            hidden = await adapter.hideToBackground();
+          } catch (error) {
+            report("Keeping the app in the background failed; closing instead", error);
+          }
+          if (!hidden) await finish(() => adapter.destroy());
+        } finally {
+          deciding = undefined;
+        }
+      })());
     },
     exitRequested() {
       return finish(() => adapter.confirmExit());
@@ -77,6 +98,7 @@ export async function installNativeCloseCoordination(): Promise<void> {
         listen("app-exit-requested", () => {
           void handler();
         }),
+      hideToBackground: () => invoke<boolean>("background_hide_main"),
       destroy: () => window.destroy(),
       confirmExit: () => invoke("app_exit_confirm"),
     },

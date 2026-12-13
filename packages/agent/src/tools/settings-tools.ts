@@ -15,7 +15,8 @@ import { arr, bool, int, lit, nul, num, obj, oneOf, opt, str, union } from "@ear
 
 const sectionSchema = union([
   lit("general", {
-    description: "General application behavior, including whether this device rings reminders",
+    description:
+      "General application behavior, including whether this device rings reminders and whether closing the window keeps the desktop app running in the background",
   }),
   lit("appearance", {
     description: "Application appearance and chat/note content typography, not reader pages",

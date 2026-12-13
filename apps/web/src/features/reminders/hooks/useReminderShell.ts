@@ -2,7 +2,8 @@
  * The app's side of reminder notifications, mounted once in App:
  *
  * - hands the native shell its strings in the current language (it posts the
- *   "missed reminders" notification by itself, maybe before any window), and
+ *   "missed reminders" notification by itself, maybe before any window, and
+ *   labels the background-mode tray menu), and
  * - follows a tapped notification: to its book when it names one on the
  *   shelf; otherwise a plugin's notification to that plugin's settings page
  *   and a reminder's to Settings → Reminders.
@@ -36,6 +37,8 @@ export function useReminderShell({
     reminderDelivery.publishShellStrings({
       missedTitle: t("reminders.shell.missedTitle"),
       listSeparator: t("reminders.shell.listSeparator"),
+      trayOpen: t("general.desktopIntegration.keepRunningInBackground.trayOpen"),
+      trayQuit: t("general.desktopIntegration.keepRunningInBackground.trayQuit"),
     });
   }, [locale, t]);
 

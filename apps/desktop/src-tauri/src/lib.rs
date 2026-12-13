@@ -5,6 +5,7 @@ mod android_jni_keep_tests;
 mod android_update;
 mod annotation_import;
 mod app_environment;
+mod background;
 mod book_archive;
 mod book_files;
 mod book_folders;
@@ -1361,6 +1362,7 @@ pub fn run() {
             reminders::reminders_alarm_stop,
             reminders::reminders_permission,
             reminders::notifications_send,
+            background::background_hide_main,
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,
             storage::annotations_page,
@@ -1549,6 +1551,16 @@ pub fn run() {
 
         #[cfg(desktop)]
         window_state::on_app_event(_app_handle, &_event);
+
+        // Background mode: the Dock icon brings a hidden window back.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen {
+            has_visible_windows,
+            ..
+        } = &_event
+        {
+            background::on_reopen(_app_handle, *has_visible_windows);
+        }
 
         // A system exit request waits once for the webview's coordinated flush.
         if let tauri::RunEvent::ExitRequested { code, api, .. } = &_event {

@@ -22,13 +22,32 @@ class FakeSvgElement {
 describe("foliate overlayer identities", () => {
   test("keeps layers with one hit-test value independently addressable", () => {
     const originalDocument = globalThis.document;
+    const originalNode = globalThis.Node;
     try {
       globalThis.document = {
         createElementNS: () => new FakeSvgElement(),
       };
+      // The node-type constants rangeContentRects reads.
+      globalThis.Node = { ELEMENT_NODE: 1, TEXT_NODE: 3 };
       const overlayer = new Overlayer();
       const rect = { left: 10, top: 20, right: 110, bottom: 40 };
-      const range = { getClientRects: () => [rect] };
+      // A range over part of one text node: marks are measured by the text
+      // they hold, one piece range per text node.
+      const text = {
+        nodeType: 3,
+        length: 12,
+        ownerDocument: {
+          createRange: () => ({ setStart() {}, setEnd() {}, getClientRects: () => [rect] }),
+        },
+      };
+      const range = {
+        startContainer: text,
+        startOffset: 2,
+        endContainer: text,
+        endOffset: 9,
+        commonAncestorContainer: text,
+        getClientRects: () => [],
+      };
       const draw = () => new FakeSvgElement();
 
       overlayer.add("saved-mark", range, draw, {}, "shared-cfi");
@@ -48,6 +67,8 @@ describe("foliate overlayer identities", () => {
     } finally {
       if (originalDocument === undefined) delete globalThis.document;
       else globalThis.document = originalDocument;
+      if (originalNode === undefined) delete globalThis.Node;
+      else globalThis.Node = originalNode;
     }
   });
 });

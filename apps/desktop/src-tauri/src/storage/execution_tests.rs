@@ -111,6 +111,18 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
         "text_service_share",
         "off Android: returns an unavailable error; Android's variant is async via on_main_thread",
     ),
+    (
+        "reminders_ringing",
+        "copies the parked alarms; the worker never holds that lock across I/O",
+    ),
+    (
+        "reminders_alarm_stop",
+        "drops one parked alarm; the worker never holds that lock across I/O",
+    ),
+    (
+        "reminders_take_opened",
+        "takes the parked notification tap; no holder keeps that lock across I/O",
+    ),
 ];
 
 /// Async commands that only await non-blocking futures — HTTP clients,

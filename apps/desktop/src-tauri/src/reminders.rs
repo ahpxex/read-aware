@@ -580,31 +580,36 @@ pub async fn notifications_send(
     if body.is_some_and(|body| utf16(body) > NOTIFICATION_BODY_MAX) {
         return Err(invalid("A notification body is at most 1000 characters"));
     }
-    let notifications = app.notification();
-    let permitted = notifications
-        .permission_state()
-        .map_err(|error| CommandError::new("plugin/notification-unavailable", error.to_string()))?;
-    if permitted != PermissionState::Granted {
-        return Ok("not-permitted".into());
-    }
-    let mut builder = notifications
-        .builder()
-        .id(model::plugin_notification_id(
-            &notification.plugin_id,
-            &uuid::Uuid::new_v4().to_string(),
-        ))
-        .title(title)
-        .extra("pluginId", &notification.plugin_id);
-    if let Some(body) = body {
-        builder = builder.body(body);
-    }
-    if let Some(book_id) = notification.book_id.as_deref().filter(|id| !id.is_empty()) {
-        builder = builder.extra("bookId", book_id);
-    }
-    builder
-        .show()
-        .map_err(|error| CommandError::new("plugin/notification-unavailable", error.to_string()))?;
-    Ok("sent".into())
+    let title = title.to_owned();
+    let body = body.map(str::to_owned);
+    // The plugin's calls block: on mobile they wait for the main thread's
+    // answer, so they run on the pool.
+    crate::storage::blocking("notifications_send", move || {
+        let unavailable = |error: tauri_plugin_notification::Error| {
+            CommandError::new("plugin/notification-unavailable", error.to_string())
+        };
+        let notifications = app.notification();
+        if notifications.permission_state().map_err(unavailable)? != PermissionState::Granted {
+            return Ok("not-permitted".into());
+        }
+        let mut builder = notifications
+            .builder()
+            .id(model::plugin_notification_id(
+                &notification.plugin_id,
+                &uuid::Uuid::new_v4().to_string(),
+            ))
+            .title(title)
+            .extra("pluginId", &notification.plugin_id);
+        if let Some(body) = body {
+            builder = builder.body(body);
+        }
+        if let Some(book_id) = notification.book_id.as_deref().filter(|id| !id.is_empty()) {
+            builder = builder.extra("bookId", book_id);
+        }
+        builder.show().map_err(unavailable)?;
+        Ok("sent".into())
+    })
+    .await
 }
 
 /// This device's permission to show notifications: `granted`, `denied` or
@@ -612,25 +617,32 @@ pub async fn notifications_send(
 #[tauri::command]
 pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<String, CommandError> {
     use tauri_plugin_notification::PermissionState;
-    let notifications = app.notification();
-    let state = if request {
-        notifications.request_permission()
-    } else {
-        notifications.permission_state()
-    }
-    .map_err(|error| CommandError::new("reminders/permission-unavailable", error.to_string()))?;
-    if request {
-        // A grant changes what the OS can be handed.
-        if let Some(delivery) = app.try_state::<ReminderDelivery>() {
-            delivery.poke();
+    // On mobile the plugin waits for the main thread's answer, and a request
+    // waits for the user to answer the system prompt: the pool, not the runtime.
+    crate::storage::blocking("reminders_permission", move || {
+        let notifications = app.notification();
+        let state = if request {
+            notifications.request_permission()
+        } else {
+            notifications.permission_state()
         }
-    }
-    Ok(match state {
-        PermissionState::Granted => "granted",
-        PermissionState::Denied => "denied",
-        _ => "prompt",
-    }
-    .into())
+        .map_err(|error| {
+            CommandError::new("reminders/permission-unavailable", error.to_string())
+        })?;
+        if request {
+            // A grant changes what the OS can be handed.
+            if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+                delivery.poke();
+            }
+        }
+        Ok(match state {
+            PermissionState::Granted => "granted",
+            PermissionState::Denied => "denied",
+            _ => "prompt",
+        }
+        .into())
+    })
+    .await
 }
 
 #[cfg(all(test, desktop))]

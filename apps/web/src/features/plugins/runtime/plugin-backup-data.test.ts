@@ -16,6 +16,10 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
           commands.push(command);
           if (command === "local_device_get")
             return Promise.resolve({ deviceId: "plugin-backup", lastHlcWallMs: null, lastHlcCounter: null });
+          // No saved jobs. An unreadable answer would fail each plugin's job
+          // recovery, whose error log then lands among the counted commands
+          // at whatever moment the recovery settles.
+          if (command === "durable_job_list") return Promise.resolve([]);
           if (
             [
               "set_kv",

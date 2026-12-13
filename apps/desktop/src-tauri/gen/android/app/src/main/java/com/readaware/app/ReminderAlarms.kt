@@ -241,18 +241,30 @@ object ReminderAlarms {
     val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
       ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
     ensureChannel(context, plan.labels.channel, alarmSound)
+    val stop = actionIntent(context, alarm.id, ACTION_STOP)
+    val snooze = actionIntent(context, alarm.id, ACTION_SNOOZE)
+    // The lock screen follows the reader's setting: when it hides sensitive
+    // content, it shows only "Alarms", still with the buttons that answer it.
+    val public = NotificationCompat.Builder(context, CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_stat_reminder_alarm)
+      .setContentTitle(plan.labels.channel)
+      .setCategory(NotificationCompat.CATEGORY_ALARM)
+      .addAction(0, plan.labels.stop, stop)
+      .addAction(0, plan.labels.snooze, snooze)
+      .build()
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_stat_reminder_alarm)
       .setContentTitle(alarm.title)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setPriority(NotificationCompat.PRIORITY_MAX)
-      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+      .setPublicVersion(public)
       .setOngoing(true)
       .setAutoCancel(true)
       .setTimeoutAfter(RING_FOR_MS)
       .setContentIntent(openIntent(context, alarm, plan.openLink))
-      .addAction(0, plan.labels.stop, actionIntent(context, alarm.id, ACTION_STOP))
-      .addAction(0, plan.labels.snooze, actionIntent(context, alarm.id, ACTION_SNOOZE))
+      .addAction(0, plan.labels.stop, stop)
+      .addAction(0, plan.labels.snooze, snooze)
     alarm.body?.let { builder.setContentText(it) }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       // Before channels the notification itself names its sound and stream.
@@ -283,10 +295,16 @@ object ReminderAlarms {
         NotificationChannel(REMINDER_CHANNEL_ID, plan.labels.reminderChannel, NotificationManager.IMPORTANCE_HIGH),
       )
     }
+    val public = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_stat_reminder)
+      .setContentTitle(plan.labels.reminderChannel)
+      .build()
     val builder = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_stat_reminder)
       .setContentTitle(alarm.title)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+      .setPublicVersion(public)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setDefaults(NotificationCompat.DEFAULT_ALL)
       .setAutoCancel(true)
@@ -314,7 +332,7 @@ object ReminderAlarms {
       )
       enableVibration(true)
       vibrationPattern = longArrayOf(0, 600, 400, 600)
-      lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+      lockscreenVisibility = Notification.VISIBILITY_PRIVATE
     }
     manager.createNotificationChannel(channel)
   }

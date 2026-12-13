@@ -210,22 +210,27 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const resetPhoneNavigation = useEffectEvent(() =>
     setPhoneSection(null, actorFromEvent(workspaceSources.settingsOpen)),
   );
+  // Opening resets the phone to the section list. Keyed on `open` alone: a
+  // cold open also flips `isPresent`, and a reset re-run for that would
+  // undo the deep-link drill-in below, which has already consumed its request.
   useEffect(() => {
+    if (!open) return;
     if (closeTimerRef.current != null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    setIsPresent(true);
+    setIsClosing(false);
+    resetPhoneNavigation();
+    returnedFromPanelRef.current = false;
+  }, [open]);
 
-    if (open) {
-      setIsPresent(true);
-      setIsClosing(false);
-      resetPhoneNavigation();
-      returnedFromPanelRef.current = false;
-      return;
+  useEffect(() => {
+    if (open || !isPresent) return;
+    if (closeTimerRef.current != null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
-
-    if (!isPresent) return;
-
     setIsClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       setIsClosing(false);

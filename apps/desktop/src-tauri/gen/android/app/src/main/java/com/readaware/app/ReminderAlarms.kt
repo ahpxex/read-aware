@@ -120,8 +120,10 @@ object ReminderAlarms {
 
   // ── Permission ──────────────────────────────────────────────────────────
 
-  /** 2 when exact alarms may be set (always before Android 12), 0 when the
-   * reader has not allowed them: `reminders_mobile::AlarmAccess` codes. */
+  /** 2 when exact alarms may be set, 0 when the reader has turned them off:
+   * `reminders_mobile::AlarmAccess` codes. Always 2 before Android 12 and from
+   * Android 13 (USE_EXACT_ALARM, granted at install); only Android 12's
+   * SCHEDULE_EXACT_ALARM can be turned off (see the manifest). */
   fun permission(context: Context): Int =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(context).canScheduleExactAlarms()) 2 else 0
 

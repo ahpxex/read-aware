@@ -2,9 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Alarm reminders (ReminderAlarms.kt): exact alarms the reader allows in
-         system settings, re-armed after a reboot. -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Reminders (ReminderAlarms.kt) ring on time through exact alarms.
+         Android 13+ grants USE_EXACT_ALARM at install, with no prompt and no
+         way to revoke it. Android 12 grants SCHEDULE_EXACT_ALARM by default
+         but lets the reader turn it off, which Settings → Reminders handles.
+         Google Play admits USE_EXACT_ALARM only for alarm-clock and calendar
+         apps: a Play listing has to switch back to SCHEDULE_EXACT_ALARM on
+         every version (default off from Android 14) and the in-app prompt. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 

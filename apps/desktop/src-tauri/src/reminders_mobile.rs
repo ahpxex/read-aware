@@ -8,7 +8,8 @@
 //! - Android: `ReminderAlarms.kt` schedules every reminder. Alarms use
 //!   `AlarmManager.setAlarmClock` (exact, through Doze, ringing on the alarm
 //!   stream until stopped or snoozed); plain reminders post a notification,
-//!   exact when the reader allows exact alarms. It keeps the plan it was handed
+//!   exact unless the reader turned exact alarms off (only Android 12 lets
+//!   them: 13+ holds `USE_EXACT_ALARM`). It keeps the plan it was handed
 //!   and re-arms it after a reboot, an update or a clock change and works out
 //!   each repeat itself, with the app not running. (The notification plugin's
 //!   scheduled requests survive none of that: it records only batches, so a
@@ -286,8 +287,8 @@ pub fn schedule(
 // ── Android ─────────────────────────────────────────────────────────────────
 
 /// This device's alarm permission; with `request`, opens the system screen
-/// where the reader allows it (Android 12+) and answers what it is now. It
-/// blocks on JNI: call it off the async runtime.
+/// where the reader allows it (only Android 12 can be without it) and
+/// answers what it is now. It blocks on JNI: call it off the async runtime.
 #[cfg(target_os = "android")]
 pub fn alarm_access(_app: &AppHandle, request: bool) -> Result<AlarmAccess, CommandError> {
     let method = if request {

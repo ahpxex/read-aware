@@ -3367,8 +3367,10 @@ The last committed visibility is published through `observeSession`, incrementin
 revision only when the value changes. Even a repeated-value command waits for
 its own React DOM commit. The receipt is `{ status: "completed", sessionId,
 controls: { visible } }`, not proof that a CSS transition or physical raster has
-finished. Header and already-selected docked panels follow it; saved panel choices,
-reading position/history, mode and playback are not modified.
+finished. The header follows it, and so do selected docked panels the window is
+too narrow to make room for; a docked panel the page makes room for stays on
+screen. Saved panel choices, reading position/history, mode and playback are not
+modified.
 
 New UI/actor intent, session replacement or surface disposal rejects outstanding
 work with `reader/superseded`; invalid values use `reader/invalid-target`, a missing
@@ -3462,12 +3464,17 @@ acknowledges the requested state. Same-value operations still require a fresh
 commit but do not write unchanged preferences or increment semantic revision.
 Opening reveals controls first. Closing does not reveal hidden controls.
 
-In docked layout TOC/chat use the book-scoped shared KV store. In exclusive
+In docked layout TOC, annotations (the left dock's notes view) and chat use the
+book-scoped shared KV store. Each open dock takes its preferred width from the
+page, which keeps at least 360 CSS px: when both do not fit the left dock yields
+first, then chat. A dock with room stays visible while controls hide, so
+`panels.<name>.visible` can be true with `controlsVisible: false`; a dock without
+room floats over the page and shows only with the controls. In exclusive
 (narrow-window) layout they are transient full-screen sheets: opening one closes
 the other, nothing is written, the persisted docked layout is neither read nor
 changed, and the sheets close when chrome hides or the breakpoint changes.
-Annotations/appearance are transient in every layout and close when chrome
-hides or the book changes. Native controls, mode-bar panel intents,
+Appearance is transient in every layout and closes when chrome hides or the book
+changes; so are annotations in exclusive layout. Native controls, mode-bar panel intents,
 Ask AI presentation, Agent and plugin commands share the same owner. Initial
 intents wait for a ready binding; successful presentation acknowledgements
 survive a reader remount without consuming ChatPanel's independent attachment

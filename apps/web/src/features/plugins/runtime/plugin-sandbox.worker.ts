@@ -49,7 +49,10 @@ import type { HostMessage, ContextShape } from "./plugin-host-protocol";
 // ─── Wire protocol ───────────────────────────────────────────────────────────
 
 const post = (input: WorkerMessage) => {
-  if (stopped && input.t !== "failed") throw codedError("Plugin runtime stopped", "plugin/unavailable");
+  // A stopped runtime sends only its final reports: a failure, and the end of
+  // deactivation, which is the host's signal to terminate this Worker.
+  if (stopped && input.t !== "failed" && input.t !== "deactivated")
+    throw codedError("Plugin runtime stopped", "plugin/unavailable");
   const message =
     "error" in input && typeof input.error === "string" ? { ...input, error: input.error.slice(0, 4096) } : input;
   // Meter the size before the clone crosses to the host; the host validates
@@ -606,7 +609,6 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
         console.error("[plugin-sandbox] deactivate threw", error);
       }
       callbacks.clear();
-      // Sent past the stopped gate on purpose: it is the host's signal to terminate.
       post({ t: "deactivated" });
       return;
     }

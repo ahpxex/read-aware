@@ -907,3 +907,14 @@ test("Worker image inference transports owned resource IDs without image bytes o
     value: { toast: "Visible diagram" },
   });
 });
+
+test("real Worker reports deactivation once the plugin's deactivate() settles, even when it throws", async () => {
+  for (const scenario of ["async", "throws"]) {
+    const s = sandbox(scenario, "deactivate-probe.ts", { shape: { services: {}, contributions: {} } });
+    await s.next((message) => message.t === "ready");
+    s.worker.postMessage({ t: "sync", patch: { phase: "active" } });
+    s.worker.postMessage({ t: "deactivate" });
+    await s.next((message) => message.t === "deactivated");
+    expect(s.messages.filter((message) => message.t === "failed")).toEqual([]);
+  }
+});

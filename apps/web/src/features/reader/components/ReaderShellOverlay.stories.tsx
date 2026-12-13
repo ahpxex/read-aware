@@ -382,6 +382,37 @@ export const ContentsPanel: Story = {
 };
 
 /**
+ * The chat docked beside a page that made room for it (the reader workspace
+ * insets the page by `docks`): the dock stays on screen when the chrome hides,
+ * and its top band, under the hidden top bar, names it and closes it. The
+ * click must reach the band's button, not a transparent bar over it — on
+ * engines without `inert` the hidden bar is only kept out of the way by
+ * being invisible.
+ */
+export const ReservedChatDock: Story = {
+  args: { book: panelBook, docks: { left: 0, right: 352 } },
+  render: (args) => <OpenBook {...args} />,
+  beforeEach: closedPanels,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await control(canvasElement, "Chat"));
+    const dock = await openSidePanel(canvasElement, "AI chat");
+    const { sessionId } = readingRuntime.snapshot();
+    if (!sessionId) throw new Error("the story's reading session is not open");
+    await readingRuntime.setControls(false, undefined, { sessionId });
+    const close = within(dock).getByRole("button", { name: "Close chat" });
+    await waitFor(() => expect(close.closest("[inert]")).toBeNull());
+    await expect(dock).not.toHaveAttribute("inert");
+    await waitFor(() => {
+      const box = close.getBoundingClientRect();
+      const hit = canvasElement.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      expect(hit?.closest("button")).toBe(close);
+    });
+    await userEvent.click(close);
+    await waitFor(() => expect(dock).toHaveAttribute("inert"));
+  },
+};
+
+/**
  * The book's notes, from the header's notes button: the same left panel on its
  * notes view. The browser build has no library store, so the book has no
  * bookmarks, highlights or notes here and the view shows its empty line; the

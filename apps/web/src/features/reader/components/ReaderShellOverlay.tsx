@@ -748,8 +748,16 @@ export function ReaderShellOverlay({
           // above the docked panels (z-10), so the appearance/stats popovers and
           // button tooltips nested inside it aren't painted under the DOM-later
           // contents/chat panels. Lifting the whole band lifts them too.
+          //
+          // Hidden, it is also `invisible` (transition-all flips visibility at
+          // the end of the fade): its buttons opt back into pointer events, and
+          // where `inert` and the standalone `translate` property are missing
+          // (Chrome < 102 / < 104) a merely transparent bar would still catch
+          // clicks meant for the page or a dock's top band beneath it.
           "pointer-events-auto relative z-20 shrink-0 bg-fill transition-all duration-250 ease-out",
-          barsVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0 pointer-events-none",
+          barsVisible
+            ? "visible translate-y-0 opacity-100"
+            : "invisible -translate-y-full opacity-0 pointer-events-none",
         )}
       >
         {/* On phones the progress scrubber takes hold of the whole header

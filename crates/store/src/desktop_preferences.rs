@@ -10,6 +10,11 @@ pub const GENERAL_KEY: &str = "read-aware-general-settings";
 pub struct DesktopPreferences {
     pub launch_at_startup: bool,
     pub file_associations: bool,
+    /// Whether this device rings reminders (reminder_delivery.rs).
+    pub receive_reminders: bool,
+    /// Desktop: closing the window keeps the app running in the menu bar /
+    /// system tray, so reminders still ring.
+    pub keep_running_in_background: bool,
 }
 
 impl Default for DesktopPreferences {
@@ -17,6 +22,8 @@ impl Default for DesktopPreferences {
         Self {
             launch_at_startup: false,
             file_associations: true,
+            receive_reminders: true,
+            keep_running_in_background: false,
         }
     }
 }

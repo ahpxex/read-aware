@@ -38,6 +38,11 @@ pub fn start(app: tauri::AppHandle) {
                     }
                 };
                 if seen.is_some_and(|previous| previous != version) {
+                    // The CLI may have changed reminders; the commit hook
+                    // only sees this connection's commits.
+                    if let Some(reminders) = app.try_state::<crate::reminders::ReminderDelivery>() {
+                        reminders.poke();
+                    }
                     if let Err(error) = app.emit(EVENT, ()) {
                         log::warn!("store watch could not notify the webview: {error}");
                     }

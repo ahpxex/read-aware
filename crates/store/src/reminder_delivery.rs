@@ -1,0 +1,412 @@
+//! How this device delivers reminders — the pure model the desktop shell's
+//! delivery worker runs (reminders.rs owns the synced data and the occurrence
+//! rule; this owns what one device does with it). OS side effects stay in the
+//! desktop app.
+//!
+//! Two delivery modes:
+//! - **Swept** (desktop): the shell is the clock. A sweep delivers every
+//!   occurrence since the last delivery; one that is already older than
+//!   [`GRACE`] (the app was not running, or the machine slept) is recorded as
+//!   missed instead of ringing late.
+//! - **Scheduled** (mobile): the OS is the clock. The shell hands it a plan of
+//!   requests and re-plans only when that plan changes.
+//!
+//! The delivery record (`DELIVERY_KEY` in app_kv) is device-local: it never
+//! becomes an event, and a rebuild never clears it.
+use crate::error::CommandError;
+use crate::storage::reminders::{format_instant, ReminderRow, Schedule};
+use crate::storage::{get_kv_inner, occurrences_between, reminders_list_inner};
+use jiff::tz::TimeZone;
+use jiff::{SignedDuration, Timestamp};
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+pub const DELIVERY_KEY: &str = "device:reminders-delivery";
+/// How late an occurrence may still ring as if on time.
+pub const GRACE: SignedDuration = SignedDuration::from_mins(10);
+/// How far back a sweep looks for missed occurrences.
+pub const LOOKBACK: SignedDuration = SignedDuration::from_hours(7 * 24);
+/// Missed occurrences kept for the reader to review.
+pub const MISSED_MAX: usize = 50;
+/// How many occurrences of one reminder a single sweep handles.
+const PER_REMINDER: usize = 64;
+
+/// One occurrence that rang (or should have) on this device.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeliveredOccurrence {
+    pub reminder_id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub book_id: Option<String>,
+    /// When it was due (canonical instant).
+    pub at: String,
+}
+
+/// A snoozed alarm: rings once more at `at`, on this device only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snooze {
+    pub reminder_id: String,
+    pub at: String,
+}
+
+/// The device-local delivery record.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DeliveryState {
+    /// Every occurrence up to here was delivered or recorded as missed.
+    /// None: this device has never swept, so nothing before now counts.
+    pub swept_at: Option<String>,
+    /// Missed occurrences, oldest first, at most [`MISSED_MAX`].
+    pub missed: Vec<DeliveredOccurrence>,
+    pub snoozes: Vec<Snooze>,
+    /// The fingerprint of the plan the OS last accepted (scheduled mode).
+    pub os_plan: Option<String>,
+}
+
+impl DeliveryState {
+    pub fn read(conn: &Connection) -> Result<Self, CommandError> {
+        let Some(json) = get_kv_inner(conn, DELIVERY_KEY)? else {
+            return Ok(Self::default());
+        };
+        // A record this build cannot read is device-local bookkeeping, not
+        // data: start over rather than refuse to deliver.
+        Ok(serde_json::from_str(&json).unwrap_or_else(|error| {
+            log::warn!("reminder delivery record unreadable, starting over: {error}");
+            Self::default()
+        }))
+    }
+
+    pub fn write(&self, conn: &Connection) -> Result<(), CommandError> {
+        conn.execute(
+            "INSERT INTO app_kv (key, value_json, updated_at)
+             VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json,
+                updated_at = excluded.updated_at
+             WHERE app_kv.value_json IS NOT excluded.value_json",
+            rusqlite::params![DELIVERY_KEY, serde_json::to_string(self)?],
+        )?;
+        Ok(())
+    }
+
+    fn swept(&self) -> Option<Timestamp> {
+        self.swept_at.as_deref().and_then(|at| at.parse().ok())
+    }
+}
+
+/// What one sweep found.
+#[derive(Debug, Default, PartialEq)]
+pub struct Sweep {
+    /// Ring now, oldest first: each with its reminder, so alarms ring as alarms.
+    pub due: Vec<(ReminderRow, Timestamp)>,
+    /// Newly missed, oldest first (already added to the state).
+    pub missed: Vec<DeliveredOccurrence>,
+    /// When the next occurrence (or snooze) is due, if any.
+    pub next_at: Option<Timestamp>,
+    /// The state changed and must be written.
+    pub changed: bool,
+}
+
+fn parse_instant(value: &str) -> Option<Timestamp> {
+    value.parse().ok()
+}
+
+fn occurrence(row: &ReminderRow, at: Timestamp) -> DeliveredOccurrence {
+    DeliveredOccurrence {
+        reminder_id: row.id.clone(),
+        title: row.title.clone(),
+        book_id: row.book_id.clone(),
+        at: format_instant(at),
+    }
+}
+
+/// Sweep up to `now`: what rings, what was missed, when to look again.
+///
+/// An occurrence counts only after its reminder's last edit (`updatedAt`), so
+/// a reminder created or re-timed now never rings for a moment it did not yet
+/// describe. `receive` false (this device does not take reminders) moves the
+/// sweep past everything due without ringing or recording it.
+pub fn sweep(
+    conn: &Connection,
+    state: &mut DeliveryState,
+    now: Timestamp,
+    tz: &TimeZone,
+    receive: bool,
+) -> Result<Sweep, CommandError> {
+    let mut out = Sweep::default();
+    let Some(swept) = state.swept() else {
+        state.swept_at = Some(format_instant(now));
+        out.changed = true;
+        out.next_at = next_after(conn, state, now, tz)?;
+        return Ok(out);
+    };
+    let from = swept.max(now - LOOKBACK);
+    let late = now - GRACE;
+    if from < now {
+        let rows = reminders_list_inner(conn, now, tz)?;
+        let mut handled = false;
+        for occurrence_at in occurrences_between(conn, from, now, tz, PER_REMINDER)? {
+            let row = &occurrence_at.reminder;
+            let edited = parse_instant(&row.updated_at).unwrap_or(Timestamp::MIN);
+            if occurrence_at.at <= edited {
+                continue;
+            }
+            handled = true;
+            if !receive {
+                continue;
+            }
+            if occurrence_at.at < late {
+                out.missed.push(occurrence(row, occurrence_at.at));
+            } else {
+                out.due.push((row.clone(), occurrence_at.at));
+            }
+        }
+        // Snoozes ring once, here only; a snooze for a reminder since removed
+        // or disabled is dropped.
+        let mut kept = Vec::new();
+        let before = state.snoozes.len();
+        for snooze in std::mem::take(&mut state.snoozes) {
+            let Some(at) = parse_instant(&snooze.at) else {
+                continue;
+            };
+            let row = rows
+                .iter()
+                .find(|row| row.id == snooze.reminder_id && row.enabled);
+            match row {
+                Some(row) if at <= now => {
+                    handled = true;
+                    if receive {
+                        out.due.push((row.clone(), at));
+                    }
+                }
+                Some(_) => kept.push(snooze),
+                None => {}
+            }
+        }
+        if kept.len() != before {
+            out.changed = true;
+        }
+        state.snoozes = kept;
+        out.due.sort_by_key(|due| due.1);
+        if !out.missed.is_empty() {
+            state.missed.extend(out.missed.iter().cloned());
+            let overflow = state.missed.len().saturating_sub(MISSED_MAX);
+            state.missed.drain(..overflow);
+        }
+        // The record moves only when an occurrence was handled (rung, missed
+        // or, on a device that does not take reminders, passed over): a quiet
+        // sweep writes nothing, and the next one covers the same window.
+        if handled {
+            state.swept_at = Some(format_instant(now));
+            out.changed = true;
+        }
+    }
+    out.next_at = next_after(conn, state, now, tz)?;
+    Ok(out)
+}
+
+/// The next time anything rings on this device after `now`.
+fn next_after(
+    conn: &Connection,
+    state: &DeliveryState,
+    now: Timestamp,
+    tz: &TimeZone,
+) -> Result<Option<Timestamp>, CommandError> {
+    let reminders = reminders_list_inner(conn, now, tz)?
+        .into_iter()
+        .filter_map(|row| row.next_at.as_deref().and_then(parse_instant));
+    let snoozes = state.snoozes.iter().filter_map(|s| parse_instant(&s.at));
+    Ok(reminders.chain(snoozes).filter(|at| *at > now).min())
+}
+
+/// Ring this alarm once more at `at` (device-local).
+pub fn snooze(state: &mut DeliveryState, reminder_id: &str, at: Timestamp) {
+    state.snoozes.retain(|s| s.reminder_id != reminder_id);
+    state.snoozes.push(Snooze {
+        reminder_id: reminder_id.to_owned(),
+        at: format_instant(at),
+    });
+}
+
+// ── Scheduled mode (mobile) ─────────────────────────────────────────────────
+
+/// When an OS request fires.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Trigger {
+    /// Once, at an instant.
+    At(Timestamp),
+    /// Repeats at a local wall-clock time: every day (`weekday` None) or one
+    /// ISO weekday (1 = Monday … 7 = Sunday).
+    Repeating {
+        weekday: Option<i8>,
+        hour: i8,
+        minute: i8,
+    },
+}
+
+/// One request handed to the OS scheduler.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OsRequest {
+    /// Stable per (reminder, slot), so a re-plan replaces rather than adds.
+    pub id: i32,
+    pub reminder_id: String,
+    pub title: String,
+    pub body: Option<String>,
+    pub book_id: Option<String>,
+    pub alarm: bool,
+    pub trigger: Trigger,
+}
+
+/// An ISO weekday (1 = Monday … 7 = Sunday) in the Sunday-first numbering
+/// the mobile OS schedulers use (1 = Sunday … 7 = Saturday).
+pub fn sunday_first_weekday(iso: i8) -> u8 {
+    (iso % 7 + 1) as u8
+}
+
+/// A positive i32 derived from the reminder id and its slot.
+pub fn request_id(reminder_id: &str, slot: &str) -> i32 {
+    let digest = Sha256::digest(format!("{reminder_id}/{slot}").as_bytes());
+    let value = u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]) & 0x7fff_ffff;
+    // 0 is a valid id, but keep clear of it: some platforms treat it as unset.
+    value.max(1) as i32
+}
+
+/// Everything this device should have scheduled with the OS, soonest first
+/// within `limit` requests (iOS keeps at most 64 pending notifications).
+///
+/// A daily schedule is one repeating request; other weekly ones are one per
+/// weekday. A one-off already past is left out.
+pub fn os_plan(
+    conn: &Connection,
+    state: &DeliveryState,
+    now: Timestamp,
+    tz: &TimeZone,
+    limit: usize,
+) -> Result<Vec<OsRequest>, CommandError> {
+    let rows = reminders_list_inner(conn, now, tz)?;
+    let mut plan: Vec<(Timestamp, OsRequest)> = Vec::new();
+    for row in rows.iter().filter(|row| row.enabled) {
+        let schedule = row.parsed_schedule()?;
+        let request = |slot: &str, trigger: Trigger| OsRequest {
+            id: request_id(&row.id, slot),
+            reminder_id: row.id.clone(),
+            title: row.title.clone(),
+            body: row.note.clone(),
+            book_id: row.book_id.clone(),
+            alarm: row.alarm,
+            trigger,
+        };
+        match &schedule {
+            Schedule::Once(at) => {
+                if *at > now {
+                    plan.push((*at, request("once", Trigger::At(*at))));
+                }
+            }
+            Schedule::Weekly { time, weekdays } => {
+                let (hour, minute) = (time.hour(), time.minute());
+                if weekdays.len() == 7 {
+                    let next = schedule.next_after(now, tz).unwrap_or(now);
+                    plan.push((
+                        next,
+                        request(
+                            "daily",
+                            Trigger::Repeating {
+                                weekday: None,
+                                hour,
+                                minute,
+                            },
+                        ),
+                    ));
+                } else {
+                    for day in weekdays {
+                        let one = Schedule::Weekly {
+                            time: *time,
+                            weekdays: vec![*day],
+                        };
+                        let next = one.next_after(now, tz).unwrap_or(now);
+                        plan.push((
+                            next,
+                            request(
+                                &format!("weekday-{day}"),
+                                Trigger::Repeating {
+                                    weekday: Some(*day),
+                                    hour,
+                                    minute,
+                                },
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    for snooze in &state.snoozes {
+        let (Some(at), Some(row)) = (
+            parse_instant(&snooze.at),
+            rows.iter()
+                .find(|row| row.id == snooze.reminder_id && row.enabled),
+        ) else {
+            continue;
+        };
+        if at > now {
+            plan.push((
+                at,
+                OsRequest {
+                    id: request_id(&row.id, "snooze"),
+                    reminder_id: row.id.clone(),
+                    title: row.title.clone(),
+                    body: row.note.clone(),
+                    book_id: row.book_id.clone(),
+                    alarm: row.alarm,
+                    trigger: Trigger::At(at),
+                },
+            ));
+        }
+    }
+    plan.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)));
+    if plan.len() > limit {
+        log::warn!(
+            "{} reminder requests exceed the platform's {limit}; the latest are left out until earlier ones pass",
+            plan.len()
+        );
+        plan.truncate(limit);
+    }
+    Ok(plan.into_iter().map(|(_, request)| request).collect())
+}
+
+/// A fingerprint of a plan, to re-schedule only when it changed. The zone
+/// takes part: a one-off is an instant, but repeating requests are wall times.
+pub fn plan_fingerprint(plan: &[OsRequest], tz: &TimeZone, strings: &str) -> String {
+    let mut hash = Sha256::new();
+    hash.update(tz.iana_name().unwrap_or("").as_bytes());
+    hash.update(strings.as_bytes());
+    for request in plan {
+        hash.update(
+            format!(
+                "{}|{}|{}|{:?}|{:?}|{}|{:?}\n",
+                request.id,
+                request.reminder_id,
+                request.title,
+                request.body,
+                request.book_id,
+                request.alarm,
+                match request.trigger {
+                    Trigger::At(at) => format_instant(at),
+                    Trigger::Repeating {
+                        weekday,
+                        hour,
+                        minute,
+                    } => format!("{weekday:?}@{hour}:{minute}"),
+                }
+            )
+            .as_bytes(),
+        );
+    }
+    format!("{:x}", hash.finalize())
+}
+
+#[cfg(test)]
+#[path = "reminder_delivery_tests.rs"]
+mod tests;

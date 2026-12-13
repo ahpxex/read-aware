@@ -32,6 +32,9 @@ mod palm_book;
 mod plugin_sandbox_policy;
 mod plugin_updates;
 mod plugins;
+mod reminders;
+#[cfg(mobile)]
+mod reminders_mobile;
 mod resource_images;
 mod resources;
 mod save_targets;
@@ -963,6 +966,9 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        // System notifications (reminders.rs). Driven from Rust only; no
+        // capability grants the webview its commands.
+        .plugin(tauri_plugin_notification::init())
         // Plugin ctx.fetch routes through Rust (no webview CORS constraints);
         // scope below is ACL-gated in capabilities/default.json.
         .plugin(tauri_plugin_http::init())
@@ -1096,12 +1102,14 @@ pub fn run() {
                 log::error!("desktop preferences initialization failed: {error}");
                 error
             })?;
+            reminders::install(app.handle(), &conn);
             app.manage(storage::Db::new(conn));
             app.manage(storage::DataDir(data_dir));
             app.manage(import_session);
             app.manage(store_lock);
             #[cfg(desktop)]
             store_watch::start(app.handle().clone());
+            reminders::start(app.handle().clone());
 
             // A previous session may have died between staging pulled events
             // and the finishing replay (see `stage_remote_events`) — the
@@ -1344,6 +1352,12 @@ pub fn run() {
             storage::library_resolve_book,
             storage::annotations_list,
             storage::bookmarks_list,
+            reminders::reminders_list,
+            reminders::reminders_missed,
+            reminders::reminders_missed_clear,
+            reminders::reminders_snooze,
+            reminders::reminders_take_opened,
+            reminders::reminders_permission,
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,
             storage::annotations_page,

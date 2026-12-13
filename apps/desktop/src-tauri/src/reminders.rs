@@ -1,0 +1,497 @@
+//! Delivers reminders on this device (`read_aware_store::reminder_delivery`
+//! holds the model; this is the clock and the OS side).
+//!
+//! One worker thread owns delivery. It wakes when the database commits (a
+//! SQLite commit hook on the app's connection: local edits, sync pulls,
+//! rebuilds, restores and settings writes all pass through it), when another
+//! process commits (`store_watch`), and when the next occurrence is due.
+//!
+//! - **Desktop**: the worker is the clock. It sweeps, rings what is due and
+//!   records what the app missed while it was not running. Alarms also raise
+//!   the window, where the webview rings until stopped or snoozed.
+//! - **Mobile**: the OS is the clock. The worker hands it the plan and
+//!   re-plans only when the plan changed; delivery happens with the app
+//!   closed.
+//!
+//! The worker never runs in the webview: a hidden or occluded WKWebView
+//! suspends its timers, exactly when a reminder must still ring.
+use crate::error::CommandError;
+use crate::storage::Db;
+use jiff::tz::TimeZone;
+use jiff::Timestamp;
+use read_aware_store::desktop_preferences::{parse as parse_preferences, GENERAL_KEY};
+use read_aware_store::reminder_delivery::{self as model, DeliveredOccurrence, DeliveryState};
+use read_aware_store::storage::{get_kv_inner, reminders_list_inner, ReminderRow};
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
+
+/// Localized strings the shell shows itself, published by the webview (the
+/// one place translations live) under this app_kv key.
+pub const SHELL_STRINGS_KEY: &str = "device:shell-strings";
+/// Emitted when an alarm rings on desktop: the webview rings until the reader
+/// stops or snoozes it.
+pub const ALARM_EVENT: &str = "reminder-alarm";
+/// Emitted when the reader opened the app from a reminder notification.
+pub const OPENED_EVENT: &str = "reminder-opened";
+
+/// The longest the worker sleeps between wall-clock checks. Its waits run on
+/// the monotonic clock, which stops while the machine sleeps; a bounded wait
+/// notices a wall-clock jump (sleep, a clock or zone change) within this.
+#[cfg(desktop)]
+const MAX_WAIT: Duration = Duration::from_secs(30);
+/// iOS keeps at most 64 pending notifications per app.
+#[cfg(mobile)]
+const OS_PLAN_LIMIT: usize = 64;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ShellStrings {
+    /// "Missed reminders"
+    pub missed_title: String,
+    /// "{{count}} reminders rang while ReadAware was closed."
+    pub missed_body: String,
+}
+
+impl Default for ShellStrings {
+    fn default() -> Self {
+        Self {
+            missed_title: "Missed reminders".into(),
+            missed_body: "{{count}} reminders were due while ReadAware was not running.".into(),
+        }
+    }
+}
+
+impl ShellStrings {
+    pub fn read(conn: &Connection) -> Self {
+        match get_kv_inner(conn, SHELL_STRINGS_KEY) {
+            Ok(Some(json)) => serde_json::from_str(&json).unwrap_or_else(|error| {
+                log::warn!("shell strings unreadable, using English: {error}");
+                Self::default()
+            }),
+            Ok(None) => Self::default(),
+            Err(error) => {
+                log::warn!("shell strings could not be read, using English: {error}");
+                Self::default()
+            }
+        }
+    }
+}
+
+/// What a tapped notification asks the app to open.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedReminder {
+    /// Absent for the missed-reminders summary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminder_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub book_id: Option<String>,
+    /// The summary of missed reminders, not one reminder.
+    #[serde(default)]
+    pub missed: bool,
+}
+
+/// An alarm ringing on desktop, as the webview receives it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RingingAlarm {
+    pub reminder_id: String,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub book_id: Option<String>,
+    pub at: String,
+}
+
+#[derive(Default)]
+struct Wake {
+    dirty: Mutex<bool>,
+    signal: Condvar,
+}
+
+impl Wake {
+    fn poke(&self) {
+        match self.dirty.lock() {
+            Ok(mut dirty) => *dirty = true,
+            Err(poisoned) => *poisoned.into_inner() = true,
+        }
+        self.signal.notify_one();
+    }
+
+    /// Wait until poked or `timeout` passes (None: until poked).
+    fn wait(&self, timeout: Option<Duration>) {
+        let guard = self.dirty.lock().unwrap_or_else(|p| p.into_inner());
+        let mut guard = match timeout {
+            Some(timeout) => {
+                self.signal
+                    .wait_timeout_while(guard, timeout, |dirty| !*dirty)
+                    .unwrap_or_else(|p| p.into_inner())
+                    .0
+            }
+            None => self
+                .signal
+                .wait_while(guard, |dirty| !*dirty)
+                .unwrap_or_else(|p| p.into_inner()),
+        };
+        *guard = false;
+    }
+}
+
+/// Managed state: the worker's wake-up and the notification tap waiting for
+/// the webview.
+pub struct ReminderDelivery {
+    wake: Arc<Wake>,
+    opened: Mutex<Option<OpenedReminder>>,
+}
+
+impl ReminderDelivery {
+    pub fn poke(&self) {
+        self.wake.poke();
+    }
+}
+
+/// Before the connection is shared: every commit wakes the worker. The hook
+/// runs inside the commit and must not touch the connection; the worker reads
+/// once the committing caller releases the lock.
+pub fn install(app: &AppHandle, conn: &Connection) {
+    let wake = Arc::new(Wake::default());
+    let hooked = Arc::clone(&wake);
+    conn.commit_hook(Some(move || {
+        hooked.poke();
+        false
+    }));
+    app.manage(ReminderDelivery {
+        wake,
+        opened: Mutex::new(None),
+    });
+}
+
+/// After `Db` is managed: start the worker and listen for notification taps.
+pub fn start(app: AppHandle) {
+    let tap_app = app.clone();
+    if let Err(error) = app.notification().on_action(move |performed| {
+        if performed.action_id() != "tap" {
+            return;
+        }
+        let extra = performed
+            .notification()
+            .map(|n| n.extra().clone())
+            .unwrap_or_default();
+        let text = |key: &str| extra.get(key).and_then(|v| v.as_str()).map(str::to_owned);
+        let opened = OpenedReminder {
+            reminder_id: text("reminderId"),
+            book_id: text("bookId"),
+            missed: extra
+                .get("missed")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false),
+        };
+        if opened.reminder_id.is_none() && !opened.missed {
+            // Not one of ours (a plugin notification carries its own target).
+            return;
+        }
+        park_opened(&tap_app, opened);
+    }) {
+        log::warn!("reminder notification taps will not open the app: {error}");
+    }
+    let spawned = std::thread::Builder::new()
+        .name("reminders".into())
+        .spawn(move || run(app));
+    if let Err(error) = spawned {
+        log::error!("reminder delivery thread failed to start; reminders will not ring: {error}");
+    }
+}
+
+/// Hand a tapped notification to the webview: parked until taken, so a tap
+/// that launched the app waits for the page to load.
+pub(crate) fn park_opened(app: &AppHandle, opened: OpenedReminder) {
+    let Some(delivery) = app.try_state::<ReminderDelivery>() else {
+        return;
+    };
+    *delivery.opened.lock().unwrap_or_else(|p| p.into_inner()) = Some(opened.clone());
+    show_main_window(app);
+    if let Err(error) = app.emit(OPENED_EVENT, opened) {
+        log::warn!("reminder tap could not reach the webview: {error}");
+    }
+}
+
+fn show_main_window(app: &AppHandle) {
+    #[cfg(desktop)]
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    // Mobile: tapping the notification already brought the app forward.
+    #[cfg(mobile)]
+    let _ = app;
+}
+
+fn receives(conn: &Connection) -> bool {
+    match get_kv_inner(conn, GENERAL_KEY).and_then(|value| parse_preferences(value.as_deref())) {
+        Ok(preferences) => preferences.receive_reminders,
+        Err(error) => {
+            log::warn!("general settings unreadable; reminders stay on: {error}");
+            true
+        }
+    }
+}
+
+fn run(app: AppHandle) {
+    let delivery = app.state::<ReminderDelivery>();
+    let wake = Arc::clone(&delivery.wake);
+    loop {
+        let timeout = match tick(&app) {
+            Ok(timeout) => timeout,
+            Err(error) => {
+                log::error!("reminder delivery failed; retrying on the next change: {error}");
+                #[cfg(desktop)]
+                {
+                    Some(MAX_WAIT)
+                }
+                #[cfg(mobile)]
+                {
+                    None
+                }
+            }
+        };
+        wake.wait(timeout);
+    }
+}
+
+/// One pass. Returns how long to wait before the next unprompted pass.
+#[cfg(desktop)]
+fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
+    let tz = TimeZone::system();
+    let now = Timestamp::now();
+    let (sweep, strings) = {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        let mut state = DeliveryState::read(&conn)?;
+        let sweep = model::sweep(&conn, &mut state, now, &tz, receives(&conn))?;
+        if sweep.changed {
+            state.write(&conn)?;
+        }
+        (sweep, ShellStrings::read(&conn))
+    };
+    for (reminder, at) in &sweep.due {
+        ring(app, reminder, *at);
+    }
+    if !sweep.missed.is_empty() {
+        announce_missed(app, &sweep.missed, &strings);
+    }
+    let wait = sweep
+        .next_at
+        .map(|next| {
+            let ms = (next.as_millisecond() - Timestamp::now().as_millisecond()).max(0);
+            Duration::from_millis(ms as u64).min(MAX_WAIT)
+        })
+        .unwrap_or(MAX_WAIT);
+    Ok(Some(wait))
+}
+
+#[cfg(desktop)]
+fn ring(app: &AppHandle, reminder: &ReminderRow, at: Timestamp) {
+    let mut builder = app
+        .notification()
+        .builder()
+        .title(&reminder.title)
+        .extra("reminderId", &reminder.id)
+        .sound("default");
+    if let Some(note) = &reminder.note {
+        builder = builder.body(note);
+    }
+    if let Some(book_id) = &reminder.book_id {
+        builder = builder.extra("bookId", book_id);
+    }
+    if let Err(error) = builder.show() {
+        log::error!("reminder notification could not be shown: {error}");
+    }
+    if reminder.alarm {
+        show_main_window(app);
+        let alarm = RingingAlarm {
+            reminder_id: reminder.id.clone(),
+            title: reminder.title.clone(),
+            note: reminder.note.clone(),
+            book_id: reminder.book_id.clone(),
+            at: model_instant(at),
+        };
+        if let Err(error) = app.emit(ALARM_EVENT, alarm) {
+            log::error!("alarm could not reach the window; only its notification rang: {error}");
+        }
+    }
+}
+
+#[cfg(desktop)]
+fn announce_missed(app: &AppHandle, missed: &[DeliveredOccurrence], strings: &ShellStrings) {
+    let body = strings
+        .missed_body
+        .replace("{{count}}", &missed.len().to_string());
+    if let Err(error) = app
+        .notification()
+        .builder()
+        .title(&strings.missed_title)
+        .body(body)
+        .extra("missed", true)
+        .show()
+    {
+        log::error!("missed-reminders notification could not be shown: {error}");
+    }
+}
+
+fn model_instant(at: Timestamp) -> String {
+    read_aware_store::storage::reminders::format_instant(at)
+}
+
+/// One pass on mobile: hand the OS the plan when it changed.
+#[cfg(mobile)]
+fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
+    use tauri_plugin_notification::PermissionState;
+    let tz = TimeZone::system();
+    let now = Timestamp::now();
+    let notifications = app.notification();
+    // Without permission nothing can be scheduled; the permission prompt
+    // (`reminders_permission`) writes nothing, so re-plan on the next change.
+    let granted = matches!(
+        notifications.permission_state(),
+        Ok(PermissionState::Granted)
+    );
+    let (plan, fingerprint, mut state) = {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        let state = DeliveryState::read(&conn)?;
+        let plan = if receives(&conn) && granted {
+            model::os_plan(&conn, &state, now, &tz, OS_PLAN_LIMIT)?
+        } else {
+            Vec::new()
+        };
+        let fingerprint = model::plan_fingerprint(&plan, &tz, if granted { "granted" } else { "" });
+        (plan, fingerprint, state)
+    };
+    if state.os_plan.as_deref() == Some(fingerprint.as_str()) {
+        return Ok(None);
+    }
+    crate::reminders_mobile::schedule(app, &plan)?;
+    state.os_plan = Some(fingerprint);
+    let db = app.state::<Db>();
+    let conn = db.0.lock()?;
+    // Re-read: a snooze may have landed while the OS was being re-planned.
+    let mut current = DeliveryState::read(&conn)?;
+    current.os_plan = state.os_plan;
+    current.write(&conn)?;
+    Ok(None)
+}
+
+// ── Commands ────────────────────────────────────────────────────────────────
+
+/// Every reminder, with when it next rings on this device.
+#[tauri::command]
+pub async fn reminders_list(app: AppHandle) -> Result<Vec<ReminderRow>, CommandError> {
+    crate::storage::blocking("reminders_list", move || {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        reminders_list_inner(&conn, Timestamp::now(), &TimeZone::system())
+    })
+    .await
+}
+
+/// Occurrences this device missed (it was not running or was asleep), oldest
+/// first.
+#[tauri::command]
+pub async fn reminders_missed(app: AppHandle) -> Result<Vec<DeliveredOccurrence>, CommandError> {
+    crate::storage::blocking("reminders_missed", move || {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        Ok(DeliveryState::read(&conn)?.missed)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn reminders_missed_clear(app: AppHandle) -> Result<(), CommandError> {
+    crate::storage::blocking("reminders_missed_clear", move || {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        let mut state = DeliveryState::read(&conn)?;
+        if state.missed.is_empty() {
+            return Ok(());
+        }
+        state.missed.clear();
+        state.write(&conn)
+    })
+    .await
+}
+
+/// Ring this alarm again in `minutes` (1..=60), on this device only.
+#[tauri::command]
+pub async fn reminders_snooze(
+    app: AppHandle,
+    reminder_id: String,
+    minutes: u32,
+) -> Result<String, CommandError> {
+    if !(1..=60).contains(&minutes) {
+        return Err(CommandError::new(
+            "reminders/invalid-input",
+            "Snooze must be 1 to 60 minutes",
+        ));
+    }
+    crate::storage::blocking("reminders_snooze", move || {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        if read_aware_store::storage::reminder_get_inner(&conn, &reminder_id)?.is_none() {
+            return Err(CommandError::new(
+                "reminders/not-found",
+                "Reminder not found",
+            ));
+        }
+        let at = Timestamp::now() + jiff::SignedDuration::from_mins(i64::from(minutes));
+        let mut state = DeliveryState::read(&conn)?;
+        model::snooze(&mut state, &reminder_id, at);
+        state.write(&conn)?;
+        Ok(model_instant(at))
+    })
+    .await
+}
+
+/// The notification the app was opened from, once.
+#[tauri::command]
+pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedReminder> {
+    app.try_state::<ReminderDelivery>().and_then(|delivery| {
+        delivery
+            .opened
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
+    })
+}
+
+/// This device's permission to show notifications: `granted`, `denied` or
+/// `prompt`. With `request`, asks the user when the OS still can.
+#[tauri::command]
+pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<String, CommandError> {
+    use tauri_plugin_notification::PermissionState;
+    let notifications = app.notification();
+    let state = if request {
+        notifications.request_permission()
+    } else {
+        notifications.permission_state()
+    }
+    .map_err(|error| CommandError::new("reminders/permission-unavailable", error.to_string()))?;
+    if request {
+        // A grant changes what the OS can be handed.
+        if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+            delivery.poke();
+        }
+    }
+    Ok(match state {
+        PermissionState::Granted => "granted",
+        PermissionState::Denied => "denied",
+        _ => "prompt",
+    }
+    .into())
+}

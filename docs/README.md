@@ -30,6 +30,7 @@
 - [从其他阅读应用导入标注](./features/annotation-import.md)：Kindle、KOReader、Kobo 的划线与笔记如何读取、对应到书、定位到正文并去重。
 - [完整备份](./features/full-backup.md)：数据覆盖、选择、合并及失败恢复。
 - [桌面系统集成](./features/desktop-integration.md)：开机启动、文件关联和系统文件接收。
+- [提醒、闹钟与系统通知](./features/reminders.md)：谁能设置提醒、同步后各设备如何响铃、移动端系统闹钟与桌面后台常驻。
 
 ## 插件
 

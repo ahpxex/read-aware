@@ -1,3 +1,5 @@
+import { rangeContentRects } from "./range-rects.js";
+
 export type DrawOptions = {
   color?: string;
   width?: number;
@@ -12,7 +14,7 @@ type Overlay = {
   draw: DrawFunction;
   options: DrawOptions;
   element: SVGElement;
-  rects: DOMRectList;
+  rects: DOMRect[];
   hitValue: string | null;
 };
 
@@ -43,7 +45,7 @@ export class Overlayer {
   ) {
     if (this.#map.has(key)) this.remove(key);
     if (typeof range === "function") range = range(this.#svg.getRootNode());
-    const rects = range.getClientRects();
+    const rects = rangeContentRects(range);
     const element = draw(rects, options);
     this.#svg.append(element);
     this.#map.set(key, { range, draw, options, element, rects, hitValue });
@@ -58,7 +60,7 @@ export class Overlayer {
     for (const obj of this.#map.values()) {
       const { range, draw, options, element } = obj;
       this.#svg.removeChild(element);
-      const rects = range.getClientRects();
+      const rects = rangeContentRects(range);
       const el = draw(rects, options);
       this.#svg.append(el);
       obj.element = el;

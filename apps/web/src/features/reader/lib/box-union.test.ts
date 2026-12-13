@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Box, disjointUnion, mergeLineBoxes } from "./line-boxes";
+import { type Box, disjointUnion } from "./box-union";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
 
@@ -8,39 +8,15 @@ const coverage = (boxes: readonly Box[], x: number, y: number) =>
   boxes.filter((b) => b.left <= x && x < b.left + b.width && b.top <= y && y < b.top + b.height).length;
 
 // Measured in the dev app on a PDF page (pdf.js text layer) for a sentence
-// running over three lines: the middle line is a span the range holds whole,
-// so its border box and its text's box both come back.
+// running over three lines, by range.getClientRects(): the middle line is a
+// span the range holds whole, so its border box and its text's box both come
+// back — overlapping windows, as tall glyph boxes on tight lines also give.
 const PDF_SENTENCE = [
   box(410.6, 310.1, 581.5, 34),
   box(178.6, 367.2, 813.5, 29),
   box(178.6, 364.7, 813.5, 34),
   box(178.6, 419.3, 319.6, 34),
 ];
-
-describe("mergeLineBoxes", () => {
-  test("folds an element's box and its text's box into one box per line", () => {
-    expect(mergeLineBoxes(PDF_SENTENCE)).toEqual([
-      box(410.6, 310.1, 581.5, 34),
-      box(178.6, 364.7, 813.5, 34),
-      box(178.6, 419.3, 319.6, 34),
-    ]);
-  });
-
-  test("keeps neighbouring lines apart even when their glyph boxes touch", () => {
-    const lines = [box(0, 0, 300, 30), box(0, 28, 300, 30)];
-    expect(mergeLineBoxes(lines)).toEqual(lines);
-  });
-
-  test("keeps the runs of one line apart when they only meet at an edge", () => {
-    const runs = [box(0, 0, 100, 20), box(100, 0, 80, 20)];
-    expect(mergeLineBoxes(runs)).toEqual(runs);
-  });
-
-  test("folds every box of a stretch, whatever order they come in", () => {
-    // Two text pieces apart from each other, then the element box holding both.
-    expect(mergeLineBoxes([box(0, 0, 10, 20), box(150, 1, 50, 18), box(0, 0, 200, 20)])).toEqual([box(0, 0, 200, 20)]);
-  });
-});
 
 describe("disjointUnion", () => {
   test("covers each point of overlapping boxes exactly once", () => {

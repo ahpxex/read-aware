@@ -1,5 +1,5 @@
 import type { ReadingSelectionSnapshot } from "@read-aware/core";
-import { mergeLineBoxes } from "./line-boxes";
+import { rangeContentRects } from "../../../../foliate-js/src/range-rects";
 
 export type SelectionOverlayRect = {
   left: number;
@@ -51,11 +51,11 @@ export function getSelectionContext(range: Range, selectedText: string): string 
   return `${from > 0 ? "…" : ""}${raw.slice(from, to).trim()}${to < raw.length ? "…" : ""}`;
 }
 
-/** The selection's boxes, one per stretch of line: each is painted as its own
- *  translucent block, so an element's box and its text's box (see
- *  `mergeLineBoxes`) would otherwise paint that stretch twice as dark. */
+/** The boxes of the selected content, measured as the reader's marks are
+ *  (`rangeContentRects`): each is painted as its own translucent block, so an
+ *  element's box beside its text's would paint that line twice as dark. */
 export function getSelectionOverlayRects(range: Range): SelectionOverlayRect[] {
-  return mergeLineBoxes(
-    Array.from(range.getClientRects()).filter((rect) => rect.width > MIN_RECT_SIDE && rect.height > MIN_RECT_SIDE),
-  );
+  return rangeContentRects(range)
+    .filter((rect) => rect.width > MIN_RECT_SIDE && rect.height > MIN_RECT_SIDE)
+    .map((rect) => ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }));
 }

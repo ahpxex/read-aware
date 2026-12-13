@@ -8,6 +8,7 @@ type FoundationModules = {
   walker: typeof import("../../foliate-js/src/text-walker");
   tts: typeof import("../../foliate-js/src/tts");
   quote: typeof import("../../foliate-js/src/quote-image");
+  rangeRects: typeof import("../../foliate-js/src/range-rects");
 };
 
 /** Execute inside Tauri, after reloading the frontend's generated engine modules. */
@@ -53,6 +54,72 @@ export async function runFoliateRegressions(cfi: typeof CFI, foundation?: Founda
   });
 
   if (foundation) {
+    await check("a mark's boxes are its content's: no element box beside its text, no paragraph block", () => {
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:0;top:0;width:300px;font:16px/24px serif;opacity:0;pointer-events:none";
+      host.innerHTML =
+        '<p id="a">Alpha alpha alpha alpha alpha alpha alpha alpha alpha.</p>' +
+        '<p id="b">Beta beta <em>beta beta</em> beta beta beta beta beta beta beta beta.</p>' +
+        '<p id="c">Gamma <img width="20" height="10" alt=""> gamma gamma gamma gamma gamma gamma.</p>';
+      document.body.append(host);
+      try {
+        const range = document.createRange();
+        range.setStart(host.querySelector("#a")!.firstChild!, 20);
+        range.setEnd(host.querySelector("#c")!.lastChild!, 10);
+        const middle = host.querySelector("#b")!.getBoundingClientRect();
+        const em = host.querySelector("em")!.getBoundingClientRect();
+        const img = host.querySelector("img")!.getBoundingClientRect();
+        const same = (a: DOMRect, b: DOMRect) =>
+          [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].every((d) => Math.abs(d) < 0.5);
+        // How many boxes lie over the <em>'s middle: its own and its text's natively.
+        const overEm = (boxes: DOMRect[]) =>
+          boxes.filter(
+            (rect) =>
+              rect.left <= em.left + em.width / 2 &&
+              rect.right >= em.left + em.width / 2 &&
+              rect.top <= em.top + em.height / 2 &&
+              rect.bottom >= em.top + em.height / 2,
+          ).length;
+        // The native measure carries the paragraph's and the <em>'s own boxes.
+        const native = Array.from(range.getClientRects());
+        equal(
+          native.some((rect) => same(rect, middle)),
+          true,
+        );
+        equal(overEm(native), 2);
+        const rects = foundation.rangeRects.rangeContentRects(range);
+        equal(
+          rects.some((rect) => same(rect, middle)),
+          false,
+        );
+        equal(overEm(rects), 1);
+        equal(
+          rects.every((rect) => rect.height < 24),
+          true,
+        );
+        // Whole media still count: an image has no text to stand for it.
+        equal(
+          rects.some((rect) => same(rect, img)),
+          true,
+        );
+        // No two boxes cover the same stretch of a line.
+        for (const [i, a] of rects.entries())
+          for (const b of rects.slice(i + 1)) {
+            const overlap =
+              Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+              Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+            if (overlap > 1) throw new Error(`Overlapping boxes ${JSON.stringify([a, b])}`);
+          }
+        // Text alone: a range inside one text node measures only its part.
+        const word = document.createRange();
+        word.setStart(host.querySelector("#a")!.firstChild!, 6);
+        word.setEnd(host.querySelector("#a")!.firstChild!, 11);
+        equal(foundation.rangeRects.rangeContentRects(word).length, 1);
+      } finally {
+        host.remove();
+      }
+    });
+
     await check("search and TTS preserve ranges across native CDATA and inline elements", () => {
       const doc = xhtml('<p lang="en">Hello <![CDATA[wo]]><em>rld</em>. Next sentence.</p>');
       const match = [

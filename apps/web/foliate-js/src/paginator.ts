@@ -126,6 +126,9 @@ export class Paginator extends HTMLElement {
   #windowing = 0;
   #layingOut = false;
   #deferredLayout = false;
+  /** A container size reported while a build or a paused scroll layer held the
+   * layout, with the context it arrived in; checked again once it is free. */
+  #pendingResize: { context: object | undefined } | null = null;
   /** The container size the resident sections were last laid out for. */
   #renderedSize = { width: 0, height: 0 };
   #pendingRender: Promise<void> = Promise.resolve();
@@ -793,6 +796,13 @@ export class Paginator extends HTMLElement {
    * who has scrolled on since.
    */
   #containerResized(context?: object) {
+    // A build lays its sections out at the size it measures then, so a report
+    // during one may already be met by that layout: settle it against the size
+    // the build used once the layout is free, rather than lay out twice.
+    if (this.#building !== undefined || this.#scrollSuspensions) {
+      this.#pendingResize = { context };
+      return;
+    }
     const { width, height } = this.#container.getBoundingClientRect();
     if (this.#view && width === this.#renderedSize.width && height === this.#renderedSize.height) return;
     this.render(context);
@@ -948,20 +958,23 @@ export class Paginator extends HTMLElement {
         container.style.removeProperty("overflow");
         container.style.removeProperty("padding-bottom");
         container.style.removeProperty("padding-inline-end");
-        if (this.#deferredLayout) {
-          this.#deferredLayout = false;
-          this.render(this.#anchorContext);
-        }
+        this.#layOutDeferred();
       }
     };
   }
   #finishBuild(navigation: number) {
     if (this.#building !== navigation) return;
     this.#building = undefined;
+    this.#layOutDeferred();
+  }
+  /** The layout is free again: run what waited for it. */
+  #layOutDeferred() {
+    const resize = this.#pendingResize;
+    this.#pendingResize = null;
     if (this.#deferredLayout) {
       this.#deferredLayout = false;
       this.render(this.#anchorContext);
-    }
+    } else if (resize) this.#containerResized(resize.context);
   }
   get scrolled() {
     return this.getAttribute("flow") === "scrolled";
@@ -1966,6 +1979,7 @@ export class Paginator extends HTMLElement {
     this.#extending = {};
     this.#building = undefined;
     this.#deferredLayout = false;
+    this.#pendingResize = null;
     this.#mediaQuery.removeEventListener("change", this.#mediaQueryListener);
   }
 }

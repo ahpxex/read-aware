@@ -8,7 +8,9 @@
  * every dependency's — can freely reach ES2023/ES2024 built-ins that only
  * arrived in Chrome 110–119 and Safari 16.4–17.4. Older WebViews on Android
  * e-readers sit exactly in that gap, and an un-updated macOS Safari 16 does
- * too. Issue #30 was the first casualty: the boot sequence died in
+ * too. Frozen system WebViews run even below the syntax floor — Chrome 101 on
+ * a Play-less Android 13 tablet (issue #63) — so Web APIs from Chrome 102 on
+ * count as well. Issue #30 was the first casualty: the boot sequence died in
  * `DomainWriteGate.track` on `Promise.withResolvers` before React mounted.
  *
  * A vendored dependency can also use these (libarchive.js does), so replacing
@@ -24,8 +26,11 @@
  * `AbortSignal.any` (Safari 17.4, Chrome 116) is called across the app and by
  * plugins, and issue #41 is its iOS 16.0–16.3 casualty. It is filled here too
  * — with the spec's weak-source semantics, so `any` over app-lifetime signals
- * does not leak listeners. `URL.canParse` (Chrome 120, Safari 17) is filled
- * for the agent runtime: pi's schema validator checks URL formats with it.
+ * does not leak listeners. `AbortSignal.timeout` (Chrome 103) bounds most
+ * network calls, the plugins' included; issue #63 is its Chrome 101 casualty,
+ * where every TTS request threw before it was sent. `URL.canParse` (Chrome 120,
+ * Safari 17) is filled for the agent runtime: pi's schema validator checks URL
+ * formats with it.
  *
  * Deliberately not covered: ES2024 resizable `ArrayBuffer` and
  * `ArrayBuffer.prototype.transfer` (not shimmable without wrapping every typed
@@ -241,6 +246,40 @@ export function abortSignalAny(this: typeof AbortSignal, signals: Iterable<Abort
   return dependent.signal;
 }
 
+// ----- Web API: AbortSignal.timeout (Chrome 103+, Safari 16) -----
+
+/** The longest delay `setTimeout` honours: its argument is a signed 32-bit int. */
+const MAX_TIMER_DELAY = 0x7fffffff;
+
+/**
+ * A signal that aborts after `milliseconds` with a `TimeoutError`
+ * `DOMException` — the name the plugin network bridge and every caller branch
+ * on to tell a deadline from a cancellation. The pending timer owns the
+ * controller, so the signal fires even when nothing else references it (the
+ * native keeps it alive the same way while its timer is outstanding).
+ */
+export function abortSignalTimeout(this: typeof AbortSignal, milliseconds: number): AbortSignal {
+  // WebIDL `[EnforceRange] unsigned long long`: no NaN, no infinity, no negatives.
+  const delay = Number(milliseconds);
+  if (!Number.isFinite(delay) || delay < 0 || delay > Number.MAX_SAFE_INTEGER) {
+    throw new TypeError(
+      `Failed to execute 'timeout' on 'AbortSignal': Value ${String(milliseconds)} is outside the 'unsigned long long' value range.`,
+    );
+  }
+  const controller = new AbortController();
+  // setTimeout fires at once past its signed 32-bit range, so a longer
+  // deadline is armed in steps that each stay inside it.
+  const arm = (remaining: number): void => {
+    if (remaining > MAX_TIMER_DELAY) {
+      setTimeout(() => arm(remaining - MAX_TIMER_DELAY), MAX_TIMER_DELAY);
+      return;
+    }
+    setTimeout(() => controller.abort(new DOMException("signal timed out", "TimeoutError")), remaining);
+  };
+  arm(Math.trunc(delay));
+  return controller.signal;
+}
+
 // ----- Web API: URL.canParse (Chrome 120+, Safari 17+) -----
 
 /** Whether `new URL(url, base)` would succeed. The static method ignores its
@@ -313,7 +352,10 @@ export function installEcmaScriptPolyfills(globals: PolyfillGlobals): string[] {
   }
   fill(globals.String.prototype, "isWellFormed", stringIsWellFormed, "String.prototype.isWellFormed");
   fill(globals.String.prototype, "toWellFormed", stringToWellFormed, "String.prototype.toWellFormed");
-  if (globals.AbortSignal) fill(globals.AbortSignal, "any", abortSignalAny, "AbortSignal.any");
+  if (globals.AbortSignal) {
+    fill(globals.AbortSignal, "any", abortSignalAny, "AbortSignal.any");
+    fill(globals.AbortSignal, "timeout", abortSignalTimeout, "AbortSignal.timeout");
+  }
   if (globals.URL) fill(globals.URL, "canParse", urlCanParse, "URL.canParse");
   return installed;
 }

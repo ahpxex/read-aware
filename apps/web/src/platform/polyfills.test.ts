@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, jest, test } from "bun:test";
 import {
   abortSignalAny,
+  abortSignalTimeout,
   arrayToReversed,
   arrayToSorted,
   arrayToSpliced,
@@ -214,6 +215,52 @@ describe("AbortSignal.any", () => {
   });
 });
 
+describe("AbortSignal.timeout", () => {
+  test("aborts after the delay with a TimeoutError DOMException", async () => {
+    const signal = abortSignalTimeout.call(AbortSignal, 5);
+    expect(signal.aborted).toBe(false);
+    const reason = await new Promise<unknown>((resolve) =>
+      signal.addEventListener("abort", () => resolve(signal.reason), { once: true }),
+    );
+    expect(signal.aborted).toBe(true);
+    expect(reason).toBeInstanceOf(DOMException);
+    expect((reason as DOMException).name).toBe("TimeoutError");
+  });
+
+  test("fires even when nothing but its timer references the signal", async () => {
+    let fired = false;
+    abortSignalTimeout.call(AbortSignal, 1).addEventListener("abort", () => {
+      fired = true;
+    });
+    Bun.gc(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fired).toBe(true);
+  });
+
+  test("rejects delays outside the unsigned long long range, as WebIDL does", () => {
+    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 64])
+      expect(() => abortSignalTimeout.call(AbortSignal, bad)).toThrow(TypeError);
+    expect(abortSignalTimeout.call(AbortSignal, 0).aborted).toBe(false);
+  });
+
+  test("a delay past setTimeout's 32-bit range is armed in steps, not fired at once", () => {
+    jest.useFakeTimers();
+    try {
+      const max = 0x7fffffff;
+      const signal = abortSignalTimeout.call(AbortSignal, max + 1000);
+      jest.advanceTimersByTime(max);
+      expect(signal.aborted).toBe(false);
+      jest.advanceTimersByTime(999);
+      expect(signal.aborted).toBe(false);
+      jest.advanceTimersByTime(1);
+      expect(signal.aborted).toBe(true);
+      expect((signal.reason as DOMException).name).toBe("TimeoutError");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("URL.canParse", () => {
   test("answers whether the URL constructor accepts the input, with and without a base", () => {
     expect(urlCanParse("https://example.com/a?b#c")).toBe(true);
@@ -245,6 +292,7 @@ describe("installEcmaScriptPolyfills", () => {
       "String.prototype.isWellFormed",
       "String.prototype.toWellFormed",
       "AbortSignal.any",
+      "AbortSignal.timeout",
       "URL.canParse",
     ]);
     expect(typeof globals.Promise.withResolvers).toBe("function");
@@ -273,6 +321,15 @@ describe("installEcmaScriptPolyfills", () => {
     const withNative = { ...bareGlobals(), AbortSignal: { any: () => "native" } };
     expect(installEcmaScriptPolyfills(withNative)).not.toContain("AbortSignal.any");
     expect(withNative.AbortSignal.any()).toBe("native");
+  });
+
+  test("installs AbortSignal.timeout only where the constructor lacks it", () => {
+    const globals = bareGlobals();
+    installEcmaScriptPolyfills(globals);
+    expect(globals.AbortSignal?.timeout).toBe(abortSignalTimeout);
+    const withNative = { ...bareGlobals(), AbortSignal: { timeout: () => "native" } };
+    expect(installEcmaScriptPolyfills(withNative)).not.toContain("AbortSignal.timeout");
+    expect(withNative.AbortSignal.timeout()).toBe("native");
   });
 
   test("never replaces a native and installs nothing twice", () => {

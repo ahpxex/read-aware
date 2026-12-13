@@ -1825,7 +1825,12 @@ export class FixedLayout extends HTMLElement {
   }
   get atEnd() {
     if (this.scrolled) return !!this.#stack?.length && this.clientHeight > 0 && this.end >= this.viewSize - 2;
-    return this.#index === this.#spreads.length - 1 && !this.#waitingSide(this.rtl ? this.#left : this.#right);
+    // Before a spread is shown `#index` is -1, which an empty `#spreads` would match.
+    return (
+      this.#index >= 0 &&
+      this.#index === this.#spreads.length - 1 &&
+      !this.#waitingSide(this.rtl ? this.#left : this.#right)
+    );
   }
   /** A page of the current spread hidden in a one-page portrait view, for a turn to reveal. */
   #waitingSide(frame: FixedFrame | null) {

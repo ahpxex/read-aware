@@ -20,8 +20,9 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       results.push({ name, passed: false, details: String(error) });
     }
   };
-  const equal = (actual: unknown, expected: unknown) => {
-    if (actual !== expected) throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
+  const equal = (actual: unknown, expected: unknown, what?: string) => {
+    if (actual !== expected)
+      throw new Error(`${what ? `${what}: ` : ""}Expected ${String(expected)}, received ${String(actual)}`);
   };
   const waitFor = async (stage: string, condition: () => boolean) => {
     const deadline = Date.now() + 10000;
@@ -165,6 +166,45 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       await view.close();
       view.remove();
       await book.destroy();
+    }
+  });
+
+  await check("PDF: a two-page spread shown a page at a time ends on its last page, not its first", async () => {
+    // Spreads pair pages as [p0], [p1 p2], [p3 p4]: with five pages the last
+    // spread is whole, with four its second side is blank. A tall view shows
+    // one side at a time, so the spread's first side still has a page after it.
+    for (const pages of [5, 4]) {
+      const book = await modules.pdf.makePDF(new File([await makePDFFixture([600, 800], pages - 3)], "spread.pdf"));
+      const view = new modules.view.View();
+      view.style.cssText =
+        "display:block;position:fixed;left:0;top:0;width:400px;height:800px;opacity:0;pointer-events:none;z-index:-1";
+      document.body.append(view);
+      try {
+        const renderer = new modules.fixed.FixedLayout();
+        equal(renderer.atEnd, false, "A renderer showing nothing is not at the end");
+        await view.open(book);
+        const shown = view.renderer;
+        if (!(shown instanceof modules.fixed.FixedLayout)) throw new Error("Wrong renderer");
+        shown.setLayout("paginated", 2);
+        await view.goTo(0);
+        equal(shown.atStart, true, `${pages} pages: atStart on the first page`);
+        equal(shown.atEnd, false, `${pages} pages: atEnd on the first page`);
+        await view.goTo(3);
+        equal(shown.index, 3, "The tall view does not show one page of the spread at a time");
+        equal(shown.atEnd, pages === 4, `${pages} pages: the spread's first side`);
+        if (pages === 5) {
+          await view.next();
+          equal(shown.index, 4, "Turning on did not reveal the spread's other page");
+          equal(shown.atEnd, true, "atEnd on the spread's second side");
+          await view.prev();
+          equal(shown.index, 3, "Turning back did not return to the first side");
+          equal(shown.atEnd, false, "atEnd back on the spread's first side");
+        }
+      } finally {
+        await view.close();
+        view.remove();
+        await book.destroy();
+      }
     }
   });
 

@@ -3,16 +3,22 @@
  * notification now, on this device. The host never asks for the OS
  * permission on a plugin's behalf; the reader grants it in Settings →
  * Reminders. A book named by the notification must be inside the plugin's
- * book grant, since a tap opens it.
+ * book grant, since a tap opens it. The host names the plugin in the title
+ * (`plugins:notificationTitle`), so no plugin can pass as the app or another
+ * plugin.
  */
 import { AppError } from "@read-aware/core";
 import type { PluginNotification } from "@read-aware/plugin-types";
 import type { PluginBookAccessPolicy } from "../../../domain/plugin-object-access";
 import { reminderDelivery, type PluginNotificationStatus } from "../../../platform/reminder-delivery";
+import { i18n } from "../../../i18n";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 export const PLUGIN_NOTIFICATION_TITLE_MAX = 120;
 export const PLUGIN_NOTIFICATION_BODY_MAX = 1000;
+/** Manifest names are unbounded; the attributed title keeps at most this much of one. */
+const PLUGIN_NAME_SHOWN_MAX = 60;
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 /** Per plugin, across activations: a plugin cannot reset its rate by reloading. */
 export const PLUGIN_NOTIFICATION_RATE = [
   { windowMs: 60_000, max: 6 },
@@ -58,8 +64,19 @@ function reserve(pluginId: string, now: number): () => void {
   };
 }
 
+/** "<plugin>: <title>" in the app's language; the plugin's name comes from its installed manifest. */
+export function attributedNotificationTitle(pluginName: string, title: string): string {
+  // Cut between user-perceived characters, never inside an emoji or a combining sequence.
+  const name = Array.from(graphemes.segment(pluginName.trim()), (part) => part.segment);
+  const plugin =
+    name.length > PLUGIN_NAME_SHOWN_MAX ? `${name.slice(0, PLUGIN_NAME_SHOWN_MAX - 1).join("")}…` : name.join("");
+  return i18n.t("notificationTitle", { ns: "plugins", plugin, title });
+}
+
 export function createPluginNotifications(
   pluginId: string,
+  /** The plugin's name in the current app language, read when each notification is posted. */
+  pluginName: () => string,
   lifecycle: Pick<PluginLifecycleController, "assertActive">,
   access: Pick<PluginBookAccessPolicy, "assertBook">,
   post: (notification: PluginNotification & { pluginId: string }) => Promise<PluginNotificationStatus> = (n) =>
@@ -74,7 +91,11 @@ export function createPluginNotifications(
       const release = reserve(pluginId, now());
       let status: PluginNotificationStatus;
       try {
-        status = await post({ pluginId, ...notification });
+        status = await post({
+          pluginId,
+          ...notification,
+          title: attributedNotificationTitle(pluginName(), notification.title),
+        });
       } catch (error) {
         release();
         throw error;

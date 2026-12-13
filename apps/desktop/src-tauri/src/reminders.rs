@@ -535,8 +535,10 @@ pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedNotification> {
 }
 
 /// A notification a plugin posts now (`service:notifications`). The webview
-/// host checks the plugin's permission, book grant and rate; this re-checks
-/// the shape and the OS permission, and never prompts on a plugin's behalf.
+/// host checks the plugin's permission, book grant and rate, and names the
+/// plugin in the title ("<plugin>: <title>", from its installed manifest) so
+/// no plugin passes as the app; this re-checks the shape and the OS
+/// permission, and never prompts on a plugin's behalf.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginNotification {
@@ -548,7 +550,8 @@ pub struct PluginNotification {
     pub book_id: Option<String>,
 }
 
-const NOTIFICATION_TITLE_MAX: usize = 120;
+/// The plugin's own title (120) plus the plugin name the host prefixes.
+const NOTIFICATION_TITLE_MAX: usize = 240;
 const NOTIFICATION_BODY_MAX: usize = 1000;
 
 /// Posts a plugin's notification: `sent`, or `not-permitted` when this device
@@ -567,7 +570,7 @@ pub async fn notifications_send(
         return Err(invalid("A plugin notification names its plugin"));
     }
     if title.is_empty() || utf16(title) > NOTIFICATION_TITLE_MAX {
-        return Err(invalid("A notification title is 1 to 120 characters"));
+        return Err(invalid("A notification title is 1 to 240 characters"));
     }
     let body = notification
         .body

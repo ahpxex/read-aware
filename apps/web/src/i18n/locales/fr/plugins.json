@@ -1,4 +1,5 @@
 {
+  "notificationTitle": "{{plugin}} : {{title}}",
   "externalResource": {"title": "Ouvrir le fichier dans une autre application ?", "description": "Ouvrir « {{name}} » avec l’application associée ? Une copie temporaire sera partagée, avec suppression prévue après une heure ou à la fermeture/au redémarrage. Les modifications ne sont pas reportées dans la bibliothèque.", "open": "Ouvrir", "cancel": "Annuler"},
   "fileDrop": {"label": "Déposez des fichiers ici pour les partager avec {{name}}", "single": "Un fichier. Ce plugin pourra lire son contenu.", "multiple": "Jusqu’à 16 fichiers. Ce plugin pourra lire leur contenu.", "choose": "Choisir des fichiers"},
   "uri": {"title": "Ouvrir le lien dans {{name}} ?", "description": "Ce lien externe sera transmis au plugin sélectionné lorsque vous l’ouvrirez.", "unavailable": "Cette entrée du plugin est indisponible ou a changé. Fermez cette invite, activez le plugin et ouvrez à nouveau le lien.", "cancel": "Annuler", "open": "Ouvrir"},

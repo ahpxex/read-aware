@@ -124,8 +124,9 @@ export type CoreSettingsSectionId = typeof import("@read-aware/core").WORKSPACE_
 
 /**
  * A deep-linkable settings section: a core section, or `plugin:<id>` for an
- * enabled plugin's own settings section (present only while that plugin is
- * enabled and declares settings; a request for a missing section is dropped).
+ * installed plugin's page under Plugins (see
+ * `features/settings/lib/settings-navigation.ts`; a page that went away shows
+ * Plugins instead).
  */
 export type SettingsSectionId = import("@read-aware/core").WorkspaceSettingsSection;
 

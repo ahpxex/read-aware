@@ -95,37 +95,55 @@ function assertRingable(fields: ReminderFields, now = Date.now()): void {
     throw new AppError("reminders/in-the-past", "A one-time reminder must be in the future");
 }
 
+/** Reminder writes in this app run one at a time, so a limit check and the
+ * commit it admits are never interleaved with another write. */
+let writes: Promise<unknown> = Promise.resolve();
+function serialized<T>(work: () => Promise<T>): Promise<T> {
+  const run = writes.then(work, work);
+  // The caller receives this write's failure through `run`; the queue only needs to move on.
+  writes = run.catch(() => undefined);
+  return run;
+}
+
 export async function createReminder(input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
   const fields = normalizeReminderFields(input);
   assertRingable(fields);
-  assertRoom(await listReminders(), origin);
-  const id = crypto.randomUUID();
-  await commitDomainEvents({ type: "reminder.created", origin, payload: { reminderId: id, ...fields } });
-  return (await getReminder(id)) ?? reminderFromFields(id, fields, actorOrigin(origin));
+  return serialized(async () => {
+    assertRoom(await listReminders(), origin);
+    const id = crypto.randomUUID();
+    await commitDomainEvents({ type: "reminder.created", origin, payload: { reminderId: id, ...fields } });
+    return (await getReminder(id)) ?? reminderFromFields(id, fields, actorOrigin(origin));
+  });
 }
 
 export async function updateReminder(id: string, input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
   const fields = normalizeReminderFields(input);
   assertRingable(fields);
-  const current = await changeable(id, origin);
-  // Moving a rung one-off ahead makes it count again.
-  if (isSpentReminder(current)) assertRoom(await listReminders(), origin);
-  await commitDomainEvents({ type: "reminder.updated", origin, payload: { reminderId: id, ...fields } });
-  const updated = await getReminder(id);
-  if (!updated) throw notFound();
-  return updated;
+  return serialized(async () => {
+    const current = await changeable(id, origin);
+    // Moving a rung one-off ahead makes it count again.
+    if (isSpentReminder(current)) assertRoom(await listReminders(), origin);
+    await commitDomainEvents({ type: "reminder.updated", origin, payload: { reminderId: id, ...fields } });
+    const updated = await getReminder(id);
+    if (!updated) throw notFound();
+    return updated;
+  });
 }
 
 export async function setReminderEnabled(id: string, enabled: boolean, origin: DomainActor = "user"): Promise<void> {
   if (typeof enabled !== "boolean") throw new AppError("reminders/invalid-input", "Invalid reminder: enabled");
-  const reminder = await changeable(id, origin);
-  if (reminder.enabled === enabled) return;
-  await commitDomainEvents({ type: "reminder.enabledSet", origin, payload: { reminderId: id, enabled } });
+  return serialized(async () => {
+    const reminder = await changeable(id, origin);
+    if (reminder.enabled === enabled) return;
+    await commitDomainEvents({ type: "reminder.enabledSet", origin, payload: { reminderId: id, enabled } });
+  });
 }
 
 export async function removeReminder(id: string, origin: DomainActor = "user"): Promise<void> {
-  await changeable(id, origin);
-  await commitDomainEvents({ type: "reminder.removed", origin, payload: { reminderId: id } });
+  return serialized(async () => {
+    await changeable(id, origin);
+    await commitDomainEvents({ type: "reminder.removed", origin, payload: { reminderId: id } });
+  });
 }
 
 /** The read model of a just-created reminder when the store cannot be read back (browser shell). */

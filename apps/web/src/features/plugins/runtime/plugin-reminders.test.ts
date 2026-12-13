@@ -118,6 +118,18 @@ describe("plugin reminders", () => {
     expect(() => reminders.commands!.remove(created.id)).toThrow();
   });
 
+  test("concurrent creates cannot slip past the limit", async () => {
+    const runtime = plugin(["reminders:write"]);
+    const results = await Promise.allSettled(
+      Array.from({ length: 24 }, (_, i) =>
+        runtime.context.domains.reminders!.commands!.create({ title: `n${i}`, schedule: later(), alarm: false }),
+      ),
+    );
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(16);
+    expect(rows).toHaveLength(16);
+    runtime.lifecycle.stop();
+  });
+
   test("a book grant narrows reads and writes to the granted book", async () => {
     rows = [userReminder("global"), userReminder("granted-user", "granted"), userReminder("elsewhere", "other")];
     const runtime = plugin(["reminders:write"], { mode: "book", bookId: "granted" });
@@ -144,6 +156,31 @@ describe("plugin reminders", () => {
     expect(rows.find((row) => row.id === own.id)?.title).toBe("renamed");
     await reminders.commands!.remove(own.id);
     expect(rows.map((row) => row.id)).toEqual(["global", "granted-user", "elsewhere"]);
+    runtime.lifecycle.stop();
+  });
+
+  test("under a book grant, invalidations fire only when the granted book's reminders changed", async () => {
+    const { createReminder, removeReminder } = await import("../../../domain/reminders");
+    const runtime = plugin(["reminders:read"], { mode: "book", bookId: "granted" });
+    const seen: number[] = [];
+    const observer = runtime.context.domains.reminders!.events.observeInvalidation((event) => {
+      seen.push(event.revision);
+    });
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    await settle();
+    // Activity elsewhere stays invisible.
+    const elsewhere = await createReminder({ title: "other", schedule: later(), alarm: false, bookId: "other" });
+    await createReminder({ title: "no book", schedule: later(), alarm: false });
+    await removeReminder(elsewhere.id);
+    await settle();
+    expect(seen).toEqual([]);
+    // A change to the granted book's reminders is announced once.
+    await createReminder({ title: "mine", schedule: later(), alarm: false, bookId: "granted" });
+    await settle();
+    expect(seen).toEqual([1]);
+    observer.dispose();
     runtime.lifecycle.stop();
   });
 });

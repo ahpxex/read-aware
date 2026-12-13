@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { PluginNotification } from "@read-aware/plugin-types";
 import { pluginObjectAccessDenied } from "../../../domain/plugin-object-access";
+import { i18n, initI18n } from "../../../i18n";
 import {
+  attributedNotificationTitle,
   createPluginNotifications,
   normalizePluginNotification,
   resetPluginNotificationRate,
@@ -15,19 +17,39 @@ const onlyBook = (granted: string) => ({
   },
 });
 
+beforeAll(() => initI18n("en"));
 afterEach(resetPluginNotificationRate);
 
 describe("plugin notifications", () => {
   test("posts a trimmed notification under the plugin's id", async () => {
     const posted: (PluginNotification & { pluginId: string })[] = [];
-    const service = createPluginNotifications("demo", active, anyBook, async (n) => {
-      posted.push(n);
-      return "sent";
-    });
+    const service = createPluginNotifications(
+      "demo",
+      () => "Demo",
+      active,
+      anyBook,
+      async (n) => {
+        posted.push(n);
+        return "sent";
+      },
+    );
     expect(await service.send({ title: "  Time to read  ", body: " Chapter 3 ", bookId: "b1" })).toEqual({
       status: "sent",
     });
-    expect(posted).toEqual([{ pluginId: "demo", title: "Time to read", body: "Chapter 3", bookId: "b1" }]);
+    // The host, not the plugin, names the plugin in the title.
+    expect(posted).toEqual([{ pluginId: "demo", title: "Demo: Time to read", body: "Chapter 3", bookId: "b1" }]);
+  });
+
+  test("the attribution follows the app language and keeps a long name short", async () => {
+    expect(attributedNotificationTitle("x".repeat(80), "Hi")).toBe(`${"x".repeat(59)}…: Hi`);
+    // Emoji with joiners count as one character and are never split.
+    expect(attributedNotificationTitle("👩‍👩‍👧".repeat(70), "Hi")).toBe(`${"👩‍👩‍👧".repeat(59)}…: Hi`);
+    await i18n.changeLanguage("zh-Hans");
+    try {
+      expect(attributedNotificationTitle("词典", "今日单词")).toBe("词典：今日单词");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   test("rejects malformed notifications before posting", () => {
@@ -42,10 +64,16 @@ describe("plugin notifications", () => {
 
   test("a book outside the grant is refused", async () => {
     let posts = 0;
-    const service = createPluginNotifications("demo", active, onlyBook("granted"), async () => {
-      posts++;
-      return "sent";
-    });
+    const service = createPluginNotifications(
+      "demo",
+      () => "Demo",
+      active,
+      onlyBook("granted"),
+      async () => {
+        posts++;
+        return "sent";
+      },
+    );
     await expect(service.send({ title: "Hi", bookId: "other" })).rejects.toMatchObject({
       code: "plugin/object-access-denied",
     });
@@ -59,6 +87,7 @@ describe("plugin notifications", () => {
     let status: "sent" | "not-permitted" = "not-permitted";
     const service = createPluginNotifications(
       "demo",
+      () => "Demo",
       active,
       anyBook,
       async () => status,
@@ -72,6 +101,7 @@ describe("plugin notifications", () => {
     // Another plugin has its own allowance.
     const other = createPluginNotifications(
       "other",
+      () => "Other",
       active,
       anyBook,
       async () => "sent",
@@ -91,6 +121,7 @@ describe("plugin notifications", () => {
   test("concurrent sends cannot overrun the minute", async () => {
     const service = createPluginNotifications(
       "demo",
+      () => "Demo",
       active,
       anyBook,
       async () => "sent",
@@ -104,6 +135,7 @@ describe("plugin notifications", () => {
     let fail = true;
     const service = createPluginNotifications(
       "demo",
+      () => "Demo",
       active,
       anyBook,
       async () => {

@@ -1,4 +1,5 @@
 {
+  "notificationTitle": "{{plugin}}: {{title}}",
   "externalResource": {"title": "Open file in another app?", "description": "Open “{{name}}” in the system associated app? A temporary copy will be shared, with cleanup scheduled after one hour or app exit/restart. Changes to the copy do not update the library.", "open": "Open", "cancel": "Cancel"},
   "fileDrop": {"label": "Drop files here to share with {{name}}", "single": "One file. Its contents become readable by this plugin.", "multiple": "Up to 16 files. Their contents become readable by this plugin.", "choose": "Choose files"},
   "uri": {"title": "Open link in {{name}}?", "description": "This external link will be handed to the selected plugin after you open it.", "unavailable": "This plugin entry is unavailable or has changed. Close this prompt and open a fresh link after enabling the plugin.", "cancel": "Cancel", "open": "Open"},

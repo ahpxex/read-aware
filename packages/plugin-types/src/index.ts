@@ -2900,11 +2900,13 @@ export type PluginNotification = {
 
 export type PluginHostServices = {
   /** Notifications 1.0, requires service:notifications: one system notification now, on this
-   * device only. `not-permitted` when the reader has not allowed the app's notifications;
-   * the host never asks on a plugin's behalf (Settings → Reminders does). At most 6 per
-   * minute and 60 per hour per plugin (`plugin/notification-rate-limited`); a malformed
-   * one rejects `plugin/notification-invalid`. To notify at a later time, or on every
-   * device, set a reminder instead. */
+   * device only, titled "<plugin name>: <title>" by the host. `not-permitted` when the
+   * reader has not allowed the app's notifications (mobile; desktop systems report no
+   * permission to the app, so there `sent` means handed to the system, which may still
+   * hide it). The host never asks on a plugin's behalf (Settings → Reminders does). At
+   * most 6 per minute and 60 per hour per plugin (`plugin/notification-rate-limited`); a
+   * malformed one rejects `plugin/notification-invalid`. To notify at a later time, or on
+   * every device, set a reminder instead. */
   notifications?: {
     send(notification: PluginNotification): Promise<{ status: "sent" | "not-permitted" }>;
   };

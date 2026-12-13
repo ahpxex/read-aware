@@ -1,24 +1,31 @@
-import { normalizeReminderFields, type Reminder } from "@read-aware/core";
+import { AppError, normalizeReminderFields, type ProjectionInvalidation, type Reminder } from "@read-aware/core";
 import type { PluginRemindersDomain } from "@read-aware/plugin-types";
 import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
+import { readingRuntime } from "../../../../domain/reading-runtime";
+import { eventCause, ObservationCauses, stampEventCause } from "../../../../platform/domain-actor";
+import { createLogger } from "../../../../platform/logger";
 import { settled } from "../../../../platform/write-settlement";
 import type { PluginContext } from "../../lib/plugin-types";
 import { restricted, restrictSurface } from "../plugin-restricted-surface";
 import type { PluginActorKit } from "./kit";
 
+const log = createLogger("plugin-reminders");
+
 /**
  * The reminders domain. The shared domain already limits a plugin to
  * changing its own reminders and to its share of the limit; this adds the
  * lifecycle rules and, under a current/specified-book grant, narrows it to
- * the granted book's reminders: reads list only those, and every write names
- * that book. Invalidations carry no reminder data, so they pass unfiltered.
+ * the granted book's reminders: reads list only those, every write names
+ * that book, and invalidations fire only when that view changed (or, for a
+ * current-book grant, when the reader moved to another book), so a restricted
+ * plugin learns nothing of reminder activity elsewhere.
  */
 export function installRemindersDomain(
   kit: PluginActorKit,
   ctx: PluginContext,
   reminders: NonNullable<PluginActorKit["domain"]["reminders"]>,
 ): void {
-  const { lifecycle, objectAccess: policy, currentBook, track } = kit;
+  const { lifecycle, objectAccess: policy, currentBook, track, operationActor } = kit;
   const commands = reminders.commands;
 
   if (!policy.restricted) {
@@ -129,9 +136,52 @@ export function installRemindersDomain(
       : restricted.absent,
     events: {
       observeInvalidation: restricted.observe(
-        (handler: Parameters<PluginRemindersDomain["events"]["observeInvalidation"]>[0]) => () => ({
-          dispose: reminders.events.observeInvalidation(handler),
-        }),
+        (handler: Parameters<PluginRemindersDomain["events"]["observeInvalidation"]>[0]) => {
+          if (typeof handler !== "function")
+            throw new AppError("ui/invalid-target", "Expected a reminder invalidation callback");
+          return () => {
+            let stopped = false,
+              revision = 0,
+              seen: string | undefined,
+              queue: Promise<void> = Promise.resolve();
+            const causes = new ObservationCauses(operationActor);
+            /** The restricted view: the granted book and its reminders. */
+            const view = async () => {
+              const bookId = grantedBook();
+              const visible = bookId
+                ? (await reminders.queries.list()).filter((reminder) => reminder.bookId === bookId)
+                : [];
+              return JSON.stringify([bookId, visible]);
+            };
+            const check = (source: ProjectionInvalidation["source"], event?: object) => {
+              if (event) causes.add(eventCause(event) ? event : stampEventCause({}));
+              queue = queue
+                .then(async () => {
+                  if (stopped || lifecycle.signal.aborted) return;
+                  const key = await view();
+                  if (stopped || key === seen) return;
+                  const first = seen === undefined;
+                  seen = key;
+                  // The first read is the baseline the plugin reads against.
+                  if (!first) await handler(causes.take({ revision: ++revision, source }));
+                })
+                .catch((error) => log.warn("Reminder invalidation failed", error));
+            };
+            check("host");
+            const offDomain = reminders.events.observeInvalidation((event) => check(event.source, event));
+            const offReader =
+              policy.grant.mode === "current"
+                ? readingRuntime.observe((snapshot) => check("host", snapshot))
+                : () => {};
+            return {
+              dispose: () => {
+                stopped = true;
+                offDomain();
+                offReader();
+              },
+            };
+          };
+        },
       ),
     },
   });

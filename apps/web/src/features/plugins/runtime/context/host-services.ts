@@ -4,6 +4,7 @@ import { resourceModelImage } from "../../../../services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { createPluginNetworkService } from "../plugin-network";
 import { createPluginNotifications } from "../plugin-notifications";
+import { pluginDisplayName } from "../../../../i18n/plugin-text";
 import { pluginOperationSignal } from "../plugin-call-options";
 import { canUseHostService } from "@read-aware/core";
 import { hostIO } from "../../../../services/host-io";
@@ -68,7 +69,12 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
   }
 
   if (canUseHostService("notifications", permissions)) {
-    ctx.services.notifications = createPluginNotifications(manifest.id, lifecycle, objectAccess);
+    ctx.services.notifications = createPluginNotifications(
+      manifest.id,
+      () => pluginDisplayName(manifest),
+      lifecycle,
+      objectAccess,
+    );
   }
 
   if (canUseHostService("network", permissions)) {

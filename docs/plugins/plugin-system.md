@@ -4920,13 +4920,19 @@ own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
 - With a current/specified-book grant, reads list only the granted book's
   reminders, and create/update must name that book (`bookId`); anything else
   rejects `plugin/object-access-denied`.
+- Reminder writes in the app run one at a time, so concurrent creates cannot
+  pass a limit.
 
 `services.notifications` (Notifications 1.0, `service:notifications`) posts one
 system notification now, on this device only:
 `send({ title, body?, bookId? })` resolves `{ status: "sent" }`, or
 `{ status: "not-permitted" }` when the reader has not allowed the app's
-notifications. The host never prompts on a plugin's behalf; the reader allows
-notifications in Settings → Reminders. Title 1–120 and body up to 1000 UTF-16
+notifications. Only mobile reports that permission; on desktop the system
+reports none to the app, so `sent` means the notification was handed to the
+system, which may still hide it. The host never prompts on a plugin's behalf;
+the reader allows notifications in Settings → Reminders. The host titles each
+notification "<plugin name>: <title>" from the installed manifest, so no plugin
+passes as the app or as another plugin. Title 1–120 and body up to 1000 UTF-16
 units (`plugin/notification-invalid`). At most 6 per minute and 60 per hour per
 plugin, across reactivations (`plugin/notification-rate-limited`). `bookId` must
 be inside the book grant. A tap opens that book, or the plugin's settings page
@@ -4934,15 +4940,22 @@ when there is none. To notify later, or on every device, set a reminder instead.
 
 Changes 1.1 adds the `reminders` change area for `services.changes` cursors
 (requires a reminders grant). Removing or merging a book also notifies it,
-because those events unlink or relink the book's reminders.
+because those events unlink or relink the book's reminders. Reminders changes
+are global: a cursor combining `reminders` with `bookId` is invalid, because
+only some reminder events name a book. Under a book grant, use
+`observeInvalidation` instead. It fires only when the granted book's reminders
+(or, for a current-book grant, the current book) changed.
 
-Directed tests cover the rate, grant and validation rules. In the running
-desktop app, these were checked against the real store:
-- the not-owner, 16-reminder and book-grant rules;
-- the change cursor;
-- `sent` notifications.
+Directed tests cover:
+- the rate, attribution, grant and validation rules;
+- concurrent creates at the limit;
+- filtered invalidations.
 
-Tapping a plugin notification still needs checking in the packaged app.
+In the running desktop app, the not-owner, 16-reminder and book-grant rules and
+the change cursor were checked against the real store. A real sandboxed plugin
+Worker listed, created and disabled reminders, received invalidations and sent
+a notification. The notification banner and a tap on it still need checking in
+the packaged app.
 
 ### Smart selection
 

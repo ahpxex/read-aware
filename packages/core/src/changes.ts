@@ -51,6 +51,10 @@ export function normalizeChangesQuery(input: unknown): ChangesQuery {
   )
     return fail();
   if (areas.includes("settings") && !(value.settingsPaths as unknown[] | undefined)?.length) return fail();
+  // Reminder events name a book only when created or updated, so a book-scoped
+  // cursor would miss the rest; reminders changes are global (a book-granted
+  // plugin observes `domains.reminders` invalidations instead).
+  if (areas.includes("reminders") && value.bookId !== undefined) return fail();
   return {
     areas,
     ...(value.bookId ? { bookId: value.bookId as string } : {}),

@@ -117,6 +117,42 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
     },
   );
 
+  await check("PDF: the renderer is at the book's start only before its first page has been left", async () => {
+    const book = await modules.pdf.makePDF(new File([await makePDFFixture([600, 800], 4)], "start.pdf"));
+    const view = new modules.view.View();
+    view.style.cssText =
+      "display:block;position:fixed;left:0;top:0;width:900px;height:600px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.append(view);
+    try {
+      await view.open(book);
+      const renderer = view.renderer;
+      if (!(renderer instanceof modules.fixed.FixedLayout)) throw new Error("Wrong renderer");
+      renderer.setLayout("scrolled", 1);
+      await view.goTo(0);
+      await waitFor("the scrolled stack", () => renderer.viewSize > renderer.clientHeight);
+      equal(renderer.atStart, true);
+      // Scrolled flow: the stack holds the whole book, so any way down is past its start.
+      renderer.scrollTop = 40;
+      equal(renderer.atStart, false);
+      await view.goTo(2);
+      equal(renderer.atStart, false);
+      await view.goTo(0);
+      equal(renderer.atStart, true);
+
+      renderer.setLayout("paginated", 1);
+      await view.goTo(0);
+      equal(renderer.atStart, true);
+      await view.next();
+      equal(renderer.atStart, false);
+      await view.prev();
+      equal(renderer.atStart, true);
+    } finally {
+      await view.close();
+      view.remove();
+      await book.destroy();
+    }
+  });
+
   await check("PDF: a wheel the reader claimed over a page does not also scroll the stack", async () => {
     const book = await modules.pdf.makePDF(file);
     const view = new modules.view.View();

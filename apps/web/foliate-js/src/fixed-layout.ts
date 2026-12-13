@@ -1814,6 +1814,16 @@ export class FixedLayout extends HTMLElement {
   get scrolled() {
     return (this.#flow ?? this.getAttribute("flow")) === "scrolled";
   }
+  // READAWARE: nothing comes before what is shown — the paginator's `atStart`
+  // contract. The scrolled stack holds every page of the book, so its top is
+  // the book's start; a spread is at the start when it is the first and no
+  // page of it is waiting on the side `prev()` would reveal (see `#goLeft`).
+  get atStart() {
+    if (this.scrolled) return !!this.#stack?.length && this.scrollTop <= 1;
+    if (this.#index > 0) return false;
+    const back = this.rtl ? this.#right : this.#left;
+    return !(this.#portrait && !this.#center && back && !back.blank && back.element?.style?.display === "none");
+  }
   get start() {
     return this.scrollTop;
   }

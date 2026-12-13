@@ -12,7 +12,7 @@
  * without being re-attached.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { getScrollEdges, isAtEndOfBook, type FoliateView } from "../lib/foliate-engine";
+import { getScrollEdges, isAtEndOfBook, isAtStartOfBook, type FoliateView } from "../lib/foliate-engine";
 import type { ReadingMode } from "../../settings/lib/reader-settings";
 import { prefersReducedMotion } from "../../settings";
 
@@ -193,6 +193,9 @@ export function useReaderPagination({
   const crossSection = useCallback(
     async (direction: -1 | 1, targetSection?: number): Promise<void> => {
       if (crossingRef.current) return;
+      // Before the book's start there is nothing to cross into: fading the
+      // page out and back in would only flash it.
+      if (direction === -1 && targetSection == null && isAtStartOfBook(viewRef.current)) return;
       await runCrossing(() => {
         const view = viewRef.current;
         if (!view) return;

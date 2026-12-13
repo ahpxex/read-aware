@@ -197,6 +197,17 @@ export function isAtEndOfBook(view: FoliateView | null | undefined): boolean {
 }
 
 /**
+ * Whether nothing comes before what the reader shows — the first page of the
+ * book in paginated flow, the top of its first section in scrolled flow — so
+ * going back has nowhere to go. Asked of the renderer's `atStart`, as
+ * `isAtEndOfBook` asks `atEnd`.
+ */
+export function isAtStartOfBook(view: FoliateView | null | undefined): boolean {
+  const renderer = view?.renderer;
+  return !!renderer && "atStart" in renderer && renderer.atStart === true;
+}
+
+/**
  * Whether the continuous-scroll viewport is at the top/bottom of the current
  * section. Returns null when not in scrolled mode or geometry is unavailable.
  */

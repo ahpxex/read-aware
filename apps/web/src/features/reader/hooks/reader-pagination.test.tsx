@@ -248,3 +248,54 @@ test("a jump queued for a replaced engine is discarded; the new engine's jumps s
     expect(state().isCrossing).toBe(false);
   });
 });
+
+test("going back from the book's start does not cross: no fade, no navigation", async () => {
+  let crossings = 0,
+    stepped = 0;
+  // Every crossing first holds native scrolling still, then fades.
+  const renderer = {
+    atStart: true,
+    suspendScroll: () => {
+      crossings++;
+      return () => {};
+    },
+  };
+  const view = {
+    renderer,
+    prev: async () => {
+      stepped++;
+    },
+  } as unknown as FoliateView;
+  await withPagination(view, async ({ state }) => {
+    await act(async () => {
+      await state().crossSection(-1);
+    });
+    expect(crossings).toBe(0);
+    expect(stepped).toBe(0);
+    expect(state().isCrossing).toBe(false);
+
+    // One step in from the start, going back still crosses.
+    renderer.atStart = false;
+    await act(async () => {
+      await state().crossSection(-1);
+    });
+    expect(crossings).toBe(1);
+    expect(stepped).toBe(1);
+  });
+});
+
+test("an explicit jump back to a section still runs from the book's start", async () => {
+  const jumps: unknown[] = [];
+  const view = {
+    renderer: { atStart: true, suspendScroll: () => () => {} },
+    goTo: async (target: unknown) => {
+      jumps.push(target);
+    },
+  } as unknown as FoliateView;
+  await withPagination(view, async ({ state }) => {
+    await act(async () => {
+      await state().crossSection(-1, 0);
+    });
+    expect(jumps).toEqual([0]);
+  });
+});

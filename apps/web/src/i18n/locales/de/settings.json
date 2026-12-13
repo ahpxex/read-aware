@@ -801,7 +801,7 @@
       "new": "Neue Erinnerung",
       "full": "Höchstzahl an Erinnerungen erreicht ({{max}}). Lösche eine, um eine neue hinzuzufügen.",
       "next": "nächste: {{at}}",
-      "past": "bereits fällig gewesen",
+      "past": "Zeitpunkt vorbei",
       "off": "aus",
       "alarm": "Wecker",
       "book": "zu {{title}}",

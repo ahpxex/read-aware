@@ -823,7 +823,7 @@
       "new": "New reminder",
       "full": "Reminder limit reached ({{max}}). Delete one to add another.",
       "next": "next {{at}}",
-      "past": "already rang",
+      "past": "time has passed",
       "off": "off",
       "alarm": "alarm",
       "book": "for {{title}}",

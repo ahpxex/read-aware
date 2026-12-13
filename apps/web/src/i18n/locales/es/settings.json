@@ -801,7 +801,7 @@
       "new": "Nuevo recordatorio",
       "full": "Se alcanzó el límite de recordatorios ({{max}}). Elimina uno para añadir otro.",
       "next": "próximo: {{at}}",
-      "past": "ya sonó",
+      "past": "ya pasó",
       "off": "desactivado",
       "alarm": "alarma",
       "book": "para {{title}}",

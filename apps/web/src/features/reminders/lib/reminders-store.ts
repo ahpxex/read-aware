@@ -59,7 +59,11 @@ export async function refreshReminders(): Promise<void> {
     const [reminders, missed, permission] = await Promise.all([
       listReminders(),
       reminderDelivery.missed(),
-      reminderDelivery.permission(),
+      // Unknown permission hides its row; it must not hide the reminders.
+      reminderDelivery.permission().catch((error: unknown) => {
+        log.warn("Reading the notification permission failed", error);
+        return null;
+      }),
     ]);
     if (current !== request) return;
     publish({ status: "ready", reminders, missed, permission });

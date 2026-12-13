@@ -114,7 +114,7 @@ pub struct OpenedReminder {
 }
 
 /// An alarm ringing on desktop, as the webview receives it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RingingAlarm {
     pub reminder_id: String,
@@ -160,16 +160,23 @@ impl Wake {
     }
 }
 
-/// Managed state: the worker's wake-up and the notification tap waiting for
-/// the webview.
+/// Managed state: the worker's wake-up, and what waits for the webview — the
+/// notification tap, and the alarms ringing until stopped or snoozed. Both
+/// are parked here because the page may not be listening when they happen
+/// (a cold start, a reload).
 pub struct ReminderDelivery {
     wake: Arc<Wake>,
     opened: Mutex<Option<OpenedReminder>>,
+    ringing: Mutex<Vec<RingingAlarm>>,
 }
 
 impl ReminderDelivery {
     pub fn poke(&self) {
         self.wake.poke();
+    }
+
+    fn ringing(&self) -> std::sync::MutexGuard<'_, Vec<RingingAlarm>> {
+        self.ringing.lock().unwrap_or_else(|p| p.into_inner())
     }
 }
 
@@ -186,6 +193,7 @@ pub fn install(app: &AppHandle, conn: &Connection) {
     app.manage(ReminderDelivery {
         wake,
         opened: Mutex::new(None),
+        ringing: Mutex::new(Vec::new()),
     });
 }
 
@@ -339,8 +347,17 @@ fn ring(app: &AppHandle, reminder: &ReminderRow, at: Timestamp) {
             book_id: reminder.book_id.clone(),
             at: model_instant(at),
         };
+        if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+            let mut ringing = delivery.ringing();
+            if !ringing.contains(&alarm) {
+                ringing.push(alarm.clone());
+            }
+        }
+        // A nudge: the page reads the parked alarms, on load as well.
         if let Err(error) = app.emit(ALARM_EVENT, alarm) {
-            log::error!("alarm could not reach the window; only its notification rang: {error}");
+            log::warn!(
+                "alarm nudge could not reach the window; it reads the alarm when it loads: {error}"
+            );
         }
     }
 }
@@ -469,9 +486,35 @@ pub async fn reminders_snooze(
         let mut state = DeliveryState::read(&conn)?;
         model::snooze(&mut state, &reminder_id, at);
         state.write(&conn)?;
+        stop_ringing(&app, &reminder_id);
         Ok(model_instant(at))
     })
     .await
+}
+
+fn stop_ringing(app: &AppHandle, reminder_id: &str) {
+    if let Some(delivery) = app.try_state::<ReminderDelivery>() {
+        delivery
+            .ringing()
+            .retain(|alarm| alarm.reminder_id != reminder_id);
+    }
+}
+
+/// The alarms ringing on this device, earliest first, until stopped or snoozed.
+#[tauri::command]
+pub fn reminders_ringing(app: AppHandle) -> Vec<RingingAlarm> {
+    let mut ringing = app
+        .try_state::<ReminderDelivery>()
+        .map(|delivery| delivery.ringing().clone())
+        .unwrap_or_default();
+    ringing.sort_by(|a, b| a.at.cmp(&b.at));
+    ringing
+}
+
+/// Stop this reminder's ringing alarm.
+#[tauri::command]
+pub fn reminders_alarm_stop(app: AppHandle, reminder_id: String) {
+    stop_ringing(&app, &reminder_id);
 }
 
 /// The notification the app was opened from, once.

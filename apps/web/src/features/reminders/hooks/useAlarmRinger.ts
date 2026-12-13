@@ -1,7 +1,8 @@
 /**
- * Desktop alarms: the shell raises the window and hands over each alarm that
- * rings; the window chimes until the reader stops or snoozes it. Alarms that
- * ring together queue, the earliest shown first.
+ * Desktop alarms: the shell raises the window and keeps each ringing alarm
+ * until it is stopped or snoozed; the window shows the earliest and chimes
+ * while any rings. Read on load too, so an alarm that rang before the page
+ * listened (a cold start, a reload) still rings here.
  */
 import { useEffect, useState } from "react";
 import { useToast } from "@read-aware/ui";
@@ -21,17 +22,19 @@ export function useAlarmRinger() {
   const [busy, setBusy] = useState(false);
   const sounding = ringing.length > 0;
 
-  useEffect(
-    () =>
-      reminderDelivery.onAlarm((alarm) =>
-        setRinging((current) =>
-          current.some((entry) => entry.reminderId === alarm.reminderId && entry.at === alarm.at)
-            ? current
-            : [...current, alarm].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
-        ),
-      ),
-    [],
-  );
+  const read = async () => {
+    try {
+      setRinging(await reminderDelivery.ringing());
+    } catch (error) {
+      // The alarm's system notification still rang; only the in-window ringer is missing.
+      log.error("Reading the ringing alarms failed", error);
+    }
+  };
+
+  useEffect(() => {
+    void read();
+    return reminderDelivery.onAlarm(() => void read());
+  }, []);
 
   useEffect(() => {
     if (!sounding) return;
@@ -39,24 +42,25 @@ export function useAlarmRinger() {
     return () => tone.stop();
   }, [sounding]);
 
-  const dismiss = (alarm: RingingAlarm) => setRinging((current) => current.filter((entry) => entry !== alarm));
+  const act = async (what: string, action: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      log.error(`${what} failed`, error);
+      toast({ variant: "destructive", description: describeError(error).body });
+    } finally {
+      setBusy(false);
+      await read();
+    }
+  };
 
   return {
     alarm: ringing[0] ?? null,
     busy,
-    stop: dismiss,
-    async snooze(alarm: RingingAlarm) {
-      if (busy) return;
-      setBusy(true);
-      try {
-        await reminderDelivery.snooze(alarm.reminderId, SNOOZE_MINUTES);
-        dismiss(alarm);
-      } catch (error) {
-        log.error("Snoozing an alarm failed", error);
-        toast({ variant: "destructive", description: describeError(error).body });
-      } finally {
-        setBusy(false);
-      }
-    },
+    stop: (alarm: RingingAlarm) => act("Stopping an alarm", () => reminderDelivery.stopAlarm(alarm.reminderId)),
+    snooze: (alarm: RingingAlarm) =>
+      act("Snoozing an alarm", () => reminderDelivery.snooze(alarm.reminderId, SNOOZE_MINUTES)),
   };
 }

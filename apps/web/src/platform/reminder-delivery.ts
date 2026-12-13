@@ -17,7 +17,8 @@ export type MissedReminder = { reminderId: string; title: string; bookId?: strin
 /** What a tapped notification asks the app to open. */
 export type OpenedReminder = { reminderId?: string; bookId?: string; missed: boolean };
 
-/** An alarm ringing on desktop: the window rings until stopped or snoozed. */
+/** An alarm ringing on desktop: the window rings until stopped or snoozed. The
+ * shell keeps it until then, so a page that loads late still rings it. */
 export type RingingAlarm = { reminderId: string; title: string; note?: string; bookId?: string; at: string };
 
 export type NotificationPermission = "granted" | "denied" | "prompt";
@@ -46,7 +47,15 @@ export const reminderDelivery = {
     if (!isTauri()) return;
     await invoke("reminders_missed_clear");
   },
-  /** Ring again in `minutes`, on this device only; resolves to when. */
+  /** The alarms ringing now, earliest first. */
+  async ringing(): Promise<RingingAlarm[]> {
+    if (!isTauri()) return [];
+    return invoke<RingingAlarm[]>("reminders_ringing");
+  },
+  async stopAlarm(reminderId: string): Promise<void> {
+    await invoke("reminders_alarm_stop", { reminderId });
+  },
+  /** Ring again in `minutes`, on this device only (stopping it now); resolves to when. */
   async snooze(reminderId: string, minutes: number): Promise<string> {
     return invoke<string>("reminders_snooze", { reminderId, minutes });
   },
@@ -59,8 +68,9 @@ export const reminderDelivery = {
     if (!isTauri()) return "denied";
     return invoke<NotificationPermission>("reminders_permission", { request });
   },
-  onAlarm(handler: (alarm: RingingAlarm) => void): () => void {
-    return subscribe<RingingAlarm>(ALARM_EVENT, handler);
+  /** An alarm started ringing; read `ringing()` for all of them. */
+  onAlarm(handler: () => void): () => void {
+    return subscribe<RingingAlarm>(ALARM_EVENT, () => handler());
   },
   /** The reader tapped a reminder notification while the app ran. */
   onOpened(handler: () => void): () => void {

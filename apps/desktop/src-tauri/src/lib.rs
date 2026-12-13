@@ -1357,6 +1357,8 @@ pub fn run() {
             reminders::reminders_missed_clear,
             reminders::reminders_snooze,
             reminders::reminders_take_opened,
+            reminders::reminders_ringing,
+            reminders::reminders_alarm_stop,
             reminders::reminders_permission,
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,

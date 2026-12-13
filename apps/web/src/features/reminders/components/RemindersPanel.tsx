@@ -23,7 +23,7 @@ import { useReminders } from "../hooks/useReminders";
 import { useReceiveReminders } from "../hooks/useReceiveReminders";
 import { refreshReminders } from "../lib/reminders-store";
 import { momentLabel, scheduleSummary } from "../lib/reminder-summary";
-import { REMINDERS_MAX } from "../../../domain/reminders";
+import { REMINDERS_MAX, remindersFull } from "../../../domain/reminders";
 import { ReminderDialog } from "./ReminderDialog";
 
 /** Settings → Reminders: the synced reminders, and how this device rings them. */
@@ -38,7 +38,7 @@ export function RemindersPanel() {
   const books = useAtomValue(libraryBooksAtom);
   const plugins = useAtomValue(installedPluginsAtom);
   const failure = snapshot.status === "failed" ? describeError(snapshot.error) : null;
-  const full = snapshot.reminders.length >= REMINDERS_MAX;
+  const full = remindersFull(snapshot.reminders);
 
   const setBy = (reminder: Reminder): string | null => {
     if (reminder.origin === "agent") return t("reminders.list.setByAgent");

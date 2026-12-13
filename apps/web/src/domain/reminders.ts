@@ -24,8 +24,24 @@ import { commitDomainEvents } from "../platform/domain-events";
 import { actorOrigin, type DomainActor } from "../platform/domain-actor";
 import { observeReminderInvalidation } from "./projection-invalidation";
 
-/** At most this many reminders, so every device can still schedule them all. */
+/** At most this many reminders still to ring, so every device can schedule
+ * them all (iOS keeps 64 pending notifications per app). A one-off that has
+ * rung no longer counts; it stays listed until removed. */
 export const REMINDERS_MAX = 64;
+
+/** A one-off whose moment has passed: it will not ring again. */
+export function isSpentReminder(reminder: Pick<Reminder, "schedule">, now = Date.now()): boolean {
+  return reminder.schedule.kind === "once" && Date.parse(reminder.schedule.at) <= now;
+}
+
+/** Whether another reminder still to ring would pass the limit. */
+export function remindersFull(reminders: readonly Reminder[], now = Date.now()): boolean {
+  return reminders.filter((reminder) => !isSpentReminder(reminder, now)).length >= REMINDERS_MAX;
+}
+
+function limitReached(): AppError {
+  return new AppError("reminders/limit", `At most ${REMINDERS_MAX} reminders still to ring`);
+}
 
 export { observeReminderInvalidation };
 
@@ -69,8 +85,7 @@ function assertRingable(fields: ReminderFields, now = Date.now()): void {
 export async function createReminder(input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
   const fields = normalizeReminderFields(input);
   assertRingable(fields);
-  if ((await listReminders()).length >= REMINDERS_MAX)
-    throw new AppError("reminders/limit", `At most ${REMINDERS_MAX} reminders`);
+  if (remindersFull(await listReminders())) throw limitReached();
   const id = crypto.randomUUID();
   await commitDomainEvents({ type: "reminder.created", origin, payload: { reminderId: id, ...fields } });
   return (await getReminder(id)) ?? reminderFromFields(id, fields, actorOrigin(origin));
@@ -79,7 +94,9 @@ export async function createReminder(input: unknown, origin: DomainActor = "user
 export async function updateReminder(id: string, input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
   const fields = normalizeReminderFields(input);
   assertRingable(fields);
-  await changeable(id, origin);
+  const current = await changeable(id, origin);
+  // Moving a rung one-off ahead makes it count again.
+  if (isSpentReminder(current) && remindersFull(await listReminders())) throw limitReached();
   await commitDomainEvents({ type: "reminder.updated", origin, payload: { reminderId: id, ...fields } });
   const updated = await getReminder(id);
   if (!updated) throw notFound();

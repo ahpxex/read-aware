@@ -11,7 +11,7 @@ export function AlarmRinger() {
   const { alarm, busy, stop, snooze } = useAlarmRinger();
 
   return (
-    <Dialog open={alarm !== null} onClose={() => alarm && stop(alarm)} aria-label={alarm?.title ?? ""}>
+    <Dialog open={alarm !== null} onClose={() => alarm && void stop(alarm)} aria-label={alarm?.title ?? ""}>
       {alarm && (
         <div className="flex flex-col items-center gap-4 text-center">
           <Alarm size={32} className="text-fg-muted" aria-hidden="true" />
@@ -24,7 +24,7 @@ export function AlarmRinger() {
             <Button variant="outline" disabled={busy} onClick={() => void snooze(alarm)}>
               {t("reminders.alarm.snooze", { minutes: SNOOZE_MINUTES })}
             </Button>
-            <Button onClick={() => stop(alarm)} autoFocus>
+            <Button disabled={busy} onClick={() => void stop(alarm)} autoFocus>
               {t("reminders.alarm.stop")}
             </Button>
           </div>

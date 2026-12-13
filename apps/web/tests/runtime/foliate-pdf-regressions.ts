@@ -117,7 +117,7 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
     },
   );
 
-  await check("PDF: the renderer is at the book's start only before its first page has been left", async () => {
+  await check("PDF: the renderer is at the book's start or end only on its first or last page's edge", async () => {
     const book = await modules.pdf.makePDF(new File([await makePDFFixture([600, 800], 4)], "start.pdf"));
     const view = new modules.view.View();
     view.style.cssText =
@@ -138,14 +138,29 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       equal(renderer.atStart, false);
       await view.goTo(0);
       equal(renderer.atStart, true);
+      equal(renderer.atEnd, false);
+      // The foot of the stack is the book's end; a little above it is not.
+      renderer.scrollTop = renderer.viewSize;
+      equal(renderer.atEnd, true);
+      equal(renderer.atStart, false);
+      renderer.scrollTop -= 40;
+      equal(renderer.atEnd, false);
 
+      const last = book.sections.length - 1;
       renderer.setLayout("paginated", 1);
       await view.goTo(0);
       equal(renderer.atStart, true);
+      equal(renderer.atEnd, false);
       await view.next();
       equal(renderer.atStart, false);
       await view.prev();
       equal(renderer.atStart, true);
+      await view.goTo(last);
+      equal(renderer.atEnd, true);
+      await view.prev();
+      equal(renderer.atEnd, false);
+      await view.next();
+      equal(renderer.atEnd, true);
     } finally {
       await view.close();
       view.remove();

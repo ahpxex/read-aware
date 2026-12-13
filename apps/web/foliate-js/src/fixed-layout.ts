@@ -1814,15 +1814,22 @@ export class FixedLayout extends HTMLElement {
   get scrolled() {
     return (this.#flow ?? this.getAttribute("flow")) === "scrolled";
   }
-  // READAWARE: nothing comes before what is shown — the paginator's `atStart`
-  // contract. The scrolled stack holds every page of the book, so its top is
-  // the book's start; a spread is at the start when it is the first and no
-  // page of it is waiting on the side `prev()` would reveal (see `#goLeft`).
+  // READAWARE: nothing comes before (`atStart`) or after (`atEnd`) what is
+  // shown — the paginator's contract. The scrolled stack holds every page of
+  // the book, so its top and foot are the book's; a spread is at an end when
+  // it is the first or last and no page of it is waiting on the side that
+  // `prev()` or `next()` would reveal (see `#goLeft`/`#goRight`).
   get atStart() {
     if (this.scrolled) return !!this.#stack?.length && this.scrollTop <= 1;
-    if (this.#index > 0) return false;
-    const back = this.rtl ? this.#right : this.#left;
-    return !(this.#portrait && !this.#center && back && !back.blank && back.element?.style?.display === "none");
+    return this.#index === 0 && !this.#waitingSide(this.rtl ? this.#right : this.#left);
+  }
+  get atEnd() {
+    if (this.scrolled) return !!this.#stack?.length && this.clientHeight > 0 && this.end >= this.viewSize - 2;
+    return this.#index === this.#spreads.length - 1 && !this.#waitingSide(this.rtl ? this.#left : this.#right);
+  }
+  /** A page of the current spread hidden in a one-page portrait view, for a turn to reveal. */
+  #waitingSide(frame: FixedFrame | null) {
+    return this.#portrait && !this.#center && !!frame && !frame.blank && frame.element?.style?.display === "none";
   }
   get start() {
     return this.scrollTop;

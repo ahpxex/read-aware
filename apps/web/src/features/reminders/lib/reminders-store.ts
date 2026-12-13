@@ -92,11 +92,19 @@ export async function refreshReminders(): Promise<void> {
 function start(): () => void {
   const stopObserving = observeReminderInvalidation(() => refreshReminders());
   void refreshReminders();
+  // Permissions change in system settings without a commit: re-read when the
+  // app comes back. A desktop window regains focus; a mobile webview fires no
+  // focus on resume, only becomes visible again.
   const onFocus = () => void refreshReminders();
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void refreshReminders();
+  };
   window.addEventListener("focus", onFocus);
+  document.addEventListener("visibilitychange", onVisible);
   return () => {
     stopObserving();
     window.removeEventListener("focus", onFocus);
+    document.removeEventListener("visibilitychange", onVisible);
     if (timer) clearTimeout(timer);
     timer = null;
     request++;

@@ -118,6 +118,17 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   save_bookmark: { keywords: ["remember place", "save position"] },
   set_spoiler_protection: { keywords: ["spoil", "spoilers", "stop spoiling", "don't mind spoilers"] },
   manage_bookmark: { keywords: ["saved place", "jump"], companions: ["list_bookmarks"] },
+
+  // Reminders the reader asks for
+  list_reminders: { keywords: ["reminder", "alarm", "notify me", "current time", "today's date"] },
+  set_reminder: {
+    keywords: ["remind me", "reminder", "alarm", "wake me", "notify me", "schedule reading time"],
+    companions: ["list_reminders"],
+  },
+  manage_reminder: {
+    keywords: ["reminder", "alarm", "cancel reminder", "turn off alarm"],
+    companions: ["list_reminders"],
+  },
   manage_reading_emphasis: { keywords: ["temporary highlight", "point out"], companions: ["find_book_locations"] },
   set_reading_selection: { keywords: ["select text"], companions: ["find_book_locations"] },
 

@@ -134,3 +134,25 @@ export const EVERY_WEEKDAY: readonly ReminderWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 export function isDailySchedule(schedule: ReminderSchedule): boolean {
   return schedule.kind === "weekly" && schedule.weekdays.length === 7;
 }
+
+/**
+ * The instant a local calendar date (`YYYY-MM-DD`) and wall time (`HH:MM`)
+ * name in this device's zone, or null when they name none. `Date` rolls an
+ * impossible day (Feb 30) into the next month, which is not the date asked
+ * for; a skipped DST hour moves the clock instead and still names that day.
+ */
+export function reminderLocalInstant(date: string, time: string): Date | null {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+  const clock = /^([01]\d|2[0-3]):([0-5]\d)$/u.exec(time);
+  if (!day || !clock) return null;
+  const [year, month, dayOfMonth, hours, minutes] = [day[1], day[2], day[3], clock[1], clock[2]].map(Number);
+  const at = new Date(year, month - 1, dayOfMonth, hours, minutes);
+  if (
+    Number.isNaN(at.getTime()) ||
+    at.getFullYear() !== year ||
+    at.getMonth() !== month - 1 ||
+    at.getDate() !== dayOfMonth
+  )
+    return null;
+  return at;
+}

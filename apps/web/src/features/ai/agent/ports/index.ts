@@ -23,6 +23,7 @@ import {
 } from "../../../plugins/runtime/plugin-tools";
 import { createAnnotationsPort } from "./annotations-port";
 import { createBookmarksPort } from "./bookmarks-port";
+import { createRemindersPort } from "./reminders-port";
 import { createBookMemoryPort } from "./book-memory-port";
 import { createBookTextPort } from "./book-text-port";
 import { createConversationPort } from "./conversation-port";
@@ -118,6 +119,7 @@ export function buildRuntimeDeps(): RuntimeDeps {
     library: createLibraryPort(),
     annotations: createAnnotationsPort(),
     bookmarks: createBookmarksPort(),
+    reminders: createRemindersPort(),
     reader: createReaderPort(),
     interactions,
     conversations: createConversationPort(),

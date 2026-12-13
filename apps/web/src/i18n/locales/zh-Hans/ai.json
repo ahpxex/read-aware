@@ -57,6 +57,9 @@
       "save_bookmark": "保存书签",
       "set_spoiler_protection": "设置防剧透",
       "manage_bookmark": "管理书签",
+      "list_reminders": "查看提醒",
+      "set_reminder": "设置提醒",
+      "manage_reminder": "管理提醒",
       "open_book": "正在打开书籍",
       "get_recent_turns": "回顾最近对话",
       "get_settings": "查看设置",
@@ -196,6 +199,11 @@
           "question": "删除这个书签？",
           "description": "“{{subject}}”将从这本书的书签中移除。",
           "approve": "删除书签"
+        },
+        "deleteReminder": {
+          "question": "删除这个提醒？",
+          "description": "“{{subject}}”将从你的所有设备上移除。",
+          "approve": "删除提醒"
         },
         "completeOnboarding": {
           "question": "保存阅读画像？",

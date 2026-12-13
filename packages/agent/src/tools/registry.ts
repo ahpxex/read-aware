@@ -6,6 +6,7 @@ import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { buildAnnotationTools } from "./annotation-tools";
 import { buildBookmarkTools } from "./bookmark-tools";
+import { buildReminderTools } from "./reminder-tools";
 import { buildBookTextTools } from "./book-text-tools";
 import { buildGraphTools } from "./graph-tools";
 import { buildBookGraphTaskTool } from "./book-graph-task-tool";
@@ -124,6 +125,7 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildBookMetadataTools(scope, deps),
     ...buildAnnotationTools(scope, deps, turnState),
     ...buildBookmarkTools(scope, deps),
+    ...buildReminderTools(scope, deps),
     ...buildMemoryTools(scope, deps),
     ...buildContextBundleTools(scope, deps),
     ...buildConversationTools(scope, deps, turnState),

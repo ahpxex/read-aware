@@ -25,7 +25,7 @@ import { createProfileFixture } from "./user-profile";
 import { createEntityRegistryFixture } from "./entity-registry";
 import { createIdentityConsolidationFixture } from "./identity-consolidation";
 import { createContextBundleFixture } from "./context-bundles";
-import type { Bookmark, BookStats, CollectionSummary, Id, StatsOverview } from "@read-aware/core";
+import type { Bookmark, BookStats, CollectionSummary, Id, Reminder, StatsOverview } from "@read-aware/core";
 import type {
   AnnotationItem,
   BookOverview,
@@ -82,6 +82,7 @@ export interface InMemoryStores {
   books: BookOverview[];
   annotations: AnnotationItem[];
   bookmarks: Bookmark[];
+  reminders: Reminder[];
   collections: CollectionSummary[];
   bookStats: BookStats[];
   turns: Map<string, TurnRecord[]>;
@@ -106,6 +107,7 @@ export interface InMemorySeed {
   books?: BookOverview[];
   annotations?: AnnotationItem[];
   bookmarks?: Bookmark[];
+  reminders?: Reminder[];
   profile?: string;
   memories?: MemoryRecord[];
   /** threadKey → 既有转录（存量用户/旧 agent 场景：记忆管线上线前的历史对话）。 */
@@ -399,6 +401,7 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     books,
     annotations,
     bookmarks: structuredClone(seed.bookmarks ?? []),
+    reminders: structuredClone(seed.reminders ?? []),
     collections,
     bookStats,
     turns: new Map(Object.entries(structuredClone(seed.turns ?? {})).map(([key, list]) => [key, [...list]])),
@@ -917,6 +920,39 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       remove: async ({ id }) => {
         const index = stores.bookmarks.findIndex((entry) => entry.id === id);
         if (index >= 0) stores.bookmarks.splice(index, 1);
+      },
+    },
+    reminders: {
+      list: async () => structuredClone(stores.reminders),
+      create: async (fields) => {
+        const at = new Date().toISOString();
+        const reminder: Reminder = {
+          id: `reminder-${stores.reminders.length + 1}`,
+          ...structuredClone(fields),
+          enabled: true,
+          origin: "agent",
+          createdAt: at,
+          updatedAt: at,
+          ...(fields.schedule.kind === "once" ? { nextAt: fields.schedule.at } : {}),
+        };
+        stores.reminders.push(reminder);
+        return structuredClone(reminder);
+      },
+      update: async (id, fields) => {
+        const index = stores.reminders.findIndex((entry) => entry.id === id);
+        if (index < 0) throw new AppError("reminders/not-found", `reminder not found: ${id}`);
+        const { note: _note, bookId: _bookId, ...kept } = stores.reminders[index]!;
+        stores.reminders[index] = { ...kept, ...structuredClone(fields), updatedAt: new Date().toISOString() };
+        return structuredClone(stores.reminders[index]!);
+      },
+      setEnabled: async (id, enabled) => {
+        const reminder = stores.reminders.find((entry) => entry.id === id);
+        if (!reminder) throw new AppError("reminders/not-found", `reminder not found: ${id}`);
+        reminder.enabled = enabled;
+      },
+      remove: async (id) => {
+        const index = stores.reminders.findIndex((entry) => entry.id === id);
+        if (index >= 0) stores.reminders.splice(index, 1);
       },
     },
     annotations: {

@@ -59,6 +59,9 @@
       "save_bookmark": "Saving a bookmark",
       "set_spoiler_protection": "Updating spoiler protection",
       "manage_bookmark": "Managing a bookmark",
+      "list_reminders": "Reviewing reminders",
+      "set_reminder": "Setting a reminder",
+      "manage_reminder": "Managing a reminder",
       "open_book": "Opening the book",
       "get_recent_turns": "Reviewing recent turns",
       "get_settings": "Reading settings",
@@ -198,6 +201,11 @@
           "question": "Delete this bookmark?",
           "description": "“{{subject}}” will be removed from this book’s bookmarks.",
           "approve": "Delete bookmark"
+        },
+        "deleteReminder": {
+          "question": "Delete this reminder?",
+          "description": "“{{subject}}” will be removed from all your devices.",
+          "approve": "Delete reminder"
         },
         "completeOnboarding": {
           "question": "Save your reading profile?",

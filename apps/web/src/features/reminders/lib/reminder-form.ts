@@ -9,6 +9,7 @@ import {
   isDailySchedule,
   normalizeReminderNote,
   normalizeReminderTitle,
+  reminderLocalInstant,
   type Reminder,
   type ReminderFields,
   type ReminderWeekday,
@@ -86,24 +87,7 @@ export function formFromReminder(reminder: Reminder): ReminderForm {
 }
 
 /** The local instant a date and time name, or null when they name none. */
-export function localInstant(date: string, time: string): Date | null {
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
-  const clock = /^(\d{2}):(\d{2})$/u.exec(time);
-  if (!day || !clock) return null;
-  const [year, month, dayOfMonth, hours, minutes] = [day[1], day[2], day[3], clock[1], clock[2]].map(Number);
-  const at = new Date(year, month - 1, dayOfMonth, hours, minutes);
-  // `Date` rolls an impossible day (Feb 30) into the next month; that is not
-  // the date the reader picked. A skipped DST hour moves the clock instead,
-  // and still names the reader's day.
-  if (
-    Number.isNaN(at.getTime()) ||
-    at.getFullYear() !== year ||
-    at.getMonth() !== month - 1 ||
-    at.getDate() !== dayOfMonth
-  )
-    return null;
-  return at;
-}
+export const localInstant = reminderLocalInstant;
 
 /** The stored fields, or the first field the reader must fix. */
 export function fieldsFromForm(

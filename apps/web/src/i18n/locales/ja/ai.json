@@ -55,6 +55,9 @@
       "save_bookmark": "ブックマークを保存中",
       "set_spoiler_protection": "ネタバレ防止を設定中",
       "manage_bookmark": "ブックマークを管理中",
+      "list_reminders": "リマインダーを確認中",
+      "set_reminder": "リマインダーを設定中",
+      "manage_reminder": "リマインダーを管理中",
       "open_book": "本を開いています",
       "get_recent_turns": "最近の会話を確認しています",
       "get_settings": "設定を確認しています",
@@ -175,6 +178,11 @@
           "question": "このブックマークを削除しますか？",
           "description": "「{{subject}}」をこの本のブックマークから削除します。",
           "approve": "ブックマークを削除"
+        },
+        "deleteReminder": {
+          "question": "このリマインダーを削除しますか？",
+          "description": "「{{subject}}」はすべてのデバイスから削除されます。",
+          "approve": "リマインダーを削除"
         },
         "completeOnboarding": {
           "question": "読書プロフィールを保存しますか？",

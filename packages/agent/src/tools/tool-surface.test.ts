@@ -70,6 +70,18 @@ function seed(): InMemorySeed {
         updatedAt: "2026-08-02T00:00:00Z",
       },
     ],
+    reminders: [
+      {
+        id: "rem-1",
+        title: "Read before bed",
+        schedule: { kind: "weekly", time: "22:00", weekdays: [1, 2, 3, 4, 5, 6, 7] },
+        alarm: false,
+        enabled: true,
+        origin: "user",
+        createdAt: "2026-08-02T00:00:00Z",
+        updatedAt: "2026-08-02T00:00:00Z",
+      },
+    ],
     annotations: [
       {
         kind: "note",
@@ -174,6 +186,9 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   list_bookmarks: {},
   save_bookmark: { kind: "location", name: "Here" },
   manage_bookmark: { action: "rename", bookmarkId: "bm-1", name: "The locked study" },
+  list_reminders: {},
+  set_reminder: { title: "Read chapter three", inMinutes: 20 },
+  manage_reminder: { action: "disable", reminderId: "rem-1" },
   list_collections: {},
   get_reading_stats: {},
   get_reading_time: {},

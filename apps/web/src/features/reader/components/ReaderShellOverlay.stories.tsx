@@ -405,7 +405,7 @@ export const ReservedChatDock: Story = {
     await waitFor(() => {
       const box = close.getBoundingClientRect();
       const hit = canvasElement.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      expect(hit?.closest("button")).toBe(close);
+      return expect(hit?.closest("button")).toBe(close);
     });
     await userEvent.click(close);
     await waitFor(() => expect(dock).toHaveAttribute("inert"));

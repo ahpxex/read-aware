@@ -24,6 +24,7 @@ import { WhatsNewDialog } from "./features/update/components/WhatsNewDialog";
 import { useSoftwareUpdate } from "./features/update/hooks/useSoftwareUpdate";
 import { ShelfManagementMenu } from "./features/shelf/components/ShelfManagementMenu";
 import { useOpenBookRequestHandler } from "./features/ai/hooks/useOpenBookRequest";
+import { AlarmRinger, useReminderShell } from "./features/reminders";
 import { newGlobalThreadId } from "./features/ai/lib/conversation-store";
 import { activeGlobalThreadAtom } from "./features/ai/state/global-thread";
 import { useReaderSession } from "./features/reader/hooks/useReaderSession";
@@ -271,6 +272,8 @@ function App() {
 
   // Chat book cards → open the reader (the cards dispatch via an atom).
   useOpenBookRequestHandler(library.books, handleOpenBook, reader.selectedBook?.id ?? null);
+  // A tapped reminder notification opens its book, or Settings → Reminders.
+  useReminderShell({ ready: library.libraryReady, books: library.books, openBook: handleOpenBook });
 
   // Spinner feedback on the clicked cover while the shelf holds.
   const openingBookId = shelfHandoff !== "idle" ? (reader.selectedBook?.id ?? null) : null;
@@ -597,6 +600,7 @@ function App() {
       {dropImportActive && <DropImportOverlay />}
 
       <WhatsNewDialog />
+      <AlarmRinger />
 
       <PluginToastBridge />
       <PluginDialogHost />

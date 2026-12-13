@@ -747,6 +747,7 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         ["general.fileAssociations", "File associations", "fileAssociations"],
         ["general.autoUpdate", "Automatic updates", "autoUpdate"],
         ["general.whatsNewDialog", "Show release notes after updating", "whatsNewDialog"],
+        ["general.receiveReminders", "Ring reminders on this device", "receiveReminders"],
       ] as const
     ).map(([path, label, key]) =>
       globalDefinition({

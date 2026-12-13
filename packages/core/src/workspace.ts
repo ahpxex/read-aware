@@ -4,6 +4,7 @@ export const WORKSPACE_SETTINGS_SECTIONS = [
   "general",
   "appearance",
   "reading",
+  "reminders",
   "ai",
   "plugins",
   "menus",

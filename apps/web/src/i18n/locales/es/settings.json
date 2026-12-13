@@ -8,6 +8,7 @@
     "general": "General",
     "appearance": "Tema",
     "reading": "Lectura",
+    "reminders": "Recordatorios",
     "ai": "IA",
     "shortcuts": "Atajos",
     "dataSync": "Datos y sincronización",
@@ -791,5 +792,93 @@
     "test": "Probar Search y Fetch",
     "testing": "Probando…",
     "testSuccess": "Search y Fetch se conectaron correctamente."
+  },
+  "reminders": {
+    "title": "Recordatorios",
+    "description": "Los recordatorios se sincronizan con tu biblioteca y suenan en cada uno de tus dispositivos que los recibe.",
+    "list": {
+      "title": "Tus recordatorios",
+      "new": "Nuevo recordatorio",
+      "full": "Se alcanzó el límite de recordatorios ({{max}}). Elimina uno para añadir otro.",
+      "next": "próximo: {{at}}",
+      "past": "ya sonó",
+      "off": "desactivado",
+      "alarm": "alarma",
+      "book": "para {{title}}",
+      "setByAgent": "creado por el asistente",
+      "setByPlugin": "creado por {{name}}",
+      "separator": " · ",
+      "enabled": "«{{title}}» activado",
+      "more": "Más para «{{title}}»",
+      "edit": "Editar",
+      "remove": "Eliminar"
+    },
+    "empty": {
+      "title": "Aún no hay recordatorios",
+      "description": "Fija un momento para leer o pide al asistente que te lo recuerde."
+    },
+    "missed": {
+      "title": "Perdidos en este dispositivo",
+      "description": "Vencieron mientras ReadAware estaba cerrado o el dispositivo estaba en reposo.",
+      "clear": "Borrar"
+    },
+    "device": {
+      "title": "Este dispositivo",
+      "receive": {
+        "title": "Hacer sonar los recordatorios en este dispositivo",
+        "description": "Desactívalo para conservar los recordatorios aquí sin recibir avisos, por ejemplo en un segundo ordenador."
+      },
+      "permission": {
+        "title": "Notificaciones",
+        "prompt": "ReadAware aún no ha pedido permiso para mostrar notificaciones en este dispositivo.",
+        "allow": "Permitir",
+        "denied": "Las notificaciones de ReadAware están desactivadas en los ajustes del sistema, así que los recordatorios no pueden sonar aquí."
+      }
+    },
+    "editor": {
+      "newTitle": "Nuevo recordatorio",
+      "editTitle": "Editar recordatorio",
+      "title": "Título",
+      "titlePlaceholder": "Leer media hora",
+      "note": "Nota",
+      "repeat": "Repetir",
+      "repeats": {
+        "once": "Una vez",
+        "daily": "Cada día",
+        "weekly": "Cada semana"
+      },
+      "date": "Fecha",
+      "year": "Año",
+      "month": "Mes",
+      "day": "Día",
+      "weekdays": "Días",
+      "time": "Hora",
+      "hours": "Hora",
+      "minutes": "Minuto",
+      "alarm": "Sonar como alarma",
+      "alarmDescription": "Sigue sonando hasta que la detengas o la pospongas.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "errors": {
+        "title": "Ponle un título al recordatorio.",
+        "note": "La nota debe tener menos de 1000 caracteres.",
+        "date": "Esa fecha no existe.",
+        "past": "Elige un momento que aún no haya pasado.",
+        "weekdays": "Elige al menos un día."
+      }
+    },
+    "schedule": {
+      "daily": "Cada día a las {{time}}",
+      "weekly": "{{weekdays}} a las {{time}}",
+      "separator": ", "
+    },
+    "alarm": {
+      "stop": "Detener",
+      "snooze": "Posponer {{minutes}} min"
+    },
+    "shell": {
+      "missedTitle": "Recordatorios perdidos",
+      "listSeparator": ", "
+    }
   }
 }

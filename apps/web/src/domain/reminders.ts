@@ -1,0 +1,105 @@
+/**
+ * Reminders — system notifications and alarms the reader set (`reminder.*`
+ * events projected into the `reminders` table; packages/core/src/reminders.ts
+ * owns the shape).
+ *
+ * Library data: reminders roam with the event log, so one set on any device
+ * rings on every device that receives reminders. The native shell delivers
+ * them (apps/desktop/src-tauri/src/reminders.rs) and computes `nextAt` in this
+ * device's time zone; nothing here keeps a timer.
+ *
+ * Who may change what: the reader and the agent (acting on the reader's
+ * request) may change any reminder; a plugin only the ones it created.
+ */
+import {
+  AppError,
+  normalizeReminderFields,
+  type EventOrigin,
+  type Reminder,
+  type ReminderFields,
+} from "@read-aware/core";
+import { invoke } from "../platform/ipc";
+import { isTauri } from "../platform/environment";
+import { commitDomainEvents } from "../platform/domain-events";
+import { actorOrigin, type DomainActor } from "../platform/domain-actor";
+import { observeReminderInvalidation } from "./projection-invalidation";
+
+/** At most this many reminders, so every device can still schedule them all. */
+export const REMINDERS_MAX = 64;
+
+export { observeReminderInvalidation };
+
+const isOrigin = (value: unknown): value is EventOrigin =>
+  value === "user" ||
+  value === "agent" ||
+  value === "system" ||
+  (typeof value === "string" && value.startsWith("plugin:"));
+
+/** Every reminder, oldest first, each with when it next rings on this device. */
+export async function listReminders(): Promise<Reminder[]> {
+  if (!isTauri()) return [];
+  const rows = await invoke<Reminder[]>("reminders_list");
+  return rows.filter((row) => isOrigin(row.origin));
+}
+
+export async function getReminder(id: string): Promise<Reminder | null> {
+  return (await listReminders()).find((reminder) => reminder.id === id) ?? null;
+}
+
+function notFound(): AppError {
+  return new AppError("reminders/not-found", "Reminder not found");
+}
+
+/** The reminder `origin` may change, or a not-found / permission error. */
+async function changeable(id: string, origin: DomainActor): Promise<Reminder> {
+  const reminder = await getReminder(id);
+  if (!reminder) throw notFound();
+  const actor = actorOrigin(origin);
+  if (actor.startsWith("plugin:") && reminder.origin !== actor)
+    throw new AppError("reminders/not-owner", "A plugin may only change the reminders it created");
+  return reminder;
+}
+
+/** A one-off must still be ahead, or it would never ring. */
+function assertRingable(fields: ReminderFields, now = Date.now()): void {
+  if (fields.schedule.kind === "once" && Date.parse(fields.schedule.at) <= now)
+    throw new AppError("reminders/in-the-past", "A one-time reminder must be in the future");
+}
+
+export async function createReminder(input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
+  const fields = normalizeReminderFields(input);
+  assertRingable(fields);
+  if ((await listReminders()).length >= REMINDERS_MAX)
+    throw new AppError("reminders/limit", `At most ${REMINDERS_MAX} reminders`);
+  const id = crypto.randomUUID();
+  await commitDomainEvents({ type: "reminder.created", origin, payload: { reminderId: id, ...fields } });
+  return (await getReminder(id)) ?? reminderFromFields(id, fields, actorOrigin(origin));
+}
+
+export async function updateReminder(id: string, input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
+  const fields = normalizeReminderFields(input);
+  assertRingable(fields);
+  await changeable(id, origin);
+  await commitDomainEvents({ type: "reminder.updated", origin, payload: { reminderId: id, ...fields } });
+  const updated = await getReminder(id);
+  if (!updated) throw notFound();
+  return updated;
+}
+
+export async function setReminderEnabled(id: string, enabled: boolean, origin: DomainActor = "user"): Promise<void> {
+  if (typeof enabled !== "boolean") throw new AppError("reminders/invalid-input", "Invalid reminder: enabled");
+  const reminder = await changeable(id, origin);
+  if (reminder.enabled === enabled) return;
+  await commitDomainEvents({ type: "reminder.enabledSet", origin, payload: { reminderId: id, enabled } });
+}
+
+export async function removeReminder(id: string, origin: DomainActor = "user"): Promise<void> {
+  await changeable(id, origin);
+  await commitDomainEvents({ type: "reminder.removed", origin, payload: { reminderId: id } });
+}
+
+/** The read model of a just-created reminder when the store cannot be read back (browser shell). */
+function reminderFromFields(id: string, fields: ReminderFields, origin: EventOrigin): Reminder {
+  const at = new Date().toISOString();
+  return { id, ...fields, enabled: true, origin, createdAt: at, updatedAt: at };
+}

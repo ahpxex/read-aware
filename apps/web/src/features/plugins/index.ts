@@ -29,6 +29,8 @@ export {
   textUnitReaderModeAtom,
 } from "./state/plugin-store";
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
+// Settings → Reminders names the plugin that set a reminder.
+export { installedPluginsAtom } from "./state/plugin-store";
 
 // The app header renders shelf contributions (buttons, page links, overflow
 // rows) on the user-arranged surfaces the menus feature resolves.

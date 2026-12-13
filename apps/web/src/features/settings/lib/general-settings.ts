@@ -28,6 +28,8 @@ export type GeneralSettings = {
   autoUpdate: boolean;
   /** Show the post-upgrade "what's new" dialog once per version change. */
   whatsNewDialog: boolean;
+  /** This device rings reminders (the native shell reads it). */
+  receiveReminders: boolean;
 };
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
@@ -38,6 +40,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   fileAssociations: true,
   autoUpdate: true,
   whatsNewDialog: true,
+  receiveReminders: true,
 };
 
 export function getGeneralSettings(): GeneralSettings {
@@ -53,6 +56,7 @@ export function getGeneralSettings(): GeneralSettings {
       fileAssociations: parsed.fileAssociations ?? DEFAULT_GENERAL_SETTINGS.fileAssociations,
       autoUpdate: parsed.autoUpdate ?? DEFAULT_GENERAL_SETTINGS.autoUpdate,
       whatsNewDialog: parsed.whatsNewDialog ?? DEFAULT_GENERAL_SETTINGS.whatsNewDialog,
+      receiveReminders: parsed.receiveReminders ?? DEFAULT_GENERAL_SETTINGS.receiveReminders,
     };
   } catch {
     return DEFAULT_GENERAL_SETTINGS;

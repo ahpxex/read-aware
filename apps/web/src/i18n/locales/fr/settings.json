@@ -8,6 +8,7 @@
     "general": "Général",
     "appearance": "Thème",
     "reading": "Lecture",
+    "reminders": "Rappels",
     "ai": "IA",
     "shortcuts": "Raccourcis",
     "dataSync": "Données et synchronisation",
@@ -791,5 +792,93 @@
     "test": "Tester Search et Fetch",
     "testing": "Test en cours…",
     "testSuccess": "Search et Fetch se sont connectés."
+  },
+  "reminders": {
+    "title": "Rappels",
+    "description": "Les rappels se synchronisent avec votre bibliothèque et sonnent sur chacun de vos appareils qui les reçoit.",
+    "list": {
+      "title": "Vos rappels",
+      "new": "Nouveau rappel",
+      "full": "Limite de rappels atteinte ({{max}}). Supprimez-en un pour en ajouter un autre.",
+      "next": "prochain : {{at}}",
+      "past": "déjà passé",
+      "off": "désactivé",
+      "alarm": "alarme",
+      "book": "pour {{title}}",
+      "setByAgent": "créé par l’assistant",
+      "setByPlugin": "créé par {{name}}",
+      "separator": " · ",
+      "enabled": "« {{title}} » activé",
+      "more": "Plus pour « {{title}} »",
+      "edit": "Modifier",
+      "remove": "Supprimer"
+    },
+    "empty": {
+      "title": "Aucun rappel pour l’instant",
+      "description": "Fixez un moment pour lire, ou demandez à l’assistant de vous le rappeler."
+    },
+    "missed": {
+      "title": "Manqués sur cet appareil",
+      "description": "Ils sont arrivés à échéance alors que ReadAware était fermé ou que l’appareil était en veille.",
+      "clear": "Effacer"
+    },
+    "device": {
+      "title": "Cet appareil",
+      "receive": {
+        "title": "Faire sonner les rappels sur cet appareil",
+        "description": "Désactivez pour garder les rappels ici sans être notifié, par exemple sur un second ordinateur."
+      },
+      "permission": {
+        "title": "Notifications",
+        "prompt": "ReadAware n’a pas encore demandé à afficher des notifications sur cet appareil.",
+        "allow": "Autoriser",
+        "denied": "Les notifications de ReadAware sont désactivées dans les réglages du système : les rappels ne peuvent pas sonner ici."
+      }
+    },
+    "editor": {
+      "newTitle": "Nouveau rappel",
+      "editTitle": "Modifier le rappel",
+      "title": "Titre",
+      "titlePlaceholder": "Lire une demi-heure",
+      "note": "Note",
+      "repeat": "Répétition",
+      "repeats": {
+        "once": "Une fois",
+        "daily": "Chaque jour",
+        "weekly": "Chaque semaine"
+      },
+      "date": "Date",
+      "year": "Année",
+      "month": "Mois",
+      "day": "Jour",
+      "weekdays": "Jours",
+      "time": "Heure",
+      "hours": "Heure",
+      "minutes": "Minute",
+      "alarm": "Sonner comme une alarme",
+      "alarmDescription": "Continue de sonner jusqu’à ce que vous l’arrêtiez ou la répétiez plus tard.",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "errors": {
+        "title": "Donnez un titre au rappel.",
+        "note": "La note doit faire moins de 1 000 caractères.",
+        "date": "Cette date n’existe pas.",
+        "past": "Choisissez un moment encore à venir.",
+        "weekdays": "Choisissez au moins un jour."
+      }
+    },
+    "schedule": {
+      "daily": "Chaque jour à {{time}}",
+      "weekly": "{{weekdays}} à {{time}}",
+      "separator": ", "
+    },
+    "alarm": {
+      "stop": "Arrêter",
+      "snooze": "Rappeler dans {{minutes}} min"
+    },
+    "shell": {
+      "missedTitle": "Rappels manqués",
+      "listSeparator": ", "
+    }
   }
 }

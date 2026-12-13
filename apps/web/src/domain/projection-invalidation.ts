@@ -98,3 +98,7 @@ export const observeBookmarkInvalidation = createProjectionInvalidationObserver(
   (type) => type.startsWith("bookmark.") || type === "book.merged" || type === "book.removed",
   [],
 );
+export const observeReminderInvalidation = createProjectionInvalidationObserver(
+  (type) => type.startsWith("reminder.") || type === "book.merged" || type === "book.removed",
+  [],
+);

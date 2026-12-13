@@ -4887,6 +4887,19 @@ focus. Catalog, Agent and granted-plugin writes and the tap resolver have
 directed tests; real Android key presses and touch taps remain desktop/device
 acceptance.
 
+### Reminder delivery on this device (Settings 1.12)
+
+[代码] `domains.settings` 1.12 adds one global, device-local path to the same
+catalog used by product Agent tools and granted plugins:
+
+| Path | Values | Effect |
+| --- | --- | --- |
+| `general.receiveReminders` | boolean | Whether this device rings reminders. Reminders themselves are synced library data; this only decides whether this device notifies, so a second computer can keep them silently. Default true |
+
+Book and `all-books` targets reject. The native shell reads the value when it
+next sweeps; turning it off cancels this device's pending system notifications
+on mobile and leaves the reminders, and other devices, untouched.
+
 ### Smart selection
 
 [代码] One more global, device-local reading path in the same catalog:
@@ -5053,7 +5066,7 @@ and disposes subscriptions. Captured methods cannot regain authority after stop.
 | --- | --- |
 | `shelf` | `collectionId?: string|null` (omitted means root), `selection?: { active: boolean, bookIds: string[] }`; omitted selection clears it |
 | `agent`, `stats`, `annotations` | Open the native Context, statistics, or highlights & notes surface (`annotations` since UI 1.18) |
-| `settings` | `section?`, default `general`; nine built-ins: general, appearance, reading, ai, plugins, menus, shortcuts, dataSync, about; `plugin:<id>` only for an enabled plugin declaring settings |
+| `settings` | `section?`, default `general`; ten built-ins: general, appearance, reading, reminders, ai, plugins, menus, shortcuts, dataSync, about; `plugin:<id>` only for an enabled plugin declaring settings |
 | `search` | `query?`, default empty, at most 4096 UTF-16 code units; opens the existing command palette, not full-book search or a new filtered shelf |
 
 Shelf selection accepts at most 1000 IDs, each nonblank and at most 256 UTF-16

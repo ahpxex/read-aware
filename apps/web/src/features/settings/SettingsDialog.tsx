@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
+  Bell,
   BookOpen,
   CaretLeft,
   CaretRight,
@@ -59,6 +60,7 @@ import { MenusPanel } from "./sections/MenusPanel";
 import { ReadingPanel } from "./sections/ReadingPanel";
 import { PluginsPanel } from "./sections/PluginsPanel";
 import { ShortcutsPanel } from "./sections/ShortcutsPanel";
+import { RemindersPanel } from "../reminders";
 
 // Deep-linkable from anywhere via `settingsSectionRequestAtom` — the id union
 // lives with the atom so requesters don't import the dialog. Panels exist for
@@ -78,6 +80,7 @@ type SettingsSection = {
 const SECTIONS: SettingsSection[] = [
   { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
   { id: "reading", icon: BookOpen, Panel: ReadingPanel },
+  { id: "reminders", icon: Bell, Panel: RemindersPanel },
   { id: "ai", icon: Sparkle, Panel: AIPanel },
   { id: "plugins", icon: PuzzlePiece, Panel: PluginsPanel },
   { id: "appearance", icon: Palette, Panel: AppearancePanel },

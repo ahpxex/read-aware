@@ -8,6 +8,7 @@
     "general": "一般",
     "appearance": "主題",
     "reading": "閱讀",
+    "reminders": "提醒",
     "ai": "AI",
     "shortcuts": "快捷鍵",
     "dataSync": "資料與同步",
@@ -794,5 +795,93 @@
     "test": "測試連線",
     "testing": "正在測試…",
     "testSuccess": "Search 和 Fetch 均連線成功。"
+  },
+  "reminders": {
+    "title": "提醒",
+    "description": "提醒隨書庫同步，在每台接收提醒的裝置上響起。",
+    "list": {
+      "title": "我的提醒",
+      "new": "新增提醒",
+      "full": "提醒數量已達上限（{{max}}）。刪除一個才能再新增。",
+      "next": "下次 {{at}}",
+      "past": "已響過",
+      "off": "已關閉",
+      "alarm": "鬧鐘",
+      "book": "關聯《{{title}}》",
+      "setByAgent": "由助理設定",
+      "setByPlugin": "由 {{name}} 設定",
+      "separator": " · ",
+      "enabled": "開啟「{{title}}」",
+      "more": "「{{title}}」的更多操作",
+      "edit": "編輯",
+      "remove": "刪除"
+    },
+    "empty": {
+      "title": "還沒有提醒",
+      "description": "訂個讀書時間，或者請助理提醒你。"
+    },
+    "missed": {
+      "title": "本裝置錯過的提醒",
+      "description": "這些提醒到點時 ReadAware 沒有執行，或裝置處於睡眠。",
+      "clear": "清除"
+    },
+    "device": {
+      "title": "本裝置",
+      "receive": {
+        "title": "在本裝置上響鈴",
+        "description": "關閉後本裝置仍保留提醒但不再通知，適合第二台電腦。"
+      },
+      "permission": {
+        "title": "通知",
+        "prompt": "ReadAware 尚未請求在本裝置上顯示通知。",
+        "allow": "允許",
+        "denied": "系統設定中關閉了 ReadAware 的通知，提醒無法在這裡響起。"
+      }
+    },
+    "editor": {
+      "newTitle": "新增提醒",
+      "editTitle": "編輯提醒",
+      "title": "標題",
+      "titlePlaceholder": "讀半小時書",
+      "note": "備註",
+      "repeat": "重複",
+      "repeats": {
+        "once": "僅一次",
+        "daily": "每天",
+        "weekly": "每週"
+      },
+      "date": "日期",
+      "year": "年",
+      "month": "月",
+      "day": "日",
+      "weekdays": "星期",
+      "time": "時間",
+      "hours": "時",
+      "minutes": "分",
+      "alarm": "以鬧鐘響鈴",
+      "alarmDescription": "持續響鈴，直到你停止或稍後提醒。",
+      "cancel": "取消",
+      "save": "儲存",
+      "errors": {
+        "title": "請為提醒取個標題。",
+        "note": "備註不能超過 1000 個字元。",
+        "date": "這個日期不存在。",
+        "past": "請選擇一個還沒到的時間。",
+        "weekdays": "至少選擇一天。"
+      }
+    },
+    "schedule": {
+      "daily": "每天 {{time}}",
+      "weekly": "{{weekdays}} {{time}}",
+      "separator": "、"
+    },
+    "alarm": {
+      "stop": "停止",
+      "snooze": "{{minutes}} 分鐘後再提醒"
+    },
+    "shell": {
+      "missedTitle": "錯過的提醒",
+      "listSeparator": "、"
+    }
   }
 }

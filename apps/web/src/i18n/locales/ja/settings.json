@@ -8,6 +8,7 @@
     "general": "一般",
     "appearance": "テーマ",
     "reading": "読書",
+    "reminders": "リマインダー",
     "ai": "AI",
     "shortcuts": "ショートカット",
     "dataSync": "データと同期",
@@ -791,5 +792,93 @@
     "test": "Search と Fetch をテスト",
     "testing": "テスト中…",
     "testSuccess": "Search と Fetch の接続に成功しました。"
+  },
+  "reminders": {
+    "title": "リマインダー",
+    "description": "リマインダーはライブラリと同期され、受け取る設定のすべてのデバイスで鳴ります。",
+    "list": {
+      "title": "リマインダー一覧",
+      "new": "新規リマインダー",
+      "full": "リマインダーの上限（{{max}}）に達しました。追加するには1つ削除してください。",
+      "next": "次回 {{at}}",
+      "past": "通知済み",
+      "off": "オフ",
+      "alarm": "アラーム",
+      "book": "『{{title}}』",
+      "setByAgent": "アシスタントが設定",
+      "setByPlugin": "{{name}} が設定",
+      "separator": " · ",
+      "enabled": "「{{title}}」をオン",
+      "more": "「{{title}}」のその他の操作",
+      "edit": "編集",
+      "remove": "削除"
+    },
+    "empty": {
+      "title": "リマインダーはまだありません",
+      "description": "読書の時間を決めるか、アシスタントに頼んでみましょう。"
+    },
+    "missed": {
+      "title": "このデバイスで見逃したリマインダー",
+      "description": "ReadAware が終了していたか、デバイスがスリープ中に時刻になったものです。",
+      "clear": "消去"
+    },
+    "device": {
+      "title": "このデバイス",
+      "receive": {
+        "title": "このデバイスで鳴らす",
+        "description": "オフにすると、リマインダーは残したまま通知しません。2台目のコンピュータなどに。"
+      },
+      "permission": {
+        "title": "通知",
+        "prompt": "ReadAware はこのデバイスでまだ通知の許可を求めていません。",
+        "allow": "許可",
+        "denied": "システム設定で ReadAware の通知がオフのため、ここではリマインダーが鳴りません。"
+      }
+    },
+    "editor": {
+      "newTitle": "新規リマインダー",
+      "editTitle": "リマインダーを編集",
+      "title": "タイトル",
+      "titlePlaceholder": "30分読書する",
+      "note": "メモ",
+      "repeat": "繰り返し",
+      "repeats": {
+        "once": "1回のみ",
+        "daily": "毎日",
+        "weekly": "毎週"
+      },
+      "date": "日付",
+      "year": "年",
+      "month": "月",
+      "day": "日",
+      "weekdays": "曜日",
+      "time": "時刻",
+      "hours": "時",
+      "minutes": "分",
+      "alarm": "アラームとして鳴らす",
+      "alarmDescription": "止めるかスヌーズするまで鳴り続けます。",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "errors": {
+        "title": "タイトルを入力してください。",
+        "note": "メモは1,000文字以内にしてください。",
+        "date": "その日付は存在しません。",
+        "past": "これから先の時刻を選んでください。",
+        "weekdays": "少なくとも1日を選んでください。"
+      }
+    },
+    "schedule": {
+      "daily": "毎日 {{time}}",
+      "weekly": "{{weekdays}} {{time}}",
+      "separator": "・"
+    },
+    "alarm": {
+      "stop": "停止",
+      "snooze": "{{minutes}}分後に再通知"
+    },
+    "shell": {
+      "missedTitle": "見逃したリマインダー",
+      "listSeparator": "、"
+    }
   }
 }

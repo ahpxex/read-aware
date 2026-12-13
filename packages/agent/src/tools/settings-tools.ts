@@ -14,7 +14,9 @@ import { buildModelCatalogTools } from "./model-catalog-tools";
 import { arr, bool, int, lit, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
 const sectionSchema = union([
-  lit("general", { description: "General application behavior" }),
+  lit("general", {
+    description: "General application behavior, including whether this device rings reminders",
+  }),
   lit("appearance", {
     description: "Application appearance and chat/note content typography, not reader pages",
   }),

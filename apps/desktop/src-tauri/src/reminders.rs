@@ -50,19 +50,37 @@ const OS_PLAN_LIMIT: usize = 64;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ShellStrings {
-    /// "Missed reminders"
+    /// "Reminders you missed"; the body lists their titles.
     pub missed_title: String,
-    /// "{{count}} reminders rang while ReadAware was closed."
-    pub missed_body: String,
+    /// What joins those titles: ", " / "、".
+    pub list_separator: String,
 }
 
 impl Default for ShellStrings {
     fn default() -> Self {
         Self {
-            missed_title: "Missed reminders".into(),
-            missed_body: "{{count}} reminders were due while ReadAware was not running.".into(),
+            missed_title: "Reminders you missed".into(),
+            list_separator: ", ".into(),
         }
     }
+}
+
+#[cfg(desktop)]
+/// The titles a "missed" notification lists, each once, the first few only.
+fn missed_titles(missed: &[DeliveredOccurrence], separator: &str) -> String {
+    const SHOWN: usize = 4;
+    let mut titles: Vec<&str> = Vec::new();
+    for occurrence in missed {
+        if !titles.contains(&occurrence.title.as_str()) {
+            titles.push(&occurrence.title);
+        }
+    }
+    let mut body = titles[..titles.len().min(SHOWN)].join(separator);
+    if titles.len() > SHOWN {
+        body.push_str(separator);
+        body.push('…');
+    }
+    body
 }
 
 impl ShellStrings {
@@ -329,9 +347,7 @@ fn ring(app: &AppHandle, reminder: &ReminderRow, at: Timestamp) {
 
 #[cfg(desktop)]
 fn announce_missed(app: &AppHandle, missed: &[DeliveredOccurrence], strings: &ShellStrings) {
-    let body = strings
-        .missed_body
-        .replace("{{count}}", &missed.len().to_string());
+    let body = missed_titles(missed, &strings.list_separator);
     if let Err(error) = app
         .notification()
         .builder()
@@ -494,4 +510,26 @@ pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<Strin
         _ => "prompt",
     }
     .into())
+}
+
+#[cfg(all(test, desktop))]
+mod tests {
+    use super::*;
+
+    fn missed(title: &str) -> DeliveredOccurrence {
+        DeliveredOccurrence {
+            reminder_id: title.into(),
+            title: title.into(),
+            book_id: None,
+            at: "2030-01-01T08:00:00.000Z".into(),
+        }
+    }
+
+    #[test]
+    fn missed_notification_lists_each_title_once_and_the_first_few() {
+        let some = [missed("Read"), missed("Walk"), missed("Read")];
+        assert_eq!(missed_titles(&some, ", "), "Read, Walk");
+        let many: Vec<_> = ["a", "b", "c", "d", "e"].into_iter().map(missed).collect();
+        assert_eq!(missed_titles(&many, "、"), "a、b、c、d、…");
+    }
 }

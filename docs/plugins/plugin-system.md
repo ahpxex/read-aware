@@ -4921,8 +4921,9 @@ own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
 - At most 16 of a plugin's own reminders may still be due to ring, within the app's 64
   (`reminders/limit`). A one-off must be in the future (`reminders/in-the-past`).
   `alarm: true` rings until stopped or snoozed: in the window on desktop, as a
-  system alarm on Android (exact alarms) and iOS 26+ (AlarmKit) once the reader
-  allows alarms in Settings → Reminders, and as an ordinary notification otherwise.
+  system alarm on Android (exact alarms, which only Android 12 lets the reader
+  turn off) and on iOS 26+ once the reader allows AlarmKit in Settings →
+  Reminders, and as an ordinary notification otherwise.
 - With a current/specified-book grant, reads list only the granted book's
   reminders, and create/update must name that book (`bookId`); anything else
   rejects `plugin/object-access-denied`.

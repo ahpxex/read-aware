@@ -13,6 +13,9 @@
   },
   "errors": {
     "pluginNetworkRateLimited": "Das Limit für Netzwerkanfragen oder Übertragungen wurde erreicht. Versuchen Sie es in einer Minute erneut.",
+    "pluginNotificationRateLimited": "Dieses Plugin hat zu viele Benachrichtigungen gesendet. Versuchen Sie es in einer Minute erneut.",
+    "pluginNotificationUnavailable": "Benachrichtigungen können auf diesem Gerät gerade nicht angezeigt werden.",
+    "pluginNotificationInvalid": "Die Benachrichtigung des Plugins braucht einen Titel und darf nicht zu lang sein.",
     "pluginNetworkFailed": "Die Netzwerkanfrage ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "pluginHttpAuth": "Der Server hat den Zugriff verweigert. Prüfen Sie die Adresse und die Zugriffsanforderungen.",
     "pluginHttpNotFound": "Die angeforderte Adresse wurde nicht gefunden oder ist nicht mehr verfügbar.",

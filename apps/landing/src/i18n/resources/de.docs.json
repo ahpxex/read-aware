@@ -99,6 +99,10 @@
         "purpose": "Erinnerungen suchen, seitenweise laden, prüfen und korrigieren; mit Profilen, Entitäten, Klassifizierung, Graphen und versionierten Kontextpaketen arbeiten.",
         "hostOwns": "Buch- und globaler Bereich, bedingte Schreibvorgänge, Spoilergrenzen, Generierungsberechtigung und unveränderliche Kontextversionen."
       },
+      "domains__reminders": {
+        "purpose": "Die Erinnerungen der Lesenden lesen und die von diesem Plugin gestellten ändern: einmalig, täglich oder wöchentlich, wahlweise als Wecker.",
+        "hostOwns": "Ereignisbasierte Speicherung und Sync, Zuordnung zum Plugin, Grenzen aktiver Erinnerungen, Buchzugriff und Zustellung auf jedem Gerät."
+      },
       "contributions__uriHandlers": {
         "purpose": "Namespacespezifische ReadAware-URI-Aufrufe über eine registrierte Aktion verarbeiten.",
         "hostOwns": "URI-Routing, Validierung, Zustimmung und Lebenszyklus des Handlers; keine beliebige Übernahme von Schemata."
@@ -239,6 +243,10 @@
         "purpose": "Text oder ein unterstütztes versiegeltes Bild in die System-Zwischenablage schreiben.",
         "hostOwns": "Berechtigung, Ressourcenbesitz, Bilddekodierung durch den Host und Zustellung an das Betriebssystem."
       },
+      "services__notifications": {
+        "purpose": "Sofort eine Systemmitteilung auf diesem Gerät zeigen; ein Tippen öffnet ein Buch oder die Einstellungsseite des Plugins.",
+        "hostOwns": "Berechtigung, Systemfreigabe, Ratenbegrenzung, Herkunftsangabe und was ein Tippen öffnen darf."
+      },
       "schemas__views": {
         "purpose": "Vom Host gerenderte Listen, Formulare, Details, Markdown und unterstützte Blocklayouts beschreiben.",
         "hostOwns": "Schemasvalidierung, Rendering, Fokus, Ladezustände und Callbacks."
@@ -344,9 +352,12 @@
       "service__network": "Netzwerkanfragen über den Host stellen.",
       "service__llm": "Das konfigurierte Modell für begrenzte Einzelaufrufe verwenden.",
       "service__clipboard": "Text in die System-Zwischenablage schreiben.",
+      "service__notifications": "Sofortige Systemmitteilungen auf diesem Gerät zeigen.",
       "conversations__write": "Gesprächsaktionen vorschlagen und erlaubte Thread-, Stop- und Löschsteuerungen verwenden; Host-Genehmigung und Buchbereich gelten weiterhin.",
       "memory__read": "Autorisierte Erinnerungen, Profile, Entitäten, Graphen und Kontextarchive lesen.",
       "memory__write": "Autorisierte Erinnerungsänderungen anwenden und unterstützte Erinnerungsarbeit starten, abhängig von Revision, Bereich und zusätzlichen Generierungsberechtigungen.",
+      "reminders__read": "Erinnerungen und ihr nächstes Klingeln lesen; ein verknüpftes Buch nur im Buchzugriff.",
+      "reminders__write": "Erinnerungen erstellen und nur die von diesem Plugin erstellten ändern oder löschen.",
       "service__diagnostics": "Unterstützte Diagnoseexport- und Berichtsabläufe des Hosts mit Nutzerprüfung öffnen.",
       "service__sync": "Sync-Status prüfen und unterstützte host-eigene Sync- oder Kontoabläufe anfordern."
     },

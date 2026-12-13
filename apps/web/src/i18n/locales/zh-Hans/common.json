@@ -13,6 +13,9 @@
   },
   "errors": {
     "pluginNetworkRateLimited": "已达到网络请求或传输额度，请在一分钟后重试。",
+    "pluginNotificationRateLimited": "该插件发送的通知过多，请一分钟后重试。",
+    "pluginNotificationUnavailable": "此设备当前无法显示通知。",
+    "pluginNotificationInvalid": "插件的通知需要标题，且不能过长。",
     "pluginNetworkFailed": "网络请求失败，请检查连接后重试。",
     "pluginHttpAuth": "服务器拒绝访问，请检查地址和访问要求。",
     "pluginHttpNotFound": "请求的地址不存在或已不再提供服务。",

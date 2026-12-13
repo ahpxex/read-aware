@@ -116,6 +116,8 @@
       "conversations_write": "管理對話",
       "memory_read": "讀取記憶",
       "memory_write": "管理記憶",
+      "reminders_read": "讀取提醒",
+      "reminders_write": "設定提醒",
       "agent_tools": "伴讀工具",
       "agent_context": "伴讀上下文",
       "agent_retrieval": "伴讀檢索",
@@ -123,6 +125,7 @@
       "service_network": "網路",
       "service_llm": "AI 請求",
       "service_clipboard": "剪貼簿",
+      "service_notifications": "通知",
       "sync_transport": "同步後端",
       "library_metadata": "書籍資訊"
     },
@@ -141,6 +144,8 @@
       "conversations_write": "讀取對話、管理草稿、請求宿主確認的對話回合、停止回覆及清空聊天紀錄",
       "memory_read": "讀取個人、跨書記憶及受防劇透邊界保護的章節圖譜",
       "memory_write": "更正、置頂或遺忘現有記憶；不能修改範圍或證據權重。",
+      "reminders_read": "查看你的提醒及響鈴時間；提醒關聯的書僅在本外掛的書籍權限範圍內可見",
+      "reminders_write": "建立提醒，並且只能修改或刪除本外掛自己設定的提醒",
       "agent_tools": "為伴讀註冊工具",
       "agent_context": "向伴讀提供有邊界的參考上下文",
       "agent_retrieval": "加入可供伴讀查詢的檢索來源",
@@ -148,6 +153,7 @@
       "service_network": "存取網路",
       "service_llm": "使用你設定的模型發起 AI 請求",
       "service_clipboard": "寫入剪貼簿",
+      "service_notifications": "在本裝置上顯示系統通知",
       "sync_transport": "提供同步後端，把端對端加密的同步資料儲存到你選擇的伺服器",
       "library_metadata": "為你查詢的書籍提供評分、出版資訊等書籍資訊"
     },

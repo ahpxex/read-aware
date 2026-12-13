@@ -116,6 +116,8 @@
       "conversations_write": "管理对话",
       "memory_read": "读取记忆",
       "memory_write": "管理记忆",
+      "reminders_read": "读取提醒",
+      "reminders_write": "设置提醒",
       "agent_tools": "伴读工具",
       "agent_context": "伴读上下文",
       "agent_retrieval": "伴读检索",
@@ -123,6 +125,7 @@
       "service_network": "网络",
       "service_llm": "AI 请求",
       "service_clipboard": "剪贴板",
+      "service_notifications": "通知",
       "sync_transport": "同步后端",
       "library_metadata": "书籍信息"
     },
@@ -141,6 +144,8 @@
       "conversations_write": "读取对话、管理草稿、请求宿主确认的对话回合、停止回复及清空聊天记录",
       "memory_read": "读取个人、跨书记忆及受防剧透边界保护的章节图谱",
       "memory_write": "纠正、置顶或遗忘现有记忆；不能修改范围或证据权重。",
+      "reminders_read": "查看你的提醒及响铃时间；提醒关联的书仅在本插件的书籍权限范围内可见",
+      "reminders_write": "创建提醒，并且只能修改或删除本插件自己设置的提醒",
       "agent_tools": "为伴读注册工具",
       "agent_context": "向伴读提供有边界的参考上下文",
       "agent_retrieval": "添加可供伴读查询的检索源",
@@ -148,6 +153,7 @@
       "service_network": "访问网络",
       "service_llm": "使用你配置的模型发起 AI 请求",
       "service_clipboard": "写入剪贴板",
+      "service_notifications": "在本设备上显示系统通知",
       "sync_transport": "提供同步后端，把端到端加密的同步数据存储到你选择的服务器",
       "library_metadata": "为你查询的书籍提供评分、出版信息等书籍信息"
     },

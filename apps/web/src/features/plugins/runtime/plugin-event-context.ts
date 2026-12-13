@@ -97,6 +97,7 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
     [context.domains.library?.events, "observeImportTask", 1],
     [context.domains.conversations?.events, "observeInvalidation", 0],
     [context.domains.conversations?.events, "observeRuntime", 0],
+    [context.domains.reminders?.events, "observeInvalidation", 0],
     [context.services.storage, "observeDocuments", 1],
     [context.services.storage, "onChange", 0],
     [context.services.schedules, "observe", 1],

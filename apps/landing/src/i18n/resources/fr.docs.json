@@ -99,6 +99,10 @@
         "purpose": "Rechercher, parcourir, inspecter et corriger les mémoires ; travailler avec les profils, entités, classification, graphes et lots de contexte versionnés.",
         "hostOwns": "Portées du livre et globale, écritures conditionnelles, limites de spoilers, autorité de génération et versions de contexte immuables."
       },
+      "domains__reminders": {
+        "purpose": "Lire les rappels du lecteur et modifier ceux que ce plugin a créés : ponctuels, quotidiens ou hebdomadaires, éventuellement en alarme.",
+        "hostOwns": "Stockage par événements et synchronisation, propriété par plugin, limites de rappels actifs, accès aux livres et remise sur chaque appareil."
+      },
       "contributions__uriHandlers": {
         "purpose": "Gérer les invocations d’URI ReadAware avec espace de noms au moyen d’une action enregistrée.",
         "hostOwns": "Routage des URI, validation, consentement et cycle de vie du gestionnaire ; aucune prise de contrôle arbitraire de schéma."
@@ -239,6 +243,10 @@
         "purpose": "Écrire du texte ou une image scellée prise en charge dans le presse-papiers système.",
         "hostOwns": "Permission, propriété de la ressource, décodage d’image par l’hôte et transmission au système d’exploitation."
       },
+      "services__notifications": {
+        "purpose": "Afficher immédiatement une notification système sur cet appareil ; un appui ouvre un livre ou la page de réglages du plugin.",
+        "hostOwns": "Autorisation, consentement du système, limites de fréquence, attribution et ce qu’un appui peut ouvrir."
+      },
       "schemas__views": {
         "purpose": "Décrire des listes, formulaires, détails, markdown et mises en page de blocs prises en charge et rendus par l’hôte.",
         "hostOwns": "Validation du schéma, rendu, focus, états de chargement et callbacks."
@@ -344,9 +352,12 @@
       "service__network": "Effectuer des requêtes réseau médiées par l’hôte.",
       "service__llm": "Utiliser le modèle configuré pour des appels ponctuels limités.",
       "service__clipboard": "Écrire du texte dans le presse-papiers système.",
+      "service__notifications": "Afficher des notifications système immédiates sur cet appareil.",
       "conversations__write": "Proposer des actions de conversation et utiliser les contrôles autorisés des fils, de l’arrêt et de l’effacement ; l’approbation de l’hôte et la portée du livre restent applicables.",
       "memory__read": "Lire les mémoires, profils, entités, graphes et archives de contexte autorisés.",
       "memory__write": "Appliquer les changements de mémoire autorisés et lancer les travaux de mémoire pris en charge, sous réserve de la révision, de la portée et des autorisations de génération supplémentaires.",
+      "reminders__read": "Lire les rappels et leur prochaine sonnerie ; le livre lié seulement dans l’accès aux livres.",
+      "reminders__write": "Créer des rappels et modifier ou supprimer uniquement ceux créés par ce plugin.",
       "service__diagnostics": "Accéder aux flux d’exportation et de signalement de diagnostics pris en charge par l’hôte, avec révision par l’utilisateur.",
       "service__sync": "Inspecter l’état de synchronisation et demander les flux de synchronisation ou de compte gérés par l’hôte."
     },

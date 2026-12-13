@@ -3,8 +3,9 @@
  *
  * - hands the native shell its strings in the current language (it posts the
  *   "missed reminders" notification by itself, maybe before any window), and
- * - follows a tapped notification: to the reminder's book when it has one and
- *   the book is on the shelf, otherwise to Settings → Reminders.
+ * - follows a tapped notification: to its book when it names one on the
+ *   shelf; otherwise a plugin's notification to that plugin's settings page
+ *   and a reminder's to Settings → Reminders.
  */
 import { useEffect, useEffectEvent } from "react";
 import { useSetAtom } from "jotai";
@@ -46,7 +47,7 @@ export function useReminderShell({
       openBook(book);
       return;
     }
-    setSectionRequest("reminders");
+    setSectionRequest(opened.pluginId ? `plugin:${opened.pluginId}` : "reminders");
     setSettingsOpen(true);
   });
 

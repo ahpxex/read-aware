@@ -13,6 +13,9 @@
   },
   "errors": {
     "pluginNetworkRateLimited": "已達到網路請求或傳輸額度，請在一分鐘後重試。",
+    "pluginNotificationRateLimited": "此外掛傳送的通知過多，請一分鐘後重試。",
+    "pluginNotificationUnavailable": "此裝置目前無法顯示通知。",
+    "pluginNotificationInvalid": "外掛的通知需要標題，且不能過長。",
     "pluginNetworkFailed": "網路請求失敗，請檢查連線後重試。",
     "pluginHttpAuth": "伺服器拒絕存取，請檢查位址和存取要求。",
     "pluginHttpNotFound": "請求的位址不存在或已不再提供服務。",

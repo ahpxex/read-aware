@@ -14,6 +14,8 @@ describe("domain capability catalog", () => {
       "conversations:write",
       "memory:read",
       "memory:write",
+      "reminders:read",
+      "reminders:write",
     ]);
   });
 

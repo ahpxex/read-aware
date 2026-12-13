@@ -14,8 +14,15 @@ const log = createLogger("reminder-delivery");
 /** One occurrence this device missed (it was closed or asleep). */
 export type MissedReminder = { reminderId: string; title: string; bookId?: string; at: string };
 
-/** What a tapped notification asks the app to open. */
-export type OpenedReminder = { reminderId?: string; bookId?: string; missed: boolean };
+/** What a tapped notification asks the app to open: a reminder's, the missed
+ * summary (`missed`), or one a plugin posted (`pluginId`). */
+export type OpenedNotification = { reminderId?: string; pluginId?: string; bookId?: string; missed: boolean };
+
+/** A notification a plugin posts now; the host has checked its permission, grant and rate. */
+export type PluginNotificationRequest = { pluginId: string; title: string; body?: string; bookId?: string };
+
+/** `not-permitted`: this device does not allow the app's notifications. */
+export type PluginNotificationStatus = "sent" | "not-permitted";
 
 /** An alarm ringing on desktop: the window rings until stopped or snoozed. The
  * shell keeps it until then, so a page that loads late still rings it. */
@@ -60,9 +67,14 @@ export const reminderDelivery = {
     return invoke<string>("reminders_snooze", { reminderId, minutes });
   },
   /** The notification the app was opened from, once. */
-  async takeOpened(): Promise<OpenedReminder | null> {
+  async takeOpened(): Promise<OpenedNotification | null> {
     if (!isTauri()) return null;
-    return (await invoke<OpenedReminder | null>("reminders_take_opened")) ?? null;
+    return (await invoke<OpenedNotification | null>("reminders_take_opened")) ?? null;
+  },
+  /** Post a plugin's notification now. Never asks for the permission itself. */
+  async send(notification: PluginNotificationRequest): Promise<PluginNotificationStatus> {
+    if (!isTauri()) return "not-permitted";
+    return invoke<PluginNotificationStatus>("notifications_send", { notification });
   },
   async permission(request = false): Promise<NotificationPermission> {
     if (!isTauri()) return "denied";
@@ -72,9 +84,9 @@ export const reminderDelivery = {
   onAlarm(handler: () => void): () => void {
     return subscribe<RingingAlarm>(ALARM_EVENT, () => handler());
   },
-  /** The reader tapped a reminder notification while the app ran. */
+  /** The reader tapped one of the app's notifications while it ran. */
   onOpened(handler: () => void): () => void {
-    return subscribe<OpenedReminder>(OPENED_EVENT, () => handler());
+    return subscribe<OpenedNotification>(OPENED_EVENT, () => handler());
   },
   /** Hand the shell its strings in the current language. */
   publishShellStrings(strings: ShellStrings): void {

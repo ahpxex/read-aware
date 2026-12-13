@@ -21,6 +21,8 @@ describe("plugin capability catalog", () => {
       "conversations:write",
       "memory:read",
       "memory:write",
+      "reminders:read",
+      "reminders:write",
       "reader:modes",
       "agent:tools",
       "agent:context",
@@ -34,6 +36,7 @@ describe("plugin capability catalog", () => {
       "service:network",
       "service:llm",
       "service:clipboard",
+      "service:notifications",
     ]);
   });
 

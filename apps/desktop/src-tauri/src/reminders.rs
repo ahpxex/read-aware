@@ -99,13 +99,17 @@ impl ShellStrings {
     }
 }
 
-/// What a tapped notification asks the app to open.
+/// What a tapped notification asks the app to open: a reminder's, the
+/// missed-reminders summary, or one a plugin posted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OpenedReminder {
-    /// Absent for the missed-reminders summary.
+pub struct OpenedNotification {
+    /// Absent for the missed-reminders summary and plugin notifications.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reminder_id: Option<String>,
+    /// The plugin that posted it; a tap without a book opens its settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub book_id: Option<String>,
     /// The summary of missed reminders, not one reminder.
@@ -166,7 +170,7 @@ impl Wake {
 /// (a cold start, a reload).
 pub struct ReminderDelivery {
     wake: Arc<Wake>,
-    opened: Mutex<Option<OpenedReminder>>,
+    opened: Mutex<Option<OpenedNotification>>,
     ringing: Mutex<Vec<RingingAlarm>>,
 }
 
@@ -209,16 +213,17 @@ pub fn start(app: AppHandle) {
             .map(|n| n.extra().clone())
             .unwrap_or_default();
         let text = |key: &str| extra.get(key).and_then(|v| v.as_str()).map(str::to_owned);
-        let opened = OpenedReminder {
+        let opened = OpenedNotification {
             reminder_id: text("reminderId"),
+            plugin_id: text("pluginId"),
             book_id: text("bookId"),
             missed: extra
                 .get("missed")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
         };
-        if opened.reminder_id.is_none() && !opened.missed {
-            // Not one of ours (a plugin notification carries its own target).
+        if opened.reminder_id.is_none() && opened.plugin_id.is_none() && !opened.missed {
+            // Not one the app posted.
             return;
         }
         park_opened(&tap_app, opened);
@@ -235,7 +240,7 @@ pub fn start(app: AppHandle) {
 
 /// Hand a tapped notification to the webview: parked until taken, so a tap
 /// that launched the app waits for the page to load.
-pub(crate) fn park_opened(app: &AppHandle, opened: OpenedReminder) {
+pub(crate) fn park_opened(app: &AppHandle, opened: OpenedNotification) {
     let Some(delivery) = app.try_state::<ReminderDelivery>() else {
         return;
     };
@@ -519,7 +524,7 @@ pub fn reminders_alarm_stop(app: AppHandle, reminder_id: String) {
 
 /// The notification the app was opened from, once.
 #[tauri::command]
-pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedReminder> {
+pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedNotification> {
     app.try_state::<ReminderDelivery>().and_then(|delivery| {
         delivery
             .opened
@@ -527,6 +532,76 @@ pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedReminder> {
             .unwrap_or_else(|p| p.into_inner())
             .take()
     })
+}
+
+/// A notification a plugin posts now (`service:notifications`). The webview
+/// host checks the plugin's permission, book grant and rate; this re-checks
+/// the shape and the OS permission, and never prompts on a plugin's behalf.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginNotification {
+    pub plugin_id: String,
+    pub title: String,
+    #[serde(default)]
+    pub body: Option<String>,
+    #[serde(default)]
+    pub book_id: Option<String>,
+}
+
+const NOTIFICATION_TITLE_MAX: usize = 120;
+const NOTIFICATION_BODY_MAX: usize = 1000;
+
+/// Posts a plugin's notification: `sent`, or `not-permitted` when this device
+/// does not allow the app's notifications.
+#[tauri::command]
+pub async fn notifications_send(
+    app: AppHandle,
+    notification: PluginNotification,
+) -> Result<String, CommandError> {
+    use tauri_plugin_notification::PermissionState;
+    let invalid =
+        |detail: &str| CommandError::new("plugin/notification-invalid", detail.to_owned());
+    let title = notification.title.trim();
+    let utf16 = |text: &str| text.encode_utf16().count();
+    if notification.plugin_id.trim().is_empty() {
+        return Err(invalid("A plugin notification names its plugin"));
+    }
+    if title.is_empty() || utf16(title) > NOTIFICATION_TITLE_MAX {
+        return Err(invalid("A notification title is 1 to 120 characters"));
+    }
+    let body = notification
+        .body
+        .as_deref()
+        .map(str::trim)
+        .filter(|b| !b.is_empty());
+    if body.is_some_and(|body| utf16(body) > NOTIFICATION_BODY_MAX) {
+        return Err(invalid("A notification body is at most 1000 characters"));
+    }
+    let notifications = app.notification();
+    let permitted = notifications
+        .permission_state()
+        .map_err(|error| CommandError::new("plugin/notification-unavailable", error.to_string()))?;
+    if permitted != PermissionState::Granted {
+        return Ok("not-permitted".into());
+    }
+    let mut builder = notifications
+        .builder()
+        .id(model::plugin_notification_id(
+            &notification.plugin_id,
+            &uuid::Uuid::new_v4().to_string(),
+        ))
+        .title(title)
+        .extra("pluginId", &notification.plugin_id);
+    if let Some(body) = body {
+        builder = builder.body(body);
+    }
+    if let Some(book_id) = notification.book_id.as_deref().filter(|id| !id.is_empty()) {
+        builder = builder.extra("bookId", book_id);
+    }
+    builder
+        .show()
+        .map_err(|error| CommandError::new("plugin/notification-unavailable", error.to_string()))?;
+    Ok("sent".into())
 }
 
 /// This device's permission to show notifications: `granted`, `denied` or

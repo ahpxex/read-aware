@@ -13,6 +13,9 @@
   },
   "errors": {
     "pluginNetworkRateLimited": "The network request or transfer limit was reached. Try again in a minute.",
+    "pluginNotificationRateLimited": "This plugin sent too many notifications. Try again in a minute.",
+    "pluginNotificationUnavailable": "Notifications can't be shown on this device right now.",
+    "pluginNotificationInvalid": "The plugin's notification needs a title and must not be too long.",
     "pluginNetworkFailed": "The network request failed. Check your connection and try again.",
     "pluginHttpAuth": "The server denied access. Check the address and access requirements.",
     "pluginHttpNotFound": "The requested address was not found or is no longer available.",

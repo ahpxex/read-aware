@@ -265,12 +265,27 @@ pub fn sunday_first_weekday(iso: i8) -> u8 {
     (iso % 7 + 1) as u8
 }
 
+/// Notification ids are positive i32s split in two ranges, so a plugin's
+/// notification never replaces a pending reminder: reminders below this bit,
+/// plugin notifications with it set.
+const PLUGIN_NOTIFICATION_BIT: u32 = 0x4000_0000;
+
+fn digest_id(key: &str) -> u32 {
+    let digest = Sha256::digest(key.as_bytes());
+    u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]])
+}
+
 /// A positive i32 derived from the reminder id and its slot.
 pub fn request_id(reminder_id: &str, slot: &str) -> i32 {
-    let digest = Sha256::digest(format!("{reminder_id}/{slot}").as_bytes());
-    let value = u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]) & 0x7fff_ffff;
+    let value = digest_id(&format!("{reminder_id}/{slot}")) & (PLUGIN_NOTIFICATION_BIT - 1);
     // 0 is a valid id, but keep clear of it: some platforms treat it as unset.
     value.max(1) as i32
+}
+
+/// The id of one notification a plugin posts, in the plugin range.
+pub fn plugin_notification_id(plugin_id: &str, nonce: &str) -> i32 {
+    let value = digest_id(&format!("plugin:{plugin_id}/{nonce}")) & (PLUGIN_NOTIFICATION_BIT - 1);
+    (value | PLUGIN_NOTIFICATION_BIT) as i32
 }
 
 /// Everything this device should have scheduled with the OS, soonest first

@@ -368,3 +368,13 @@ fn iso_weekdays_map_to_sunday_first_numbering() {
     assert_eq!(sunday_first_weekday(1), 2, "Monday");
     assert_eq!(sunday_first_weekday(6), 7, "Saturday");
 }
+
+#[test]
+fn plugin_notification_ids_never_meet_reminder_ids() {
+    for n in 0..2000 {
+        let reminder = request_id(&format!("reminder-{n}"), "once");
+        let plugin = plugin_notification_id("com.example.plugin", &format!("nonce-{n}"));
+        assert!((1..0x4000_0000).contains(&reminder), "{reminder}");
+        assert!((0x4000_0000..=i32::MAX).contains(&plugin), "{plugin}");
+    }
+}

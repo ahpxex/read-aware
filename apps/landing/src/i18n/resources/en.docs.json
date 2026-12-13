@@ -99,6 +99,10 @@
         "purpose": "Search, page, inspect and correct memories; work with profiles, entities, classification, graphs and versioned context bundles.",
         "hostOwns": "Book and global scope, conditional writes, spoiler boundaries, generation authority and immutable context versions."
       },
+      "domains__reminders": {
+        "purpose": "Read the reader's reminders and change the ones this plugin set: one-off, daily or weekly, optionally ringing as an alarm.",
+        "hostOwns": "Event-sourced storage and sync, ownership by plugin, the active-reminder limits, book grants and each device's delivery."
+      },
       "contributions__uriHandlers": {
         "purpose": "Handle namespaced ReadAware URI invocations through a registered action.",
         "hostOwns": "URI routing, validation, consent and handler lifecycle; no arbitrary scheme takeover."
@@ -239,6 +243,10 @@
         "purpose": "Write text or a supported sealed image to the system clipboard.",
         "hostOwns": "Permission, resource ownership, host image decoding and OS delivery."
       },
+      "services__notifications": {
+        "purpose": "Show an immediate system notification on this device; a tap opens a book or the plugin's settings page.",
+        "hostOwns": "Permission, OS consent, rate limits, attribution and what a tap may open."
+      },
       "schemas__views": {
         "purpose": "Describe host-rendered lists, forms, details, markdown and supported block layouts.",
         "hostOwns": "Schema validation, rendering, focus, loading states and callbacks."
@@ -344,9 +352,12 @@
       "service__network": "Make host-mediated network requests.",
       "service__llm": "Use the configured model for bounded one-shot calls.",
       "service__clipboard": "Write text to the system clipboard.",
+      "service__notifications": "Show immediate system notifications on this device.",
       "conversations__write": "Propose conversation actions and use permitted thread, stop and clear controls; host approval and book scope still apply.",
       "memory__read": "Read authorized memories, profiles, entities, graphs and context archives.",
       "memory__write": "Apply authorized memory changes and start supported memory work, subject to revision, scope and additional generation grants.",
+      "reminders__read": "Read reminders and when they next ring; a linked book only within the book grant.",
+      "reminders__write": "Create reminders and change or delete only the ones this plugin created.",
       "service__diagnostics": "Enter supported host diagnostic export and reporting flows with user review.",
       "service__sync": "Inspect sync state and request supported host-managed sync or account flows."
     },

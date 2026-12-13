@@ -42,6 +42,7 @@ export const PLUGIN_CALLBACK_RESULT_SINKS = [
   "domains.conversations.events.observeRuntime",
   "domains.conversations.events.observeInvalidation",
   "domains.memory.events.observe",
+  "domains.reminders.events.observeInvalidation",
   "domains.settings.queries.observe",
   "domains.settings.events.subscribe",
   "services.storage.onChange",

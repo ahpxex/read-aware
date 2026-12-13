@@ -30,6 +30,7 @@ import { installLibraryDomain } from "./context/library";
 import { installMemoryDomain } from "./context/memory";
 import { installReaderUi } from "./context/reader-ui";
 import { installReadingDomain } from "./context/reading";
+import { installRemindersDomain } from "./context/reminders";
 import { servicesFacet } from "./context/services";
 import { settingsDomainFacet } from "./context/settings";
 import { restrictSettingsDomain } from "./context/settings-restricted";
@@ -100,6 +101,7 @@ export function buildPluginContext(
     if (domain.annotations) installAnnotationsDomain(kit, ctx, domain.annotations);
     installConversationsDomain(kit, ctx);
     installMemoryDomain(kit, ctx);
+    if (domain.reminders) installRemindersDomain(kit, ctx, domain.reminders);
     installHostServices(kit, ctx);
 
     attachPluginEventReactions(ctx, reactions);

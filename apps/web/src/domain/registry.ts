@@ -9,6 +9,7 @@ import { createLibraryDomain } from "./library";
 import { createReadingDomain } from "./reading";
 import { createSettingsDomain } from "./settings/domain";
 import { createMemoryDomain } from "./memory";
+import { createRemindersDomain } from "./reminders";
 
 type DomainSurface = {
   queries: object;
@@ -61,6 +62,8 @@ export const DOMAIN_REGISTRY = {
     create: (origin: DomainActor) => createSettingsDomain(origin),
   },
   memory: { events: [], create: createMemoryDomain },
+  // Observed through invalidation and re-read; reminder events are not broadcast to actors.
+  reminders: { events: [], create: createRemindersDomain },
 } satisfies Record<DomainId, DomainDefinition>;
 
 export type DomainApi = {

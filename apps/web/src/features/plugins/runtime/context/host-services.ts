@@ -3,6 +3,7 @@ import { inferenceHistoryStorage } from "../plugin-inference-history-storage";
 import { resourceModelImage } from "../../../../services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { createPluginNetworkService } from "../plugin-network";
+import { createPluginNotifications } from "../plugin-notifications";
 import { pluginOperationSignal } from "../plugin-call-options";
 import { canUseHostService } from "@read-aware/core";
 import { hostIO } from "../../../../services/host-io";
@@ -64,6 +65,10 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       },
       observe: (handler) => track(() => ({ dispose: hostSync.observe(handler, operationActor) })),
     };
+  }
+
+  if (canUseHostService("notifications", permissions)) {
+    ctx.services.notifications = createPluginNotifications(manifest.id, lifecycle, objectAccess);
   }
 
   if (canUseHostService("network", permissions)) {

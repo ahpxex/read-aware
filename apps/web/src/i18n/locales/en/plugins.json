@@ -121,6 +121,8 @@
       "conversations_write": "Manage conversations",
       "memory_read": "Read memory",
       "memory_write": "Manage memories",
+      "reminders_read": "Read reminders",
+      "reminders_write": "Set reminders",
       "agent_tools": "Agent tools",
       "agent_context": "Agent context",
       "agent_retrieval": "Agent retrieval",
@@ -128,6 +130,7 @@
       "service_network": "Network",
       "service_llm": "AI requests",
       "service_clipboard": "Clipboard",
+      "service_notifications": "Notifications",
       "sync_transport": "Sync backend",
       "library_metadata": "Book information"
     },
@@ -146,6 +149,8 @@
       "conversations_write": "Read conversations, manage drafts, request host-approved turns, stop replies and clear transcripts",
       "memory_read": "Read personal and cross-book memories and protected chapter graphs",
       "memory_write": "Correct, pin or forget existing memories; cannot change scope or evidence weights.",
+      "reminders_read": "See your reminders and when they ring; a reminder's book only within this plugin's book access",
+      "reminders_write": "Create reminders and change or delete only the ones this plugin set",
       "agent_tools": "Register tools on the reading agent",
       "agent_context": "Supply bounded reference context to the reading agent",
       "agent_retrieval": "Add searchable sources the reading agent may query",
@@ -153,6 +158,7 @@
       "service_network": "Access the network",
       "service_llm": "Make AI requests with your configured model",
       "service_clipboard": "Write to the clipboard",
+      "service_notifications": "Show system notifications on this device",
       "sync_transport": "Provide a sync backend that stores your end-to-end encrypted sync data on a server you choose",
       "library_metadata": "Supply book information, such as ratings or publication details, for the books you look up"
     },

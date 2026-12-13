@@ -37,6 +37,9 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   "conversations:write": true,
   "memory:read": true,
   "memory:write": true,
+  // A reminder may name a book, shown only within the grant.
+  "reminders:read": true,
+  "reminders:write": true,
   "agent:tools": true,
   "agent:context": true,
   "agent:retrieval": true,
@@ -47,6 +50,8 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   "sync:transport": false,
   "service:diagnostics": false,
   "service:sync": false,
+  // A notification may open a book only within the grant.
+  "service:notifications": true,
   "service:network": false,
   "service:llm": false,
   "service:clipboard": false,

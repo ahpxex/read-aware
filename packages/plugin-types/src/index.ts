@@ -2178,11 +2178,41 @@ export type PluginSettingsDomain = {
 
 export type { BookGraphTaskOptions, BookGraphTaskSnapshot, BookGraphTaskStatus, DigestReport } from "@read-aware/core";
 
+/** Reminders 1.0: the reader's reminders and alarms (`reminders:read` / `reminders:write`).
+ * Reminders are library data: they sync, and each one rings on every device that receives
+ * reminders, computed in that device's time zone (`nextAt`). A plugin may change only the
+ * reminders it created (`reminders/not-owner`), and keeps at most 16 of its own still to
+ * ring, within the app's 64 (`reminders/limit`). A one-off must be in the future
+ * (`reminders/in-the-past`). Reminders a plugin created stay after it is uninstalled until
+ * the reader removes them. With a current/specified-book grant, reads list only the
+ * reminders of the granted book, and every write names that book (`bookId`). */
+export type PluginRemindersDomain = {
+  queries: {
+    /** Oldest first, each with when it next rings on this device. */
+    list(): Promise<import("@read-aware/core").Reminder[]>;
+    get(id: string): Promise<import("@read-aware/core").Reminder | null>;
+  };
+  commands?: {
+    create(input: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
+    /** Replaces the editable fields of one of this plugin's reminders. */
+    update(id: string, input: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
+    setEnabled(id: string, enabled: boolean): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+  events: {
+    /** A request to re-read after any reminder change, carrying no reminder data. */
+    observeInvalidation(
+      handler: PluginObservationHandler<import("@read-aware/core").ProjectionInvalidation>,
+    ): PluginDisposable;
+  };
+};
+
 export type PluginDomains = {
   library?: PluginLibraryDomain;
   reading?: PluginReadingDomain;
   annotations?: PluginAnnotationsDomain;
   conversations?: PluginConversationsDomain;
+  reminders?: PluginRemindersDomain;
   /** Memory 2.8 supports current/specified-book grants for book-scoped search,
    * pages, inspect, mutations, classification, graphs/tasks and book context recipes.
    * Restricted queries must name exactly one authorized book scope; global profile
@@ -2860,7 +2890,24 @@ export type PluginInferenceInput = {
   maxOutputChars?: number;
 };
 
+/** A system notification a plugin posts now. Title 1..120 and body up to 1000 UTF-16 units. */
+export type PluginNotification = {
+  title: string;
+  body?: string;
+  /** Within the book grant. A tap opens this book; without one, a tap opens the plugin's settings page. */
+  bookId?: string;
+};
+
 export type PluginHostServices = {
+  /** Notifications 1.0, requires service:notifications: one system notification now, on this
+   * device only. `not-permitted` when the reader has not allowed the app's notifications;
+   * the host never asks on a plugin's behalf (Settings → Reminders does). At most 6 per
+   * minute and 60 per hour per plugin (`plugin/notification-rate-limited`); a malformed
+   * one rejects `plugin/notification-invalid`. To notify at a later time, or on every
+   * device, set a reminder instead. */
+  notifications?: {
+    send(notification: PluginNotification): Promise<{ status: "sent" | "not-permitted" }>;
+  };
   storage: PluginStorage;
   logging: PluginLoggingService;
   secrets: {

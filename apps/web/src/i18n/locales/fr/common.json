@@ -13,6 +13,9 @@
   },
   "errors": {
     "pluginNetworkRateLimited": "La limite de requêtes réseau ou de transfert a été atteinte. Réessayez dans une minute.",
+    "pluginNotificationRateLimited": "Ce plugin a envoyé trop de notifications. Réessayez dans une minute.",
+    "pluginNotificationUnavailable": "Les notifications ne peuvent pas être affichées sur cet appareil pour le moment.",
+    "pluginNotificationInvalid": "La notification du plugin doit avoir un titre et ne pas être trop longue.",
     "pluginNetworkFailed": "La requête réseau a échoué. Vérifiez votre connexion et réessayez.",
     "pluginHttpAuth": "Le serveur a refusé l’accès. Vérifiez l’adresse et les conditions d’accès.",
     "pluginHttpNotFound": "L’adresse demandée est introuvable ou n’est plus disponible.",

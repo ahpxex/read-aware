@@ -7,6 +7,7 @@ export const CHANGE_AREAS = [
   "memory",
   "settings",
   "documents",
+  "reminders",
 ] as const;
 export type ChangeArea = (typeof CHANGE_AREAS)[number];
 export type ChangesQuery = { areas: ChangeArea[]; bookId?: string; settingsPaths?: string[]; collection?: string };

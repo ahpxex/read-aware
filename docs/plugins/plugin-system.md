@@ -389,6 +389,7 @@ The current public roster is:
 | Conversations 1.7 | threads and their titles, rolling summaries, live state, projection invalidation, thread management and host-confirmed turn requests | `conversations:read`, `conversations:write` |
 | Settings | catalog, resolved values, targets, validation, change events | exact path grants |
 | Memory | active memory search, chapter graphs and conditional feedback | `memory:read`, `memory:write` (1.1) |
+| Reminders 1.0 | the reader's reminders and alarms (synced library data) | `reminders:read`, `reminders:write` |
 
 Profile projection and raw memory projection writes remain internal. A page, React
 feature, menu, or route is not a domain merely because it has a name.
@@ -4899,6 +4900,49 @@ catalog used by product Agent tools and granted plugins:
 Book and `all-books` targets reject. The native shell reads the value when it
 next sweeps; turning it off cancels this device's pending system notifications
 on mobile and leaves the reminders, and other devices, untouched.
+
+### Reminders 1.0 and Notifications 1.0
+
+[代码] `domains.reminders` lists and changes the reader's reminders, the same
+`reminder.*` events and `reminders` projection that Settings → Reminders and the
+Agent's `set_reminder` use (`apps/web/src/domain/reminders.ts`). A reminder is
+library data: it syncs, and every device that receives reminders rings it in its
+own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
+`commands.create/update/setEnabled/remove` need `reminders:write`;
+`events.observeInvalidation` carries no reminder data, only a request to re-read.
+
+- A plugin changes only the reminders it created (`reminders/not-owner`). They
+  outlive the plugin's uninstall and stay listed, under its id, until the reader
+  removes them.
+- At most 16 of a plugin's own reminders may still be due to ring, within the app's 64
+  (`reminders/limit`). A one-off must be in the future (`reminders/in-the-past`).
+  `alarm: true` rings in the window until stopped or snoozed on desktop.
+- With a current/specified-book grant, reads list only the granted book's
+  reminders, and create/update must name that book (`bookId`); anything else
+  rejects `plugin/object-access-denied`.
+
+`services.notifications` (Notifications 1.0, `service:notifications`) posts one
+system notification now, on this device only:
+`send({ title, body?, bookId? })` resolves `{ status: "sent" }`, or
+`{ status: "not-permitted" }` when the reader has not allowed the app's
+notifications. The host never prompts on a plugin's behalf; the reader allows
+notifications in Settings → Reminders. Title 1–120 and body up to 1000 UTF-16
+units (`plugin/notification-invalid`). At most 6 per minute and 60 per hour per
+plugin, across reactivations (`plugin/notification-rate-limited`). `bookId` must
+be inside the book grant. A tap opens that book, or the plugin's settings page
+when there is none. To notify later, or on every device, set a reminder instead.
+
+Changes 1.1 adds the `reminders` change area for `services.changes` cursors
+(requires a reminders grant). Removing or merging a book also notifies it,
+because those events unlink or relink the book's reminders.
+
+Directed tests cover the rate, grant and validation rules. In the running
+desktop app, these were checked against the real store:
+- the not-owner, 16-reminder and book-grant rules;
+- the change cursor;
+- `sent` notifications.
+
+Tapping a plugin notification still needs checking in the packaged app.
 
 ### Smart selection
 

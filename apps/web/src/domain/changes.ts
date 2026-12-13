@@ -13,12 +13,21 @@ import { runDomainWrite } from "../platform/domain-write-gate";
 import { withPluginDataWrites } from "../platform/plugin-data-access";
 
 const LIBRARY_READING: readonly ChangeArea[] = ["library", "reading"];
-const EVERYTHING_OF_A_BOOK: readonly ChangeArea[] = ["library", "reading", "annotations", "memory", "conversations"];
+/** Removing or merging a book also unlinks or relinks its reminders. */
+const EVERYTHING_OF_A_BOOK: readonly ChangeArea[] = [
+  "library",
+  "reading",
+  "annotations",
+  "memory",
+  "conversations",
+  "reminders",
+];
 const LIBRARY: readonly ChangeArea[] = ["library"];
 const ANNOTATIONS: readonly ChangeArea[] = ["annotations"];
 const CONVERSATIONS: readonly ChangeArea[] = ["conversations"];
 const MEMORY: readonly ChangeArea[] = ["memory"];
 const SETTINGS: readonly ChangeArea[] = ["settings"];
+const REMINDERS: readonly ChangeArea[] = ["reminders"];
 /** Not a plugin-readable area, so no change notice is produced. */
 const NONE: readonly ChangeArea[] = [];
 
@@ -87,10 +96,10 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "bookmark.renamed": NONE,
   "bookmark.removed": NONE,
   // Reminders are host data with no plugin change area of their own yet.
-  "reminder.created": NONE,
-  "reminder.updated": NONE,
-  "reminder.enabledSet": NONE,
-  "reminder.removed": NONE,
+  "reminder.created": REMINDERS,
+  "reminder.updated": REMINDERS,
+  "reminder.enabledSet": REMINDERS,
+  "reminder.removed": REMINDERS,
   // Settings notices come from the authorized settings keys, not from this event.
   "preference.changed": NONE,
   // A restore announces itself as a projection invalidation.

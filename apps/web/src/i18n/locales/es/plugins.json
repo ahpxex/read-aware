@@ -116,6 +116,8 @@
       "conversations_write": "Gestionar conversaciones",
       "memory_read": "Leer recuerdos",
       "memory_write": "Gestionar recuerdos",
+      "reminders_read": "Leer recordatorios",
+      "reminders_write": "Crear recordatorios",
       "agent_tools": "Herramientas del agente",
       "agent_context": "Contexto del agente",
       "agent_retrieval": "Búsqueda del agente",
@@ -123,6 +125,7 @@
       "service_network": "Red",
       "service_llm": "Solicitudes de IA",
       "service_clipboard": "Portapapeles",
+      "service_notifications": "Notificaciones",
       "sync_transport": "Backend de sincronización",
       "library_metadata": "Información de libros"
     },
@@ -141,6 +144,8 @@
       "conversations_write": "Leer conversaciones, gestionar borradores, solicitar turnos aprobados por el anfitrión, detener respuestas y borrar historiales",
       "memory_read": "Leer recuerdos personales y entre libros y grafos de capítulos protegidos contra spoilers",
       "memory_write": "Corregir, fijar u olvidar recuerdos existentes; no cambia el alcance ni el peso de las pruebas.",
+      "reminders_read": "Ver tus recordatorios y cuándo suenan; el libro de un recordatorio solo dentro del acceso a libros de este plugin",
+      "reminders_write": "Crear recordatorios y cambiar o eliminar solo los que creó este plugin",
       "agent_tools": "Registrar herramientas en el agente de lectura",
       "agent_context": "Aportar contexto de referencia limitado al agente de lectura",
       "agent_retrieval": "Añadir fuentes consultables por el agente de lectura",
@@ -148,6 +153,7 @@
       "service_network": "Acceder a la red",
       "service_llm": "Hacer solicitudes de IA con tu modelo configurado",
       "service_clipboard": "Escribir en el portapapeles",
+      "service_notifications": "Mostrar notificaciones del sistema en este dispositivo",
       "sync_transport": "Proporcionar un backend de sincronización que almacena tus datos cifrados de extremo a extremo en un servidor de tu elección",
       "library_metadata": "Aportar información de los libros que consultes, como valoraciones o datos de publicación"
     },

@@ -32,7 +32,7 @@ export const HOST_SERVICE_CATALOG = {
   ui: { version: "1.19.0", permission: null },
   schedules: { version: "2.1.0", permission: null },
   jobs: { version: "1.1.0", permission: null },
-  changes: { version: "1.0.0", permission: null },
+  changes: { version: "1.1.0", permission: null },
   transactions: { version: "1.0.0", permission: null },
   session: { version: "2.19.0", permission: null },
   plugins: { version: "1.10.0", permission: null },
@@ -44,6 +44,7 @@ export const HOST_SERVICE_CATALOG = {
   network: { version: "2.3.0", permission: "service:network" },
   llm: { version: "1.8.0", permission: "service:llm" },
   clipboard: { version: "1.1.0", permission: "service:clipboard" },
+  notifications: { version: "1.0.0", permission: "service:notifications" },
 } as const;
 
 export type HostServiceId = keyof typeof HOST_SERVICE_CATALOG;

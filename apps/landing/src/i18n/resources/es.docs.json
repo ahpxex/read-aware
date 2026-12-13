@@ -99,6 +99,10 @@
         "purpose": "Buscar, paginar, inspeccionar y corregir memorias; trabajar con perfiles, entidades, clasificación, grafos y paquetes de contexto versionados.",
         "hostOwns": "Alcance de libro y global, escrituras condicionales, límites contra spoilers, autoridad de generación y versiones de contexto inmutables."
       },
+      "domains__reminders": {
+        "purpose": "Leer los recordatorios del lector y cambiar los que creó este plugin: únicos, diarios o semanales, opcionalmente como alarma.",
+        "hostOwns": "Almacenamiento por eventos y sincronización, propiedad por plugin, límites de recordatorios activos, acceso a libros y entrega en cada dispositivo."
+      },
       "contributions__uriHandlers": {
         "purpose": "Aportar la contribución de plugin uriHandlers mediante el contrato público.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
@@ -239,6 +243,10 @@
         "purpose": "Escribir texto o una imagen sellada compatible en el portapapeles del sistema.",
         "hostOwns": "El host controla la autoridad, los límites, la cancelación y la propiedad de los recursos según el servicio."
       },
+      "services__notifications": {
+        "purpose": "Mostrar al instante una notificación del sistema en este dispositivo; al tocarla se abre un libro o la página de ajustes del plugin.",
+        "hostOwns": "Permiso, consentimiento del sistema, límites de frecuencia, atribución y lo que puede abrir un toque."
+      },
       "schemas__views": {
         "purpose": "Describir listas, formularios, detalles, markdown y diseños de bloques renderizados por el host.",
         "hostOwns": "El host valida el esquema y controla la representación, los valores seguros y el ciclo de vida."
@@ -344,9 +352,12 @@
       "service__network": "Leer y gestionar service network según la autorización del host.",
       "service__llm": "Leer y gestionar service llm según la autorización del host.",
       "service__clipboard": "Leer y gestionar service clipboard según la autorización del host.",
+      "service__notifications": "Mostrar notificaciones inmediatas del sistema en este dispositivo.",
       "conversations__write": "Leer y gestionar conversations write según la autorización del host.",
       "memory__read": "Leer y gestionar memory read según la autorización del host.",
       "memory__write": "Leer y gestionar memory write según la autorización del host.",
+      "reminders__read": "Leer los recordatorios y cuándo vuelven a sonar; el libro vinculado solo dentro del acceso a libros.",
+      "reminders__write": "Crear recordatorios y cambiar o eliminar solo los creados por este plugin.",
       "service__diagnostics": "Leer y gestionar service diagnostics según la autorización del host.",
       "service__sync": "Leer y gestionar service sync según la autorización del host."
     },

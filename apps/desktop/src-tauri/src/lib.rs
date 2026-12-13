@@ -1360,6 +1360,7 @@ pub fn run() {
             reminders::reminders_ringing,
             reminders::reminders_alarm_stop,
             reminders::reminders_permission,
+            reminders::notifications_send,
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,
             storage::annotations_page,

@@ -15,6 +15,7 @@ import {
   AppError,
   normalizeReminderFields,
   type EventOrigin,
+  type ProjectionInvalidation,
   type Reminder,
   type ReminderFields,
 } from "@read-aware/core";
@@ -39,8 +40,20 @@ export function remindersFull(reminders: readonly Reminder[], now = Date.now()):
   return reminders.filter((reminder) => !isSpentReminder(reminder, now)).length >= REMINDERS_MAX;
 }
 
-function limitReached(): AppError {
-  return new AppError("reminders/limit", `At most ${REMINDERS_MAX} reminders still to ring`);
+/** A plugin's own share of that limit, so no plugin can crowd out the reader's reminders. */
+export const PLUGIN_REMINDERS_MAX = 16;
+
+function limitReached(max = REMINDERS_MAX): AppError {
+  return new AppError("reminders/limit", `At most ${max} reminders still to ring`);
+}
+
+/** Throws when one more reminder still to ring from `origin` would pass a limit. */
+function assertRoom(reminders: readonly Reminder[], origin: DomainActor, now = Date.now()): void {
+  if (remindersFull(reminders, now)) throw limitReached();
+  const actor = actorOrigin(origin);
+  if (!actor.startsWith("plugin:")) return;
+  const own = reminders.filter((reminder) => reminder.origin === actor && !isSpentReminder(reminder, now));
+  if (own.length >= PLUGIN_REMINDERS_MAX) throw limitReached(PLUGIN_REMINDERS_MAX);
 }
 
 export { observeReminderInvalidation };
@@ -85,7 +98,7 @@ function assertRingable(fields: ReminderFields, now = Date.now()): void {
 export async function createReminder(input: unknown, origin: DomainActor = "user"): Promise<Reminder> {
   const fields = normalizeReminderFields(input);
   assertRingable(fields);
-  if (remindersFull(await listReminders())) throw limitReached();
+  assertRoom(await listReminders(), origin);
   const id = crypto.randomUUID();
   await commitDomainEvents({ type: "reminder.created", origin, payload: { reminderId: id, ...fields } });
   return (await getReminder(id)) ?? reminderFromFields(id, fields, actorOrigin(origin));
@@ -96,7 +109,7 @@ export async function updateReminder(id: string, input: unknown, origin: DomainA
   assertRingable(fields);
   const current = await changeable(id, origin);
   // Moving a rung one-off ahead makes it count again.
-  if (isSpentReminder(current) && remindersFull(await listReminders())) throw limitReached();
+  if (isSpentReminder(current)) assertRoom(await listReminders(), origin);
   await commitDomainEvents({ type: "reminder.updated", origin, payload: { reminderId: id, ...fields } });
   const updated = await getReminder(id);
   if (!updated) throw notFound();
@@ -119,4 +132,61 @@ export async function removeReminder(id: string, origin: DomainActor = "user"): 
 function reminderFromFields(id: string, fields: ReminderFields, origin: EventOrigin): Reminder {
   const at = new Date().toISOString();
   return { id, ...fields, enabled: true, origin, createdAt: at, updatedAt: at };
+}
+
+export type RemindersDomain = {
+  queries: {
+    /** Every reminder, oldest first, each with when it next rings on this device. */
+    list(): Promise<Reminder[]>;
+    get(id: string): Promise<Reminder | null>;
+  };
+  commands: {
+    create(input: ReminderFields): Promise<Reminder>;
+    update(id: string, input: ReminderFields): Promise<Reminder>;
+    setEnabled(id: string, enabled: boolean): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+  events: {
+    /** A request to re-read, after any reminder change or a book merge/removal that relinks one. */
+    observeInvalidation(handler: (event: ProjectionInvalidation) => unknown): () => void;
+  };
+};
+
+/** The reminders domain as `origin` sees it. Reads are the same for every
+ * actor; who may change which reminder is decided by the commands above. */
+export function createRemindersDomain(origin: DomainActor, lifetime?: AbortSignal): RemindersDomain {
+  const live = () => lifetime?.throwIfAborted();
+  return {
+    queries: {
+      list: async () => {
+        live();
+        return listReminders();
+      },
+      get: async (id) => {
+        live();
+        return getReminder(String(id));
+      },
+    },
+    commands: {
+      create: async (input) => {
+        live();
+        return createReminder(input, origin);
+      },
+      update: async (id, input) => {
+        live();
+        return updateReminder(String(id), input, origin);
+      },
+      setEnabled: async (id, enabled) => {
+        live();
+        return setReminderEnabled(String(id), enabled, origin);
+      },
+      remove: async (id) => {
+        live();
+        return removeReminder(String(id), origin);
+      },
+    },
+    events: {
+      observeInvalidation: (handler) => observeReminderInvalidation(handler, lifetime, origin),
+    },
+  };
 }

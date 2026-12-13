@@ -5,7 +5,9 @@
  * `reader-overrides`) lets a book reopen with its panels exactly as left.
  *
  * Only the docked (desktop/tablet) layout reads and writes this store. The
- * exclusive phone layout keeps its full-screen TOC/chat sheets transient in
+ * docks are columns beside the page there, so each one stays as it was left:
+ * the contents, the notes (the left dock's other view) and the AI chat. The
+ * exclusive phone layout keeps its full-screen sheets transient in
  * `useReaderPanels`, so a phone session neither restores nor records them here.
  */
 
@@ -37,13 +39,12 @@ export function readerPanelRenderActor(
   if (controlsChanged) inputs.push(sources.controls);
   if (!previous || previous.layout !== next.layout) inputs.push(sources.environment);
   if (!previous || JSON.stringify(previous.sizes) !== JSON.stringify(next.sizes)) inputs.push(sources.sizes);
-  // Docked TOC/chat come from the persisted layout store; every other open
-  // change (popovers, and TOC/chat sheets in exclusive layout) is transient.
+  // Docked TOC/notes/chat come from the persisted layout store; every other
+  // open change (the appearance popover, and sheets in exclusive layout) is transient.
   const changedPanels = (["toc", "chat", "annotations", "appearance"] as const).filter(
     (panel) => !previous || previous.panels[panel].open !== next.panels[panel].open,
   );
-  const persisted = (panel: (typeof changedPanels)[number]) =>
-    (panel === "toc" || panel === "chat") && next.layout === "docked";
+  const persisted = (panel: (typeof changedPanels)[number]) => panel !== "appearance" && next.layout === "docked";
   if (!previous || changedPanels.some(persisted)) inputs.push(sources.layout);
   if (previous && (!controlsChanged || next.controlsVisible) && changedPanels.some((panel) => !persisted(panel)))
     inputs.push(sources.transient);
@@ -61,12 +62,18 @@ export type ReaderPanelLayout = {
   tocOpen: boolean;
   /** Whether the right-hand AI chat panel is open. */
   notesOpen: boolean;
+  /** Whether the left dock shows the book's notes; it wins over the contents
+   * while both are open. Added after the first two, so older entries lack it. */
+  annotationsOpen: boolean;
 };
 
 export const DEFAULT_PANEL_LAYOUT: ReaderPanelLayout = {
   tocOpen: false,
   notesOpen: false,
+  annotationsOpen: false,
 };
+
+const LAYOUT_KEYS = ["tocOpen", "notesOpen", "annotationsOpen"] as const;
 
 type PanelLayoutStore = Record<string, ReaderPanelLayout>;
 
@@ -82,6 +89,7 @@ function readStore(raw: string | null): PanelLayoutStore {
       result[bookId] = {
         tocOpen: value.tocOpen === true,
         notesOpen: value.notesOpen === true,
+        annotationsOpen: value.annotationsOpen === true,
       };
     }
     return result;
@@ -129,11 +137,15 @@ export function updateReaderPanelLayout(
     const raw = readerPanelLayoutStore.getSnapshot();
     const previous = getReaderPanelLayout(bookId, raw);
     const next = update({ ...previous });
-    if (typeof next?.tocOpen !== "boolean" || typeof next?.notesOpen !== "boolean") {
+    if (!next || LAYOUT_KEYS.some((key) => typeof next[key] !== "boolean")) {
       throw new AppError("reader/invalid-target", "Panel layout requires boolean values");
     }
-    const layout = { tocOpen: next.tocOpen, notesOpen: next.notesOpen };
-    if (layout.tocOpen === previous.tocOpen && layout.notesOpen === previous.notesOpen) return layout;
+    const layout: ReaderPanelLayout = {
+      tocOpen: next.tocOpen,
+      notesOpen: next.notesOpen,
+      annotationsOpen: next.annotationsOpen,
+    };
+    if (LAYOUT_KEYS.every((key) => layout[key] === previous[key])) return layout;
     const store = readStore(raw);
     Object.defineProperty(store, bookId, { value: layout, enumerable: true, configurable: true, writable: true });
     return localKV.setItemAsync(STORAGE_KEY, JSON.stringify(store), origin).then(() => layout);

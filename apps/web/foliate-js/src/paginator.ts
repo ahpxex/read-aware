@@ -542,7 +542,9 @@ export class Paginator extends HTMLElement {
       (event) => {
         const { detail } = event as CustomEvent<ResourceTransformDetail>;
         if (detail.type !== "text/css") return;
-        const w = innerWidth;
+        // A book's `vw` means the reading column it is laid out in, which side
+        // panels can make narrower than the window; `vh` stays the window's.
+        const w = this.getBoundingClientRect().width || innerWidth;
         const h = innerHeight;
         detail.data = Promise.resolve(detail.data).then((data) =>
           typeof data !== "string"

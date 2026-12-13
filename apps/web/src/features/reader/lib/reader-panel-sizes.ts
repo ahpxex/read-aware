@@ -62,11 +62,19 @@ export function updateReaderPanelWidth(
   });
 }
 
-/** Live panel widths. Seeded from storage; the resize handles persist on release. */
-export const readerPanelSizesAtom = atom<ReaderPanelSizes>(readReaderPanelSizes());
-readerPanelSizesAtom.onMount = (set) => {
+function followStoredSizes(set: (sizes: ReaderPanelSizes) => void): () => void {
   set(readReaderPanelSizes());
   return onLocalKVChange((key, value, origin) => {
     if (key === STORAGE_KEY) set(readReaderPanelSizes(origin, value));
   });
-};
+}
+
+/** Live panel widths. Seeded from storage; the resize handles persist on release. */
+export const readerPanelSizesAtom = atom<ReaderPanelSizes>(readReaderPanelSizes());
+readerPanelSizesAtom.onMount = followStoredSizes;
+
+/** The stored widths alone: what a resize handle commits on release, or an
+ * agent or plugin sets — never a drag in progress. The page's reserved room
+ * follows these, so dragging a dock reflows the book once, when it ends. */
+export const committedReaderPanelSizesAtom = atom<ReaderPanelSizes>(readReaderPanelSizes());
+committedReaderPanelSizesAtom.onMount = followStoredSizes;

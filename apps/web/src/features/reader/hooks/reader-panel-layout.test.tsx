@@ -20,7 +20,7 @@ import {
 import { buildPluginContext } from "../../plugins/runtime/plugin-context";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { useReaderControls } from "./useReaderControls";
-import { useReaderPanels } from "./useReaderPanels";
+import { useReaderPanels, type ReservedDocks } from "./useReaderPanels";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
 import { readerPanelAcknowledgementsAtom, readerPanelIntentAtom } from "../state/panel-intent";
 import { askAiRequestAtom } from "../../ai/state/chat-intent";
@@ -54,13 +54,15 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     bookId,
     exclusive,
     layoutOrigin,
+    reserved,
   }: {
     bookId: string;
     exclusive: boolean;
     layoutOrigin?: DomainActor;
+    reserved?: ReservedDocks;
   }) {
     const controls = useReaderControls();
-    state = useReaderPanels(bookId, controls.visible, exclusive, controls.origin, layoutOrigin);
+    state = useReaderPanels(bookId, controls.visible, exclusive, controls.origin, layoutOrigin, reserved);
     useLayoutEffect(() => readingRuntime.bindControls(sessionId, controls.controls), [bookId, controls.controls]);
     return (
       <>
@@ -71,12 +73,12 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       </>
     );
   }
-  const render = (bookId = "book", exclusive = false) =>
+  const render = (bookId = "book", exclusive = false, reserved?: ReservedDocks) =>
     root.render(
       <StrictMode>
         <ToastProvider>
           <LocalWriteFailureToasts />
-          <Harness bookId={bookId} exclusive={exclusive} />
+          <Harness bookId={bookId} exclusive={exclusive} reserved={reserved} />
         </ToastProvider>
       </StrictMode>,
     );
@@ -265,14 +267,14 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       await tick();
     });
     expect(pending).toHaveLength(1);
-    expect(JSON.parse(pending[0].value).book).toEqual({ tocOpen: true, notesOpen: true });
+    expect(JSON.parse(pending[0].value).book).toEqual({ tocOpen: true, notesOpen: true, annotationsOpen: false });
     await act(async () => {
       pending.shift()!.commit();
       await tick();
     });
     await second;
     expect(state.chatFocusRequestId).toBe(1);
-    expect(JSON.parse(disk.get(key)!).other).toEqual({ tocOpen: true, notesOpen: true });
+    expect(JSON.parse(disk.get(key)!).other).toEqual({ tocOpen: true, notesOpen: true, annotationsOpen: false });
   });
   test("new intent reads a failed predecessor's rollback instead of its optimistic sibling field", async () => {
     const first = requestPanel("toc", true).catch((error) => error);
@@ -284,7 +286,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       await tick();
     });
     await first;
-    expect(JSON.parse(pending[0].value).book).toEqual({ tocOpen: false, notesOpen: true });
+    expect(JSON.parse(pending[0].value).book).toEqual({ tocOpen: false, notesOpen: true, annotationsOpen: false });
     await act(async () => {
       pending.shift()!.commit();
       await tick();
@@ -348,7 +350,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       render("other", true);
       await tick();
     });
-    expect(getReaderPanelLayout("other")).toEqual({ tocOpen: true, notesOpen: true });
+    expect(getReaderPanelLayout("other")).toEqual({ tocOpen: true, notesOpen: true, annotationsOpen: false });
     expect(state.toc).toBe(false);
     expect(state.chat).toBe(false);
     expect(readerPanels.snapshot()).toMatchObject({
@@ -389,7 +391,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     })();
     await docked;
     expect(state.chat).toBe(true);
-    expect(JSON.parse(disk.get(key)!).book).toEqual({ tocOpen: false, notesOpen: true });
+    expect(JSON.parse(disk.get(key)!).book).toEqual({ tocOpen: false, notesOpen: true, annotationsOpen: false });
     await act(async () => {
       render("book", true);
       await tick();
@@ -446,25 +448,54 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     expect(pending).toHaveLength(0);
     expect(JSON.parse(disk.get(key)!).book.notesOpen).toBe(false);
   });
-  test("transient panels do not persist and hiding chrome closes them without clearing dock preferences", async () => {
+  test("docked notes persist like the contents; hiding chrome closes only the appearance popover", async () => {
     hold = false;
-    const toc = requestPanel("toc", true);
-    await flush();
-    await toc;
-    for (const panel of ["annotations", "appearance"] as const) {
+    for (const panel of ["toc", "annotations", "appearance"] as const) {
       const p = requestPanel(panel, true);
       await flush();
       await p;
     }
     const before = disk.get(key);
+    expect(JSON.parse(before!).book).toEqual({ tocOpen: true, notesOpen: false, annotationsOpen: true });
     const hide = begin(() => readingRuntime.setControls(false));
     await flush();
     await hide;
     expect(state.appearance).toBe(false);
-    expect(state.annotations).toBe(false);
+    expect(state.annotations).toBe(true);
     expect(state.toc).toBe(true);
+    // No room was made beside the page, so the docks float over it and hide with the chrome.
     expect(readerPanels.snapshot()?.panels.toc).toEqual({ open: true, visible: false });
+    expect(readerPanels.snapshot()?.panels.annotations).toEqual({ open: true, visible: false });
     expect(disk.get(key)).toBe(before);
+  });
+  test("docks the page makes room for stay visible while the chrome hides", async () => {
+    hold = false;
+    await act(async () => {
+      render("book", false, { left: true, right: true });
+      await tick();
+    });
+    for (const panel of ["annotations", "chat"] as const) {
+      const p = requestPanel(panel, true);
+      await flush();
+      await p;
+    }
+    const hide = begin(() => readingRuntime.setControls(false));
+    await flush();
+    await hide;
+    const panels = readerPanels.snapshot()?.panels;
+    expect(readerPanels.snapshot()?.controlsVisible).toBe(false);
+    expect(panels?.annotations).toEqual({ open: true, visible: true });
+    expect(panels?.chat).toEqual({ open: true, visible: true });
+    expect(panels?.toc).toEqual({ open: false, visible: false });
+    expect(state.leftShown).toBe(true);
+    expect(state.rightShown).toBe(true);
+    // Only the chat keeps its room: the left dock floats again and hides with the chrome.
+    await act(async () => {
+      render("book", false, { left: false, right: true });
+      await tick();
+    });
+    expect(readerPanels.snapshot()?.panels.annotations).toEqual({ open: true, visible: false });
+    expect(readerPanels.snapshot()?.panels.chat).toEqual({ open: true, visible: true });
   });
   test("same-value requests skip persistence and helper parsing defends malformed legacy values", async () => {
     const same = requestPanel("toc", false);
@@ -475,7 +506,11 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       updateReaderPanelLayout("book", (p) => ({ ...p, tocOpen: "yes" as unknown as boolean })),
     ).rejects.toMatchObject({ code: "reader/invalid-target" });
     for (const raw of ["[]", "invalid", "{}"])
-      expect(getReaderPanelLayout("toString", raw)).toEqual({ tocOpen: false, notesOpen: false });
+      expect(getReaderPanelLayout("toString", raw)).toEqual({
+        tocOpen: false,
+        notesOpen: false,
+        annotationsOpen: false,
+      });
   });
   test("simultaneous host writers preserve independent book records", async () => {
     const first = updateReaderPanelLayout("book", (p) => ({ ...p, tocOpen: true }));
@@ -488,8 +523,8 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     });
     await first;
     expect(JSON.parse(pending[0].value)).toEqual({
-      book: { tocOpen: true, notesOpen: false },
-      other: { tocOpen: true, notesOpen: false },
+      book: { tocOpen: true, notesOpen: false, annotationsOpen: false },
+      other: { tocOpen: true, notesOpen: false, annotationsOpen: false },
     });
     await act(async () => {
       pending.shift()!.commit();
@@ -714,7 +749,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
           expect(errors).toEqual([]);
           expect(cycles).toBe(n + 1);
           expect(readerPanels.snapshot()?.panels).toMatchObject({ toc: { open: false }, chat: { open: true } });
-          expect(JSON.parse(disk.get(key)!).book).toEqual({ tocOpen: false, notesOpen: true });
+          expect(JSON.parse(disk.get(key)!).book).toEqual({ tocOpen: false, notesOpen: true, annotationsOpen: false });
           const close = requestPanel("chat", false);
           await flush();
           await close;
@@ -785,6 +820,6 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("21 pass");
+    expect(output).toContain("22 pass");
   }, 30_000);
 }

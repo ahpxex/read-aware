@@ -14,6 +14,7 @@ import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import { useReadingTimeTracker } from "../hooks/useReadingTimeTracker";
 import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
+import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
@@ -114,8 +115,11 @@ export function ReaderWorkspace({
   onStandbyFailure,
 }: ReaderWorkspaceProps) {
   const { t } = useTranslation(["reader", "common"]);
-  const contentFocus = useRef<HTMLDivElement | null>(null);
-  useReaderFocusTarget(selectedBook.id, "content", contentFocus);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  useReaderFocusTarget(selectedBook.id, "content", workspaceRef);
+  // The room the open docks take beside the page, decided before the chrome
+  // mounts so a book reopening with a dock open lays out once.
+  const docks = useReaderDockReservation(selectedBook.id, workspaceRef);
   const { effective: readerSettings } = useReaderAppearance(selectedBook.id);
   const readerPalette = useReaderPalette(readerSettings.theme);
   const themeBg = readerPalette.bg;
@@ -213,82 +217,87 @@ export function ReaderWorkspace({
       // cleanly when the incoming layer is already opaque — two simultaneous
       // fades let the body background flash through.
       className="relative h-screen w-full"
-      ref={contentFocus}
+      ref={workspaceRef}
       tabIndex={-1}
       style={{ backgroundColor: themeBg }}
     >
-      {readerSource ? (
-        <FoliateReaderView
-          selectedBook={selectedBook}
-          initialBook={readerSource.data}
-          readerSettings={readerSettings}
-          shellVisible={overlayVisible}
-          stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
-          onCloseReader={onCloseReader}
-          onRetryOpen={() => onRetryOpen(selectedBook)}
-          onContentClick={onToggleShell}
-          onContentScroll={onHideShell}
-          onReadingActivity={recordActivity}
-          readingClock={readingClock}
-          onPageChange={handlePageChange}
-          onProgressChange={handleProgressChange}
-          onFractionChange={onReaderFractionChange}
-          onTocChange={onTocChange}
-          onCurrentChapterChange={onCurrentChapterChange}
-          onReadingCursorChange={setReadingCursor}
-          onBookReady={(foliateBook) => onBookReady(selectedBook, foliateBook)}
-          onFixedLayoutChange={setIsFixedLayout}
-          // A function is the value: the updater form would call it.
-          onPageLocatorChange={(pageAt) => setPageLocator(() => pageAt)}
-          textUnitModeActive={textUnitModeActive}
-          textUnitMode={textUnitMode}
-          textUnitModeSupport={modeSupport}
-          modeController={modeControl.controller}
-          modeRequest={modeControl.request}
-          onModeUnitChange={modeControl.setUnit}
-          onExitTextUnitMode={exitTextUnitMode}
-          onTextUnitModeStep={onHideShell}
-          initialProgress={selectedEpubProgress}
-          chapterNavigationRequest={chapterNavigationRequest}
-          annotationNavigationRequest={annotationNavigationRequest}
-          fractionNavigationRequest={fractionNavigationRequest}
-          standby={standby}
-          onStandbyFailure={onStandbyFailure}
-        />
-      ) : null}
+      {/* The page column: the window less the docks that sit beside it. The
+          book lays itself out in this box, so opening, closing or resizing a
+          dock reflows the text once instead of hiding part of it. */}
+      <div className="absolute inset-y-0" style={{ left: docks.left, right: docks.right }}>
+        {readerSource ? (
+          <FoliateReaderView
+            selectedBook={selectedBook}
+            initialBook={readerSource.data}
+            readerSettings={readerSettings}
+            shellVisible={overlayVisible}
+            stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
+            onCloseReader={onCloseReader}
+            onRetryOpen={() => onRetryOpen(selectedBook)}
+            onContentClick={onToggleShell}
+            onContentScroll={onHideShell}
+            onReadingActivity={recordActivity}
+            readingClock={readingClock}
+            onPageChange={handlePageChange}
+            onProgressChange={handleProgressChange}
+            onFractionChange={onReaderFractionChange}
+            onTocChange={onTocChange}
+            onCurrentChapterChange={onCurrentChapterChange}
+            onReadingCursorChange={setReadingCursor}
+            onBookReady={(foliateBook) => onBookReady(selectedBook, foliateBook)}
+            onFixedLayoutChange={setIsFixedLayout}
+            // A function is the value: the updater form would call it.
+            onPageLocatorChange={(pageAt) => setPageLocator(() => pageAt)}
+            textUnitModeActive={textUnitModeActive}
+            textUnitMode={textUnitMode}
+            textUnitModeSupport={modeSupport}
+            modeController={modeControl.controller}
+            modeRequest={modeControl.request}
+            onModeUnitChange={modeControl.setUnit}
+            onExitTextUnitMode={exitTextUnitMode}
+            onTextUnitModeStep={onHideShell}
+            initialProgress={selectedEpubProgress}
+            chapterNavigationRequest={chapterNavigationRequest}
+            annotationNavigationRequest={annotationNavigationRequest}
+            fractionNavigationRequest={fractionNavigationRequest}
+            standby={standby}
+            onStandbyFailure={onStandbyFailure}
+          />
+        ) : null}
 
-      {!readerSource && !standby && (
-        <div className="absolute inset-0 flex items-center justify-center bg-paper px-8">
-          {readerLoadError ? (
-            <ReaderFailureView
-              title={t("openErrorTitle")}
-              bookTitle={selectedBook.title}
-              message={
-                readerLoadError.kind === "generic"
-                  ? readerLoadError.message
-                  : t(`fileMissing.${readerLoadError.reason}`)
-              }
-              action={recoveryAction}
-              onBack={onCloseReader}
-            />
-          ) : (
-            showSourceLoader && <Spinner size="md" label={t("opening", { name: selectedBook.title })} />
-          )}
-        </div>
-      )}
+        {!readerSource && !standby && (
+          <div className="absolute inset-0 flex items-center justify-center bg-paper px-8">
+            {readerLoadError ? (
+              <ReaderFailureView
+                title={t("openErrorTitle")}
+                bookTitle={selectedBook.title}
+                message={
+                  readerLoadError.kind === "generic"
+                    ? readerLoadError.message
+                    : t(`fileMissing.${readerLoadError.reason}`)
+                }
+                action={recoveryAction}
+                onBack={onCloseReader}
+              />
+            ) : (
+              showSourceLoader && <Spinner size="md" label={t("opening", { name: selectedBook.title })} />
+            )}
+          </div>
+        )}
 
-      {readerSource && !standby && (
-        <ReaderHeaderFooter
-          layout={headerFooterLayout}
-          palette={readerPalette}
-          dimmed={headerVisible}
-          bookTitle={selectedBook.title}
-          chapterTitle={headerFooterChapterTitle}
-          progress={readerProgress}
-          currentPage={currentPage}
-          totalPages={totalPages}
-        />
-      )}
+        {readerSource && !standby && (
+          <ReaderHeaderFooter
+            layout={headerFooterLayout}
+            palette={readerPalette}
+            dimmed={headerVisible}
+            bookTitle={selectedBook.title}
+            chapterTitle={headerFooterChapterTitle}
+            progress={readerProgress}
+            currentPage={currentPage}
+            totalPages={totalPages}
+          />
+        )}
+      </div>
 
       {/* The chrome, its panels and the book's conversation belong to a
           reading: a standing reader mounts none of them. */}
@@ -321,6 +330,7 @@ export function ReaderWorkspace({
           onToggleTextUnitMode={toggleTextUnitMode}
           fixedLayout={isFixedLayout}
           textUnitModeSupported={modeSupport === "supported"}
+          docks={docks}
         />
       )}
     </div>

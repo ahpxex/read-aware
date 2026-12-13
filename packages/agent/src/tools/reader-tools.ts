@@ -343,7 +343,7 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
     name: "get_reader_panels",
     label: "Reader panels",
     description:
-      "Read which TOC, annotations, appearance and chat panels are selected and visible, their shared preferred TOC/chat widths, and docked/exclusive layout in the active reader. Preferred CSS-pixel widths are ignored in exclusive (narrow-window) layout. Returns no book content. Null means no ready panel surface; a book-scoped turn cannot inspect another book's panels.",
+      "Read which TOC, annotations, appearance and chat panels are selected and visible, their shared preferred TOC/chat widths, and docked/exclusive layout in the active reader. Preferred CSS-pixel widths are ignored in exclusive (narrow-window) layout. Visible means on screen: a docked TOC, notes or chat panel the page makes room for stays visible while the reader controls are hidden; one the window is too narrow for shows only with the controls. Returns no book content. Null means no ready panel surface; a book-scoped turn cannot inspect another book's panels.",
     parameters: obj({}),
     execute: async () => {
       const snapshot = await deps.reader.getPanels();

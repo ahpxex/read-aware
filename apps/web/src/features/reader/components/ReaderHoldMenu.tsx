@@ -89,7 +89,7 @@ export function ReaderHoldMenu({
     <div ref={containerRef} className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
       <div
         ref={positionedRef}
-        className="ra-motion-overlay-pop pointer-events-auto absolute flex flex-col items-center gap-1.5"
+        className="ra-motion-overlay-pop pointer-events-auto absolute flex max-w-[calc(100%-1.25rem)] flex-col items-center gap-1.5"
         style={position}
       >
         {/* Icons carry no visible text on touch; the raised action is named
@@ -108,7 +108,7 @@ export function ReaderHoldMenu({
             ref={menuRef}
             role="toolbar"
             aria-label={title}
-            className="flex max-w-[calc(100vw-1.25rem)] items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]"
+            className="flex max-w-full items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]"
           >
             {actions.map((action, index) => (
               <IconButton

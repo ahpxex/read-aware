@@ -10,6 +10,7 @@ import {
   MagnifyingGlass,
   Notebook,
   TextAa,
+  X,
 } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
@@ -33,6 +34,7 @@ import { findTocIndexForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
 import { buildProgressMarks } from "../lib/reader-progress";
+import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useReaderPanels } from "../hooks/useReaderPanels";
 import { useReaderPanelSizes } from "../hooks/useReaderPanelSizes";
 import { useReaderModeSelection } from "../hooks/useReaderModeSelection";
@@ -89,6 +91,9 @@ type ReaderShellOverlayProps = {
   fixedLayout?: boolean;
   /** The book has running text a text-unit mode can step through (see useReadingModeSupport). */
   textUnitModeSupported?: boolean;
+  /** The room the page makes for each open dock (see useReaderDockReservation).
+   * A dock with room stays beside the page; one without floats over it. */
+  docks?: ReaderDockReservation;
 };
 
 const log = createLogger("reader");
@@ -114,6 +119,7 @@ export function ReaderShellOverlay({
   onToggleTextUnitMode,
   fixedLayout = false,
   textUnitModeSupported = !fixedLayout,
+  docks = NO_DOCK_RESERVATION,
 }: ReaderShellOverlayProps) {
   const { t } = useTranslation("reader");
   // A text-unit mode segments running text — there is none to segment in a
@@ -159,11 +165,16 @@ export function ReaderShellOverlay({
     chat: notesOpen,
     appearance: appearanceOpen,
     annotations: annotationsOpen,
+    leftShown,
+    rightShown,
     chatFocusRequestId,
     chatFocusOrigin,
     setPanel,
     changePanel,
-  } = useReaderPanels(bookId, visible, isPhone, visibilityOrigin, layoutOrigin);
+  } = useReaderPanels(bookId, visible, isPhone, visibilityOrigin, layoutOrigin, {
+    left: docks.left > 0,
+    right: docks.right > 0,
+  });
   const setTocOpen = (open: boolean) => setPanel("toc", open);
   const setNotesOpen = (open: boolean) => setPanel("chat", open);
   const setAppearanceOpen = (open: boolean) => setPanel("appearance", open);
@@ -174,10 +185,10 @@ export function ReaderShellOverlay({
 
   // Phone-width: the side docks become full-screen sheets (below the top bar),
   // so only one can be open at a time and resizing is meaningless.
-  // Left panel: the contents ("toc" panel, docked and remembered per book) or
-  // the book's notes ("annotations" panel, so agents and plugins opening the
-  // notes land there; it wins while both are open). Right panel ("chat"): the
-  // AI conversation or the book search. Each view's header button shows it,
+  // Left panel: the contents ("toc" panel) or the book's notes ("annotations"
+  // panel, so agents and plugins opening the notes land there; it wins while
+  // both are open), each docked and remembered per book. Right panel ("chat"):
+  // the AI conversation. Each view's header button shows it,
   // or hides its panel when that view is already showing.
   const sideOpen = tocOpen || annotationsOpen;
   const sideView: ReaderSideView = annotationsOpen ? "notes" : "contents";
@@ -888,25 +899,37 @@ export function ReaderShellOverlay({
       </div>
 
       {/* Middle zone -- panels dock to the edges while the reader shows through.
-          The panels stay mounted; `visible` only gates whether they are revealed.
-          Docked panels keep their open state, so dismissing then re-opening the
-          header restores whatever was showing (and avoids a re-fetch flash);
-          phone sheets are closed by the hook when the chrome hides. */}
-      <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 items-stretch justify-between">
+          The panels stay mounted; whether each is revealed comes from
+          useReaderPanels. A dock the page makes room for stays beside it while
+          the chrome comes and goes; one without room floats over the page and
+          shows with the chrome. Docks keep their open state, so dismissing
+          then re-opening the header restores whatever was showing (and avoids
+          a re-fetch flash); phone sheets are closed by the hook when the
+          chrome hides. Off a phone the zone runs up under the top bar, so a
+          dock fills the window's height: its top band (title and close) sits
+          beneath the bar, covered while the bar shows and revealed when it
+          hides, and the dock's content never moves as the chrome toggles. */}
+      <div
+        className="pointer-events-none relative z-10 flex min-h-0 flex-1 items-stretch justify-between"
+        style={isPhone ? undefined : { marginTop: "calc(-1 * var(--ra-reader-bar-height))" }}
+      >
         {/* While the bottom bar's drawer is open, a tap on the page closes
             the drawer rather than reaching the book (and toggling the chrome). */}
         {drawer && (
           <div aria-hidden="true" className="pointer-events-auto absolute inset-0 z-[1]" onClick={closeDrawer} />
         )}
         {/* The way back after a jump floats over the bottom of the page whether
-            or not the chrome shows; it comes first so the docked panels and
-            the phone's sheets cover it. It clears the footer strip, and the
-            unit navigator's bar where that mode puts one. A phone's bottom
-            bar already keeps this zone above the strip and the safe area. */}
+            or not the chrome shows; it comes first so floating docks and the
+            phone's sheets cover it, and it centres on the page between docks
+            that make room. It clears the footer strip, and the unit
+            navigator's bar where that mode puts one. A phone's bottom bar
+            already keeps this zone above the strip and the safe area. */}
         {jumpReturn.origin && (
           <div
-            className="absolute inset-x-0 flex justify-center px-4"
+            className="absolute flex justify-center px-4"
             style={{
+              left: docks.left,
+              right: docks.right,
               bottom: textUnitModeActive
                 ? "5rem"
                 : isPhone && !toolbarOnTop
@@ -923,29 +946,37 @@ export function ReaderShellOverlay({
           <section
             ref={tocSheetRef}
             aria-label={sideView === "notes" ? t("notes") : t("tableOfContents")}
-            inert={!(visible && sideOpen)}
+            inert={!(leftShown && sideOpen)}
             className={cn(
-              "flex min-h-0 flex-col transition-[transform,opacity] duration-200 ease-out",
+              // `invisible` once closed (visibility flips at the end of the
+              // fade): a hidden dock leaves the tab order and the accessibility
+              // tree even where `inert` and the standalone `translate` property
+              // behind `translate-x-*` are missing (Chrome < 102 / < 104).
+              "flex min-h-0 flex-col transition-[transform,opacity,visibility] duration-200 ease-out",
               "relative h-full shrink-0 border-r border-border-strong/70",
-              visible && sideOpen
-                ? "pointer-events-auto translate-x-0 opacity-100"
-                : "-translate-x-full opacity-0 pointer-events-none",
+              leftShown && sideOpen
+                ? "pointer-events-auto visible translate-x-0 opacity-100"
+                : "invisible -translate-x-full opacity-0 pointer-events-none",
             )}
             style={{
-              width: isPhone ? undefined : sizes.toc,
+              width: sizes.toc,
               backgroundColor: "var(--ra-main-surface-color)",
-              ...phoneSheetInsets,
+              paddingLeft: "var(--ra-safe-left)",
             }}
           >
-            {sidePanel(sideView)}
-            {!isPhone && (
-              <ReaderResizeHandle
-                edge="right"
-                ariaLabel={t("resizeContents")}
-                onResize={(delta) => adjustPanel("toc", delta)}
-                onCommit={persistPanelSizes}
-              />
-            )}
+            <DockBand
+              title={sideView === "notes" ? t("notes") : t("contents")}
+              closeLabel={sideView === "notes" ? t("closeNotesPanel") : t("closeContents")}
+              onClose={closeSide}
+              covered={visible}
+            />
+            <div className="min-h-0 flex-1">{sidePanel(sideView)}</div>
+            <ReaderResizeHandle
+              edge="right"
+              ariaLabel={t("resizeContents")}
+              onResize={(delta) => adjustPanel("toc", delta)}
+              onCommit={persistPanelSizes}
+            />
           </section>
         )}
 
@@ -956,36 +987,46 @@ export function ReaderShellOverlay({
           // Hidden via transforms (still in the DOM), so without `inert` a focused
           // composer would keep receiving keystrokes off-screen; `inert` also
           // blurs it and drops the panel out of the tab order while closed.
-          inert={!(visible && notesOpen)}
+          inert={!(rightShown && notesOpen)}
           className={cn(
-            "flex min-h-0 flex-col transition-[transform,opacity] duration-200 ease-out",
+            "flex min-h-0 flex-col transition-[transform,opacity,visibility] duration-200 ease-out",
             isPhone ? "absolute inset-0" : "relative h-full shrink-0 border-l border-border-strong/70",
-            visible && notesOpen
-              ? "pointer-events-auto translate-x-0 opacity-100"
-              : "translate-x-full opacity-0 pointer-events-none",
+            rightShown && notesOpen
+              ? "pointer-events-auto visible translate-x-0 opacity-100"
+              : "invisible translate-x-full opacity-0 pointer-events-none",
           )}
           style={{
             width: isPhone ? undefined : sizes.chat,
             backgroundColor: "var(--ra-main-surface-color)",
-            ...phoneSheetInsets,
+            ...(isPhone ? phoneSheetInsets : { paddingRight: "var(--ra-safe-right)" }),
           }}
         >
           {!isPhone && (
-            <ReaderResizeHandle
-              edge="left"
-              ariaLabel={t("resizeChat")}
-              onResize={(delta) => adjustPanel("chat", -delta)}
-              onCommit={persistPanelSizes}
-            />
+            <>
+              <ReaderResizeHandle
+                edge="left"
+                ariaLabel={t("resizeChat")}
+                onResize={(delta) => adjustPanel("chat", -delta)}
+                onCommit={persistPanelSizes}
+              />
+              <DockBand
+                title={t("aiChat")}
+                closeLabel={t("closeChat")}
+                onClose={() => setNotesOpen(false)}
+                covered={visible}
+              />
+            </>
           )}
-          <ChatPanel
-            bookId={bookId}
-            bookTitle={title}
-            focusRequestId={chatFocusRequestId}
-            focusOrigin={chatFocusOrigin}
-            readingCursor={readingCursor}
-            revealed={visible && notesOpen}
-          />
+          <div className="min-h-0 flex-1">
+            <ChatPanel
+              bookId={bookId}
+              bookTitle={title}
+              focusRequestId={chatFocusRequestId}
+              focusOrigin={chatFocusOrigin}
+              readingCursor={readingCursor}
+              revealed={rightShown && notesOpen}
+            />
+          </div>
         </section>
       </div>
 
@@ -1001,6 +1042,33 @@ export function ReaderShellOverlay({
         />
       )}
       {isPhone && <ReaderSheet active={phoneSheet} render={renderPhoneSheet} onClose={closePhoneSheet} />}
+    </div>
+  );
+}
+
+/** A dock's top band: as tall as the top bar, which covers it while it shows.
+ * Once the chrome hides, the band names the dock and offers to close it, so a
+ * dock that stays beside the page can be dismissed without the chrome. */
+function DockBand({
+  title,
+  closeLabel,
+  onClose,
+  covered,
+}: {
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+  /** The top bar shows over the band; its controls are the ones to use then. */
+  covered: boolean;
+}) {
+  return (
+    <div
+      inert={covered}
+      className="flex shrink-0 items-center justify-between gap-2 pl-4 pr-2"
+      style={{ height: "var(--ra-reader-bar-height)", paddingTop: "var(--ra-safe-top)" }}
+    >
+      <span className="min-w-0 truncate text-caption text-fg-muted">{title}</span>
+      <IconButton size="sm" label={closeLabel} onClick={onClose} icon={<X size={16} aria-hidden="true" />} />
     </div>
   );
 }

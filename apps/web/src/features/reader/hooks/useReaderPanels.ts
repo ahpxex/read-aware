@@ -19,6 +19,7 @@ import {
   readerPanelLayoutStore,
   updateReaderPanelLayout,
   readerPanelRenderActor,
+  type ReaderPanelLayout,
 } from "../lib/reader-panel-layout";
 import { readerPanelSizesAtom, updateReaderPanelWidth } from "../lib/reader-panel-sizes";
 import { askAiRequestAtom } from "../../ai/state/chat-intent";
@@ -75,6 +76,17 @@ function usePanelIntent(
   }, [bookId, channel, id, targetBook, panel, origin, report, store]);
 }
 
+/** Which docks the page makes room for (see `reserveReaderDocks`). */
+export type ReservedDocks = { left: boolean; right: boolean };
+const NO_RESERVED_DOCKS: ReservedDocks = Object.freeze({ left: false, right: false });
+
+/** The panels docked layout keeps in the per-book layout store. */
+const DOCK_LAYOUT_KEYS: Partial<Record<ReaderPanel, keyof ReaderPanelLayout>> = {
+  toc: "tocOpen",
+  annotations: "annotationsOpen",
+  chat: "notesOpen",
+};
+
 type TransientPanels = {
   bookId: string;
   toc: boolean;
@@ -94,18 +106,22 @@ const closedTransient = (bookId: string, origin: DomainActor): TransientPanels =
 
 /** Native controls and external actors use the same bound presentation adapter.
  *
- * Docked (desktop/tablet) layout persists the TOC and chat docks per book so a
- * book reopens as it was left. Exclusive (phone) layout shows them as
- * full-screen sheets over the page, where a restored or remembered sheet is an
- * obstacle rather than a convenience: there they are transient like the
- * annotations/appearance popovers, close whenever the chrome hides, and never
- * touch the persisted docked layout. */
+ * Docked (desktop/tablet) layout persists the TOC, notes and chat docks per
+ * book so a book reopens as it was left. A dock the page makes room for
+ * (`reserved`) is a column beside the book: it stays on screen while the
+ * chrome comes and goes, so the reader can read alongside it. One the window
+ * is too narrow to make room for floats over the page and shows with the
+ * chrome. Exclusive (phone) layout shows the panels as full-screen sheets over
+ * the page, where a restored or remembered sheet is an obstacle rather than a
+ * convenience: there they are transient like the appearance popover, close
+ * whenever the chrome hides, and never touch the persisted docked layout. */
 export function useReaderPanels(
   bookId: string,
   visible: boolean,
   exclusive: boolean,
   controlsOrigin: DomainActor = "system",
   layoutOrigin?: DomainActor,
+  reserved: ReservedDocks = NO_RESERVED_DOCKS,
 ) {
   const sizes = useAtomValue(readerPanelSizesAtom);
   const layoutState = useSyncExternalStore(readerPanelLayoutStore.subscribe, readerPanelLayoutStore.getRenderSnapshot);
@@ -124,9 +140,13 @@ export function useReaderPanels(
   const selected = {
     toc: exclusive ? currentTransient?.toc === true : layout.tocOpen,
     chat: exclusive ? currentTransient?.chat === true : layout.notesOpen,
-    annotations: currentTransient?.annotations === true,
+    annotations: exclusive ? currentTransient?.annotations === true : layout.annotationsOpen,
     appearance: currentTransient?.appearance === true,
   };
+  // What is on screen. Transient panels already close with the chrome; a
+  // floating dock hides with it; a reserved dock stays beside the page.
+  const leftShown = !exclusive && (visible || reserved.left);
+  const rightShown = exclusive ? visible : visible || reserved.right;
   useLayoutEffect(() => {
     environment.current = { exclusive };
     const view: ReaderPanelsView = {
@@ -134,9 +154,12 @@ export function useReaderPanels(
       sizes,
       layout: exclusive ? "exclusive" : "docked",
       panels: {
-        toc: { open: selected.toc, visible: visible && selected.toc },
-        chat: { open: selected.chat, visible: visible && selected.chat },
-        annotations: { open: selected.annotations, visible: selected.annotations },
+        toc: { open: selected.toc, visible: (exclusive ? visible : leftShown) && selected.toc },
+        chat: { open: selected.chat, visible: rightShown && selected.chat },
+        annotations: {
+          open: selected.annotations,
+          visible: (exclusive || leftShown) && selected.annotations,
+        },
         appearance: { open: selected.appearance, visible: selected.appearance },
       },
     };
@@ -181,10 +204,9 @@ export function useReaderPanels(
           applyWidth: updateReaderPanelWidth,
           apply: async (panel, open, signal, origin) => {
             signal.throwIfAborted();
-            const dock = panel === "toc" || panel === "chat";
-            if (dock && !environment.current.exclusive) {
-              const key = panel === "toc" ? "tocOpen" : "notesOpen";
-              await updateReaderPanelLayout(bookId, (previous) => ({ ...previous, [key]: open }), signal, origin);
+            const dockKey = DOCK_LAYOUT_KEYS[panel];
+            if (dockKey && !environment.current.exclusive) {
+              await updateReaderPanelLayout(bookId, (previous) => ({ ...previous, [dockKey]: open }), signal, origin);
             } else
               setTransient((previous) =>
                 signal.aborted
@@ -266,6 +288,8 @@ export function useReaderPanels(
   usePanelIntent(bookId, "ask", askPanelIntent, report);
   return {
     ...selected,
+    leftShown,
+    rightShown,
     chatFocusRequestId: chatFocus.id,
     chatFocusOrigin: chatFocus.origin,
     setPanel,

@@ -248,7 +248,7 @@ export function ReaderSelectionMenu({
     <div ref={containerRef} className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       <div
         ref={menuRef}
-        className="ra-motion-overlay-pop pointer-events-auto absolute flex max-w-[calc(100vw-1.25rem)] flex-wrap items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]"
+        className="ra-motion-overlay-pop pointer-events-auto absolute flex max-w-[calc(100%-1.25rem)] flex-wrap items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]"
         style={position}
       >
         {layout.visible.map((id) => {

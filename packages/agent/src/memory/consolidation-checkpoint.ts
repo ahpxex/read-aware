@@ -1,5 +1,5 @@
 import type { MemorySnapshot } from "@read-aware/core";
-import { decayChanges } from "./consolidation";
+import { decayChanges } from "./decay";
 import { planConsolidationBatches, type ConsolidationBatch } from "./consolidation-batches";
 
 /**

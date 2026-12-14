@@ -29,6 +29,27 @@ fn default_memory_status() -> String {
     "active".to_string()
 }
 
+/// The text two memories must share to be the same memory: whitespace runs
+/// collapsed, lowercased. Admission deduplicates on it.
+pub(crate) fn canonical_memory_content(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// The indexed `memories.content_key` (v68): a SHA-256 of the canonical text,
+/// so admission finds a duplicate by lookup instead of scanning the scope.
+/// Equal keys are confirmed against the canonical text before use.
+pub(crate) fn memory_content_key(value: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!(
+        "{:x}",
+        Sha256::digest(canonical_memory_content(value).as_bytes())
+    )
+}
+
 pub fn row_to_memory(row: &rusqlite::Row) -> rusqlite::Result<Memory> {
     Ok(Memory {
         id: row.get("id")?,

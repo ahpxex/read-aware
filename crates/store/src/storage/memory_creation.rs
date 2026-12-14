@@ -1,6 +1,10 @@
 //! Admission for new local memory: authoritative deduplication and user-forgetting
 //! checks share the event/projection transaction. No network or fuzzy matching.
-use super::{events::commit_events_in_transaction, row_to_memory, EventRow, Memory};
+use super::{
+    events::commit_events_in_transaction,
+    memories::{canonical_memory_content as canonical, memory_content_key},
+    row_to_memory, EventRow, Memory,
+};
 use crate::error::CommandError;
 use rusqlite::{Connection, TransactionBehavior};
 use serde::Serialize;
@@ -14,13 +18,6 @@ pub struct MemoryCreation {
 }
 fn invalid() -> CommandError {
     CommandError::new("memory/invalid-input", "Invalid new memory")
-}
-fn canonical(value: &str) -> String {
-    value
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
 }
 
 pub fn memory_create_inner(
@@ -102,22 +99,14 @@ pub fn memory_create_inner(
     let mut duplicate = None;
     let mut forgotten = false;
     {
-        let mut stmt = tx.prepare("SELECT * FROM memories WHERE scope=?1 AND status IN ('active','forgotten') ORDER BY id")?;
-        let mut rows = stmt.query([&scope])?;
-        let mut count = 0usize;
-        let mut bytes = 0usize;
+        // Indexed by (scope, content_key): only rows with the same canonical
+        // text are read, however large the scope has grown.
+        let mut stmt = tx.prepare("SELECT * FROM memories WHERE scope=?1 AND content_key=?2 AND status IN ('active','forgotten') ORDER BY id")?;
+        let mut rows = stmt.query([&scope, &memory_content_key(text)])?;
         while let Some(row) = rows.next()? {
-            count += 1;
             let content = row.get_ref("content")?.as_str().map_err(|_| invalid())?;
-            bytes = bytes.saturating_add(content.len());
-            if count > 10000 || bytes > 8 * 1024 * 1024 || content.len() > 128 * 1024 {
-                return Err(CommandError::new(
-                    "memory/input-budget-exceeded",
-                    "Memory admission read set exceeds its budget",
-                ));
-            }
             if canonical(content) != target {
-                continue;
+                continue; // a SHA-256 collision, not the same memory
             }
             let current = super::memories::bounded_memory_row(row)?;
             if current.status == "active" && duplicate.is_none() {
@@ -239,7 +228,7 @@ mod tests {
         assert_eq!(count(&conn), 3);
     }
     #[test]
-    fn memory_creation_failure_is_atomic_and_oversized_candidates_or_read_sets_do_not_write() {
+    fn memory_creation_failure_is_atomic_and_oversized_candidates_do_not_write() {
         let mut conn = db();
         conn.execute_batch("CREATE TRIGGER reject_memory BEFORE INSERT ON memories BEGIN SELECT RAISE(ABORT,'injected'); END;").unwrap();
         assert!(memory_create_inner(&mut conn, &event("a", "Fact", 1), true).is_err());
@@ -252,18 +241,103 @@ mod tests {
             "memory/invalid-input"
         );
         memory_create_inner(&mut conn, &event("a", "Fact", 1), true).unwrap();
+        // An unrelated oversized row is never read: admission looks up only
+        // rows with the candidate's canonical text.
         conn.execute(
             "UPDATE memories SET content=?1 WHERE id='a'",
             ["x".repeat(128 * 1024 + 1)],
         )
         .unwrap();
-        assert_eq!(
+        assert!(
             memory_create_inner(&mut conn, &event("b", "Other", 2), true)
+                .unwrap()
+                .inserted
+        );
+        // A same-text row that is itself oversized still refuses to be read.
+        conn.execute(
+            "UPDATE memories SET content=?1 WHERE id='b'",
+            ["Other ".to_string() + &" ".repeat(128 * 1024)],
+        )
+        .unwrap();
+        assert_eq!(
+            memory_create_inner(&mut conn, &event("c", "other", 3), true)
                 .unwrap_err()
                 .code,
             "memory/input-budget-exceeded"
         );
-        assert_eq!(count(&conn), 1);
+        assert_eq!(count(&conn), 2);
+    }
+
+    #[test]
+    fn memory_creation_deduplicates_by_lookup_in_a_scope_past_the_old_scan_budget() {
+        let mut conn = db();
+        // More rows in one scope than the 10000-row scan that admission used to
+        // give up at, inserted straight into the projection for speed.
+        {
+            let tx = conn.transaction().unwrap();
+            {
+                let mut insert = tx
+                    .prepare("INSERT INTO memories (id,scope,kind,content,importance,evidence_count,created_at,updated_at) VALUES (?1,'user','fact',?2,0.5,1,'2026-01-01','2026-01-01')")
+                    .unwrap();
+                for index in 0..10_050 {
+                    insert
+                        .execute([format!("bulk-{index}"), format!("Bulk fact number {index}")])
+                        .unwrap();
+                }
+            }
+            tx.commit().unwrap();
+        }
+        let key: String = conn
+            .query_row(
+                "SELECT content_key FROM memories WHERE id='bulk-7'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(key, memory_content_key("bulk  FACT number 7"));
+        let fresh =
+            memory_create_inner(&mut conn, &event("new", "A brand new fact", 1), true).unwrap();
+        assert!(fresh.inserted);
+        let again = memory_create_inner(
+            &mut conn,
+            &event("dup", "  bulk fact NUMBER 10049 ", 2),
+            true,
+        )
+        .unwrap();
+        assert!(!again.inserted);
+        assert_eq!(again.memory.id, "bulk-10049");
+        // A content revision re-keys the row.
+        conn.execute(
+            "UPDATE memories SET content='Renamed fact' WHERE id='bulk-3'",
+            [],
+        )
+        .unwrap();
+        let renamed =
+            memory_create_inner(&mut conn, &event("ren", "renamed FACT", 3), true).unwrap();
+        assert_eq!(renamed.memory.id, "bulk-3");
+        assert!(
+            memory_create_inner(&mut conn, &event("old", "Bulk fact number 3", 4), true)
+                .unwrap()
+                .inserted
+        );
+    }
+
+    #[test]
+    fn the_v68_migration_keys_existing_memories() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_connection_pragmas(&conn).unwrap();
+        register_sql_functions(&conn).unwrap();
+        super::super::run_migrations_up_to(&mut conn, 67).unwrap();
+        conn.execute("INSERT INTO memories (id,scope,kind,content,importance,evidence_count,created_at,updated_at) VALUES ('old','user','fact','Likes   TEA',0.5,1,'2026-01-01','2026-01-01')", []).unwrap();
+        run_migrations(&mut conn).unwrap();
+        let key: String = conn
+            .query_row("SELECT content_key FROM memories WHERE id='old'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(key, memory_content_key("likes tea"));
+        let again = memory_create_inner(&mut conn, &event("new", "likes tea", 1), true).unwrap();
+        assert_eq!(again.memory.id, "old");
     }
 }
 

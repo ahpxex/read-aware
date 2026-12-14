@@ -1074,6 +1074,20 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         updated_at TEXT NOT NULL
     );
     CREATE INDEX ix_reminders_book ON reminders (book_id);"),
+    // Admission deduplicates a new memory against its scope by canonical text.
+    // Scanning the scope for that had to give up past a row budget, which made
+    // every later save in a large scope fail; the key makes it one lookup.
+    // Triggers keep it derived from `content` on every write path (event
+    // projection, rebuild, restore), like `memories_fts`.
+    (68, "memories_content_key", "ALTER TABLE memories ADD COLUMN content_key TEXT;
+    UPDATE memories SET content_key = ra_memory_content_key(content);
+    CREATE INDEX ix_memories_scope_content_key ON memories (scope, content_key);
+    CREATE TRIGGER trg_memories_content_key_insert AFTER INSERT ON memories BEGIN
+        UPDATE memories SET content_key = ra_memory_content_key(new.content) WHERE id = new.id;
+    END;
+    CREATE TRIGGER trg_memories_content_key_update AFTER UPDATE OF content ON memories BEGIN
+        UPDATE memories SET content_key = ra_memory_content_key(new.content) WHERE id = new.id;
+    END;"),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1092,7 +1106,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 67;
+pub const SCHEMA_VERSION: i64 = 68;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1480,6 +1494,24 @@ pub fn register_sql_functions(conn: &Connection) -> Result<(), CommandError> {
                 ValueRef::Null => String::new(),
             };
             Ok(fts_segment(&text))
+        },
+    )?;
+    conn.create_scalar_function(
+        "ra_memory_content_key",
+        1,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            // Like ra_fts_segment: key whatever the row holds rather than fail the write.
+            use rusqlite::types::ValueRef;
+            let text = match ctx.get_raw(0) {
+                ValueRef::Text(bytes) | ValueRef::Blob(bytes) => {
+                    String::from_utf8_lossy(bytes).into_owned()
+                }
+                ValueRef::Integer(value) => value.to_string(),
+                ValueRef::Real(value) => value.to_string(),
+                ValueRef::Null => String::new(),
+            };
+            Ok(super::memories::memory_content_key(&text))
         },
     )?;
     Ok(())

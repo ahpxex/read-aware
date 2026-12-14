@@ -32,6 +32,13 @@ export function isDevBundle(): boolean {
   return devBundle;
 }
 
+/**
+ * The app-link scheme this bundle registered with the OS. It comes from the
+ * same config as `productName`: tauri.dev.conf.json gives the dev bundle
+ * `readaware-dev`, and a build from the main config registers `readaware`
+ * even when its frontend comes from the dev server (`tauri android dev`), so
+ * how the frontend is served says nothing about which links reach it.
+ */
 export function appLinkScheme(): "readaware" | "readaware-dev" {
-  return import.meta.env.DEV || isDevBundle() ? "readaware-dev" : "readaware";
+  return isDevBundle() ? "readaware-dev" : "readaware";
 }

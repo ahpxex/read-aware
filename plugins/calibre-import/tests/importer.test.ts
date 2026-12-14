@@ -60,7 +60,8 @@ type Call = [string, ...unknown[]];
 
 function fakePort(options: {
   files?: Record<string, Uint8Array>;
-  listing?: string[];
+  /** Files the picked folder holds, beyond metadata.db (book files live in subfolders). */
+  absent?: string[];
   importStatus?: "imported" | "duplicate";
   fileTitle?: string;
   existingBook?: Partial<PluginBook>;
@@ -75,32 +76,18 @@ function fakePort(options: {
   const open = new Set<string>();
   const memory = { ...options.memory };
   const files: Record<string, Uint8Array> = { "metadata.db": LIBRARY, ...options.files };
-  const listing = options.listing ?? Object.keys(files);
+  for (const name of options.absent ?? []) delete files[name];
   let next = 0;
   const maybeFail = (name: string) => {
     const code = options.fail?.[name];
     if (code) throw Object.assign(new Error(name), { code });
   };
   const port: ImportPort = {
-    async listDirectory(_id, query) {
-      calls.push(["listDirectory", query]);
-      // Two pages, to prove the cursor is followed.
-      const half = Math.ceil(listing.length / 2);
-      const page = query.cursor ? listing.slice(half) : listing.slice(0, half);
-      return {
-        entries: page.map((name) => ({
-          name,
-          relativePath: name,
-          kind: "file" as const,
-          size: files[name]?.length ?? 0,
-        })),
-        nextCursor: query.cursor ? null : "page-2",
-        omittedCount: 0,
-      };
-    },
     async openDirectoryFile(_id, path) {
       calls.push(["open", path]);
       maybeFail(`open:${path}`);
+      // The host rejects a name that is not in the folder with fs/not-found.
+      if (!files[path] && !path.includes("/")) throw Object.assign(new Error(path), { code: "fs/not-found" });
       const id = `r${next++}`;
       open.add(id);
       const size = path === "metadata.db" ? files[path]!.length : 1;
@@ -277,11 +264,25 @@ test("stopping, and a folder grant running out, end the run between books", asyn
 });
 
 test("a folder without metadata.db, or with Calibre mid-write, is refused before anything is imported", async () => {
-  const empty = fakePort({ listing: ["notes.txt"] });
+  const empty = fakePort({ absent: ["metadata.db"] });
   expect((await run(empty.port)).final).toEqual({ phase: "failed", code: "calibre/not-a-library" });
-  const busy = fakePort({ listing: ["metadata.db", "metadata.db-journal"] });
+  const busy = fakePort({ files: { "metadata.db-journal": new Uint8Array(1) } });
   expect((await run(busy.port)).final).toEqual({ phase: "failed", code: "calibre/library-busy" });
+  expect(busy.open.size).toBe(0); // the journal opened to detect it is released
   expect([...empty.calls, ...busy.calls].some((call) => call[0] === "import")).toBe(false);
+  // Any other failure to open the database is reported as itself, not as "not a library".
+  const denied = fakePort({ fail: { "open:metadata.db": "fs/permission-denied" } });
+  expect((await run(denied.port)).final).toEqual({ phase: "failed", code: "fs/permission-denied" });
+});
+
+test("the library is found by opening its files by name, never by listing a folder", async () => {
+  const library = fakePort({});
+  await run(library.port);
+  expect(library.calls.slice(0, 2)).toEqual([
+    ["open", "metadata.db-journal"],
+    ["open", "metadata.db"],
+  ]);
+  expect("listDirectory" in library.port).toBe(false);
 });
 
 test("format choice prefers reflowable formats and skips ones ReadAware does not read", () => {

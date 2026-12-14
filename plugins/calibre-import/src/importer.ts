@@ -14,17 +14,12 @@ import { readCalibreLibrary, type CalibreBook, type CalibreFormat, type CalibreL
 
 type Resources = PluginContext["services"]["resources"];
 type LibraryQueries = NonNullable<PluginContext["domains"]["library"]>["queries"]["books"];
-type ResourceDirectoryPage = Awaited<ReturnType<Resources["listDirectory"]>>;
 type ResourceRef = Awaited<ReturnType<Resources["openDirectoryFile"]>>;
 type BookFormatCapability = Awaited<ReturnType<LibraryQueries["listFormats"]>>[number];
 type BookMetadataRecord = NonNullable<Awaited<ReturnType<LibraryQueries["getMetadata"]>>>;
 
 /** The host calls the importer needs, narrowed so tests can stand in for the host. */
 export type ImportPort = {
-  listDirectory(
-    id: string,
-    query: { relativePath?: string; cursor?: string; limit?: number },
-  ): Promise<ResourceDirectoryPage>;
   openDirectoryFile(id: string, relativePath: string): Promise<ResourceRef>;
   read(id: string, offset: number, length: number): Promise<{ data: ArrayBuffer; nextOffset: number; eof: boolean }>;
   release(id: string): Promise<void>;
@@ -91,7 +86,6 @@ const PREFERENCE = [
 ];
 
 const RESOURCE_CHUNK = 1024 * 1024;
-const LIST_PAGE = 100;
 
 const codeOf = (error: unknown): string => {
   const code = (error as { code?: unknown } | null)?.code;
@@ -185,24 +179,31 @@ export function fieldsToWrite(
   return out;
 }
 
-/** Calibre's database, read from the folder the reader picked. */
+/** A file in the picked folder, or `null` when there is none by that name. */
+async function openIfPresent(port: ImportPort, directoryId: string, name: string): Promise<ResourceRef | null> {
+  try {
+    return await port.openDirectoryFile(directoryId, name);
+  } catch (error) {
+    if (codeOf(error) === "fs/not-found") return null;
+    throw error;
+  }
+}
+
+/**
+ * Calibre's database, read from the folder the reader picked. The two files are
+ * opened by name rather than found by listing the folder: a Calibre library root
+ * holds one folder per author, and a directory listing is bounded (5000
+ * entries), so large libraries were refused before anything was read.
+ */
 export async function loadLibrary(port: ImportPort, directoryId: string): Promise<CalibreLibrary> {
-  const names = new Set<string>();
-  let cursor: string | undefined;
-  do {
-    const page = await port.listDirectory(directoryId, {
-      relativePath: "",
-      limit: LIST_PAGE,
-      ...(cursor ? { cursor } : {}),
-    });
-    for (const entry of page.entries) if (entry.kind === "file") names.add(entry.name);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
-  if (!names.has("metadata.db")) throw Object.assign(new Error("No metadata.db"), { code: "calibre/not-a-library" });
   // A rollback journal beside the database means Calibre is in the middle of writing it.
-  if (names.has("metadata.db-journal"))
+  const journal = await openIfPresent(port, directoryId, "metadata.db-journal");
+  if (journal) {
+    await port.release(journal.id);
     throw Object.assign(new Error("Calibre is writing to the library"), { code: "calibre/library-busy" });
-  const ref = await port.openDirectoryFile(directoryId, "metadata.db");
+  }
+  const ref = await openIfPresent(port, directoryId, "metadata.db");
+  if (!ref) throw Object.assign(new Error("No metadata.db"), { code: "calibre/not-a-library" });
   try {
     const bytes = new Uint8Array(ref.size);
     let offset = 0;

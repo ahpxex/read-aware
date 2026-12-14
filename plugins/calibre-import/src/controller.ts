@@ -28,7 +28,6 @@ export function hostPort(ctx: PluginContext): ImportPort {
   const resources = ctx.services.resources;
   const storage = ctx.services.storage;
   return {
-    listDirectory: (id, query) => resources.listDirectory(id, query),
     openDirectoryFile: (id, path) => resources.openDirectoryFile(id, path),
     read: (id, offset, length) => resources.read(id, offset, length),
     release: (id) => resources.release(id),

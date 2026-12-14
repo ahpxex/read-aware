@@ -59,7 +59,9 @@ function context(locale = "en", picked = true, access: DirectoryAccess = "deskto
 
 /** A port whose library folder has no metadata.db. */
 const notALibrary = {
-  listDirectory: async () => ({ entries: [], nextCursor: null, omittedCount: 0 }),
+  openDirectoryFile: async (_id: string, path: string) => {
+    throw Object.assign(new Error(path), { code: "fs/not-found" });
+  },
   listFormats: async () => [],
 } as unknown as ImportPort;
 

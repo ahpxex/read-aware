@@ -24,6 +24,7 @@ pub mod office_metadata;
 pub mod palm_book;
 pub mod pdf_metadata;
 pub mod plugin_id;
+pub mod reading_notifications;
 pub mod reminder_delivery;
 pub mod secrets;
 pub mod storage;

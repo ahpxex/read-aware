@@ -46,7 +46,9 @@ pub fn format_instant(at: Timestamp) -> String {
     at.strftime("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
 }
 
-fn parse_time(value: &str) -> Option<Time> {
+/// A wall-clock `HH:MM` (24-hour), as reminders and the reading
+/// notifications' time store it; None for any other shape.
+pub fn parse_time(value: &str) -> Option<Time> {
     let (hour, minute) = value.split_once(':')?;
     if hour.len() != 2 || minute.len() != 2 {
         return None;

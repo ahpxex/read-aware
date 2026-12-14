@@ -4,7 +4,8 @@
 use serde_json::Value;
 use std::cmp::Ordering;
 
-fn fraction(p: &Value) -> f64 {
+/// Where a position stands in its book, 0..=1.
+pub fn fraction(p: &Value) -> f64 {
     match (p["currentLocation"].as_f64(), p["totalLocations"].as_f64()) {
         (Some(current), Some(total)) if current >= 0.0 && total > 0.0 => {
             (current / total).clamp(0.0, 1.0)

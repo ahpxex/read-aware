@@ -14,6 +14,7 @@
 //! The delivery record (`DELIVERY_KEY` in app_kv) is device-local: it never
 //! becomes an event, and a rebuild never clears it.
 use crate::error::CommandError;
+use crate::reading_notifications::Notice;
 use crate::storage::reminders::{format_instant, ReminderRow, Schedule};
 use crate::storage::{get_kv_inner, occurrences_between, reminders_list_inner};
 use jiff::tz::TimeZone;
@@ -64,6 +65,8 @@ pub struct DeliveryState {
     pub snoozes: Vec<Snooze>,
     /// The fingerprint of the plan the OS last accepted (scheduled mode).
     pub os_plan: Option<String>,
+    /// Reading notifications' own record (reading_notifications.rs).
+    pub reading: crate::reading_notifications::ReadingState,
 }
 
 impl DeliveryState {
@@ -265,10 +268,13 @@ pub fn sunday_first_weekday(iso: i8) -> u8 {
     (iso % 7 + 1) as u8
 }
 
-/// Notification ids are positive i32s split in two ranges, so a plugin's
-/// notification never replaces a pending reminder: reminders below this bit,
-/// plugin notifications with it set.
+/// Notification ids are positive i32s split in three ranges, so neither a
+/// plugin's notification nor a reading notification ever replaces a pending
+/// reminder, and each re-plan withdraws only its own: reminders below
+/// [`READING_NOTIFICATION_BIT`], reading notifications with it set, plugin
+/// notifications with this bit set.
 const PLUGIN_NOTIFICATION_BIT: u32 = 0x4000_0000;
+const READING_NOTIFICATION_BIT: u32 = 0x2000_0000;
 
 fn digest_id(key: &str) -> u32 {
     let digest = Sha256::digest(key.as_bytes());
@@ -277,14 +283,30 @@ fn digest_id(key: &str) -> u32 {
 
 /// A positive i32 derived from the reminder id and its slot.
 pub fn request_id(reminder_id: &str, slot: &str) -> i32 {
-    let value = digest_id(&format!("{reminder_id}/{slot}")) & (PLUGIN_NOTIFICATION_BIT - 1);
+    let value = digest_id(&format!("{reminder_id}/{slot}")) & (READING_NOTIFICATION_BIT - 1);
     // 0 is a valid id, but keep clear of it: some platforms treat it as unset.
     value.max(1) as i32
 }
 
-/// Whether a pending OS request is one of the reminders' (not a plugin's).
+/// Whether a pending OS request is one of the reminders' (not a reading
+/// notification or a plugin's).
 pub fn is_reminder_request_id(id: i32) -> bool {
-    id > 0 && (id as u32) < PLUGIN_NOTIFICATION_BIT
+    id > 0 && (id as u32) < READING_NOTIFICATION_BIT
+}
+
+/// The id of a reading notification: one per kind and day, so a re-plan
+/// replaces it rather than adding another.
+pub fn reading_request_id(notice: &Notice) -> i32 {
+    let value = digest_id(&format!("reading:{}/{}", notice.kind.as_str(), notice.date))
+        & (READING_NOTIFICATION_BIT - 1);
+    (value | READING_NOTIFICATION_BIT) as i32
+}
+
+/// Whether a pending OS request is a reading notification.
+pub fn is_reading_request_id(id: i32) -> bool {
+    id > 0
+        && (id as u32) & (PLUGIN_NOTIFICATION_BIT | READING_NOTIFICATION_BIT)
+            == READING_NOTIFICATION_BIT
 }
 
 /// The id of one notification a plugin posts, in the plugin range.
@@ -549,6 +571,88 @@ pub fn native_alarm_answer(answer: &str) -> Result<Vec<i32>, CommandError> {
         Some(error) => Err(CommandError::new("reminders/schedule-failed", error)),
         None => Ok(answer.fallback),
     }
+}
+
+// ── Reading notifications (mobile) ──────────────────────────────────────────
+//
+// The OS gets each reading notification with its text baked in, apart from
+// the reminders' plan: reading re-words them every minute or so, which must
+// not re-arm every reminder and alarm.
+
+/// A fingerprint of the reading notifications handed to the OS, to re-plan
+/// only when one changed. `context` holds what else they were planned under
+/// (the permission, the channel's name).
+pub fn reading_plan_fingerprint(notices: &[Notice], context: &str) -> String {
+    let mut hash = Sha256::new();
+    hash.update(context.as_bytes());
+    for notice in notices {
+        hash.update(
+            format!(
+                "\n{}|{}|{}|{}|{}|{:?}",
+                reading_request_id(notice),
+                format_instant(notice.at),
+                notice.title,
+                notice.body,
+                notice.open.target(),
+                notice.open.book_id(),
+            )
+            .as_bytes(),
+        );
+    }
+    format!("{:x}", hash.finalize())
+}
+
+/// The app link a tapped reading notification opens: `<scheme>://reading/stats`,
+/// `…/book/<bookId>` or `…/shelf`.
+pub fn reading_link(scheme: &str, open: &crate::reading_notifications::Open) -> String {
+    use crate::reading_notifications::Open;
+    match open {
+        Open::Stats => format!("{scheme}://reading/stats"),
+        Open::Shelf => format!("{scheme}://reading/shelf"),
+        Open::Book(id) => format!(
+            "{scheme}://reading/book/{}",
+            percent_encoding::utf8_percent_encode(id, percent_encoding::NON_ALPHANUMERIC)
+        ),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeReadingNotice<'a> {
+    id: i32,
+    /// Unix ms.
+    at: i64,
+    title: &'a str,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    body: &'a str,
+    link: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeReadingPlan<'a> {
+    /// Android's notification channel they come on.
+    channel: &'a str,
+    notices: Vec<NativeReadingNotice<'a>>,
+}
+
+/// The JSON Android's scheduler (`ReadingNotifications.kt`) replaces its
+/// reading notifications with: exactly `notices` (an empty list clears them).
+pub fn native_reading_plan(notices: &[Notice], channel: &str, scheme: &str) -> String {
+    serde_json::to_string(&NativeReadingPlan {
+        channel,
+        notices: notices
+            .iter()
+            .map(|notice| NativeReadingNotice {
+                id: reading_request_id(notice),
+                at: notice.at.as_millisecond(),
+                title: &notice.title,
+                body: &notice.body,
+                link: reading_link(scheme, &notice.open),
+            })
+            .collect(),
+    })
+    .expect("a plan of strings and numbers serializes")
 }
 
 #[cfg(test)]

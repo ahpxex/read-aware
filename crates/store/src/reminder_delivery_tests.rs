@@ -262,6 +262,17 @@ fn the_state_round_trips_through_app_kv() {
         }],
         snoozes: vec![],
         os_plan: Some("abc".into()),
+        reading: crate::reading_notifications::ReadingState {
+            swept_at: Some("2030-01-02T06:00:00.000Z".into()),
+            settings: Some("daily=true".into()),
+            settings_at: Some("2030-01-01T06:00:00.000Z".into()),
+            sent_on: Some("2030-01-01".into()),
+            os_plan: Some("def".into()),
+            planned: vec![crate::reading_notifications::Planned {
+                date: "2030-01-03".into(),
+                at: "2030-01-03T21:00:00.000Z".into(),
+            }],
+        },
     };
     state.write(&conn).unwrap();
     assert_eq!(DeliveryState::read(&conn).unwrap(), state);

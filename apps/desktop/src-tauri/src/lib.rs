@@ -1367,6 +1367,7 @@ pub fn run() {
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,
             storage::annotations_page,
+            storage::annotation_counts,
             storage::annotation_inspect,
             storage::annotations_commit,
             storage::annotation_get,

@@ -2,6 +2,7 @@
   "title": "Estadísticas de lectura",
   "periodTablist": "Periodo de lectura",
   "readingCalendar": "Calendario de lectura",
+  "annotationCountsFailed": "No se pudieron contar tus notas y resaltados, así que no aparecen en estas estadísticas.",
   "empty": {
     "title": "Aún no hay lecturas",
     "description": "Abre un libro: tu tiempo de lectura, tus rachas y un calendario de tu hábito se irán acumulando aquí."

@@ -142,6 +142,98 @@ pub fn annotations_search_inner(
     Ok(out)
 }
 
+/// One book's note and highlight tallies.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BookAnnotationCounts {
+    pub book_id: String,
+    pub notes: i64,
+    pub highlights: i64,
+}
+
+/// Library-wide note/highlight tallies per book, for the stats page. An
+/// aggregate rather than a row read: the bounded public page (100 rows) cannot
+/// cover a whole library, and counting must not copy every annotation's text.
+/// Asks (the agent's passive traces) and legacy kinds are not counted.
+pub fn annotation_counts_inner(
+    conn: &Connection,
+) -> Result<Vec<BookAnnotationCounts>, CommandError> {
+    let mut stmt = conn.prepare(
+        "SELECT book_id,
+                SUM(type = 'note') AS notes,
+                SUM(type = 'highlight') AS highlights
+         FROM annotations
+         WHERE type IN ('note', 'highlight')
+         GROUP BY book_id
+         ORDER BY book_id",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(BookAnnotationCounts {
+            book_id: row.get(0)?,
+            notes: row.get(1)?,
+            highlights: row.get(2)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+
+    fn insert(conn: &Connection, id: &str, book: &str, kind: &str) {
+        conn.execute(
+            "INSERT INTO annotations(id,book_id,type,text,created_at,updated_at) VALUES (?1,?2,?3,'body','2026-09-10','2026-09-10')",
+            [id, book, kind],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn counts_notes_and_highlights_per_book_beyond_the_page_limit() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_connection_pragmas(&conn).unwrap();
+        register_sql_functions(&conn).unwrap();
+        run_migrations(&mut conn).unwrap();
+        assert!(annotation_counts_inner(&conn).unwrap().is_empty());
+
+        // More rows than the public page budget (100) — the stats page's case.
+        for index in 0..150 {
+            insert(&conn, &format!("h{index}"), "first", "highlight");
+        }
+        for index in 0..3 {
+            insert(&conn, &format!("n{index}"), "first", "note");
+        }
+        insert(&conn, "n-second", "second", "note");
+        for index in 0..40 {
+            insert(&conn, &format!("a{index}"), "first", "ask");
+        }
+        insert(&conn, "ask-only", "third", "ask");
+        insert(&conn, "legacy", "first", "ai-chat");
+
+        assert_eq!(
+            annotation_counts_inner(&conn).unwrap(),
+            vec![
+                BookAnnotationCounts {
+                    book_id: "first".into(),
+                    notes: 3,
+                    highlights: 150,
+                },
+                BookAnnotationCounts {
+                    book_id: "second".into(),
+                    notes: 1,
+                    highlights: 0,
+                },
+            ],
+            "asks and legacy kinds are not counted; a book with only asks has no row",
+        );
+    }
+}
+
 #[cfg(test)]
 mod observation_tests {
     use super::*;

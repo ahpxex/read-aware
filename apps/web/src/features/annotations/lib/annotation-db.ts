@@ -60,6 +60,19 @@ export async function pageAnnotations(
   return invoke("annotations_page", { input: query });
 }
 
+/** One book's note/highlight tallies, from the native aggregate. */
+export type BookAnnotationCountRow = { bookId: string; notes: number; highlights: number };
+
+/**
+ * Library-wide note/highlight tallies per book (`annotation_counts`, a SQLite
+ * `GROUP BY`). Asks and legacy kinds are not counted; books with neither notes
+ * nor highlights have no row.
+ */
+export async function countAnnotationsByBook(): Promise<BookAnnotationCountRow[]> {
+  if (!isTauri()) return [];
+  return invoke<BookAnnotationCountRow[]>("annotation_counts");
+}
+
 /** Read back a row the store just derived from an event. */
 async function requireStored(id: string): Promise<Annotation> {
   const stored = await getAnnotation(id);

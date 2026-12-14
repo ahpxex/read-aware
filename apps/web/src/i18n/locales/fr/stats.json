@@ -2,6 +2,7 @@
   "title": "Statistiques de lecture",
   "periodTablist": "Période de lecture",
   "readingCalendar": "Calendrier de lecture",
+  "annotationCountsFailed": "Impossible de compter vos notes et surlignages ; ils ne figurent pas dans ces statistiques.",
   "empty": {
     "title": "Aucune lecture pour l’instant",
     "description": "Ouvrez un livre — votre temps de lecture, vos séries et un calendrier de vos habitudes s’accumuleront ici."

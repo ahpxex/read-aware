@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai";
 import { ChartLineUp } from "@phosphor-icons/react";
 import { Body, EmptyState, Heading, Tabs, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { describeError } from "../../../i18n/describe-error";
 import { readingStatsAtom } from "../../../state/ui";
 import type { LibraryBook } from "../../library";
 import { formatReadingDuration } from "../../reader";
@@ -32,6 +33,9 @@ export function StatsWorkspaceView({ books, annotations, onOpenBook }: StatsWork
   const [now] = useState(() => Date.now());
 
   const insights = useMemo(() => computeGlobalInsights(store, now), [store, now]);
+  const countsFailure = annotations.loadFailed
+    ? describeError(annotations.loadError, { fallback: t("annotationCountsFailed") })
+    : null;
 
   const tabs = useMemo(
     () =>
@@ -79,10 +83,13 @@ export function StatsWorkspaceView({ books, annotations, onOpenBook }: StatsWork
         </Body>
       </div>
 
-      {annotations.loadFailed && (
+      {countsFailure && (
         <div className="mb-4">
-          <InlineError onRetry={() => void annotations.refresh()} retryLabel={t("common:errorBoundary.retry")}>
-            {t("common:errors.generic")}
+          <InlineError
+            onRetry={countsFailure.retryable ? () => void annotations.refresh() : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {countsFailure.body}
           </InlineError>
         </div>
       )}

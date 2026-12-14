@@ -2,6 +2,7 @@
   "title": "読書統計",
   "periodTablist": "読書期間",
   "readingCalendar": "読書カレンダー",
+  "annotationCountsFailed": "メモとハイライトを集計できなかったため、この統計には含まれていません。",
   "empty": {
     "title": "まだ読書記録がありません",
     "description": "本を開くと、読書時間、連続記録、習慣のカレンダーがここに積み上がっていきます。"

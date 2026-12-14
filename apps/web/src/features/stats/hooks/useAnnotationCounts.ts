@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { userDomain } from "../../../domain";
+import { countAllAnnotations } from "../../../domain/annotations";
 import { createLogger } from "../../../platform/logger";
 
 /** Note + highlight tallies for a single book. */
@@ -17,57 +17,51 @@ export type AnnotationCounts = {
   isLoading: boolean;
   /** The read failed — the zeros above are absence of data, not data. */
   loadFailed: boolean;
+  /** What the failed read threw, for `describeError`; `undefined` otherwise. */
+  loadError?: unknown;
   refresh: () => Promise<void>;
 };
 
-const EMPTY: BookAnnotationCounts = { notes: 0, highlights: 0, total: 0 };
+type Tallies = Pick<AnnotationCounts, "notes" | "highlights" | "total" | "byBook">;
+
+const NO_TALLIES: Tallies = { notes: 0, highlights: 0, total: 0, byBook: new Map() };
 
 /**
- * Library-wide note/highlight counts, loaded once on mount from the annotations
- * store. Annotations only change inside the reader, which unmounts the library
- * shell (and this hook with it); returning to the shelf remounts and reloads, so
- * the counts stay fresh without a reactive store. Only notes and highlights are
- * tallied; any legacy `ai-chat` records still in storage are skipped.
+ * Library-wide note/highlight counts, loaded once on mount from the store's
+ * per-book aggregate (`countAllAnnotations`). It must not read annotation rows:
+ * the public `annotations.queries.list()` is bounded to one page of 100 and
+ * throws past it, which failed this page for every library over that size.
+ * Annotations only change inside the reader, which unmounts the library shell
+ * (and this hook with it); returning to the shelf remounts and reloads, so the
+ * counts stay fresh without a reactive store. Asks and legacy kinds are not
+ * counted.
  */
 const log = createLogger("stats");
 
 export function useAnnotationCounts(): AnnotationCounts {
-  const [counts, setCounts] = useState<Omit<AnnotationCounts, "isLoading" | "loadFailed" | "refresh">>({
-    notes: 0,
-    highlights: 0,
-    total: 0,
-    byBook: new Map(),
-  });
+  const [tallies, setTallies] = useState<Tallies>(NO_TALLIES);
   const [isLoading, setIsLoading] = useState(true);
   /** Failed reads must not render as a plausible all-zero stats page. */
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
     try {
-      const all = await userDomain.annotations.queries.list();
+      const rows = await countAllAnnotations();
       const byBook = new Map<string, BookAnnotationCounts>();
       let notes = 0;
       let highlights = 0;
-      for (const annotation of all) {
-        if (annotation.kind !== "note" && annotation.kind !== "highlight") continue;
-        const prev = byBook.get(annotation.bookId) ?? { ...EMPTY };
-        if (annotation.kind === "note") {
-          prev.notes += 1;
-          notes += 1;
-        } else {
-          prev.highlights += 1;
-          highlights += 1;
-        }
-        prev.total += 1;
-        byBook.set(annotation.bookId, prev);
+      for (const row of rows) {
+        byBook.set(row.bookId, { notes: row.notes, highlights: row.highlights, total: row.notes + row.highlights });
+        notes += row.notes;
+        highlights += row.highlights;
       }
-      setCounts({ notes, highlights, total: notes + highlights, byBook });
-      setLoadFailed(false);
+      setTallies({ notes, highlights, total: notes + highlights, byBook });
+      setFailure(null);
     } catch (error) {
-      log.error("listing annotation counts failed", error);
-      setCounts({ notes: 0, highlights: 0, total: 0, byBook: new Map() });
-      setLoadFailed(true);
+      log.error("counting annotations failed", error);
+      setTallies(NO_TALLIES);
+      setFailure({ error });
     } finally {
       setIsLoading(false);
     }
@@ -77,5 +71,5 @@ export function useAnnotationCounts(): AnnotationCounts {
     void refresh();
   }, [refresh]);
 
-  return { ...counts, isLoading, loadFailed, refresh };
+  return { ...tallies, isLoading, loadFailed: failure !== null, loadError: failure?.error, refresh };
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import { readingStatsAtom } from "../../../state/ui";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import { StatsWorkspaceView } from "./StatsWorkspaceView";
@@ -37,11 +38,26 @@ export const SparseHistory: Story = {
 };
 
 /**
- * The annotation counts failed to load. The page says so above the tabs (with
- * a retry) instead of passing the zeros off as data.
+ * The annotation counts failed to load for an unrecognized reason. The page
+ * says what is missing above the tabs instead of passing the zeros off as
+ * data; retrying the same read is not offered as advice.
  */
 export const AnnotationCountsFailed: Story = {
-  args: { annotations: { ...emptyAnnotations, loadFailed: true } },
+  args: { annotations: { ...emptyAnnotations, loadFailed: true, loadError: new Error("disk I/O error") } },
+  decorators: [withAtoms(seed(readingStatsAtom, sampleStore))],
+};
+
+/**
+ * A transient failure (the library was busy) gets its own copy and a retry.
+ */
+export const AnnotationCountsBusy: Story = {
+  args: {
+    annotations: {
+      ...emptyAnnotations,
+      loadFailed: true,
+      loadError: new AppError(ERR_DB_LOCKED, "database is locked"),
+    },
+  },
   decorators: [withAtoms(seed(readingStatsAtom, sampleStore))],
 };
 

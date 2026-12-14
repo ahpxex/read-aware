@@ -2,6 +2,7 @@
   "title": "阅读统计",
   "periodTablist": "统计周期",
   "readingCalendar": "阅读日历",
+  "annotationCountsFailed": "无法统计你的笔记和高亮，以下统计暂未计入它们。",
   "empty": {
     "title": "还没有阅读记录",
     "description": "打开一本书——你的阅读时长、连续天数以及习惯日历都会在这里逐渐积累。"

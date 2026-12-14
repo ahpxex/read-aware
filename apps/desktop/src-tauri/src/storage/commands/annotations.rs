@@ -15,6 +15,19 @@ pub async fn annotations_list(
     .await
 }
 
+/// Per-book note/highlight tallies for the stats page (host-only).
+#[tauri::command]
+pub async fn annotation_counts(
+    app: tauri::AppHandle,
+) -> Result<Vec<BookAnnotationCounts>, CommandError> {
+    crate::storage::blocking("annotation_counts", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        annotation_counts_inner(&conn)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn annotation_get(
     id: String,

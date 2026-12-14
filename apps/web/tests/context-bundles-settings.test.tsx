@@ -91,16 +91,24 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         if (controls.historyGate) await controls.historyGate;
         signal.throwIfAborted();
         const rows = [...(archive.get(key(query)) ?? [])].reverse();
+        // Like the native read: the revision covers the whole history, and a page
+        // pinned to an older revision is refused rather than mixed in.
+        const revision = `cbhist1:${rows.length.toString(16).padStart(64, "0")}`;
+        if (query.expectedRevision !== undefined && query.expectedRevision !== revision)
+          throw new AppError("memory/conflict", "Context history changed; restart pagination");
+        const offset = query.offset ?? 0,
+          limit = query.limit ?? 20;
+        const page = rows.slice(offset, offset + limit);
         return {
           selector: { kind: query.kind, scope: query.scope },
-          items: rows.map((row, index) => ({
+          items: page.map((row, index) => ({
             version: row.version,
-            publishedAt: `2026-09-11T0${rows.length - index}:00:00.000Z`,
+            publishedAt: new Date(Date.UTC(2026, 8, 11) - (offset + index) * 60_000).toISOString(),
           })),
-          offset: 0,
-          nextOffset: null,
+          offset,
+          nextOffset: offset + page.length < rows.length ? offset + page.length : null,
           total: rows.length,
-          revision: `cbhist1:${"a".repeat(64)}`,
+          revision,
         };
       }),
       spyOn(contextBundleSettingsHost, "export").mockImplementation(async (query, target, signal) => {
@@ -407,6 +415,99 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
       f.close();
     }
   });
+
+  test("versions past the first page load on request, pinned to one history, and restart when it changes", async () => {
+    const f = environment();
+    // The environment's archive key for the default recipe and scope.
+    const selector = JSON.stringify(["user_profile_context", { kind: "user" }]);
+    const version = (index: number) => `cb1:${index.toString(16).padStart(4, "0")}${"0".repeat(60)}`;
+    f.archive.set(
+      selector,
+      Array.from({ length: 45 }, (_, index) => ({ version: version(index) }) as ContextBundle),
+    );
+    const root = createRoot(f.dom.window.document.getElementById("root")!);
+    const body = () => f.dom.window.document.body.textContent ?? "";
+    const rows = () => f.dom.window.document.querySelectorAll("ul[aria-label='Versions'] > li").length;
+    const more = () =>
+      [...f.dom.window.document.querySelectorAll("button")].find(
+        (button) => button.textContent === "Show older versions",
+      );
+    try {
+      await initI18n("en");
+      await act(async () => {
+        root.render(
+          <ToastProvider>
+            <ContextBundlesGroup />
+          </ToastProvider>,
+        );
+        await tick();
+      });
+      expect(rows()).toBe(20);
+      expect(body()).toContain("Showing 20 of 45 versions");
+      await act(async () => {
+        more()!.click();
+        await tick();
+      });
+      expect(rows()).toBe(40);
+      const pinned = f.calls.filter((call) => call.op === "history").at(-1)!.args as Record<string, unknown>;
+      expect(pinned).toMatchObject({
+        offset: 20,
+        limit: 20,
+        expectedRevision: `cbhist1:${(45).toString(16).padStart(64, "0")}`,
+      });
+      await act(async () => {
+        more()!.click();
+        await tick();
+      });
+      expect(rows()).toBe(45);
+      expect(body()).toContain("Showing 45 of 45 versions");
+      expect(more()).toBeUndefined();
+      // Every version is listed once, newest first.
+      expect(
+        new Set(
+          [...f.dom.window.document.querySelectorAll("ul[aria-label='Versions'] .font-mono")].map((n) => n.textContent),
+        ).size,
+      ).toBe(45);
+
+      // A version published elsewhere between pages: the pinned read is refused
+      // and the list restarts from the newest page instead of mixing histories.
+      f.archive.set(
+        selector,
+        Array.from({ length: 45 }, (_, index) => ({ version: version(index) }) as ContextBundle),
+      );
+      await act(async () => {
+        root.unmount();
+      });
+      const second = createRoot(f.dom.window.document.getElementById("root")!);
+      await act(async () => {
+        second.render(
+          <ToastProvider>
+            <ContextBundlesGroup />
+          </ToastProvider>,
+        );
+        await tick();
+      });
+      expect(rows()).toBe(20);
+      f.archive.get(selector)!.push({ version: version(99) } as ContextBundle);
+      f.calls.length = 0;
+      await act(async () => {
+        more()!.click();
+        await tick();
+        await tick();
+      });
+      const reads = f.calls.filter((call) => call.op === "history").map((call) => call.args as Record<string, unknown>);
+      expect(reads[0]).toMatchObject({ offset: 20 });
+      expect(reads.at(-1)!.offset).toBeUndefined();
+      expect(rows()).toBe(20);
+      expect(body()).toContain("Showing 20 of 46 versions");
+      expect(body()).not.toContain("restart pagination");
+      await act(async () => {
+        second.unmount();
+      });
+    } finally {
+      f.close();
+    }
+  });
 } else {
   test("isolated context bundle settings hook and group contracts", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
@@ -416,6 +517,6 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("3 pass");
+    expect(output).toContain("4 pass");
   }, 30_000);
 }

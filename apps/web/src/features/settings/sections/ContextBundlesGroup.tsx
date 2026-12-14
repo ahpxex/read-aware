@@ -129,6 +129,29 @@ export function ContextBundlesGroup() {
                 ))}
               </ul>
             )}
+            {bundles.history.status === "ready" && bundles.history.page.items.length > 0 && (
+              <span className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className="text-xs text-fg-muted">
+                  {t("settings:dataSync.contextBundles.shownOf", {
+                    shown: bundles.history.page.items.length,
+                    count: bundles.history.page.total,
+                  })}
+                </span>
+                {bundles.history.page.nextOffset !== null && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={bundles.history.loadingMore}
+                    aria-busy={bundles.history.loadingMore}
+                    onClick={bundles.loadMore}
+                  >
+                    {bundles.history.loadingMore
+                      ? t("settings:dataSync.contextBundles.loadingMore")
+                      : t("settings:dataSync.contextBundles.showMore")}
+                  </Button>
+                )}
+              </span>
+            )}
           </span>
         }
       />

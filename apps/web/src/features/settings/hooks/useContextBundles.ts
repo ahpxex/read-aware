@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import type { ContextBundleHistoryPage, ContextBundleKind, ContextBundleSelector } from "@read-aware/core";
+import {
+  errorCode,
+  type ContextBundleHistoryPage,
+  type ContextBundleHistoryQuery,
+  type ContextBundleKind,
+  type ContextBundleSelector,
+} from "@read-aware/core";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
@@ -27,7 +33,7 @@ export const contextBundleSettingsHost = {
   threads: (): Promise<{ id: string; title?: string }[]> => userDomain.conversations.queries.listThreads(),
   capture: (selector: ContextBundleSelector, signal: AbortSignal) =>
     userDomain.memory.commands.context.capture(selector, signal),
-  history: (query: ContextBundleSelector & { limit: number }, signal: AbortSignal) =>
+  history: (query: ContextBundleHistoryQuery, signal: AbortSignal) =>
     userDomain.memory.queries.context.history(query, signal),
   export: (query: ContextBundleSelector & { version: string }, owner: ResourceOwner, signal: AbortSignal) =>
     userDomain.memory.queries.context.export(query, owner, signal),
@@ -38,7 +44,8 @@ export type ContextBundleHistoryState =
   | { status: "unsupported" }
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; page: ContextBundleHistoryPage }
+  /** `page.items` holds every version loaded so far; the rest of `page` is the latest page's cursor. */
+  | { status: "ready"; page: ContextBundleHistoryPage; loadingMore: boolean }
   | { status: "failed"; error: unknown };
 
 export function useContextBundles() {
@@ -57,6 +64,8 @@ export function useContextBundles() {
   const lifetime = useRef<AbortController | null>(null);
   const owner = useRef<ResourceOwner | null>(null);
   const active = useRef(false);
+  /** The current selector's history reads; replaced (and aborted) when the selector changes. */
+  const historyRead = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,12 +105,13 @@ export function useContextBundles() {
       return;
     }
     const controller = new AbortController();
+    historyRead.current = controller;
     const parent = lifetime.current;
     const signal = parent ? AbortSignal.any([parent.signal, controller.signal]) : controller.signal;
     setHistory({ status: "loading" });
     void contextBundleSettingsHost.history({ ...selector, limit: HISTORY_LIMIT }, signal).then(
       (page) => {
-        if (!signal.aborted) setHistory({ status: "ready", page });
+        if (!signal.aborted) setHistory({ status: "ready", page, loadingMore: false });
       },
       (error) => {
         if (signal.aborted) return;
@@ -115,6 +125,43 @@ export function useContextBundles() {
     // The selector's identity is its serialized form; revision forces a reload after publication.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supported, selectorKey, revision]);
+
+  /**
+   * The next page of versions, pinned to the first page's revision so the list
+   * never mixes two histories. A capture in between changes the revision; the
+   * read then fails with memory/conflict and the list restarts from the top.
+   */
+  const loadMore = () => {
+    const read = historyRead.current;
+    const parent = lifetime.current;
+    if (!selector || !read || read.signal.aborted || !parent || history.status !== "ready") return;
+    const { page, loadingMore } = history;
+    if (loadingMore || page.nextOffset === null) return;
+    const signal = AbortSignal.any([parent.signal, read.signal]);
+    setHistory({ status: "ready", page, loadingMore: true });
+    void contextBundleSettingsHost
+      .history({ ...selector, limit: HISTORY_LIMIT, offset: page.nextOffset, expectedRevision: page.revision }, signal)
+      .then(
+        (next) => {
+          if (signal.aborted) return;
+          setHistory({ status: "ready", page: { ...next, items: [...page.items, ...next.items] }, loadingMore: false });
+        },
+        (error) => {
+          if (signal.aborted) return;
+          if (errorCode(error) === "memory/conflict") {
+            setRevision((value) => value + 1);
+            return;
+          }
+          log.error("Loading more context bundle versions failed", error);
+          setHistory({ status: "ready", page, loadingMore: false });
+          toast({
+            variant: "destructive",
+            title: t("dataSync.noticeError"),
+            description: describeError(error, { fallback: t("dataSync.contextBundles.loadFailed") }).body,
+          });
+        },
+      );
+  };
 
   const run = async (
     kind: "capture" | `save:${string}`,
@@ -201,6 +248,7 @@ export function useContextBundles() {
     setScope: setScopeState,
     capture,
     save,
+    loadMore,
     retry: () => setRevision((value) => value + 1),
   };
 }

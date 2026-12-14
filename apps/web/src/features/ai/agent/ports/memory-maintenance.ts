@@ -9,9 +9,21 @@ function assertAllowed(signal?: AbortSignal) {
   if (!isTauri()) throw new AppError("memory/unavailable", "Memory maintenance requires desktop storage");
   if (signal?.aborted) throw new AppError("memory/cancelled", "Memory maintenance cancelled");
 }
+/** With a query: one ranked page of it. Without: every active memory, read in id-ordered pages,
+ * each its own short read so a large store never holds the database for one long transaction. */
 export async function snapshotMemories(query?: import("@read-aware/core").MemoryQuery): Promise<MemorySnapshot[]> {
   assertAllowed();
-  return invoke("memories_snapshot", { query });
+  if (query) return invoke("memories_snapshot", { query });
+  const all: MemorySnapshot[] = [];
+  let after: string | undefined;
+  do {
+    const page: { items: MemorySnapshot[]; nextAfter: string | null } = await invoke("memories_snapshot_page", {
+      query: after === undefined ? {} : { after },
+    });
+    all.push(...page.items);
+    after = page.nextAfter ?? undefined;
+  } while (after !== undefined);
+  return all;
 }
 async function commitMaintenance(
   conditions: { memoryId: string; revision: string }[],

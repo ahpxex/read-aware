@@ -42,6 +42,25 @@ fn db() -> Connection {
     }
     conn
 }
+/// The whole active set, read page by page as background maintenance does.
+fn snapshots_inner(conn: &mut Connection) -> Result<Vec<MemorySnapshot>, CommandError> {
+    let mut all = Vec::new();
+    let mut after = None;
+    loop {
+        let page = snapshot_page_inner(
+            conn,
+            MemorySnapshotPageQuery {
+                after,
+                ..Default::default()
+            },
+        )?;
+        all.extend(page.items);
+        match page.next_after {
+            Some(next) => after = Some(next),
+            None => return Ok(all),
+        }
+    }
+}
 fn conditions(conn: &mut Connection) -> Vec<MemoryCondition> {
     snapshots_inner(conn)
         .unwrap()
@@ -246,17 +265,111 @@ fn memory_maintenance_rejects_unconditioned_or_arbitrary_mutations() {
 }
 
 #[test]
-fn memory_snapshot_queries_bound_in_native_storage_without_collecting_the_whole_active_set() {
+fn snapshot_pages_read_any_store_size_in_id_order_and_ranked_queries_stay_one_page() {
     let mut conn = db();
-    conn.execute_batch("WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<1001) INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at) SELECT 'bulk-'||n,'global','fact','Short fact',0.2,1,'now','now' FROM ids;").unwrap();
+    conn.execute_batch("WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<1001) INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at) SELECT printf('bulk-%04d',n),'global','fact','Short fact',0.2,1,'now','now' FROM ids;").unwrap();
+    // Past the 1000 rows the unfiltered read used to refuse.
+    let all = snapshots_inner(&mut conn).unwrap();
+    assert_eq!(all.len(), 1003);
+    let ids = all.iter().map(|s| s.memory.id.clone()).collect::<Vec<_>>();
+    let mut sorted = ids.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(ids, sorted);
+    // A page stops at its row limit and resumes after its last id.
+    let first = snapshot_page_inner(
+        &mut conn,
+        MemorySnapshotPageQuery {
+            limit: Some(2),
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(
-        snapshots_inner(&mut conn).unwrap_err().code,
-        "memory/input-budget-exceeded"
+        first
+            .items
+            .iter()
+            .map(|s| s.memory.id.as_str())
+            .collect::<Vec<_>>(),
+        ["a", "b"]
     );
-    let scoped =
-        snapshots_query_inner(&mut conn, Some(json!({"scopes":["user"],"limit":20}))).unwrap();
-    assert_eq!(scoped.len(), 2);
-    let bounded =
-        snapshots_query_inner(&mut conn, Some(json!({"scopes":["global"],"limit":20}))).unwrap();
-    assert_eq!(bounded.len(), 20);
+    assert_eq!(first.next_after.as_deref(), Some("b"));
+    let scoped = snapshot_page_inner(
+        &mut conn,
+        MemorySnapshotPageQuery {
+            after: Some("bulk-0999".into()),
+            scopes: Some(vec!["global".into()]),
+            limit: Some(5),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        scoped
+            .items
+            .iter()
+            .map(|s| s.memory.id.as_str())
+            .collect::<Vec<_>>(),
+        ["bulk-1000", "bulk-1001"]
+    );
+    assert_eq!(scoped.next_after, None);
+    let user = snapshots_query_inner(&mut conn, json!({"scopes":["user"],"limit":20})).unwrap();
+    assert_eq!(user.len(), 2);
+    let ranked = snapshots_query_inner(&mut conn, json!({"scopes":["global"],"limit":20})).unwrap();
+    assert_eq!(ranked.len(), 20);
+    // The byte budget ends a page early, never with no row.
+    conn.execute(
+        "UPDATE memories SET content=?1 WHERE scope='global'",
+        ["x".repeat(100 * 1024)],
+    )
+    .unwrap();
+    let heavy = snapshot_page_inner(
+        &mut conn,
+        MemorySnapshotPageQuery {
+            scopes: Some(vec!["global".into()]),
+            limit: Some(1000),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(!heavy.items.is_empty() && heavy.items.len() < 1000);
+    assert_eq!(
+        heavy.next_after.as_deref(),
+        Some(heavy.items.last().unwrap().memory.id.as_str())
+    );
+    for bad in [
+        MemorySnapshotPageQuery {
+            limit: Some(0),
+            ..Default::default()
+        },
+        MemorySnapshotPageQuery {
+            limit: Some(1001),
+            ..Default::default()
+        },
+        MemorySnapshotPageQuery {
+            scopes: Some(vec![]),
+            ..Default::default()
+        },
+    ] {
+        assert_eq!(
+            snapshot_page_inner(&mut conn, bad).unwrap_err().code,
+            "memory/invalid-input"
+        );
+    }
+}
+
+#[test]
+fn a_merge_commits_on_its_own_two_rows_in_a_store_past_the_old_read_budget() {
+    let mut conn = db();
+    conn.execute_batch("WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<1500) INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at) SELECT printf('bulk-%04d',n),'global','fact','Short fact',0.2,1,'now','now' FROM ids;").unwrap();
+    let touched = conditions(&mut conn)
+        .into_iter()
+        .filter(|condition| condition.memory_id == "a" || condition.memory_id == "b")
+        .collect::<Vec<_>>();
+    assert_eq!(touched.len(), 2);
+    let receipt = commit_inner(&mut conn, &touched, &merge()).unwrap();
+    // The receipt is the surviving part of what was read: the winner alone.
+    assert_eq!(receipt.len(), 1);
+    assert_eq!(receipt[0].memory.id, "a");
+    assert_eq!(receipt[0].memory.evidence_count, 2);
+    assert_eq!(snapshots_inner(&mut conn).unwrap().len(), 1501);
 }

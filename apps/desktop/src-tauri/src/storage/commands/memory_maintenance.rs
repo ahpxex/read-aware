@@ -3,19 +3,31 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{memory_mutations::MemorySnapshot, Db, EventRow};
 
+/// One ranked page of a scoped memory query, with revisions.
 #[tauri::command]
 pub async fn memories_snapshot(
-    query: Option<serde_json::Value>,
+    query: serde_json::Value,
     app: tauri::AppHandle,
 ) -> Result<Vec<MemorySnapshot>, CommandError> {
     crate::storage::blocking("memories_snapshot", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
-        if query.is_some() {
-            snapshots_query_inner(&mut conn, query)
-        } else {
-            snapshots_inner(&mut conn)
-        }
+        snapshots_query_inner(&mut conn, query)
+    })
+    .await
+}
+
+/// One id-ordered page of the active memory set, for maintenance that reads
+/// the whole store.
+#[tauri::command]
+pub async fn memories_snapshot_page(
+    query: MemorySnapshotPageQuery,
+    app: tauri::AppHandle,
+) -> Result<MemorySnapshotPage, CommandError> {
+    crate::storage::blocking("memories_snapshot_page", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        snapshot_page_inner(&mut conn, query)
     })
     .await
 }

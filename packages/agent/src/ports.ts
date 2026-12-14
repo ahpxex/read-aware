@@ -533,7 +533,9 @@ export interface MemoryPort {
   /** Active memories in `scopes` whose canonical text (`canonicalMemoryContent`) equals one of
    * `contents`, at most one per scope and text: an indexed lookup, never a listing of the scopes. */
   findMemoriesByContent(input: { scopes: MemoryScope[]; contents: string[] }): Promise<MemoryRecord[]>;
-  /** Read revisions before model work; feedback must never be rebased onto a newer row. */
+  /** Read revisions before model work; feedback must never be rebased onto a newer row.
+   * With a filter: one ranked page of that query. Without: every active memory (consolidation's
+   * input), read page by page in id order, so no store is too large to read. */
   snapshotMemories(filter?: MemoryQuery): Promise<import("@read-aware/core").MemorySnapshot[]>;
   /** Local atomic admission deduplicates normalized same-scope text. Automatic/plugin
    * candidates cannot recreate user-forgotten text; explicit remember may do so. */

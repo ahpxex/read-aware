@@ -332,10 +332,11 @@ export class AgentRuntime {
             model: this.resolveModel("fast"),
             snapshots,
             now,
+            // One model call per idle tick at most; an explicit request judges every batch.
+            checkpoint: this.consolidationCheckpoint,
+            judgeAll: force,
           }),
         )();
-        // Use the transaction receipt, not a later read that could hide new work.
-        this.consolidationCheckpoint.settle(pass.snapshots, pass.judgmentSucceeded);
         report = pass.report;
       }
       const identity = await runIdentityConsolidation({

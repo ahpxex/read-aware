@@ -1399,6 +1399,7 @@ pub fn run() {
             storage::memory_create,
             storage::memories_with_content,
             storage::memories_snapshot,
+            storage::memories_snapshot_page,
             storage::memory_maintenance_commit,
             storage::chapter_digests_list,
             storage::memory_get,

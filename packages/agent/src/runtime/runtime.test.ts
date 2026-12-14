@@ -75,7 +75,10 @@ describe("AgentRuntime maintenance", () => {
   });
 
   test("external insert, correction and forgetting invalidate the durable checkpoint", async () => {
-    const fixture = createInMemoryDeps();
+    // Forgetting must leave something to judge: an empty store has no batch to settle.
+    const fixture = createInMemoryDeps({
+      memories: [seedMemory({ id: "base", scope: "user", content: "Base", updatedAt: new Date().toISOString() })],
+    });
     const { runtime } = makeRuntime(fixture);
     await runtime.consolidateIfNeeded();
     expect(await runtime.consolidateIfNeeded()).toBeNull();

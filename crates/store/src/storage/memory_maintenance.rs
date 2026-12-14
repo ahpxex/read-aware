@@ -6,7 +6,7 @@ use super::{
 };
 use crate::error::CommandError;
 use rusqlite::{Connection, TransactionBehavior};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 #[cfg(test)]
@@ -27,51 +27,104 @@ fn conflict() -> CommandError {
     CommandError::new("memory/conflict", "Memory maintenance read set changed")
 }
 
-pub fn snapshots_inner(conn: &mut Connection) -> Result<Vec<MemorySnapshot>, CommandError> {
-    snapshots_query_inner(conn, None)
+/// One page of the active memory set, in id order after `after`. Background
+/// maintenance reads the whole store this way: a page holds at most `limit`
+/// rows and stops early at its byte budget (always with at least one row), so
+/// no store is too large to read, and `nextAfter` resumes at the next id.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MemorySnapshotPageQuery {
+    pub after: Option<String>,
+    pub scopes: Option<Vec<String>>,
+    pub limit: Option<usize>,
 }
 
-pub fn snapshots_query_inner(
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemorySnapshotPage {
+    pub items: Vec<MemorySnapshot>,
+    pub next_after: Option<String>,
+}
+
+const SNAPSHOT_PAGE_ROWS: usize = 500;
+const SNAPSHOT_PAGE_MAX_ROWS: usize = 1000;
+const SNAPSHOT_PAGE_BYTES: usize = 4 * 1024 * 1024;
+
+pub fn snapshot_page_inner(
     conn: &mut Connection,
-    query: Option<serde_json::Value>,
-) -> Result<Vec<MemorySnapshot>, CommandError> {
+    query: MemorySnapshotPageQuery,
+) -> Result<MemorySnapshotPage, CommandError> {
+    let limit = query.limit.unwrap_or(SNAPSHOT_PAGE_ROWS);
+    if limit == 0
+        || limit > SNAPSHOT_PAGE_MAX_ROWS
+        || query
+            .after
+            .as_ref()
+            .is_some_and(|id| id.is_empty() || id.len() > 1024)
+        || query
+            .scopes
+            .as_ref()
+            .is_some_and(|scopes| scopes.is_empty() || scopes.len() > 64)
+    {
+        return Err(invalid());
+    }
+    let scopes = query
+        .scopes
+        .map(|scopes| serde_json::to_string(&scopes))
+        .transpose()
+        .map_err(|error| CommandError::internal(error.to_string()))?;
     let tx = conn.transaction()?;
-    let ids = if let Some(query) = query {
-        super::memory_page::memory_page_read(&tx, &query)?
-            .items
-            .into_iter()
-            .map(|memory| memory.id)
-            .collect::<Vec<_>>()
-    } else {
-        let mut stmt =
-            tx.prepare("SELECT id FROM memories WHERE status='active' ORDER BY id LIMIT 1001")?;
-        let mut rows = stmt.query([])?;
-        let mut ids = Vec::new();
-        while let Some(row) = rows.next()? {
-            let id = row.get_ref(0)?.as_str().map_err(|_| invalid())?;
-            if id.len() > 1024 || ids.len() == 1000 {
-                return Err(CommandError::new(
-                    "memory/input-budget-exceeded",
-                    "Memory maintenance read set exceeds its row budget",
-                ));
-            }
-            ids.push(id.to_string());
-        }
+    let ids = {
+        let mut stmt = tx.prepare(
+            "SELECT id FROM memories WHERE status='active'
+               AND (?1 IS NULL OR id > ?1)
+               AND (?2 IS NULL OR scope IN (SELECT value FROM json_each(?2)))
+             ORDER BY id LIMIT ?3",
+        )?;
+        let ids = stmt
+            .query_map(
+                rusqlite::params![query.after, scopes, (limit + 1) as i64],
+                |row| row.get::<_, String>(0),
+            )?
+            .collect::<Result<Vec<_>, _>>()?;
         ids
     };
-    let mut snapshots = Vec::new();
+    let mut items = Vec::new();
     let mut bytes = 0usize;
-    for id in ids {
-        let snapshot = read_snapshot(&tx, &id)?.ok_or_else(conflict)?;
-        bytes += serde_json::to_vec(&snapshot)?.len();
-        if bytes > 8 * 1024 * 1024 {
-            return Err(CommandError::new(
-                "memory/input-budget-exceeded",
-                "Memory snapshot exceeds its byte budget",
-            ));
+    let mut more = ids.len() > limit;
+    for id in ids.iter().take(limit) {
+        let snapshot = read_snapshot(&tx, id)?.ok_or_else(conflict)?;
+        let size = serde_json::to_vec(&snapshot)?.len();
+        if !items.is_empty() && bytes + size > SNAPSHOT_PAGE_BYTES {
+            more = true;
+            break;
         }
-        snapshots.push(snapshot);
+        bytes += size;
+        items.push(snapshot);
     }
+    tx.commit()?;
+    let next_after = more
+        .then(|| items.last().map(|snapshot| snapshot.memory.id.clone()))
+        .flatten();
+    Ok(MemorySnapshotPage { items, next_after })
+}
+
+/// Revisions for one ranked page of a scoped memory query (the same order and
+/// page as `memories_page`), for work that reads a bounded top slice.
+pub fn snapshots_query_inner(
+    conn: &mut Connection,
+    query: serde_json::Value,
+) -> Result<Vec<MemorySnapshot>, CommandError> {
+    let tx = conn.transaction()?;
+    let ids = super::memory_page::memory_page_read(&tx, &query)?
+        .items
+        .into_iter()
+        .map(|memory| memory.id)
+        .collect::<Vec<_>>();
+    let snapshots = ids
+        .iter()
+        .map(|id| read_snapshot(&tx, id)?.ok_or_else(conflict))
+        .collect::<Result<Vec<_>, _>>()?;
     tx.commit()?;
     Ok(snapshots)
 }

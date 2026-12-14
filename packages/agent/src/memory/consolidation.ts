@@ -6,6 +6,8 @@
  * MemoryPort.applyMemoryChanges 落库，实现方翻译成 memory.* 事件。
  */
 import { boundedMemoryComplete } from "./model-budget";
+import { consolidationBatchKey, consolidationListingLine, planConsolidationBatches } from "./consolidation-batches";
+import type { ConsolidationCheckpoint } from "./consolidation-checkpoint";
 import type { Api, AssistantMessage, Model } from "@earendil-works/pi-ai";
 import type { CompleteFn } from "../models/complete";
 import type { MemorySnapshot } from "@read-aware/core";
@@ -77,12 +79,7 @@ async function judgementChanges(
   log?: AgentLogPort,
 ): Promise<{ changes: MemoryChange[]; succeeded: boolean }> {
   if (memories.length < 2) return { changes: [], succeeded: true };
-  const listing = memories
-    .map(
-      (memory) =>
-        `${memory.id} [${memory.scope}] [${memory.kind}] evidence=${memory.evidenceCount} :: ${memory.content}`,
-    )
-    .join("\n");
+  const listing = memories.map(consolidationListingLine).join("\n");
   let parsed: Record<string, unknown> | undefined;
   try {
     const message = await boundedMemoryComplete(complete)(
@@ -173,36 +170,104 @@ export interface RunConsolidationInput {
   model: Model<Api>;
   /** 注入时钟便于测试；缺省取当前时间 */
   now?: number;
-  /** Already captured by the idle gate; also used as the conditional write set. */
+  /** Already captured by the idle gate: the read set every commit is conditioned on. */
   snapshots?: MemorySnapshot[];
+  /** Judge only the next batch it has not settled, and record the outcome. Without one,
+   * every batch is judged. */
+  checkpoint?: ConsolidationCheckpoint;
+  /** With a checkpoint: judge every batch anyway (an explicit consolidate request). */
+  judgeAll?: boolean;
 }
 
 export async function runConsolidation(input: RunConsolidationInput): Promise<ConsolidationReport> {
   return (await runConsolidationPass(input)).report;
 }
 
+/** Decay changes per commit when they are not part of a judged batch's plan. */
+const DECAY_COMMIT_ROWS = 200;
+
+/**
+ * Every commit is conditioned only on the rows it changes (a merge's winner and loser, a
+ * promoted or decayed memory), so a store of any size commits in small transactions, and a
+ * concurrent edit rejects exactly the plans that read the edited row. Decay of a judged
+ * batch's members commits together with its judgement, so a rejected plan leaves those rows
+ * as they were; decay elsewhere commits first, in bounded chunks.
+ */
 export async function runConsolidationPass(input: RunConsolidationInput) {
   const now = input.now ?? Date.now();
   const snapshots = input.snapshots ?? (await input.memory.snapshotMemories());
-  const memories = snapshots.map((snapshot) => snapshot.memory);
-
-  const decay = decayChanges(memories, now);
-  const forgottenIds = new Set(decay.filter((change) => change.type === "forget").map((change) => change.id));
-  const remaining = memories.filter((memory) => !forgottenIds.has(memory.id));
-  const judgment = await judgementChanges(remaining, input.complete, input.model, input.log);
-  const judged = judgment.changes;
-
-  const changes = [...decay, ...judged];
-  const committed = changes.length ? await input.memory.applyMemoryChanges(changes, snapshots) : snapshots;
-
-  return {
-    snapshots: committed,
-    judgmentSucceeded: judgment.succeeded,
-    report: {
-      decayed: decay.filter((change) => change.type === "decay").length,
-      forgotten: forgottenIds.size,
-      merged: judged.filter((change) => change.type === "supersede").length,
-      promoted: judged.filter((change) => change.type === "promote").length,
-    },
+  const working = new Map(snapshots.map((snapshot) => [snapshot.memory.id, snapshot]));
+  const splice = async (changes: MemoryChange[], ids: Iterable<string>) => {
+    const read = [...new Set(ids)].map((id) => working.get(id)!);
+    const receipt = await input.memory.applyMemoryChanges(changes, read);
+    for (const snapshot of read) working.delete(snapshot.memory.id);
+    for (const snapshot of receipt) working.set(snapshot.memory.id, snapshot);
   };
+
+  const decay = decayChanges(
+    snapshots.map((snapshot) => snapshot.memory),
+    now,
+  );
+  const decayOf = new Map(decay.map((change) => [change.id, change]));
+  const batches = planConsolidationBatches(snapshots);
+  input.checkpoint?.retain(batches);
+  const judged = !input.checkpoint || input.judgeAll ? batches : input.checkpoint.pending(batches).slice(0, 1);
+  const judgedIds = new Set(judged.flatMap((batch) => batch.snapshots.map((snapshot) => snapshot.memory.id)));
+
+  const report: ConsolidationReport = { decayed: 0, forgotten: 0, merged: 0, promoted: 0 };
+  const count = (changes: MemoryChange[]) => {
+    for (const change of changes) {
+      if (change.type === "decay") report.decayed++;
+      else if (change.type === "forget") report.forgotten++;
+      else if (change.type === "supersede") report.merged++;
+      else report.promoted++;
+    }
+  };
+
+  const outside = decay.filter((change) => !judgedIds.has(change.id));
+  for (let start = 0; start < outside.length; start += DECAY_COMMIT_ROWS) {
+    const part = outside.slice(start, start + DECAY_COMMIT_ROWS);
+    await splice(
+      part,
+      part.map((change) => change.id),
+    );
+    count(part);
+  }
+
+  let judgmentSucceeded = true;
+  const applied = new Set<string>();
+  for (const batch of judged) {
+    const members = batch.snapshots.map((snapshot) => snapshot.memory.id).filter((id) => working.has(id));
+    const batchDecay = members.flatMap((id) => {
+      const change = decayOf.get(id);
+      return change && !applied.has(id) ? [change] : [];
+    });
+    const forgotten = new Set(batchDecay.filter((change) => change.type === "forget").map((change) => change.id));
+    const listed = members.filter((id) => !forgotten.has(id)).map((id) => working.get(id)!.memory);
+    const judgment = await judgementChanges(listed, input.complete, input.model, input.log);
+    const changes = [...batchDecay, ...judgment.changes];
+    if (changes.length) {
+      try {
+        await splice(
+          changes,
+          changes.flatMap((change) =>
+            change.type === "supersede" && change.byId ? [change.id, change.byId] : [change.id],
+          ),
+        );
+      } catch (error) {
+        input.checkpoint?.settle(batch.key, false);
+        throw error;
+      }
+      for (const change of batchDecay) applied.add(change.id);
+      count(changes);
+    }
+    judgmentSucceeded &&= judgment.succeeded;
+    // Settle what the batch is now, so the next read finds it judged unless something changed.
+    input.checkpoint?.settle(
+      consolidationBatchKey(members.filter((id) => working.has(id)).map((id) => working.get(id)!)),
+      judgment.succeeded,
+    );
+  }
+
+  return { snapshots: [...working.values()], judgmentSucceeded, report };
 }

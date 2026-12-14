@@ -464,8 +464,8 @@ object ReminderAlarms {
 
 private fun JSONObject.optStringOrNull(key: String): String? = if (has(key) && !isNull(key)) getString(key) else null
 
-/** Reminders firing, the alarm notification's buttons, and the moments every
- * reminder must be armed again. */
+/** Reminders and reading notifications firing, the alarm notification's
+ * buttons, and the moments every one of them must be armed again. */
 class ReminderAlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val id = intent.getIntExtra("id", 0)
@@ -474,12 +474,16 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
       ReminderAlarms.ACTION_FIRE_SNOOZED -> ReminderAlarms.fire(context, id, snoozed = true)
       ReminderAlarms.ACTION_STOP -> ReminderAlarms.stop(context, id)
       ReminderAlarms.ACTION_SNOOZE -> ReminderAlarms.snooze(context, id)
+      ReadingNotifications.ACTION_FIRE -> ReadingNotifications.fire(context, id)
       Intent.ACTION_BOOT_COMPLETED,
       Intent.ACTION_MY_PACKAGE_REPLACED,
       Intent.ACTION_TIME_CHANGED,
       Intent.ACTION_TIMEZONE_CHANGED,
       AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
-      -> ReminderAlarms.restore(context)
+      -> {
+        ReminderAlarms.restore(context)
+        ReadingNotifications.restore(context)
+      }
     }
   }
 }

@@ -16,8 +16,17 @@
 //!   reboot drops them and its `pending()` cannot list them to withdraw.)
 //! - iOS: AlarmKit (iOS 26, `ReminderAlarms.swift`) rings alarms; the
 //!   notification plugin schedules the rest, which iOS keeps across reboots.
+//!
+//! Reading notifications are scheduled apart from reminders, each at one
+//! instant with its text baked in: `ReadingNotifications.kt` on Android (on a
+//! channel of their own), the notification plugin on iOS.
 use crate::error::CommandError;
 use crate::reminders::ShellStrings;
+use read_aware_store::reading_notifications::Notice;
+#[cfg(target_os = "android")]
+use read_aware_store::reminder_delivery::native_reading_plan;
+#[cfg(target_os = "ios")]
+use read_aware_store::reminder_delivery::{is_reading_request_id, reading_request_id};
 #[cfg(target_os = "ios")]
 use read_aware_store::reminder_delivery::{is_reminder_request_id, sunday_first_weekday, Trigger};
 use read_aware_store::reminder_delivery::{
@@ -191,6 +200,80 @@ pub fn schedule(
     Ok(())
 }
 
+/// Replace the reading notifications scheduled on Android with `notices`
+/// (none when notifications are not allowed).
+#[cfg(target_os = "android")]
+pub fn schedule_reading(
+    app: &AppHandle,
+    notices: &[Notice],
+    delivery: Delivery,
+    strings: &ShellStrings,
+) -> Result<(), CommandError> {
+    let notices = if delivery.notifications { notices } else { &[] };
+    let payload = native_reading_plan(notices, &strings.reading.channel, &app_link_scheme(app));
+    native_alarm_answer(&call_activity("replaceReadingNotifications", &payload)?)?;
+    log::info!(
+        "scheduled {} reading notification(s) with the OS",
+        notices.len()
+    );
+    Ok(())
+}
+
+/// Replace the reading notifications iOS holds with `notices` (none when
+/// notifications are not allowed). Only the reading range is withdrawn:
+/// reminders and plugins' notifications stay.
+#[cfg(target_os = "ios")]
+pub fn schedule_reading(
+    app: &AppHandle,
+    notices: &[Notice],
+    delivery: Delivery,
+    _strings: &ShellStrings,
+) -> Result<(), CommandError> {
+    let notifications = app.notification();
+    let failed = |error: tauri_plugin_notification::Error| {
+        CommandError::new("reminders/schedule-failed", error.to_string())
+    };
+    let stale: Vec<i32> = notifications
+        .pending()
+        .map_err(failed)?
+        .iter()
+        .map(|pending| pending.id())
+        .filter(|id| is_reading_request_id(*id))
+        .collect();
+    if !stale.is_empty() {
+        notifications.cancel(stale).map_err(failed)?;
+    }
+    if !delivery.notifications {
+        return Ok(());
+    }
+    for notice in notices {
+        let date = time::OffsetDateTime::from_unix_timestamp_nanos(notice.at.as_nanosecond())
+            .map_err(|error| CommandError::new("reminders/invalid-input", error.to_string()))?;
+        let mut builder = notifications
+            .builder()
+            .id(reading_request_id(notice))
+            .title(&notice.title)
+            .extra("reading", notice.open.target())
+            .schedule(Schedule::At {
+                date,
+                repeating: false,
+                allow_while_idle: true,
+            });
+        if !notice.body.is_empty() {
+            builder = builder.body(&notice.body);
+        }
+        if let Some(book_id) = notice.open.book_id() {
+            builder = builder.extra("bookId", book_id);
+        }
+        builder.show().map_err(failed)?;
+    }
+    log::info!(
+        "scheduled {} reading notification(s) with the OS",
+        notices.len()
+    );
+    Ok(())
+}
+
 /// Replace everything this app has scheduled with `plan`, under `delivery`.
 #[cfg(target_os = "ios")]
 pub fn schedule(
@@ -311,14 +394,21 @@ pub fn alarm_access(_app: &AppHandle, request: bool) -> Result<AlarmAccess, Comm
 
 #[cfg(target_os = "android")]
 fn replace_alarms(_app: &AppHandle, payload: &str) -> Result<Vec<i32>, CommandError> {
+    native_alarm_answer(&call_activity("replaceReminderAlarms", payload)?)
+}
+
+/// Calls one of MainActivity's `(String) -> String` scheduler methods with a
+/// plan and answers what it returned. It blocks on JNI.
+#[cfg(target_os = "android")]
+fn call_activity(method: &str, payload: &str) -> Result<String, CommandError> {
     let failed = |detail: String| CommandError::new("reminders/schedule-failed", detail);
-    let answer = crate::android_jni::with_activity(|env, activity| {
+    crate::android_jni::with_activity(|env, activity| {
         let answer = (|| {
             let payload = env.new_string(payload)?;
             let answer = env
                 .call_method(
                     activity,
-                    "replaceReminderAlarms",
+                    method,
                     "(Ljava/lang/String;)Ljava/lang/String;",
                     &[jni::objects::JValue::Object(&payload)],
                 )?
@@ -329,8 +419,7 @@ fn replace_alarms(_app: &AppHandle, payload: &str) -> Result<Vec<i32>, CommandEr
         })();
         Some(answer.map_err(|error| failed(crate::android_jni::take_failure(env, error))))
     })
-    .unwrap_or_else(|| Err(failed("The Android activity is not reachable".into())))?;
-    native_alarm_answer(&answer)
+    .unwrap_or_else(|| Err(failed("The Android activity is not reachable".into())))
 }
 
 // ── iOS ─────────────────────────────────────────────────────────────────────

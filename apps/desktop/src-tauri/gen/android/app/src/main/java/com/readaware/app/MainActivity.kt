@@ -95,8 +95,10 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     // A force stop clears the app's alarms and tells nobody: re-arm the
-    // reminders' stored plan (Rust replaces it whenever it changes).
+    // reminders' and reading notifications' stored plans (Rust replaces them
+    // whenever they change).
     ReminderAlarms.restore(applicationContext)
+    ReadingNotifications.restore(applicationContext)
     // The app draws edge-to-edge, but Android's WebView never surfaces the
     // system-bar/cutout insets through CSS `env(safe-area-inset-*)` the way
     // iOS does — so the web layer's `--ra-safe-*` variables resolve to 0 and
@@ -220,6 +222,10 @@ class MainActivity : TauriActivity() {
   fun requestReminderAlarmPermission(): Int = ReminderAlarms.requestPermission(this)
 
   fun replaceReminderAlarms(plan: String): String = ReminderAlarms.replace(applicationContext, plan)
+
+  /** Reading notifications (`reminders_mobile.rs`): the plan they are
+   * replaced with. Called from Rust's pool, never the UI thread. */
+  fun replaceReadingNotifications(plan: String): String = ReadingNotifications.replace(applicationContext, plan)
 
   /** Current Android build number, used to reject non-upgrade release APKs. */
   fun installedVersionCode(): Long {

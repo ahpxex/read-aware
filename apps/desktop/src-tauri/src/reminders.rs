@@ -13,13 +13,22 @@
 //!   re-plans only when the plan changed; delivery happens with the app
 //!   closed.
 //!
+//! The same worker sends this device's reading notifications
+//! (`read_aware_store::reading_notifications`): on desktop it sends each when
+//! its time comes, worded from the reading recorded by then; on mobile it
+//! hands the OS the ones still to come, re-worded whenever reading changes
+//! them.
+//!
 //! The worker never runs in the webview: a hidden or occluded WKWebView
 //! suspends its timers, exactly when a reminder must still ring.
 use crate::error::CommandError;
 use crate::storage::Db;
 use jiff::tz::TimeZone;
 use jiff::Timestamp;
-use read_aware_store::desktop_preferences::{parse as parse_preferences, GENERAL_KEY};
+use read_aware_store::desktop_preferences::{
+    parse as parse_preferences, DesktopPreferences, GENERAL_KEY,
+};
+use read_aware_store::reading_notifications::{self as reading, ReadingStrings};
 use read_aware_store::reminder_delivery::{self as model, DeliveredOccurrence, DeliveryState};
 use read_aware_store::storage::{get_kv_inner, reminders_list_inner, ReminderRow};
 use rusqlite::Connection;
@@ -31,7 +40,8 @@ use tauri_plugin_notification::NotificationExt;
 
 /// Localized strings the shell shows itself, published by the webview (the
 /// one place translations live) under this app_kv key: the missed summary and
-/// tray menu on desktop, the native alarm's buttons on mobile.
+/// tray menu on desktop, the native alarm's buttons on mobile, and the
+/// reading notifications' copy.
 pub const SHELL_STRINGS_KEY: &str = "device:shell-strings";
 /// Emitted when an alarm rings on desktop: the webview rings until the reader
 /// stops or snoozes it.
@@ -68,6 +78,8 @@ pub struct ShellStrings {
     pub alarm_channel: String,
     /// Android's notification channel plain reminders ring on.
     pub reminder_channel: String,
+    /// The reading notifications' copy and channel.
+    pub reading: ReadingStrings,
 }
 
 impl Default for ShellStrings {
@@ -82,6 +94,7 @@ impl Default for ShellStrings {
             alarm_snooze_minutes: 10,
             alarm_channel: "Alarms".into(),
             reminder_channel: "Reminders".into(),
+            reading: ReadingStrings::default(),
         }
     }
 }
@@ -127,7 +140,7 @@ impl ShellStrings {
 }
 
 /// What a tapped notification asks the app to open: a reminder's, the
-/// missed-reminders summary, or one a plugin posted.
+/// missed-reminders summary, a reading notification's, or one a plugin posted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedNotification {
@@ -142,6 +155,10 @@ pub struct OpenedNotification {
     /// The summary of missed reminders, not one reminder.
     #[serde(default)]
     pub missed: bool,
+    /// A reading notification's target: `stats`, `book` (with `book_id`) or
+    /// `shelf`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
 }
 
 /// An alarm ringing on desktop, as the webview receives it.
@@ -248,8 +265,13 @@ pub fn start(app: AppHandle) {
                 .get("missed")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
+            reading: text("reading"),
         };
-        if opened.reminder_id.is_none() && opened.plugin_id.is_none() && !opened.missed {
+        if opened.reminder_id.is_none()
+            && opened.plugin_id.is_none()
+            && !opened.missed
+            && opened.reading.is_none()
+        {
             // Not one the app posted.
             return;
         }
@@ -290,12 +312,14 @@ pub(crate) fn show_main_window(app: &AppHandle) {
     let _ = app;
 }
 
-fn receives(conn: &Connection) -> bool {
+/// This device's settings; the defaults when unreadable, so reminders keep
+/// ringing.
+fn preferences(conn: &Connection) -> DesktopPreferences {
     match get_kv_inner(conn, GENERAL_KEY).and_then(|value| parse_preferences(value.as_deref())) {
-        Ok(preferences) => preferences.receive_reminders,
+        Ok(preferences) => preferences,
         Err(error) => {
-            log::warn!("general settings unreadable; reminders stay on: {error}");
-            true
+            log::warn!("general settings unreadable; using the defaults: {error}");
+            DesktopPreferences::default()
         }
     }
 }
@@ -327,15 +351,26 @@ fn run(app: AppHandle) {
 fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
     let tz = TimeZone::system();
     let now = Timestamp::now();
-    let (sweep, strings) = {
+    let (sweep, reading_sweep, strings) = {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
+        let preferences = preferences(&conn);
+        let strings = ShellStrings::read(&conn);
         let mut state = DeliveryState::read(&conn)?;
-        let sweep = model::sweep(&conn, &mut state, now, &tz, receives(&conn))?;
-        if sweep.changed {
+        let sweep = model::sweep(&conn, &mut state, now, &tz, preferences.receive_reminders)?;
+        let reading_sweep = reading::sweep(
+            &conn,
+            &mut state.reading,
+            reading::Settings::from_preferences(&preferences).as_ref(),
+            &strings.reading,
+            now,
+            &tz,
+            model::GRACE,
+        )?;
+        if sweep.changed || reading_sweep.changed {
             state.write(&conn)?;
         }
-        (sweep, ShellStrings::read(&conn))
+        (sweep, reading_sweep, strings)
     };
     for (reminder, at) in &sweep.due {
         ring(app, reminder, *at);
@@ -343,8 +378,13 @@ fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
     if !sweep.missed.is_empty() {
         announce_missed(app, &sweep.missed, &strings);
     }
-    let wait = sweep
-        .next_at
+    if let Some(notice) = &reading_sweep.due {
+        send_reading(app, notice);
+    }
+    let wait = [sweep.next_at, reading_sweep.next_at]
+        .into_iter()
+        .flatten()
+        .min()
         .map(|next| {
             let ms = (next.as_millisecond() - Timestamp::now().as_millisecond()).max(0);
             Duration::from_millis(ms as u64).min(MAX_WAIT)
@@ -409,44 +449,114 @@ fn announce_missed(app: &AppHandle, missed: &[DeliveredOccurrence], strings: &Sh
     }
 }
 
+#[cfg(desktop)]
+fn send_reading(app: &AppHandle, notice: &reading::Notice) {
+    let mut builder = app
+        .notification()
+        .builder()
+        .title(&notice.title)
+        .extra("reading", notice.open.target());
+    if !notice.body.is_empty() {
+        builder = builder.body(&notice.body);
+    }
+    if let Some(book_id) = notice.open.book_id() {
+        builder = builder.extra("bookId", book_id);
+    }
+    match builder.show() {
+        Ok(()) => log::info!("sent the {} reading notification", notice.kind.as_str()),
+        Err(error) => log::error!("reading notification could not be shown: {error}"),
+    }
+}
+
 fn model_instant(at: Timestamp) -> String {
     read_aware_store::storage::reminders::format_instant(at)
 }
 
-/// One pass on mobile: hand the OS the plan when it changed.
+/// One pass on mobile: hand the OS the plans that changed — the reminders',
+/// and apart from them the reading notifications, which reading re-words.
 #[cfg(mobile)]
 fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
     use crate::reminders_mobile::Delivery;
     let tz = TimeZone::system();
     let now = Timestamp::now();
     // A permission the reader grants or revokes in system settings commits
-    // nothing; the app's resume pokes the worker, and the fingerprint below
-    // re-plans only when it changed.
+    // nothing; the app's resume pokes the worker, and the fingerprints below
+    // re-plan only when they changed.
     let delivery = Delivery::read(app);
-    let (plan, strings, fingerprint, mut state) = {
+    let (plan, notices, strings, fingerprint, reading_fingerprint, state) = {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
-        let state = DeliveryState::read(&conn)?;
+        let preferences = preferences(&conn);
+        let mut state = DeliveryState::read(&conn)?;
+        // What the OS has shown since the last plan keeps its day from
+        // coming again; recorded with the next plan.
+        state.reading.settle_planned(now);
         let strings = ShellStrings::read(&conn);
-        let plan = if receives(&conn) && delivery.any() {
+        let plan = if preferences.receive_reminders && delivery.any() {
             model::os_plan(&conn, &state, now, &tz, OS_PLAN_LIMIT)?
         } else {
             Vec::new()
         };
+        let notices = if delivery.notifications {
+            reading::upcoming(
+                &conn,
+                &state.reading,
+                reading::Settings::from_preferences(&preferences).as_ref(),
+                &strings.reading,
+                now,
+                &tz,
+            )?
+        } else {
+            Vec::new()
+        };
         let fingerprint = model::plan_fingerprint(&plan, &tz, &delivery.context(&strings));
-        (plan, strings, fingerprint, state)
+        let reading_fingerprint = model::reading_plan_fingerprint(
+            &notices,
+            &format!(
+                "notifications={};channel={}",
+                delivery.notifications, strings.reading.channel
+            ),
+        );
+        (
+            plan,
+            notices,
+            strings,
+            fingerprint,
+            reading_fingerprint,
+            state,
+        )
     };
-    if state.os_plan.as_deref() == Some(fingerprint.as_str()) {
+    let reminders_stale = state.os_plan.as_deref() != Some(fingerprint.as_str());
+    let reading_stale = state.reading.os_plan.as_deref() != Some(reading_fingerprint.as_str());
+    if !reminders_stale && !reading_stale {
         return Ok(None);
     }
-    crate::reminders_mobile::schedule(app, &plan, delivery, &strings)?;
-    state.os_plan = Some(fingerprint);
+    // Each plan is recorded only once the OS took it: one that failed is
+    // tried again on the next change, and never holds the other back.
+    let reminders_result = if reminders_stale {
+        crate::reminders_mobile::schedule(app, &plan, delivery, &strings)
+    } else {
+        Ok(())
+    };
+    let reading_result = if reading_stale {
+        crate::reminders_mobile::schedule_reading(app, &notices, delivery, &strings)
+    } else {
+        Ok(())
+    };
     let db = app.state::<Db>();
     let conn = db.0.lock()?;
     // Re-read: a snooze may have landed while the OS was being re-planned.
     let mut current = DeliveryState::read(&conn)?;
-    current.os_plan = state.os_plan;
+    if reminders_stale && reminders_result.is_ok() {
+        current.os_plan = Some(fingerprint);
+    }
+    if reading_stale && reading_result.is_ok() {
+        current.reading.settle_planned(now);
+        current.reading.plan_accepted(reading_fingerprint, &notices);
+    }
     current.write(&conn)?;
+    reminders_result?;
+    reading_result?;
     Ok(None)
 }
 

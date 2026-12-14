@@ -547,6 +547,7 @@ fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
     let conn = db.0.lock()?;
     // Re-read: a snooze may have landed while the OS was being re-planned.
     let mut current = DeliveryState::read(&conn)?;
+    let before = current.clone();
     if reminders_stale && reminders_result.is_ok() {
         current.os_plan = Some(fingerprint);
     }
@@ -554,7 +555,11 @@ fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
         current.reading.settle_planned(now);
         current.reading.plan_accepted(reading_fingerprint, &notices);
     }
-    current.write(&conn)?;
+    // Every write commits and so wakes this worker: one after a failure would
+    // retry it at once, over and over. A failed plan waits for the next change.
+    if current != before {
+        current.write(&conn)?;
+    }
     reminders_result?;
     reading_result?;
     Ok(None)

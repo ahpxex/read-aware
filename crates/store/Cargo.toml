@@ -39,6 +39,7 @@ regex = "1"
 # IANA zone, DST-aware. Reads the system tzdb (zoneinfo, Android's
 # concatenated tzdata) and bundles one only where the platform has none.
 jiff = "0.2"
+unicode-width = "0.2.3"
 
 # macOS only: PDF covers render through PDFKit (pdf_metadata.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

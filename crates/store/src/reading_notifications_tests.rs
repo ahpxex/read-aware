@@ -331,7 +331,15 @@ fn templates_fill_each_placeholder_once() {
     assert_eq!(fill("{missing} {n}", &[("n", "1")]), "{missing} 1");
     assert_eq!(fill("open { brace", &[]), "open { brace");
     let long = "A".repeat(60);
-    assert_eq!(short_title(&long).chars().count(), BOOK_TITLE_MAX);
+    assert_eq!(short_title(&long).chars().count(), BOOK_TITLE_COLUMNS);
+    // CJK characters take two columns: a Chinese title is cut at half the
+    // characters, and one that fits stays whole.
+    let chinese = "卡拉马佐夫兄弟【上海译文出品！著名翻译家荣如德经典译本】";
+    assert_eq!(
+        short_title(chinese),
+        "卡拉马佐夫兄弟【上海译文出品！著名翻译…"
+    );
+    assert_eq!(short_title("卡拉马佐夫兄弟"), "卡拉马佐夫兄弟");
     assert!(short_title(&long).ends_with('…'));
     assert_eq!(short_title("  Two\n words "), "Two words");
     // A cut title's ellipsis takes the sentence's period; a whole title

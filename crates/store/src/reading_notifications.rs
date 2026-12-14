@@ -28,6 +28,7 @@ use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp, ToSpan};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 /// The days after the last day read that an idle nudge comes: a first one,
 /// then one more, then silence until the reader reads again.
@@ -37,8 +38,10 @@ pub const IDLE_AGAIN_AFTER_DAYS: i64 = 14;
 pub const REVIEW_WEEKDAY: Weekday = Weekday::Sunday;
 /// How many days ahead a mobile plan looks: far enough for the second nudge.
 pub const PLAN_DAYS: i64 = IDLE_AGAIN_AFTER_DAYS + 1;
-/// A book title longer than this is cut short in a notification.
-const BOOK_TITLE_MAX: usize = 40;
+/// A book title wider than this many columns is cut short in a notification:
+/// forty Latin letters, or twenty CJK characters, which take two columns
+/// each (UAX #11) — about one line of a notification either way.
+const BOOK_TITLE_COLUMNS: usize = 40;
 
 /// What this device sends, from its settings; None when it sends nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -358,10 +361,19 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
 
 fn short_title(title: &str) -> String {
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-    if title.chars().count() <= BOOK_TITLE_MAX {
+    if title.width() <= BOOK_TITLE_COLUMNS {
         return title;
     }
-    let mut cut: String = title.chars().take(BOOK_TITLE_MAX - 1).collect();
+    // Room for the ellipsis, one column.
+    let mut cut = String::new();
+    let mut columns = 0;
+    for c in title.chars() {
+        columns += c.width().unwrap_or(0);
+        if columns > BOOK_TITLE_COLUMNS - 1 {
+            break;
+        }
+        cut.push(c);
+    }
     cut.truncate(cut.trim_end().len());
     cut.push('…');
     cut

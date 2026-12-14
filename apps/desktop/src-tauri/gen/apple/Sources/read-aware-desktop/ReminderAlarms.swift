@@ -313,11 +313,14 @@ func ra_schedule_notifications(_ json: UnsafePointer<CChar>) -> UnsafeMutablePoi
 typealias NotificationOpened = @convention(c) (UnsafePointer<CChar>) -> Void
 
 /// Presents and opens every notification the app posts, in place of the
-/// notification plugin's delegate. That one looks each notification up in a
-/// table it fills only for the requests made since launch, and crashes on
-/// any other — a reminder or reading notification scheduled on an earlier
-/// run, arriving with the app open or tapped to open it — and it hands a tap
-/// on without the notification's extras, so a tap could not say where to go.
+/// notification plugin's delegate. That one force-unwraps each notification's
+/// entry in a table it fills only for the requests made since launch, so it
+/// would crash on any other — a reminder or reading notification scheduled on
+/// an earlier run, arriving with the app open or tapped to open it — and it
+/// hands a tap on without the notification's extras, so a tap could not say
+/// where to go. With this delegate the plugin's own `notification` and
+/// `actionPerformed` events no longer fire on iOS; nothing in the app listens
+/// to them (taps reach Rust here, as `on_action` does elsewhere).
 private final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
   private let opened: NotificationOpened
 

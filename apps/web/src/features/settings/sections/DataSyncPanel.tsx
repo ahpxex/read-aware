@@ -58,7 +58,7 @@ export function DataSyncPanel() {
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: t("dataSync.deleteAll.failed"),
+        description: describeError(error, { fallback: t("dataSync.deleteAll.failed") }).body,
       });
     }
   };

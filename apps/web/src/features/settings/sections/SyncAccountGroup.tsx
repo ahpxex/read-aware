@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useAtom, useSetAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { describeSyncNowFailure } from "../lib/sync-failure-copy";
 import { isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
 import { settingsSectionRequestAtom, syncLoginTokenAtom } from "../../../state/ui";
@@ -62,7 +63,7 @@ export function SyncAccountGroup() {
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: t("dataSync.syncStatus.error"),
+        description: describeSyncNowFailure(error, t("dataSync.syncStatus.error")),
       });
     }
   };

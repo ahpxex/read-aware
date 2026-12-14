@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
 import { contributionText, type InstalledPlugin, pluginNameText, uninstallPlugin } from "../../plugins";
 import type { PluginText } from "@read-aware/plugin-types";
@@ -33,7 +34,10 @@ export function usePluginUninstall() {
       await uninstallPlugin(target.id);
     } catch (error) {
       log.error("plugin uninstall failed", error);
-      toast({ description: t("settings.uninstallFailed"), variant: "destructive" });
+      toast({
+        description: describeError(error, { fallback: t("settings.uninstallFailed") }).body,
+        variant: "destructive",
+      });
     } finally {
       setBusy(false);
       setOpen(false);

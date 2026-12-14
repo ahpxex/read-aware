@@ -8,6 +8,7 @@
 import { useSetAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { describeSyncNowFailure } from "../lib/sync-failure-copy";
 import { createLogger } from "../../../platform/logger";
 import { settingsSectionRequestAtom } from "../../../state/ui";
 import { useBlobBookTitle } from "../../sync/hooks/useBlobBookTitle";
@@ -41,7 +42,7 @@ export function TransportSyncGroup({ pluginId }: { pluginId: string }) {
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: t("dataSync.syncStatus.error"),
+        description: describeSyncNowFailure(error, t("dataSync.syncStatus.error")),
       });
     }
   };

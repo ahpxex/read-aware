@@ -99,13 +99,9 @@
     "deleteBody": "¿Eliminar <strong>{{name}}</strong>? Los libros permanecen en tu biblioteca, solo se desagrupan."
   },
   "manage": {
-    "trigger": "Gestión de la estantería",
     "layout": "Diseño",
     "groupBy": "Agrupar por",
-    "sortBy": "Ordenar por",
-    "management": "Gestión",
-    "selectBooks": "Seleccionar libros",
-    "tags": "Gestionar etiquetas"
+    "sortBy": "Ordenar por"
   },
   "layout": {
     "grid": "Cuadrícula",

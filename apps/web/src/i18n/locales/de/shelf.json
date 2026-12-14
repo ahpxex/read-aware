@@ -94,13 +94,9 @@
     "deleteBody": "<strong>{{name}}</strong> löschen? Die Bücher bleiben in deiner Bibliothek — sie sind nur nicht mehr gruppiert."
   },
   "manage": {
-    "trigger": "Regalverwaltung",
     "layout": "Layout",
     "groupBy": "Gruppieren nach",
-    "sortBy": "Sortieren nach",
-    "management": "Verwaltung",
-    "selectBooks": "Bücher auswählen",
-    "tags": "Schlagwörter verwalten"
+    "sortBy": "Sortieren nach"
   },
   "layout": {
     "grid": "Raster",

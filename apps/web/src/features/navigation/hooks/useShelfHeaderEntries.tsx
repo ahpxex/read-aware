@@ -4,11 +4,11 @@
  * decides how many fit inline; the rest, and everything the user tucked away,
  * become rows of the dots menu. Phone widths list them all in that menu.
  *
- * Items are actions (search, import, the shelf view, settings), destinations
+ * Items are actions (search, import, the shelf view and management, settings), destinations
  * the primary navigation does not hold (see `resolveMenuLayouts`) and shelf
  * plugin contributions.
  */
-import { FolderPlus, GearSix, MagnifyingGlass, Plus, type Icon } from "@phosphor-icons/react";
+import { CheckSquareOffset, FolderPlus, GearSix, MagnifyingGlass, Plus, Tag, type Icon } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useAtomValue } from "jotai";
@@ -40,6 +40,9 @@ type ShelfHeaderOptions = {
   onTopNavChange: (topNav: TopNav) => void;
   /** The shelf view widget, when the current surface has one. */
   viewControl?: HeaderViewControl;
+  /** Shelf-wide management, given while the shelf shows; absent, its items are not offered. */
+  onSelectBooks?: () => void;
+  onManageTags?: () => void;
 };
 
 type CoreAction = { label: string; tooltip?: string; Icon: Icon; run: () => void; disabled?: boolean };
@@ -60,8 +63,11 @@ export function useShelfHeaderEntries({
   onOpenSearch,
   onTopNavChange,
   viewControl,
+  onSelectBooks,
+  onManageTags,
 }: ShelfHeaderOptions): ShelfHeaderEntries {
   const { t } = useTranslation("nav");
+  const { t: tMenus } = useTranslation("settings");
   const layout = useMenuLayouts().shelfHeader;
   const describeDestination = useDestination();
   const headerActions = useAtomValue(headerActionsAtom);
@@ -86,6 +92,15 @@ export function useShelfHeaderEntries({
     },
     "core:settings": { label: t("header.settings"), Icon: GearSix, run: onOpenSettings },
   };
+  // The shelf's own management: only where the shelf supplies it.
+  if (onSelectBooks)
+    coreActions["core:selectBooks"] = {
+      label: tMenus("menus.items.selectBooks"),
+      Icon: CheckSquareOffset,
+      run: onSelectBooks,
+    };
+  if (onManageTags)
+    coreActions["core:manageTags"] = { label: tMenus("menus.items.manageTags"), Icon: Tag, run: onManageTags };
 
   const coreActionEntry = (id: string, action: CoreAction): HeaderActionEntry => ({
     id,
@@ -154,6 +169,7 @@ export function useShelfHeaderEntries({
   const entryFor = (id: string): HeaderActionEntry | null => {
     const coreAction = coreActions[id];
     if (coreAction) return coreActionEntry(id, coreAction);
+    if (id === "core:selectBooks" || id === "core:manageTags") return null;
     if (id === "core:viewControl") {
       if (!viewControl) return null;
       return { id, inline: viewControl.inline, overflow: { id, row: viewControl.menuRow } };

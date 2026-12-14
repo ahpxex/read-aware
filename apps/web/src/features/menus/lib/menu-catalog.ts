@@ -131,6 +131,8 @@ const CORE_ITEM_LABELS: Record<string, string> = {
   import: "Import book",
   importFolder: "Import folder",
   viewControl: "Shelf view",
+  selectBooks: "Select books",
+  manageTags: "Manage tags",
   settings: "Settings",
   toc: "Table of contents",
   notes: "Notes",

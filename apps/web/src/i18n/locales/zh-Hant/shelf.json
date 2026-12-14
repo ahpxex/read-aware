@@ -89,13 +89,9 @@
     "deleteBody": "要刪除 <strong>{{name}}</strong> 嗎？書籍會保留在你的書庫中 — 只是不再分組。"
   },
   "manage": {
-    "trigger": "書架管理",
     "layout": "版面",
     "groupBy": "分組依據",
-    "sortBy": "排序依據",
-    "management": "管理",
-    "selectBooks": "選取書籍",
-    "tags": "管理標籤"
+    "sortBy": "排序依據"
   },
   "layout": {
     "grid": "格狀",

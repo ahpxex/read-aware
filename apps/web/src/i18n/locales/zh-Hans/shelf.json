@@ -89,13 +89,9 @@
     "deleteBody": "删除 <strong>{{name}}</strong>？书籍仍会保留在你的书库中——只是不再分组。"
   },
   "manage": {
-    "trigger": "书架管理",
     "layout": "布局",
     "groupBy": "分组方式",
-    "sortBy": "排序方式",
-    "management": "管理",
-    "selectBooks": "选择书籍",
-    "tags": "管理标签"
+    "sortBy": "排序方式"
   },
   "layout": {
     "grid": "网格",

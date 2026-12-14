@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { ShelfManagementMenu } from "./ShelfManagementMenu";
+import { ShelfViewMenu } from "./ShelfViewMenu";
 
 const meta = {
-  title: "Interface/Shelf/ShelfManagementMenu",
-  component: ShelfManagementMenu,
+  title: "Interface/Shelf/ShelfViewMenu",
+  component: ShelfViewMenu,
   parameters: { layout: "centered" },
   decorators: [
     (Story) => (
@@ -13,19 +13,19 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof ShelfManagementMenu>;
+} satisfies Meta<typeof ShelfViewMenu>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Click the slider icon to open the management menu (layout / grouping / sorting).
+/** Click the slider icon to open the view menu (layout / grouping / sorting).
  *  State is persisted to localStorage, so it is shared with the live shelf. */
 export const Default: Story = {};
 
-/** The open menu: layout, grouping, sorting, and the select-books entry point. */
+/** The open menu: layout, grouping and sorting. */
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /shelf management/i }));
+    await userEvent.click(canvas.getByRole("button", { name: /shelf view/i }));
   },
 };

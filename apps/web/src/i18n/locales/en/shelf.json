@@ -94,13 +94,9 @@
     "deleteBody": "Delete <strong>{{name}}</strong>? The books stay in your library — they’re just ungrouped."
   },
   "manage": {
-    "trigger": "Shelf management",
     "layout": "Layout",
     "groupBy": "Group by",
-    "sortBy": "Sort by",
-    "management": "Management",
-    "selectBooks": "Select books",
-    "tags": "Manage tags"
+    "sortBy": "Sort by"
   },
   "layout": {
     "grid": "Grid",

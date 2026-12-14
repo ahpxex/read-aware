@@ -89,13 +89,9 @@
     "deleteBody": "<strong>{{name}}</strong>を削除しますか？本はライブラリに残ります — グループ分けが解除されるだけです。"
   },
   "manage": {
-    "trigger": "本棚の管理",
     "layout": "レイアウト",
     "groupBy": "グループ化",
-    "sortBy": "並べ替え",
-    "management": "管理",
-    "selectBooks": "本を選択",
-    "tags": "タグを管理"
+    "sortBy": "並べ替え"
   },
   "layout": {
     "grid": "グリッド",

@@ -99,13 +99,9 @@
     "deleteBody": "Supprimer <strong>{{name}}</strong> ? Les livres restent dans votre bibliothèque — ils sont simplement dégroupés."
   },
   "manage": {
-    "trigger": "Gestion de l’étagère",
     "layout": "Disposition",
     "groupBy": "Grouper par",
-    "sortBy": "Trier par",
-    "management": "Gestion",
-    "selectBooks": "Sélectionner des livres",
-    "tags": "Gérer les étiquettes"
+    "sortBy": "Trier par"
   },
   "layout": {
     "grid": "Grille",

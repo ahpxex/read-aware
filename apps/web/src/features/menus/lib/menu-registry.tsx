@@ -13,6 +13,7 @@ import {
   BookOpenText,
   Books,
   ChartLineUp,
+  CheckSquareOffset,
   ChatCircle,
   ChatCircleDots,
   Copy,
@@ -27,6 +28,7 @@ import {
   Rows,
   ShareNetwork,
   SlidersHorizontal,
+  Tag,
   TextAa,
   TextUnderline,
   type Icon,
@@ -75,6 +77,9 @@ export const CORE_MENU_ITEMS: Record<MenuSurface, CoreMenuItemMeta[]> = {
       labelKey: "viewControl",
       Icon: SlidersHorizontal,
     },
+    // Shelf-wide management, offered while the shelf shows.
+    { id: "core:selectBooks", labelKey: "selectBooks", Icon: CheckSquareOffset },
+    { id: "core:manageTags", labelKey: "manageTags", Icon: Tag },
     { id: "core:settings", labelKey: "settings", Icon: GearSix },
   ],
   readerHeader: [

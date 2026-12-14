@@ -42,6 +42,12 @@ export const Unset: Story = {
   render: (args) => <ControlledTimeField {...args} />,
 };
 
+/** Inside a settings row whose title already names the time. */
+export const HiddenLabel: Story = {
+  args: { label: "Time", value: "21:00", hideLabel: true },
+  render: (args) => <ControlledTimeField {...args} />,
+};
+
 export const WithError: Story = {
   args: { label: "Starts at", value: "07:00", error: "Pick a different time." },
 };

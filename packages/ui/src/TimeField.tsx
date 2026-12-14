@@ -15,6 +15,8 @@ import { cn } from "./lib/cn";
  */
 type TimeFieldProps = {
   label: string;
+  /** Keep the label for assistive technology only, e.g. when a settings row's title already names it. */
+  hideLabel?: boolean;
   /** `HH:MM`, 24-hour. An unparseable value shows as unset. */
   value?: string;
   onChange?: (value: string) => void;
@@ -46,6 +48,7 @@ export function splitTimeValue(value: string | undefined): {
 
 export function TimeField({
   label,
+  hideLabel = false,
   value,
   onChange,
   helperText,
@@ -85,6 +88,7 @@ export function TimeField({
         className={cn(
           "font-sans text-[13px] font-medium",
           hasError ? "text-red-700 dark:text-red-400" : "text-fg-muted",
+          hideLabel && "sr-only",
         )}
       >
         {label}

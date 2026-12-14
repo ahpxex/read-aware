@@ -1,10 +1,10 @@
-import { useRef, type DragEvent, type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FolderSimple, FolderSimplePlus, Prohibit, Trash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import type { Collection } from "../../library/lib/library-types";
-import { dragCarriesBooks, readBookDragPayload } from "../lib/book-drag";
+import { useBookDropTarget } from "../hooks/useBookDropTarget";
 
 type DockTargetProps = {
   icon: ReactNode;
@@ -13,40 +13,13 @@ type DockTargetProps = {
   onDropBooks: (ids: string[]) => void;
 };
 
-/**
- * One drop zone in the dock. Enter/leave fire per DOM node crossed, so a depth
- * counter nets them out — the highlight must survive moving over the icon.
- */
+/** One drop zone in the dock. */
 function DockTarget({ icon, label, danger = false, onDropBooks }: DockTargetProps) {
-  const [over, setOver] = useState(false);
-  const depth = useRef(0);
+  const { over, dropProps } = useBookDropTarget(onDropBooks);
 
   return (
     <div
-      onDragEnter={(event: DragEvent) => {
-        if (!dragCarriesBooks(event.dataTransfer)) return;
-        event.preventDefault();
-        depth.current += 1;
-        setOver(true);
-      }}
-      onDragOver={(event: DragEvent) => {
-        if (!dragCarriesBooks(event.dataTransfer)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-      }}
-      onDragLeave={(event: DragEvent) => {
-        if (!dragCarriesBooks(event.dataTransfer)) return;
-        depth.current = Math.max(0, depth.current - 1);
-        if (depth.current === 0) setOver(false);
-      }}
-      onDrop={(event: DragEvent) => {
-        if (!dragCarriesBooks(event.dataTransfer)) return;
-        event.preventDefault();
-        depth.current = 0;
-        setOver(false);
-        const ids = readBookDragPayload(event.dataTransfer);
-        if (ids.length > 0) onDropBooks(ids);
-      }}
+      {...dropProps}
       className={cn(
         "flex min-w-24 max-w-44 flex-col items-center justify-center gap-1.5 rounded-control border border-dashed px-4 py-3 transition-colors",
         over

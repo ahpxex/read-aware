@@ -1,8 +1,8 @@
-import { useRef, type CSSProperties, type DragEvent, type ReactNode, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CaretRight, FolderSimple } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
-import { dragCarriesBooks, readBookDragPayload } from "../lib/book-drag";
+import { useBookDropTarget } from "../hooks/useBookDropTarget";
 import { COLLECTION_STACK_DEPTH, type CollectionCover, type CollectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
 import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
@@ -179,39 +179,7 @@ function StackBand({ name, count }: { name: string; count: string }) {
 export function CollectionTile({ data, layout, onOpen, onDropBooks }: CollectionTileProps) {
   const { t } = useTranslation("shelf");
   const countLabel = t("books", { count: data.count });
-  const [dragOver, setDragOver] = useState(false);
-  // enter/leave fire per DOM node crossed; the counter nets them out so the
-  // highlight survives moving across the montage's children.
-  const dragDepth = useRef(0);
-
-  const dropProps = onDropBooks
-    ? {
-        onDragEnter: (event: DragEvent) => {
-          if (!dragCarriesBooks(event.dataTransfer)) return;
-          event.preventDefault();
-          dragDepth.current += 1;
-          setDragOver(true);
-        },
-        onDragOver: (event: DragEvent) => {
-          if (!dragCarriesBooks(event.dataTransfer)) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-        },
-        onDragLeave: (event: DragEvent) => {
-          if (!dragCarriesBooks(event.dataTransfer)) return;
-          dragDepth.current = Math.max(0, dragDepth.current - 1);
-          if (dragDepth.current === 0) setDragOver(false);
-        },
-        onDrop: (event: DragEvent) => {
-          if (!dragCarriesBooks(event.dataTransfer)) return;
-          event.preventDefault();
-          dragDepth.current = 0;
-          setDragOver(false);
-          const ids = readBookDragPayload(event.dataTransfer);
-          if (ids.length > 0) onDropBooks(ids);
-        },
-      }
-    : {};
+  const { over: dragOver, dropProps } = useBookDropTarget(onDropBooks);
 
   if (layout === "list") {
     return (

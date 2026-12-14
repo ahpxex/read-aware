@@ -6,7 +6,8 @@ import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { canExportBook } from "../../library";
 import { useLongPress } from "../hooks/useLongPress";
-import { setBookDragPayload } from "../lib/book-drag";
+import { useBookDropTarget } from "../hooks/useBookDropTarget";
+import { mergeDropMembers, setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
 import { usePluginContextItems } from "../../plugins/hooks/usePluginContextItems";
@@ -29,6 +30,12 @@ type BookCoverProps = {
    * selection). Absence leaves the card non-draggable.
    */
   getDragIds?: (book: LibraryBook) => string[];
+  /**
+   * Books dragged from the shelf were dropped on this card, to gather them
+   * with it in a new collection: receives the members, this book first.
+   * Absence leaves the card no drop target; a drag carrying this book is refused.
+   */
+  onDropBooks?: (memberIds: string[]) => void;
   /** This book is being opened: show a quiet spinner over the cover. */
   opening?: boolean;
   className?: string;
@@ -45,6 +52,7 @@ export const BookCover = memo(function BookCover({
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
+  onDropBooks,
   opening = false,
   className,
 }: BookCoverProps) {
@@ -53,6 +61,14 @@ export const BookCover = memo(function BookCover({
   const pluginItems = usePluginContextItems({ surface: "book", book });
   const [infoOpen, setInfoOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const { over: dropOver, dropProps } = useBookDropTarget(
+    onDropBooks &&
+      ((ids) => {
+        const members = mergeDropMembers(book.id, ids);
+        if (members) onDropBooks(members);
+      }),
+    (ids) => mergeDropMembers(book.id, ids) !== null,
+  );
   // Touch: no hover to reveal the action overlay, so a long press opens the
   // same actions as a floating menu instead (mouse input never triggers it).
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +77,10 @@ export const BookCover = memo(function BookCover({
   });
 
   return (
+    // The drop handlers sit on the whole card, so crossing the hover overlay's
+    // buttons mid-drag nets out instead of dropping the highlight.
     <div
+      {...dropProps}
       className={cn(
         "group relative flex w-full max-w-32 justify-self-start flex-col text-left sm:max-w-36 lg:max-w-44",
         className,
@@ -92,7 +111,13 @@ export const BookCover = memo(function BookCover({
       >
         {/* Hover shadow is a pointer-fine affordance; on touch a tap's focus
             would pin it on, so gate both reveals behind a fine pointer. */}
-        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-mark transition-shadow pointer-fine:group-hover:shadow-md pointer-fine:group-focus-within:shadow-md">
+        <div
+          className={cn(
+            "relative aspect-[2/3] w-full overflow-hidden rounded-mark transition-shadow pointer-fine:group-hover:shadow-md pointer-fine:group-focus-within:shadow-md",
+            // The same ring a collection takes as a drop target.
+            dropOver && "ring-2 ring-fg",
+          )}
+        >
           {book.coverUrl ? (
             <img
               src={book.coverUrl}

@@ -28,3 +28,14 @@ export function readBookDragPayload(dataTransfer: DataTransfer | null): string[]
     return [];
   }
 }
+
+/**
+ * The members of the collection a book drag dropped on another book creates:
+ * the target first, then the dragged books. Null when the target is itself
+ * among the dragged books (a book or a selection dropped on its own member),
+ * or nothing was dragged — such a drop does nothing.
+ */
+export function mergeDropMembers(targetId: string, draggedIds: readonly string[]): string[] | null {
+  if (draggedIds.length === 0 || draggedIds.includes(targetId)) return null;
+  return [targetId, ...new Set(draggedIds)];
+}

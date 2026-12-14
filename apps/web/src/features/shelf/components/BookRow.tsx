@@ -5,7 +5,8 @@ import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { canExportBook } from "../../library";
-import { setBookDragPayload } from "../lib/book-drag";
+import { useBookDropTarget } from "../hooks/useBookDropTarget";
+import { mergeDropMembers, setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
 import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
@@ -28,6 +29,12 @@ type BookRowProps = {
    * selection). Absence leaves the row non-draggable.
    */
   getDragIds?: (book: LibraryBook) => string[];
+  /**
+   * Books dragged from the shelf were dropped on this row, to gather them
+   * with it in a new collection: receives the members, this book first.
+   * Absence leaves the row no drop target; a drag carrying this book is refused.
+   */
+  onDropBooks?: (memberIds: string[]) => void;
   /** This book is being opened: show a quiet spinner over the thumbnail. */
   opening?: boolean;
   className?: string;
@@ -44,18 +51,30 @@ export const BookRow = memo(function BookRow({
   onUpdateMetadata,
   onToggleSelect,
   getDragIds,
+  onDropBooks,
   opening = false,
   className,
 }: BookRowProps) {
   const { t } = useTranslation("shelf");
   const [infoOpen, setInfoOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const { over: dropOver, dropProps } = useBookDropTarget(
+    onDropBooks &&
+      ((ids) => {
+        const members = mergeDropMembers(book.id, ids);
+        if (members) onDropBooks(members);
+      }),
+    (ids) => mergeDropMembers(book.id, ids) !== null,
+  );
 
   return (
     <div
+      {...dropProps}
       className={cn(
         "group flex items-center gap-4 rounded-control px-2 py-2 transition-colors",
         selected ? "bg-fg/[0.06]" : "hover:bg-fg/5",
+        // The same treatment a collection row takes as a drop target.
+        dropOver && "bg-fg/5 ring-1 ring-fg",
         className,
       )}
     >

@@ -31,6 +31,11 @@ type SectionBodyProps = {
   getDragIds?: (book: LibraryBook) => string[];
   /** Books dragged from the shelf were dropped on a collection tile. */
   onDropBooksOnCollection?: (collectionId: string, ids: string[]) => void;
+  /**
+   * Books dragged from the shelf were dropped on another book: receives the
+   * new collection's members, the target first. Absence makes books no drop targets.
+   */
+  onDropBooksOnBook?: (memberIds: string[]) => void;
   /** Book currently being opened (spinner feedback on its cover). */
   openingBookId?: string | null;
 };
@@ -71,6 +76,7 @@ function SectionBody({
   onToggleSelect,
   getDragIds,
   onDropBooksOnCollection,
+  onDropBooksOnBook,
   openingBookId,
 }: SectionBodyProps) {
   const items = entries.map((entry) => {
@@ -94,6 +100,7 @@ function SectionBody({
         key={book.id}
         book={book}
         getDragIds={getDragIds}
+        onDropBooks={onDropBooksOnBook}
         selecting={selecting}
         selected={selectedIds?.has(book.id) ?? false}
         opening={book.id === openingBookId}
@@ -137,6 +144,11 @@ type ShelfProps = {
   getDragIds?: (book: LibraryBook) => string[];
   /** Books dragged from the shelf were dropped on a collection tile. */
   onDropBooksOnCollection?: (collectionId: string, ids: string[]) => void;
+  /**
+   * Books dragged from the shelf were dropped on another book: receives the
+   * new collection's members, the target first. Absence makes books no drop targets.
+   */
+  onDropBooksOnBook?: (memberIds: string[]) => void;
   /** Book currently being opened (spinner feedback on its cover). */
   openingBookId?: string | null;
   className?: string;
@@ -157,6 +169,7 @@ export function Shelf({
   onToggleSelect,
   getDragIds,
   onDropBooksOnCollection,
+  onDropBooksOnBook,
   openingBookId,
   className,
 }: ShelfProps) {
@@ -180,6 +193,7 @@ export function Shelf({
             onToggleSelect={onToggleSelect}
             getDragIds={getDragIds}
             onDropBooksOnCollection={onDropBooksOnCollection}
+            onDropBooksOnBook={onDropBooksOnBook}
             openingBookId={openingBookId}
           />
         </section>

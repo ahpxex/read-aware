@@ -103,6 +103,13 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     [onSetBooksCollection, exitSelectionFor],
   );
 
+  // A drag dropped on another book gathers both into a new collection, named
+  // through the same dialog as the dock's "new collection" zone.
+  const mergeDraggedBooks = useCallback(
+    (memberIds: string[]) => setDragAction({ kind: "new-collection", ids: memberIds }),
+    [],
+  );
+
   // Native imports normally finish before feedback is useful. Slow imports use
   // their fully prepared book record as a sorted placeholder, so the reserved
   // slot and the committed book's final slot are identical.
@@ -275,6 +282,9 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               openingBookId={openingBookId}
               getDragIds={dragIdsFor}
               onDropBooksOnCollection={(collectionId, droppedIds) => assignDraggedBooks(droppedIds, collectionId)}
+              // Collections are flat: inside one, every book already shares it,
+              // so gathering books into a new collection is a top-level gesture.
+              onDropBooksOnBook={activeCollection ? undefined : mergeDraggedBooks}
               onOpenCollection={(id) => {
                 setActiveCollectionId(id);
                 onOpenCollection(id);

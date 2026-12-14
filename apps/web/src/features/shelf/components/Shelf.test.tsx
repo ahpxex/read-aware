@@ -18,6 +18,9 @@ void mock.module("../hooks/useLongPress", () => ({
   },
 }));
 const { Shelf } = await import("./Shelf");
+const { getDefaultStore } = await import("jotai");
+const { BOOK_DRAG_TYPE } = await import("../lib/book-drag");
+const { draggedBookIdsAtom } = await import("../state/book-drag");
 
 const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost" });
 const globals = {
@@ -111,3 +114,82 @@ test("opening a book renders only its own cover again", async () => {
     await act(async () => root.unmount());
   }
 });
+
+/** Dispatches a book drag event as the browser would, its payload readable as on drop. */
+function dragEvent(target: Element, type: string, ids: string[]) {
+  const event = new dom.window.Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "dataTransfer", {
+    value: {
+      types: [BOOK_DRAG_TYPE],
+      dropEffect: "none",
+      getData: (format: string) => (format === BOOK_DRAG_TYPE ? JSON.stringify(ids) : ""),
+    },
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+for (const layout of ["grid", "list"] as const) {
+  test(`a ${layout} book takes a drag of other books, and refuses one that carries it`, async () => {
+    const books = [book(1), book(2), book(3)];
+    const sections = [
+      { key: "all", title: null, entries: books.map((item) => ({ kind: "book" as const, book: item })) },
+    ] as never;
+    const drops: string[][] = [];
+    const onDropBooksOnBook = (memberIds: string[]) => drops.push(memberIds);
+    const container = dom.window.document.getElementById("root")!;
+    let root!: Root;
+    await act(async () => {
+      root = createRoot(container);
+      root.render(
+        createElement(Shelf, { sections, layout, getDragIds: (item: LibraryBook) => [item.id], onDropBooksOnBook }),
+      );
+    });
+    // The card element carrying the drop handlers: the draggable button's parent.
+    const card = (index: number) => container.querySelectorAll("[draggable='true']")[index]!.parentElement!;
+    const highlighted = (index: number) =>
+      [card(index), ...card(index).querySelectorAll("*")].some((element) => element.classList.contains("ring-fg"));
+    const store = getDefaultStore();
+    try {
+      // Book 1 is dragged; it passes over itself first, as a drag always starts.
+      store.set(draggedBookIdsAtom, ["book-1"]);
+      let event!: Event;
+      await act(async () => {
+        event = dragEvent(card(0), "dragenter", ["book-1"]);
+      });
+      expect(event.defaultPrevented).toBe(false);
+      expect(highlighted(0)).toBe(false);
+
+      // Over book 2 it is taken: highlighted, and crossing a child nets out.
+      await act(async () => {
+        event = dragEvent(card(1), "dragenter", ["book-1"]);
+      });
+      expect(event.defaultPrevented).toBe(true);
+      expect(highlighted(1)).toBe(true);
+      const child = card(1).querySelector("button")!;
+      await act(async () => {
+        dragEvent(child, "dragenter", ["book-1"]);
+        dragEvent(card(1), "dragleave", ["book-1"]);
+      });
+      expect(highlighted(1)).toBe(true);
+
+      await act(async () => {
+        dragEvent(child, "drop", ["book-1"]);
+      });
+      expect(drops).toEqual([["book-2", "book-1"]]);
+      expect(highlighted(1)).toBe(false);
+
+      // A selection that includes book 3 is refused by book 3, even on drop.
+      store.set(draggedBookIdsAtom, ["book-1", "book-3"]);
+      await act(async () => {
+        dragEvent(card(2), "dragenter", ["book-1", "book-3"]);
+        dragEvent(card(2), "drop", ["book-1", "book-3"]);
+      });
+      expect(highlighted(2)).toBe(false);
+      expect(drops).toHaveLength(1);
+    } finally {
+      store.set(draggedBookIdsAtom, null);
+      await act(async () => root.unmount());
+    }
+  });
+}

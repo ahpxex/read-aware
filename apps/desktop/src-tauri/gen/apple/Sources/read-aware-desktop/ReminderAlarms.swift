@@ -5,11 +5,17 @@
 // pool and waits for the answer; ReminderAlarmBridge.m registers these entry
 // points with Rust at load time, like the other bridges. Before iOS 26 there
 // is nothing to ask and nothing to set: alarm reminders ring as notifications.
+//
+// The end of this file covers what the notification plugin cannot do on iOS
+// for the notifications the app schedules (reminders, reading notifications):
+// schedule one at an instant, list the pending ones, and present and open
+// them.
 
 import AlarmKit
 import CryptoKit
 import Foundation
 import SwiftUI
+import UserNotifications
 
 private struct ReminderAlarmPlan: Decodable, Sendable {
   struct Labels: Decodable, Sendable {
@@ -228,4 +234,142 @@ func ra_reminder_alarm_replace(_ json: UnsafePointer<CChar>) -> UnsafeMutablePoi
 @_cdecl("ra_reminder_alarm_free")
 func ra_reminder_alarm_free(_ answer: UnsafeMutablePointer<CChar>?) {
   free(answer)
+}
+
+// ── Notifications the app schedules ─────────────────────────────────────────
+
+/// The ids of the notification requests iOS still holds for this app, as a
+/// JSON array to be released with `ra_reminder_alarm_free`. The notification
+/// plugin's own listing cannot be read on iOS: its Swift side sends no
+/// `schedule`, which its Rust side requires of every pending request.
+@_cdecl("ra_pending_notification_ids")
+func ra_pending_notification_ids() -> UnsafeMutablePointer<CChar>? {
+  let ids: [Int] = waitFor {
+    await UNUserNotificationCenter.current().pendingNotificationRequests()
+      .compactMap { Int($0.identifier) }
+  }
+  guard
+    let data = try? JSONSerialization.data(withJSONObject: ids),
+    let text = String(data: data, encoding: .utf8)
+  else { return nil }
+  return strdup(text)
+}
+
+/// One notification at one instant, as `reminder_delivery::native_notifications`
+/// writes it: `at` is Unix ms; `extra` is what a tap hands back.
+private struct ScheduledNotification: Decodable, Sendable {
+  let id: Int32
+  let at: Int64
+  let title: String
+  let body: String?
+  let extra: [String: String]
+}
+
+/// Schedule notifications that each come once, at an instant. Not through
+/// the notification plugin: it reads the instant's UTC time as local time, so
+/// a notice came hours early or was refused as past. Takes a JSON array;
+/// answers `{"scheduled":n}` or `{"error":"…"}`, to be released with
+/// `ra_reminder_alarm_free`. Withdrawing is by id (`cancel`), as before.
+@_cdecl("ra_schedule_notifications")
+func ra_schedule_notifications(_ json: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
+  let answer: [String: Any]
+  do {
+    let notices = try JSONDecoder().decode(
+      [ScheduledNotification].self, from: Data(String(cString: json).utf8))
+    let failure: String? = waitFor {
+      let center = UNUserNotificationCenter.current()
+      for notice in notices {
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        if let body = notice.body { content.body = body }
+        // Where a tap finds them (`NotificationRouter`), as the plugin keeps them.
+        content.userInfo = ["__EXTRA__": notice.extra]
+        let date = Date(timeIntervalSince1970: TimeInterval(notice.at) / 1000)
+        let when = Calendar.current.dateComponents(
+          [.year, .month, .day, .hour, .minute, .second], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
+        let request = UNNotificationRequest(
+          identifier: String(notice.id), content: content, trigger: trigger)
+        do {
+          try await center.add(request)
+        } catch {
+          return "notification \(notice.id) could not be scheduled: \(error)"
+        }
+      }
+      return nil
+    }
+    answer = failure.map { ["error": $0] } ?? ["scheduled": notices.count]
+  } catch {
+    answer = ["error": "unreadable notifications: \(error)"]
+  }
+  guard
+    let data = try? JSONSerialization.data(withJSONObject: answer),
+    let text = String(data: data, encoding: .utf8)
+  else { return nil }
+  return strdup(text)
+}
+
+/// Rust's handler for a tapped notification: its extras as JSON.
+typealias NotificationOpened = @convention(c) (UnsafePointer<CChar>) -> Void
+
+/// Presents and opens every notification the app posts, in place of the
+/// notification plugin's delegate. That one looks each notification up in a
+/// table it fills only for the requests made since launch, and crashes on
+/// any other — a reminder or reading notification scheduled on an earlier
+/// run, arriving with the app open or tapped to open it — and it hands a tap
+/// on without the notification's extras, so a tap could not say where to go.
+private final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+  private let opened: NotificationOpened
+
+  init(opened: @escaping NotificationOpened) {
+    self.opened = opened
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list, .sound])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    defer { completionHandler() }
+    guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+    // Where the plugin keeps a notification's extras.
+    let extra = response.notification.request.content.userInfo["__EXTRA__"] as? [String: Any] ?? [:]
+    guard
+      JSONSerialization.isValidJSONObject(extra),
+      let data = try? JSONSerialization.data(withJSONObject: extra),
+      let text = String(data: data, encoding: .utf8)
+    else {
+      NSLog("[ReminderAlarms] a tapped notification's extras could not be read")
+      return
+    }
+    text.withCString { opened($0) }
+  }
+}
+
+/// The notification center keeps its delegate weakly.
+@MainActor private var notificationRouter: NotificationRouter?
+
+/// Become the notification center's delegate, after the notification plugin
+/// made itself one at load: Rust calls this from the app's setup, still
+/// inside launch, so a tap that launched the app reaches `opened`.
+@_cdecl("ra_route_notifications")
+func ra_route_notifications(_ opened: @escaping NotificationOpened) {
+  let install: @MainActor () -> Void = {
+    let router = NotificationRouter(opened: opened)
+    notificationRouter = router
+    UNUserNotificationCenter.current().delegate = router
+  }
+  if Thread.isMainThread {
+    MainActor.assumeIsolated(install)
+  } else {
+    DispatchQueue.main.sync { MainActor.assumeIsolated(install) }
+  }
 }

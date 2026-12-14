@@ -781,6 +781,34 @@ fn reading_ids_keep_to_their_own_range() {
 }
 
 #[test]
+fn ios_gets_each_notice_at_its_instant_with_what_a_tap_opens() {
+    use crate::reminder_delivery::{native_notifications, NativeNotification};
+    let notice = |open, body: &str| Notice {
+        kind: Kind::Idle,
+        date: day("2030-01-06"),
+        at: ts("2030-01-06T13:00:00Z"),
+        title: "Back".into(),
+        body: body.into(),
+        open,
+    };
+    let book = NativeNotification::reading(&notice(Open::Book("b1".into()), "Pages"));
+    let stats = NativeNotification::reading(&notice(Open::Stats, ""));
+    let json: serde_json::Value =
+        serde_json::from_str(&native_notifications(&[book.clone(), stats])).unwrap();
+    // The instant, not a wall-clock time a zone could misread.
+    assert_eq!(json[0]["at"], ts("2030-01-06T13:00:00Z").as_millisecond());
+    assert_eq!(json[0]["id"], book.id);
+    assert!(is_reading_request_id(book.id));
+    assert_eq!(json[0]["body"], "Pages");
+    assert_eq!(
+        json[0]["extra"],
+        serde_json::json!({"reading": "book", "bookId": "b1"})
+    );
+    assert!(json[1].get("body").is_none());
+    assert_eq!(json[1]["extra"], serde_json::json!({"reading": "stats"}));
+}
+
+#[test]
 fn the_native_plan_carries_instants_titles_and_links() {
     let notices = vec![
         Notice {

@@ -655,6 +655,43 @@ pub fn native_reading_plan(notices: &[Notice], channel: &str, scheme: &str) -> S
     .expect("a plan of strings and numbers serializes")
 }
 
+/// One notification at one instant for iOS's own scheduler
+/// (`ReminderAlarms.swift`, `ra_schedule_notifications`): `extra` is what a
+/// tap hands back, as the notification plugin's would.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct NativeNotification {
+    pub id: i32,
+    /// Unix ms.
+    pub at: i64,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    pub extra: std::collections::BTreeMap<String, String>,
+}
+
+impl NativeNotification {
+    /// A reading notification, with what its tap opens.
+    pub fn reading(notice: &Notice) -> Self {
+        let mut extra = std::collections::BTreeMap::new();
+        extra.insert("reading".to_owned(), notice.open.target().to_owned());
+        if let Some(book_id) = notice.open.book_id() {
+            extra.insert("bookId".to_owned(), book_id.to_owned());
+        }
+        Self {
+            id: reading_request_id(notice),
+            at: notice.at.as_millisecond(),
+            title: notice.title.clone(),
+            body: (!notice.body.is_empty()).then(|| notice.body.clone()),
+            extra,
+        }
+    }
+}
+
+/// The JSON iOS's scheduler takes.
+pub fn native_notifications(notifications: &[NativeNotification]) -> String {
+    serde_json::to_string(notifications).expect("strings and numbers serialize")
+}
+
 #[cfg(test)]
 #[path = "reminder_delivery_tests.rs"]
 mod tests;

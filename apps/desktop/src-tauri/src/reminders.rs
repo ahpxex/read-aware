@@ -256,35 +256,45 @@ pub fn start(app: AppHandle) {
             .notification()
             .map(|n| n.extra().clone())
             .unwrap_or_default();
-        let text = |key: &str| extra.get(key).and_then(|v| v.as_str()).map(str::to_owned);
-        let opened = OpenedNotification {
-            reminder_id: text("reminderId"),
-            plugin_id: text("pluginId"),
-            book_id: text("bookId"),
-            missed: extra
-                .get("missed")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false),
-            reading: text("reading"),
-        };
-        if opened.reminder_id.is_none()
-            && opened.plugin_id.is_none()
-            && !opened.missed
-            && opened.reading.is_none()
-        {
-            // Not one the app posted.
-            return;
+        if let Some(opened) = opened_from_extra(&extra) {
+            park_opened(&tap_app, opened);
         }
-        park_opened(&tap_app, opened);
     }) {
         log::warn!("reminder notification taps will not open the app: {error}");
     }
+    // iOS taps come through the app's own delegate (the plugin's drops the
+    // extras read above).
+    #[cfg(target_os = "ios")]
+    crate::reminders_mobile::route_taps(&app);
     let spawned = std::thread::Builder::new()
         .name("reminders".into())
         .spawn(move || run(app));
     if let Err(error) = spawned {
         log::error!("reminder delivery thread failed to start; reminders will not ring: {error}");
     }
+}
+
+/// What a tapped notification the app posted points to, from the extras it
+/// was posted with; None for one it did not post.
+pub(crate) fn opened_from_extra(
+    extra: &std::collections::HashMap<String, serde_json::Value>,
+) -> Option<OpenedNotification> {
+    let text = |key: &str| extra.get(key).and_then(|v| v.as_str()).map(str::to_owned);
+    let opened = OpenedNotification {
+        reminder_id: text("reminderId"),
+        plugin_id: text("pluginId"),
+        book_id: text("bookId"),
+        missed: extra
+            .get("missed")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        reading: text("reading"),
+    };
+    let posted = opened.reminder_id.is_some()
+        || opened.plugin_id.is_some()
+        || opened.missed
+        || opened.reading.is_some();
+    posted.then_some(opened)
 }
 
 /// Hand a tapped notification to the webview: parked until taken, so a tap

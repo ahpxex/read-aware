@@ -16,17 +16,25 @@
 //!   reboot drops them and its `pending()` cannot list them to withdraw.)
 //! - iOS: AlarmKit (iOS 26, `ReminderAlarms.swift`) rings alarms; the
 //!   notification plugin schedules the rest, which iOS keeps across reboots.
+//!   What the plugin cannot do there, `ReminderAlarms.swift` does: list the
+//!   pending requests (the plugin's listing fails to decode as soon as there
+//!   is one) and present and open the app's notifications (the plugin's
+//!   delegate crashes on any scheduled before launch and drops the extras a
+//!   tap needs).
 //!
 //! Reading notifications are scheduled apart from reminders, each at one
 //! instant with its text baked in: `ReadingNotifications.kt` on Android (on a
-//! channel of their own), the notification plugin on iOS.
+//! channel of their own), `ReminderAlarms.swift` on iOS, which schedules every
+//! notification that comes once (the plugin reads its instant as local time).
 use crate::error::CommandError;
 use crate::reminders::ShellStrings;
 use read_aware_store::reading_notifications::Notice;
 #[cfg(target_os = "android")]
 use read_aware_store::reminder_delivery::native_reading_plan;
 #[cfg(target_os = "ios")]
-use read_aware_store::reminder_delivery::{is_reading_request_id, reading_request_id};
+use read_aware_store::reminder_delivery::{
+    is_reading_request_id, native_notifications, NativeNotification,
+};
 #[cfg(target_os = "ios")]
 use read_aware_store::reminder_delivery::{is_reminder_request_id, sunday_first_weekday, Trigger};
 use read_aware_store::reminder_delivery::{
@@ -131,30 +139,21 @@ fn app_link_scheme(app: &AppHandle) -> String {
         .to_owned()
 }
 
+/// A one-off reminder for iOS's own scheduler.
 #[cfg(target_os = "ios")]
-fn trigger(request: &OsRequest) -> Result<Schedule, CommandError> {
-    Ok(match request.trigger {
-        Trigger::At(at) => Schedule::At {
-            date: time::OffsetDateTime::from_unix_timestamp_nanos(at.as_nanosecond())
-                .map_err(|error| CommandError::new("reminders/invalid-input", error.to_string()))?,
-            repeating: false,
-            allow_while_idle: true,
-        },
-        Trigger::Repeating {
-            weekday,
-            hour,
-            minute,
-        } => Schedule::Interval {
-            interval: ScheduleInterval {
-                weekday: weekday.map(sunday_first_weekday),
-                hour: Some(hour as u8),
-                minute: Some(minute as u8),
-                second: Some(0),
-                ..ScheduleInterval::default()
-            },
-            allow_while_idle: true,
-        },
-    })
+fn native_reminder(request: &OsRequest, at: jiff::Timestamp) -> NativeNotification {
+    let mut extra = std::collections::BTreeMap::new();
+    extra.insert("reminderId".to_owned(), request.reminder_id.clone());
+    if let Some(book_id) = &request.book_id {
+        extra.insert("bookId".to_owned(), book_id.clone());
+    }
+    NativeNotification {
+        id: request.id,
+        at: at.as_millisecond(),
+        title: request.title.clone(),
+        body: request.body.clone(),
+        extra,
+    }
 }
 
 fn labels(strings: &ShellStrings) -> AlarmLabels {
@@ -229,44 +228,21 @@ pub fn schedule_reading(
     delivery: Delivery,
     _strings: &ShellStrings,
 ) -> Result<(), CommandError> {
-    let notifications = app.notification();
-    let failed = |error: tauri_plugin_notification::Error| {
-        CommandError::new("reminders/schedule-failed", error.to_string())
-    };
-    let stale: Vec<i32> = notifications
-        .pending()
-        .map_err(failed)?
-        .iter()
-        .map(|pending| pending.id())
+    let stale: Vec<i32> = pending_ids()?
+        .into_iter()
         .filter(|id| is_reading_request_id(*id))
         .collect();
     if !stale.is_empty() {
-        notifications.cancel(stale).map_err(failed)?;
+        app.notification()
+            .cancel(stale)
+            .map_err(|error| CommandError::new("reminders/schedule-failed", error.to_string()))?;
     }
     if !delivery.notifications {
         return Ok(());
     }
-    for notice in notices {
-        let date = time::OffsetDateTime::from_unix_timestamp_nanos(notice.at.as_nanosecond())
-            .map_err(|error| CommandError::new("reminders/invalid-input", error.to_string()))?;
-        let mut builder = notifications
-            .builder()
-            .id(reading_request_id(notice))
-            .title(&notice.title)
-            .extra("reading", notice.open.target())
-            .schedule(Schedule::At {
-                date,
-                repeating: false,
-                allow_while_idle: true,
-            });
-        if !notice.body.is_empty() {
-            builder = builder.body(&notice.body);
-        }
-        if let Some(book_id) = notice.open.book_id() {
-            builder = builder.extra("bookId", book_id);
-        }
-        builder.show().map_err(failed)?;
-    }
+    let notices: Vec<NativeNotification> =
+        notices.iter().map(NativeNotification::reading).collect();
+    schedule_native(&notices)?;
     log::info!(
         "scheduled {} reading notification(s) with the OS",
         notices.len()
@@ -322,12 +298,10 @@ pub fn schedule(
     // Withdraw the reminder requests iOS still holds, by id: a plugin's
     // notifications are in their own id range and stay, and delivered ones are
     // not pending. (The plugin's `cancel_all` sends no arguments, which its iOS
-    // side rejects.)
-    let stale: Vec<i32> = notifications
-        .pending()
-        .map_err(failed)?
-        .iter()
-        .map(|pending| pending.id())
+    // side rejects, and its `pending()` cannot be read there: see
+    // `pending_ids`.)
+    let stale: Vec<i32> = pending_ids()?
+        .into_iter()
         .filter(|id| is_reminder_request_id(*id))
         .collect();
     if !stale.is_empty() {
@@ -341,16 +315,39 @@ pub fn schedule(
         return Ok(());
     }
     let mut posted = 0;
+    // A one-off goes to the app's own scheduler, which keeps its instant
+    // (`schedule_native`); a repeating one to the plugin's calendar trigger.
+    let mut once = Vec::new();
     for request in plan
         .iter()
         .filter(|request| !as_alarms.contains(&request.id))
     {
+        let (weekday, hour, minute) = match request.trigger {
+            Trigger::At(at) => {
+                once.push(native_reminder(request, at));
+                continue;
+            }
+            Trigger::Repeating {
+                weekday,
+                hour,
+                minute,
+            } => (weekday, hour, minute),
+        };
         let mut builder = notifications
             .builder()
             .id(request.id)
             .title(&request.title)
             .extra("reminderId", &request.reminder_id)
-            .schedule(trigger(request)?);
+            .schedule(Schedule::Interval {
+                interval: ScheduleInterval {
+                    weekday: weekday.map(sunday_first_weekday),
+                    hour: Some(hour as u8),
+                    minute: Some(minute as u8),
+                    second: Some(0),
+                    ..ScheduleInterval::default()
+                },
+                allow_while_idle: true,
+            });
         if let Some(body) = &request.body {
             builder = builder.body(body);
         }
@@ -360,6 +357,8 @@ pub fn schedule(
         builder.show().map_err(failed)?;
         posted += 1;
     }
+    schedule_native(&once)?;
+    posted += once.len();
     log::info!(
         "scheduled {posted} reminder notification(s) and {} alarm(s) with the OS",
         as_alarms.len()
@@ -433,8 +432,19 @@ struct AlarmBridge {
     access: extern "C" fn(bool) -> i32,
     /// Takes the plan's JSON; answers `{"fallback":[…]}` or `{"error":…}`.
     replace: extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char,
+    /// Releases what `replace` and `pending` answered.
     free: extern "C" fn(*mut std::ffi::c_char),
+    /// The ids of the app's pending notification requests, a JSON array.
+    pending: extern "C" fn() -> *mut std::ffi::c_char,
+    /// Takes `native_notifications`; answers `{"scheduled":n}` or `{"error":…}`.
+    schedule: extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char,
+    /// Makes the app the notification center's delegate, handing each tap's
+    /// extras (JSON) to the function given.
+    route: extern "C" fn(NotificationOpened),
 }
+
+#[cfg(target_os = "ios")]
+type NotificationOpened = extern "C" fn(*const std::ffi::c_char);
 
 #[cfg(target_os = "ios")]
 static ALARM_BRIDGE: std::sync::OnceLock<AlarmBridge> = std::sync::OnceLock::new();
@@ -445,12 +455,133 @@ pub extern "C" fn ra_register_alarm_bridge(
     access: extern "C" fn(bool) -> i32,
     replace: extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char,
     free: extern "C" fn(*mut std::ffi::c_char),
+    pending: extern "C" fn() -> *mut std::ffi::c_char,
+    schedule: extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char,
+    route: extern "C" fn(NotificationOpened),
 ) {
     let _ = ALARM_BRIDGE.set(AlarmBridge {
         access,
         replace,
         free,
+        pending,
+        schedule,
+        route,
     });
+}
+
+/// What the bridge answered, released.
+#[cfg(target_os = "ios")]
+fn bridge_answer(
+    bridge: &AlarmBridge,
+    answer: *mut std::ffi::c_char,
+    what: &str,
+) -> Result<String, CommandError> {
+    if answer.is_null() {
+        return Err(CommandError::new(
+            "reminders/schedule-failed",
+            format!("The alarm bridge gave no answer for {what}"),
+        ));
+    }
+    let text = unsafe { std::ffi::CStr::from_ptr(answer) }
+        .to_string_lossy()
+        .into_owned();
+    (bridge.free)(answer);
+    Ok(text)
+}
+
+/// The ids of the notification requests iOS still holds for the app. Not the
+/// plugin's `pending()`: its iOS side leaves out the `schedule` its Rust
+/// side requires, so it fails whenever anything is pending.
+#[cfg(target_os = "ios")]
+fn pending_ids() -> Result<Vec<i32>, CommandError> {
+    let bridge = ALARM_BRIDGE.get().ok_or_else(|| {
+        CommandError::new(
+            "reminders/schedule-failed",
+            "The alarm bridge is not linked",
+        )
+    })?;
+    let text = bridge_answer(bridge, (bridge.pending)(), "the pending notifications")?;
+    let ids: Vec<i64> = serde_json::from_str(&text).map_err(|error| {
+        CommandError::new(
+            "reminders/schedule-failed",
+            format!("unreadable pending notifications: {error}"),
+        )
+    })?;
+    // Another id cannot be one of the app's ranges.
+    Ok(ids
+        .into_iter()
+        .filter_map(|id| i32::try_from(id).ok())
+        .collect())
+}
+
+/// Schedule notifications that each come once, at their instant, through
+/// the app's own scheduler: the plugin's `Schedule::At` reads the instant's
+/// UTC time as local time, so a notice came hours early or was refused.
+#[cfg(target_os = "ios")]
+fn schedule_native(notifications: &[NativeNotification]) -> Result<(), CommandError> {
+    if notifications.is_empty() {
+        return Ok(());
+    }
+    let bridge = ALARM_BRIDGE.get().ok_or_else(|| {
+        CommandError::new(
+            "reminders/schedule-failed",
+            "The alarm bridge is not linked",
+        )
+    })?;
+    let payload = std::ffi::CString::new(native_notifications(notifications))
+        .map_err(|error| CommandError::internal(error.to_string()))?;
+    let text = bridge_answer(
+        bridge,
+        (bridge.schedule)(payload.as_ptr()),
+        "the notifications",
+    )?;
+    let answer: serde_json::Value = serde_json::from_str(&text).map_err(|error| {
+        CommandError::new(
+            "reminders/schedule-failed",
+            format!("unreadable scheduler answer: {error}"),
+        )
+    })?;
+    match answer.get("error").and_then(|error| error.as_str()) {
+        Some(error) => Err(CommandError::new("reminders/schedule-failed", error)),
+        None => Ok(()),
+    }
+}
+
+#[cfg(target_os = "ios")]
+static TAP_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+/// Open what the app's notifications point to when tapped (iOS). Call it
+/// from setup, after the notification plugin loaded: it takes over the
+/// notification center's delegate, which launch must have set for a tap that
+/// launched the app.
+#[cfg(target_os = "ios")]
+pub fn route_taps(app: &AppHandle) {
+    let _ = TAP_APP.set(app.clone());
+    match ALARM_BRIDGE.get() {
+        Some(bridge) => (bridge.route)(notification_opened),
+        None => log::warn!("the alarm bridge is not linked; notification taps will not open"),
+    }
+}
+
+#[cfg(target_os = "ios")]
+extern "C" fn notification_opened(extra: *const std::ffi::c_char) {
+    if extra.is_null() {
+        return;
+    }
+    let text = unsafe { std::ffi::CStr::from_ptr(extra) }.to_string_lossy();
+    let extra: std::collections::HashMap<String, serde_json::Value> =
+        match serde_json::from_str(&text) {
+            Ok(extra) => extra,
+            Err(error) => {
+                log::warn!("a tapped notification's extras are unreadable: {error}");
+                return;
+            }
+        };
+    let (Some(app), Some(opened)) = (TAP_APP.get(), crate::reminders::opened_from_extra(&extra))
+    else {
+        return;
+    };
+    crate::reminders::park_opened(app, opened);
 }
 
 /// AlarmKit's authorization; with `request`, asks the reader first. It waits
@@ -474,16 +605,6 @@ fn replace_alarms(_app: &AppHandle, payload: &str) -> Result<Vec<i32>, CommandEr
     };
     let payload = std::ffi::CString::new(payload)
         .map_err(|error| CommandError::internal(error.to_string()))?;
-    let answer = (bridge.replace)(payload.as_ptr());
-    if answer.is_null() {
-        return Err(CommandError::new(
-            "reminders/schedule-failed",
-            "The alarm bridge gave no answer",
-        ));
-    }
-    let text = unsafe { std::ffi::CStr::from_ptr(answer) }
-        .to_string_lossy()
-        .into_owned();
-    (bridge.free)(answer);
+    let text = bridge_answer(bridge, (bridge.replace)(payload.as_ptr()), "the alarms")?;
     native_alarm_answer(&text)
 }

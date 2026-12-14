@@ -1,16 +1,15 @@
 import { memo, useState } from "react";
-import { Check, DotsThreeVertical, Export, Info, Star, Trash } from "@phosphor-icons/react";
+import { Check, DotsThreeVertical, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
-import { canExportBook } from "../../library";
 import { useLongPress } from "../hooks/useLongPress";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
 import { mergeDropMembers, setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
-import { usePluginContextItems } from "../../plugins/hooks/usePluginContextItems";
+import { useBookMenuItems } from "../hooks/useBookMenuItems";
 
 type BookCoverProps = {
   book: LibraryBook;
@@ -36,6 +35,10 @@ type BookCoverProps = {
    * Absence leaves the card no drop target; a drag carrying this book is refused.
    */
   onDropBooks?: (memberIds: string[]) => void;
+  /** Pick a collection for this book (its action menu's "Add to collection…"). */
+  onAddToCollection?: (book: LibraryBook) => void;
+  /** Enter selection mode with this book chosen (its action menu's "Select"). */
+  onStartSelection?: (book: LibraryBook) => void;
   /** This book is being opened: show a quiet spinner over the cover. */
   opening?: boolean;
   className?: string;
@@ -53,14 +56,23 @@ export const BookCover = memo(function BookCover({
   onToggleSelect,
   getDragIds,
   onDropBooks,
+  onAddToCollection,
+  onStartSelection,
   opening = false,
   className,
 }: BookCoverProps) {
   const { t } = useTranslation("shelf");
   const { t: tp } = useTranslation("plugins");
-  const pluginItems = usePluginContextItems({ surface: "book", book });
   const [infoOpen, setInfoOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const { items: menuItems, pluginCount } = useBookMenuItems(book, {
+    onToggleStar,
+    onExport,
+    onAddToCollection,
+    onStartSelection,
+    openInfo: () => setInfoOpen(true),
+    openRemove: () => setRemoveOpen(true),
+  });
   const { over: dropOver, dropProps } = useBookDropTarget(
     onDropBooks &&
       ((ids) => {
@@ -180,15 +192,15 @@ export const BookCover = memo(function BookCover({
                 icon={<Info size={14} weight="regular" aria-hidden="true" />}
               />
               <IconButton
-                label={pluginItems.length ? tp("menu.actions") : t("book.remove", { title: book.title })}
+                label={pluginCount ? tp("menu.actions") : t("book.remove", { title: book.title })}
                 size="sm"
-                onClick={() => (pluginItems.length ? setMenuOpen(true) : setRemoveOpen(true))}
+                onClick={() => (pluginCount ? setMenuOpen(true) : setRemoveOpen(true))}
                 className={cn(
                   "text-white/70 focus-visible:ring-white",
-                  pluginItems.length ? "hover:text-white" : "hover:text-red-400",
+                  pluginCount ? "hover:text-white" : "hover:text-red-400",
                 )}
                 icon={
-                  pluginItems.length ? (
+                  pluginCount ? (
                     <DotsThreeVertical size={16} aria-hidden="true" />
                   ) : (
                     <Trash size={14} weight="regular" aria-hidden="true" />
@@ -217,41 +229,7 @@ export const BookCover = memo(function BookCover({
           menu, anchored to the cover's top edge. */}
       {!selecting && (
         <div className="absolute inset-x-2 top-10">
-          <DropdownMenu
-            align="left"
-            className="block"
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            items={[
-              {
-                label: book.starred ? t("book.menu.unstar") : t("book.menu.star"),
-                icon: <Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />,
-                onClick: () => onToggleStar?.(book),
-              },
-              {
-                label: t("book.menu.info"),
-                icon: <Info size={14} weight="regular" aria-hidden="true" />,
-                onClick: () => setInfoOpen(true),
-              },
-              // Only a book whose file is on this device has one to export.
-              ...(onExport && canExportBook(book)
-                ? [
-                    {
-                      label: t("book.menu.export"),
-                      icon: <Export size={14} weight="regular" aria-hidden="true" />,
-                      onClick: () => onExport(book),
-                    },
-                  ]
-                : []),
-              {
-                label: t("book.menu.remove"),
-                icon: <Trash size={14} weight="regular" aria-hidden="true" />,
-                onClick: () => setRemoveOpen(true),
-                destructive: true,
-              },
-              ...pluginItems,
-            ]}
-          />
+          <DropdownMenu align="left" className="block" open={menuOpen} onOpenChange={setMenuOpen} items={menuItems} />
         </div>
       )}
 

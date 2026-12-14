@@ -45,6 +45,8 @@
       "star": "Épingler",
       "unstar": "Désépingler",
       "info": "Infos du livre",
+      "addToCollection": "Ajouter à la collection…",
+      "select": "Sélectionner",
       "export": "Exporter le fichier d’origine…",
       "remove": "Retirer",
       "label": "Actions du livre"

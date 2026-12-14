@@ -4221,20 +4221,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/shelf/components/BookCover.tsx",
-    "to": "src/features/plugins/hooks/usePluginContextItems.ts",
-    "unresolvedTo": "../../plugins/hooks/usePluginContextItems",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/shelf/components/BookCoverPlaceholder.tsx",
     "to": "src/features/library/lib/library-types.ts",
     "unresolvedTo": "../../library/lib/library-types",

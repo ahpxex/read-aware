@@ -43,6 +43,8 @@
       "star": "Markieren",
       "unstar": "Markierung entfernen",
       "info": "Buchinfo",
+      "addToCollection": "Zur Sammlung hinzufügen…",
+      "select": "Auswählen",
       "export": "Originaldatei exportieren…",
       "remove": "Entfernen",
       "label": "Buchaktionen"

@@ -5,6 +5,7 @@ import { Body, Button, EmptyState, Skeleton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { Shelf } from "../../shelf/components/Shelf";
+import { AddToCollectionDialog } from "../../shelf";
 import { BooksRemoveDialog } from "../../shelf/components/BookDialogs";
 import { CollectionHeader } from "../../shelf/components/CollectionHeader";
 import { NewCollectionDialog } from "../../shelf/components/NewCollectionDialog";
@@ -70,12 +71,16 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   const { t } = useTranslation("shelf");
   const shelfView = useAtomValue(shelfViewAtom);
   const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
-  const { active, ids, selectedIds, exit, clear, toggle, selectAll } = useShelfSelection();
+  const { active, ids, selectedIds, enter, exit, clear, toggle, selectAll } = useShelfSelection();
   const [showPendingBooks, setShowPendingBooks] = useState(false);
   const bookDragActive = useShelfBookDrag();
-  // A drop on "new collection" / "remove" hands its book ids to a confirming
-  // dialog; the pending drop lives here until the dialog resolves it.
-  const [dragAction, setDragAction] = useState<{ kind: "new-collection" | "remove"; ids: string[] } | null>(null);
+  // A drop on "new collection" / "remove", or a book menu's "Add to
+  // collection…", hands its book ids to a dialog; the pending action lives
+  // here until the dialog resolves it.
+  const [bookAction, setBookAction] = useState<{
+    kind: "new-collection" | "remove" | "add-to-collection";
+    ids: string[];
+  } | null>(null);
 
   const toggleBook = useCallback((book: LibraryBook) => toggle(book.id), [toggle]);
 
@@ -106,9 +111,16 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   // A drag dropped on another book gathers both into a new collection, named
   // through the same dialog as the dock's "new collection" zone.
   const mergeDraggedBooks = useCallback(
-    (memberIds: string[]) => setDragAction({ kind: "new-collection", ids: memberIds }),
+    (memberIds: string[]) => setBookAction({ kind: "new-collection", ids: memberIds }),
     [],
   );
+
+  // A book's action menu: collect that one book, or start selecting with it.
+  const addBookToCollection = useCallback(
+    (book: LibraryBook) => setBookAction({ kind: "add-to-collection", ids: [book.id] }),
+    [],
+  );
+  const startSelectionWith = useCallback((book: LibraryBook) => enter([book.id]), [enter]);
 
   // Native imports normally finish before feedback is useful. Slow imports use
   // their fully prepared book record as a sorted placeholder, so the reserved
@@ -285,6 +297,8 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               // Collections are flat: inside one, every book already shares it,
               // so gathering books into a new collection is a top-level gesture.
               onDropBooksOnBook={activeCollection ? undefined : mergeDraggedBooks}
+              onAddToCollection={addBookToCollection}
+              onStartSelection={startSelectionWith}
               onOpenCollection={(id) => {
                 setActiveCollectionId(id);
                 onOpenCollection(id);
@@ -307,34 +321,44 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
           collections={activeCollection ? collections.filter((c) => c.id !== activeCollection.id) : collections}
           inCollection={Boolean(activeCollection)}
           onAssign={assignDraggedBooks}
-          onNewCollection={(droppedIds) => setDragAction({ kind: "new-collection", ids: droppedIds })}
-          onDelete={(droppedIds) => setDragAction({ kind: "remove", ids: droppedIds })}
+          onNewCollection={(droppedIds) => setBookAction({ kind: "new-collection", ids: droppedIds })}
+          onDelete={(droppedIds) => setBookAction({ kind: "remove", ids: droppedIds })}
         />
       )}
 
       <NewCollectionDialog
-        open={dragAction?.kind === "new-collection"}
-        count={dragAction?.kind === "new-collection" ? dragAction.ids.length : 0}
-        onClose={() => setDragAction(null)}
+        open={bookAction?.kind === "new-collection"}
+        count={bookAction?.kind === "new-collection" ? bookAction.ids.length : 0}
+        onClose={() => setBookAction(null)}
         onCreate={async (name) => {
-          if (dragAction?.kind !== "new-collection") return false;
+          if (bookAction?.kind !== "new-collection") return false;
           const collection = await onCreateCollection(name);
           if (!collection) return false;
-          assignDraggedBooks(dragAction.ids, collection.id);
-          setDragAction(null);
+          assignDraggedBooks(bookAction.ids, collection.id);
+          setBookAction(null);
           return true;
         }}
       />
+      <AddToCollectionDialog
+        open={bookAction?.kind === "add-to-collection"}
+        count={bookAction?.kind === "add-to-collection" ? bookAction.ids.length : 0}
+        collections={collections}
+        onClose={() => setBookAction(null)}
+        onAssign={(collectionId) => {
+          if (bookAction?.kind === "add-to-collection") onSetBooksCollection(bookAction.ids, collectionId);
+        }}
+        onCreate={onCreateCollection}
+      />
       <BooksRemoveDialog
-        open={dragAction?.kind === "remove"}
-        count={dragAction?.kind === "remove" ? dragAction.ids.length : 0}
-        onClose={() => setDragAction(null)}
+        open={bookAction?.kind === "remove"}
+        count={bookAction?.kind === "remove" ? bookAction.ids.length : 0}
+        onClose={() => setBookAction(null)}
         onConfirm={() => {
-          if (dragAction?.kind === "remove") {
-            onBulkRemove(dragAction.ids);
-            exitSelectionFor(dragAction.ids);
+          if (bookAction?.kind === "remove") {
+            onBulkRemove(bookAction.ids);
+            exitSelectionFor(bookAction.ids);
           }
-          setDragAction(null);
+          setBookAction(null);
         }}
       />
     </div>

@@ -41,6 +41,8 @@
       "star": "スターを付ける",
       "unstar": "スターを外す",
       "info": "書籍情報",
+      "addToCollection": "コレクションに追加…",
+      "select": "選択",
       "export": "元ファイルを書き出す…",
       "remove": "削除",
       "label": "書籍の操作"

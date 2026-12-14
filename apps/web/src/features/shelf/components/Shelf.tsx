@@ -36,6 +36,10 @@ type SectionBodyProps = {
    * new collection's members, the target first. Absence makes books no drop targets.
    */
   onDropBooksOnBook?: (memberIds: string[]) => void;
+  /** A book's action menu asked to put it in a collection. */
+  onAddToCollection?: (book: LibraryBook) => void;
+  /** A book's action menu asked to start selecting, with that book chosen. */
+  onStartSelection?: (book: LibraryBook) => void;
   /** Book currently being opened (spinner feedback on its cover). */
   openingBookId?: string | null;
 };
@@ -77,6 +81,8 @@ function SectionBody({
   getDragIds,
   onDropBooksOnCollection,
   onDropBooksOnBook,
+  onAddToCollection,
+  onStartSelection,
   openingBookId,
 }: SectionBodyProps) {
   const items = entries.map((entry) => {
@@ -101,6 +107,8 @@ function SectionBody({
         book={book}
         getDragIds={getDragIds}
         onDropBooks={onDropBooksOnBook}
+        onAddToCollection={onAddToCollection}
+        onStartSelection={onStartSelection}
         selecting={selecting}
         selected={selectedIds?.has(book.id) ?? false}
         opening={book.id === openingBookId}
@@ -149,6 +157,10 @@ type ShelfProps = {
    * new collection's members, the target first. Absence makes books no drop targets.
    */
   onDropBooksOnBook?: (memberIds: string[]) => void;
+  /** A book's action menu asked to put it in a collection. */
+  onAddToCollection?: (book: LibraryBook) => void;
+  /** A book's action menu asked to start selecting, with that book chosen. */
+  onStartSelection?: (book: LibraryBook) => void;
   /** Book currently being opened (spinner feedback on its cover). */
   openingBookId?: string | null;
   className?: string;
@@ -170,6 +182,8 @@ export function Shelf({
   getDragIds,
   onDropBooksOnCollection,
   onDropBooksOnBook,
+  onAddToCollection,
+  onStartSelection,
   openingBookId,
   className,
 }: ShelfProps) {
@@ -194,6 +208,8 @@ export function Shelf({
             getDragIds={getDragIds}
             onDropBooksOnCollection={onDropBooksOnCollection}
             onDropBooksOnBook={onDropBooksOnBook}
+            onAddToCollection={onAddToCollection}
+            onStartSelection={onStartSelection}
             openingBookId={openingBookId}
           />
         </section>

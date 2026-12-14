@@ -45,6 +45,8 @@
       "star": "Destacar",
       "unstar": "Quitar destacado",
       "info": "Información del libro",
+      "addToCollection": "Añadir a colección…",
+      "select": "Seleccionar",
       "export": "Exportar archivo original…",
       "remove": "Eliminar",
       "label": "Acciones del libro"

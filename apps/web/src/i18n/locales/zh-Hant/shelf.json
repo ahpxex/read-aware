@@ -41,6 +41,8 @@
       "star": "標星",
       "unstar": "取消標星",
       "info": "圖書資訊",
+      "addToCollection": "加入收藏…",
+      "select": "選取",
       "export": "匯出原始檔案…",
       "remove": "移除",
       "label": "圖書操作"

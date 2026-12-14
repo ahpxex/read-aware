@@ -41,6 +41,8 @@
       "star": "标星",
       "unstar": "取消标星",
       "info": "图书信息",
+      "addToCollection": "加入收藏集…",
+      "select": "选择",
       "export": "导出原文件…",
       "remove": "移除",
       "label": "图书操作"

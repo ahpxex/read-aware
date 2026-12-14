@@ -43,6 +43,8 @@
       "star": "Star",
       "unstar": "Unstar",
       "info": "Book info",
+      "addToCollection": "Add to collection…",
+      "select": "Select",
       "export": "Export original file…",
       "remove": "Remove",
       "label": "Book actions"

@@ -1,11 +1,13 @@
 import { memo, useState } from "react";
 import { Check, Export, Info, Star, Trash } from "@phosphor-icons/react";
-import { IconButton, Progress, Spinner } from "@read-aware/ui";
+import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
 import { canExportBook } from "../../library";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
+import { useBookMenuItems } from "../hooks/useBookMenuItems";
+import { useLongPress } from "../hooks/useLongPress";
 import { mergeDropMembers, setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
@@ -35,6 +37,10 @@ type BookRowProps = {
    * Absence leaves the row no drop target; a drag carrying this book is refused.
    */
   onDropBooks?: (memberIds: string[]) => void;
+  /** Pick a collection for this book (its action menu's "Add to collection…"). */
+  onAddToCollection?: (book: LibraryBook) => void;
+  /** Enter selection mode with this book chosen (its action menu's "Select"). */
+  onStartSelection?: (book: LibraryBook) => void;
   /** This book is being opened: show a quiet spinner over the thumbnail. */
   opening?: boolean;
   className?: string;
@@ -52,12 +58,28 @@ export const BookRow = memo(function BookRow({
   onToggleSelect,
   getDragIds,
   onDropBooks,
+  onAddToCollection,
+  onStartSelection,
   opening = false,
   className,
 }: BookRowProps) {
   const { t } = useTranslation("shelf");
   const [infoOpen, setInfoOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  // The row's action menu, as on a cover: a long press on touch, a right
+  // click with a mouse (mouse input never triggers the long press).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const longPress = useLongPress(() => {
+    if (!selecting) setMenuOpen(true);
+  });
+  const { items: menuItems } = useBookMenuItems(book, {
+    onToggleStar,
+    onExport,
+    onAddToCollection,
+    onStartSelection,
+    openInfo: () => setInfoOpen(true),
+    openRemove: () => setRemoveOpen(true),
+  });
   const { over: dropOver, dropProps } = useBookDropTarget(
     onDropBooks &&
       ((ids) => {
@@ -71,7 +93,7 @@ export const BookRow = memo(function BookRow({
     <div
       {...dropProps}
       className={cn(
-        "group flex items-center gap-4 rounded-control px-2 py-2 transition-colors",
+        "group relative flex items-center gap-4 rounded-control px-2 py-2 transition-colors",
         selected ? "bg-fg/[0.06]" : "hover:bg-fg/5",
         // The same treatment a collection row takes as a drop target.
         dropOver && "bg-fg/5 ring-1 ring-fg",
@@ -81,6 +103,11 @@ export const BookRow = memo(function BookRow({
       {/* oxlint-disable-next-line react/forbid-elements -- book list row with drag and selection */}
       <button
         type="button"
+        onContextMenu={(event) => {
+          if (selecting) return;
+          event.preventDefault();
+          setMenuOpen(true);
+        }}
         onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
         aria-pressed={selecting ? selected : undefined}
         className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg rounded-control"
@@ -94,6 +121,7 @@ export const BookRow = memo(function BookRow({
           setBookDragPayload(event.dataTransfer, ids);
           event.dataTransfer.effectAllowed = "move";
         }}
+        {...longPress}
       >
         {selecting && (
           <span
@@ -184,6 +212,13 @@ export const BookRow = memo(function BookRow({
               icon={<Trash size={16} weight="regular" aria-hidden="true" />}
             />
           </div>
+        </div>
+      )}
+
+      {/* The action menu opens just below the row. */}
+      {!selecting && (
+        <div className="absolute inset-x-2 bottom-0">
+          <DropdownMenu align="left" className="block" open={menuOpen} onOpenChange={setMenuOpen} items={menuItems} />
         </div>
       )}
 

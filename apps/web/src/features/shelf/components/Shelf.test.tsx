@@ -193,3 +193,53 @@ for (const layout of ["grid", "list"] as const) {
     }
   });
 }
+
+for (const layout of ["grid", "list"] as const) {
+  test(`a ${layout} book's action menu collects it or starts selecting with it`, async () => {
+    const books = [book(1), book(2)];
+    const sections = [
+      { key: "all", title: null, entries: books.map((item) => ({ kind: "book" as const, book: item })) },
+    ] as never;
+    const collected: string[] = [];
+    const selected: string[] = [];
+    const container = dom.window.document.getElementById("root")!;
+    let root!: Root;
+    await act(async () => {
+      root = createRoot(container);
+      root.render(
+        createElement(Shelf, {
+          sections,
+          layout,
+          getDragIds: (item: LibraryBook) => [item.id],
+          onAddToCollection: (item: LibraryBook) => collected.push(item.id),
+          onStartSelection: (item: LibraryBook) => selected.push(item.id),
+        }),
+      );
+    });
+    // The book's own button (cover or row), the one that carries its drag.
+    const card = (index: number) => container.querySelectorAll("[draggable='true']")[index]!;
+    const item = (label: string) =>
+      [...container.querySelectorAll("[role='menuitem']")].find((element) => element.textContent?.trim() === label) as
+        | HTMLElement
+        | undefined;
+    try {
+      // A right click (a long press on touch) opens the book's menu.
+      await act(async () => {
+        card(1).dispatchEvent(new dom.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      });
+      expect(item("Add to collection…")).toBeDefined();
+      await act(async () => item("Add to collection…")!.click());
+      expect(collected).toEqual(["book-2"]);
+
+      await act(async () => {
+        card(0).dispatchEvent(new dom.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      });
+      await act(async () => item("Select")!.click());
+      expect(selected).toEqual(["book-1"]);
+      // Choosing closes the menu.
+      expect(item("Select")).toBeUndefined();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+}

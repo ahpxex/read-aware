@@ -54,3 +54,6 @@ export type { SelectionActionSource } from "./lib/plugin-types";
 
 // Book details show provider fields and look books up with active providers.
 export { useMetadataProviders, type MetadataProviders } from "./hooks/useMetadataProviders";
+
+// The shelf's book action menu ends with the plugins' book actions.
+export { usePluginContextItems } from "./hooks/usePluginContextItems";

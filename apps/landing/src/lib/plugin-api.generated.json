@@ -820,7 +820,7 @@
       ],
       "doc": "Since 2.0 this is the only edit/delete entry. Use the revision observed before the user's decision; 1..100 distinct items, all commit or none.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2036
+      "line": 2040
     },
     {
       "path": "ctx.domains.annotations.commands.createHighlight",
@@ -829,7 +829,7 @@
       ],
       "doc": "annotations >=2.1: range validates and preserves the captured source; requires library:read.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2040
+      "line": 2044
     },
     {
       "path": "ctx.domains.annotations.commands.createNote",
@@ -837,7 +837,7 @@
         "(input: { range?: BookTextRange; bookId: string; body: string; quotedText?: string; anchor?: string | null; chapterHref?: string | null; }): Promise<NoteItem>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2049
+      "line": 2053
     },
     {
       "path": "ctx.domains.annotations.events.observe",
@@ -846,7 +846,7 @@
       ],
       "doc": "Since 1.4. Initial authorized snapshot, then changed results/errors/recovery. Disposal ends delivery.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2061
+      "line": 2065
     },
     {
       "path": "ctx.domains.annotations.events.subscribe",
@@ -854,7 +854,7 @@
         "<K>(event: K, handler: (event: PluginDomainEvent<K>) => unknown, options?: { ignoreSelf?: boolean; ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2059
+      "line": 2063
     },
     {
       "path": "ctx.domains.annotations.queries.get",
@@ -879,8 +879,9 @@
       "signatures": [
         "(filter?: { bookId?: string; kind?: \"highlight\" | \"note\" | \"ask\"; query?: string; }): Promise<AnnotationItem[]>"
       ],
+      "doc": "One bounded read, not a whole-collection export: it covers at most one page (100 items, fewer when the 1 MiB page budget ends it sooner) and rejects with `annotations/read-budget-exceeded` when more items match. Use `page` and follow `nextCursor` for a collection that can grow past that.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2027
+      "line": 2031
     },
     {
       "path": "ctx.domains.annotations.queries.page",
@@ -899,7 +900,7 @@
         "(id: string): Promise<ConversationTurnRequestSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2102
+      "line": 2106
     },
     {
       "path": "ctx.domains.conversations.commands.clear",
@@ -908,7 +909,7 @@
       ],
       "doc": "Clears transcript/hidden thread state after draining turns, not long-term memory or event history.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2111
+      "line": 2115
     },
     {
       "path": "ctx.domains.conversations.commands.createThread",
@@ -917,7 +918,7 @@
       ],
       "doc": "Creates and selects a global draft; no transcript row until the first message. Does not navigate the app.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2104
+      "line": 2108
     },
     {
       "path": "ctx.domains.conversations.commands.requestTurn",
@@ -926,7 +927,7 @@
       ],
       "doc": "Requires a mounted conversation. Only a host UI confirmation can adopt/send/retry; receipt is not a completed turn.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2099
+      "line": 2103
     },
     {
       "path": "ctx.domains.conversations.commands.selectThread",
@@ -934,7 +935,7 @@
         "(threadId: string): Promise<ConversationControlReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2105
+      "line": 2109
     },
     {
       "path": "ctx.domains.conversations.commands.stop",
@@ -943,7 +944,7 @@
       ],
       "doc": "Stops live UI turns and waits for their final transcript writes. Does not undo tool effects.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2107
+      "line": 2111
     },
     {
       "path": "ctx.domains.conversations.events.observeInvalidation",
@@ -951,7 +952,7 @@
         "(handler: PluginObservationHandler<ProjectionInvalidation>): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2117
+      "line": 2121
     },
     {
       "path": "ctx.domains.conversations.events.observeRuntime",
@@ -960,7 +961,7 @@
       ],
       "doc": "Conversations 1.6: serial reaction deliveries, with an optional stable rule ID.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2121
+      "line": 2125
     },
     {
       "path": "ctx.domains.conversations.events.subscribe",
@@ -968,7 +969,7 @@
         "<K>(event: K, handler: (event: PluginDomainEvent<K>) => unknown, options?: { ignoreSelf?: boolean; ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2116
+      "line": 2120
     },
     {
       "path": "ctx.domains.conversations.queries.getBookThread",
@@ -976,7 +977,7 @@
         "(bookId: string): Promise<ChatMessageSummary[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2093
+      "line": 2097
     },
     {
       "path": "ctx.domains.conversations.queries.getInsights",
@@ -985,7 +986,7 @@
       ],
       "doc": "Conversations 1.4: stored rolling summary of a book/global thread, or null. No generation, freshness guarantee, raw runtime state or summary writes.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2089
+      "line": 2093
     },
     {
       "path": "ctx.domains.conversations.queries.getThread",
@@ -993,7 +994,7 @@
         "(threadId: string): Promise<ChatMessageSummary[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2095
+      "line": 2099
     },
     {
       "path": "ctx.domains.conversations.queries.listThreads",
@@ -1001,7 +1002,7 @@
         "(): Promise<ThreadSummary[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2094
+      "line": 2098
     },
     {
       "path": "ctx.domains.conversations.queries.runtime",
@@ -1009,7 +1010,7 @@
         "(): Promise<PluginConversationRuntimeSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2092
+      "line": 2096
     },
     {
       "path": "ctx.domains.conversations.queries.turnRequests",
@@ -1018,7 +1019,7 @@
       ],
       "doc": "Up to 128 recently retained host requests, filtered to this actor; no text or other actors' requests.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2091
+      "line": 2095
     }
   ],
   "domains:settings": [
@@ -1029,7 +1030,7 @@
       ],
       "doc": "Settings 1.9: additionally requires service:network. Shared native refresh, not a connection test.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2161
+      "line": 2165
     },
     {
       "path": "ctx.domains.settings.commands.resetReading",
@@ -1038,7 +1039,7 @@
       ],
       "doc": "Settings 1.7: reset the whole reader-preference bundle; every reading path must be writable. defaults restores built-ins; inherit deletes active and remembered book overrides.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2168
+      "line": 2172
     },
     {
       "path": "ctx.domains.settings.commands.update",
@@ -1046,7 +1047,7 @@
         "(changes: SettingChange[]): Promise<SettingsUpdateResult>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2165
+      "line": 2169
     },
     {
       "path": "ctx.domains.settings.events.subscribe",
@@ -1054,7 +1055,7 @@
         "(handler: (event: SettingsChangedEvent & PluginReactionEvent) => unknown, options?: { ignoreSelf?: boolean; ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2171
+      "line": 2175
     },
     {
       "path": "ctx.domains.settings.queries.discover",
@@ -1062,7 +1063,7 @@
         "(query?: SettingsQuery): Promise<SettingCatalogEntry[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2141
+      "line": 2145
     },
     {
       "path": "ctx.domains.settings.queries.modelCatalog",
@@ -1071,7 +1072,7 @@
       ],
       "doc": "Settings 1.9: cached public model metadata; discover access to primaryModel or fastModel. No network.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2131
+      "line": 2135
     },
     {
       "path": "ctx.domains.settings.queries.observe",
@@ -1080,7 +1081,7 @@
       ],
       "doc": "Settled snapshots after native, domain, remote, restore and catalog changes. Coalesces slow callbacks.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2137
+      "line": 2141
     },
     {
       "path": "ctx.domains.settings.queries.options",
@@ -1089,7 +1090,7 @@
       ],
       "doc": "Settings 1.8: bounded options; same path grants as discover. Includes installed system families for reading/content fonts without font paths or bytes. Since 1.10, dynamicOptions fields invoke the registered owning provider with saved non-secret form values, never caller-supplied values. Network-enabled providers additionally require this caller's service:network permission. Results are cached for 60 seconds, at most 16 lists / 2000 options per list, 512 characters per label/value and 1 MiB of label/value JSON. Pages retain the returned revision; changed settings/provider or expiry require restart. Four provider loads host-wide, 10-second wait; already-started provider work is not cancelled by this deadline or caller retirement. No writes/synthesis. Plugin-owned option queries require the caller's active phase, not activation/migration. Empty results still allow manual values; provider failures remain failures.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2154
+      "line": 2158
     },
     {
       "path": "ctx.domains.settings.queries.read",
@@ -1097,7 +1098,7 @@
         "(path: string, target?: SettingsQueryTarget): Promise<SettingReadResult>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2157
+      "line": 2161
     },
     {
       "path": "ctx.domains.settings.queries.snapshot",
@@ -1106,7 +1107,7 @@
       ],
       "doc": "Since settings 1.3: one host snapshot after prior queued writes settle, filtered by exact path grants.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2135
+      "line": 2139
     }
   ],
   "domains:memory": [
@@ -1116,7 +1117,7 @@
         "(bookId: string, taskId: string): Promise<BookGraphTaskSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2326
+      "line": 2330
     },
     {
       "path": "ctx.domains.memory.commands.classify",
@@ -1124,7 +1125,7 @@
         "(input: BookClassificationChange): Promise<BookClassificationReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2318
+      "line": 2322
     },
     {
       "path": "ctx.domains.memory.commands.completeOnboarding",
@@ -1133,7 +1134,7 @@
       ],
       "doc": "Memory 2.5: confirm the full summary AND seeds before calling. Reuse the same owner-local submissionId and exact candidate after a lost receipt; a different candidate requires a new id and renewed confirmation. Atomic, event-backed.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2311
+      "line": 2315
     },
     {
       "path": "ctx.domains.memory.commands.context.capture",
@@ -1141,7 +1142,7 @@
         "(selector: ContextBundleSelector, options?: PluginCallOptions): Promise<ContextBundleCaptureReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2297
+      "line": 2301
     },
     {
       "path": "ctx.domains.memory.commands.decideEntity",
@@ -1150,7 +1151,7 @@
       ],
       "doc": "Memory 2.1: resolve an original member or merge known resolved classes using an observed entities1 revision. Present the exact change for confirmation first. Retains original definitions/aliases, may sync to other devices. No blind conflict retry. Cancellation prevents dispatch only; dispatched writes drain to their actual receipt. A transport timeout or lost Worker leaves the outcome unknown: reread, never retry blindly.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2286
+      "line": 2290
     },
     {
       "path": "ctx.domains.memory.commands.mutate",
@@ -1158,7 +1159,7 @@
         "(input: MemoryMutation): Promise<MemoryMutationReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2315
+      "line": 2319
     },
     {
       "path": "ctx.domains.memory.commands.retryGraphTask",
@@ -1166,7 +1167,7 @@
         "(bookId: string, taskId: string, options?: BookGraphTaskOptions): Promise<BookGraphTaskSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2327
+      "line": 2331
     },
     {
       "path": "ctx.domains.memory.commands.startGraphTask",
@@ -1174,7 +1175,7 @@
         "(bookId: string, mode: \"catch-up\" | \"rebuild\", options?: BookGraphTaskOptions): Promise<BookGraphTaskSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2321
+      "line": 2325
     },
     {
       "path": "ctx.domains.memory.commands.updateProfile",
@@ -1183,7 +1184,7 @@
       ],
       "doc": "Replace the event-backed summary using the observed profile2 revision. Present the complete candidate for user confirmation before calling. Empty text clears the summary, not memories or historical copies.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2305
+      "line": 2309
     },
     {
       "path": "ctx.domains.memory.events.observe",
@@ -1192,7 +1193,7 @@
       ],
       "doc": "Initial snapshot, then changed results/errors; re-read when the store announces a change, not an event log. Plugins 1.5 supplies a separate reaction delivery, including graph task updates.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2336
+      "line": 2340
     },
     {
       "path": "ctx.domains.memory.queries.bookGraph",
@@ -1201,7 +1202,7 @@
       ],
       "doc": "memory >=2.6 only exposes current-source digests; chapter results carry contentVersion for navigation.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2275
+      "line": 2279
     },
     {
       "path": "ctx.domains.memory.queries.classification",
@@ -1209,7 +1210,7 @@
         "(bookId: string): Promise<BookClassificationSnapshot | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2269
+      "line": 2273
     },
     {
       "path": "ctx.domains.memory.queries.context.export",
@@ -1217,7 +1218,7 @@
         "(query: ContextBundleReadQuery, options?: PluginCallOptions): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2244
+      "line": 2248
     },
     {
       "path": "ctx.domains.memory.queries.context.history",
@@ -1225,7 +1226,7 @@
         "(query: ContextBundleHistoryQuery, options?: PluginCallOptions): Promise<ContextBundleHistoryPage>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2236
+      "line": 2240
     },
     {
       "path": "ctx.domains.memory.queries.context.read",
@@ -1233,7 +1234,7 @@
         "(query: ContextBundleReadQuery, options?: PluginCallOptions): Promise<ContextBundle | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2240
+      "line": 2244
     },
     {
       "path": "ctx.domains.memory.queries.entities",
@@ -1242,7 +1243,7 @@
       ],
       "doc": "Global explicit identities, not book-digest characters. Row-bounded, revision-pinned pages. Memory 2.2 adds canonicalDefinition from the same snapshot. Historical field sizes are not bounded. Aborted/retired callers receive no late page.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2262
+      "line": 2266
     },
     {
       "path": "ctx.domains.memory.queries.getGraphTask",
@@ -1250,7 +1251,7 @@
         "(bookId: string, taskId: string): Promise<BookGraphTaskSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2270
+      "line": 2274
     },
     {
       "path": "ctx.domains.memory.queries.inspect",
@@ -1258,7 +1259,7 @@
         "(id: string): Promise<MemorySnapshot | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2268
+      "line": 2272
     },
     {
       "path": "ctx.domains.memory.queries.listGraphTasks",
@@ -1266,7 +1267,7 @@
         "(bookId: string): Promise<BookGraphTaskSnapshot[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2271
+      "line": 2275
     },
     {
       "path": "ctx.domains.memory.queries.page",
@@ -1274,7 +1275,7 @@
         "(input: MemoryPageQuery): Promise<MemoryPage>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2273
+      "line": 2277
     },
     {
       "path": "ctx.domains.memory.queries.profile",
@@ -1283,7 +1284,7 @@
       ],
       "doc": "The event-backed summary projection; read grant, bounded revision-pinned pages.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2267
+      "line": 2271
     },
     {
       "path": "ctx.domains.memory.queries.profileContext",
@@ -1292,7 +1293,7 @@
       ],
       "doc": "Memory 2.3: inspect the generated summary and provenance, separately from curated profile(). Summary pages count UTF-16 units (4000 default, 16000 max); provenance pages count rows (25 default, 100 max; historical ID sizes are unbounded). Pin every page kind to pctx1. Stale text is inspectable, never current context. Invalid blocks expose no content. Current means source-consistent, not semantic verification or completed consolidation. entityEvidence IDs include proposed no-ops, not proof of emitted events. Read grant; no source text, transcripts, raw traits, registry writes or automatic inference.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2256
+      "line": 2260
     },
     {
       "path": "ctx.domains.memory.queries.search",
@@ -1300,7 +1301,7 @@
         "(input: MemoryQuery): Promise<MemoryRecord[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2272
+      "line": 2276
     }
   ],
   "domains:reminders": [
@@ -1310,7 +1311,7 @@
         "(input: ReminderFields): Promise<Reminder>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2196
+      "line": 2200
     },
     {
       "path": "ctx.domains.reminders.commands.remove",
@@ -1318,7 +1319,7 @@
         "(id: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2200
+      "line": 2204
     },
     {
       "path": "ctx.domains.reminders.commands.setEnabled",
@@ -1326,7 +1327,7 @@
         "(id: string, enabled: boolean): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2199
+      "line": 2203
     },
     {
       "path": "ctx.domains.reminders.commands.update",
@@ -1335,7 +1336,7 @@
       ],
       "doc": "Replaces the editable fields of one of this plugin's reminders.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2198
+      "line": 2202
     },
     {
       "path": "ctx.domains.reminders.events.observeInvalidation",
@@ -1344,7 +1345,7 @@
       ],
       "doc": "A request to re-read after any reminder change, carrying no reminder data.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2204
+      "line": 2208
     },
     {
       "path": "ctx.domains.reminders.queries.get",
@@ -1352,7 +1353,7 @@
         "(id: string): Promise<Reminder | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2193
+      "line": 2197
     },
     {
       "path": "ctx.domains.reminders.queries.list",
@@ -1361,7 +1362,7 @@
       ],
       "doc": "Oldest first, each with when it next rings on this device.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2192
+      "line": 2196
     }
   ],
   "contributions:uriHandlers": [
@@ -1371,7 +1372,7 @@
         "(handler: PluginUriHandler): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2774
+      "line": 2778
     }
   ],
   "contributions:selectionActions": [
@@ -1381,7 +1382,7 @@
         "(action: PluginSelectionAction): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2777
+      "line": 2781
     }
   ],
   "contributions:headerActions": [
@@ -1391,7 +1392,7 @@
         "(action: PluginHeaderAction): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2780
+      "line": 2784
     }
   ],
   "contributions:contextActions": [
@@ -1401,7 +1402,7 @@
         "(action: PluginContextAction): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2783
+      "line": 2787
     }
   ],
   "contributions:commands": [
@@ -1411,7 +1412,7 @@
         "(command: PluginCommand): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2786
+      "line": 2790
     }
   ],
   "contributions:settingsOptions": [
@@ -1421,7 +1422,7 @@
         "(fieldId: string, provider: (values: PluginFormValues) => PluginSelectOption[] | Promise<PluginSelectOption[]>): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2789
+      "line": 2793
     }
   ],
   "contributions:settingsPage": [
@@ -1431,7 +1432,7 @@
         "(page: { view(): PluginView | Promise<PluginView>; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2763
+      "line": 2767
     }
   ],
   "contributions:voiceProviders": [
@@ -1441,7 +1442,7 @@
         "(provider: PluginVoiceProvider): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2795
+      "line": 2799
     }
   ],
   "contributions:contentProviders": [
@@ -1451,7 +1452,7 @@
         "(provider: { id: string; load(key: string): Promise<PluginBookContent>; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2798
+      "line": 2802
     }
   ],
   "contributions:readerModes": [
@@ -1461,7 +1462,7 @@
         "(mode: PluginReaderMode): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2805
+      "line": 2809
     }
   ],
   "contributions:agentTools": [
@@ -1471,7 +1472,7 @@
         "(tool: PluginToolDefinition): PluginActionRegistration"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2808
+      "line": 2812
     }
   ],
   "contributions:agentContextProviders": [
@@ -1481,7 +1482,7 @@
         "(provider: PluginAgentContextProvider): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2811
+      "line": 2815
     }
   ],
   "contributions:agentRetrievalProviders": [
@@ -1491,7 +1492,7 @@
         "(provider: PluginAgentRetrievalProvider): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2814
+      "line": 2818
     }
   ],
   "contributions:memoryCandidateProviders": [
@@ -1501,7 +1502,7 @@
         "(provider: PluginMemoryCandidateProvider): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2817
+      "line": 2821
     }
   ],
   "contributions:themes": [
@@ -1512,7 +1513,7 @@
       ],
       "doc": "Themes 1.2: built-in and active plugin reader bases, excluding image themes. Saved copies do not change when the original theme changes.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2770
+      "line": 2774
     },
     {
       "path": "ctx.contributions.themes.register",
@@ -1520,7 +1521,7 @@
         "(theme: PluginRuntimeTheme): Promise<PluginDisposable>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2771
+      "line": 2775
     }
   ],
   "contributions:fonts": [],
@@ -1531,7 +1532,7 @@
         "(transport: PluginSyncTransport): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2820
+      "line": 2824
     }
   ],
   "contributions:metadataProviders": [
@@ -1541,7 +1542,7 @@
         "(provider: PluginMetadataProvider): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2802
+      "line": 2806
     }
   ],
   "services:storage": [
@@ -1552,7 +1553,7 @@
       ],
       "doc": "Storage 2.1: atomically compare and apply 1..100 private document changes. Every expected revision is checked before any write. Does not include KV, core domain events, files, or another plugin's documents.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2412
+      "line": 2416
     },
     {
       "path": "ctx.services.storage.collection",
@@ -1561,7 +1562,7 @@
       ],
       "doc": "A named document collection — structured plugin-private data one tier above the KV (queryable, per-document, optionally book-anchored). Backed by the app's local store; lifecycle belongs to the plugin (uninstall clears it). `bookId`/`anchor` are provenance INDEXES, not ownership — documents survive the referenced book's deletion.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2408
+      "line": 2412
     },
     {
       "path": "ctx.services.storage.documents(collection).delete",
@@ -1569,7 +1570,7 @@
         "(id: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2517
+      "line": 2521
     },
     {
       "path": "ctx.services.storage.documents(collection).get",
@@ -1577,7 +1578,7 @@
         "<T>(id: string): Promise<PluginDocument<T> | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2516
+      "line": 2520
     },
     {
       "path": "ctx.services.storage.documents(collection).list",
@@ -1586,7 +1587,7 @@
       ],
       "doc": "Newest-first by default.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2519
+      "line": 2523
     },
     {
       "path": "ctx.services.storage.documents(collection).page",
@@ -1595,7 +1596,7 @@
       ],
       "doc": "Storage 2.1: 1..200 rows (default 50), 4 MiB JSON per page. Cursors bind namespace/filter/order and expire on any collection write. On stale-cursor restart rather than combining different snapshots.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2523
+      "line": 2527
     },
     {
       "path": "ctx.services.storage.documents(collection).put",
@@ -1603,7 +1604,7 @@
         "(id: string, data: unknown, options?: { bookId?: string; anchor?: string; }): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2515
+      "line": 2519
     },
     {
       "path": "ctx.services.storage.flush",
@@ -1612,7 +1613,7 @@
       ],
       "doc": "Wait for outstanding writes in this plugin's namespace.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2400
+      "line": 2404
     },
     {
       "path": "ctx.services.storage.get",
@@ -1620,7 +1621,7 @@
         "<T>(key: string): T | null"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2392
+      "line": 2396
     },
     {
       "path": "ctx.services.storage.getDurable",
@@ -1629,7 +1630,7 @@
       ],
       "doc": "2.4: keys up to 1024 UTF-16 units, no NUL. Settle accepted writes, then read this private key from SQLite, not the optimistic mirror. Corrupt JSON rejects; null means absent or JSON null.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2395
+      "line": 2399
     },
     {
       "path": "ctx.services.storage.observeDocuments",
@@ -1638,7 +1639,7 @@
       ],
       "doc": "Storage 2.2: initial and changed private document query snapshots, including errors/recovery. At most 64 active observers per activation. The query is re-read when one of its documents is written (from any surface of this plugin on this device, or another process such as the CLI), and one callback settles before the next. Not a replayable write stream. Dispose or plugin retirement stops delivery; sequence is not CAS.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2419
+      "line": 2423
     },
     {
       "path": "ctx.services.storage.onChange",
@@ -1647,7 +1648,7 @@
       ],
       "doc": "Fires when this plugin's namespace is written from OUTSIDE the plugin — its settings page, the reading agent, another surface editing the same object. Settings-key changes can also echo after own writes. Serial callbacks receive a reaction credential; use withEvent to preserve causes. No initial callback; intermediate changes coalesce. Use it to re-read (or re-derive from) settings you would otherwise have cached at activate().",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2432
+      "line": 2436
     },
     {
       "path": "ctx.services.storage.policy",
@@ -1656,7 +1657,7 @@
       ],
       "doc": "Storage 2.5: own persisted usage and actual per-store policy. Null quota means no enforced total limit, not unlimited disk. Call flush first when awaiting this activation's pending writes. No names or secret values. Complete backup refers to full app backup, not reading/OPML exports.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2391
+      "line": 2395
     },
     {
       "path": "ctx.services.storage.remove",
@@ -1664,7 +1665,7 @@
         "(key: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2398
+      "line": 2402
     },
     {
       "path": "ctx.services.storage.set",
@@ -1673,7 +1674,7 @@
       ],
       "doc": "Reads update optimistically; resolve only after the write is durable.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2397
+      "line": 2401
     }
   ],
   "services:secrets": [
@@ -1683,7 +1684,7 @@
         "(key: string): Promise<string | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2916
+      "line": 2920
     },
     {
       "path": "ctx.services.secrets.remove",
@@ -1691,7 +1692,7 @@
         "(key: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2918
+      "line": 2922
     },
     {
       "path": "ctx.services.secrets.set",
@@ -1699,7 +1700,7 @@
         "(key: string, value: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2917
+      "line": 2921
     }
   ],
   "services:ui": [
@@ -1710,7 +1711,7 @@
       ],
       "doc": "Library write plus each command's setting grant; opening/leaving a reader needs reading:write.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2942
+      "line": 2946
     },
     {
       "path": "ctx.services.ui.commands.list",
@@ -1718,7 +1719,7 @@
         "(): Promise<HostCommandSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2935
+      "line": 2939
     },
     {
       "path": "ctx.services.ui.commands.observe",
@@ -1727,7 +1728,7 @@
       ],
       "doc": "UI 1.16: serial/coalesced snapshots with a reaction delivery and optional stable ruleId.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2937
+      "line": 2941
     },
     {
       "path": "ctx.services.ui.exportFile",
@@ -1735,7 +1736,7 @@
         "(file: PluginExportFile): Promise<boolean>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2969
+      "line": 2973
     },
     {
       "path": "ctx.services.ui.openExternal",
@@ -1744,7 +1745,7 @@
       ],
       "doc": "UI 1.7, requires service:network. Explicit user intent only; HTTP(S), no credentials or local schemes.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2971
+      "line": 2975
     },
     {
       "path": "ctx.services.ui.publishView",
@@ -1753,7 +1754,7 @@
       ],
       "doc": "Updates only this activation's visible frame. Revision is a nonnegative, increasing safe integer. Receipt confirms host acceptance, not paint; updates cannot navigate or replace the subscription.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2974
+      "line": 2978
     },
     {
       "path": "ctx.services.ui.reader.closeReferencePreview",
@@ -1762,7 +1763,7 @@
       ],
       "doc": "Only this activation's current preview ID; never closes a native or other owner's note.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3023
+      "line": 3027
     },
     {
       "path": "ctx.services.ui.reader.focus",
@@ -1771,7 +1772,7 @@
       ],
       "doc": "UI 1.14, reading:write. Focus an already visible semantic target, without opening or dismissing UI. not-focused is not success; close your own dialog before returning focus.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3013
+      "line": 3017
     },
     {
       "path": "ctx.services.ui.reader.image.control",
@@ -1780,7 +1781,7 @@
       ],
       "doc": "reading:write; exact current viewer ID required. Pan deltas are fractions of its viewport.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2985
+      "line": 2989
     },
     {
       "path": "ctx.services.ui.reader.image.observe",
@@ -1789,7 +1790,7 @@
       ],
       "doc": "Plugins 1.6 supplies a separate reaction delivery, including closed/null snapshots.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2981
+      "line": 2985
     },
     {
       "path": "ctx.services.ui.reader.image.open",
@@ -1798,7 +1799,7 @@
       ],
       "doc": "UI 1.13: library read + reading write; opens an embedded image in the current book.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2989
+      "line": 2993
     },
     {
       "path": "ctx.services.ui.reader.image.snapshot",
@@ -1806,7 +1807,7 @@
         "(): Promise<ReaderImageSnapshot | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2979
+      "line": 2983
     },
     {
       "path": "ctx.services.ui.reader.observe",
@@ -1815,7 +1816,7 @@
       ],
       "doc": "Plugins 1.6 supplies a separate reaction delivery; callbacks are serial and coalesced.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2996
+      "line": 3000
     },
     {
       "path": "ctx.services.ui.reader.previewReference",
@@ -1824,7 +1825,7 @@
       ],
       "doc": "UI 1.8: also needs library:read. Open book only; resolved preview waits for DOM commit.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3018
+      "line": 3022
     },
     {
       "path": "ctx.services.ui.reader.setPanel",
@@ -1833,7 +1834,7 @@
       ],
       "doc": "Requires reading:write. Opening reveals controls; completion waits for persistence and DOM commit.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3000
+      "line": 3004
     },
     {
       "path": "ctx.services.ui.reader.setWidth",
@@ -1842,7 +1843,7 @@
       ],
       "doc": "Persist a shared TOC/chat width (integer 240..640 CSS px); does not open it or focus.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3006
+      "line": 3010
     },
     {
       "path": "ctx.services.ui.reader.snapshot",
@@ -1850,7 +1851,7 @@
         "(): Promise<ReaderPanelsSnapshot | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2994
+      "line": 2998
     },
     {
       "path": "ctx.services.ui.showToast",
@@ -1858,7 +1859,7 @@
         "(message: PluginToast): void"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2968
+      "line": 2972
     },
     {
       "path": "ctx.services.ui.window.control",
@@ -1866,7 +1867,7 @@
         "(request: HostWindowRequest): Promise<HostWindowReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2929
+      "line": 2933
     },
     {
       "path": "ctx.services.ui.window.observe",
@@ -1875,7 +1876,7 @@
       ],
       "doc": "UI 1.17: reaction delivery remains valid until the callback settles.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2925
+      "line": 2929
     },
     {
       "path": "ctx.services.ui.window.snapshot",
@@ -1883,7 +1884,7 @@
         "(): Promise<HostWindowSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2923
+      "line": 2927
     },
     {
       "path": "ctx.services.ui.workspace.navigate",
@@ -1892,7 +1893,7 @@
       ],
       "doc": "Library write grant; leaving an active reader additionally requires reading:write. UI 1.18: `{ surface: \"annotations\" }` opens the highlights & notes page, which snapshots report.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2963
+      "line": 2967
     },
     {
       "path": "ctx.services.ui.workspace.observe",
@@ -1901,7 +1902,7 @@
       ],
       "doc": "UI 1.16: use the separate reaction delivery even for null/retired snapshots.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2956
+      "line": 2960
     },
     {
       "path": "ctx.services.ui.workspace.snapshot",
@@ -1909,7 +1910,7 @@
         "(query?: WorkspaceQuery): Promise<WorkspaceSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2952
+      "line": 2956
     }
   ],
   "services:schedules": [
@@ -1919,7 +1920,7 @@
         "(scheduleId: string, run: (context: PluginScheduleRun, delivery?: PluginReactionEvent) => void | Promise<void>): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3027
+      "line": 3031
     },
     {
       "path": "ctx.services.schedules.cancelDeferred",
@@ -1928,7 +1929,7 @@
       ],
       "doc": "Cancel exactly the queued ID, not an in-flight callback or a replacement request.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3044
+      "line": 3048
     },
     {
       "path": "ctx.services.schedules.control",
@@ -1937,7 +1938,7 @@
       ],
       "doc": "Pause/resume persist; run bypasses pause/cadence once. Neither pause nor cancellation undoes dispatched callback effects.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3059
+      "line": 3063
     },
     {
       "path": "ctx.services.schedules.defer",
@@ -1946,7 +1947,7 @@
       ],
       "doc": "Schedules 2: enqueue one declared deferred task. Persists before acknowledgement. 1 second..7 days; idle means 5 seconds without host input. Never runs while closed. The most recent request ID is retained for retry; changed input conflicts, another queued ID is busy. A dispatched request is never automatically replayed after a crash. Inspect interrupted and decide explicitly.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3038
+      "line": 3042
     },
     {
       "path": "ctx.services.schedules.list",
@@ -1955,7 +1956,7 @@
       ],
       "doc": "Bound schedules owned by this plugin only, with the latest persisted attempt/outcome.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3050
+      "line": 3054
     },
     {
       "path": "ctx.services.schedules.observe",
@@ -1963,7 +1964,7 @@
         "(query: Omit<PluginScheduleQuery, \"pluginId\">, handler: PluginObservationHandler<PluginSchedulePage>, options?: { ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3053
+      "line": 3057
     }
   ],
   "services:jobs": [
@@ -1973,7 +1974,7 @@
         "(id: string, action: DurableJobControl, options?: PluginCallOptions): Promise<DurableJobSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3243
+      "line": 3247
     },
     {
       "path": "ctx.services.jobs.get",
@@ -1981,7 +1982,7 @@
         "(id: string, options?: PluginCallOptions): Promise<DurableJobSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3238
+      "line": 3242
     },
     {
       "path": "ctx.services.jobs.list",
@@ -1989,7 +1990,7 @@
         "(query?: { offset?: number; limit?: number; }, options?: PluginCallOptions): Promise<{ jobs: DurableJobSnapshot[]; nextOffset: number | null; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3239
+      "line": 3243
     },
     {
       "path": "ctx.services.jobs.start",
@@ -1998,7 +1999,7 @@
       ],
       "doc": "jobs 1.1: event-bound starts preserve their source through restart. Every causal event subscription must have a stable ruleId. Unnamed reactions and isolated service invocations cannot create saved jobs.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3234
+      "line": 3238
     }
   ],
   "services:changes": [
@@ -2009,7 +2010,7 @@
       ],
       "doc": "Open before loading a baseline. Persist the returned cursor only after processing each page. Expired cursors require a new baseline. Notices are conservative reload hints, not events or values; settings hints cover the authorized requested paths in a shared storage namespace.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3222
+      "line": 3226
     },
     {
       "path": "ctx.services.changes.read",
@@ -2017,7 +2018,7 @@
         "(query: ChangesQuery, cursor: string, limit?: number, options?: PluginCallOptions): Promise<ChangesPage>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3223
+      "line": 3227
     }
   ],
   "services:transactions": [
@@ -2027,7 +2028,7 @@
         "(previewId: string, options?: PluginCallOptions): Promise<AtomicReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3256
+      "line": 3260
     },
     {
       "path": "ctx.services.transactions.preview",
@@ -2035,7 +2036,7 @@
         "(operations: AtomicOperation[], options?: PluginCallOptions): Promise<AtomicPreview>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3252
+      "line": 3256
     },
     {
       "path": "ctx.services.transactions.previewUndo",
@@ -2043,7 +2044,7 @@
         "(receiptId: string, options?: PluginCallOptions): Promise<AtomicPreview>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3257
+      "line": 3261
     },
     {
       "path": "ctx.services.transactions.receipt",
@@ -2051,7 +2052,7 @@
         "(receiptId: string, options?: PluginCallOptions): Promise<AtomicReceipt | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3258
+      "line": 3262
     }
   ],
   "services:session": [
@@ -2062,7 +2063,7 @@
       ],
       "doc": "Fresh non-sensitive metadata; contains no reading or account state.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3269
+      "line": 3273
     },
     {
       "path": "ctx.services.session.observeEnvironment",
@@ -2071,7 +2072,7 @@
       ],
       "doc": "Session 2.7: locale effects retain their requester; other system facts keep independent sources.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3272
+      "line": 3276
     },
     {
       "path": "ctx.services.session.operationAvailability",
@@ -2080,7 +2081,7 @@
       ],
       "doc": "Session 2.11: inspect host command permissions/workspace guards and plugin service contract/authority/capacity (Agent approval remains required), export metadata/save entry and clipboard/browser entry availability (no OS access probe), window support/capacity/target state, sync connection/credentials/provider, inference, book-targeted playback/mode, text preparation and graph prerequisites without executing or probing. Missing permission returns only the permission condition. Unknown remote health is not a local refusal or a success guarantee.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3264
+      "line": 3268
     }
   ],
   "services:plugins": [
@@ -2091,7 +2092,7 @@
       ],
       "doc": "Executes one declared export in a fresh restricted Worker. No live-root closures, callbacks, binary handles, automatic retries, or resources surviving the call.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3069
+      "line": 3073
     },
     {
       "path": "ctx.services.plugins.contributions",
@@ -2100,7 +2101,7 @@
       ],
       "doc": "Registered identities across extension points, never provider callbacks, data, settings or a grant to invoke another plugin. Offset pages may change.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3075
+      "line": 3079
     },
     {
       "path": "ctx.services.plugins.list",
@@ -2109,7 +2110,7 @@
       ],
       "doc": "Public installed metadata only, no settings, paths, secrets or raw errors.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3084
+      "line": 3088
     },
     {
       "path": "ctx.services.plugins.listServices",
@@ -2118,7 +2119,7 @@
       ],
       "doc": "Plugins 1.8: authorized service contracts; discovery does not execute providers.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3063
+      "line": 3067
     },
     {
       "path": "ctx.services.plugins.observe",
@@ -2127,7 +2128,7 @@
       ],
       "doc": "Plugins 1.10: serial reaction deliveries with stable rule IDs; reload offset pages after changes.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3088
+      "line": 3092
     },
     {
       "path": "ctx.services.plugins.observeContributions",
@@ -2135,7 +2136,7 @@
         "(query: PluginContributionQuery, handler: PluginObservationHandler<PluginContributionPage>, options?: { ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3078
+      "line": 3082
     }
   ],
   "services:maintenance": [
@@ -2146,7 +2147,7 @@
       ],
       "doc": "Requires service:network. Uses the host release feed; no caller-supplied URL or silent installation.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3118
+      "line": 3122
     },
     {
       "path": "ctx.services.maintenance.observe",
@@ -2154,7 +2155,7 @@
         "(handler: PluginObservationHandler<HostMaintenanceSnapshot>, options?: { ruleId?: string; }): PluginDisposable"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3106
+      "line": 3110
     },
     {
       "path": "ctx.services.maintenance.openSettings",
@@ -2163,7 +2164,7 @@
       ],
       "doc": "Maintenance 1.4 adds data-location: shows the directory in host UI, never returns its path or opens the file manager. Also reveals updates/diagnostics/plugins/backup-import/backup-export/delete-data/ai-connection. Does not click controls, open file dialogs, approve installation or bypass typed DELETE.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3114
+      "line": 3118
     },
     {
       "path": "ctx.services.maintenance.requestBackup",
@@ -2172,7 +2173,7 @@
       ],
       "doc": "Reveals a host backup button and awaits the user's click and file dialog. Both directions use the complete encrypted archive (host-only password); import adds host review and confirmation, then reload. Retired v1 JSON library backups are rejected. No passwords, bytes or paths are returned.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3101
+      "line": 3105
     },
     {
       "path": "ctx.services.maintenance.requestConnectionTest",
@@ -2181,7 +2182,7 @@
       ],
       "doc": "Maintenance 1.3: reveal native AI test controls; only the user's click starts inference.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3096
+      "line": 3100
     },
     {
       "path": "ctx.services.maintenance.snapshot",
@@ -2189,7 +2190,7 @@
         "(): Promise<HostMaintenanceSnapshot>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3105
+      "line": 3109
     }
   ],
   "services:diagnostics": [
@@ -2200,7 +2201,7 @@
       ],
       "doc": "Diagnostics 1.2: opens host confirmation; a committed repair requires reload.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3123
+      "line": 3127
     },
     {
       "path": "ctx.services.diagnostics.requestReport",
@@ -2208,7 +2209,7 @@
         "(action: DiagnosticsReportAction, options?: PluginCallOptions): Promise<DiagnosticsReportReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3124
+      "line": 3128
     },
     {
       "path": "ctx.services.diagnostics.verifyProjections",
@@ -2216,7 +2217,7 @@
         "(options?: PluginCallOptions): Promise<ProjectionVerification>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3128
+      "line": 3132
     }
   ],
   "services:logging": [
@@ -2226,7 +2227,7 @@
         "(): Promise<{ levels: PluginLogEntry[\"level\"][]; maxEntryChars: number; maxFields: number; perPluginLimit: number; appLimit: number; windowMs: number; delivery: \"best-effort\"; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2844
+      "line": 2848
     },
     {
       "path": "ctx.services.logging.write",
@@ -2235,7 +2236,7 @@
       ],
       "doc": "Logging 1.0: accepted means forwarded to the best-effort host logger, not durably stored or uploaded. Allowed during activation and migration. Debug is development-console-only. Retired activations cannot write.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2843
+      "line": 2847
     }
   ],
   "services:resources": [
@@ -2245,7 +2246,7 @@
         "(id: string, offset: number, data: ArrayBuffer | Uint8Array<ArrayBufferLike>): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3178
+      "line": 3182
     },
     {
       "path": "ctx.services.resources.assets.delete",
@@ -2253,7 +2254,7 @@
         "(key: string, expectedRevision: string, options?: PluginCallOptions): Promise<{ deleted: true; cleanupPending: boolean; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3162
+      "line": 3166
     },
     {
       "path": "ctx.services.resources.assets.get",
@@ -2261,7 +2262,7 @@
         "(key: string, options?: PluginCallOptions): Promise<PluginAsset | null>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3151
+      "line": 3155
     },
     {
       "path": "ctx.services.resources.assets.list",
@@ -2269,7 +2270,7 @@
         "(query?: PluginAssetQuery, options?: PluginCallOptions): Promise<PluginAssetPage>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3147
+      "line": 3151
     },
     {
       "path": "ctx.services.resources.assets.open",
@@ -2277,7 +2278,7 @@
         "(key: string, expectedRevision: string, options?: PluginCallOptions): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3157
+      "line": 3161
     },
     {
       "path": "ctx.services.resources.assets.policy",
@@ -2285,7 +2286,7 @@
         "(options?: PluginCallOptions): Promise<PluginAssetPolicy>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3146
+      "line": 3150
     },
     {
       "path": "ctx.services.resources.assets.store",
@@ -2293,7 +2294,7 @@
         "(resourceId: string, input: PluginAssetWrite, options?: PluginCallOptions): Promise<PluginAssetReceipt>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3152
+      "line": 3156
     },
     {
       "path": "ctx.services.resources.commit",
@@ -2301,7 +2302,7 @@
         "(id: string): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3179
+      "line": 3183
     },
     {
       "path": "ctx.services.resources.create",
@@ -2309,7 +2310,7 @@
         "(options: ResourceCreateOptions): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3175
+      "line": 3179
     },
     {
       "path": "ctx.services.resources.listDirectory",
@@ -2317,7 +2318,7 @@
         "(id: string, query?: ResourceDirectoryQuery): Promise<ResourceDirectoryPage>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3137
+      "line": 3141
     },
     {
       "path": "ctx.services.resources.openAssociated",
@@ -2326,7 +2327,7 @@
       ],
       "doc": "Resources 1.5: host confirmation then OS association for a temporary document/media copy. No edit-back, arbitrary program/path, or context bundles. True is dispatch, not rendering.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3183
+      "line": 3187
     },
     {
       "path": "ctx.services.resources.openBook",
@@ -2335,7 +2336,7 @@
       ],
       "doc": "Requires library:read. Original local file only; no implicit remote download.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3172
+      "line": 3176
     },
     {
       "path": "ctx.services.resources.openCover",
@@ -2344,7 +2345,7 @@
       ],
       "doc": "Resources 1.1; requires library:read. No extraction/download when the cover is unavailable.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3174
+      "line": 3178
     },
     {
       "path": "ctx.services.resources.openDirectoryFile",
@@ -2352,7 +2353,7 @@
         "(id: string, relativePath: string): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3141
+      "line": 3145
     },
     {
       "path": "ctx.services.resources.pick",
@@ -2360,7 +2361,7 @@
         "(options?: ResourcePickOptions): Promise<{ cancelled: boolean; resources: ResourceRef[]; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3168
+      "line": 3172
     },
     {
       "path": "ctx.services.resources.pickDirectory",
@@ -2369,7 +2370,7 @@
       ],
       "doc": "Resources 1.4: reader-selected, read-only directory grants; four per activation, one hour. No ambient paths. Listings are live; openDirectoryFile seals the current file bytes. Desktop only: elsewhere it rejects `platform/desktop-only` (Resources 1.7; before, `ui/unavailable`). Ask `session.operationAvailability({ operation: \"resources.pickDirectory\" })` first to render the control inert where it cannot work.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3136
+      "line": 3140
     },
     {
       "path": "ctx.services.resources.read",
@@ -2377,7 +2378,7 @@
         "(id: string, offset: number, length: number): Promise<ResourceChunk>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3177
+      "line": 3181
     },
     {
       "path": "ctx.services.resources.release",
@@ -2386,7 +2387,7 @@
       ],
       "doc": "Also aborts uncommitted writes.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3185
+      "line": 3189
     },
     {
       "path": "ctx.services.resources.releaseDirectory",
@@ -2394,7 +2395,7 @@
         "(id: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3142
+      "line": 3146
     },
     {
       "path": "ctx.services.resources.save",
@@ -2402,7 +2403,7 @@
         "(id: string, filename?: string): Promise<{ saved: boolean; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3180
+      "line": 3184
     },
     {
       "path": "ctx.services.resources.stat",
@@ -2410,7 +2411,7 @@
         "(id: string): Promise<ResourceRef>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3176
+      "line": 3180
     }
   ],
   "services:sync": [
@@ -2421,7 +2422,7 @@
       ],
       "doc": "Explicit remote read of the account's tier, usage and limits; null without an account. No email, account ID, keys, session or billing ticket.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3196
+      "line": 3200
     },
     {
       "path": "ctx.services.sync.backlog",
@@ -2430,7 +2431,7 @@
       ],
       "doc": "Events and blobs waiting to be pushed.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3193
+      "line": 3197
     },
     {
       "path": "ctx.services.sync.connectionOptions",
@@ -2448,7 +2449,7 @@
       ],
       "doc": "Delivers each new sync snapshot (state, progress, completed cycles) while the handle lives.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3211
+      "line": 3215
     },
     {
       "path": "ctx.services.sync.openSettings",
@@ -2457,7 +2458,7 @@
       ],
       "doc": "Opens the host Data & Sync page; not a login, disconnect or purchase.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3203
+      "line": 3207
     },
     {
       "path": "ctx.services.sync.requestFlow",
@@ -2466,7 +2467,7 @@
       ],
       "doc": "Host-owned connect, disconnect, account deletion, upgrade or billing flow. Waits for the final local outcome or external handoff; cancellation cannot undo a started operation.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3206
+      "line": 3210
     },
     {
       "path": "ctx.services.sync.requestSync",
@@ -2475,7 +2476,7 @@
       ],
       "doc": "Runs one sync round on the configured backend (relay or a transport plugin such as WebDAV) and resolves when it has finished: `completed`, or `already-running` when a round was in progress (not queued again). Rejects with a coded error when no round can start (`ui/unavailable`) or the round fails (classified failures carry `sync/*` codes).",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3201
+      "line": 3205
     },
     {
       "path": "ctx.services.sync.snapshot",
@@ -2495,7 +2496,7 @@
       ],
       "doc": "Idempotent for this activation's released/unknown IDs. Aborts pending reads; does not undo remote effects or remove data already saved by the plugin.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3343
+      "line": 3347
     },
     {
       "path": "ctx.services.network.fetch",
@@ -2504,7 +2505,7 @@
       ],
       "doc": "Native HTTP; Request/init semantics and cancellation survive the Worker bridge. Bodies are buffered up to 64 MiB per direction. Calls have a 120s deadline; an abort does not undo a remote side effect already committed by the server. Network 2.0 requires networkAccess for the initial URL and each redirect. HTTPS -> HTTP redirects are denied. At most 10 redirects; manual returns the 3xx response, error rejects. Cross-origin hops drop authorization, proxy-authorization, cookie and referer; custom secret headers are the plugin's responsibility (use redirect:error for authenticated endpoints). Host/content-length are transport-owned. No implicit retry or cookie jar. Network 2.2: options.retry=\"safe\" opts GET/HEAD without a body into at most two retries across the whole redirect chain, before response headers are returned. Other methods and all body reads are never replayed. The original deadline includes backoff; Retry-After above 30s returns the HTTP response. Attempts/uploads/read chunks share per-owner and host cumulative quotas; reactivation does not reset owner debt. policy() reports exact limits. Transport failures carry plugin/network-failed; explicit deadlines carry plugin/network-timeout, aborts plugin/cancelled. Existing structured codes survive unchanged. Unclassified native errors are not guessed from prose. HTTP error statuses still return Response; the consumer decides success.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3324
+      "line": 3328
     },
     {
       "path": "ctx.services.network.openStream",
@@ -2513,7 +2514,7 @@
       ],
       "doc": "Network 2.1: headers first; download at most 1 GiB without buffering the whole response. Uploads remain capped at 64 MiB. 8 active requests per activation / 32 host-wide, shared with fetch; no hidden durable queue. Optional safe retry applies only before this opening receipt, as in fetch. init.signal cancels OPENING only; after receipt use closeStream to cancel. Close in finally if not reading to EOF. 120s absolute lifetime, including headers/redirects/reads; unload cancels and drains native resources.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3332
+      "line": 3336
     },
     {
       "path": "ctx.services.network.policy",
@@ -2522,7 +2523,7 @@
       ],
       "doc": "Network 2.0: this activation's immutable authorization and transport limits. `origins` holds the declared entries as written, subdomain patterns included. All-origins authorization is [\"*\"], not a guarantee of endpoint reachability.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3285
+      "line": 3289
     },
     {
       "path": "ctx.services.network.readStream",
@@ -2531,7 +2532,7 @@
       ],
       "doc": "Sequential, non-replayable reads. offset must equal bytes already delivered. One outstanding read per stream; maxBytes defaults to 64 KiB, max 1 MiB. A lost read receipt is not safely retryable: close and restart explicitly.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3340
+      "line": 3344
     }
   ],
   "services:llm": [
@@ -2542,7 +2543,7 @@
         "(input: PluginInferenceInput & { schema: Record<string, unknown>; onText?: never; }): Promise<unknown>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3360
+      "line": 3364
     },
     {
       "path": "ctx.services.llm.askDetailed",
@@ -2552,7 +2553,7 @@
       ],
       "doc": "llm 1.3: same execution as ask, with per-attempt metadata on success. Includes structured retries; failure/cancellation rejects, not a billing receipt.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3364
+      "line": 3368
     },
     {
       "path": "ctx.services.llm.cancelRequest",
@@ -2561,7 +2562,7 @@
       ],
       "doc": "Requests cancellation independently of the ask RPC. The returned snapshot may still be running; query again for its outcome and provider settlement.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3381
+      "line": 3385
     },
     {
       "path": "ctx.services.llm.getRequest",
@@ -2570,7 +2571,7 @@
       ],
       "doc": "llm 1.6: last 64 named requests in this plugin's local private storage. Initial metadata commits before inference dispatch; no prompt/output is retained. Includes backup/rollback and uninstall cleanup, not roaming or billing history. requestAvailable identifies this activation's handle. An older unsettled record has interrupted=true: status is last observed, not proof it still runs remotely. No automatic retry/resume; historical IDs cannot control another activation. Late terminal usage is persisted; unknown/evicted IDs return null.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3377
+      "line": 3381
     },
     {
       "path": "ctx.services.llm.listRequests",
@@ -2578,7 +2579,7 @@
         "(): Promise<InferenceRequestReceipt[]>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3378
+      "line": 3382
     },
     {
       "path": "ctx.services.llm.policy",
@@ -2587,7 +2588,7 @@
       ],
       "doc": "Plugin inference limits, not billing quotas. maxOutputTokensLimit since 1.3.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3347
+      "line": 3351
     }
   ],
   "services:clipboard": [
@@ -2598,7 +2599,7 @@
       ],
       "doc": "Clipboard 1.1. This activation's sealed resource; raster decode stays in the host.",
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3386
+      "line": 3390
     },
     {
       "path": "ctx.services.clipboard.writeText",
@@ -2606,7 +2607,7 @@
         "(text: string): Promise<void>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 3384
+      "line": 3388
     }
   ],
   "services:notifications": [
@@ -2616,7 +2617,7 @@
         "(notification: PluginNotification): Promise<{ status: \"sent\" | \"not-permitted\"; }>"
       ],
       "source": "packages/plugin-types/src/index.ts",
-      "line": 2911
+      "line": 2915
     }
   ],
   "schemas:views": [],

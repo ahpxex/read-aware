@@ -68,10 +68,9 @@ export const CORE_MENU_DEFAULTS: Record<MenuSurface, string[]> = {
 export const CORE_OVERFLOW_DEFAULTS: Record<MenuSurface, string[]> = {
   // No hidden zone: a destination not in the navigation is in the shelf header.
   primaryNav: [],
-  // Folder imports and the shelf-wide management (selecting books, managing
-  // tags) are occasional: menu entries, not more header icons.
+  // Folder imports are occasional: a menu entry, not another header icon.
   // (Destinations the shelf header gains unplaced also arrive here.)
-  shelfHeader: ["core:importFolder", "core:selectBooks", "core:manageTags"],
+  shelfHeader: ["core:importFolder"],
   readerHeader: [],
   // A phone's bottom bar is full; bookmarking a page waits in "More".
   readerToolbar: ["core:bookmark"],

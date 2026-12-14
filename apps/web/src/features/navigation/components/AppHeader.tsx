@@ -7,7 +7,7 @@ import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "../../../i18n";
 import { desktopChromeKind, type DesktopChromeKind } from "../../../platform/environment";
 import { activeCollectionAtom, type TopNav } from "../../../state/ui";
-import { MenuOverflow, type MenuOverflowEntry } from "../../menus";
+import { MenuOverflow, type MenuOverflowAction, type MenuOverflowEntry } from "../../menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
@@ -29,10 +29,10 @@ type AppHeaderProps = {
   /** Optional context-specific control (e.g. the shelf view menu) shown in the
    *  cluster, or as a full-width row when it sits in the dots menu. */
   viewControl?: HeaderViewControl;
-  /** Shelf-wide management (select books, manage tags), given while the shelf
-   *  shows; the user arranges them like the other shelf items. */
-  onSelectBooks?: () => void;
-  onManageTags?: () => void;
+  /** The surface's fixed commands (the shelf's "Select books" and "Manage
+   *  tags"): always in the dots menu, after the arranged items and set apart
+   *  from them — not header items, so the Menus editor never offers them. */
+  moreCommands?: MenuOverflowAction[];
   /** The surface's own actions (the Agent page's conversation controls),
    *  shown ahead of the user-arranged shelf items. Atomized so narrow
    *  windows collapse the cluster one icon at a time into the dots menu —
@@ -66,8 +66,7 @@ export function AppHeader({
   onTopNavChange,
   leadingStatus,
   viewControl,
-  onSelectBooks,
-  onManageTags,
+  moreCommands,
   actions,
   chrome = desktopChromeKind(),
 }: AppHeaderProps) {
@@ -91,8 +90,6 @@ export function AppHeader({
     onOpenSearch,
     onTopNavChange,
     viewControl,
-    onSelectBooks,
-    onManageTags,
   });
 
   // The primary navigation is canonical: it yields width last. When the
@@ -242,6 +239,7 @@ export function AppHeader({
                   (entry) => entry.id !== "core:search",
                 ),
               ]}
+              fixedEntries={moreCommands}
             />
             <div
               ref={rightSpacerRef}
@@ -291,7 +289,7 @@ export function AppHeader({
           {entry.inline}
         </span>
       ))}
-      <MenuOverflow entries={clusterOverflowRows} />
+      <MenuOverflow entries={clusterOverflowRows} fixedEntries={moreCommands} />
     </div>
   );
 

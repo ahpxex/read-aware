@@ -7,7 +7,7 @@
  */
 import { Check, DotsThreeVertical } from "@phosphor-icons/react";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { Button, buttonClassName, Popover } from "@read-aware/ui";
+import { Button, buttonClassName, Divider, Popover } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 
@@ -63,7 +63,14 @@ const ROW_CLASS = "w-full justify-start rounded-control px-2 text-left";
 export const menuOverflowRowClass = buttonClassName({ variant: "ghost", size: "sm", className: ROW_CLASS });
 
 type MenuOverflowProps = {
+  /** The user-arranged items that do not show inline (and, at narrow widths, those that no longer fit). */
   entries: MenuOverflowEntry[];
+  /**
+   * The surface's own fixed commands (the shelf's "Select books", "Manage
+   * tags"): listed after the arranged items, set apart by a divider. They
+   * live only here — never inline, never in the Menus editor.
+   */
+  fixedEntries?: MenuOverflowAction[];
   /** Extra classes on the Popover root (e.g. pointer-events fixes). */
   className?: string;
   align?: "left" | "right";
@@ -71,10 +78,35 @@ type MenuOverflowProps = {
   size?: "sm" | "md";
 };
 
-export function MenuOverflow({ entries, className, align = "right", size = "md" }: MenuOverflowProps) {
+export function MenuOverflow({
+  entries,
+  fixedEntries = [],
+  className,
+  align = "right",
+  size = "md",
+}: MenuOverflowProps) {
   const { t } = useTranslation("settings");
   const [open, setOpen] = useState(false);
-  if (entries.length === 0) return null;
+  if (entries.length === 0 && fixedEntries.length === 0) return null;
+
+  const actionRow = (entry: MenuOverflowAction) => (
+    <Button
+      type="button"
+      disabled={entry.disabled}
+      aria-pressed={entry.checked}
+      onClick={() => {
+        setOpen(false);
+        entry.run();
+      }}
+      variant="ghost"
+      size="sm"
+      className={ROW_CLASS}
+    >
+      <span className="text-fg-muted">{entry.icon}</span>
+      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+      {entry.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
+    </Button>
+  );
 
   return (
     <Popover
@@ -119,24 +151,17 @@ export function MenuOverflow({ entries, className, align = "right", size = "md" 
                 <div className="shrink-0">{entry.accessory}</div>
               </div>
             ) : (
-              <Button
-                type="button"
-                disabled={entry.disabled}
-                aria-pressed={entry.checked}
-                onClick={() => {
-                  setOpen(false);
-                  entry.run();
-                }}
-                variant="ghost"
-                size="sm"
-                className={ROW_CLASS}
-              >
-                <span className="text-fg-muted">{entry.icon}</span>
-                <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                {entry.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
-              </Button>
+              actionRow(entry)
             )}
           </li>
+        ))}
+        {entries.length > 0 && fixedEntries.length > 0 && (
+          <li role="none">
+            <Divider className="-mx-1 my-1" />
+          </li>
+        )}
+        {fixedEntries.map((entry) => (
+          <li key={entry.id}>{actionRow(entry)}</li>
         ))}
       </ul>
     </Popover>

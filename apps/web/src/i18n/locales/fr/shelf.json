@@ -103,7 +103,9 @@
   "manage": {
     "layout": "Disposition",
     "groupBy": "Grouper par",
-    "sortBy": "Trier par"
+    "sortBy": "Trier par",
+    "selectBooks": "Sélectionner des livres",
+    "tags": "Gérer les étiquettes"
   },
   "layout": {
     "grid": "Grille",

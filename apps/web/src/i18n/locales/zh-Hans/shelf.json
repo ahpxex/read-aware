@@ -93,7 +93,9 @@
   "manage": {
     "layout": "布局",
     "groupBy": "分组方式",
-    "sortBy": "排序方式"
+    "sortBy": "排序方式",
+    "selectBooks": "选择书籍",
+    "tags": "管理标签"
   },
   "layout": {
     "grid": "网格",

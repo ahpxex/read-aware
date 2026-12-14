@@ -33,7 +33,7 @@ describe("shelf menu placement", () => {
     const known = [...CORE_MENU_DEFAULTS.shelfHeader, ...CORE_OVERFLOW_DEFAULTS.shelfHeader];
     const layout = resolveSurfaceLayout(saved, known, { defaultOverflowIds: CORE_OVERFLOW_DEFAULTS.shelfHeader });
     expect(layout.visible).toEqual(["core:search", "core:import", "core:settings", "core:viewControl"]);
-    expect(layout.overflow).toEqual(["core:stats", "core:importFolder", "core:selectBooks", "core:manageTags"]);
+    expect(layout.overflow).toEqual(["core:stats", "core:importFolder"]);
     // Once the user places it, their choice stands.
     const promoted = resolveSurfaceLayout(
       { visible: [...saved.visible, "core:importFolder"], overflow: ["core:stats"] },
@@ -42,19 +42,6 @@ describe("shelf menu placement", () => {
     );
     expect(promoted.visible).toContain("core:importFolder");
     expect(promoted.overflow).not.toContain("core:importFolder");
-  });
-
-  test("shelf management joins More for a layout saved before it left the view menu", () => {
-    // A user's stored layout: folder import already placed, the management actions unknown then.
-    const saved = {
-      visible: ["core:search", "core:import", "core:viewControl", "core:settings"],
-      overflow: ["core:importFolder"],
-    };
-    const known = [...CORE_MENU_DEFAULTS.shelfHeader, ...CORE_OVERFLOW_DEFAULTS.shelfHeader];
-    const layout = resolveSurfaceLayout(saved, known, { defaultOverflowIds: CORE_OVERFLOW_DEFAULTS.shelfHeader });
-    expect(layout.visible).not.toContain("core:selectBooks");
-    expect(layout.visible).not.toContain("core:manageTags");
-    expect(layout.overflow).toEqual(["core:importFolder", "core:selectBooks", "core:manageTags"]);
   });
 });
 
@@ -144,8 +131,6 @@ const catalog: MenuCatalog = {
       "core:import",
       "core:importFolder",
       "core:viewControl",
-      "core:selectBooks",
-      "core:manageTags",
       "core:settings",
       ...CORE_DESTINATION_IDS,
       ...PAGES,
@@ -192,12 +177,7 @@ describe("destinations live in one place", () => {
       "core:stats",
       "core:settings",
     ]);
-    expect(layouts.shelfHeader.overflow).toEqual([
-      "core:importFolder",
-      "core:selectBooks",
-      "core:manageTags",
-      ...PAGES,
-    ]);
+    expect(layouts.shelfHeader.overflow).toEqual(["core:importFolder", ...PAGES]);
     // The navigation's second zone is derived: what the shelf header holds.
     expect(layouts.primaryNav.overflow).toEqual(["core:stats", ...PAGES]);
     expectEachDestinationOnce(layouts);
@@ -214,13 +194,7 @@ describe("destinations live in one place", () => {
     };
     const layouts = resolveMenuLayouts(saved, catalog);
     expect(layouts.primaryNav.visible).toEqual(["core:library", "core:agent"]);
-    expect(layouts.shelfHeader.overflow).toEqual([
-      "core:importFolder",
-      "core:selectBooks",
-      "core:manageTags",
-      "core:annotations",
-      ...PAGES,
-    ]);
+    expect(layouts.shelfHeader.overflow).toEqual(["core:importFolder", "core:annotations", ...PAGES]);
     expectEachDestinationOnce(layouts);
   });
 
@@ -237,12 +211,7 @@ describe("destinations live in one place", () => {
     const layouts = resolveMenuLayouts(saved, catalog);
     expect(layouts.primaryNav.visible).toEqual(["core:library", "core:agent", "core:annotations"]);
     expect(layouts.shelfHeader.visible).toContain("core:stats");
-    expect(layouts.shelfHeader.overflow).toEqual([
-      "core:importFolder",
-      "core:selectBooks",
-      "core:manageTags",
-      ...PAGES,
-    ]);
+    expect(layouts.shelfHeader.overflow).toEqual(["core:importFolder", ...PAGES]);
     expectEachDestinationOnce(layouts);
   });
 

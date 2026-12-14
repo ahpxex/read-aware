@@ -24,7 +24,7 @@ import { WhatsNewDialog } from "./features/update/components/WhatsNewDialog";
 import { useSoftwareUpdate } from "./features/update/hooks/useSoftwareUpdate";
 import { ShelfViewMenu } from "./features/shelf/components/ShelfViewMenu";
 import { TagManagerDialog } from "./features/shelf/components/TagManagerDialog";
-import { useEnterShelfSelection } from "./features/shelf/hooks/useShelfSelection";
+import { useShelfMoreCommands } from "./features/shelf/hooks/useShelfMoreCommands";
 import { useOpenBookRequestHandler } from "./features/ai/hooks/useOpenBookRequest";
 import { AlarmRinger, useReminderShell } from "./features/reminders";
 import { newGlobalThreadId } from "./features/ai/lib/conversation-store";
@@ -165,10 +165,9 @@ function App() {
   const shelfView = useAtomValue(shelfViewAtom);
   const shelfSelecting = useAtomValue(shelfSelectionAtom).active;
   const setShelfSelection = useSetAtom(shelfSelectionAtom);
-  const enterShelfSelection = useEnterShelfSelection();
-  const selectShelfBooks = useCallback(() => enterShelfSelection(), [enterShelfSelection]);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
   const openTagManager = useCallback(() => setTagManagerOpen(true), []);
+  const shelfCommands = useShelfMoreCommands(openTagManager);
   const library = useLibraryController();
   const reader = useReaderSession({
     applyOptimisticProgress: library.applyOptimisticProgress,
@@ -524,8 +523,7 @@ function App() {
             viewControl={
               activeTopNav === "shelf" ? { inline: <ShelfViewMenu />, menuRow: <ShelfViewMenu menuItem /> } : undefined
             }
-            onSelectBooks={activeTopNav === "shelf" ? selectShelfBooks : undefined}
-            onManageTags={activeTopNav === "shelf" ? openTagManager : undefined}
+            moreCommands={activeTopNav === "shelf" ? shelfCommands : undefined}
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
           />
 

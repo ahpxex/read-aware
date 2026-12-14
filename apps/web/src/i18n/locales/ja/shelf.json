@@ -93,7 +93,9 @@
   "manage": {
     "layout": "レイアウト",
     "groupBy": "グループ化",
-    "sortBy": "並べ替え"
+    "sortBy": "並べ替え",
+    "selectBooks": "本を選択",
+    "tags": "タグを管理"
   },
   "layout": {
     "grid": "グリッド",

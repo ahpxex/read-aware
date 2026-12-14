@@ -98,7 +98,9 @@
   "manage": {
     "layout": "Layout",
     "groupBy": "Gruppieren nach",
-    "sortBy": "Sortieren nach"
+    "sortBy": "Sortieren nach",
+    "selectBooks": "Bücher auswählen",
+    "tags": "Schlagwörter verwalten"
   },
   "layout": {
     "grid": "Raster",

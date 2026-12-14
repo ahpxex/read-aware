@@ -25,8 +25,8 @@ type ShelfViewMenuProps = {
 
 /**
  * The shelf's view menu — layout, grouping and sort. Shelf-wide management
- * (selecting books, managing tags) is a set of header actions of its own
- * (`core:selectBooks`, `core:manageTags`), in the "More" menu by default.
+ * (selecting books, managing tags) lives at the end of the header's dots
+ * menu instead (`useShelfMoreCommands`).
  */
 export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
   const { t } = useTranslation("shelf");

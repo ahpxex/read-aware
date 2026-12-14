@@ -103,7 +103,9 @@
   "manage": {
     "layout": "Diseño",
     "groupBy": "Agrupar por",
-    "sortBy": "Ordenar por"
+    "sortBy": "Ordenar por",
+    "selectBooks": "Seleccionar libros",
+    "tags": "Gestionar etiquetas"
   },
   "layout": {
     "grid": "Cuadrícula",

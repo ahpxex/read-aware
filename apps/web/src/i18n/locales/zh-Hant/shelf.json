@@ -93,7 +93,9 @@
   "manage": {
     "layout": "版面",
     "groupBy": "分組依據",
-    "sortBy": "排序依據"
+    "sortBy": "排序依據",
+    "selectBooks": "選取書籍",
+    "tags": "管理標籤"
   },
   "layout": {
     "grid": "格狀",

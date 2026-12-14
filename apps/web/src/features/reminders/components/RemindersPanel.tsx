@@ -21,12 +21,15 @@ import { useReminderActions } from "../hooks/useReminderActions";
 import { useReminderEditor } from "../hooks/useReminderEditor";
 import { useReminders } from "../hooks/useReminders";
 import { useReceiveReminders } from "../hooks/useReceiveReminders";
+import { useReadingNotifications } from "../hooks/useReadingNotifications";
 import { refreshReminders } from "../lib/reminders-store";
 import { momentLabel, scheduleSummary } from "../lib/reminder-summary";
 import { REMINDERS_MAX, remindersFull } from "../../../domain/reminders";
+import { ReadingNotificationsGroup } from "./ReadingNotificationsGroup";
 import { ReminderDialog } from "./ReminderDialog";
 
-/** Settings → Reminders: the synced reminders, and how this device rings them. */
+/** Settings → Reminders: the synced reminders, this device's reading
+ * notifications, and how this device rings and notifies. */
 export function RemindersPanel() {
   const { t } = useTranslation(["settings", "common"]);
   const { t: tSettings } = useTranslation("settings");
@@ -35,6 +38,9 @@ export function RemindersPanel() {
   const actions = useReminderActions();
   const editor = useReminderEditor(actions.save);
   const device = useReceiveReminders();
+  const reading = useReadingNotifications();
+  // Either kind of notification needs the permission to notify.
+  const notifies = device.receive || reading.active;
   const books = useAtomValue(libraryBooksAtom);
   const plugins = useAtomValue(installedPluginsAtom);
   const failure = snapshot.status === "failed" ? describeError(snapshot.error) : null;
@@ -168,6 +174,8 @@ export function RemindersPanel() {
         )}
       </SettingsGroup>
 
+      <ReadingNotificationsGroup reading={reading} />
+
       <SettingsGroup title={t("reminders.device.title")}>
         <SettingsRow
           borderless
@@ -183,7 +191,7 @@ export function RemindersPanel() {
             />
           }
         />
-        {device.receive && snapshot.permission === "prompt" && (
+        {notifies && snapshot.permission === "prompt" && (
           <SettingsRow
             title={t("reminders.device.permission.title")}
             description={t("reminders.device.permission.prompt")}
@@ -194,7 +202,7 @@ export function RemindersPanel() {
             }
           />
         )}
-        {device.receive && snapshot.permission === "denied" && (
+        {notifies && snapshot.permission === "denied" && (
           <SettingsRow
             title={t("reminders.device.permission.title")}
             description={t("reminders.device.permission.denied")}

@@ -1,5 +1,6 @@
 import { localKV } from "../../../platform/local-store";
 import type { AppLocale } from "../../../i18n/config";
+import { isTimeOfDay } from "@read-aware/core";
 
 export const GENERAL_SETTINGS_KEY = "read-aware-general-settings";
 const STORAGE_KEY = GENERAL_SETTINGS_KEY;
@@ -32,6 +33,16 @@ export type GeneralSettings = {
   receiveReminders: boolean;
   /** Desktop: closing the window hides it and keeps ReadAware in the menu bar / tray (the native shell reads it). */
   keepRunningInBackground: boolean;
+  /**
+   * Reading notifications on this device, which the native shell sends
+   * (`crates/store/src/reading_notifications.rs`): the switch for all of
+   * them, each kind, and the local `HH:MM` they come at.
+   */
+  readingNotifications: boolean;
+  readingDailySummary: boolean;
+  readingWeeklyReview: boolean;
+  readingIdleNudge: boolean;
+  readingNotificationTime: string;
 };
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
@@ -44,6 +55,11 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   whatsNewDialog: true,
   receiveReminders: true,
   keepRunningInBackground: false,
+  readingNotifications: true,
+  readingDailySummary: true,
+  readingWeeklyReview: true,
+  readingIdleNudge: true,
+  readingNotificationTime: "21:00",
 };
 
 export function getGeneralSettings(): GeneralSettings {
@@ -61,6 +77,13 @@ export function getGeneralSettings(): GeneralSettings {
       whatsNewDialog: parsed.whatsNewDialog ?? DEFAULT_GENERAL_SETTINGS.whatsNewDialog,
       receiveReminders: parsed.receiveReminders ?? DEFAULT_GENERAL_SETTINGS.receiveReminders,
       keepRunningInBackground: parsed.keepRunningInBackground ?? DEFAULT_GENERAL_SETTINGS.keepRunningInBackground,
+      readingNotifications: parsed.readingNotifications ?? DEFAULT_GENERAL_SETTINGS.readingNotifications,
+      readingDailySummary: parsed.readingDailySummary ?? DEFAULT_GENERAL_SETTINGS.readingDailySummary,
+      readingWeeklyReview: parsed.readingWeeklyReview ?? DEFAULT_GENERAL_SETTINGS.readingWeeklyReview,
+      readingIdleNudge: parsed.readingIdleNudge ?? DEFAULT_GENERAL_SETTINGS.readingIdleNudge,
+      readingNotificationTime: isTimeOfDay(parsed.readingNotificationTime)
+        ? parsed.readingNotificationTime
+        : DEFAULT_GENERAL_SETTINGS.readingNotificationTime,
     };
   } catch {
     return DEFAULT_GENERAL_SETTINGS;

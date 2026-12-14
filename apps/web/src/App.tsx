@@ -277,8 +277,6 @@ function App() {
 
   // Chat book cards → open the reader (the cards dispatch via an atom).
   useOpenBookRequestHandler(library.books, handleOpenBook, reader.selectedBook?.id ?? null);
-  // A tapped reminder notification opens its book, or Settings → Reminders.
-  useReminderShell({ ready: library.libraryReady, books: library.books, openBook: handleOpenBook });
 
   // Spinner feedback on the clicked cover while the shelf holds.
   const openingBookId = shelfHandoff !== "idle" ? (reader.selectedBook?.id ?? null) : null;
@@ -371,6 +369,14 @@ function App() {
     },
     [closeBook, reader.selectedBook, setActiveTopNav],
   );
+
+  // A tapped notification opens its book, the statistics, or Settings → Reminders.
+  useReminderShell({
+    ready: library.libraryReady,
+    books: library.books,
+    openBook: handleOpenBook,
+    openSurface: openAppSurface,
+  });
 
   const pluginCommandItems = usePluginCommandItems();
   const destinationCommands = useDestinationCommands(openAppSurface);

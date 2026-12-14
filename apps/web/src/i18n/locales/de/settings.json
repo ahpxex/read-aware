@@ -839,13 +839,59 @@
         "title": "Mitteilungen",
         "prompt": "ReadAware hat auf diesem Gerät noch nicht um Erlaubnis für Mitteilungen gebeten.",
         "allow": "Erlauben",
-        "denied": "Mitteilungen für ReadAware sind in den Systemeinstellungen aus, daher können Erinnerungen hier nicht klingeln."
+        "denied": "Mitteilungen für ReadAware sind in den Systemeinstellungen aus, daher erreichen dich hier weder Erinnerungen noch Lese-Mitteilungen."
       },
       "alarms": {
         "title": "Wecker",
         "prompt": "Weckererinnerungen klingeln als normale Mitteilungen, bis ReadAware auf diesem Gerät Wecker stellen darf.",
         "allow": "Erlauben",
         "denied": "Wecker für ReadAware sind in den Systemeinstellungen aus, daher klingeln Weckererinnerungen hier als normale Mitteilungen."
+      }
+    },
+    "reading": {
+      "title": "Lese-Mitteilungen",
+      "description": "Eine Tageszusammenfassung, ein Wochenrückblick und ein kurzer Gruß nach ein paar Tagen Pause. Nur von diesem Gerät.",
+      "enabled": {
+        "title": "Lese-Mitteilungen senden",
+        "description": "Ausschalten beendet alle auf diesem Gerät."
+      },
+      "daily": {
+        "title": "Tageszusammenfassung",
+        "description": "An Tagen, an denen du liest: wie viel, zur unten gewählten Uhrzeit."
+      },
+      "weekly": {
+        "title": "Wochenrückblick",
+        "description": "Sonntags ein Blick auf die Woche, an diesem Tag statt der Tageszusammenfassung."
+      },
+      "idle": {
+        "title": "Nach ein paar Tagen Pause",
+        "description": "Ein Hinweis nach 3 Tagen ohne Lesen, noch einer nach zwei Wochen, dann nichts mehr, bis du wieder liest."
+      },
+      "time": {
+        "title": "Uhrzeit",
+        "description": "In der Zeitzone dieses Geräts."
+      },
+      "notice": {
+        "channel": "Lesen",
+        "sentenceSeparator": " ",
+        "dailyTitle": "Heute {{duration}} gelesen",
+        "progressFinished": "Du hast „{{book}}“ ausgelesen.",
+        "progressStarted": "Du hast gerade mit „{{book}}“ angefangen.",
+        "progressAt": "Du bist bei {{percent}} von „{{book}}“.",
+        "dailyAlso": "Außerdem: „{{book}}“.",
+        "dailyAlsoMore": "Außerdem: „{{book}}“ und mehr.",
+        "weeklyTitle": "Diese Woche: {{duration}} gelesen",
+        "weeklyDays_one": "Du hast an {{count}} Tag gelesen.",
+        "weeklyDays_other": "Du hast an {{count}} Tagen gelesen.",
+        "weeklyEveryDay": "Du hast jeden Tag gelesen.",
+        "weeklyTop": "Die meiste Zeit ging an „{{book}}“.",
+        "idleTitle": "Weiter mit „{{book}}“?",
+        "idleInvite": "Ein paar Seiten heute?",
+        "idleNextTitle": "Was liest du als Nächstes?",
+        "idlePickNew": "Such dir etwas Neues aus deinem Regal aus.",
+        "idleLaterTitle": "Wenn du einen Moment hast",
+        "idleLaterInvite": "Du kannst jederzeit weiterlesen.",
+        "idleShelf": "Dein Regal ist da, wann immer du so weit bist."
       }
     },
     "editor": {

@@ -9,6 +9,7 @@ import { createReminder, removeReminder, setReminderEnabled, updateReminder } fr
 import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
 import { reminderDelivery } from "../../../platform/reminder-delivery";
+import { askToNotify } from "../lib/ask-to-notify";
 import { refreshReminders } from "../lib/reminders-store";
 
 const log = createLogger("reminders");
@@ -19,16 +20,6 @@ export function useReminderActions() {
   const fail = (what: string, error: unknown) => {
     log.error(`${what} failed`, error);
     toast({ variant: "destructive", description: describeError(error).body });
-  };
-
-  const askToNotify = async () => {
-    try {
-      if ((await reminderDelivery.permission()) === "prompt") await reminderDelivery.permission(true);
-    } catch (error) {
-      // The reminder is saved either way; the panel shows the permission state.
-      log.warn("Asking for notification permission failed", error);
-    }
-    await refreshReminders();
   };
 
   return {

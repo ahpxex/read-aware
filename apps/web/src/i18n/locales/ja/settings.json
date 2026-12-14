@@ -839,13 +839,58 @@
         "title": "通知",
         "prompt": "ReadAware はこのデバイスでまだ通知の許可を求めていません。",
         "allow": "許可",
-        "denied": "システム設定で ReadAware の通知がオフのため、ここではリマインダーが鳴りません。"
+        "denied": "システム設定で ReadAware の通知がオフのため、ここではリマインダーも読書の通知も届きません。"
       },
       "alarms": {
         "title": "アラーム",
         "prompt": "ReadAware がこのデバイスでアラームを設定できるようになるまで、アラームのリマインダーは通常の通知として鳴ります。",
         "allow": "許可",
         "denied": "システム設定で ReadAware のアラームがオフになっているため、このデバイスではアラームのリマインダーが通常の通知として鳴ります。"
+      }
+    },
+    "reading": {
+      "title": "読書の通知",
+      "description": "毎日のまとめ、週のふり返り、しばらく読んでいないときのひと声。このデバイスからのみ送ります。",
+      "enabled": {
+        "title": "読書の通知を送る",
+        "description": "オフにすると、このデバイスからは以下のどれも送りません。"
+      },
+      "daily": {
+        "title": "毎日のまとめ",
+        "description": "本を読んだ日に、下の時刻でその日に読んだ時間をお知らせします。"
+      },
+      "weekly": {
+        "title": "週のふり返り",
+        "description": "日曜日に一週間をふり返ります。その日のまとめは送りません。"
+      },
+      "idle": {
+        "title": "しばらく読んでいないとき",
+        "description": "読まない日が 3 日続いたら一度、2 週間でもう一度お知らせします。そのあとは、次に読むまで送りません。"
+      },
+      "time": {
+        "title": "時刻",
+        "description": "このデバイスのタイムゾーンで。"
+      },
+      "notice": {
+        "channel": "読書",
+        "sentenceSeparator": "",
+        "dailyTitle": "今日は {{duration}} 読みました",
+        "progressFinished": "『{{book}}』を読み終えました。",
+        "progressStarted": "『{{book}}』を読み始めました。",
+        "progressAt": "『{{book}}』は {{percent}} まで進みました。",
+        "dailyAlso": "『{{book}}』も読みました。",
+        "dailyAlsoMore": "『{{book}}』なども読みました。",
+        "weeklyTitle": "今週は {{duration}} 読みました",
+        "weeklyDays_other": "今週は {{count}} 日、本を開きました。",
+        "weeklyEveryDay": "今週は毎日、本を開きました。",
+        "weeklyTop": "いちばん読んだのは『{{book}}』です。",
+        "idleTitle": "『{{book}}』の続きを読みませんか？",
+        "idleInvite": "今日は数ページだけでも。",
+        "idleNextTitle": "次は何を読みますか？",
+        "idlePickNew": "本棚から新しい一冊を選んでみましょう。",
+        "idleLaterTitle": "時間ができたら、少し読書を",
+        "idleLaterInvite": "いつでも続きから読めます。",
+        "idleShelf": "本棚はいつでもここにあります。"
       }
     },
     "editor": {

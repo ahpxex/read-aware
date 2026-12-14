@@ -1,7 +1,9 @@
 /**
  * This device's side of reminders: what the native shell delivered, missed or
  * was opened from (apps/desktop/src-tauri/src/reminders.rs). The synced data
- * lives in domain/reminders.ts.
+ * lives in domain/reminders.ts. The same shell sends the reading
+ * notifications (`crates/store/src/reading_notifications.rs`), worded with
+ * the copy published here.
  */
 import { listen } from "@tauri-apps/api/event";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
@@ -16,9 +18,19 @@ const log = createLogger("reminder-delivery");
 /** One occurrence this device missed (it was closed or asleep). */
 export type MissedReminder = { reminderId: string; title: string; bookId?: string; at: string };
 
+/** Where a tapped reading notification leads: the statistics, its book, or the shelf. */
+export type ReadingTarget = "stats" | "book" | "shelf";
+
 /** What a tapped notification asks the app to open: a reminder's, the missed
- * summary (`missed`), or one a plugin posted (`pluginId`). */
-export type OpenedNotification = { reminderId?: string; pluginId?: string; bookId?: string; missed: boolean };
+ * summary (`missed`), a reading notification's (`reading`), or one a plugin
+ * posted (`pluginId`). */
+export type OpenedNotification = {
+  reminderId?: string;
+  pluginId?: string;
+  bookId?: string;
+  missed: boolean;
+  reading?: ReadingTarget;
+};
 
 /** A notification a plugin posts now; the host has checked its permission, grant and rate. */
 export type PluginNotificationRequest = { pluginId: string; title: string; body?: string; bookId?: string };
@@ -62,6 +74,45 @@ export type ShellStrings = {
   alarmChannel: string;
   /** Android's notification channel plain reminders ring on. */
   reminderChannel: string;
+  /** The reading notifications' copy (`reading_notifications::ReadingStrings`). */
+  reading: ReadingStrings;
+};
+
+/**
+ * The reading notifications' copy in the app's language. Each sentence is
+ * whole, with its own punctuation; the shell fills `{book}`, `{duration}`,
+ * `{percent}` and `{n}`.
+ */
+export type ReadingStrings = {
+  /** Android's notification channel they come on. */
+  channel: string;
+  /** A number of minutes / hours / a percentage, `{n}`, in forms that do not
+   * change with the number. */
+  minutes: string;
+  hours: string;
+  /** Hours then minutes, `{hours}` and `{minutes}`, joined as the language
+   * joins units: "1 hr 5 min", "1小时5分钟". */
+  hoursMinutes: string;
+  percent: string;
+  /** What follows one sentence before the next: " ", or nothing in CJK. */
+  sentenceSeparator: string;
+  dailyTitle: string;
+  progressFinished: string;
+  progressStarted: string;
+  progressAt: string;
+  dailyAlso: string;
+  dailyAlsoMore: string;
+  weeklyTitle: string;
+  /** Days with reading out of the seven, indexed by that count − 1. */
+  weeklyDays: string[];
+  weeklyTop: string;
+  idleTitle: string;
+  idleInvite: string;
+  idleNextTitle: string;
+  idlePickNew: string;
+  idleLaterTitle: string;
+  idleLaterInvite: string;
+  idleShelf: string;
 };
 
 export const reminderDelivery = {
@@ -105,13 +156,14 @@ export const reminderDelivery = {
     if (!isTauri()) return "unsupported";
     return invoke<AlarmPermission>("reminders_alarm_permission", { request });
   },
-  /** The reader opened the app from a ringing Android alarm: its app link,
-   * with the startup link drained after subscribing. At least once. */
+  /** The reader opened the app from a ringing Android alarm or an Android
+   * reading notification: its app link, with the startup link drained after
+   * subscribing. At least once. */
   async onOpenedLink(handler: (opened: OpenedNotification) => void): Promise<() => void> {
     if (!isTauri()) return () => {};
     const deliver = (urls: readonly string[] | null | undefined) => {
       for (const url of urls ?? []) {
-        const opened = parseReminderLink(url);
+        const opened = parseReminderLink(url) ?? parseReadingLink(url);
         if (opened) handler(opened);
       }
     };
@@ -152,20 +204,37 @@ function subscribe<T>(event: string, handler: (payload: T) => void): () => void 
   };
 }
 
-/** `readaware://reminder/<id>?book=<bookId>`, the link a ringing Android
- * alarm opens (`ReminderAlarms.kt`); null for any other link. */
-export function parseReminderLink(url: string): OpenedNotification | null {
+/** The app link `url` names on `host`, as a path; null for any other link. */
+function appLinkPath(url: string, host: string): { path: string; params: URLSearchParams } | null {
   let parsed: URL;
-  let id: string;
+  let path: string;
   try {
     parsed = new URL(url.trim());
-    id = decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, ""));
+    path = decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, ""));
   } catch {
     // Not a URL, or a malformed escape: not one of ours.
     return null;
   }
-  if (parsed.protocol !== `${appLinkScheme()}:` || parsed.hostname !== "reminder") return null;
-  if (!id || id.includes("/")) return null;
-  const bookId = parsed.searchParams.get("book");
-  return { reminderId: id, ...(bookId ? { bookId } : {}), missed: false };
+  if (parsed.protocol !== `${appLinkScheme()}:` || parsed.hostname !== host) return null;
+  return { path, params: parsed.searchParams };
+}
+
+/** `readaware://reading/stats`, `…/shelf` or `…/book/<bookId>`, the link an
+ * Android reading notification opens (`ReadingNotifications.kt`, written by
+ * `reminder_delivery::reading_link`); null for any other link. */
+export function parseReadingLink(url: string): OpenedNotification | null {
+  const link = appLinkPath(url, "reading");
+  if (!link) return null;
+  if (link.path === "stats" || link.path === "shelf") return { reading: link.path, missed: false };
+  const book = /^book\/(.+)$/su.exec(link.path)?.[1];
+  return book ? { reading: "book", bookId: book, missed: false } : null;
+}
+
+/** `readaware://reminder/<id>?book=<bookId>`, the link a ringing Android
+ * alarm opens (`ReminderAlarms.kt`); null for any other link. */
+export function parseReminderLink(url: string): OpenedNotification | null {
+  const link = appLinkPath(url, "reminder");
+  if (!link || !link.path || link.path.includes("/")) return null;
+  const bookId = link.params.get("book");
+  return { reminderId: link.path, ...(bookId ? { bookId } : {}), missed: false };
 }

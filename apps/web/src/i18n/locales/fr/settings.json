@@ -839,13 +839,59 @@
         "title": "Notifications",
         "prompt": "ReadAware n’a pas encore demandé à afficher des notifications sur cet appareil.",
         "allow": "Autoriser",
-        "denied": "Les notifications de ReadAware sont désactivées dans les réglages du système : les rappels ne peuvent pas sonner ici."
+        "denied": "Les notifications de ReadAware sont désactivées dans les réglages du système : ni les rappels ni les notifications de lecture ne peuvent vous parvenir ici."
       },
       "alarms": {
         "title": "Alarmes",
         "prompt": "Les rappels avec alarme sonnent comme des notifications ordinaires tant que ReadAware ne peut pas régler d’alarmes sur cet appareil.",
         "allow": "Autoriser",
         "denied": "Les alarmes de ReadAware sont désactivées dans les réglages du système : ici, les rappels avec alarme sonnent comme des notifications ordinaires."
+      }
+    },
+    "reading": {
+      "title": "Notifications de lecture",
+      "description": "Un résumé du jour, un bilan de la semaine et un petit mot après quelques jours sans lire. Envoyées depuis cet appareil uniquement.",
+      "enabled": {
+        "title": "Envoyer des notifications de lecture",
+        "description": "Désactivez pour toutes les arrêter sur cet appareil."
+      },
+      "daily": {
+        "title": "Résumé du jour",
+        "description": "Les jours où vous lisez, combien vous avez lu, à l’heure choisie ci-dessous."
+      },
+      "weekly": {
+        "title": "Bilan de la semaine",
+        "description": "Le dimanche, un regard sur la semaine, à la place du résumé du jour."
+      },
+      "idle": {
+        "title": "Après quelques jours sans lire",
+        "description": "Un mot après 3 jours sans lecture, un autre au bout de deux semaines, puis plus rien jusqu’à ce que vous repreniez."
+      },
+      "time": {
+        "title": "Heure",
+        "description": "Dans le fuseau horaire de cet appareil."
+      },
+      "notice": {
+        "channel": "Lecture",
+        "sentenceSeparator": " ",
+        "dailyTitle": "Aujourd’hui : {{duration}} de lecture",
+        "progressFinished": "Vous avez terminé « {{book}} ».",
+        "progressStarted": "Vous venez de commencer « {{book}} ».",
+        "progressAt": "Vous en êtes à {{percent}} de « {{book}} ».",
+        "dailyAlso": "Vous avez aussi lu « {{book}} ».",
+        "dailyAlsoMore": "Vous avez aussi lu « {{book}} » et d’autres.",
+        "weeklyTitle": "Cette semaine : {{duration}} de lecture",
+        "weeklyDays_one": "Vous avez lu {{count}} jour cette semaine.",
+        "weeklyDays_other": "Vous avez lu {{count}} jours cette semaine.",
+        "weeklyEveryDay": "Vous avez lu tous les jours cette semaine.",
+        "weeklyTop": "Le plus lu : « {{book}} ».",
+        "idleTitle": "On reprend « {{book}} » ?",
+        "idleInvite": "Quelques pages aujourd’hui ?",
+        "idleNextTitle": "Et maintenant, quel livre ?",
+        "idlePickNew": "Choisissez-en un nouveau dans votre bibliothèque.",
+        "idleLaterTitle": "Quand vous aurez un moment",
+        "idleLaterInvite": "Vous pouvez reprendre quand vous voulez.",
+        "idleShelf": "Votre bibliothèque vous attend, quand vous voulez."
       }
     },
     "editor": {

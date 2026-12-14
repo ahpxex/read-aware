@@ -861,13 +861,58 @@
         "title": "通知",
         "prompt": "ReadAware 还没有请求在本设备上显示通知。",
         "allow": "允许",
-        "denied": "系统设置里关闭了 ReadAware 的通知，提醒无法在这里响起。"
+        "denied": "系统设置里关闭了 ReadAware 的通知，提醒和阅读通知都无法在这里出现。"
       },
       "alarms": {
         "title": "闹钟",
         "prompt": "在允许 ReadAware 在此设备上设置闹钟之前，闹钟提醒会以普通通知响起。",
         "allow": "允许",
         "denied": "系统设置中已关闭 ReadAware 的闹钟，闹钟提醒在此设备上会以普通通知响起。"
+      }
+    },
+    "reading": {
+      "title": "阅读通知",
+      "description": "每日小结、每周回顾，以及停读几天后的一声招呼。只从本设备发送。",
+      "enabled": {
+        "title": "发送阅读通知",
+        "description": "关闭后，本设备不再发送下面任何一种。"
+      },
+      "daily": {
+        "title": "每日小结",
+        "description": "读过书的日子，在下面的时间告诉你当天读了多少。"
+      },
+      "weekly": {
+        "title": "每周回顾",
+        "description": "周日回顾这一周，当天不再另发小结。"
+      },
+      "idle": {
+        "title": "久未阅读时提醒",
+        "description": "停读 3 天后提醒一次，满两周再提醒一次，之后不再打扰，直到你再次开始读。"
+      },
+      "time": {
+        "title": "发送时间",
+        "description": "按本设备的时区。"
+      },
+      "notice": {
+        "channel": "阅读",
+        "sentenceSeparator": "",
+        "dailyTitle": "今天读了 {{duration}}",
+        "progressFinished": "《{{book}}》已经读完了。",
+        "progressStarted": "刚开始读《{{book}}》。",
+        "progressAt": "《{{book}}》读到了 {{percent}}。",
+        "dailyAlso": "还翻了《{{book}}》。",
+        "dailyAlsoMore": "还翻了《{{book}}》等几本。",
+        "weeklyTitle": "这一周读了 {{duration}}",
+        "weeklyDays_other": "这周有 {{count}} 天在读书。",
+        "weeklyEveryDay": "这周每天都在读书。",
+        "weeklyTop": "读得最多的是《{{book}}》。",
+        "idleTitle": "接着读《{{book}}》？",
+        "idleInvite": "今天翻几页？",
+        "idleNextTitle": "下一本读什么？",
+        "idlePickNew": "去书架挑一本新的吧。",
+        "idleLaterTitle": "得空时，翻几页书",
+        "idleLaterInvite": "随时可以接着读。",
+        "idleShelf": "书架上的书都在，随时可以翻开。"
       }
     },
     "editor": {

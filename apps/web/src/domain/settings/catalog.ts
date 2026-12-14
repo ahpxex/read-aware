@@ -30,7 +30,7 @@ import type {
 import { applyReaderThemeSelection } from "../../features/settings/lib/reader-theme";
 import { builtinThemesFor } from "../../features/settings/lib/appearance-control";
 import { contributionText } from "../../i18n/plugin-text";
-import { isTimeOfDay } from "../../features/plugins/lib/time-of-day";
+import { isTimeOfDay } from "@read-aware/core";
 import { toPluginRef } from "../../features/plugins/lib/plugin-theme";
 import type { RegisteredPluginFont, RegisteredPluginTheme } from "../../features/plugins/lib/plugin-types";
 import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "../../features/ai/lib/ai-config";
@@ -753,6 +753,10 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
           "Keep running in the background when the window closes",
           "keepRunningInBackground",
         ],
+        ["general.readingNotifications", "Send reading notifications on this device", "readingNotifications"],
+        ["general.readingDailySummary", "Evening summary of a day's reading", "readingDailySummary"],
+        ["general.readingWeeklyReview", "Weekly reading review on Sunday", "readingWeeklyReview"],
+        ["general.readingIdleNudge", "A nudge after a few days without reading", "readingIdleNudge"],
       ] as const
     ).map(([path, label, key]) =>
       globalDefinition({
@@ -766,6 +770,22 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         },
       }),
     ),
+    globalDefinition({
+      path: "general.readingNotificationTime",
+      section: "general",
+      label: "Time reading notifications come",
+      description: "Local 24-hour HH:MM.",
+      kind: "string",
+      read: (state) => state.general.readingNotificationTime,
+      validate: (value) => {
+        if (!isTimeOfDay(value))
+          throw new Error("general.readingNotificationTime must be a time of day as HH:MM (24-hour)");
+        return value;
+      },
+      write: (state, value) => {
+        state.general.readingNotificationTime = value as string;
+      },
+    }),
     globalDefinition({
       path: "appearance.theme",
       section: "appearance",

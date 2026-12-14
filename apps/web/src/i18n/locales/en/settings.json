@@ -861,13 +861,59 @@
         "title": "Notifications",
         "prompt": "ReadAware has not asked to show notifications on this device yet.",
         "allow": "Allow",
-        "denied": "Notifications for ReadAware are off in system settings, so reminders cannot ring here."
+        "denied": "Notifications for ReadAware are off in system settings, so neither reminders nor reading notifications can reach you here."
       },
       "alarms": {
         "title": "Alarms",
         "prompt": "Alarm reminders ring as ordinary notifications until ReadAware may set alarms on this device.",
         "allow": "Allow",
         "denied": "Alarms for ReadAware are off in system settings, so alarm reminders ring as ordinary notifications here."
+      }
+    },
+    "reading": {
+      "title": "Reading notifications",
+      "description": "A daily summary, a weekly review, and a word after a few days away. Sent from this device only.",
+      "enabled": {
+        "title": "Send reading notifications",
+        "description": "Turn off to stop all of them on this device."
+      },
+      "daily": {
+        "title": "Daily summary",
+        "description": "On days you read, how much you read, at the time below."
+      },
+      "weekly": {
+        "title": "Weekly review",
+        "description": "On Sunday, a look back at the week, in place of that day's summary."
+      },
+      "idle": {
+        "title": "After a few days away",
+        "description": "One note after 3 days without reading, one more at two weeks, then nothing until you read again."
+      },
+      "time": {
+        "title": "Time",
+        "description": "In this device's time zone."
+      },
+      "notice": {
+        "channel": "Reading",
+        "sentenceSeparator": " ",
+        "dailyTitle": "You read for {{duration}} today",
+        "progressFinished": "You finished {{book}}.",
+        "progressStarted": "You've just started {{book}}.",
+        "progressAt": "You're {{percent}} into {{book}}.",
+        "dailyAlso": "You also read {{book}}.",
+        "dailyAlsoMore": "You also read {{book}} and more.",
+        "weeklyTitle": "This week: {{duration}} of reading",
+        "weeklyDays_one": "You read on {{count}} day this week.",
+        "weeklyDays_other": "You read on {{count}} days this week.",
+        "weeklyEveryDay": "You read every day this week.",
+        "weeklyTop": "Most of it went to {{book}}.",
+        "idleTitle": "Back to {{book}}?",
+        "idleInvite": "A few pages today?",
+        "idleNextTitle": "What's next?",
+        "idlePickNew": "Pick something new from your shelf.",
+        "idleLaterTitle": "When you have a moment",
+        "idleLaterInvite": "It's there whenever you're ready.",
+        "idleShelf": "Your shelf is there whenever you're ready."
       }
     },
     "editor": {

@@ -1,8 +1,8 @@
-import { errorCode, type MemoryCandidateOutcome } from "@read-aware/core";
+import { errorCode, type MemoryCandidateOutcome, type MemoryScope } from "@read-aware/core";
 import type { MemoryBuildOperation } from "../memory/build-policy";
 import type { ExternalMemoryCandidate, RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeExternalMemoryCandidates } from "./extension-context";
+import { externalMemoryCandidateContents, normalizeExternalMemoryCandidates } from "./extension-context";
 
 export async function persistExtensionMemory(input: {
   scope: ThreadScope;
@@ -46,16 +46,20 @@ export async function persistExtensionMemory(input: {
   });
   try {
     // Prompt retrieval is truncated. Deduplicate against current active memory,
-    // including extraction writes from this turn, without consulting other books.
-    const visibleScopes = new Set([
+    // including extraction writes from this turn, without consulting other books:
+    // an indexed lookup of these few texts, however large the visible scopes are.
+    const visibleScopes: MemoryScope[] = [
       "user",
       "global",
-      ...(input.scope.kind === "book" ? [`book:${input.scope.bookId}`] : []),
-    ]);
-    const existing = await input.operation.guard(() => input.memory.listMemories())();
+      ...(input.scope.kind === "book" ? ([`book:${input.scope.bookId}`] as const) : []),
+    ];
+    const contents = externalMemoryCandidateContents(input.candidates);
+    const existing = contents.length
+      ? await input.operation.guard(() => input.memory.findMemoriesByContent({ scopes: visibleScopes, contents }))()
+      : [];
     accepted = normalizeExternalMemoryCandidates({
       ...input,
-      existing: existing.filter((memory) => visibleScopes.has(memory.scope)),
+      existing,
       onReject: (candidate, reason) => report(candidate, { status: "rejected", reason }),
     });
     for (const candidate of accepted) {

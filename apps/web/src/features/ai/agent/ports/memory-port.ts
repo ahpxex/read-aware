@@ -10,7 +10,7 @@ import { normalizeMemoryPageQuery, normalizeMemoryQuery } from "@read-aware/core
 import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "../../../../platform/domain-events";
 import { runDomainWrite } from "../../../../platform/domain-write-gate";
 import { invoke } from "../../../../platform/ipc";
-import { pageMemoryRows } from "./memory-store";
+import { assertDesktop, pageMemoryRows } from "./memory-store";
 import { applyMemoryChanges, reinforceMemory, snapshotMemories } from "./memory-maintenance";
 
 /** agent 的 scope（"user" | "global" | `book:<id>`）→ 事件目录的 scope 字段。 */
@@ -32,7 +32,10 @@ export function createMemoryPort(): MemoryPort {
       const query = normalizeMemoryPageQuery(input);
       return pageMemoryRows(query);
     },
-    listMemories: async () => (await snapshotMemories()).map((snapshot) => snapshot.memory),
+    findMemoriesByContent: async ({ scopes, contents }) => {
+      assertDesktop();
+      return invoke<MemoryRecord[]>("memories_with_content", { scopes, contents });
+    },
     saveMemory: async (input) => {
       const now = new Date().toISOString();
       const record: MemoryRecord = {

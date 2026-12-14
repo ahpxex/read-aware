@@ -1,3 +1,4 @@
+import { canonicalMemoryContent } from "@read-aware/core";
 import type { AgentExtensionContextBlock, ExternalMemoryCandidate, MemoryRecord } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 
@@ -31,6 +32,14 @@ export function renderExtensionContext(blocks: AgentExtensionContextBlock[]): st
 }
 
 /** Validate candidate shape, scope, size, and exact duplicates before persistence. */
+/** The texts normalizeExternalMemoryCandidates would consider, for looking up existing copies. */
+export function externalMemoryCandidateContents(candidates: ExternalMemoryCandidate[]): string[] {
+  return candidates
+    .slice(0, MAX_MEMORY_CANDIDATES)
+    .map((candidate) => cleanText(candidate.content, MAX_MEMORY_CONTENT))
+    .filter(Boolean);
+}
+
 export function normalizeExternalMemoryCandidates(input: {
   scope: ThreadScope;
   candidates: ExternalMemoryCandidate[];
@@ -41,11 +50,11 @@ export function normalizeExternalMemoryCandidates(input: {
     input.scope.kind === "book" ? ["user", `book:${input.scope.bookId}`] : ["user", "global"],
   );
   const kinds = new Set(["fact", "preference", "insight", "summary"]);
-  const seen = new Set(input.existing.map((memory) => memory.content.trim().toLocaleLowerCase()));
+  const seen = new Set(input.existing.map((memory) => canonicalMemoryContent(memory.content)));
   const accepted: ExternalMemoryCandidate[] = [];
   for (const [index, candidate] of input.candidates.entries()) {
     const content = cleanText(candidate.content, MAX_MEMORY_CONTENT);
-    const fingerprint = content.toLocaleLowerCase();
+    const fingerprint = canonicalMemoryContent(content);
     const reason =
       index >= MAX_MEMORY_CANDIDATES
         ? "limit"

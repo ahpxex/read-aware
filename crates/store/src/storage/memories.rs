@@ -102,3 +102,25 @@ pub struct ChapterDigest {
     pub flavor: Option<String>,
     pub updated_at: String,
 }
+
+#[cfg(test)]
+mod content_tests {
+    use super::canonical_memory_content;
+
+    #[test]
+    fn canonical_text_gives_the_shared_cases_results() {
+        // The same cases pin canonicalMemoryContent in packages/core.
+        let shared: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../packages/core/src/memory-content-cases.json"
+        ))
+        .unwrap();
+        for case in shared["cases"].as_array().unwrap() {
+            let input = case[0].as_str().unwrap();
+            assert_eq!(
+                canonical_memory_content(input),
+                case[1].as_str().unwrap(),
+                "{input:?}"
+            );
+        }
+    }
+}

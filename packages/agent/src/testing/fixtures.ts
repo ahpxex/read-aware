@@ -14,6 +14,7 @@ import { BookGraphTaskOwner } from "../memory/book-graph-tasks";
 import { createMemoryMaintenanceFixture } from "./memory-maintenance";
 import {
   AppError,
+  canonicalMemoryContent,
   checkedMetadataFields,
   checkedRating,
   checkedTagName,
@@ -1152,7 +1153,17 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         stores.memories.push(record);
         return record;
       },
-      listMemories: async () => structuredClone(stores.memories.filter(isActive)),
+      findMemoriesByContent: async ({ scopes, contents }) => {
+        const found: MemoryRecord[] = [];
+        for (const scope of new Set(scopes))
+          for (const text of new Set(contents.map(canonicalMemoryContent).filter(Boolean))) {
+            const match = stores.memories.find(
+              (memory) => isActive(memory) && memory.scope === scope && canonicalMemoryContent(memory.content) === text,
+            );
+            if (match) found.push(structuredClone(match));
+          }
+        return found;
+      },
       ...createMemoryMaintenanceFixture(stores.memories, memoryManagement),
     },
     bookText: {

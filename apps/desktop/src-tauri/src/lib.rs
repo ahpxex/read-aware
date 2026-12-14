@@ -1397,6 +1397,7 @@ pub fn run() {
             storage::book_digest_commit,
             storage::book_digest_receipt,
             storage::memory_create,
+            storage::memories_with_content,
             storage::memories_snapshot,
             storage::memory_maintenance_commit,
             storage::chapter_digests_list,

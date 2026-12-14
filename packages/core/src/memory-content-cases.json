@@ -1,0 +1,45 @@
+{
+  "_comment": "Canonical memory text, shared by canonicalMemoryContent (memory-query.ts) and canonical_memory_content (crates/store memories.rs).",
+  "cases": [
+    [
+      "Likes  TEA",
+      "likes tea"
+    ],
+    [
+      " likes\n\ttea ",
+      "likes tea"
+    ],
+    [
+      "读书　笔记",
+      "读书 笔记"
+    ],
+    [
+      "A B C D",
+      "a b c d"
+    ],
+    [
+      "Line breaknext",
+      "line break next"
+    ],
+    [
+      "\u000bvertical\ftab\r",
+      "vertical tab"
+    ],
+    [
+      "ΣΟΦΙΑ ΟΔΟΣ",
+      "σοφια οδος"
+    ],
+    [
+      "zero​width",
+      "zero​width"
+    ],
+    [
+      "bom﻿stays",
+      "bom﻿stays"
+    ],
+    [
+      "   ",
+      ""
+    ]
+  ]
+}

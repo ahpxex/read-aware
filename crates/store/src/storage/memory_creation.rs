@@ -147,6 +147,54 @@ pub fn memory_create_inner(
     })
 }
 
+/// Active memories in `scopes` whose canonical text equals one of `contents`,
+/// at most one per scope and text. The same indexed lookup admission uses, so
+/// a caller checking a few candidates against several scopes reads only the
+/// matching rows, never the scopes themselves.
+pub fn memories_with_content_inner(
+    conn: &mut Connection,
+    scopes: &[String],
+    contents: &[String],
+) -> Result<Vec<Memory>, CommandError> {
+    if scopes.is_empty()
+        || scopes.len() > 8
+        || contents.is_empty()
+        || contents.len() > 32
+        || scopes
+            .iter()
+            .any(|scope| scope.is_empty() || scope.len() > 1024)
+        || contents.iter().any(|content| content.len() > 128 * 1024)
+    {
+        return Err(invalid());
+    }
+    let tx = conn.transaction()?;
+    let mut found = Vec::new();
+    {
+        let mut stmt = tx.prepare(
+            "SELECT * FROM memories WHERE scope=?1 AND content_key=?2 AND status='active' ORDER BY id",
+        )?;
+        let mut seen = std::collections::HashSet::new();
+        for scope in scopes {
+            for content in contents {
+                let target = canonical(content);
+                if target.is_empty() || !seen.insert((scope.as_str(), target.clone())) {
+                    continue;
+                }
+                let mut rows = stmt.query([scope, &memory_content_key(content)])?;
+                while let Some(row) = rows.next()? {
+                    let text = row.get_ref("content")?.as_str().map_err(|_| invalid())?;
+                    if canonical(text) == target {
+                        found.push(super::memories::bounded_memory_row(row)?);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    tx.commit()?;
+    Ok(found)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{
@@ -201,6 +249,49 @@ mod tests {
                 .unwrap()
                 .inserted
         );
+    }
+    #[test]
+    fn content_lookup_finds_active_canonical_matches_across_the_named_scopes_only() {
+        let mut conn = db();
+        memory_create_inner(&mut conn, &event("a", "Likes  TEA", 1), true).unwrap();
+        let mut global = event("g", "Reads at night", 2);
+        global.payload["scope"] = json!("global");
+        memory_create_inner(&mut conn, &global, true).unwrap();
+        let mut other = event("o", "Reads at night", 3);
+        other.payload["scope"] = json!("user");
+        memory_create_inner(&mut conn, &other, true).unwrap();
+        memory_create_inner(&mut conn, &event("f", "Gone", 4), true).unwrap();
+        let mut forgot = event("f", "", 5);
+        forgot.event_type = "memory.forgotten".into();
+        forgot.payload = json!({"memoryId":"f","reason":"user"});
+        commit_events_inner(&mut conn, &[forgot]).unwrap();
+        let scopes = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let found = memories_with_content_inner(
+            &mut conn,
+            &scopes(&["user", "global"]),
+            &scopes(&[" likes\ttea ", "READS AT NIGHT", "gone", "absent"]),
+        )
+        .unwrap();
+        let mut ids = found.iter().map(|m| m.id.as_str()).collect::<Vec<_>>();
+        ids.sort();
+        // One match per scope and text; forgotten rows and other scopes stay out.
+        assert_eq!(ids, ["a", "g", "o"]);
+        let book_only =
+            memories_with_content_inner(&mut conn, &scopes(&["book:x"]), &scopes(&["likes tea"]))
+                .unwrap();
+        assert!(book_only.is_empty());
+        for (bad_scopes, bad_contents) in [
+            (scopes(&[]), scopes(&["x"])),
+            (scopes(&["user"]), scopes(&[])),
+            (scopes(&["user"; 9]), scopes(&["x"])),
+        ] {
+            assert_eq!(
+                memories_with_content_inner(&mut conn, &bad_scopes, &bad_contents)
+                    .unwrap_err()
+                    .code,
+                "memory/invalid-input"
+            );
+        }
     }
     #[test]
     fn memory_creation_honors_user_forgetting_but_allows_explicit_later_remember() {

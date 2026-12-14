@@ -530,8 +530,9 @@ export type MemoryChange =
 export interface MemoryPort {
   searchMemories(filter: MemoryQuery): Promise<MemoryRecord[]>;
   pageMemories(query: import("@read-aware/core").MemoryPageQuery): Promise<import("@read-aware/core").MemoryPage>;
-  /** 全量 active 记忆 —— 巩固批处理的输入。 */
-  listMemories(): Promise<MemoryRecord[]>;
+  /** Active memories in `scopes` whose canonical text (`canonicalMemoryContent`) equals one of
+   * `contents`, at most one per scope and text: an indexed lookup, never a listing of the scopes. */
+  findMemoriesByContent(input: { scopes: MemoryScope[]; contents: string[] }): Promise<MemoryRecord[]>;
   /** Read revisions before model work; feedback must never be rebased onto a newer row. */
   snapshotMemories(filter?: MemoryQuery): Promise<import("@read-aware/core").MemorySnapshot[]>;
   /** Local atomic admission deduplicates normalized same-scope text. Automatic/plugin

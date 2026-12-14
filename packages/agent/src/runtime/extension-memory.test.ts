@@ -80,6 +80,36 @@ test("deduplicates repeated proposals beyond the prompt's strongest twenty memor
   expect(stores.memories).toHaveLength(106);
 });
 
+test("deduplication looks up only the proposed texts in the visible scopes, by canonical text", async () => {
+  const { deps, stores } = createInMemoryDeps();
+  stores.memories.push(seedMemory({ id: "global", scope: "global", content: "Reads  at\tnight" }));
+  const lookups: Parameters<RuntimeDeps["memory"]["findMemoriesByContent"]>[0][] = [];
+  const find = deps.memory.findMemoriesByContent;
+  deps.memory.findMemoriesByContent = async (input) => {
+    lookups.push(input);
+    return find(input);
+  };
+  const repeated = candidate("reads at night", { scope: "book:current" }),
+    fresh = candidate("  New in this book ", { scope: "book:current" }),
+    empty = candidate(" ");
+  await runMemoryBuild(deps, (operation) =>
+    persistExtensionMemory({
+      scope: { kind: "book", bookId: "current" },
+      sourceThreadKey: "book:current",
+      candidates: [repeated.value, fresh.value, empty.value],
+      memory: deps.memory,
+      operation,
+      log: deps.log,
+    }),
+  );
+  expect(lookups).toEqual([
+    { scopes: ["user", "global", "book:current"], contents: ["reads at night", "New in this book"] },
+  ]);
+  expect(repeated.outcomes).toEqual([{ status: "rejected", reason: "duplicate" }]);
+  expect(fresh.outcomes).toEqual([{ status: "saved" }]);
+  expect(empty.outcomes).toEqual([{ status: "rejected", reason: "invalid" }]);
+});
+
 test("other books and forgotten memories cannot suppress a current book proposal", async () => {
   const { deps, stores } = createInMemoryDeps();
   stores.memories.push(
@@ -115,7 +145,7 @@ test("other books and forgotten memories cannot suppress a current book proposal
 test("failed authoritative reads skip proposals rather than pretending memory is empty", async () => {
   const { deps, stores } = createInMemoryDeps(),
     proposal = candidate("new");
-  deps.memory.listMemories = async () => {
+  deps.memory.findMemoriesByContent = async () => {
     throw new AppError("db/locked", "read failed");
   };
   await expect(run(deps, [proposal.value])).rejects.toMatchObject({ code: "db/locked" });
@@ -128,7 +158,7 @@ test("revocation while reading deduplication state reports cancelled without wri
     policy = memoryPolicyState();
   deps.memoryPolicy = policy.policy;
   const proposal = candidate("new");
-  deps.memory.listMemories = async () => {
+  deps.memory.findMemoriesByContent = async () => {
     policy.set(false);
     return [];
   };

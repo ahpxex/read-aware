@@ -16,3 +16,19 @@ pub async fn memory_create(
     })
     .await
 }
+
+/// Active memories in `scopes` with the same canonical text as one of
+/// `contents` (an indexed lookup; at most one per scope and text).
+#[tauri::command]
+pub async fn memories_with_content(
+    scopes: Vec<String>,
+    contents: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Vec<Memory>, CommandError> {
+    crate::storage::blocking("memories_with_content", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        memories_with_content_inner(&mut conn, &scopes, &contents)
+    })
+    .await
+}

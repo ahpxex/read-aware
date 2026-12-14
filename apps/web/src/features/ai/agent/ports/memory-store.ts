@@ -8,7 +8,7 @@ import type { MemoryRecord } from "@read-aware/agent";
 import { normalizeMemoryPageQuery, type MemoryPageQuery, type MemoryPage } from "@read-aware/core";
 import { isTauri } from "../../../../platform/environment";
 
-function assertDesktop(): void {
+export function assertDesktop(): void {
   if (!isTauri()) {
     throw new Error("Agent memory lives in the desktop SQLite store — run the desktop app.");
   }

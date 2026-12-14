@@ -142,8 +142,6 @@ pub fn memory_page_read(conn: &Connection, input: &Value) -> Result<MemoryPage, 
     hash_value(&mut hash, &query.query)?;
     let mut items = Vec::with_capacity(query.limit);
     let mut total = 0;
-    let mut scanned = 0;
-    let mut read_bytes = 0usize;
     let mut page_bytes = 0usize;
     let mut page_full = false;
     {
@@ -165,23 +163,14 @@ pub fn memory_page_read(conn: &Connection, input: &Value) -> Result<MemoryPage, 
             },
             matching.flatten()
         ])?;
+        // Every matching row is streamed into the revision, so a page proves the
+        // whole ordered result it belongs to; only the page itself is held, so
+        // memory stays bounded by the page budget however large the scope grows.
+        // A cap on the rows scanned would turn a big scope into a failed read for
+        // recall and every page after it.
         while let Some(row) = rows.next()? {
-            scanned += 1;
-            if scanned > 10000 {
-                return Err(CommandError::new(
-                    "memory/input-budget-exceeded",
-                    "Memory scan exceeds its row budget",
-                ));
-            }
             let memory = bounded_memory_row(row)?;
             let size = serde_json::to_vec(&memory)?.len();
-            read_bytes = read_bytes.saturating_add(size);
-            if read_bytes > 8 * 1024 * 1024 {
-                return Err(CommandError::new(
-                    "memory/input-budget-exceeded",
-                    "Memory scan exceeds its byte budget",
-                ));
-            }
             hash_value(&mut hash, &memory)?;
             if total >= query.offset && items.len() < query.limit && !page_full {
                 if page_bytes + size > 1024 * 1024 {

@@ -193,6 +193,44 @@ fn byte_shortened_pages_keep_contiguous_offsets_and_full_result_revision() {
 }
 
 #[test]
+fn a_scope_past_the_old_scan_budget_still_pages_and_recalls() {
+    let mut conn = db();
+    // 10050 rows of about 1 KiB: past both the 10000-row and the 8 MiB scan
+    // budgets this read used to give up at.
+    conn.execute_batch(
+        "WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<9045)
+         INSERT INTO memories (id,scope,kind,content,importance,evidence_count,pinned,status,created_at,updated_at)
+         SELECT printf('b%05d', n),'user','fact',printf('Bulk evidence %d ', n)||hex(zeroblob(500)),0.1,1,0,'active','2026-09-12','2026-09-12' FROM ids;",
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE memories SET importance=0.9, content='Recall the lighthouse keeper' WHERE id='b09045'",
+        [],
+    )
+    .unwrap();
+    let top = memory_page_inner(&mut conn, &json!({"scopes":["user"],"limit":8})).unwrap();
+    assert_eq!(top.total, 10050);
+    assert_eq!(top.items.len(), 8);
+    assert_eq!(top.items[0].id, "b09045");
+    let found = memory_page_inner(
+        &mut conn,
+        &json!({"scopes":["user"],"query":"lighthouse keeper","limit":8}),
+    )
+    .unwrap();
+    assert_eq!(found.total, 1);
+    assert_eq!(found.items[0].id, "b09045");
+    // The last page is still reachable and proves the same whole result.
+    let last = memory_page_inner(
+        &mut conn,
+        &json!({"scopes":["user"],"limit":100,"offset":10000,"expectedRevision":top.revision}),
+    )
+    .unwrap();
+    assert_eq!(last.revision, top.revision);
+    assert_eq!(last.items.len(), 50);
+    assert_eq!(last.next_offset, None);
+}
+
+#[test]
 fn memory_search_gives_the_shared_cases_results() {
     // The same cases pin the TypeScript in-memory match (query-match.ts).
     let shared: Value = serde_json::from_str(include_str!(

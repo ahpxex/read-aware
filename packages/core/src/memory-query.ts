@@ -17,8 +17,9 @@ export interface MemoryRecord {
   createdAt: string;
   updatedAt: string;
 }
-/** Native scans are bounded to 10000 rows/8 MiB and 128 KiB per row; oversize fails explicitly.
- * A query selects explicit scopes; permission to read memory is separately granted by the host. */
+/** A native page holds at most 1 MiB; a row over 128 KiB fails explicitly. Any number of
+ * matching rows can be paged. A query selects explicit scopes; permission to read memory is
+ * separately granted by the host. */
 export type MemoryQuery = { scopes: MemoryScope[]; query?: string; limit?: number };
 export function normalizeMemoryQuery(input: MemoryQuery): MemoryQuery {
   const fail = (): never => {

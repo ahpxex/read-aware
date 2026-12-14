@@ -4387,8 +4387,9 @@ proof of all graph/Agent prompt consumers sharing identical spoiler policy.
 ### Conditional Background Maintenance
 
 [代码] The internal MemoryPort now exposes `snapshotMemories(filter?)` in addition
-to plain queries. Rust `memories_snapshot` reads active records and row/event
-revisions in one read transaction. Consolidation captures these before model
+to plain queries. Rust `memories_snapshot` reads one ranked page of a scoped query
+with row/event revisions in one read transaction; `memories_snapshot_page` reads
+the whole active set in id-ordered pages for consolidation. Consolidation captures these before model
 judgment; extraction and legacy-transcript adoption capture the selected records
 before asking for reinforcement. The model receives memory text, not authority to
 invent revision tokens. Duplicate reinforced IDs are deduplicated.
@@ -4428,6 +4429,19 @@ eligible on the next check. Model exceptions, non-object/unparseable output and
 non-`stop` completion reasons leave judgment unsettled. Deterministic decay may
 still commit after a failed judgment; the next check retries judgment without
 repeating that freshly committed decay. Runtime in-flight deduplication remains.
+
+[代码] Since 2026-12-15 a store of any size consolidates. A store whose listing
+fits one call (at most 1000 memories and 200000 characters) is still one batch.
+A larger one is split: user and global memories ride along with every book batch
+(or are judged among themselves when they take more than half a batch), and book
+scopes are dealt into hash buckets so a change in one book re-judges only its
+bucket. The checkpoint settles each batch by the text the model judged, so
+time-only decay no longer asks for another judgement. An idle check judges at
+most one unsettled batch, fresh ones before failed ones; an explicit
+`consolidate()` judges every batch. Commits are conditioned only on the rows they
+change; a judged batch's decay commits with its judgement, other decay in chunks
+of 200. Plugin memory deduplication looks up the proposed texts by canonical
+content (`memories_with_content`) instead of listing the visible scopes.
 
 [代码/环境] Scheduling is still the existing five-minute idle loop, initial
 queue and return-to-visible queue, subject to an available Agent runtime and

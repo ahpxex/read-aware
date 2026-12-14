@@ -5602,20 +5602,6 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
-    "to": "src/features/plugins/lib/time-of-day.ts",
-    "unresolvedTo": "../../features/plugins/lib/time-of-day",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
     "unresolvedTo": "../../features/settings/lib/ai-preferences",
     "dependencyTypes": [

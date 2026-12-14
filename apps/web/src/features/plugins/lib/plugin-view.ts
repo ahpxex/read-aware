@@ -23,7 +23,7 @@ import type {
   PluginText,
   PluginView,
 } from "./plugin-types";
-import { isTimeOfDay } from "./time-of-day";
+import { isTimeOfDay } from "@read-aware/core";
 import { bindPluginImageOwner } from "./plugin-image-owner";
 
 const MAX_DEPTH = 6;

@@ -14,6 +14,7 @@
  */
 import { AppError } from "./errors";
 import type { EventOrigin } from "./entities";
+import { isTimeOfDay } from "./time-of-day";
 
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type ReminderWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -50,7 +51,6 @@ export type Reminder = ReminderFields & {
 export const REMINDER_TITLE_MAX = 120;
 export const REMINDER_NOTE_MAX = 1000;
 const ID_MAX = 128;
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/u;
 /** `Date.parse` accepts far more than ISO-8601; the store accepts RFC 3339 instants only. */
 const INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/u;
 
@@ -92,7 +92,7 @@ export function normalizeReminderSchedule(raw: unknown): ReminderSchedule | null
   }
   if (raw.kind === "weekly") {
     if (Object.keys(raw).some((key) => !["kind", "time", "weekdays"].includes(key))) return null;
-    if (typeof raw.time !== "string" || !TIME_PATTERN.test(raw.time)) return null;
+    if (!isTimeOfDay(raw.time)) return null;
     if (!Array.isArray(raw.weekdays) || raw.weekdays.length === 0) return null;
     const days = new Set<ReminderWeekday>();
     for (const day of raw.weekdays) {

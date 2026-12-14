@@ -11,6 +11,7 @@ import {
   normalizePluginServices,
   parsePluginNetworkAccess,
   usesSubdomainOrigins,
+  isTimeOfDay,
 } from "@read-aware/core";
 import { intersects, validRange } from "semver";
 import {
@@ -21,7 +22,6 @@ import {
   type PluginPermission,
 } from "./plugin-types";
 import { validateFontContributions, validateThemeContributions } from "./plugin-theme";
-import { isTimeOfDay } from "./time-of-day";
 
 /**
  * An unusable manifest. Catalogs and permissions only ever grow, so a name

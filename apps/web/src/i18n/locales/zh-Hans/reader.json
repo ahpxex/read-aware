@@ -230,6 +230,7 @@
     "hours": "{{count}} 小时",
     "hoursMinutes": "{{hours}} 小时 {{minutes}} 分",
     "marksTitle": "你的标注（{{count}}）",
+    "marksLoadFailed": "无法载入你在这本书里的高亮和笔记。",
     "summary": "读了 {{time}}，跨越 {{days}} 天。",
     "summaryDetail": "平均每天 {{perDay}} · 最长连续 {{streak}} 天",
     "backToBook": "回到正文",

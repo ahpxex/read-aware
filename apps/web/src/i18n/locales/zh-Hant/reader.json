@@ -230,6 +230,7 @@
     "hours": "{{count}} 小時",
     "hoursMinutes": "{{hours}} 小時 {{minutes}} 分",
     "marksTitle": "你的標註（{{count}}）",
+    "marksLoadFailed": "無法載入你在這本書裡的螢光標示和筆記。",
     "summary": "讀了 {{time}}，跨越 {{days}} 天。",
     "summaryDetail": "平均每天 {{perDay}} · 最長連續 {{streak}} 天",
     "backToBook": "回到正文",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { isReaderMark, type Annotation } from "../../annotations/lib/annotation-types";
 import { listAnnotations } from "../../annotations/lib/annotation-db";
 import { createLogger } from "../../../platform/logger";
@@ -16,17 +16,28 @@ const log = createLogger("reader");
  * asked.
  *
  * `marks` stays `null` until the first load settles, so a caller can tell
- * "not loaded yet" from "nothing marked"; a failed read sets `failed` instead
- * of masquerading as an empty list.
+ * "not loaded yet" from "nothing marked"; a failed read sets `failed` (with
+ * what it threw, for `describeError`) instead of masquerading as an empty list.
  */
-export function useBookMarks(bookId: string): { marks: Annotation[] | null; failed: boolean } {
+export type BookMarks = {
+  marks: Annotation[] | null;
+  failed: boolean;
+  /** What the failed read threw; `undefined` otherwise. */
+  error: unknown;
+  /** Read the marks again (after a retryable failure). */
+  retry: () => void;
+};
+
+export function useBookMarks(bookId: string): BookMarks {
   const [marks, setMarks] = useState<Annotation[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
   useEffect(() => {
     let cancelled = false;
     setMarks(null);
-    setFailed(false);
+    setFailure(null);
     void listAnnotations({ bookId })
       .then((list) => {
         if (!cancelled) setMarks(list.filter(isReaderMark));
@@ -35,13 +46,14 @@ export function useBookMarks(bookId: string): { marks: Annotation[] | null; fail
         log.error("listing book marks failed", error);
         if (!cancelled) {
           setMarks([]);
-          setFailed(true);
+          setFailure({ error });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [bookId]);
+    // `attempt` re-runs the read on retry.
+  }, [bookId, attempt]);
 
-  return { marks, failed };
+  return { marks, failed: failure !== null, error: failure?.error, retry };
 }

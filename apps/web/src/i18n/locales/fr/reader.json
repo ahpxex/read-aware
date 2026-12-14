@@ -230,6 +230,7 @@
     "hours": "{{count}} h",
     "hoursMinutes": "{{hours}} h {{minutes}} min",
     "marksTitle": "Vos marques ({{count}})",
+    "marksLoadFailed": "Impossible de charger vos surlignages et notes pour ce livre.",
     "summary": "{{time}} de lecture, sur {{days}} jours.",
     "summaryDetail": "{{perDay}} par jour en moyenne · plus longue série {{streak}} jours",
     "backToBook": "Retour au livre",

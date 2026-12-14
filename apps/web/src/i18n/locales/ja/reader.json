@@ -230,6 +230,7 @@
     "hours": "{{count}}時間",
     "hoursMinutes": "{{hours}}時間{{minutes}}分",
     "marksTitle": "あなたのマーク（{{count}}）",
+    "marksLoadFailed": "この本のハイライトとメモを読み込めませんでした。",
     "summary": "{{days}}日間で{{time}}読みました。",
     "summaryDetail": "1日平均{{perDay}} · 最長連続{{streak}}日",
     "backToBook": "本文に戻る",

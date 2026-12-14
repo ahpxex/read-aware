@@ -230,6 +230,7 @@
     "hours": "{{count}} h",
     "hoursMinutes": "{{hours}} h {{minutes}} min",
     "marksTitle": "Tus marcas ({{count}})",
+    "marksLoadFailed": "No se pudieron cargar tus resaltados y notas de este libro.",
     "summary": "{{time}} de lectura, a lo largo de {{days}} días.",
     "summaryDetail": "{{perDay}} al día de media · racha más larga {{streak}} días",
     "backToBook": "Volver al libro",

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import { readingStatsAtom } from "../../../state/ui";
 import { seed, withAtoms } from "../../../story-support/atoms";
 import type { Annotation } from "../../annotations/lib/annotation-types";
@@ -202,4 +203,17 @@ export const LongTitle: Story = {
       title: "The Annals of the Former World: A Geological History of North America",
     },
   },
+};
+
+/**
+ * The marks read failed for an unrecognized reason: the screen says which
+ * marks are missing instead of rendering a book with nothing marked.
+ */
+export const MarksFailed: Story = {
+  args: { marks: [], marksFailed: true, marksError: new Error("disk I/O error") },
+};
+
+/** A transient failure (the library was busy) gets its own copy and a retry. */
+export const MarksBusy: Story = {
+  args: { marks: [], marksFailed: true, marksError: new AppError(ERR_DB_LOCKED, "database is locked") },
 };

@@ -47,6 +47,10 @@ type Props = {
   marks: Annotation[] | null;
   /** The marks read failed — say so instead of rendering "no marks". */
   marksFailed?: boolean;
+  /** What the failed marks read threw, for `describeError`. */
+  marksError?: unknown;
+  /** Read the marks again; offered only when the failure is retryable. */
+  onRetryMarks?: () => void;
   /** Drives the palette so this screen matches the page behind it. */
   theme: ReaderTheme;
   /** Drives the fade; the parent keeps this mounted until it finishes. */
@@ -85,6 +89,8 @@ export function ReaderCompletionScreenView({
   book,
   marks: loadedMarks,
   marksFailed = false,
+  marksError,
+  onRetryMarks,
   theme,
   visible,
   shellVisible,
@@ -106,6 +112,7 @@ export function ReaderCompletionScreenView({
     () => computeBookInsights(stats[book.id] ?? emptyBookStats(book.id), Date.now()),
     [stats, book.id],
   );
+  const marksFailure = marksFailed ? describeError(marksError, { fallback: t("completion.marksLoadFailed") }) : null;
 
   const toggleFinished = useCallback(() => {
     const next = !finished;
@@ -266,7 +273,12 @@ export function ReaderCompletionScreenView({
           {/* The reader's own marks — the substance of the screen, so it leads. */}
           {marksFailed ? (
             <div className="mt-14 border-t pt-8" style={rule}>
-              <InlineError>{t("common:errors.generic")}</InlineError>
+              <InlineError
+                onRetry={marksFailure?.retryable ? onRetryMarks : undefined}
+                retryLabel={t("common:errorBoundary.retry")}
+              >
+                {marksFailure?.body}
+              </InlineError>
             </div>
           ) : marks.length > 0 ? (
             <div className="mt-14 border-t pt-8" style={rule}>

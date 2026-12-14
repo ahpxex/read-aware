@@ -230,6 +230,7 @@
     "hours": "{{count}}h",
     "hoursMinutes": "{{hours}}h {{minutes}}m",
     "marksTitle": "Your marks ({{count}})",
+    "marksLoadFailed": "Couldn't load your highlights and notes for this book.",
     "summary": "{{time}} of reading, across {{days}} days.",
     "summaryDetail": "{{perDay}} a day on average · longest streak {{streak}} days",
     "backToBook": "Back to the book",

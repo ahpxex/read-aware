@@ -230,6 +230,7 @@
     "hours": "{{count}} Std.",
     "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
     "marksTitle": "Deine Markierungen ({{count}})",
+    "marksLoadFailed": "Deine Markierungen und Notizen zu diesem Buch konnten nicht geladen werden.",
     "summary": "{{time}} gelesen, über {{days}} Tage verteilt.",
     "summaryDetail": "durchschnittlich {{perDay}} pro Tag · längste Serie {{streak}} Tage",
     "backToBook": "Zurück zum Buch",

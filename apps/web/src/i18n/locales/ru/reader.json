@@ -230,6 +230,7 @@
     "hours": "{{count}} ч",
     "hoursMinutes": "{{hours}} ч {{minutes}} мин",
     "marksTitle": "Ваши пометки ({{count}})",
+    "marksLoadFailed": "Не удалось загрузить выделения и заметки для этой книги.",
     "summary": "{{time}} чтения за {{days}} дней.",
     "summaryDetail": "в среднем {{perDay}} в день · самая длинная серия {{streak}} дней",
     "backToBook": "Вернуться к книге",

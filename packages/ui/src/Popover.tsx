@@ -1,15 +1,7 @@
-import {
-  useRef,
-  useEffect,
-  useId,
-  useCallback,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useRef, useEffect, useId, useCallback, useState, type ReactNode } from "react";
 import { cn } from "./lib/cn";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
+import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 import { Tooltip } from "./Tooltip";
 
 type PopoverProps = {
@@ -183,69 +175,4 @@ export function Popover({
       )}
     </div>
   );
-}
-
-/** Gap between the trigger and the panel (mt-2 / mb-2) plus viewport breathing room. */
-const PANEL_GAP = 8;
-const VIEWPORT_EDGE_GAP = 8;
-
-type VerticalPlacement = { side: "top" | "bottom"; space: number };
-
-/**
- * The side and height an open panel can actually use, measured against the
- * visible viewport. The measured space is applied to the flex wrapper rather
- * than the panel's own max-height, so a caller's `max-h-*` still counts and
- * the result is the minimum of content, the caller's cap, and the real space.
- * Re-measured on viewport changes (rotation, on-screen keyboard) and when the
- * panel's own content resizes.
- */
-function useVerticalPlacement(
-  open: boolean,
-  anchorRef: RefObject<HTMLDivElement | null>,
-  panelRef: RefObject<HTMLDivElement | null>,
-  side: "bottom" | "top" | "auto",
-): VerticalPlacement | null {
-  const [placement, setPlacement] = useState<VerticalPlacement | null>(null);
-
-  const measure = useCallback(() => {
-    const anchor = anchorRef.current;
-    const panel = panelRef.current;
-    if (!anchor || !panel) return;
-    const rect = anchor.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
-    const spaceAbove = Math.max(0, Math.floor(rect.top - viewportTop - PANEL_GAP - VIEWPORT_EDGE_GAP));
-    const spaceBelow = Math.max(0, Math.floor(viewportBottom - rect.bottom - PANEL_GAP - VIEWPORT_EDGE_GAP));
-    // What the panel wants: content height bounded by any max-h the caller
-    // put on it — the wrapper constraint never reaches this property.
-    const classCap = Number.parseFloat(getComputedStyle(panel).maxHeight);
-    const desired = Math.min(panel.scrollHeight, Number.isFinite(classCap) ? classCap : Infinity);
-    const resolved =
-      side === "top" || (side === "auto" && spaceBelow < desired && spaceAbove > spaceBelow) ? "top" : "bottom";
-    const space = resolved === "top" ? spaceAbove : spaceBelow;
-    setPlacement((current) =>
-      current && current.side === resolved && current.space === space ? current : { side: resolved, space },
-    );
-  }, [anchorRef, panelRef, side]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setPlacement(null);
-      return;
-    }
-    measure();
-    const panel = panelRef.current;
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    if (panel) observer?.observe(panel);
-    window.addEventListener("resize", measure);
-    window.visualViewport?.addEventListener("resize", measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-      window.visualViewport?.removeEventListener("resize", measure);
-    };
-  }, [open, measure, panelRef]);
-
-  return placement;
 }

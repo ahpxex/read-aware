@@ -2,6 +2,7 @@ import { useRef, useEffect, useId, useCallback, type ReactNode, useState } from 
 import { Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
+import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 
 type DropdownItem = {
   label: string;
@@ -25,8 +26,13 @@ type DropdownMenuProps = {
   triggerLabel?: string;
   items: DropdownItem[];
   align?: "left" | "right";
-  /** Side of the trigger the menu opens toward. */
-  side?: "top" | "bottom";
+  /**
+   * Side of the trigger the menu opens toward (default "auto"): "auto" prefers
+   * below and flips up when the items cannot fit below and there is more room
+   * above, Popover's rule. Either way the menu is capped to the measured space
+   * and scrolls, so it never leaves the screen.
+   */
+  side?: "top" | "bottom" | "auto";
   className?: string;
   /** Controlled open state; leave undefined for internal (trigger-driven) state. */
   open?: boolean;
@@ -40,7 +46,7 @@ export function DropdownMenu({
   triggerLabel,
   items,
   align = "left",
-  side = "bottom",
+  side = "auto",
   className,
   open: controlledOpen,
   onOpenChange,
@@ -56,6 +62,9 @@ export function DropdownMenu({
   const id = useId();
   const menuId = `${id}-menu`;
   const { floatingRef, positionStyle } = useHorizontalViewportCollision(open, align);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const placement = useVerticalPlacement(open, containerRef, menuRef, side);
+  const resolvedSide = placement?.side ?? (side === "top" ? "top" : "bottom");
 
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
@@ -173,60 +182,70 @@ export function DropdownMenu({
         </button>
       )}
       {open && (
+        // The wrapper takes the measured space (see useVerticalPlacement); the
+        // menu inside scrolls when its items need more.
         <div
           ref={floatingRef}
-          id={menuId}
-          role="menu"
-          style={positionStyle}
-          onKeyDown={handleMenuKeyDown}
+          style={{ ...positionStyle, maxHeight: placement ? `${placement.space}px` : undefined }}
           className={cn(
-            "ra-motion-overlay-pop absolute z-50 min-w-[184px] max-w-[calc(100vw-1rem)] rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1",
-            side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
+            "absolute z-50 flex w-max max-w-[calc(100vw-1rem)] flex-col",
+            resolvedSide === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
             align === "left" ? "left-0" : "right-0",
-            side === "top"
-              ? align === "left"
-                ? "origin-bottom-left"
-                : "origin-bottom-right"
-              : align === "left"
-                ? "origin-top-left"
-                : "origin-top-right",
           )}
         >
-          {items.map((item, i) => (
-            <button
-              key={item.label}
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
-              role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-              aria-checked={item.checked}
-              tabIndex={i === activeIndex ? 0 : -1}
-              disabled={item.disabled}
-              onClick={() => {
-                item.onClick();
-                close();
-              }}
-              onMouseEnter={() => setActiveIndex(i)}
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm outline-none transition-colors",
-                item.destructive
-                  ? cn(
-                      "text-red-700 dark:text-red-400",
-                      i === activeIndex
-                        ? "bg-red-50 dark:bg-red-500/15"
-                        : "hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-500/15 dark:focus:bg-red-500/15",
-                    )
-                  : cn("text-fg-muted", i === activeIndex ? "bg-fill text-fg" : "hover:bg-fill focus:bg-fill"),
-                item.disabled && "cursor-not-allowed opacity-50",
-              )}
-            >
-              {item.icon && (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center text-fg-subtle">{item.icon}</span>
-              )}
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
-            </button>
-          ))}
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            onKeyDown={handleMenuKeyDown}
+            className={cn(
+              "min-h-0 min-w-[184px] max-w-full overflow-y-auto rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1",
+              resolvedSide === "top" ? "ra-motion-overlay-pop-up" : "ra-motion-overlay-pop",
+              resolvedSide === "top"
+                ? align === "left"
+                  ? "origin-bottom-left"
+                  : "origin-bottom-right"
+                : align === "left"
+                  ? "origin-top-left"
+                  : "origin-top-right",
+            )}
+          >
+            {items.map((item, i) => (
+              <button
+                key={item.label}
+                ref={(el) => {
+                  itemRefs.current[i] = el;
+                }}
+                role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+                aria-checked={item.checked}
+                tabIndex={i === activeIndex ? 0 : -1}
+                disabled={item.disabled}
+                onClick={() => {
+                  item.onClick();
+                  close();
+                }}
+                onMouseEnter={() => setActiveIndex(i)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm outline-none transition-colors",
+                  item.destructive
+                    ? cn(
+                        "text-red-700 dark:text-red-400",
+                        i === activeIndex
+                          ? "bg-red-50 dark:bg-red-500/15"
+                          : "hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-500/15 dark:focus:bg-red-500/15",
+                      )
+                    : cn("text-fg-muted", i === activeIndex ? "bg-fill text-fg" : "hover:bg-fill focus:bg-fill"),
+                  item.disabled && "cursor-not-allowed opacity-50",
+                )}
+              >
+                {item.icon && (
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center text-fg-subtle">{item.icon}</span>
+                )}
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

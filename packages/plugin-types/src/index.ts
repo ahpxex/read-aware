@@ -2024,6 +2024,10 @@ export type PluginAnnotationsDomain = {
     page(input?: import("@read-aware/core").AnnotationPageQuery): Promise<import("@read-aware/core").AnnotationPage>;
     /** annotations >=1.1.0. Missing IDs return null; read failures reject. */
     get(annotationId: string): Promise<PluginAnnotation | null>;
+    /** One bounded read, not a whole-collection export: it covers at most one page
+     * (100 items, fewer when the 1 MiB page budget ends it sooner) and rejects with
+     * `annotations/read-budget-exceeded` when more items match. Use `page` and
+     * follow `nextCursor` for a collection that can grow past that. */
     list(filter?: {
       bookId?: string;
       kind?: "highlight" | "note" | "ask";

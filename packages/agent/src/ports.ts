@@ -236,6 +236,10 @@ export interface AnnotationsPort {
     input?: import("@read-aware/core").AnnotationPageQuery,
   ): Promise<import("@read-aware/core").AnnotationPage>;
   getAnnotation(annotationId: Id): Promise<AnnotationItem | null>;
+  /** One bounded read (the domain's `queries.list`): at most one page of 100 items,
+   * fewer under the 1 MiB page budget, rejecting with `annotations/read-budget-exceeded`
+   * when more match. A tool that can see a larger collection must use
+   * `pageAnnotations` and follow `nextCursor`. */
   listAnnotations(filter?: { bookId?: Id; query?: string; kind?: AnnotationKind }): Promise<AnnotationItem[]>;
   createHighlight(
     input: {

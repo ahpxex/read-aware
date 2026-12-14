@@ -59,10 +59,37 @@ export function readFeed(value: unknown): FeedSubscription | null {
   };
 }
 
-/** All subscriptions, newest write first (the collection's natural order). */
+const FEED_PAGE = 200;
+/** Whole-scan restarts tolerated before a racing writer is reported as a conflict. */
+const FEED_SCAN_ATTEMPTS = 3;
+
+/**
+ * All subscriptions, newest write first (the collection's natural order). Paged
+ * to the end: a single bounded `list` used to cap this at 1000, so refresh, the
+ * feed list, the Agent tool and book-removal cleanup silently missed the rest.
+ * A write during the scan expires the cursor; the scan restarts from the first
+ * page rather than combining two snapshots.
+ */
 export async function loadFeeds(ctx: StorageCtx): Promise<FeedSubscription[]> {
-  const documents = await ctx.services.storage.collection(COLLECTION).list<unknown>({ limit: 1000 });
-  return documents.map((document) => readFeed(document.data)).filter((feed): feed is FeedSubscription => feed !== null);
+  for (let attempt = 0; attempt < FEED_SCAN_ATTEMPTS; attempt++) {
+    const feeds: FeedSubscription[] = [];
+    let cursor: string | undefined;
+    let stale = false;
+    do {
+      const page = await ctx.services.storage.collection(COLLECTION).page<unknown>({ limit: FEED_PAGE, cursor });
+      if (page.status === "stale-cursor") {
+        stale = true;
+        break;
+      }
+      for (const row of page.items) {
+        const feed = readFeed(row.data);
+        if (feed) feeds.push(feed);
+      }
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor !== undefined);
+    if (!stale) return feeds;
+  }
+  throw conflict();
 }
 
 export async function getFeed(ctx: StorageCtx, url: string): Promise<FeedSubscription | null> {

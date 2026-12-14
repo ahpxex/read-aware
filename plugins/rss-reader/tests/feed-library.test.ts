@@ -21,7 +21,7 @@ import {
   subscribe,
   unsubscribeFeed,
 } from "../src/feed-library";
-import { getFeed, reclaimFeedContent, upsertFeed } from "../src/storage";
+import { getFeed, loadFeeds, reclaimFeedContent, upsertFeed } from "../src/storage";
 import type { RssPluginContext } from "../src/types";
 import { importOpml } from "../src/opml-import";
 import { feedDetailView, importOpmlView } from "../src/views";
@@ -617,6 +617,54 @@ test("the removal decision must persist before host deletion; late cleanup prese
   release();
   await expect(removal).rejects.toMatchObject({ code: "plugin/storage-conflict" });
   expect(await getFeed(f.ctx, url)).toEqual(replacement);
+});
+
+const pendingFeed = (target: string, index: number) => ({
+  url: target,
+  title: `Feed ${index}`,
+  bookId: `book-${index}`,
+  addedAt: "",
+  lastFetched: "",
+  articles: [],
+});
+
+test("every subscription loads past one page and past the old 1000-row window", async () => {
+  const f = fixture();
+  for (let index = 0; index < 1001; index++)
+    f.table("feeds").set(`${url}/${index}`, pendingFeed(`${url}/${index}`, index));
+  const feeds = await loadFeeds(f.ctx);
+  expect(feeds).toHaveLength(1001);
+  expect(new Set(feeds.map((feed) => feed.url)).size).toBe(1001);
+});
+
+test("a write during the feed scan restarts it from the first page; a writer that never stops is a conflict", async () => {
+  const f = fixture();
+  for (let index = 0; index < 250; index++)
+    f.table("feeds").set(`${url}/${index}`, pendingFeed(`${url}/${index}`, index));
+  const collection = f.ctx.services.storage.collection;
+  let racing = 1;
+  let late = 0;
+  f.ctx.services.storage.collection = (name) => {
+    const value = collection(name);
+    return {
+      ...value,
+      page: async <T>(filter?: PluginDocumentPageFilter) => {
+        const page = await value.page<T>(filter);
+        // Another write lands after each first page while `racing` lasts.
+        if (!filter?.cursor && racing > 0) {
+          racing--;
+          late++;
+          f.table("feeds").set(`${url}/late-${late}`, pendingFeed(`${url}/late-${late}`, 999));
+        }
+        return page;
+      },
+    };
+  };
+  const feeds = await loadFeeds(f.ctx);
+  expect(feeds).toHaveLength(251); // the restarted scan sees the late write once, without duplicates
+  expect(new Set(feeds.map((feed) => feed.url)).size).toBe(251);
+  racing = Number.POSITIVE_INFINITY;
+  await expect(loadFeeds(f.ctx)).rejects.toMatchObject({ code: "plugin/storage-conflict" });
 });
 
 test("pending removal recovery scans every page before mutation and retains ordinary subscriptions", async () => {

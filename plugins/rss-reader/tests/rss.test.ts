@@ -25,6 +25,12 @@ function memoryStorage(kv: Record<string, unknown> = {}) {
         documents.delete(id);
       },
       list: async () => [...documents.entries()].map(([id, data]) => ({ id, data, updatedAt: "" })),
+      // One page holds everything: these tests exercise reading, not paging.
+      page: async () => ({
+        status: "ready",
+        items: [...documents.entries()].map(([id, data]) => ({ id, data, updatedAt: "", revision: "" })),
+        nextCursor: null,
+      }),
     }),
   };
   return {

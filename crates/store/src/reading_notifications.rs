@@ -340,6 +340,11 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
             Some((value, close)) => {
                 out.push_str(value);
                 rest = &after[close + 1..];
+                // A title cut short ends in an ellipsis, which ends the
+                // sentence as well: "…", not "….".
+                if value.ends_with('…') {
+                    rest = rest.strip_prefix('.').unwrap_or(rest);
+                }
             }
             None => {
                 out.push('{');

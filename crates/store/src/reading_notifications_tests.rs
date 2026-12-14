@@ -334,6 +334,24 @@ fn templates_fill_each_placeholder_once() {
     assert_eq!(short_title(&long).chars().count(), BOOK_TITLE_MAX);
     assert!(short_title(&long).ends_with('…'));
     assert_eq!(short_title("  Two\n words "), "Two words");
+    // A cut title's ellipsis takes the sentence's period; a whole title
+    // keeps it, and so does punctuation of other scripts.
+    let cut = short_title(&long);
+    assert_eq!(
+        fill("You've just started {book}.", &[("book", &cut)]),
+        format!("You've just started {cut}")
+    );
+    assert_eq!(
+        fill("You've just started {book}.", &[("book", "Sapiens")]),
+        "You've just started Sapiens."
+    );
+    assert_eq!(
+        fill(
+            "《{book}》读到了 {percent}。",
+            &[("book", &cut), ("percent", "5%")]
+        ),
+        format!("《{cut}》读到了 5%。")
+    );
 }
 
 #[test]

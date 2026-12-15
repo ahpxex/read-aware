@@ -181,6 +181,18 @@ const ASYNC_ONLY: &[(&str, &str)] = &[
         "backup_export_choose_destination",
         "awaits the dialog plugin's callback; the dialog runs off the runtime",
     ),
+    (
+        "export_choose_folder",
+        "awaits the folder dialog (macOS hops to the main thread inside it), then issues an in-memory grant",
+    ),
+    (
+        "export_folder_pick_start",
+        "Android: one JNI call through on_main_thread in library_export::android; a no-op elsewhere",
+    ),
+    (
+        "export_folder_pick_poll",
+        "Android: one JNI call through on_main_thread, then an in-memory grant; None elsewhere",
+    ),
 ];
 
 /// Async commands that briefly take a std mutex on plain in-memory state that

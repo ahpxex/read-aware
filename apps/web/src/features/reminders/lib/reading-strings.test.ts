@@ -29,8 +29,13 @@ test("number templates read right for every number in every language", () => {
 test("hours and minutes join as each language joins units", () => {
   for (const locale of LOCALES) {
     const template = hoursMinutesTemplate(locale);
+    expect(template.split("{hours}"), locale).toHaveLength(2);
+    expect(template.split("{minutes}"), locale).toHaveLength(2);
     expect(template.indexOf("{hours}"), locale).toBeLessThan(template.indexOf("{minutes}"));
-    expect(template.replace("{hours}", "").replace("{minutes}", ""), locale).toMatch(/^\s?$/u);
+    // The joiner is the ICU build's: German is "{hours} {minutes}" in Apple's
+    // ICU and "{hours}, {minutes}" in the one Bun bundles on Linux. Either
+    // way it is only spacing and punctuation, never words of its own.
+    expect(template.replace("{hours}", "").replace("{minutes}", ""), locale).toMatch(/^[\s\p{P}]*$/u);
   }
   expect(hoursMinutesTemplate("ja")).toBe("{hours}{minutes}");
   expect(hoursMinutesTemplate("ru")).toBe("{hours} {minutes}");

@@ -97,8 +97,15 @@ describe("schedule summary", () => {
     expect(scheduleSummary({ kind: "weekly", time: "08:30", weekdays: [1, 3] }, t, "en-US")).toBe(
       'reminders.schedule.weekly:{"weekdays":"Mon, Wed","time":"8:30 AM"}',
     );
+    // How the date and time join ("Jan 9 at 7:45" or "Jan 9, 7:45") is the
+    // ICU build's data, not ours: Apple's ICU and the one Bun bundles on
+    // Linux differ. What the summary owns is the parts and the year rule.
     const at = new Date(2030, 0, 9, 7, 45);
-    expect(scheduleSummary({ kind: "once", at: at.toISOString() }, t, "en-US", now)).toBe("Wed, Jan 9 at 7:45 AM");
+    const once = scheduleSummary({ kind: "once", at: at.toISOString() }, t, "en-US", now);
+    for (const part of ["Wed", "Jan 9", "7:45 AM"]) expect(once).toContain(part);
+    expect(once).not.toContain("2030");
+    const nextYear = new Date(2031, 0, 9, 7, 45);
+    expect(scheduleSummary({ kind: "once", at: nextYear.toISOString() }, t, "en-US", now)).toContain("2031");
   });
 });
 

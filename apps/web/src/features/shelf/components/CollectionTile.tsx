@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { CaretRight, FolderSimple } from "@phosphor-icons/react";
+import { CaretRight, FolderSimple, Stack } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
@@ -135,12 +135,7 @@ function CoverStack({
 const VEIL =
   "pointer-events-none absolute inset-0 bg-stone-950/0 transition-colors pointer-fine:group-hover:bg-stone-950/75 pointer-fine:group-focus-within:bg-stone-950/75";
 
-/**
- * The collection's details, worn like a book's: with a fine pointer they
- * appear on the front card, veiled like the cards behind it, on hover or
- * focus. Touch has no hover, so there the name and count ride a band along
- * the front cover's foot instead (`StackBand`) and are always there to read.
- */
+/** The expanded details replace the band on hover or focus. */
 function StackVeil({ name, count, titles }: { name: string; count: string; titles: string[] }) {
   return (
     <div
@@ -150,7 +145,11 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
       )}
     >
       <div className="min-w-0">
-        <span className="line-clamp-3 font-serif text-sm font-medium leading-tight break-words text-white/95">
+        {/* The band already supplies the button's accessible name. */}
+        <span
+          aria-hidden="true"
+          className="line-clamp-3 font-serif text-sm font-medium leading-tight break-words text-white/95"
+        >
           {name}
         </span>
         <span className="mt-1 block font-sans text-[11px] tabular-nums text-white/70">{count}</span>
@@ -168,18 +167,29 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
   );
 }
 
+/** Touch keeps the count at the foot of the cover since it has no hover details. */
 function StackBand({ name, count }: { name: string; count: string }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-stone-950/70 px-2 py-1.5 pointer-fine:hidden">
-      <span className="block truncate font-serif text-xs font-medium leading-tight text-white/95">{name}</span>
-      <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-white/70">{count}</span>
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-x-0 bottom-0 bg-stone-950/70 px-2 py-1.5 text-white/95",
+        "pointer-fine:bottom-[12%] pointer-fine:flex items-center justify-center gap-1.5",
+        "pointer-fine:border-y pointer-fine:border-white/20 pointer-fine:bg-stone-900/90 pointer-fine:py-2 pointer-fine:shadow-sm",
+        "transition-opacity motion-reduce:transition-none pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0",
+      )}
+    >
+      <Stack size={15} aria-hidden="true" className="hidden shrink-0 pointer-fine:block" />
+      <span className="block truncate font-serif text-xs font-medium leading-tight pointer-fine:text-sm pointer-fine:tracking-wide">
+        {name}
+      </span>
+      <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-white/70 pointer-fine:hidden">{count}</span>
     </div>
   );
 }
 
 /**
  * A collection rendered as a shelf peer — a stack of its covers on exactly a
- * book's footprint, its name and count shown the way a book shows its title. Opens
+ * book's footprint, with its name across the front cover. Opens
  * the collection on click; accepts book drags from the shelf as a drop target.
  */
 export function CollectionTile({ data, layout, onOpen, onDropBooks }: CollectionTileProps) {
@@ -232,12 +242,12 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
             spreads
             front={
               <>
+                <StackBand name={data.name} count={countLabel} />
                 <StackVeil
                   name={data.name}
                   count={countLabel}
                   titles={data.covers.slice(0, COLLECTION_STACK_DEPTH).map((cover) => cover.title)}
                 />
-                <StackBand name={data.name} count={countLabel} />
               </>
             }
           />

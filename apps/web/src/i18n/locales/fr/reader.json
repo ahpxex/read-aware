@@ -12,6 +12,8 @@
   "closeContents": "Fermer le sommaire",
   "closeNotesPanel": "Fermer les notes",
   "closeChat": "Fermer la discussion",
+  "pinPanel": "Épingler à côté du texte",
+  "unpinPanel": "Ne plus épingler à côté du texte",
   "noToc": "Ce fichier ne propose pas de table des matières navigable.",
   "tocExpand": "Développer {{label}}",
   "tocCollapse": "Réduire {{label}}",

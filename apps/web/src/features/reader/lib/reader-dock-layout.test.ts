@@ -2,10 +2,44 @@ import { describe, expect, test } from "bun:test";
 import { MIN_READING_COLUMN_PX, NO_DOCK_RESERVATION, reserveReaderDocks } from "./reader-dock-layout";
 
 const sizes = { toc: 288, chat: 352 };
-const both = { exclusive: false, leftOpen: true, rightOpen: true, sizes };
+const pinned = { left: true, right: true };
+const both = { exclusive: false, leftOpen: true, rightOpen: true, pins: pinned, sizes };
 
 describe("reserveReaderDocks", () => {
-  test("open docks take their committed widths from the page", () => {
+  test("unpinned docks float over the page however wide the window", () => {
+    expect(reserveReaderDocks({ ...both, pins: { left: false, right: false }, workspaceWidth: 4000 })).toEqual(
+      NO_DOCK_RESERVATION,
+    );
+  });
+
+  test("each side's pin is its own: one pinned dock takes room, the other floats", () => {
+    expect(reserveReaderDocks({ ...both, pins: { left: false, right: true }, workspaceWidth: 1600 })).toEqual({
+      left: 0,
+      right: 352,
+    });
+    expect(reserveReaderDocks({ ...both, pins: { left: true, right: false }, workspaceWidth: 1600 })).toEqual({
+      left: 288,
+      right: 0,
+    });
+    // A pin on a closed side reserves nothing.
+    expect(
+      reserveReaderDocks({ ...both, leftOpen: false, pins: { left: true, right: false }, workspaceWidth: 1600 }),
+    ).toEqual(NO_DOCK_RESERVATION);
+  });
+
+  test("an unpinned dock leaves the pinned one the whole margin above the minimum column", () => {
+    // Both pinned would not fit, but the floating contents dock takes nothing.
+    const width = 352 + MIN_READING_COLUMN_PX;
+    expect(reserveReaderDocks({ ...both, pins: { left: false, right: true }, workspaceWidth: width })).toEqual({
+      left: 0,
+      right: 352,
+    });
+    expect(reserveReaderDocks({ ...both, pins: { left: false, right: true }, workspaceWidth: width - 1 })).toEqual(
+      NO_DOCK_RESERVATION,
+    );
+  });
+
+  test("open pinned docks take their committed widths from the page", () => {
     expect(reserveReaderDocks({ ...both, workspaceWidth: 1600 })).toEqual({ left: 288, right: 352 });
     expect(reserveReaderDocks({ ...both, leftOpen: false, workspaceWidth: 1600 })).toEqual({ left: 0, right: 352 });
     expect(reserveReaderDocks({ ...both, rightOpen: false, workspaceWidth: 1600 })).toEqual({ left: 288, right: 0 });

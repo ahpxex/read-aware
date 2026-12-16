@@ -108,10 +108,10 @@ const closedTransient = (bookId: string, origin: DomainActor): TransientPanels =
  *
  * Docked (desktop/tablet) layout persists the TOC, notes and chat docks per
  * book so a book reopens as it was left. A dock the page makes room for
- * (`reserved`) is a column beside the book: it stays on screen while the
- * chrome comes and goes, so the reader can read alongside it. One the window
- * is too narrow to make room for floats over the page and shows with the
- * chrome. Exclusive (phone) layout shows the panels as full-screen sheets over
+ * (`reserved`: its side is pinned and the window is wide enough) is a column
+ * beside the book: it stays on screen while the chrome comes and goes, so the
+ * reader can read alongside it. Any other dock floats over the page and shows
+ * with the chrome. Exclusive (phone) layout shows the panels as full-screen sheets over
  * the page, where a restored or remembered sheet is an obstacle rather than a
  * convenience: there they are transient like the appearance popover, close
  * whenever the chrome hides, and never touch the persisted docked layout. */
@@ -144,7 +144,7 @@ export function useReaderPanels(
     appearance: currentTransient?.appearance === true,
   };
   // What is on screen. Transient panels already close with the chrome; a
-  // floating dock hides with it; a reserved dock stays beside the page.
+  // floating dock hides with it; a reserved (pinned) dock stays beside the page.
   const leftShown = !exclusive && (visible || reserved.left);
   const rightShown = exclusive ? visible : visible || reserved.right;
   useLayoutEffect(() => {

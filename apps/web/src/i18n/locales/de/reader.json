@@ -12,6 +12,8 @@
   "closeContents": "Inhaltsverzeichnis schließen",
   "closeNotesPanel": "Notizen schließen",
   "closeChat": "Chat schließen",
+  "pinPanel": "Neben dem Text anheften",
+  "unpinPanel": "Nicht mehr neben dem Text anheften",
   "noToc": "Diese Datei stellt kein navigierbares Inhaltsverzeichnis bereit.",
   "tocExpand": "{{label}} aufklappen",
   "tocCollapse": "{{label}} zuklappen",

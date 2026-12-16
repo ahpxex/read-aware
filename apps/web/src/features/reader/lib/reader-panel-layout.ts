@@ -5,8 +5,8 @@
  * `reader-overrides`) lets a book reopen with its panels exactly as left.
  *
  * Only the docked (desktop/tablet) layout reads and writes this store. The
- * docks are columns beside the page there, so each one stays as it was left:
- * the contents, the notes (the left dock's other view) and the AI chat. The
+ * docks are remembered there, so each one stays as it was left: the contents,
+ * the notes (the left dock's other view) and the AI chat. The
  * exclusive phone layout keeps its full-screen sheets transient in
  * `useReaderPanels`, so a phone session neither restores nor records them here.
  */

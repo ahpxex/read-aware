@@ -1,9 +1,10 @@
 import type { ReaderPanelSizes } from "@read-aware/core";
+import type { ReaderDockPins } from "./reader-dock-pins";
 
 /**
- * The narrowest page column the docks may leave the book. Below it a dock no
- * longer takes room from the page: it floats over the page with the chrome, as
- * every dock did before docks reserved their width.
+ * The narrowest page column pinned docks may leave the book. Below it a pinned
+ * dock no longer takes room from the page: it floats over the page with the
+ * chrome, as an unpinned dock does.
  */
 export const MIN_READING_COLUMN_PX = 360;
 
@@ -19,6 +20,8 @@ export type ReaderDockInputs = {
   leftOpen: boolean;
   /** The right dock (the AI chat) is open. */
   rightOpen: boolean;
+  /** The sides the reader pinned beside the page; an unpinned dock floats. */
+  pins: ReaderDockPins;
   /** Committed dock widths — never a drag in progress, so a drag reflows the
    * book once, on release. */
   sizes: ReaderPanelSizes;
@@ -28,21 +31,23 @@ export type ReaderDockInputs = {
 };
 
 /**
- * Which open docks sit beside the page instead of over it. Both do when the
- * page keeps `MIN_READING_COLUMN_PX`; otherwise the left dock yields first —
- * the chat is the one read alongside the book, the contents and notes are
- * visited — and then the chat, when even it alone would leave too little.
+ * Which open docks sit beside the page instead of over it. A dock floats over
+ * the page unless the reader pinned its side. Pinned docks all sit beside it
+ * when the page keeps `MIN_READING_COLUMN_PX`; otherwise the left dock yields
+ * first — the chat is the one read alongside the book, the contents and notes
+ * are visited — and then the chat, when even it alone would leave too little.
  */
 export function reserveReaderDocks({
   exclusive,
   leftOpen,
   rightOpen,
+  pins,
   sizes,
   workspaceWidth,
 }: ReaderDockInputs): ReaderDockReservation {
   if (exclusive || !(workspaceWidth > 0)) return NO_DOCK_RESERVATION;
-  const left = leftOpen ? sizes.toc : 0;
-  const right = rightOpen ? sizes.chat : 0;
+  const left = leftOpen && pins.left ? sizes.toc : 0;
+  const right = rightOpen && pins.right ? sizes.chat : 0;
   const candidates: ReaderDockReservation[] = [
     { left, right },
     { left: 0, right },

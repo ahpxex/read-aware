@@ -9,6 +9,7 @@ import {
   ListBullets,
   MagnifyingGlass,
   Notebook,
+  PushPin,
   TextAa,
   X,
 } from "@phosphor-icons/react";
@@ -37,6 +38,7 @@ import { buildProgressMarks } from "../lib/reader-progress";
 import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useReaderPanels } from "../hooks/useReaderPanels";
 import { useReaderPanelSizes } from "../hooks/useReaderPanelSizes";
+import { useReaderDockPins } from "../hooks/useReaderDockPins";
 import { useReaderModeSelection } from "../hooks/useReaderModeSelection";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel";
@@ -92,7 +94,7 @@ type ReaderShellOverlayProps = {
   /** The book has running text a text-unit mode can step through (see useReadingModeSupport). */
   textUnitModeSupported?: boolean;
   /** The room the page makes for each open dock (see useReaderDockReservation).
-   * A dock with room stays beside the page; one without floats over it. */
+   * A pinned dock with room stays beside the page; any other floats over it. */
   docks?: ReaderDockReservation;
 };
 
@@ -182,6 +184,7 @@ export function ReaderShellOverlay({
   // The phone bottom bar's drawer, named by the toolbar icons that open it.
   const drawerId = useId();
   const { sizes, adjust: adjustPanel, persist: persistPanelSizes } = useReaderPanelSizes();
+  const { pins: dockPins, togglePin: toggleDockPin } = useReaderDockPins();
 
   // Phone-width: the side docks become full-screen sheets (below the top bar),
   // so only one can be open at a time and resizing is meaningless.
@@ -908,15 +911,17 @@ export function ReaderShellOverlay({
 
       {/* Middle zone -- panels dock to the edges while the reader shows through.
           The panels stay mounted; whether each is revealed comes from
-          useReaderPanels. A dock the page makes room for stays beside it while
-          the chrome comes and goes; one without room floats over the page and
-          shows with the chrome. Docks keep their open state, so dismissing
+          useReaderPanels. A dock floats over the page and shows with the
+          chrome unless its side is pinned; a pinned dock the page makes room
+          for stays beside it while the chrome comes and goes (one the window
+          is too narrow for floats). Docks keep their open state, so dismissing
           then re-opening the header restores whatever was showing (and avoids
           a re-fetch flash); phone sheets are closed by the hook when the
           chrome hides. Off a phone the zone runs up under the top bar, so a
-          dock fills the window's height: its top band (title and close) sits
-          beneath the bar, covered while the bar shows and revealed when it
-          hides, and the dock's content never moves as the chrome toggles. */}
+          dock fills the window's height and its content never moves as the
+          chrome toggles: the bar covers the dock's top, and the dock's band
+          (title, pin and close) sits just below the bar, reachable whether
+          the bar shows or not. */}
       <div
         className="pointer-events-none relative z-10 flex min-h-0 flex-1 items-stretch justify-between"
         style={isPhone ? undefined : { marginTop: "calc(-1 * var(--ra-reader-bar-height))" }}
@@ -976,7 +981,8 @@ export function ReaderShellOverlay({
               title={sideView === "notes" ? t("notes") : t("contents")}
               closeLabel={sideView === "notes" ? t("closeNotesPanel") : t("closeContents")}
               onClose={closeSide}
-              covered={visible}
+              pinned={dockPins.left}
+              onTogglePin={() => toggleDockPin("left")}
             />
             <div className="min-h-0 flex-1">{sidePanel(sideView)}</div>
             <ReaderResizeHandle
@@ -1021,7 +1027,8 @@ export function ReaderShellOverlay({
                 title={t("aiChat")}
                 closeLabel={t("closeChat")}
                 onClose={() => setNotesOpen(false)}
-                covered={visible}
+                pinned={dockPins.right}
+                onTogglePin={() => toggleDockPin("right")}
               />
             </>
           )}
@@ -1054,29 +1061,46 @@ export function ReaderShellOverlay({
   );
 }
 
-/** A dock's top band: as tall as the top bar, which covers it while it shows.
- * Once the chrome hides, the band names the dock and offers to close it, so a
- * dock that stays beside the page can be dismissed without the chrome. */
+/** A dock's top: a strip as tall as the top bar, which covers it while the bar
+ * shows, then the band naming the dock, with its pin and close buttons. The
+ * band sits below the bar, so it is in reach whether the chrome shows or not:
+ * a floating dock shows only with the chrome, and a pinned one stays without
+ * it. The pin keeps the dock beside the page; the button shows the choice even
+ * where the window is too narrow and the pinned dock floats. */
 function DockBand({
   title,
   closeLabel,
   onClose,
-  covered,
+  pinned,
+  onTogglePin,
 }: {
   title: string;
   closeLabel: string;
   onClose: () => void;
-  /** The top bar shows over the band; its controls are the ones to use then. */
-  covered: boolean;
+  pinned: boolean;
+  onTogglePin: () => void;
 }) {
+  const { t } = useTranslation("reader");
+  const pinLabel = pinned ? t("unpinPanel") : t("pinPanel");
   return (
-    <div
-      inert={covered}
-      className="flex shrink-0 items-center justify-between gap-2 pl-4 pr-2"
-      style={{ height: "var(--ra-reader-bar-height)", paddingTop: "var(--ra-safe-top)" }}
-    >
-      <span className="min-w-0 truncate text-caption text-fg-muted">{title}</span>
-      <IconButton size="sm" label={closeLabel} onClick={onClose} icon={<X size={16} aria-hidden="true" />} />
-    </div>
+    <>
+      <div aria-hidden="true" className="shrink-0" style={{ height: "var(--ra-reader-bar-height)" }} />
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 pl-4 pr-2">
+        <span className="min-w-0 truncate text-caption text-fg-muted">{title}</span>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Tooltip content={pinLabel} side="bottom">
+            <IconButton
+              size="sm"
+              label={pinLabel}
+              aria-pressed={pinned}
+              onClick={onTogglePin}
+              className={cn(pinned && "text-fg")}
+              icon={<PushPin size={16} weight={pinned ? "fill" : "regular"} aria-hidden="true" />}
+            />
+          </Tooltip>
+          <IconButton size="sm" label={closeLabel} onClick={onClose} icon={<X size={16} aria-hidden="true" />} />
+        </div>
+      </div>
+    </>
   );
 }

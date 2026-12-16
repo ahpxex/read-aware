@@ -11,6 +11,7 @@ import type { LibraryBook } from "../../library/lib/library-types";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
 import { useReaderControls } from "../hooks/useReaderControls";
 import { DEFAULT_PANEL_LAYOUT, updateReaderPanelLayout } from "../lib/reader-panel-layout";
+import { readReaderDockPins, setReaderDockPinned } from "../lib/reader-dock-pins";
 import type { TocEntry } from "../lib/reader-types";
 import { BUILTIN_READER_PALETTES } from "../../settings/lib/reader-theme";
 import ResultsStories from "./ReaderContentsResults.stories";
@@ -381,13 +382,66 @@ export const ContentsPanel: Story = {
   },
 };
 
+/** Both docks float unless the story pins one: each pin story starts unpinned. */
+const unpinnedDocks = async () => {
+  await setReaderDockPinned("left", false);
+  await setReaderDockPinned("right", false);
+  return async () => {
+    await setReaderDockPinned("left", false);
+    await setReaderDockPinned("right", false);
+  };
+};
+
+/** A button inside a dock receives a click at its centre: nothing covers it. */
+async function reachable(canvasElement: HTMLElement, button: HTMLElement) {
+  await waitFor(() => expect(button.closest("[inert]")).toBeNull());
+  await waitFor(() => {
+    const box = button.getBoundingClientRect();
+    const hit = canvasElement.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return expect(hit?.closest("button")).toBe(button);
+  });
+}
+
 /**
- * The chat docked beside a page that made room for it (the reader workspace
+ * The chat floats over the page by default and shows with the chrome. Its band
+ * sits below the top bar, so the pin is in reach while the bar shows; pinning
+ * the right side is remembered for every book.
+ */
+export const FloatingChatPin: Story = {
+  args: { book: panelBook },
+  render: (args) => <OpenBook {...args} />,
+  beforeEach: async () => {
+    const reopen = await closedPanels();
+    const unpin = await unpinnedDocks();
+    return async () => {
+      await reopen();
+      await unpin();
+    };
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await control(canvasElement, "Chat"));
+    const dock = await openSidePanel(canvasElement, "AI chat");
+    const pin = within(dock).getByRole("button", { name: "Pin beside the page" });
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
+    await reachable(canvasElement, pin);
+    await userEvent.click(pin);
+    const unpin = await within(dock).findByRole("button", { name: "Unpin from beside the page" });
+    await expect(unpin).toHaveAttribute("aria-pressed", "true");
+    await expect(readReaderDockPins()).toEqual({ left: false, right: true });
+    // A floating dock hides with the chrome.
+    const { sessionId } = readingRuntime.snapshot();
+    if (!sessionId) throw new Error("the story's reading session is not open");
+    await readingRuntime.setControls(false, undefined, { sessionId });
+    await waitFor(() => expect(dock).toHaveAttribute("inert"));
+  },
+};
+
+/**
+ * The chat pinned beside a page that made room for it (the reader workspace
  * insets the page by `docks`): the dock stays on screen when the chrome hides,
- * and its top band, under the hidden top bar, names it and closes it. The
- * click must reach the band's button, not a transparent bar over it — on
- * engines without `inert` the hidden bar is only kept out of the way by
- * being invisible.
+ * and its band still names it, unpins it and closes it. The click must reach
+ * the band's button, not a transparent bar over it — on engines without
+ * `inert` the hidden bar is only kept out of the way by being invisible.
  */
 export const ReservedChatDock: Story = {
   args: { book: panelBook, docks: { left: 0, right: 352 } },
@@ -400,13 +454,8 @@ export const ReservedChatDock: Story = {
     if (!sessionId) throw new Error("the story's reading session is not open");
     await readingRuntime.setControls(false, undefined, { sessionId });
     const close = within(dock).getByRole("button", { name: "Close chat" });
-    await waitFor(() => expect(close.closest("[inert]")).toBeNull());
     await expect(dock).not.toHaveAttribute("inert");
-    await waitFor(() => {
-      const box = close.getBoundingClientRect();
-      const hit = canvasElement.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      return expect(hit?.closest("button")).toBe(close);
-    });
+    await reachable(canvasElement, close);
     await userEvent.click(close);
     await waitFor(() => expect(dock).toHaveAttribute("inert"));
   },

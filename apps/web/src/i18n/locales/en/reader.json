@@ -12,6 +12,8 @@
   "closeContents": "Close contents",
   "closeNotesPanel": "Close notes",
   "closeChat": "Close chat",
+  "pinPanel": "Pin beside the page",
+  "unpinPanel": "Unpin from beside the page",
   "noToc": "This file does not expose a navigable table of contents.",
   "tocExpand": "Expand {{label}}",
   "tocCollapse": "Collapse {{label}}",

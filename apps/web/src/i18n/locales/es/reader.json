@@ -12,6 +12,8 @@
   "closeContents": "Cerrar el índice",
   "closeNotesPanel": "Cerrar las notas",
   "closeChat": "Cerrar el chat",
+  "pinPanel": "Fijar junto al texto",
+  "unpinPanel": "Dejar de fijar junto al texto",
   "noToc": "Este archivo no incluye un índice navegable.",
   "tocExpand": "Expandir {{label}}",
   "tocCollapse": "Contraer {{label}}",

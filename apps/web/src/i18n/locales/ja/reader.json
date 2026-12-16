@@ -12,6 +12,8 @@
   "closeContents": "目次を閉じる",
   "closeNotesPanel": "メモを閉じる",
   "closeChat": "チャットを閉じる",
+  "pinPanel": "本文の横に固定",
+  "unpinPanel": "固定を解除",
   "noToc": "このファイルには操作可能な目次がありません。",
   "tocExpand": "{{label}}を展開",
   "tocCollapse": "{{label}}を折りたたむ",

@@ -3368,8 +3368,8 @@ The last committed visibility is published through `observeSession`, incrementin
 revision only when the value changes. Even a repeated-value command waits for
 its own React DOM commit. The receipt is `{ status: "completed", sessionId,
 controls: { visible } }`, not proof that a CSS transition or physical raster has
-finished. The header follows it, and so do selected docked panels the window is
-too narrow to make room for; a docked panel the page makes room for stays on
+finished. The header follows it, and so do selected docked panels that float
+over the page; a docked panel pinned beside the page, with room for it, stays on
 screen. Saved panel choices, reading position/history, mode and playback are not
 modified.
 
@@ -3466,11 +3466,13 @@ commit but do not write unchanged preferences or increment semantic revision.
 Opening reveals controls first. Closing does not reveal hidden controls.
 
 In docked layout TOC, annotations (the left dock's notes view) and chat use the
-book-scoped shared KV store. Each open dock takes its preferred width from the
-page, which keeps at least 360 CSS px: when both do not fit the left dock yields
-first, then chat. A dock with room stays visible while controls hide, so
-`panels.<name>.visible` can be true with `controlsVisible: false`; a dock without
-room floats over the page and shows only with the controls. In exclusive
+book-scoped shared KV store. A dock floats over the page and shows only with the
+controls, unless the reader pinned its side (a device-local choice per side, made
+with the pin in the dock's header). A pinned open dock takes its preferred width
+from the page, which keeps at least 360 CSS px: when both do not fit the left
+dock yields first, then chat, and a pinned dock without room floats. A pinned dock
+with room stays visible while controls hide, so `panels.<name>.visible` can be
+true with `controlsVisible: false`. In exclusive
 (narrow-window) layout they are transient full-screen sheets: opening one closes
 the other, nothing is written, the persisted docked layout is neither read nor
 changed, and the sheets close when chrome hides or the breakpoint changes.

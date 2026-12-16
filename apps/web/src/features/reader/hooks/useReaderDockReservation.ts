@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type RefObjec
 import { useAtomValue } from "jotai";
 import { getReaderPanelLayout, readerPanelLayoutStore } from "../lib/reader-panel-layout";
 import { committedReaderPanelSizesAtom } from "../lib/reader-panel-sizes";
-import { readerDockPinsAtom } from "../lib/reader-dock-pins";
+import { readerPinsAtom } from "../lib/reader-pins";
 import { reserveReaderDocks, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
 
@@ -19,7 +19,7 @@ export function useReaderDockReservation(
 ): ReaderDockReservation {
   const { exclusive } = useReaderResponsiveLayout();
   const sizes = useAtomValue(committedReaderPanelSizesAtom);
-  const pins = useAtomValue(readerDockPinsAtom);
+  const pins = useAtomValue(readerPinsAtom);
   const layoutState = useSyncExternalStore(readerPanelLayoutStore.subscribe, readerPanelLayoutStore.getRenderSnapshot);
   const layout = useMemo(() => getReaderPanelLayout(bookId, layoutState.raw), [bookId, layoutState]);
   // The workspace spans the window, so the window's width stands in until the

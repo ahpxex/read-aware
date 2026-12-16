@@ -322,7 +322,7 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
       name: "set_reader_controls",
       label: "Reader controls",
       description:
-        "Show or hide the current reader's header and docked panels. Query get_reading_session.controls first. This changes only chrome visibility: it does not open/close a book, change saved panel choices, start/stop audio, or move the reading position. Completes when the UI commits. Use only for an explicit user request.",
+        "Show or hide the current reader's header and docked panels. A header or docked panel the reader pinned stays on screen while controls are hidden. Query get_reading_session.controls first. This changes only chrome visibility: it does not open/close a book, change saved panel choices, start/stop audio, or move the reading position. Completes when the UI commits. Use only for an explicit user request.",
       parameters: obj({ visible: bool() }),
       executionMode: "sequential",
       execute: async (_id, params, signal) => {

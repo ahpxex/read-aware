@@ -14,6 +14,8 @@
   "closeChat": "Cerrar el chat",
   "pinPanel": "Fijar junto al texto",
   "unpinPanel": "Dejar de fijar junto al texto",
+  "pinHeader": "Fijar la barra superior",
+  "unpinHeader": "Dejar de fijar la barra superior",
   "noToc": "Este archivo no incluye un índice navegable.",
   "tocExpand": "Expandir {{label}}",
   "tocCollapse": "Contraer {{label}}",

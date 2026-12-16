@@ -15,6 +15,7 @@ import { useReadingTimeTracker } from "../hooks/useReadingTimeTracker";
 import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
+import { useReaderHeaderPinned } from "../hooks/useReaderPins";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
@@ -120,6 +121,9 @@ export function ReaderWorkspace({
   // The room the open docks take beside the page, decided before the chrome
   // mounts so a book reopening with a dock open lays out once.
   const docks = useReaderDockReservation(selectedBook.id, workspaceRef);
+  // A pinned top bar stays on screen, so the page starts below it; known
+  // before the chrome mounts for the same reason as the docks' room.
+  const headerPinned = useReaderHeaderPinned();
   const { effective: readerSettings } = useReaderAppearance(selectedBook.id);
   const readerPalette = useReaderPalette(readerSettings.theme);
   const themeBg = readerPalette.bg;
@@ -157,7 +161,7 @@ export function ReaderWorkspace({
   // Hide the native traffic lights only during true immersive reading (book
   // rendered, header dismissed). While the book is still loading or errored
   // there's no immersive view yet, so keep the window controls reachable.
-  useImmersiveWindowControls(standby || overlayVisible || !readerSource);
+  useImmersiveWindowControls(standby || overlayVisible || headerPinned || !readerSource);
 
   // The official plugin supplies unit segmentation; the host still owns
   // the engine bridge and every control. State lives here so the shell header
@@ -221,10 +225,14 @@ export function ReaderWorkspace({
       tabIndex={-1}
       style={{ backgroundColor: themeBg }}
     >
-      {/* The page column: the window less the docks that sit beside it. The
-          book lays itself out in this box, so opening, closing or resizing a
-          dock reflows the text once instead of hiding part of it. */}
-      <div className="absolute inset-y-0" style={{ left: docks.left, right: docks.right }}>
+      {/* The page column: the window less the pinned top bar above it and the
+          docks that sit beside it. The book lays itself out in this box, so
+          pinning the bar or opening, closing or resizing a dock reflows the
+          text once instead of hiding part of it. */}
+      <div
+        className="absolute bottom-0"
+        style={{ top: headerPinned ? "var(--ra-reader-bar-height)" : 0, left: docks.left, right: docks.right }}
+      >
         {readerSource ? (
           <FoliateReaderView
             selectedBook={selectedBook}
@@ -289,7 +297,8 @@ export function ReaderWorkspace({
           <ReaderHeaderFooter
             layout={headerFooterLayout}
             palette={readerPalette}
-            dimmed={headerVisible}
+            // The bar covers the page's header strip only when it is not pinned above the page.
+            dimmed={headerVisible && !headerPinned}
             bookTitle={selectedBook.title}
             chapterTitle={headerFooterChapterTitle}
             progress={readerProgress}

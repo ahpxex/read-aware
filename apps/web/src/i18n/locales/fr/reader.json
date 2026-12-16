@@ -14,6 +14,8 @@
   "closeChat": "Fermer la discussion",
   "pinPanel": "Épingler à côté du texte",
   "unpinPanel": "Ne plus épingler à côté du texte",
+  "pinHeader": "Épingler la barre supérieure",
+  "unpinHeader": "Ne plus épingler la barre supérieure",
   "noToc": "Ce fichier ne propose pas de table des matières navigable.",
   "tocExpand": "Développer {{label}}",
   "tocCollapse": "Réduire {{label}}",

@@ -11,7 +11,7 @@ import type { LibraryBook } from "../../library/lib/library-types";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
 import { useReaderControls } from "../hooks/useReaderControls";
 import { DEFAULT_PANEL_LAYOUT, updateReaderPanelLayout } from "../lib/reader-panel-layout";
-import { readReaderDockPins, setReaderDockPinned } from "../lib/reader-dock-pins";
+import { readReaderPins, setReaderPinned } from "../lib/reader-pins";
 import type { TocEntry } from "../lib/reader-types";
 import { BUILTIN_READER_PALETTES } from "../../settings/lib/reader-theme";
 import ResultsStories from "./ReaderContentsResults.stories";
@@ -382,14 +382,13 @@ export const ContentsPanel: Story = {
   },
 };
 
-/** Both docks float unless the story pins one: each pin story starts unpinned. */
-const unpinnedDocks = async () => {
-  await setReaderDockPinned("left", false);
-  await setReaderDockPinned("right", false);
-  return async () => {
-    await setReaderDockPinned("left", false);
-    await setReaderDockPinned("right", false);
-  };
+/** The bar and the docks come and go unless the story pins one: each pin story starts unpinned. */
+const unpinAll = async () => {
+  for (const target of ["header", "left", "right"] as const) await setReaderPinned(target, false);
+};
+const unpinned = async () => {
+  await unpinAll();
+  return unpinAll;
 };
 
 /** A button inside a dock receives a click at its centre: nothing covers it. */
@@ -412,7 +411,7 @@ export const FloatingChatPin: Story = {
   render: (args) => <OpenBook {...args} />,
   beforeEach: async () => {
     const reopen = await closedPanels();
-    const unpin = await unpinnedDocks();
+    const unpin = await unpinned();
     return async () => {
       await reopen();
       await unpin();
@@ -427,7 +426,7 @@ export const FloatingChatPin: Story = {
     await userEvent.click(pin);
     const unpin = await within(dock).findByRole("button", { name: "Unpin from beside the page" });
     await expect(unpin).toHaveAttribute("aria-pressed", "true");
-    await expect(readReaderDockPins()).toEqual({ left: false, right: true });
+    await expect(readReaderPins()).toEqual({ header: false, left: false, right: true });
     // A floating dock hides with the chrome.
     const { sessionId } = readingRuntime.snapshot();
     if (!sessionId) throw new Error("the story's reading session is not open");

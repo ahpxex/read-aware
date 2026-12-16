@@ -38,7 +38,7 @@ import { buildProgressMarks } from "../lib/reader-progress";
 import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useReaderPanels } from "../hooks/useReaderPanels";
 import { useReaderPanelSizes } from "../hooks/useReaderPanelSizes";
-import { useReaderDockPins } from "../hooks/useReaderDockPins";
+import { useReaderPins } from "../hooks/useReaderPins";
 import { useReaderModeSelection } from "../hooks/useReaderModeSelection";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel";
@@ -184,7 +184,7 @@ export function ReaderShellOverlay({
   // The phone bottom bar's drawer, named by the toolbar icons that open it.
   const drawerId = useId();
   const { sizes, adjust: adjustPanel, persist: persistPanelSizes } = useReaderPanelSizes();
-  const { pins: dockPins, togglePin: toggleDockPin } = useReaderDockPins(bookId, visible);
+  const { pins, headerPinned, togglePin } = useReaderPins(bookId, visible);
 
   // Phone-width: the side docks become full-screen sheets (below the top bar),
   // so only one can be open at a time and resizing is meaningless.
@@ -648,6 +648,9 @@ export function ReaderShellOverlay({
           ? "appearance"
           : null;
   const barsVisible = visible && (phoneSheet === null || phoneSheet === "appearance");
+  // A pinned top bar (never on a phone) stays while the chrome comes and goes;
+  // the reader workspace starts the page below it.
+  const topBarShown = barsVisible || headerPinned;
   const closePhoneSheet = () => {
     if (searchOpen) setSearchOpen(false);
     else if (sideOpen) closeSide();
@@ -726,7 +729,7 @@ export function ReaderShellOverlay({
           Left padding clears the macOS traffic lights when present. */}
       <div
         data-tauri-drag-region="deep"
-        inert={!barsVisible}
+        inert={!topBarShown}
         style={{
           // Left clears the macOS traffic lights (zero on Windows/Linux, where
           // the frameless reader keeps no window controls at all — immersive
@@ -758,7 +761,7 @@ export function ReaderShellOverlay({
           // (Chrome < 102 / < 104) a merely transparent bar would still catch
           // clicks meant for the page or a dock's top band beneath it.
           "pointer-events-auto relative z-20 shrink-0 bg-fill transition-all duration-250 ease-out",
-          barsVisible
+          topBarShown
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-full opacity-0 pointer-events-none",
         )}
@@ -878,6 +881,22 @@ export function ReaderShellOverlay({
                   </span>
                 ) : null;
               })}
+              {/* Not one of the arranged items: the bar's own setting, like
+                  the overflow menu beside it. */}
+              <Tooltip
+                content={headerPinned ? t("unpinHeader") : t("pinHeader")}
+                side="bottom"
+                className="pointer-events-auto"
+              >
+                <IconButton
+                  size="sm"
+                  label={headerPinned ? t("unpinHeader") : t("pinHeader")}
+                  aria-pressed={headerPinned}
+                  onClick={() => togglePin("header")}
+                  className={cn(headerPinned && "text-fg")}
+                  icon={<PushPin size={18} weight={headerPinned ? "fill" : "regular"} aria-hidden="true" />}
+                />
+              </Tooltip>
               <MenuOverflow entries={readerOverflowEntries} className="pointer-events-auto" />
             </div>
           )}
@@ -981,8 +1000,8 @@ export function ReaderShellOverlay({
               title={sideView === "notes" ? t("notes") : t("contents")}
               closeLabel={sideView === "notes" ? t("closeNotesPanel") : t("closeContents")}
               onClose={closeSide}
-              pinned={dockPins.left}
-              onTogglePin={() => toggleDockPin("left")}
+              pinned={pins.left}
+              onTogglePin={() => togglePin("left")}
             />
             <div className="min-h-0 flex-1">{sidePanel(sideView)}</div>
             <ReaderResizeHandle
@@ -1027,8 +1046,8 @@ export function ReaderShellOverlay({
                 title={t("aiChat")}
                 closeLabel={t("closeChat")}
                 onClose={() => setNotesOpen(false)}
-                pinned={dockPins.right}
-                onTogglePin={() => toggleDockPin("right")}
+                pinned={pins.right}
+                onTogglePin={() => togglePin("right")}
               />
             </>
           )}

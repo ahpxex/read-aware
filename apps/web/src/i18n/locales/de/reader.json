@@ -14,6 +14,8 @@
   "closeChat": "Chat schließen",
   "pinPanel": "Neben dem Text anheften",
   "unpinPanel": "Nicht mehr neben dem Text anheften",
+  "pinHeader": "Obere Leiste anheften",
+  "unpinHeader": "Obere Leiste nicht mehr anheften",
   "noToc": "Diese Datei stellt kein navigierbares Inhaltsverzeichnis bereit.",
   "tocExpand": "{{label}} aufklappen",
   "tocCollapse": "{{label}} zuklappen",

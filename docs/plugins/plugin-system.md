@@ -3368,9 +3368,10 @@ The last committed visibility is published through `observeSession`, incrementin
 revision only when the value changes. Even a repeated-value command waits for
 its own React DOM commit. The receipt is `{ status: "completed", sessionId,
 controls: { visible } }`, not proof that a CSS transition or physical raster has
-finished. The header follows it, and so do selected docked panels that float
-over the page; a docked panel pinned beside the page, with room for it, stays on
-screen. Saved panel choices, reading position/history, mode and playback are not
+finished. The header follows it unless the reader pinned it (off a phone, with
+the pin in the header; the page then starts below it), and so do selected docked
+panels that float over the page; a docked panel pinned beside the page, with
+room for it, stays on screen. Saved panel choices, reading position/history, mode and playback are not
 modified.
 
 New UI/actor intent, session replacement or surface disposal rejects outstanding

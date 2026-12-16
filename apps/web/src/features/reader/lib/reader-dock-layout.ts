@@ -1,5 +1,5 @@
 import type { ReaderPanelSizes } from "@read-aware/core";
-import type { ReaderDockPins } from "./reader-dock-pins";
+import type { ReaderDockPins } from "./reader-pins";
 
 /**
  * The narrowest page column pinned docks may leave the book. Below it a pinned

@@ -19,8 +19,8 @@ type CollectionTileProps = {
 /**
  * Member covers stacked as a small pile, each whole at the book aspect. Fewer
  * members make a shallower pile, never an empty slot; an empty collection
- * shows a folder glyph in the same footprint. Grid tiles have a band around
- * the stack and reveal details on the front cover when fanned out.
+ * shows a folder glyph in the same footprint. Grid tiles reveal details
+ * on the front cover when fanned out.
  */
 function CoverStack({
   data,
@@ -38,14 +38,12 @@ function CoverStack({
   const front = !compact && <StackVeil name={data.name} count={count} titles={cards.map((cover) => cover.title)} />;
   return (
     <div
-      // The cards and the band's fold share one step, including while the stack fans out.
       className={cn(
-        "absolute inset-0 isolate [--stack-step:5%]",
+        "absolute inset-0 [--stack-step:5%]",
         !compact && "pointer-fine:group-hover:[--stack-step:10%] pointer-fine:group-focus-within:[--stack-step:10%]",
       )}
       style={{ "--cover-size": `calc(100% - ${depth} * var(--stack-step))` } as CSSProperties}
     >
-      {!compact && <StackBand name={data.name} count={count} folded={depth > 0} />}
       {cards.length === 0 && (
         <div
           className={cn(
@@ -53,12 +51,7 @@ function CoverStack({
             active && "ring-2 ring-fg",
           )}
         >
-          <FolderSimple
-            className={compact ? undefined : "absolute top-1/3 -translate-y-1/2"}
-            size={compact ? 18 : 24}
-            weight="regular"
-            aria-hidden="true"
-          />
+          <FolderSimple size={compact ? 18 : 24} weight="regular" aria-hidden="true" />
           {front}
         </div>
       )}
@@ -115,29 +108,28 @@ function CoverStack({
 const VEIL =
   "pointer-events-none absolute inset-0 bg-stone-950/0 transition-colors pointer-fine:group-hover:bg-stone-950/75 pointer-fine:group-focus-within:bg-stone-950/75";
 
-/** The expanded details replace the band on hover or focus. */
+/** Touch has no hover, so keep the name and count at the foot of the front cover. */
 function StackVeil({ name, count, titles }: { name: string; count: string; titles: string[] }) {
   return (
     <div
       className={cn(
-        VEIL,
-        "hidden flex-col justify-between p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100",
+        "pointer-events-none absolute inset-x-0 bottom-0 bg-stone-950/70 px-2 py-1.5 font-sans",
+        "pointer-fine:inset-0 pointer-fine:flex pointer-fine:flex-col pointer-fine:justify-between pointer-fine:bg-stone-950/75 pointer-fine:p-3",
+        "pointer-fine:opacity-0 transition-opacity pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100",
       )}
     >
       <div className="min-w-0">
-        {/* The band already supplies the button's accessible name. */}
-        <span
-          aria-hidden="true"
-          className="line-clamp-3 font-sans text-sm font-medium leading-tight break-words text-white/95"
-        >
+        <span className="line-clamp-1 text-xs font-medium leading-tight break-words text-white/95 pointer-fine:line-clamp-3 pointer-fine:text-sm">
           {name}
         </span>
-        <span className="mt-1 block font-sans text-[11px] tabular-nums text-white/70">{count}</span>
+        <span className="mt-0.5 block text-[10px] tabular-nums text-white/70 pointer-fine:mt-1 pointer-fine:text-[11px]">
+          {count}
+        </span>
       </div>
       {titles.length > 0 && (
-        <ul className="min-w-0 space-y-0.5">
+        <ul className="hidden min-w-0 space-y-0.5 pointer-fine:block">
           {titles.map((title, index) => (
-            <li key={index} className="truncate font-sans text-[11px] text-white/70">
+            <li key={index} className="truncate text-[11px] text-white/70">
               {title}
             </li>
           ))}
@@ -147,40 +139,9 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
   );
 }
 
-/** Equal percentage offsets on the 2:3 covers give the side fold a rise of 1.5px per pixel. */
-function StackBand({ name, count, folded }: { name: string; count: string; folded: boolean }) {
-  return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-[12%] z-10 flex",
-        "transition-opacity motion-reduce:transition-none pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0",
-      )}
-    >
-      <div
-        className={cn(
-          "w-[var(--cover-size)] shrink-0 bg-fill-strong px-2 py-1.5 text-center text-fg pointer-fine:py-2",
-          "transition-[width] duration-200 ease-out motion-reduce:transition-none",
-        )}
-      >
-        <span className="block truncate font-sans text-xs font-medium leading-4 pointer-fine:text-[13px]">{name}</span>
-        <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-fg-muted pointer-fine:hidden">
-          {count}
-        </span>
-      </div>
-      {folded && (
-        <span
-          aria-hidden="true"
-          className="origin-left flex-1 [transform:matrix(1,-1.5,0,1,0,0)] bg-fill-strong brightness-85 dark:brightness-70"
-        />
-      )}
-    </div>
-  );
-}
-
 /**
  * A collection rendered as a shelf peer — a stack of its covers on exactly a
- * book's footprint, with its name across the front cover. Opens
- * the collection on click; accepts book drags from the shelf as a drop target.
+ * book's footprint. Opens the collection on click and accepts book drops.
  */
 export function CollectionTile({ data, layout, onOpen, onDropBooks }: CollectionTileProps) {
   const { t } = useTranslation("shelf");

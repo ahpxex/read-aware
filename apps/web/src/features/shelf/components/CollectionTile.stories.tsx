@@ -28,17 +28,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A two-tone band wraps the stack. Hover or focus reveals the count and member titles. */
+/** Hover or focus reveals the collection name, count and member titles. */
 export const Grid: Story = {};
 
-/** The side fold spans just one exposed edge in a two-book stack. */
+/** Two members leave one cover visible behind the first. */
 export const GridTwoMembers: Story = {
   args: {
     data: { id: "c2", name: "Currently reading", count: 2, covers: COVERS.slice(0, 2) },
   },
 };
 
-/** The band identifies a collection even when there is only one cover. */
+/** A single member fills the whole tile. */
 export const GridOneMember: Story = {
   args: {
     data: { id: "c8", name: "Gifts", count: 1, covers: COVERS.slice(0, 1) },
@@ -65,7 +65,7 @@ export const GridEmpty: Story = {
   args: { data: { id: "c3", name: "To read", count: 0, covers: [] } },
 };
 
-/** A long name truncates in the band and wraps to three lines in the expanded details. */
+/** A long name wraps to three lines on hover and truncates to one line on touch. */
 export const GridLongName: Story = {
   args: {
     data: {

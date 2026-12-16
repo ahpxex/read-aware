@@ -17,7 +17,14 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  * focus pull, no push-on-write, no retry timer.
  */
 import { flushRestoredCredentialPublications } from "../restored-credential-publication";
-import { AppError, ERR_SYNC_NETWORK, type OperationCondition } from "@read-aware/core";
+import {
+  AppError,
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_NETWORK,
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_REQUEST_TOO_LARGE,
+  type OperationCondition,
+} from "@read-aware/core";
 import { invoke } from "../ipc";
 import { isTauri } from "../environment";
 import { emitAppEvent, onAppEvent } from "../app-events";
@@ -117,6 +124,16 @@ let status: SyncStatusSnapshot = stampEventCause({
 const statusListeners = new Set<(source: object) => void>();
 
 export const getSyncStatusSnapshot = (): SyncStatusSnapshot => status;
+/** Keep the same notice through progress ticks and retries. Plugin storage
+ * has its own limits and cannot be fixed by upgrading a ReadAware plan. */
+export function getRelayUploadLimit() {
+  if (!status.accountConnected || status.backend !== "relay") return null;
+  const code = status.progress?.uploadErrorCode ?? status.lastErrorCode;
+  return code === ERR_SYNC_QUOTA || code === ERR_SYNC_FILE_TOO_LARGE || code === ERR_SYNC_REQUEST_TOO_LARGE
+    ? code
+    : null;
+}
+
 export function subscribeSyncStatus(listener: (source: object) => void): () => void {
   statusListeners.add(listener);
   return () => statusListeners.delete(listener);
@@ -273,9 +290,9 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome |
     }
     setStatus(
       {
-        state: "idle",
-        lastSyncAt: Date.now(),
-        lastErrorCode: null,
+        state: outcome.uploadErrorCode ? "error" : "idle",
+        lastSyncAt: outcome.uploadErrorCode ? status.lastSyncAt : Date.now(),
+        lastErrorCode: outcome.uploadErrorCode ?? null,
         progress: null,
         cycleTotals: null,
         lastCycle: { pulled, pushed, blobs, backfilled: outcome.backfilled },

@@ -2,7 +2,8 @@
  * The relay's view of the connected account — email, tier, and usage against
  * that tier's quotas. The local store only keeps the opaque account id
  * (identity lives on the relay), so the human-readable line in Data & Sync is
- * fetched, once per mount, and quietly absent while offline.
+ * fetched on mount and when a quota block starts or clears. A user returning
+ * from an upgrade can still have the same settings panel open.
  */
 import { useEffect, useState } from "react";
 import { createLogger } from "../../../platform/logger";
@@ -22,7 +23,7 @@ export type SyncAccountInfo = {
 
 const log = createLogger("sync");
 
-export function useSyncAccountInfo(connected: boolean): SyncAccountInfo | null {
+export function useSyncAccountInfo(connected: boolean, quotaBlocked = false): SyncAccountInfo | null {
   const [info, setInfo] = useState<SyncAccountInfo | null>(null);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function useSyncAccountInfo(connected: boolean): SyncAccountInfo | null {
     return () => {
       cancelled = true;
     };
-  }, [connected]);
+  }, [connected, quotaBlocked]);
 
   return info;
 }

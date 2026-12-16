@@ -2120,6 +2120,96 @@ fn the_blob_manifest_never_clobbers_a_registry_row_that_has_the_bytes() {
 // ─── Sync seams: outbox lifecycle, profile, cursors, v13 fix ─────────────────
 
 #[test]
+fn a_book_waits_for_its_file_without_blocking_the_rest_of_the_mailbox() {
+    let (mut conn, dir) = conn_with_dir();
+    let mut virtual_book = imported("rss", 1_004, "feed", "Feed");
+    virtual_book.payload["format"] = serde_json::json!("virtual");
+    commit_events_inner(
+        &mut conn,
+        &[
+            imported("import", 1_000, "b1", "Dune"),
+            ev(
+                "star",
+                1_001,
+                "book.starred",
+                serde_json::json!({"bookId":"b1","starred":true}),
+            ),
+            imported("other", 1_002, "b2", "Foundation"),
+            virtual_book,
+        ],
+    )
+    .unwrap();
+    put_blob_inner(&conn, &dir, "bookfile:b1", None, b"original").unwrap();
+    sync_mark_blobs_inner(&mut conn, &["bookfile:b2".into()], "synced", None).unwrap();
+    let ready = |conn: &Connection| {
+        sync_outbox_events_inner(conn, 2)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.id)
+            .collect::<Vec<_>>()
+    };
+    let file = ["bookfile:b1".to_string()];
+    for state in ["pending", "failed", "unverified", "rejected"] {
+        sync_mark_blobs_inner(&mut conn, &file, state, Some(CODE_SYNC_QUOTA)).unwrap();
+        assert_eq!(ready(&conn), ["other", "rss"]);
+    }
+    sync_mark_events_pushed_inner(&mut conn, &[("other".into(), 1), ("rss".into(), 2)]).unwrap();
+    assert!(ready(&conn).is_empty());
+    assert_eq!(sync_outbox_counts_inner(&conn).unwrap().events, 2);
+    sync_mark_blobs_inner(&mut conn, &file, "synced", None).unwrap();
+    assert_eq!(ready(&conn), ["import", "star"]);
+    sync_mark_events_pushed_inner(&mut conn, &[("import".into(), 3)]).unwrap();
+    sync_mark_blobs_inner(&mut conn, &file, "failed", None).unwrap();
+    assert_eq!(ready(&conn), ["star"]);
+}
+
+#[test]
+fn an_alias_cannot_publish_a_fileless_duplicate_while_the_keeper_waits() {
+    let mut conn = migrated_conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            imported("first", 1_000, "keep", "Dune"),
+            imported("second", 1_001, "dup", "Dune"),
+            ev(
+                "quote",
+                1_002,
+                "highlight.created",
+                serde_json::json!({ "highlightId": "h", "bookId": "dup", "text": "Arrakis" }),
+            ),
+            ev(
+                "merge",
+                1_003,
+                "book.merged",
+                serde_json::json!({ "keepId": "keep", "mergedId": "dup" }),
+            ),
+        ],
+    )
+    .unwrap();
+    assert!(sync_outbox_events_inner(&conn, 10).unwrap().is_empty());
+    sync_mark_blobs_inner(&mut conn, &["bookfile:keep".into()], "synced", None).unwrap();
+    assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 4);
+}
+
+#[test]
+fn removing_a_never_uploaded_book_releases_its_history() {
+    let mut conn = migrated_conn();
+    commit_events_inner(&mut conn, &[imported("import", 1_000, "b1", "Dune")]).unwrap();
+    assert!(sync_outbox_events_inner(&conn, 10).unwrap().is_empty());
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "remove",
+            1_001,
+            "book.removed",
+            serde_json::json!({"bookId":"b1"}),
+        )],
+    )
+    .unwrap();
+    assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 2);
+}
+
+#[test]
 fn the_event_outbox_drains_through_push_acknowledgement() {
     let mut conn = migrated_conn();
     commit_events_inner(
@@ -2131,6 +2221,13 @@ fn the_event_outbox_drains_through_push_acknowledgement() {
     )
     .unwrap();
 
+    sync_mark_blobs_inner(
+        &mut conn,
+        &["bookfile:b1".into(), "bookfile:b2".into()],
+        "synced",
+        None,
+    )
+    .unwrap();
     let pending = sync_outbox_events_inner(&conn, 100).unwrap();
     assert_eq!(
         pending.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
@@ -2657,6 +2754,10 @@ fn adopting_a_different_account_resets_the_bookkeeping() {
     // is absent. Only what is genuinely missing enters the outbox.
     sync_resolve_events_inner(&mut conn, &[("r1".to_string(), 3)], &["e1".to_string()]).unwrap();
     sync_resolve_blobs_inner(&mut conn, &[], &["bookfile:b1".to_string()]).unwrap();
+    // Event verification alone cannot publish an import on the new account.
+    assert!(sync_outbox_events_inner(&conn, 100).unwrap().is_empty());
+    assert_eq!(sync_outbox_blobs_inner(&conn, 100).unwrap().len(), 1);
+    sync_mark_blobs_inner(&mut conn, &["bookfile:b1".into()], "synced", None).unwrap();
     let outbox = sync_outbox_events_inner(&conn, 100).unwrap();
     assert_eq!(
         outbox.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
@@ -2669,7 +2770,7 @@ fn adopting_a_different_account_resets_the_bookkeeping() {
         ),
         "3"
     );
-    assert_eq!(sync_outbox_blobs_inner(&conn, 100).unwrap().len(), 1);
+    assert!(sync_outbox_blobs_inner(&conn, 100).unwrap().is_empty());
     assert!(sync_unverified_events_inner(&conn, 100).unwrap().is_empty());
     assert_eq!(
         scalar::<String>(&conn, "SELECT bookkeeping_account_id FROM sync_profile"),
@@ -3136,6 +3237,7 @@ fn a_pull_with_seqs_settles_bookkeeping_for_known_and_new_events_alike() {
     let (mut conn, dir) = conn_with_dir();
     // A local event whose push ack was lost stays `pending`...
     commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();
+    sync_mark_blobs_inner(&mut conn, &["bookfile:b1".into()], "synced", None).unwrap();
     assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 1);
     // ...until the relay hands it back with its seq: nothing to push anymore.
     let report = super::events::apply_remote_events_inner(
@@ -3691,6 +3793,7 @@ fn position(percent: i64, href: &str) -> serde_json::Value {
 fn a_reading_session_accrues_time_and_position_and_flushes_exactly_once() {
     let mut conn = migrated_conn();
     commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();
+    sync_mark_events_pushed_inner(&mut conn, &[("e1".into(), 1)]).unwrap();
     // A page turn before the first tick opens the bucket with no time.
     let b = reading_session_position_inner(
         &conn,

@@ -70,11 +70,21 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
   const scheduler = await import("./sync-scheduler");
   let cycles = 0;
   let cycleFailure: unknown = null;
+  let uploadErrorCode: string | undefined;
   spyOn(engineModule, "createSyncEngine").mockReturnValue({
     async syncOnce() {
       cycles++;
       if (cycleFailure) throw cycleFailure;
-      return { pulled: 0, pushed: 0, blobs: 0, verified: 0, backfilled: 0, backfillRemaining: 0, bootstrapped: false };
+      return {
+        pulled: 0,
+        pushed: 0,
+        blobs: 0,
+        verified: 0,
+        backfilled: 0,
+        backfillRemaining: 0,
+        bootstrapped: false,
+        uploadErrorCode,
+      };
     },
     async fetchBlob() {
       return "fetched";
@@ -98,6 +108,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     timers.length = 0;
     cycles = 0;
     cycleFailure = null;
+    uploadErrorCode = undefined;
   };
 
   test("a plugin transport binds without any automatic cycle; only sync now runs one", async () => {
@@ -123,8 +134,49 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       // A finished manual cycle schedules nothing either.
       expect(timers).toEqual([]);
       expect(scheduler.getSyncStatusSnapshot().state).toBe("idle");
+      uploadErrorCode = "sync/quota";
+      await scheduler.syncNow();
+      expect(scheduler.getSyncStatusSnapshot().state).toBe("error");
+      expect(scheduler.getRelayUploadLimit()).toBeNull();
     } finally {
       dispose();
+    }
+  });
+
+  test("quota is visible across retries, clears on recovery and cannot follow a new account", async () => {
+    reset();
+    profile.remoteAccountId = "acct_relay";
+    uploadErrorCode = "sync/quota";
+    await secrets.setSecretAsync("sync.session", "synthetic-session");
+    const changes: (string | null)[] = [];
+    const unsubscribe = scheduler.subscribeSyncStatus(() => {
+      const limit = scheduler.getRelayUploadLimit();
+      if (limit !== changes.at(-1)) changes.push(limit);
+    });
+    const dispose = scheduler.startSyncScheduler();
+    try {
+      await settle();
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({
+        state: "error",
+        lastErrorCode: "sync/quota",
+        lastSyncAt: null,
+      });
+      await scheduler.syncNow();
+      expect(changes).toEqual([null, "sync/quota"]);
+      uploadErrorCode = undefined;
+      await scheduler.syncNow();
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "idle", lastErrorCode: null });
+      expect(changes).toEqual([null, "sync/quota", null]);
+      cycleFailure = new relayModule.RelayError(413, "quota", "relay/event-quota-exceeded");
+      await expect(scheduler.syncNow()).rejects.toThrow();
+      expect(scheduler.getRelayUploadLimit()).toBe("sync/quota");
+      profile.remoteAccountId = null;
+      scheduler.startSyncScheduler()();
+      expect(scheduler.getRelayUploadLimit()).toBeNull();
+    } finally {
+      unsubscribe();
+      dispose();
+      await secrets.deleteSecretAsync("sync.session");
     }
   });
 
@@ -172,6 +224,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("3 pass");
+    expect(output).toContain("4 pass");
   }, 30_000);
 }

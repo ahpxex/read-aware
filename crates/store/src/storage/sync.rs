@@ -143,17 +143,42 @@ pub fn sync_cursor_set_inner(conn: &Connection, cursor: &SyncCursor) -> Result<(
 
 // ── Event outbox ─────────────────────────────────────────────────────────────
 
-/// Events still owing the relay a push, in HLC order. `failed` rows are
-/// included — the TS loop owns retry pacing, this query just answers "what's
-/// left".
+/// Pushable events in HLC order. A live file-backed book must not appear on
+/// another device before its original has a complete upload (or a verified
+/// remote copy). Hold its import and book-scoped changes together, before
+/// LIMIT, so unrelated work can drain even behind a quota refusal. The rows
+/// still count as pending and prevent publishing a snapshot of the local shelf.
+/// Retired books have no file left to upload; their history must drain through
+/// the removal/merge. An already published book never blocks subsequent edits.
 pub fn sync_outbox_events_inner(
     conn: &Connection,
     limit: i64,
 ) -> Result<Vec<EventRow>, CommandError> {
     let mut stmt = conn.prepare(
-        "SELECT de.* FROM domain_events de
+        "WITH missing_sources(book_id) AS MATERIALIZED (
+             SELECT b.id FROM domain_events i
+             JOIN event_sync_state s ON s.event_id = i.id
+             JOIN books b ON b.id = json_extract(i.payload_json, '$.bookId')
+             LEFT JOIN blob_sync_state bs ON bs.blob_key = 'bookfile:' || b.id
+             WHERE i.type = 'book.imported' AND s.push_state <> 'synced'
+               AND b.format <> 'virtual' AND bs.push_state IS NOT 'synced'
+         ), waiting(book_id) AS MATERIALIZED (
+             SELECT book_id FROM missing_sources
+             UNION ALL
+             -- A merged-away import would otherwise escape ahead of its
+             -- blocked merge, exposing a second book with no original.
+             SELECT merged_id FROM book_aliases
+              WHERE keep_id IN (SELECT book_id FROM missing_sources)
+         )
+         SELECT de.* FROM domain_events de
              JOIN event_sync_state es ON es.event_id = de.id
              WHERE es.push_state IN ('pending','failed')
+               AND (NOT EXISTS (SELECT 1 FROM waiting) OR
+                    COALESCE(json_extract(de.payload_json, '$.bookId'),
+                             json_extract(de.payload_json, '$.conversationId'),
+                             CASE WHEN de.type = 'book.merged'
+                                  THEN json_extract(de.payload_json, '$.keepId') END,
+                             '') NOT IN (SELECT book_id FROM waiting))
              ORDER BY de.hlc_wall_ms, de.hlc_counter, de.hlc_device
              LIMIT ?1",
     )?;
@@ -311,7 +336,7 @@ pub fn sync_quota_rejected_blobs_inner(
 }
 
 /// What still owes the relay a push — the backlog numbers the sync-progress
-/// surfaces show. Same predicates as the two outbox queries, but COUNT-only:
+/// surfaces show. Includes events waiting for their book file. COUNT-only:
 /// the UI asks on every popover open, and shipping full rows to count them
 /// would read the whole outbox each time.
 #[derive(Debug, Clone, Serialize, Deserialize)]

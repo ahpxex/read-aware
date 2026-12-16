@@ -251,6 +251,8 @@ export type SyncRelayApi = {
  * backlog — the backlog is a store question (`sync_outbox_counts`).
  */
 export type SyncCycleProgress = {
+  /** A refused upload need not stop the rest of the cycle. */
+  uploadErrorCode?: typeof ERR_SYNC_QUOTA | typeof ERR_SYNC_FILE_TOO_LARGE;
   phase: "bootstrap" | "pull" | "verify" | "push" | "blobs" | "backfill" | "checkpoint";
   pulled: number;
   pushed: number;
@@ -292,6 +294,7 @@ export type SyncEngineOptions = {
 };
 
 export type SyncCycleOutcome = {
+  uploadErrorCode?: SyncCycleProgress["uploadErrorCode"];
   pushed: number;
   pulled: number;
   blobs: number;
@@ -321,7 +324,7 @@ export type SyncEngine = {
   /** Cut/prune local checkpoints; publish one when the account's is stale
    *  (skipped, unthrottled, in a cycle that pushed — the cursor lags). */
   checkpointOnce(options?: { pushedThisCycle?: number }): Promise<{ cut: boolean; published: boolean }>;
-  /** One full cycle: verify → bootstrap (if fresh) → pull → push → blobs →
+  /** One full cycle: verify → bootstrap (if fresh) → pull → blobs → push →
    *  backfill slice → checkpoints. */
   syncOnce(): Promise<SyncCycleOutcome>;
   /** Lazy download: fetch, decrypt, store locally, mark synced.
@@ -384,6 +387,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   function report(patch: Partial<SyncCycleProgress>): void {
     progress = { ...progress, ...patch };
     options.onProgress?.(progress);
+  }
+  function reportUploadLimit(code: string) {
+    if (code !== ERR_SYNC_QUOTA && code !== ERR_SYNC_FILE_TOO_LARGE) return;
+    // One actionable notice for the whole batch, with account capacity first.
+    if (progress.uploadErrorCode !== ERR_SYNC_QUOTA) report({ uploadErrorCode: code });
   }
   let lastPublishAttemptAt = 0;
 
@@ -717,6 +725,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       // the throttle lapses. Transient failures still surface as the cycle's.
       if (!isPermanentBlobRefusal(error)) throw error;
       log.warn(`checkpoint ${info.blobKey} not published: the relay refused the upload`, error);
+      reportUploadLimit(classifyBlobRejection(error));
       return false;
     }
     const outcome = await relay.publishSnapshot({
@@ -780,6 +789,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       await store.requeueBlobs(fits);
       log.info(`re-queued ${fits.length} blob(s) the account now has room for`);
     }
+    // A refused file leaves the ordinary outbox. Keep reporting the shortfall
+    // on later cycles (including after restart) until a retry can actually fit.
+    if (fits.length < rejected.length) reportUploadLimit(ERR_SYNC_QUOTA);
     return fits.length;
   }
 
@@ -809,7 +821,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         // queued. One stuck blob never dams the queue behind it.
         if (isPermanentBlobRefusal(error)) {
           log.warn("blob upload rejected", error);
-          await store.markBlobsRejected([task.key], classifyBlobRejection(error));
+          const code = classifyBlobRejection(error);
+          reportUploadLimit(code);
+          await store.markBlobsRejected([task.key], code);
         } else {
           await store.markBlobsFailed([task.key], message);
         }
@@ -897,11 +911,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       const verified = await verifyOnce();
       const bootstrapped = (await bootstrapOnce()) === "restored";
       const pulled = await pullOnce();
-      const pushed = await pushOnce();
+      // The native outbox holds new book events until the file is confirmed.
+      // Send newly released imports in this cycle, including on manual sync.
       const blobs = await syncBlobsOnce();
+      const pushed = await pushOnce();
       const backfill = await backfillOnce();
       await checkpointOnce({ pushedThisCycle: pushed });
       return {
+        uploadErrorCode: progress.uploadErrorCode,
         pushed,
         pulled,
         blobs,

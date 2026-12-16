@@ -11,6 +11,7 @@ import {
   ERR_SYNC_PASSPHRASE,
   ERR_SYNC_QUOTA,
   ERR_SYNC_RATE_LIMITED,
+  ERR_SYNC_REQUEST_TOO_LARGE,
   ERR_SYNC_SERVER,
   ERR_SYNC_UNAUTHORIZED,
   errorCode,
@@ -27,11 +28,11 @@ export function classifySyncError(error: unknown): string | null {
   if (error instanceof RelayError) {
     if (error.status === 401 || error.status === 403) return ERR_SYNC_UNAUTHORIZED;
     if (error.status === 413) {
-      // Coded quota and file-size refusals returned above via errorCode().
-      // A coded 413 left here is a request-size limit (an event or batch
-      // too large) — not the account's room, so no quota copy. An uncoded
-      // one comes from a relay that predates codes: keep reading it as quota.
-      return error.relayCode === undefined ? ERR_SYNC_QUOTA : null;
+      // Coded quota and file-size refusals already returned above. Only
+      // suggest upgrading on an old relay if its wording identifies quota.
+      return !error.relayCode && /account (event|blob) quota/i.test(error.message)
+        ? ERR_SYNC_QUOTA
+        : ERR_SYNC_REQUEST_TOO_LARGE;
     }
     if (error.status === 429) return ERR_SYNC_RATE_LIMITED;
     if (error.status >= 500) return ERR_SYNC_SERVER;

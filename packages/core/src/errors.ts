@@ -102,6 +102,7 @@ export const ERR_SYNC_MISDIRECTED = "sync/misdirected";
 export const ERR_SYNC_PASSPHRASE = "sync/passphrase";
 export const ERR_SYNC_QUOTA = "sync/quota";
 export const ERR_SYNC_FILE_TOO_LARGE = "sync/file-too-large";
+export const ERR_SYNC_REQUEST_TOO_LARGE = "sync/request-too-large";
 /** The relay refused a blob for a reason with no more specific code (4xx). */
 export const ERR_SYNC_REJECTED = "sync/rejected";
 /** Manifest-only row: this device has no bytes to upload (bookkeeping state). */

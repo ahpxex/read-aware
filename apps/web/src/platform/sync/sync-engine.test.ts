@@ -247,17 +247,64 @@ describe("two devices through one relay", () => {
     a.putLocalBlob("cover:b1", new Uint8Array(10)); // seals to 51
     const engine = engineFor(a, metered);
     // Only the first fits; the rest are refused for room and leave the outbox.
-    expect(await engine.syncBlobsOnce()).toBe(1);
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 1, uploadErrorCode: "sync/quota" });
     expect(a.blobStates.get("bookfile:b1")).toBe("synced");
     expect(a.blobStates.get("cover:b1")).toBe("rejected: sync/quota");
     // No room yet: the refusal stands, nothing is re-uploaded into a 413.
-    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 0, uploadErrorCode: "sync/quota" });
     expect(a.blobStates.get("cover:b1")).toBe("rejected: sync/quota");
     // The account grows (a tier bought): the cover goes back in and lands.
     capBytes = 200;
-    expect(await engine.syncBlobsOnce()).toBe(1);
+    const restored = await engine.syncOnce();
+    expect(restored.blobs).toBe(1);
+    expect(restored.uploadErrorCode).toBeUndefined();
     expect(a.blobStates.get("cover:b1")).toBe("synced");
     expect(relay.shelf.has("cover:b1")).toBe(true);
+  });
+
+  test("a refused part holds the import until commit, while another book reaches the peer", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    let full = true;
+    const source = new Uint8Array([1, 2, 3, 4, 5]);
+    const metered: SyncRelayApi = {
+      ...relay,
+      async putBlobPart(key, index, parts, bytes) {
+        if (full && index === 1) throw new RelayError(413, "full", "relay/blob-quota-exceeded");
+        await relay.putBlobPart(key, index, parts, bytes);
+      },
+      async blobQuota() {
+        return { usedBytes: 0, maxBytes: full ? 1 : 1024 };
+      },
+    };
+    // Mirror the native outbox's file prerequisite. Its filtering, counts and
+    // lifecycle are independently exercised against SQLite in the store tests.
+    a.store.outboxEvents = async (limit) =>
+      a.outbox.filter((event) => a.blobStates.get(`bookfile:${event.id}`) === "synced").slice(0, limit);
+    for (const [index, id] of ["large", "small"].entries()) {
+      const sourceBlobKey = `bookfile:${id}`;
+      a.putLocalBlob(sourceBlobKey, index ? source.slice(0, 1) : source);
+      a.commitLocal({
+        ...plain(id, 1000 + index, "a", ""),
+        type: "book.imported",
+        payload: { bookId: id, sourceBlobKey },
+      });
+    }
+    const sender = engineFor(a, metered, key, { blobChunkBytes: 3, checkpointPublish: { minEvents: 1, retryMs: 0 } });
+    const receiver = engineFor(b, relay, key, { blobChunkBytes: 3 });
+    expect(await sender.syncOnce()).toMatchObject({ pushed: 1, blobs: 1, uploadErrorCode: "sync/quota" });
+    expect(await sender.syncOnce()).toMatchObject({ pushed: 0, uploadErrorCode: "sync/quota" });
+    expect(relay.snapshots.size).toBe(0);
+    expect(await receiver.pullOnce()).toBe(1);
+    expect(b.applied.map((e) => e.id)).toEqual(["small"]);
+    full = false;
+    const recovered = await sender.syncOnce();
+    expect(recovered.pushed).toBe(1);
+    expect(recovered.uploadErrorCode).toBeUndefined();
+    expect(await receiver.pullOnce()).toBe(1);
+    expect(await receiver.fetchBlob("bookfile:large")).toBe("fetched");
+    expect(b.blobs.get("bookfile:large")).toEqual(source);
   });
 
   test("re-queueing is greedy against the headroom, covers before book files", async () => {
@@ -295,8 +342,8 @@ describe("two devices through one relay", () => {
     a.putLocalBlob("bookfile:flaky", new Uint8Array(10));
     a.putLocalBlob("bookfile:ok", new Uint8Array(10));
 
-    const uploaded = await engineFor(a, refusing).syncBlobsOnce();
-    expect(uploaded).toBe(1);
+    const outcome = await engineFor(a, refusing).syncOnce();
+    expect(outcome).toMatchObject({ blobs: 1, uploadErrorCode: "sync/file-too-large" });
     // The relay's final word: out of the outbox, never re-uploaded.
     expect(a.blobStates.get("bookfile:huge")).toContain("rejected");
     expect(a.blobOutbox.has("bookfile:huge")).toBe(false);
@@ -320,7 +367,7 @@ describe("two devices through one relay", () => {
     const a = fakeDevice();
     a.putLocalBlob("bookfile:full", new Uint8Array(10));
     a.putLocalBlob("bookfile:big", new Uint8Array(10));
-    expect(await engineFor(a, refusing).syncBlobsOnce()).toBe(0);
+    expect(await engineFor(a, refusing).syncOnce()).toMatchObject({ blobs: 0, uploadErrorCode: "sync/quota" });
     expect(a.blobStates.get("bookfile:full")).toBe("rejected: sync/quota");
     expect(a.blobStates.get("bookfile:big")).toBe("rejected: sync/file-too-large");
   });
@@ -685,6 +732,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
     // A whole cycle over the same relay completes too.
     const outcome = await engine.syncOnce();
     expect(outcome.pushed).toBe(0);
+    expect(outcome.uploadErrorCode).toBe("sync/quota");
     // A transient failure is still the cycle's to report.
     const flaky: SyncRelayApi = {
       ...relay,

@@ -3,6 +3,7 @@ import { HeadContent, Outlet, createRootRoute, useRouter } from "@tanstack/react
 import { Button, ToastProvider } from "@read-aware/ui";
 import { CrashFollowUpPrompt } from "../components/CrashFollowUpPrompt";
 import { LocalWriteFailureToasts } from "../components/LocalWriteFailureToasts";
+import { SyncLimitToast } from "../components/SyncLimitToast";
 import { dismissBootSplash } from "../boot-splash";
 import { markCrash } from "../platform/crash-marker";
 import { i18n, useTranslation } from "../i18n";
@@ -37,6 +38,7 @@ function RootComponent() {
       <HeadContent />
       <ToastProvider closeLabel={t("actions.dismiss")}>
         <LocalWriteFailureToasts />
+        <SyncLimitToast />
         <CrashFollowUpPrompt />
         <Outlet />
       </ToastProvider>

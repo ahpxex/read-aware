@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA, errorCode } from "@read-aware/core";
+import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA, ERR_SYNC_REQUEST_TOO_LARGE, errorCode } from "@read-aware/core";
 import { classifySyncError } from "./classify-sync-error";
 import { createRelayClient, RelayError } from "./relay-client";
 
@@ -73,11 +73,12 @@ describe("relay error bodies", () => {
 describe("classifySyncError on relay 413s", () => {
   test("quota codes read as quota; size-limit codes do not", () => {
     expect(classifySyncError(new RelayError(413, "full", "relay/event-quota-exceeded"))).toBe(ERR_SYNC_QUOTA);
-    expect(classifySyncError(new RelayError(413, "big", "relay/batch-too-large"))).toBeNull();
-    expect(classifySyncError(new RelayError(413, "big", "relay/event-too-large"))).toBeNull();
+    expect(classifySyncError(new RelayError(413, "big", "relay/batch-too-large"))).toBe(ERR_SYNC_REQUEST_TOO_LARGE);
+    expect(classifySyncError(new RelayError(413, "big", "relay/event-too-large"))).toBe(ERR_SYNC_REQUEST_TOO_LARGE);
   });
 
-  test("an uncoded 413 from an older relay still reads as quota", () => {
+  test("an uncoded 413 only suggests upgrading for an explicit quota refusal", () => {
     expect(classifySyncError(new RelayError(413, "account event quota exceeded"))).toBe(ERR_SYNC_QUOTA);
+    expect(classifySyncError(new RelayError(413, "Payload Too Large"))).toBe(ERR_SYNC_REQUEST_TOO_LARGE);
   });
 });

@@ -5,11 +5,13 @@
  */
 import { useEffect } from "react";
 import { useAtom, useSetAtom } from "jotai";
+import { ERR_SYNC_QUOTA } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { describeSyncNowFailure } from "../lib/sync-failure-copy";
 import { isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
+import { getRelayUploadLimit } from "../../../platform/sync/sync-scheduler";
 import { settingsSectionRequestAtom, syncLoginTokenAtom } from "../../../state/ui";
 import { useBlobBookTitle } from "../../sync/hooks/useBlobBookTitle";
 import { useSyncBacklog, useSyncBookBacklog } from "../../sync/hooks/useSyncStatus";
@@ -31,7 +33,10 @@ export function SyncAccountGroup() {
   const bookBacklog = useSyncBookBacklog(sync.connected);
   // Account info (email, plan, usage) is the relay's — a transport connection
   // has no account to ask about.
-  const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null);
+  const accountInfo = useSyncAccountInfo(
+    sync.connected && sync.connectedTransport === null,
+    sync.status.lastErrorCode === ERR_SYNC_QUOTA,
+  );
   const purchaseAllowed = useExternalPurchaseAllowed();
   const flows = useSyncAccountFlows(sync, purchaseAllowed);
   const { setConnectOpen } = flows;
@@ -60,6 +65,8 @@ export function SyncAccountGroup() {
       await sync.requestSyncNow();
     } catch (error) {
       log.error("manual sync failed", error);
+      // The app-wide limit notice also covers manual event quota refusals.
+      if (getRelayUploadLimit()) return;
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),

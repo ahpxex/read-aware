@@ -84,8 +84,6 @@ function CoverStack({
                 } as CSSProperties
               }
               className={cn(
-                // Bare like a book cover on the shelf: no outline. A soft
-                // shadow lifts each card off the one behind it.
                 "absolute overflow-hidden rounded-mark bg-fill",
                 "[left:var(--rest-left)] [top:var(--rest-top)] [width:var(--rest-size)] [height:var(--rest-size)]",
                 spreads &&
@@ -97,7 +95,8 @@ function CoverStack({
                     "pointer-fine:group-focus-within:[left:var(--spread-left)] pointer-fine:group-focus-within:[top:var(--spread-top)]",
                     "pointer-fine:group-focus-within:[width:var(--spread-size)] pointer-fine:group-focus-within:[height:var(--spread-size)]",
                   ),
-                index < depth && "shadow-sm",
+                // Cast the shadow up and right, onto the exposed edges of the next cover.
+                index < depth && "shadow-[2px_-2px_5px_-1px] shadow-stone-950/30",
                 index === 0 && active && "ring-2 ring-fg",
               )}
             >
@@ -113,8 +112,15 @@ function CoverStack({
                   />
                 )}
               </div>
-              {/* Cards behind recede toward the page, so the front cover leads. */}
-              {index > 0 && <span className="absolute inset-0 bg-paper/40" />}
+              {/* A stronger neutral tint at each depth keeps even plain covers distinct from the shelf. */}
+              {index > 0 && (
+                <span
+                  className={cn(
+                    "pointer-events-none absolute inset-0",
+                    index === 1 ? "bg-stone-500/40" : "bg-stone-500/70",
+                  )}
+                />
+              )}
               {spreads && index > 0 && <span className={VEIL} />}
               {index === 0 && front}
             </div>

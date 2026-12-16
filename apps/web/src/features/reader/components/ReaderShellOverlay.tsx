@@ -184,7 +184,7 @@ export function ReaderShellOverlay({
   // The phone bottom bar's drawer, named by the toolbar icons that open it.
   const drawerId = useId();
   const { sizes, adjust: adjustPanel, persist: persistPanelSizes } = useReaderPanelSizes();
-  const { pins: dockPins, togglePin: toggleDockPin } = useReaderDockPins();
+  const { pins: dockPins, togglePin: toggleDockPin } = useReaderDockPins(bookId, visible);
 
   // Phone-width: the side docks become full-screen sheets (below the top bar),
   // so only one can be open at a time and resizing is meaningless.

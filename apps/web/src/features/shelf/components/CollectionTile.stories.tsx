@@ -28,10 +28,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The front band names the collection. Hover or focus reveals the count and member titles. */
+/** A paper band wraps the stack. Hover or focus reveals the count and member titles. */
 export const Grid: Story = {};
 
-/** Fewer members make a shallower stack, never an empty slot. */
+/** The side fold spans just one exposed edge in a two-book stack. */
 export const GridTwoMembers: Story = {
   args: {
     data: { id: "c2", name: "Currently reading", count: 2, covers: COVERS.slice(0, 2) },

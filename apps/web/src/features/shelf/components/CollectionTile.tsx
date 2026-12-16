@@ -1,9 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
-import { CaretRight, FolderSimple, Stack } from "@phosphor-icons/react";
+import type { CSSProperties } from "react";
+import { CaretRight, FolderSimple } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
-import { COLLECTION_STACK_DEPTH, type CollectionCover, type CollectionTileData } from "../lib/collection-tile-data";
+import { COLLECTION_STACK_DEPTH, type CollectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
 import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
@@ -17,115 +17,95 @@ type CollectionTileProps = {
 };
 
 /**
- * How far each card behind sits up and to the right, in percent of the box:
- * a tight pile at rest, fanned out while a fine pointer hovers the tile.
- */
-const STACK_STEP = 5;
-const SPREAD_STEP = 10;
-
-/** One card's box at a given step: the front card bottom left, each one behind up and right. */
-function cardBox(index: number, depth: number, step: number) {
-  return { left: `${index * step}%`, top: `${(depth - index) * step}%`, size: `${100 - depth * step}%` };
-}
-
-/**
  * Member covers stacked as a small pile, each whole at the book aspect. Fewer
  * members make a shallower pile, never an empty slot; an empty collection
- * shows a folder glyph in the same footprint. Fills its positioned box. With
- * `spreads`, the pile fans out while the tile is hovered or focused and every
- * card dims, so the veil follows the cards rather than the box; `front` lies
- * on the front card.
+ * shows a folder glyph in the same footprint. Grid tiles have a band around
+ * the stack and reveal details on the front cover when fanned out.
  */
 function CoverStack({
-  covers,
-  compact,
-  active,
-  spreads = false,
-  front,
+  data,
+  count,
+  compact = false,
+  active = false,
 }: {
-  covers: CollectionCover[];
-  compact: boolean;
-  active: boolean;
-  spreads?: boolean;
-  front?: ReactNode;
+  data: CollectionTileData;
+  count: string;
+  compact?: boolean;
+  active?: boolean;
 }) {
-  const cards = covers.slice(0, COLLECTION_STACK_DEPTH);
-  if (cards.length === 0)
-    return (
-      <div
-        className={cn(
-          "absolute inset-0 flex items-center justify-center overflow-hidden rounded-mark border border-border bg-fill text-fg-subtle",
-          active && "ring-2 ring-fg",
-        )}
-      >
-        <FolderSimple size={compact ? 18 : 24} weight="regular" aria-hidden="true" />
-        {front}
-      </div>
-    );
-  const depth = cards.length - 1;
+  const cards = data.covers.slice(0, COLLECTION_STACK_DEPTH);
+  const depth = Math.max(0, cards.length - 1);
+  const front = !compact && <StackVeil name={data.name} count={count} titles={cards.map((cover) => cover.title)} />;
   return (
-    <div className="absolute inset-0">
+    <div
+      // The cards and the band's fold share one step, including while the stack fans out.
+      className={cn(
+        "absolute inset-0 isolate [--stack-step:5%]",
+        !compact && "pointer-fine:group-hover:[--stack-step:10%] pointer-fine:group-focus-within:[--stack-step:10%]",
+      )}
+      style={{ "--cover-size": `calc(100% - ${depth} * var(--stack-step))` } as CSSProperties}
+    >
+      {!compact && <StackBand name={data.name} count={count} folded={depth > 0} />}
+      {cards.length === 0 && (
+        <div
+          className={cn(
+            "absolute inset-0 flex items-center justify-center overflow-hidden rounded-mark border border-border bg-fill text-fg-subtle",
+            active && "ring-2 ring-fg",
+          )}
+        >
+          <FolderSimple
+            className={compact ? undefined : "absolute top-1/3 -translate-y-1/2"}
+            size={compact ? 18 : 24}
+            weight="regular"
+            aria-hidden="true"
+          />
+          {front}
+        </div>
+      )}
       {/* Painted back to front so the first member lies on top. */}
       {cards
-        .map((cover, index) => {
-          const rest = cardBox(index, depth, STACK_STEP),
-            spread = cardBox(index, depth, SPREAD_STEP);
-          return (
-            <div
-              key={cover.id}
-              style={
-                {
-                  "--rest-left": rest.left,
-                  "--rest-top": rest.top,
-                  "--rest-size": rest.size,
-                  "--spread-left": spread.left,
-                  "--spread-top": spread.top,
-                  "--spread-size": spread.size,
-                } as CSSProperties
-              }
-              className={cn(
-                "absolute overflow-hidden rounded-mark bg-fill",
-                "[left:var(--rest-left)] [top:var(--rest-top)] [width:var(--rest-size)] [height:var(--rest-size)]",
-                spreads &&
-                  depth > 0 &&
-                  cn(
-                    "transition-[left,top,width,height] duration-200 ease-out motion-reduce:transition-none",
-                    "pointer-fine:group-hover:[left:var(--spread-left)] pointer-fine:group-hover:[top:var(--spread-top)]",
-                    "pointer-fine:group-hover:[width:var(--spread-size)] pointer-fine:group-hover:[height:var(--spread-size)]",
-                    "pointer-fine:group-focus-within:[left:var(--spread-left)] pointer-fine:group-focus-within:[top:var(--spread-top)]",
-                    "pointer-fine:group-focus-within:[width:var(--spread-size)] pointer-fine:group-focus-within:[height:var(--spread-size)]",
-                  ),
-                // Cast the shadow up and right, onto the exposed edges of the next cover.
-                index < depth && "shadow-[2px_-2px_5px_-1px] shadow-stone-950/30",
-                index === 0 && active && "ring-2 ring-fg",
-              )}
-            >
-              <div className="h-full w-full" aria-hidden="true">
-                {cover.coverUrl ? (
-                  <img src={cover.coverUrl} alt="" draggable={false} className="h-full w-full object-cover" />
-                ) : (
-                  <BookCoverPlaceholder
-                    title={cover.title}
-                    author={cover.author}
-                    format={cover.format}
-                    compact={compact}
-                  />
-                )}
-              </div>
-              {/* A stronger neutral tint at each depth keeps even plain covers distinct from the shelf. */}
-              {index > 0 && (
-                <span
-                  className={cn(
-                    "pointer-events-none absolute inset-0",
-                    index === 1 ? "bg-stone-500/40" : "bg-stone-500/70",
-                  )}
+        .map((cover, index) => (
+          <div
+            key={cover.id}
+            style={{
+              left: `calc(${index} * var(--stack-step))`,
+              top: `calc(${depth - index} * var(--stack-step))`,
+            }}
+            className={cn(
+              "absolute size-[var(--cover-size)] overflow-hidden rounded-mark bg-fill",
+              !compact &&
+                depth > 0 &&
+                "transition-[left,top,width,height] duration-200 ease-out motion-reduce:transition-none",
+              // Cast the shadow up and right, onto the exposed edges of the next cover.
+              index < depth && "shadow-[2px_-2px_5px_-1px] shadow-stone-950/30",
+              index === 0 && active && "ring-2 ring-fg",
+            )}
+          >
+            <div className="h-full w-full" aria-hidden="true">
+              {cover.coverUrl ? (
+                <img src={cover.coverUrl} alt="" draggable={false} className="h-full w-full object-cover" />
+              ) : (
+                <BookCoverPlaceholder
+                  title={cover.title}
+                  author={cover.author}
+                  format={cover.format}
+                  compact={compact}
                 />
               )}
-              {spreads && index > 0 && <span className={VEIL} />}
-              {index === 0 && front}
             </div>
-          );
-        })
+            {/* A stronger neutral tint at each depth keeps even plain covers distinct from the shelf. */}
+            {index > 0 && (
+              <span
+                className={cn(
+                  "pointer-events-none absolute inset-0",
+                  index === 1 ? "bg-stone-500/40" : "bg-stone-500/70",
+                )}
+              />
+            )}
+            {!compact && index > 0 && <span className={VEIL} />}
+            {index === 0 && front}
+          </div>
+        ))
         .reverse()}
     </div>
   );
@@ -167,22 +147,38 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
   );
 }
 
-/** Touch keeps the count at the foot of the cover since it has no hover details. */
-function StackBand({ name, count }: { name: string; count: string }) {
+const BAND_PAPER =
+  "border-y border-border-strong bg-fill dark:bg-surface shadow-[0_2px_4px,inset_5px_0_5px_-5px,inset_-5px_0_5px_-5px] shadow-black/20";
+
+/** Equal percentage offsets on the 2:3 covers give the side fold a rise of 1.5px per pixel. */
+function StackBand({ name, count, folded }: { name: string; count: string; folded: boolean }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 bg-stone-950/70 px-2 py-1.5 text-white/95",
-        "pointer-fine:bottom-[12%] pointer-fine:flex items-center justify-center gap-1.5",
-        "pointer-fine:border-y pointer-fine:border-white/20 pointer-fine:bg-stone-900/90 pointer-fine:py-2 pointer-fine:shadow-sm",
+        "pointer-events-none absolute inset-x-0 bottom-[12%] z-10 flex",
         "transition-opacity motion-reduce:transition-none pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0",
       )}
     >
-      <Stack size={15} aria-hidden="true" className="hidden shrink-0 pointer-fine:block" />
-      <span className="block truncate font-serif text-xs font-medium leading-tight pointer-fine:text-sm pointer-fine:tracking-wide">
-        {name}
-      </span>
-      <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-white/70 pointer-fine:hidden">{count}</span>
+      <div
+        className={cn(
+          BAND_PAPER,
+          "relative z-1 w-[var(--cover-size)] shrink-0 px-2 py-1.5 text-center text-fg pointer-fine:py-2.5",
+          "transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        )}
+      >
+        <span className="block truncate font-serif text-xs font-medium leading-tight tracking-wide pointer-fine:text-sm">
+          {name}
+        </span>
+        <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-fg-muted pointer-fine:hidden">
+          {count}
+        </span>
+      </div>
+      {folded && (
+        <span
+          aria-hidden="true"
+          className={cn(BAND_PAPER, "origin-left flex-1 [transform:matrix(1,-1.5,0,1,0,0)] brightness-75")}
+        />
+      )}
     </div>
   );
 }
@@ -211,7 +207,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
           )}
         >
           <div className="relative h-16 w-11 shrink-0">
-            <CoverStack covers={data.covers} compact active={false} />
+            <CoverStack data={data} count={countLabel} compact />
           </div>
           <div className="min-w-0 flex-1">
             <span className="block truncate font-serif text-sm font-medium text-fg">{data.name}</span>
@@ -235,22 +231,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
       >
         {/* Exactly a book cover's footprint, so the grid stays aligned. */}
         <div className="relative aspect-[2/3] w-full">
-          <CoverStack
-            covers={data.covers}
-            compact={false}
-            active={dragOver}
-            spreads
-            front={
-              <>
-                <StackBand name={data.name} count={countLabel} />
-                <StackVeil
-                  name={data.name}
-                  count={countLabel}
-                  titles={data.covers.slice(0, COLLECTION_STACK_DEPTH).map((cover) => cover.title)}
-                />
-              </>
-            }
-          />
+          <CoverStack data={data} count={countLabel} active={dragOver} />
         </div>
       </button>
       <PluginContextMenu input={{ surface: "collection", collection: data }} className="absolute right-1 top-1" />

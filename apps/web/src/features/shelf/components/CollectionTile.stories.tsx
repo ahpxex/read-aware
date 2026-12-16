@@ -28,7 +28,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A paper band wraps the stack. Hover or focus reveals the count and member titles. */
+/** A two-tone band wraps the stack. Hover or focus reveals the count and member titles. */
 export const Grid: Story = {};
 
 /** The side fold spans just one exposed edge in a two-book stack. */

@@ -128,7 +128,7 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
         {/* The band already supplies the button's accessible name. */}
         <span
           aria-hidden="true"
-          className="line-clamp-3 font-serif text-sm font-medium leading-tight break-words text-white/95"
+          className="line-clamp-3 font-sans text-sm font-medium leading-tight break-words text-white/95"
         >
           {name}
         </span>
@@ -147,9 +147,6 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
   );
 }
 
-const BAND_PAPER =
-  "border-y border-border-strong bg-fill dark:bg-surface shadow-[0_2px_4px,inset_5px_0_5px_-5px,inset_-5px_0_5px_-5px] shadow-black/20";
-
 /** Equal percentage offsets on the 2:3 covers give the side fold a rise of 1.5px per pixel. */
 function StackBand({ name, count, folded }: { name: string; count: string; folded: boolean }) {
   return (
@@ -161,14 +158,11 @@ function StackBand({ name, count, folded }: { name: string; count: string; folde
     >
       <div
         className={cn(
-          BAND_PAPER,
-          "relative z-1 w-[var(--cover-size)] shrink-0 px-2 py-1.5 text-center text-fg pointer-fine:py-2.5",
+          "w-[var(--cover-size)] shrink-0 bg-fill-strong px-2 py-1.5 text-center text-fg pointer-fine:py-2",
           "transition-[width] duration-200 ease-out motion-reduce:transition-none",
         )}
       >
-        <span className="block truncate font-serif text-xs font-medium leading-tight tracking-wide pointer-fine:text-sm">
-          {name}
-        </span>
+        <span className="block truncate font-sans text-xs font-medium leading-4 pointer-fine:text-[13px]">{name}</span>
         <span className="mt-0.5 block font-sans text-[10px] tabular-nums text-fg-muted pointer-fine:hidden">
           {count}
         </span>
@@ -176,7 +170,7 @@ function StackBand({ name, count, folded }: { name: string; count: string; folde
       {folded && (
         <span
           aria-hidden="true"
-          className={cn(BAND_PAPER, "origin-left flex-1 [transform:matrix(1,-1.5,0,1,0,0)] brightness-75")}
+          className="origin-left flex-1 [transform:matrix(1,-1.5,0,1,0,0)] bg-fill-strong brightness-85 dark:brightness-70"
         />
       )}
     </div>
@@ -210,7 +204,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
             <CoverStack data={data} count={countLabel} compact />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block truncate font-serif text-sm font-medium text-fg">{data.name}</span>
+            <span className="block truncate font-sans text-sm font-medium text-fg">{data.name}</span>
             <span className="mt-0.5 block font-sans text-[13px] tabular-nums text-fg-muted">{countLabel}</span>
           </div>
           <CaretRight size={16} weight="regular" aria-hidden="true" className="shrink-0 text-fg-subtle" />

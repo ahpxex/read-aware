@@ -56,6 +56,7 @@ pub(crate) fn session_file() -> Option<&'static Path> {
     launch().session_file.as_deref()
 }
 
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub(crate) fn viewport() -> Option<(f64, f64)> {
     launch().viewport
 }

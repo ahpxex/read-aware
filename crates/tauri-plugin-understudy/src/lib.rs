@@ -40,7 +40,9 @@ mod server;
 use std::sync::Arc;
 
 use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Manager, RunEvent, Runtime, WebviewWindow};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use tauri::WebviewWindow;
+use tauri::{AppHandle, Manager, RunEvent, Runtime};
 
 pub use launch::{isolated, isolation_root, validate};
 
@@ -152,7 +154,9 @@ impl<R: Runtime> Builder<R> {
 /// Prepares a window once it exists. Its webview keeps rendering at full rate
 /// behind other windows (macOS). An isolated instance also shows the window at
 /// the requested viewport behind other windows without activating the app;
-/// build that window unfocused (`focused(false)`) and hidden.
+/// build that window unfocused (`focused(false)`) and hidden. Desktop only: a
+/// mobile app's one window fills the device's screen.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn present<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     macos::keep_rendering_in_background(window);

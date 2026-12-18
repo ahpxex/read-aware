@@ -817,3 +817,35 @@ fn folds_are_written_with_their_sections_and_kept_across_a_resume() {
     assert_eq!(count(&conn, "piece_folds"), 0);
     assert_eq!(count(&conn, "piece_fold_text"), 0);
 }
+
+#[test]
+fn the_shared_connection_replaces_a_file_of_another_format() {
+    let dir = tempfile::tempdir().unwrap();
+    let older = file_path(dir.path(), "book-old");
+    std::fs::create_dir_all(older.parent().unwrap()).unwrap();
+    Connection::open(&older)
+        .unwrap()
+        .execute_batch("PRAGMA user_version = 3; CREATE TABLE old (x);")
+        .unwrap();
+    std::fs::write(file_path(dir.path(), "book-junk"), b"not a database").unwrap();
+    // Opening holds the list of open files: replacing the file must not wait on it.
+    let path = dir.path().to_path_buf();
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let result = ["book-old", "book-junk"].map(|book| {
+            let conn = connection(&path, book)?;
+            let conn = conn.lock()?;
+            let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+            let page_size: u32 = conn.query_row("PRAGMA page_size", [], |row| row.get(0))?;
+            Ok::<_, CommandError>((version, page_size, state(&conn)?.is_none()))
+        });
+        let _ = done.send(result);
+    });
+    let opened = finished
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("opening a file of another format must not deadlock");
+    for result in opened {
+        assert_eq!(result.unwrap(), (FORMAT, 32 * 1024, true));
+    }
+    close_all(dir.path()).unwrap();
+}

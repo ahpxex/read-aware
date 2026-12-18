@@ -87,8 +87,14 @@ pub fn remove_files(data_dir: &Path, book_id: &str) -> Result<(), CommandError> 
     validate_book_id(book_id)?;
     let path = file_path(data_dir, book_id);
     close(&path)?;
+    delete_files(&path)
+}
+
+/// Delete a book's file and its journals. The process must hold no
+/// connection to it (`close`).
+fn delete_files(path: &Path) -> Result<(), CommandError> {
     for suffix in ["", "-wal", "-shm", "-journal"] {
-        let mut name = path.clone().into_os_string();
+        let mut name = path.to_path_buf().into_os_string();
         name.push(suffix);
         match std::fs::remove_file(PathBuf::from(name)) {
             Ok(()) => {}
@@ -172,9 +178,18 @@ CREATE TABLE IF NOT EXISTS chapter_text (
 ) WITHOUT ROWID;
 ";
 
-/// Open (creating if needed) a book's file. A file of an older layout, or one
-/// SQLite cannot read, is discarded: it is a cache.
+/// Open (creating if needed) a book's file, on a connection of the caller's
+/// own; the process's shared one (`connection`) is closed first. A file of an
+/// older layout, or one SQLite cannot read, is discarded: it is a cache.
 pub fn open(data_dir: &Path, book_id: &str) -> Result<Connection, CommandError> {
+    validate_book_id(book_id)?;
+    close(&file_path(data_dir, book_id))?;
+    open_uncached(data_dir, book_id)
+}
+
+/// `open` for a file the process holds no connection to. `connection` calls
+/// it holding the list of open files, so it must not take that list again.
+fn open_uncached(data_dir: &Path, book_id: &str) -> Result<Connection, CommandError> {
     validate_book_id(book_id)?;
     std::fs::create_dir_all(directory(data_dir))?;
     let path = file_path(data_dir, book_id);
@@ -182,7 +197,7 @@ pub fn open(data_dir: &Path, book_id: &str) -> Result<Connection, CommandError> 
         Ok(conn) => Ok(conn),
         Err(error) => {
             log::warn!("discarding unreadable derived book text: {error}");
-            remove_files(data_dir, book_id)?;
+            delete_files(&path)?;
             open_file(&path)
         }
     }
@@ -246,7 +261,7 @@ pub fn connection(data_dir: &Path, book_id: &str) -> Result<Arc<Mutex<Connection
         // A caller still holding one keeps it until it is done.
         open_files.clear();
     }
-    let conn = Arc::new(Mutex::new(open(data_dir, book_id)?));
+    let conn = Arc::new(Mutex::new(open_uncached(data_dir, book_id)?));
     open_files.insert(path, conn.clone());
     Ok(conn)
 }

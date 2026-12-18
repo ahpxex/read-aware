@@ -4,7 +4,16 @@ import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { FakeModel, lastUserText } from "./fake-model";
 import { FakeWeb, rssFeed, silentWav } from "./fake-web";
 import { launchReadAware } from "./readaware";
-import { BOOKS, backToShelf, bookPage, coverOf, openBook, openReaderPanel, showReaderControls } from "./ui";
+import {
+  BOOKS,
+  backToShelf,
+  bookPage,
+  coverOf,
+  goToChapter3,
+  openBook,
+  openReaderPanel,
+  showReaderControls,
+} from "./ui";
 
 const BUILT_IN = [
   "Calibre Import",
@@ -55,13 +64,6 @@ async function silenceSystemVoice(app: App): Promise<() => Promise<string[]>> {
 }
 
 /** Jumps the open book to chapter 3 through the table of contents. */
-async function goToChapter3(app: App) {
-  const contents = await openReaderPanel(app, "Table of contents");
-  await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
-  await expect(contents).not.toBeInViewport();
-  await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
-}
-
 describe("the built-in plugins", () => {
   let app: LaunchedApp;
   const model = FakeModel.start();

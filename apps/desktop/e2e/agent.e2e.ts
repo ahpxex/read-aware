@@ -20,7 +20,7 @@ import {
   toolResult,
 } from "./fake-model";
 import { launchReadAware } from "./readaware";
-import { BOOKS, backToShelf, bookPage, goTo, openBook, openReaderPanel, showReaderControls } from "./ui";
+import { BOOKS, backToShelf, bookPage, goTo, goToChapter3, openBook, showReaderControls } from "./ui";
 
 /** The books a `list_books` result names. */
 function listedBooks(request: ChatRequest): { id: string; title: string; author?: string }[] {
@@ -143,9 +143,7 @@ describe("the agent, with a model connected", () => {
   test("answers about a selected passage from the book's text", async () => {
     await goTo(app, "Library");
     await openBook(app, BOOKS.refactoring.title);
-    const contents = await openReaderPanel(app, "Table of contents");
-    await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
-    await expect(contents).not.toBeInViewport();
+    await goToChapter3(app);
 
     const passage = "“If it stinks, change it.”";
     const question = "Who said this?";

@@ -123,3 +123,11 @@ export async function goTo(app: App, section: "Library" | "Agent" | "Notes"): Pr
   await button.click();
   await expect(button).toHaveAttribute("aria-current", "page");
 }
+
+/** Opens chapter 3 of Refactoring from the table of contents, its first page in view. */
+export async function goToChapter3(app: App) {
+  const contents = await openReaderPanel(app, "Table of contents");
+  await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
+  await expect(contents).not.toBeInViewport();
+  await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
+}

@@ -22,7 +22,8 @@
 //! `UNDERSTUDY_ROOT` and points `HOME` (with `CFFIXED_USER_HOME` on macOS and
 //! the `XDG_*` directories on Linux) inside it, so the app's data, cache, log
 //! and webview storage all belong to that throwaway profile. Such an instance
-//! never activates and shows its window behind other windows. The app should
+//! never activates and shows its window behind other windows; its page still
+//! reports focus (`document.hasFocus()`), as the user's window would. The app should
 //! also skip anything keyed by identity rather than profile, such as a
 //! single-instance lock, and saved window placement; [`isolated`] tells it.
 
@@ -46,6 +47,9 @@ pub use launch::{isolated, isolation_root, validate};
 /// Records shadow roots, closed ones included, so locators can search inside
 /// them. The name of the registry is shared with the page runtime.
 const SHADOW_ROOTS_SCRIPT: &str = include_str!("shadow-roots.js");
+/// Makes an isolated instance's page report focus, which the instance never
+/// takes from the system.
+const FOCUS_EMULATION_SCRIPT: &str = include_str!("focus-emulation.js");
 /// The session file in the app's cache directory when the launch names none.
 const DEFAULT_SESSION_FILE: &str = "understudy-session.json";
 
@@ -92,8 +96,12 @@ impl<R: Runtime> Builder<R> {
             on_quit,
         } = self;
         let page_window = main_window.clone();
+        let mut init_script = SHADOW_ROOTS_SCRIPT.to_owned();
+        if isolated() {
+            init_script.push_str(FOCUS_EMULATION_SCRIPT);
+        }
         tauri::plugin::Builder::new("understudy")
-            .js_init_script(SHADOW_ROOTS_SCRIPT.to_owned())
+            .js_init_script(init_script)
             .setup(move |app, _api| {
                 launch::check_resolved_paths(app)?;
                 // No Dock icon or menu bar for a test instance.

@@ -9,7 +9,9 @@ retrying assertions, and a CLI that agents and developers use against a running 
   about 25 ms (macOS).
 - **Never takes focus.** Input is synthesized as DOM events, so the window needs no
   OS focus. Isolated test instances start without activating the app, have no Dock
-  icon, open behind other windows and keep rendering at full rate there.
+  icon, open behind other windows and keep rendering at full rate there. Their page
+  still reports focus (`document.hasFocus()`), as browser automation emulates it, so
+  behavior that waits for the user's attention runs as in front of the user.
 - **Code first.** Tests are ordinary `bun test` files that run in parallel, each
   with its own throwaway profile.
 

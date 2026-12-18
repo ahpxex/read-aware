@@ -1,7 +1,7 @@
 import { getDefaultStore } from "jotai";
 import { aiPreferencesAtom } from "../state/ui";
 import { readingRuntime } from "../domain/reading-runtime";
-import { getExtractedChapters } from "../domain/library";
+import { getTextChapters } from "../domain/library";
 import { readBookRange } from "../features/library/lib/book-range";
 import { hrefMatches } from "../features/reader/lib/epub-utils";
 import { i18n } from "../i18n/instance";
@@ -16,10 +16,9 @@ export const readingAiActions = new ReadingAiActions({
   readRange: readBookRange,
   chapter: async (bookId, href, signal, origin) => {
     signal?.throwIfAborted();
-    const chapters = await getExtractedChapters(bookId, origin);
+    const chapters = await getTextChapters(bookId, origin);
     signal?.throwIfAborted();
-    const index = chapters.findIndex((chapter) => chapter.hrefs?.some((candidate) => hrefMatches(candidate, href)));
-    return index < 0 ? undefined : index;
+    return chapters.find((chapter) => chapter.hrefs.some((candidate) => hrefMatches(candidate, href)))?.index;
   },
   prompt: (action, index) => readingAiPrompt(i18n.language, action, index),
   openChat: (bookId, sessionId, signal, origin) =>

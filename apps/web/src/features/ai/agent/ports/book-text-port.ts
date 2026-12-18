@@ -7,8 +7,9 @@ import { getDigestChapterSource } from "../../../library/lib/book-text-store";
 import {
   chapterHrefsThrough,
   createLibraryDomain,
-  getExtractedChapters,
+  getTextChapters,
   locateExtractedText,
+  readTextChapter,
 } from "../../../../domain/library";
 import { openBookImageResource } from "../../../../domain/library-book-images";
 import { agentResources } from "../../../../services/resources";
@@ -77,20 +78,20 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
       return library.searchLocations({ ...input, ...(hrefs ? { hrefs } : {}) }, signal);
     },
     getToc: async (bookId) =>
-      (await getExtractedChapters(String(bookId), origin)).map<ChapterRef>((chapter, index) => ({
-        index,
+      (await getTextChapters(String(bookId), origin)).map<ChapterRef>((chapter) => ({
+        index: chapter.index,
         title: chapter.title,
-        chars: chapter.text.length,
+        chars: chapter.chars,
         hrefs: chapter.hrefs,
-        blocks: chapter.layout.paragraphs.length,
-        unit: chapter.layout.unit,
+        blocks: chapter.blocks,
+        unit: chapter.unit,
       })),
     // "没字"与"没抽"要说成两回事——纯图扫描版是终局事实（get_toc 会
     // 触发一次抽取；抽完落定论后这里读到 textless），重试无益。
     getChapterText: async (bookId, chapterIndex) =>
-      (await getExtractedChapters(String(bookId), origin))[chapterIndex]?.text,
+      (await readTextChapter(String(bookId), chapterIndex, { text: true, layout: false }, origin))?.text,
     getChapterLayout: async (bookId, chapterIndex) =>
-      (await getExtractedChapters(String(bookId), origin))[chapterIndex]?.layout,
+      (await readTextChapter(String(bookId), chapterIndex, { text: false, layout: true }, origin))?.layout,
     locate: (bookId, target, signal) => locateExtractedText(String(bookId), target, signal, origin),
     searchText: library.searchText,
   };

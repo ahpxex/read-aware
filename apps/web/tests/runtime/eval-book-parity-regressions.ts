@@ -9,8 +9,7 @@
  * host calls "the book as the app reads it" is what a webview reads too.
  */
 import type * as ViewModule from "../../foliate-js/src/view";
-import { buildChapterMap } from "../../foliate-js/src/chapter-map";
-import { extractBookText } from "../../src/features/library/lib/book-text-extraction";
+import { extractWhole } from "../helpers/book-text";
 import type { FoliateBook } from "../../src/features/reader/lib/foliate-engine";
 import { ensureUsableToc } from "../../src/features/reader/lib/toc-synthesis";
 
@@ -51,17 +50,7 @@ export async function runEvalBookParityRegressions({ view }: { view: typeof View
         new File([bytes], `${slug}.epub`, { type: "application/epub+zip" }),
       )) as FoliateBook;
       await ensureUsableToc(book);
-      const record = await extractBookText(book, {
-        bookId: slug,
-        contentVersion: stored.contentVersion,
-        prior: null,
-        chapters: await buildChapterMap(book),
-        signal: new AbortController().signal,
-        yieldToReader: async () => {},
-        save: async () => {},
-        progress: () => {},
-        warn: () => {},
-      });
+      const record = await extractWhole(book, { bookId: slug, contentVersion: stored.contentVersion });
       // The snapshot's own shape: text and block table. Sentence tables are the platform segmenter's and are not compared.
       const extracted: SnapshotChapter[] = record.chapters.map(({ title, text, hrefs, layout }) => ({
         ...(title === undefined ? {} : { title }),

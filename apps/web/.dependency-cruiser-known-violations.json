@@ -4756,20 +4756,6 @@
   {
     "type": "dependency",
     "from": "src/domain/book-context-sources.ts",
-    "to": "src/features/library/lib/book-text-record.ts",
-    "unresolvedTo": "../features/library/lib/book-text-record",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/book-context-sources.ts",
     "to": "src/features/library/lib/virtual-text-source.ts",
     "unresolvedTo": "../features/library/lib/virtual-text-source",
     "dependencyTypes": [

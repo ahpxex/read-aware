@@ -55,7 +55,7 @@ function fixture() {
         await step("read-book");
         return structuredClone(bookFixture);
       },
-      blob: async () => {
+      text: async () => {
         throw Error("No registered metadata expected");
       },
       reader: {

@@ -40,21 +40,29 @@ function headingLabel(line: string): string | null {
 const same = (a: string, b: string) => a.replace(/\s+/gu, "") === b.replace(/\s+/gu, "");
 
 export function detectPageHeadings(pages: readonly string[]): PageHeading[] {
-  const found: (PageHeading | null)[] = pages.map((text, page) => {
-    const lines = text.split("\n");
-    if (lines.filter((line) => headingLabel(line)).length >= CONTENTS_LINES) return null;
-    let offset = 0,
-      seen = 0;
-    for (const line of lines) {
-      if (line.trim()) {
-        const label = headingLabel(line);
-        if (label) return { page, offset: offset + line.search(/\S/u), label };
-        if (++seen >= HEAD_LINES) break;
-      }
-      offset += line.length + 1;
+  return pageHeadingsFrom(pages.map(pageHeadingOf));
+}
+
+/** The heading a page's first lines open with, read from that page alone. */
+export function pageHeadingOf(text: string): { offset: number; label: string } | null {
+  const lines = text.split("\n");
+  if (lines.filter((line) => headingLabel(line)).length >= CONTENTS_LINES) return null;
+  let offset = 0,
+    seen = 0;
+  for (const line of lines) {
+    if (line.trim()) {
+      const label = headingLabel(line);
+      if (label) return { offset: offset + line.search(/\S/u), label };
+      if (++seen >= HEAD_LINES) break;
     }
-    return null;
-  });
+    offset += line.length + 1;
+  }
+  return null;
+}
+
+/** The book's headings from each page's own (`pageHeadingOf`, by page index). */
+export function pageHeadingsFrom(pages: readonly ({ offset: number; label: string } | null)[]): PageHeading[] {
+  const found: (PageHeading | null)[] = pages.map((heading, page) => (heading ? { page, ...heading } : null));
   const headings: PageHeading[] = [];
   for (const [page, heading] of found.entries()) {
     if (!heading) continue;

@@ -18,8 +18,8 @@ export const userDomain = createDomainApi("user");
 export {
   createLibraryDomain,
   chapterHrefsThrough,
-  getExtractedChapters,
-  getPersistedChapters,
+  getTextChapters,
+  readTextChapter,
   toBookSummary,
   type LibraryCommands,
   type LibraryDomain,

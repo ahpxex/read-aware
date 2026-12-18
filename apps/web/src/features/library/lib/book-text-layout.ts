@@ -8,7 +8,7 @@
  * to turn a position in a section into a position in a chapter.
  */
 import type { BookTextLocation, ChapterPoint } from "@read-aware/core";
-import type { BookTextRecord, ChapterSource, TextPiece } from "./book-text-record";
+import type { ChapterMeta, ChapterSource } from "./book-text-record";
 
 const WHITESPACE = /\s+/g;
 
@@ -65,47 +65,55 @@ export function pageTextBlocks(text: string): number[] {
  * part of the section is in no chapter.
  */
 function chapterPoint(
-  record: BookTextRecord,
-  pieces: ReadonlyMap<number, TextPiece>,
-  sectionIndex: number,
+  text: string,
+  sources: readonly { chapter: ChapterMeta; source: ChapterSource }[],
   raw: number,
   edge: "start" | "end",
 ): ChapterPoint | null {
-  const piece = pieces.get(sectionIndex);
-  if (!piece) return null;
-  const position = Math.max(0, Math.min(piece.text.length, raw));
+  const position = Math.max(0, Math.min(text.length, raw));
   // The slice holding the position: a start on a slice boundary opens the
   // slice after it, an end on one closes the slice before it.
-  let found: { chapterIndex: number; source: ChapterSource } | null = null;
-  for (const [chapterIndex, chapter] of record.chapters.entries())
-    for (const source of chapter.sources) {
-      if (source.sectionIndex !== sectionIndex) continue;
-      const opened = edge === "end" && position > 0 ? source.start < position : source.start <= position;
-      if (opened && (!found || source.start > found.source.start)) found = { chapterIndex, source };
-    }
+  let found: { chapter: ChapterMeta; source: ChapterSource } | null = null;
+  for (const candidate of sources) {
+    const { source } = candidate;
+    const opened = edge === "end" && position > 0 ? source.start < position : source.start <= position;
+    if (opened && (!found || source.start > found.source.start)) found = candidate;
+  }
   if (!found || position > found.source.end) return null;
-  const { chapterIndex, source } = found;
-  const slice = piece.text.slice(source.start, position);
+  const { chapter, source } = found;
+  const slice = text.slice(source.start, position);
   const body = slice.trimStart();
-  const text = body.replace(WHITESPACE, " ").trimEnd();
+  const collapsed = body.replace(WHITESPACE, " ").trimEnd();
   // A start moves past the single space that whitespace after the text became.
-  const followsWhitespace =
-    position >= source.end || /\s/.test(piece.text[position]!) || body.length > body.trimEnd().length;
-  const offset = source.at + text.length + (edge === "start" && text.length > 0 && followsWhitespace ? 1 : 0);
-  return { chapterIndex, offset: Math.min(record.chapters[chapterIndex]!.text.length, offset) };
+  const followsWhitespace = position >= source.end || /\s/.test(text[position]!) || body.length > body.trimEnd().length;
+  const offset = source.at + collapsed.length + (edge === "start" && collapsed.length > 0 && followsWhitespace ? 1 : 0);
+  return { chapterIndex: chapter.index, offset: Math.min(chapter.chars, offset) };
 }
 
-/** The chapter positions of a raw range [start, end) in one section, or null when the record holds no such text. */
-export function locateInRecord(
-  record: BookTextRecord,
+/** The slices of one section that chapters were built from, in chapter order. */
+export function sectionSources(
+  chapters: readonly ChapterMeta[],
   sectionIndex: number,
+): { chapter: ChapterMeta; source: ChapterSource }[] {
+  return chapters.flatMap((chapter) =>
+    chapter.sources.filter((source) => source.sectionIndex === sectionIndex).map((source) => ({ chapter, source })),
+  );
+}
+
+/**
+ * The chapter positions of a raw range [start, end) in one section, given the
+ * section's raw text and the chapter slices taken from it (`sectionSources`).
+ * Null when no chapter holds that text.
+ */
+export function locateInSection(
+  text: string,
+  sources: readonly { chapter: ChapterMeta; source: ChapterSource }[],
   start: number,
   end: number,
 ): BookTextLocation | null {
-  const pieces = new Map(record.pieces.map((piece) => [piece.sectionIndex, piece]));
-  const from = chapterPoint(record, pieces, sectionIndex, start, "start");
+  const from = chapterPoint(text, sources, start, "start");
   if (!from) return null;
-  const to = end > start ? chapterPoint(record, pieces, sectionIndex, end, "end") : null;
+  const to = end > start ? chapterPoint(text, sources, end, "end") : null;
   // An empty range, or one whose end collapses before its start, is a point.
   if (!to || to.chapterIndex < from.chapterIndex || (to.chapterIndex === from.chapterIndex && to.offset < from.offset))
     return { start: from, end: from };
@@ -113,32 +121,31 @@ export function locateInRecord(
 }
 
 /**
- * The inverse of `locateInRecord`: the raw section ranges behind a range
+ * The inverse of `locateInSection`: the raw section ranges behind a range
  * [start, end) of a chapter's text, one per section the range runs through, in
- * reading order. The range is taken to start and end on text; whitespace at
- * its edges belongs to neither side.
+ * reading order. `sectionText` gives a source section's raw text. The range is
+ * taken to start and end on text; whitespace at its edges belongs to neither side.
  */
-export function sectionSpansOf(
-  record: BookTextRecord,
-  chapterIndex: number,
+export async function sectionSpansOf(
+  chapter: ChapterMeta,
+  sectionText: (sectionIndex: number) => Promise<string | null>,
   start: number,
   end: number,
-): { sectionIndex: number; start: number; end: number }[] {
-  const chapter = record.chapters[chapterIndex];
-  if (!chapter || end <= start) return [];
-  const pieces = new Map(record.pieces.map((piece) => [piece.sectionIndex, piece]));
+): Promise<{ sectionIndex: number; start: number; end: number }[]> {
+  if (end <= start) return [];
   const spans: { sectionIndex: number; start: number; end: number }[] = [];
   for (const [index, source] of chapter.sources.entries()) {
-    const piece = pieces.get(source.sectionIndex);
-    const until = chapter.sources[index + 1]?.at ?? chapter.text.length;
+    const until = chapter.sources[index + 1]?.at ?? chapter.chars;
     const from = Math.max(start, source.at);
     const to = Math.min(end, until);
-    if (!piece || to <= from) continue;
+    if (to <= from) continue;
+    const text = await sectionText(source.sectionIndex);
+    if (text === null) continue;
     // The raw offset of every character the slice contributes to the chapter text.
     const raw: number[] = [];
     let pending = false;
     for (let offset = source.start; offset < source.end; offset++) {
-      if (/\s/.test(piece.text[offset]!)) {
+      if (/\s/.test(text[offset]!)) {
         pending = raw.length > 0;
         continue;
       }

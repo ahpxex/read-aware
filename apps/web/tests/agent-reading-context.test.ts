@@ -14,11 +14,17 @@ import { evalSuites, type AgentEvalScenario } from "@read-aware/agent/evals";
 import { realBookSlugs } from "@read-aware/agent/evals/books";
 import { createScriptedThread, type ScriptedRequest } from "@read-aware/agent/testing/scripted-thread";
 import { addressAt, blocksIn } from "@read-aware/core";
-import { getExtractedChapters } from "../src/domain/library";
+import { getTextChapters, readTextChapter } from "../src/domain/library";
 import { addEvalBooks, createAppEvalHost, extractEvalBook, readEvalBookSnapshot } from "./headless/eval-host";
 import { installHeadlessShell, type HeadlessShell } from "./headless/shell";
 
 const BOOK = "eval-karamazov";
+/** One chapter as the app extracts it: its listing, text and layout. */
+async function wholeChapter(bookId: string, chapterIndex: number) {
+  const meta = (await getTextChapters(bookId, "system"))[chapterIndex]!;
+  const read = (await readTextChapter(bookId, chapterIndex, { text: true, layout: true }, "system"))!;
+  return { ...meta, text: read.text!, layout: read.layout! };
+}
 let shell: HeadlessShell;
 beforeAll(async () => {
   shell = await installHeadlessShell();
@@ -73,7 +79,7 @@ test("a selection in the middle of a chapter: coordinates in the prompt, the pas
   const scenario = scenarioOf("karamazov", "karamazov-passage-role-in-chapter");
   const selection = scenario.turns[0]!.attachments![0]!.text;
   const chapterIndex = scenario.turns[0]!.readingCursor!.chapterIndex!;
-  const chapter = (await getExtractedChapters(BOOK, "system"))[chapterIndex]!;
+  const chapter = await wholeChapter(BOOK, chapterIndex);
   const at = chapter.text.indexOf(selection);
   const { environment, turn, prompt, results } = await scripted(scenario, 0, [
     { name: "read_chapter", arguments: { around: "selection", context: 1 } },
@@ -133,13 +139,13 @@ test("a selection the reader holds is a real range of the book, in the chapter i
 test("a page that runs across two source files of one chapter is located to its real end", async () => {
   // A chapter the publisher split over files: the reader scrolls across the seam and sees both sides.
   // (《三体》 has such chapters; 《卡拉马佐夫兄弟》 keeps each chapter in one file.)
-  const chapters = await getExtractedChapters("eval-santi", "system");
+  const chapters = await getTextChapters("eval-santi", "system");
   const chapterIndex = chapters.findIndex(
     (chapter) =>
-      chapter.sources.length > 1 && chapter.sources[1]!.at > 200 && chapter.text.length - chapter.sources[1]!.at > 200,
+      chapter.sources.length > 1 && chapter.sources[1]!.at > 200 && chapter.chars - chapter.sources[1]!.at > 200,
   );
   expect(chapterIndex).toBeGreaterThan(0);
-  const chapter = chapters[chapterIndex]!;
+  const chapter = await wholeChapter("eval-santi", chapterIndex);
   const seam = chapter.sources[1]!.at;
   const start = chapter.layout.sentences.findLast((at) => at <= seam - 120)!;
   const end = chapter.layout.sentences.find((at) => at >= seam + 120)!;

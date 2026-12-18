@@ -2,22 +2,26 @@ import {
   AppError,
   errorCode,
   assertOperationConditions,
+  type BookTextLocation,
+  type ChapterHit,
+  type ChapterLayout,
   type OperationCondition,
   type BookTextPriority,
   type BookTextWaitReason,
   type BookTextSnapshot,
 } from "@read-aware/core";
 import type { ChapterMap, FoliateBook } from "../../reader/lib/foliate-engine";
-import { extractBookText } from "./book-text-extraction";
+import { extractBookText, type ExtractionStore } from "./book-text-extraction";
+import { locateInSection, sectionSources, sectionSpansOf } from "./book-text-layout";
 import {
-  parseBookTextRecord,
-  snapshotFromText,
-  storedNavigationOf,
+  snapshotFromRun,
   textComplete,
-  type BookTextRecord,
-  type ExtractedChapter,
-  type StoredNavigation,
+  type ChapterMeta,
+  type ChapterSource,
+  type NavigationItem,
+  type TextRun,
 } from "./book-text-record";
+import type { BookTextSearchInput, BookTextStorage } from "./book-text-storage";
 
 import { BookTextScheduler } from "./book-text-scheduler";
 import {
@@ -32,19 +36,7 @@ export type TextSource = { contentVersion: string | null; format: string; revisi
 export type BookTextDependencies = {
   retrievalConditions?(signal?: AbortSignal): Promise<OperationCondition[]>;
   source(bookId: string, fetchMissing: boolean): Promise<TextSource>;
-  read(bookId: string): Promise<unknown>;
-  write(record: BookTextRecord): Promise<void>;
-  remove(bookId: string): Promise<void>;
-  /**
-   * A small copy of the navigation stored with a book's complete text (see
-   * `StoredNavigation`), so opening the book does not read its whole text to
-   * learn it. `keep(bookId, null)` forgets the copy. Without this the record
-   * is read every time.
-   */
-  navigation?: {
-    kept(bookId: string): StoredNavigation | null;
-    keep(bookId: string, navigation: StoredNavigation | null): void;
-  };
+  storage: BookTextStorage;
   /** The parsed book with its repaired TOC, and that book's chapter map. */
   content<T>(
     bookId: string,
@@ -56,7 +48,23 @@ export type BookTextDependencies = {
   warn(message: string, error: unknown): void;
   changed?(bookId: string, origin: DomainActor): void;
 };
-type PreparedText = { chapters: ExtractedChapter[]; state: BookTextSnapshot };
+
+/**
+ * A book's published chapters, without their text: what lists, fences and
+ * locating read. Text and layouts are read per chapter, by generation.
+ */
+export type BookTextIndex = {
+  bookId: string;
+  contentVersion: string;
+  generation: string;
+  chapters: readonly ChapterMeta[];
+};
+/** What became of a generation a caller captured. */
+export type CapturedGeneration =
+  | { status: "replaced" }
+  | { status: "incomplete" }
+  | { status: "complete"; index: BookTextIndex };
+type PreparedText = { index: BookTextIndex | null; state: BookTextSnapshot };
 export type TextPreparationOptions = {
   /** Host-only request identity; never serialized into extracted text. */
   origin?: DomainActor;
@@ -83,22 +91,30 @@ type Job = {
   consumers: Map<symbol, TextPreparationOptions>;
 };
 
-/** Owns extraction, durable verdicts and current-source reads. No independent chapter cache. */
+/** The longest chapter a digest reads. */
+const DIGEST_CHAPTER_MAX_CHARS = 2 * 1024 * 1024;
+/** Books whose chapter lists stay in memory: the few being read and asked about. */
+const KEPT_INDEXES = 4;
+/** Section texts kept for locating reader positions, which come in runs from the same sections. */
+const KEPT_SECTIONS = 4;
+
+const isStale = (error: unknown) => errorCode(error) === "reader/stale-location";
+
+/** Owns extraction, durable verdicts and current-source reads. */
 export class BookTextRepository {
   private jobs = new Map<string, Job>();
   private failures = new Map<string, { version: string; sourceRevision?: string; code: string }>();
   private writes = new Map<string, Promise<void>>();
-  /**
-   * The last complete record read. A finished extraction is fixed for its
-   * content version, while every durable read costs the whole text over IPC
-   * plus a main-thread JSON parse — and the graph catch-up asks once per
-   * chapter. Partial records are never kept (extraction resumes from them);
-   * any write or removal through this repository drops the entry first.
-   */
-  private completeRecord: BookTextRecord | null = null;
+  /** Published chapter lists by book, most recent last. A generation never changes once published. */
+  private indexes = new Map<string, BookTextIndex>();
+  /** Raw section texts by generation and section, most recent last. */
+  private sectionTexts = new Map<string, string>();
   private readonly scheduler: BookTextScheduler;
   constructor(private readonly deps: BookTextDependencies) {
     this.scheduler = new BookTextScheduler(deps.yieldToReader);
+  }
+  private get storage(): BookTextStorage {
+    return this.deps.storage;
   }
   private changed(bookId: string, origin: DomainActor): void {
     try {
@@ -113,12 +129,36 @@ export class BookTextRepository {
       throw new AppError("library/invalid-input", "A book ID is required");
     return this.deps.source(bookId, fetchMissing);
   }
-  private async record(bookId: string, version: string): Promise<BookTextRecord | null> {
-    const cached = this.completeRecord;
-    if (cached?.bookId === bookId && cached.contentVersion === version) return cached;
-    const record = parseBookTextRecord(await this.deps.read(bookId), bookId, version);
-    if (record && textComplete(record) && !this.writes.has(bookId)) this.completeRecord = record;
-    return record;
+  /** The stored run of this source version, or null. */
+  private async run(bookId: string, version: string): Promise<TextRun | null> {
+    const run = await this.storage.state(bookId);
+    return run?.contentVersion === version ? run : null;
+  }
+  private forget(bookId: string): void {
+    this.indexes.delete(bookId);
+    for (const key of this.sectionTexts.keys()) if (key.startsWith(`${bookId}\n`)) this.sectionTexts.delete(key);
+  }
+  /** The chapter list of a published run. */
+  private async index(bookId: string, run: TextRun): Promise<BookTextIndex> {
+    const kept = this.indexes.get(bookId);
+    if (kept?.generation === run.generation) {
+      this.indexes.delete(bookId);
+      this.indexes.set(bookId, kept);
+      return kept;
+    }
+    const chapters = await this.storage.chapters(bookId, run.generation);
+    const index: BookTextIndex = {
+      bookId,
+      contentVersion: run.contentVersion,
+      generation: run.generation,
+      chapters: Object.freeze(chapters),
+    };
+    if (!this.writes.has(bookId)) {
+      this.indexes.delete(bookId);
+      this.indexes.set(bookId, index);
+      while (this.indexes.size > KEPT_INDEXES) this.indexes.delete(this.indexes.keys().next().value!);
+    }
+    return index;
   }
   private async checkSource(
     bookId: string,
@@ -132,22 +172,24 @@ export class BookTextRepository {
       throw new AppError("reader/stale-location", "Text source changed during extraction");
     signal?.throwIfAborted();
   }
-  private queueWrite(bookId: string, write: () => Promise<void>): Promise<void> {
-    if (this.completeRecord?.bookId === bookId) this.completeRecord = null;
+  private queueWrite<T>(bookId: string, write: () => Promise<T>): Promise<T> {
+    this.forget(bookId);
     const prior = this.writes.get(bookId);
     const task = (prior ?? Promise.resolve())
       .catch(() => {
         /* Prior callers receive their own write failure. */
       })
       .then(write);
-    this.writes.set(bookId, task);
-    void task
-      .finally(() => {
-        if (this.writes.get(bookId) === task) this.writes.delete(bookId);
-      })
-      .catch(() => {
-        /* The returned promise owns this failure. */
-      });
+    const settled = task.then(
+      () => {},
+      () => {
+        /* The writer's caller receives this failure; the queue only orders writes. */
+      },
+    );
+    this.writes.set(bookId, settled);
+    void settled.finally(() => {
+      if (this.writes.get(bookId) === settled) this.writes.delete(bookId);
+    });
     return task;
   }
 
@@ -166,9 +208,9 @@ export class BookTextRepository {
     const job = this.jobs.get(bookId);
     if (job?.version === source.contentVersion && job.sourceRevision === source.revision)
       return structuredClone(job.snapshot);
-    const record = await this.record(bookId, source.contentVersion);
+    const run = await this.run(bookId, source.contentVersion);
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
-    const state = record ? snapshotFromText(record) : base;
+    const state = run ? snapshotFromRun(bookId, run) : base;
     const failure = this.failures.get(bookId);
     if (failure?.version === source.contentVersion && failure.sourceRevision === source.revision)
       return {
@@ -179,83 +221,193 @@ export class BookTextRepository {
     return state;
   }
 
-  async persisted(bookId: string): Promise<ExtractedChapter[] | null> {
+  /** The published chapters of the current source, without starting an extraction. */
+  async persisted(bookId: string): Promise<BookTextIndex | null> {
     const source = await this.source(bookId);
     if (!source.contentVersion) return null;
-    const record = await this.record(bookId, source.contentVersion);
+    const run = await this.run(bookId, source.contentVersion);
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
-    if (this.jobs.has(bookId)) return null;
-    return record && textComplete(record) ? record.chapters : null;
+    if (this.jobs.has(bookId) || !run || !textComplete(run)) return null;
+    return this.index(bookId, run);
+  }
+
+  /**
+   * The chapters of a generation a caller captured: "replaced" once another
+   * run took its place, "incomplete" when it was published with sections missing.
+   */
+  async generation(bookId: string, generation: string): Promise<CapturedGeneration> {
+    const run = await this.storage.state(bookId);
+    if (!run || run.generation !== generation) return { status: "replaced" };
+    if (!textComplete(run)) return { status: "incomplete" };
+    try {
+      return { status: "complete", index: await this.index(bookId, run) };
+    } catch (error) {
+      if (isStale(error)) return { status: "replaced" };
+      throw error;
+    }
   }
 
   /**
    * Navigation stored with the book's complete text (repaired, rebuilt or
-   * recovered), for the next opening. Answered from the kept copy when it
-   * belongs to this source; otherwise from the record, whose copy is then
-   * kept (a library from before the copy existed fills in book by book).
+   * recovered), for the next opening. Null when the book's own needed none or
+   * its text is not published.
    */
-  async persistedNavigation(bookId: string): Promise<NonNullable<BookTextRecord["outline"]> | null> {
+  async persistedNavigation(bookId: string): Promise<NavigationItem[] | null> {
     const source = await this.source(bookId);
     if (!source.contentVersion) return null;
-    // A write in flight may be replacing what the copy was made from.
-    if (!this.writes.has(bookId)) {
-      const kept = this.keptNavigation(bookId);
-      if (kept?.contentVersion === source.contentVersion) return kept.outline;
+    const run = await this.run(bookId, source.contentVersion);
+    if (!run || !textComplete(run)) return null;
+    let outline: NavigationItem[] | null;
+    try {
+      outline = await this.storage.outline(bookId, run.generation);
+    } catch (error) {
+      if (isStale(error)) return null;
+      throw error;
     }
-    const record = await this.record(bookId, source.contentVersion);
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
-    const navigation = record && !this.writes.has(bookId) ? storedNavigationOf(record) : null;
-    if (navigation) this.keepNavigation(bookId, navigation);
-    return record && textComplete(record) ? (record.outline ?? null) : null;
+    return outline;
   }
 
-  private keptNavigation(bookId: string): StoredNavigation | null {
-    try {
-      return this.deps.navigation?.kept(bookId) ?? null;
-    } catch (error) {
-      this.deps.warn("Kept book navigation unavailable", error);
-      return null;
+  /** The current source's chapters, extracting them first when needed. Empty while a PDF is not waited for. */
+  async ensure(bookId: string, waitForPdf = false, origin?: DomainActor): Promise<BookTextIndex | null> {
+    return (await this.request(bookId, waitForPdf, { origin })).index;
+  }
+
+  /**
+   * Read a published chapter of the current source. A rebuild between the
+   * chapter list and the read is retried once on the new generation.
+   */
+  async readChapter(
+    bookId: string,
+    chapterIndex: number,
+    want: { text: boolean; layout: boolean },
+    origin?: DomainActor,
+    waitForPdf = false,
+  ): Promise<{ meta: ChapterMeta; text?: string; layout?: ChapterLayout } | undefined> {
+    for (let attempt = 0; ; attempt++) {
+      const index = await this.ensure(bookId, waitForPdf, origin);
+      const meta = index?.chapters[chapterIndex];
+      if (!index || !meta) return undefined;
+      try {
+        const read = await this.storage.readChapter(bookId, index.generation, chapterIndex, want);
+        if (!read) return undefined;
+        return { meta, ...read };
+      } catch (error) {
+        if (!isStale(error) || attempt > 0) throw error;
+        this.forget(bookId);
+      }
     }
   }
-  /** The copy is a convenience: failing to keep it costs the next opening a record read, nothing else. */
-  private keepNavigation(bookId: string, navigation: StoredNavigation | null): void {
-    try {
-      this.deps.navigation?.keep(bookId, navigation);
-    } catch (error) {
-      this.deps.warn("Keeping book navigation failed", error);
-    }
-  }
 
-  async ensure(bookId: string, waitForPdf = false, origin?: DomainActor): Promise<ExtractedChapter[]> {
-    return (await this.request(bookId, waitForPdf, { origin })).chapters;
-  }
-
+  /** A chapter for a digest of `version`, refused when it exceeds the digest's read budget. */
   async chapter(
     bookId: string,
     index: number,
     version: string,
     signal?: AbortSignal,
     origin?: DomainActor,
-  ): Promise<ExtractedChapter | undefined> {
+  ): Promise<{ text: string; title?: string; hrefs?: string[] } | undefined> {
     const result = await this.request(bookId, true, { signal, origin });
     if (result.state.contentVersion !== version)
       throw new AppError("memory/conflict", "Chapter text belongs to another source");
-    const chapter = result.chapters[index];
-    if (chapter && chapter.text.length > 2 * 1024 * 1024)
+    const meta = result.index?.chapters[index];
+    if (!result.index || !meta) return undefined;
+    if (meta.chars > DIGEST_CHAPTER_MAX_CHARS)
       throw new AppError("memory/input-budget-exceeded", "Digest chapter exceeds its read budget");
-    return chapter;
+    const read = await this.storage.readChapter(bookId, result.index.generation, index, { text: true, layout: false });
+    signal?.throwIfAborted();
+    if (read?.text === undefined) return undefined;
+    return { text: read.text, ...(meta.title === undefined ? {} : { title: meta.title }), hrefs: [...meta.hrefs] };
+  }
+
+  /** A section's raw text in a generation, kept briefly: reader positions come in runs from the same section. */
+  private async sectionText(bookId: string, generation: string, sectionIndex: number): Promise<string | null> {
+    const key = `${bookId}\n${generation}\n${sectionIndex}`;
+    const kept = this.sectionTexts.get(key);
+    if (kept !== undefined) {
+      this.sectionTexts.delete(key);
+      this.sectionTexts.set(key, kept);
+      return kept;
+    }
+    const piece = await this.storage.readPiece(bookId, generation, sectionIndex);
+    if (!piece) return null;
+    this.sectionTexts.set(key, piece.text);
+    while (this.sectionTexts.size > KEPT_SECTIONS) this.sectionTexts.delete(this.sectionTexts.keys().next().value!);
+    return piece.text;
   }
 
   /**
-   * The complete record of the current source: every chapter with its layout,
-   * and the section text behind them. Null while the text is not ready (a PDF
-   * still extracting is not waited for).
+   * Where a raw range [start, end) of a section lies in the published
+   * chapters. Null when the text is not ready (a PDF still extracting is not
+   * waited for) or no chapter holds that text.
    */
-  async complete(bookId: string, origin?: DomainActor): Promise<BookTextRecord | null> {
+  async locate(
+    bookId: string,
+    contentVersion: string | undefined,
+    place: (version: string) => Promise<{ sectionIndex: number; start: number; end: number } | null>,
+    origin?: DomainActor,
+  ): Promise<BookTextLocation | null> {
     const result = await this.request(bookId, false, { origin });
-    if (result.state.status !== "ready" || !result.state.contentVersion) return null;
-    const record = await this.record(bookId, result.state.contentVersion);
-    return record && textComplete(record) ? record : null;
+    const index = result.state.status === "ready" ? result.index : null;
+    if (!index || (contentVersion && contentVersion !== index.contentVersion)) return null;
+    const raw = await place(index.contentVersion);
+    if (!raw) return null;
+    const sources = sectionSources(index.chapters, raw.sectionIndex);
+    if (!sources.length) return null;
+    const text = await this.sectionText(bookId, index.generation, raw.sectionIndex);
+    return text === null ? null : locateInSection(text, sources, raw.start, raw.end);
+  }
+
+  /** The raw section ranges behind a range of a published chapter's text (see `sectionSpansOf`). */
+  async sectionSpans(
+    bookId: string,
+    range: { chapterIndex: number; start: number; end: number },
+    origin?: DomainActor,
+  ): Promise<{ contentVersion: string; spans: { sectionIndex: number; start: number; end: number }[] } | null> {
+    const result = await this.request(bookId, false, { origin });
+    const index = result.state.status === "ready" ? result.index : null;
+    const chapter = index?.chapters[range.chapterIndex];
+    if (!index || !chapter) return null;
+    const spans = await sectionSpansOf(
+      chapter,
+      (sectionIndex) => this.sectionText(bookId, index.generation, sectionIndex),
+      range.start,
+      range.end,
+    );
+    return { contentVersion: index.contentVersion, spans };
+  }
+
+  /** Search the current source's chapters, extracting them first when needed. */
+  async search(
+    bookId: string,
+    input: BookTextSearchInput,
+    signal?: AbortSignal,
+    origin?: DomainActor,
+  ): Promise<ChapterHit[]> {
+    for (let attempt = 0; ; attempt++) {
+      const index = await this.ensure(bookId, false, origin);
+      signal?.throwIfAborted();
+      if (!index?.chapters.length) return [];
+      try {
+        return await this.storage.search(bookId, index.generation, input, signal);
+      } catch (error) {
+        if (!isStale(error) || attempt > 0) throw error;
+        this.forget(bookId);
+      }
+    }
+  }
+
+  /** Search a book's published chapters, if any, without starting an extraction. */
+  async searchPersisted(bookId: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]> {
+    const index = await this.persisted(bookId);
+    signal?.throwIfAborted();
+    if (!index?.chapters.length) return [];
+    try {
+      return await this.storage.search(bookId, index.generation, input, signal);
+    } catch (error) {
+      if (isStale(error)) return [];
+      throw error;
+    }
   }
 
   async prepare(bookId: string, options: TextPreparationOptions = {}): Promise<BookTextSnapshot> {
@@ -392,77 +544,117 @@ export class BookTextRepository {
     options.signal?.throwIfAborted();
     const version = source.contentVersion;
     if (!version) throw new AppError("library/content-unavailable", "Book source is unavailable");
-    const prior = await this.record(bookId, version);
-    await this.checkSource(bookId, version, undefined, source.revision);
-    options.signal?.throwIfAborted();
     let job = this.jobs.get(bookId);
     if (job && (job.version !== version || job.sourceRevision !== source.revision)) {
       job.controller.abort(new AppError("reader/stale-location", "Text source changed"));
       job = undefined;
     }
     assertOperationConditions(this.preparationSourceConditions(source, options.rebuild === true, !!job));
-    if (!job && !options.rebuild && prior && textComplete(prior)) {
-      this.failures.delete(bookId);
-      return { chapters: prior.chapters, state: snapshotFromText(prior) };
+    if (!job && !options.rebuild) {
+      const prior = await this.run(bookId, version);
+      await this.checkSource(bookId, version, undefined, source.revision);
+      options.signal?.throwIfAborted();
+      // Checked again: another request may have started a job while this one read.
+      if (prior && textComplete(prior) && !this.jobs.has(bookId)) {
+        this.failures.delete(bookId);
+        return { index: await this.index(bookId, prior), state: snapshotFromRun(bookId, prior) };
+      }
+      // Only a live job of this source; a replaced one stays installed until it settles.
+      const started = this.jobs.get(bookId);
+      if (
+        started &&
+        !started.controller.signal.aborted &&
+        started.version === version &&
+        started.sourceRevision === source.revision
+      )
+        job = started;
     }
     if (!job) {
       // Install before asynchronous extraction, so callers share one parser.
       const controller = new AbortController();
+      const preparing: BookTextSnapshot = {
+        bookId,
+        contentVersion: version,
+        status: "preparing",
+        text: "unknown",
+        chapterCount: 0,
+        progress: null,
+      };
       const next: Job = {
         cause: stampEventCause({}, options.origin),
         version,
         sourceRevision: source.revision,
         controller,
-        snapshot: {
-          bookId,
-          contentVersion: version,
-          status: "preparing",
-          text: "unknown",
-          chapterCount: 0,
-          progress: null,
-        },
+        snapshot: preparing,
         settled: false,
         waitReason: null,
         consumers: new Map(),
-        promise: Promise.resolve({
-          chapters: [],
-          state: {
-            bookId,
-            contentVersion: version,
-            status: "preparing",
-            text: "unknown",
-            chapterCount: 0,
-            progress: null,
-          },
-        }),
+        promise: Promise.resolve({ index: null, state: preparing }),
       };
       this.jobs.set(bookId, next);
       this.failures.delete(bookId);
       this.changed(bookId, actorFromEvent(next.cause));
       const signal = controller.signal;
-      const current = async () => {
+      const live = () => {
         signal.throwIfAborted();
         if (this.jobs.get(bookId) !== next) throw new AppError("reader/stale-location", "Text extraction was replaced");
+      };
+      const current = async () => {
+        live();
         await this.checkSource(bookId, version, signal, source.revision);
+      };
+      // Writes are serialized with removal and checked against the source on both sides.
+      const guarded =
+        <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
+        (...args: A) =>
+          this.queueWrite(bookId, async () => {
+            await current();
+            const result = await write(...args);
+            await current();
+            return result;
+          });
+      const reads =
+        <A extends unknown[], R>(read: (...args: A) => Promise<R>) =>
+        async (...args: A) => {
+          live();
+          const result = await read(...args);
+          live();
+          return result;
+        };
+      const storage = this.storage;
+      const store: ExtractionStore = {
+        begin: guarded(async (input) => {
+          const begun = await storage.begin(bookId, input);
+          if (input.reset) options.onRebuildReset?.();
+          return begun;
+        }),
+        putPieces: guarded((generation, pieces) => storage.putPieces(bookId, generation, pieces)),
+        keepPieces: (generation, pieces) =>
+          // Queued as the stop happens, so a resumed run's begin finds these sections;
+          // the store refuses them once another generation replaced this one.
+          this.queueWrite(bookId, async () => {
+            await this.checkSource(bookId, version, undefined, source.revision);
+            await storage.putPieces(bookId, generation, pieces);
+          }),
+        putOutcomes: guarded((generation, failures, unsupported) =>
+          storage.putOutcomes(bookId, generation, failures, unsupported),
+        ),
+        pieceCuts: reads((generation, outlines) => storage.pieceCuts(bookId, generation, outlines)),
+        readPiece: reads((generation, sectionIndex) => storage.readPiece(bookId, generation, sectionIndex)),
+        resetChapters: guarded((generation) => storage.resetChapters(bookId, generation)),
+        putChapters: guarded((generation, chapters) => storage.putChapters(bookId, generation, chapters)),
+        finalize: guarded((generation, count, outline) => storage.finalize(bookId, generation, count, outline)),
       };
       next.promise = (async () => {
         await current();
-        if (options.rebuild)
-          await this.queueWrite(bookId, async () => {
-            await current();
-            this.keepNavigation(bookId, null);
-            await this.deps.remove(bookId);
-            options.onRebuildReset?.();
-            await current();
-          });
         const result = await this.deps.content(bookId, version, signal, (book, chapters) =>
           extractBookText(book, {
             bookId,
             contentVersion: version,
-            prior: options.rebuild ? null : prior,
+            reset: options.rebuild === true,
             chapters,
             signal,
-            yieldToReader: async () => {},
+            store,
             readSection: (read) =>
               this.scheduler.read(
                 signal,
@@ -483,16 +675,7 @@ export class BookTextRepository {
                 },
                 read,
               ),
-            save: (record) =>
-              this.queueWrite(bookId, async () => {
-                await current();
-                // Forgotten before the record changes, kept again once the
-                // complete one is stored: the copy never outlives its record.
-                this.keepNavigation(bookId, null);
-                await this.deps.write(record);
-                this.keepNavigation(bookId, storedNavigationOf(record));
-                await current();
-              }),
+            pace: () => this.deps.yieldToReader(signal),
             progress: (snapshot) => {
               if (!signal.aborted) {
                 next.snapshot = { ...snapshot, status: "preparing", chapterCount: 0 };
@@ -506,13 +689,13 @@ export class BookTextRepository {
         if (!textComplete(result))
           throw new AppError(
             result.failures[0]?.code ??
-              (result.unsupported.length || !result.required.length
+              (result.unsupported.length || !result.required
                 ? "library/text-unsupported"
                 : "library/text-extraction-failed"),
             "Book text extraction did not read every required section",
             { retryable: result.failures.length > 0 },
           );
-        return { chapters: result.chapters, state: snapshotFromText(result) };
+        return { index: await this.index(bookId, result), state: snapshotFromRun(bookId, result) };
       })()
         .catch((error) => {
           if (this.jobs.get(bookId) === next && !signal.aborted)
@@ -537,7 +720,7 @@ export class BookTextRepository {
     if (source.format === "pdf" && !waitForPdf) {
       // The job records/logs failures; this cold query deliberately does not wait.
       void pending.catch(() => {});
-      return { chapters: [], state: structuredClone(job.snapshot) };
+      return { index: null, state: structuredClone(job.snapshot) };
     }
     return pending;
   }
@@ -548,10 +731,10 @@ export class BookTextRepository {
     this.jobs.delete(bookId);
     this.failures.delete(bookId);
     this.changed(bookId, actor);
-    await this.queueWrite(bookId, () => {
-      this.keepNavigation(bookId, null);
-      return this.deps.remove(bookId);
-    });
+    await this.queueWrite(bookId, () => this.storage.remove(bookId));
+    this.forget(bookId);
     this.changed(bookId, actor);
   }
 }
+
+export type { ChapterSource };

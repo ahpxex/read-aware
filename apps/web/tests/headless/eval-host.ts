@@ -24,7 +24,7 @@ import {
 import { createInMemoryEnvironment, type EvalEnvironment, type EvalHost } from "@read-aware/agent/evals/host";
 import { createInMemoryDeps } from "@read-aware/agent/testing";
 import type { BookTextRange, ChapterLayout } from "@read-aware/core";
-import { getExtractedChapters } from "../../src/domain/library";
+import { getTextChapters, readTextChapter } from "../../src/domain/library";
 import { createBookTextPort } from "../../src/features/ai/agent/ports/book-text-port";
 import { fileContentVersion, withBookContent } from "../../src/features/library/lib/book-content-source";
 import { rangesOfBookText } from "../../src/features/library/lib/book-text-store";
@@ -48,10 +48,28 @@ export function addEvalBooks(shell: HeadlessShell, slugs: readonly RealBookSlug[
     });
 }
 
+/** Every chapter of a book as the app extracts it, read back whole, one chapter at a time. */
+export async function extractedChapters(
+  bookId: string,
+): Promise<{ title?: string; text: string; hrefs: string[]; layout: ChapterLayout }[]> {
+  const chapters = [];
+  for (const meta of await getTextChapters(bookId, "system")) {
+    const read = await readTextChapter(bookId, meta.index, { text: true, layout: true }, "system");
+    if (read?.text === undefined || !read.layout) throw new Error(`Chapter ${meta.index} of ${bookId} is not readable`);
+    chapters.push({
+      ...(meta.title === undefined ? {} : { title: meta.title }),
+      text: read.text,
+      hrefs: [...meta.hrefs],
+      layout: read.layout,
+    });
+  }
+  return chapters;
+}
+
 /** A registered book as the app reads it now: what a scenario's fixture data must equal. */
 export async function extractEvalBook(slug: RealBookSlug): Promise<RealBookSnapshot> {
   const bookId = bookIdOf(slug);
-  const chapters = await getExtractedChapters(bookId, "system");
+  const chapters = await extractedChapters(bookId);
   const contentVersion = await fileContentVersion(bookId);
   const { title, author } = await withBookContent(bookId, contentVersion, undefined, async ({ book }) => ({
     title: foliateTitle(book),
@@ -96,7 +114,9 @@ export function readEvalBookSnapshot(slug: RealBookSlug): RealBookSnapshot | nul
  * page or a selection: a location per source document, and the text itself.
  */
 async function readerLocation(bookId: string, chapterIndex: number, quote: string) {
-  const chapter = (await getExtractedChapters(bookId, "system"))[chapterIndex];
+  const meta = (await getTextChapters(bookId, "system"))[chapterIndex];
+  const read = meta && (await readTextChapter(bookId, chapterIndex, { text: true, layout: false }, "system"));
+  const chapter = meta && read?.text !== undefined ? { ...meta, text: read.text } : undefined;
   const wanted = quote.replace(/\s+/g, " ").trim();
   const start = chapter && wanted ? chapter.text.indexOf(wanted) : -1;
   if (!chapter || start < 0)

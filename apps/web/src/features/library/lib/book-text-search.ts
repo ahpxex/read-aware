@@ -1,15 +1,12 @@
-import {
-  AppError,
-  searchChaptersAsync,
-  type BookTextSearch,
-  type BookTextHit,
-  type ChapterLike,
-} from "@read-aware/core";
+import { AppError, type BookTextSearch, type BookTextHit, type ChapterHit } from "@read-aware/core";
+import type { BookTextSearchInput } from "./book-text-storage";
 
 export interface BookTextSearchSource {
   list(): Promise<{ id: string }[]>;
-  extract(bookId: string): Promise<ChapterLike[]>;
-  persisted(bookId: string): Promise<ChapterLike[] | null>;
+  /** Search one book's current chapters, extracting them first when needed. */
+  search(bookId: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]>;
+  /** Search a book's published chapters; empty when it has none. */
+  searchPersisted(bookId: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]>;
 }
 
 function validate(input: BookTextSearch): Required<Pick<BookTextSearch, "queries" | "limit">> & BookTextSearch {
@@ -32,7 +29,10 @@ function validate(input: BookTextSearch): Required<Pick<BookTextSearch, "queries
   return { ...input, queries: [...new Set(input.queries.map((q) => q.trim()))], limit: input.limit ?? 16 };
 }
 
-/** One implementation for Agent ports and permission-gated plugin queries. */
+/**
+ * One implementation for Agent ports and permission-gated plugin queries. The
+ * matching itself runs where the text is stored (`searchChapters` defines it).
+ */
 export async function searchBookText(
   source: BookTextSearchSource,
   raw: BookTextSearch,
@@ -42,9 +42,9 @@ export async function searchBookText(
   const active = () => {
     if (signal?.aborted) throw new AppError("library/cancelled", "Book text search was cancelled");
   };
-  const scan = async (chapters: ChapterLike[], limit: number) => {
+  const guarded = async (search: Promise<ChapterHit[]>) => {
     try {
-      return await searchChaptersAsync(chapters, input.queries, limit, signal);
+      return await search;
     } catch (error) {
       active();
       throw error;
@@ -52,23 +52,28 @@ export async function searchBookText(
   };
   active();
   if (input.bookId) {
-    const chapters = await source.extract(input.bookId);
+    // A ceiling before the first chapter admits nothing.
+    if (input.throughChapterIndex === -1) return [];
+    const bookId = input.bookId;
+    const hits = await guarded(
+      source.search(
+        bookId,
+        { queries: input.queries, limit: input.limit, throughChapterIndex: input.throughChapterIndex },
+        signal,
+      ),
+    );
     active();
-    return (
-      await scan(
-        input.throughChapterIndex === undefined ? chapters : chapters.slice(0, input.throughChapterIndex + 1),
-        input.limit,
-      )
-    ).map((hit) => ({ ...hit, bookId: input.bookId! }));
+    return hits.map((hit) => ({ ...hit, bookId }));
   }
   const books = await source.list();
   active();
   const results: BookTextHit[] = [];
   for (const book of books) {
-    const chapters = await source.persisted(book.id);
+    const hits = await guarded(
+      source.searchPersisted(book.id, { queries: input.queries, limit: input.limit - results.length }, signal),
+    );
     active();
-    if (!chapters) continue;
-    results.push(...(await scan(chapters, input.limit - results.length)).map((hit) => ({ ...hit, bookId: book.id })));
+    results.push(...hits.map((hit) => ({ ...hit, bookId: book.id })));
     if (results.length >= input.limit) break;
   }
   return results;

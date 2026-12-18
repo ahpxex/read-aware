@@ -8,6 +8,11 @@
  * seam is then the app's own code, unchanged: it opens a book, parses it,
  * extracts its text and answers the agent's ports as it does on the desktop.
  *
+ * Derived book text (book_text.rs) is kept in the in-memory store that has the
+ * same contract; the commands below give it the native side's framing, texts in
+ * bounded parts and listings in pages, so the app's native adapter is the one
+ * that runs.
+ *
  * What stands in for native code is small and explicit. A command this shell
  * does not provide fails by name, so nothing is quietly faked: the business
  * store (annotations, memory, conversations, settings) is not here yet, and a
@@ -20,6 +25,7 @@ import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 import type { EngineAPI } from "../../foliate-js/src/engine-api";
+import { createBookTextIpc } from "../helpers/book-text-ipc";
 
 export type HeadlessBook = {
   id: string;
@@ -88,6 +94,8 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
     return file ? { bytes: file.bytes, mime: file.fileType } : blobs.get(key);
   };
 
+  const bookText = createBookTextIpc();
+
   const native = (command: string, payload: unknown, options?: { headers?: Record<string, string> }): unknown => {
     calls.set(command, (calls.get(command) ?? 0) + 1);
     const args = (payload ?? {}) as Record<string, unknown>;
@@ -146,6 +154,12 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
         return (args.names as string[]).map((name) => (entries[name] ? new TextDecoder().decode(entries[name]) : null));
       }
       default:
+        if (command.startsWith("book_text_"))
+          return bookText(command, args).catch((error: unknown) => {
+            if (error instanceof Error && error.message.startsWith("book text IPC: no command"))
+              unprovided.push(command);
+            throw error;
+          });
         unprovided.push(command);
         throw new Error(`headless shell: native command "${command}" is not provided`);
     }

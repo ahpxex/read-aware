@@ -8,40 +8,17 @@ async function host() {
   const source = normalizeBookContextSnapshot(fixture, fixture.bookId),
     calls: string[] = [];
   source.contentHash = "a".repeat(64);
+  // The published text generation the snapshot's textHash names, with its chapter metadata.
   const record = {
-    version: 10,
-    bookId: source.bookId,
     contentVersion: `sha256:${source.contentHash}`,
-    extractedAt: "now",
-    finalized: true,
-    sectionCount: 2,
-    required: [0, 1],
-    pieces: [
-      { sectionIndex: 0, starts: [], anchors: [], blocks: [0], text: "RAW BOOK TEXT" },
-      { sectionIndex: 1, starts: [], anchors: [], blocks: [0], text: "SECOND RAW" },
-    ],
-    failures: [],
-    unsupported: [],
-    chapters: [
-      {
-        text: "RAW BOOK TEXT",
-        hrefs: ["c1.xhtml"],
-        layout: { unit: "paragraph", paragraphs: [0], sentences: [0] },
-        sources: [{ sectionIndex: 0, start: 0, end: 13, at: 0 }],
-      },
-      {
-        text: "SECOND RAW",
-        hrefs: ["c2.xhtml"],
-        layout: { unit: "paragraph", paragraphs: [0], sentences: [0] },
-        sources: [{ sectionIndex: 1, start: 0, end: 10, at: 0 }],
-      },
-    ],
+    complete: true,
+    chapters: [{ hrefs: ["c1.xhtml"] }, { hrefs: ["c2.xhtml"] }],
   };
-  let bytes: Uint8Array | null = null;
-  const store = async (value: unknown) => {
-    bytes = new TextEncoder().encode(typeof value === "string" ? value : JSON.stringify(value));
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    source.textHash = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let published: typeof record | null = null,
+    generations = 0;
+  const store = async (value: typeof record) => {
+    published = structuredClone(value);
+    source.textHash = `${++generations}`.padStart(64, "0");
   };
   await store(record);
   const reader = new ReadingSessionController();
@@ -64,10 +41,28 @@ async function host() {
       await controls.before("read");
       return structuredClone(source);
     },
-    blob: async (key) => {
-      calls.push(key);
-      await controls.before("blob");
-      return bytes;
+    text: async (bookId, generation) => {
+      calls.push(`text:${bookId}`);
+      await controls.before("text");
+      const run = published;
+      if (!run || generation !== source.textHash) return { status: "replaced" };
+      if (!run.complete) return { status: "incomplete" };
+      return {
+        status: "complete",
+        index: {
+          bookId,
+          contentVersion: run.contentVersion,
+          generation,
+          chapters: run.chapters.map((chapter, index) => ({
+            index,
+            chars: 1,
+            hrefs: chapter.hrefs,
+            sources: [],
+            blocks: 1,
+            unit: "paragraph" as const,
+          })),
+        },
+      };
     },
   });
   const open = (href = "c2.xhtml") => {
@@ -86,8 +81,8 @@ async function host() {
     controls,
     open,
     observers: () => observers,
-    bytes: (value: Uint8Array | null) => {
-      bytes = value;
+    drop: () => {
+      published = null;
     },
   };
 }
@@ -97,14 +92,14 @@ test("book producer reads exact durable scope and verified chapter metadata with
     lease = h.owner.open(h.source.bookId);
   const result = await lease.read();
   lease.dispose();
-  expect(h.calls).toEqual(["book-one", "booktext:book-one"]);
+  expect(h.calls).toEqual(["book-one", "text:book-one"]);
   expect(result.content.items.map((row) => row.kind)).toEqual(["annotation", "chapter_digest"]);
   expect(JSON.stringify(result)).not.toContain("RAW BOOK TEXT");
   expect(h.observers()).toBe(0);
   h.source.readingStatus = "finished";
   h.calls.length = 0;
   h.controls.before = async (step) => {
-    if (step === "blob") throw Error("Unneeded derived text must not load");
+    if (step === "text") throw Error("Unneeded derived text must not load");
   };
   const complete = h.owner.open(h.source.bookId);
   expect((await complete.read()).content.items).toHaveLength(3);
@@ -116,7 +111,7 @@ test("factual narrative context uses all chapters without needing a recorded rea
   h.source.spoilerSensitive = false;
   h.source.href = null;
   h.controls.before = async (step) => {
-    if (step === "blob") throw Error("Nonfiction should not need a chapter fence");
+    if (step === "text") throw Error("Nonfiction should not need a chapter fence");
   };
   const lease = h.owner.open(h.source.bookId);
   const bundle = await lease.read();
@@ -144,24 +139,27 @@ test("active rewind/loading/wrong-edition override persisted later position; unr
   }
 });
 
-test("missing/legacy/incomplete metadata fail closed; corrupt or mismatched bytes reject", async () => {
-  for (const mode of ["missing", "legacy", "incomplete", "corrupt", "mismatch"]) {
+test("incomplete or other-edition text fails closed; a replaced or removed generation rejects", async () => {
+  for (const mode of ["incomplete", "edition", "replaced", "removed"]) {
     const h = await host();
-    if (mode === "missing") h.bytes(null);
-    if (mode === "legacy") await h.store({ ...h.record, version: 4 });
-    if (mode === "incomplete") await h.store({ ...h.record, finalized: false, chapters: [], pieces: [] });
-    if (mode === "corrupt") await h.store("{broken");
-    if (mode === "mismatch") h.bytes(new Uint8Array([1, 2]));
+    if (mode === "incomplete") await h.store({ ...h.record, complete: false });
+    if (mode === "edition") await h.store({ ...h.record, contentVersion: "sha256:old" });
     const lease = h.owner.open(h.source.bookId);
-    if (mode === "corrupt" || mode === "mismatch")
-      await expect(lease.read()).rejects.toMatchObject({ code: mode === "corrupt" ? "db/error" : "memory/conflict" });
+    if (mode === "replaced") {
+      h.controls.before = async (step) => {
+        if (step === "text") await h.store(h.record);
+      };
+    }
+    if (mode === "removed") h.drop();
+    if (mode === "replaced" || mode === "removed")
+      await expect(lease.read()).rejects.toMatchObject({ code: "memory/conflict" });
     else expect((await lease.read()).content.items).toHaveLength(0);
     lease.dispose();
   }
 });
 
 test("position ABA and caller cancellation invalidate the whole source lease", async () => {
-  for (const mode of ["read", "blob", "caller"]) {
+  for (const mode of ["read", "text", "caller"]) {
     const h = await host(),
       session = h.open(),
       caller = new AbortController();

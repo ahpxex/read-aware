@@ -4,7 +4,8 @@ import { localKV, flushLocalKV } from "../src/platform/local-store";
 import * as blobs from "../src/platform/blob-store";
 import { bindVirtualBook } from "../src/features/plugins/lib/virtual-books";
 import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
-import { getPersistedChapters } from "../src/domain/library";
+import { getPersistedBookTextIndex } from "../src/features/library/lib/book-text-store";
+import { createBookTextIpc } from "./helpers/book-text-ipc";
 import { createBookTextPort } from "../src/features/ai/agent/ports/book-text-port";
 
 test("registered virtual content flows through public text tasks, plugin text state and Agent with invalidation and retirement fences", async () =>
@@ -13,7 +14,8 @@ test("registered virtual content flows through public text tasks, plugin text st
     const bookId = crypto.randomUUID(),
       registryKey = "read-aware-virtual-books";
     const bytes = new Map<string, Uint8Array>(),
-      history = new Map<string, string>();
+      history = new Map<string, string>(),
+      bookText = createBookTextIpc();
     const spies = [
       spyOn(blobs, "getDesktopBlob").mockImplementation(async (key) => bytes.get(key) ?? null),
       spyOn(blobs, "putDesktopBlob").mockImplementation(async (key, data) => {
@@ -29,6 +31,7 @@ test("registered virtual content flows through public text tasks, plugin text st
       value: {
         __TAURI_INTERNALS__: {
           invoke: async (command: string, args?: Record<string, string>) => {
+            if (command.startsWith("book_text_")) return bookText(command, args ?? {});
             const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
             if (command === "plugin_docs_get")
               return history.has(args!.pluginId) ? { json: history.get(args!.pluginId) } : null;
@@ -106,23 +109,22 @@ test("registered virtual content flows through public text tasks, plugin text st
         interrupted: false,
         snapshot: { status: "completed" },
       });
-      const indexed = await getPersistedChapters(bookId);
-      expect(indexed![0]!.hrefs).toEqual(["article"]);
-      expect(indexed![0]!.text).toContain(text);
+      const indexed = await getPersistedBookTextIndex(bookId);
+      expect(indexed!.chapters[0]!.hrefs).toEqual(["article"]);
       const agent = createBookTextPort();
       expect((await agent.getToc(bookId))[0]!.title).toBe("Article");
       expect(await agent.getChapterText(bookId, 0)).toContain(text);
       const old = (await book.getTextState(bookId)).contentVersion;
       text = "Updated virtual article contains distinct new prose and must not reuse the old derived chapter.";
       await provider.context.domains.library!.commands!.books.invalidateVirtualBook({ providerId: "feed", key: "one" });
-      expect(await getPersistedChapters(bookId)).toBeNull();
+      expect(await getPersistedBookTextIndex(bookId)).toBeNull();
       expect((await book.getTextState(bookId)).status).toBe("unprepared");
       expect(await agent.getChapterText(bookId, 0)).toContain(text);
       expect((await book.getTextState(bookId)).contentVersion).not.toBe(old);
       provider.lifecycle.stop();
       expect((await book.getTextState(bookId)).status).toBe("unavailable");
       await expect(agent.getChapterText(bookId, 0)).rejects.toMatchObject({ code: "library/content-unavailable" });
-      expect(bytes.has(`booktext:${bookId}`)).toBe(true); // Unavailable does not destroy retained private data.
+      expect(bookText.store.books.has(bookId)).toBe(true); // Unavailable does not destroy retained private data.
     } finally {
       provider.lifecycle.stop();
       consumer.lifecycle.stop();

@@ -19,8 +19,9 @@
  */
 import { errorCode } from "@read-aware/core";
 import { sniffBookFormat } from "../../src/features/library/lib/book-format-sniff";
-import { extractBookText } from "../../src/features/library/lib/book-text-extraction";
-import { snapshotFromText, type BookTextRecord } from "../../src/features/library/lib/book-text-record";
+import { snapshotFromRun } from "../../src/features/library/lib/book-text-record";
+import { createMemoryBookTextStorage } from "../../src/features/library/lib/book-text-storage";
+import { extractWhole, readExtracted } from "../helpers/book-text";
 import { formatFromName } from "../../src/features/library/lib/import-format";
 import {
   chapterMapFor,
@@ -350,17 +351,16 @@ async function chapters(budgetMs: number): Promise<ChapterSummary> {
   const started = performance.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException("Text budget elapsed", "TimeoutError")), budgetMs);
-  let latest: BookTextRecord | null = null;
+  const storage = createMemoryBookTextStorage();
   let slowestSectionMs = 0;
   let error: string | null = null;
   try {
-    latest = await extractBookText(opened(), {
+    await extractWhole(opened(), {
       bookId: "corpus-probe",
       contentVersion: "corpus-probe",
-      prior: null,
       chapters: await chapterMapFor(opened()),
+      storage,
       signal: controller.signal,
-      yieldToReader: async () => {},
       readSection: async (read) => {
         const sectionStarted = performance.now();
         try {
@@ -369,10 +369,6 @@ async function chapters(budgetMs: number): Promise<ChapterSummary> {
           slowestSectionMs = Math.max(slowestSectionMs, performance.now() - sectionStarted);
         }
       },
-      save: async (record) => {
-        latest = record;
-      },
-      progress: () => {},
       warn: (warning, cause) => console.warn(`[corpus-probe] ${warning}`, cause),
     });
   } catch (cause) {
@@ -380,20 +376,22 @@ async function chapters(budgetMs: number): Promise<ChapterSummary> {
   } finally {
     clearTimeout(timer);
   }
-  const record = latest as BookTextRecord | null;
-  const snapshot = record ? snapshotFromText(record) : null;
+  // What the run stored by the time it ended, even when the budget stopped it.
+  const run = await storage.state("corpus-probe");
+  const stored = run ? await readExtracted(storage, "corpus-probe", run) : null;
+  const snapshot = run ? snapshotFromRun("corpus-probe", run) : null;
   return {
     status: snapshot?.status ?? "unsupported",
     text: snapshot?.text ?? "unknown",
     timedOut: controller.signal.aborted,
-    required: record?.required.length ?? 0,
-    completed: record?.pieces.length ?? 0,
-    failed: record?.failures.length ?? 0,
-    failureCodes: [...new Set(record?.failures.map((failure) => failure.code) ?? [])],
-    chars: (record?.pieces ?? []).reduce((total, piece) => total + nonWhitespace(piece.text), 0),
-    recoveredOutline: record?.outline?.length ?? 0,
-    recoveredShape: outlineShape(record?.outline ?? []).slice(0, 40),
-    chapters: (record?.chapters ?? []).map((chapter) => ({
+    required: run?.required ?? 0,
+    completed: run?.completed ?? 0,
+    failed: run?.failures.length ?? 0,
+    failureCodes: [...new Set(run?.failures.map((failure) => failure.code) ?? [])],
+    chars: (stored?.pieces ?? []).reduce((total, piece) => total + nonWhitespace(piece.text), 0),
+    recoveredOutline: stored?.outline?.length ?? 0,
+    recoveredShape: outlineShape(stored?.outline ?? []).slice(0, 40),
+    chapters: (stored?.chapters ?? []).map((chapter) => ({
       title: chapter.title ?? "",
       chars: nonWhitespace(chapter.text),
     })),

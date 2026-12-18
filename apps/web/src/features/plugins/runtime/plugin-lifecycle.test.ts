@@ -21,11 +21,11 @@ describe("plugin lifecycle barrier", () => {
         searchBookText(
           {
             list: async () => [],
-            persisted: async () => null,
-            extract: async () => {
+            searchPersisted: async () => [],
+            search: async () => {
               entered();
               await gate;
-              return [{ text: "needle" }];
+              return [{ chapterIndex: 0, snippet: "needle", offset: 0, match: "exact" }];
             },
           },
           { bookId: "synthetic", queries: ["needle"] },

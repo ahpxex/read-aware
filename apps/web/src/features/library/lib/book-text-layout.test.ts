@@ -3,10 +3,8 @@ import { JSDOM } from "jsdom";
 import { addressAt, blocksIn, type ChapterLayout } from "@read-aware/core";
 import type { FoliateBook } from "../../reader/lib/foliate-engine";
 import { readSectionBlocks } from "../../reader/lib/reader-document-layout";
-import { extractBookText } from "./book-text-extraction";
-import { collapseText, locateInRecord, pageTextBlocks, sectionSpansOf } from "./book-text-layout";
-import { parseBookTextRecord, type BookTextRecord } from "./book-text-record";
-import { buildChapterMap } from "../../../../foliate-js/src/chapter-map";
+import { collapseText, pageTextBlocks } from "./book-text-layout";
+import { extractWhole, locateExtracted, spansOfExtracted } from "../../../../tests/helpers/book-text";
 
 const documents = (html: string[]) => html.map((text) => new JSDOM(text).window.document);
 function book(docs: Document[], toc: FoliateBook["toc"], language?: string): FoliateBook {
@@ -20,18 +18,7 @@ function book(docs: Document[], toc: FoliateBook["toc"], language?: string): Fol
     },
   } as FoliateBook;
 }
-const extract = async (source: FoliateBook) =>
-  extractBookText(source, {
-    bookId: "b",
-    contentVersion: "sha256:test",
-    prior: null,
-    chapters: await buildChapterMap(source),
-    signal: new AbortController().signal,
-    yieldToReader: async () => {},
-    save: async () => {},
-    progress: () => {},
-    warn: () => {},
-  });
+const extract = (source: FoliateBook) => extractWhole(source);
 const blockTexts = (text: string, layout: ChapterLayout) =>
   blocksIn(layout, 0, text.length).map((block) => text.slice(block.start, block.end).trim());
 /** The raw offsets of the first occurrence of `quote` in a section document, as a reader range would give them. */
@@ -89,7 +76,9 @@ test("chapters carry blocks, sentences, headings and the section slices behind t
       "zh",
     ),
   );
-  expect(parseBookTextRecord(JSON.parse(JSON.stringify(record)), "b", "sha256:test")).not.toBeNull();
+  expect(record.metas.map((meta) => [meta.chars, meta.blocks, meta.unit])).toEqual(
+    record.chapters.map((chapter) => [chapter.text.length, chapter.layout.paragraphs.length, chapter.layout.unit]),
+  );
   const [, four, five, six] = record.chapters;
   expect(blockTexts(four!.text, four!.layout)).toEqual(["第4章", "第四章正文。它有两句。"]);
   expect(four!.layout.headings).toEqual([{ paragraph: 0, level: 1 }]);
@@ -116,7 +105,7 @@ test("chapters carry blocks, sentences, headings and the section slices behind t
     [1, "第六章正文。", 3, { paragraph: 1, sentence: 0 }],
   ];
   for (const [section, quote, chapterIndex, address] of cases) {
-    const located = locateInRecord(record, section, ...rawRange(docs[section]!, quote))!;
+    const located = locateExtracted(record, section, ...rawRange(docs[section]!, quote))!;
     const chapter = record.chapters[chapterIndex]!;
     expect(located.start.chapterIndex).toBe(chapterIndex);
     expect(chapter.text.slice(located.start.offset, located.end.offset)).toBe(quote);
@@ -131,26 +120,26 @@ test("a range across whitespace, a chapter seam or a section edge lands on text"
   const raw = docs[0]!.body.textContent!;
   const at = (quote: string) => raw.indexOf(quote);
   // Whitespace around a selection is not part of it.
-  const padded = locateInRecord(record, 0, at("alpha") - 1, at("beta") + 6)!;
+  const padded = locateExtracted(record, 0, at("alpha") - 1, at("beta") + 6)!;
   expect(record.chapters[0]!.text.slice(padded.start.offset, padded.end.offset)).toBe("alpha beta");
   // A start in the whitespace before the next word is that word.
-  const gap = locateInRecord(record, 0, at("alpha") + 6, at("beta") + 4)!;
+  const gap = locateExtracted(record, 0, at("alpha") + 6, at("beta") + 4)!;
   expect(record.chapters[0]!.text.slice(gap.start.offset, gap.end.offset)).toBe("beta");
   // A viewport over two chapters of one file: each end reports its own chapter.
-  const seam = locateInRecord(record, 0, at("beta"), at("gamma") + 5)!;
+  const seam = locateExtracted(record, 0, at("beta"), at("gamma") + 5)!;
   expect([seam.start.chapterIndex, seam.end.chapterIndex]).toEqual([0, 1]);
   expect(record.chapters[1]!.text.slice(0, seam.end.offset)).toBe("Two gamma");
   // The end of a file is the end of its text there, and the next file begins a new block.
-  const tail = locateInRecord(record, 0, at("delta"), raw.length)!;
+  const tail = locateExtracted(record, 0, at("delta"), raw.length)!;
   expect(record.chapters[1]!.text.slice(tail.start.offset, tail.end.offset)).toBe("delta");
-  const next = locateInRecord(record, 1, 0, 3)!;
+  const next = locateExtracted(record, 1, 0, 3)!;
   expect(record.chapters[1]!.text.slice(next.start.offset, next.end.offset)).toBe("eps");
   expect(addressAt(record.chapters[1]!.layout, next.start.offset).paragraph).toBe(2);
   // A point is the sentence it sits in; a section the record never read is nowhere.
-  const point = locateInRecord(record, 0, at("gamma") + 2, at("gamma") + 2)!;
+  const point = locateExtracted(record, 0, at("gamma") + 2, at("gamma") + 2)!;
   expect(point.start).toEqual(point.end);
   expect(point.start.chapterIndex).toBe(1);
-  expect(locateInRecord(record, 7, 0, 1)).toBeNull();
+  expect(locateExtracted(record, 7, 0, 1)).toBeNull();
 });
 
 test("a range of chapter text maps back to the section text it came from, across files", async () => {
@@ -167,18 +156,18 @@ test("a range of chapter text maps back to the section text it came from, across
     for (let end = start + 1; end <= chapter.text.length; end++) {
       const wanted = chapter.text.slice(start, end);
       if (wanted !== wanted.trim()) continue;
-      const spans = sectionSpansOf(record, 1, start, end);
+      const spans = await spansOfExtracted(record, 1, start, end);
       const back = spans.map((span) => raws[span.sectionIndex]!.slice(span.start, span.end).replace(/\s+/g, " "));
       expect([start, end, back.join(" ")]).toEqual([start, end, wanted]);
       // And locating those section ranges lands on the same chapter range.
-      const first = locateInRecord(record, spans[0]!.sectionIndex, spans[0]!.start, spans[0]!.end)!;
+      const first = locateExtracted(record, spans[0]!.sectionIndex, spans[0]!.start, spans[0]!.end)!;
       const last = spans[spans.length - 1]!;
-      const tail = locateInRecord(record, last.sectionIndex, last.start, last.end)!;
+      const tail = locateExtracted(record, last.sectionIndex, last.start, last.end)!;
       expect([first.start.offset, tail.end.offset]).toEqual([start, end]);
     }
-  expect(sectionSpansOf(record, 1, 4, 4)).toEqual([]);
-  expect(sectionSpansOf(record, 9, 0, 4)).toEqual([]);
-  expect(sectionSpansOf(record, 1, 10, 23).map((span) => span.sectionIndex)).toEqual([0, 1]);
+  expect(await spansOfExtracted(record, 1, 4, 4)).toEqual([]);
+  expect(await spansOfExtracted(record, 9, 0, 4)).toEqual([]);
+  expect((await spansOfExtracted(record, 1, 10, 23)).map((span) => span.sectionIndex)).toEqual([0, 1]);
 });
 
 test("a paged book's blocks are its pages, split where a page has blank lines", async () => {
@@ -193,7 +182,7 @@ test("a paged book's blocks are its pages, split where a page has blank lines", 
     sections: pages.map((text, index) => ({ id: index, getText: async () => text })),
     resolveHref: () => null,
   } as unknown as FoliateBook;
-  const record: BookTextRecord = await extract(source);
+  const record = await extract(source);
   const all = record.chapters.flatMap((chapter) => blockTexts(chapter.text, chapter.layout));
   expect(all).toEqual([
     "1 Opening First page text runs on over lines.",
@@ -202,7 +191,7 @@ test("a paged book's blocks are its pages, split where a page has blank lines", 
     "2 Closing Third page.",
   ]);
   expect(record.chapters.every((chapter) => chapter.layout.unit === "page")).toBe(true);
-  const located = locateInRecord(record, 1, 0, pages[1]!.length)!;
+  const located = locateExtracted(record, 1, 0, pages[1]!.length)!;
   const chapter = record.chapters[located.start.chapterIndex]!;
   expect(chapter.text.slice(located.start.offset, located.end.offset)).toBe("Second page.");
 });

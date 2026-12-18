@@ -5,7 +5,7 @@ import { createBookTextPort } from "../features/ai/agent/ports/book-text-port";
 import { BookGraphTaskOwner, type BookMemoryPort } from "@read-aware/agent";
 import { AppError, assertOperationConditions, type OperationCondition } from "@read-aware/core";
 import { getBookRecord } from "../features/library/lib/library-db";
-import { getPersistedBookText } from "../features/library/lib/book-text-store";
+import { getPersistedBookTextIndex } from "../features/library/lib/book-text-store";
 import { readingRuntime } from "./reading-runtime";
 import { bookMemoryBoundary } from "./book-memory-boundary";
 import { createLogger } from "../platform/logger";
@@ -14,11 +14,11 @@ const log = createLogger("book-graph-tasks");
 async function resolveBoundary(bookId: string): Promise<number | undefined> {
   const book = await getBookRecord(bookId);
   if (!book) throw new AppError("reader/book-not-found", "Graph task book disappeared");
-  const chapters = await getPersistedBookText(bookId);
+  const chapters = (await getPersistedBookTextIndex(bookId))?.chapters;
   const boundary = bookMemoryBoundary(
     book,
     readingRuntime.snapshot(),
-    chapters?.map((chapter, index) => ({ index, hrefs: chapter.hrefs })) ?? null,
+    chapters?.map((chapter) => ({ index: chapter.index, hrefs: chapter.hrefs })) ?? null,
   );
   return boundary.kind === "all" ? chapters?.length : boundary.kind === "before" ? boundary.chapterIndex : undefined;
 }

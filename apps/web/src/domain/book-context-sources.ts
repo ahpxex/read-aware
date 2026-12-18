@@ -13,17 +13,32 @@ import {
 import { getBookContentState } from "./book-content-state";
 import { getVirtualTextSource } from "../features/library/lib/virtual-text-source";
 import { invoke } from "../platform/ipc";
-import { getDesktopBlob } from "../platform/blob-store";
-import { parseBookTextRecord, textComplete } from "../features/library/lib/book-text-record";
 import { needsSpoilerProtection } from "@read-aware/agent";
 import { bookMemoryBoundary } from "./book-memory-boundary";
 import { readingRuntime } from "./reading-runtime";
 
+/** The chapters of a derived-text generation a snapshot captured, or what became of it. */
+export type CapturedTextChapters =
+  | { status: "replaced" }
+  | { status: "incomplete" }
+  | { status: "complete"; index: { contentVersion: string; chapters: readonly { hrefs: readonly string[] }[] } };
+type CapturedText = (bookId: string, generation: string) => Promise<CapturedTextChapters>;
+
 type Host = {
   read(bookId: string): Promise<unknown>;
-  blob(key: string): Promise<Uint8Array | null>;
+  text: CapturedText;
   reader: Pick<typeof readingRuntime, "snapshot" | "observe">;
 };
+
+/**
+ * Where a captured generation's chapters are read. The text store owns them
+ * and registers its reader here: it sits above this layer, so the dependency
+ * cannot run the other way.
+ */
+let capturedText: CapturedText | null = null;
+export function provideCapturedText(read: CapturedText): void {
+  capturedText = read;
+}
 
 /** Only verified persisted metadata, never a running extraction or raw book text item. */
 async function chapterHrefs(source: BookContextSnapshot, host: Host, signal: AbortSignal): Promise<string[][] | null> {
@@ -38,24 +53,14 @@ async function chapterHrefs(source: BookContextSnapshot, host: Host, signal: Abo
     !source.textHash
   )
     return null;
-  const loaded = await host.blob(`booktext:${source.bookId}`);
+  // The captured hash names the published text generation; a rebuild since then is a conflict.
+  const captured = await host.text(source.bookId, source.textHash);
   signal.throwIfAborted();
-  if (!loaded) return null;
-  const bytes = new Uint8Array(loaded);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  signal.throwIfAborted();
-  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  if (hash !== source.textHash)
-    throw new AppError("memory/conflict", "Derived text differs from captured registry hash");
-  let raw: unknown;
-  try {
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch (cause) {
-    throw new AppError("db/error", "Invalid persisted chapter metadata", { cause });
-  }
-  const record = parseBookTextRecord(raw, source.bookId, `sha256:${source.contentHash}`);
-  // Older/incomplete/different-edition records cannot establish a chapter fence.
-  return record && textComplete(record) ? record.chapters.map((chapter) => [...(chapter.hrefs ?? [])]) : null;
+  if (captured.status === "replaced")
+    throw new AppError("memory/conflict", "Derived text differs from the captured registry generation");
+  // An incomplete or different-edition generation cannot establish a chapter fence.
+  if (captured.status !== "complete" || captured.index.contentVersion !== `sha256:${source.contentHash}`) return null;
+  return captured.index.chapters.map((chapter) => [...chapter.hrefs]);
 }
 
 /** One durable read of the book's own sources plus its verified chapter map. */
@@ -183,6 +188,9 @@ export const bookContextSources = createBookContextSources({
       throw new AppError("memory/conflict", "Context source changed during read");
     return result;
   },
-  blob: getDesktopBlob,
+  text: (bookId, generation) => {
+    if (!capturedText) throw new AppError("memory/unavailable", "Derived book text is not available");
+    return capturedText(bookId, generation);
+  },
   reader: readingRuntime,
 });

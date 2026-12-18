@@ -57,12 +57,14 @@ import { listBookImages } from "../features/library/lib/book-images";
 import type { LibraryBook } from "../features/library/lib/library-types";
 import { observeLibraryInvalidation } from "./projection-invalidation";
 import {
-  ensureBookTextExtracted,
-  getPersistedBookText,
+  getBookTextChapters,
+  readBookTextChapter,
+  searchBookTextChapters,
+  searchPersistedBookText,
   locateBookText,
   getBookTextSnapshot,
   createBookTextTaskOwner,
-  type ExtractedChapter,
+  type ChapterMeta,
 } from "../features/library/lib/book-text-store";
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 import { chooseBookCover, resetBookCover, type PickedImage } from "./library-covers";
@@ -105,9 +107,17 @@ export function toBookSummary(book: LibraryBook): BookSummary {
 
 const notifyLibraryChanged = (actor: DomainActor): void => emitAppEvent("library-changed", {}, actor);
 
-export async function getExtractedChapters(bookId: string, origin?: DomainActor): Promise<ExtractedChapter[]> {
-  return ensureBookTextExtracted(bookId, undefined, origin);
+/**
+ * The extracted chapters of a book's current source, extracting them first
+ * when needed: their metadata only. Text and layout are read per chapter with
+ * `readTextChapter`, so a book of any size is never held whole.
+ */
+export function getTextChapters(bookId: string, origin?: DomainActor): Promise<readonly ChapterMeta[]> {
+  return getBookTextChapters(bookId, origin);
 }
+
+/** One extracted chapter's text and layout, as asked; undefined when the book has no such chapter. */
+export const readTextChapter = readBookTextChapter;
 
 /**
  * The source documents a reading fence admits: every extracted chapter through
@@ -120,7 +130,7 @@ export async function chapterHrefsThrough(
   origin?: DomainActor,
 ): Promise<string[] | undefined> {
   if (throughChapterIndex === undefined) return undefined;
-  return (await getExtractedChapters(bookId, origin))
+  return (await getTextChapters(bookId, origin))
     .slice(0, Math.max(0, throughChapterIndex + 1))
     .flatMap((chapter) => chapter.hrefs ?? []);
 }
@@ -128,7 +138,7 @@ export async function chapterHrefsThrough(
 /**
  * Where a reader CFI (a viewport or a selection) lies in the book's extracted
  * text; null when the text is not ready or cannot place it. A host read beside
- * `getExtractedChapters`, not part of the queries plugins are granted.
+ * `getTextChapters`, not part of the queries plugins are granted.
  */
 export function locateExtractedText(
   bookId: string,
@@ -137,10 +147,6 @@ export function locateExtractedText(
   origin?: DomainActor,
 ): Promise<import("@read-aware/core").BookTextLocation | null> {
   return locateBookText(bookId, target, signal, origin);
-}
-
-export async function getPersistedChapters(bookId: string): Promise<ExtractedChapter[] | null> {
-  return getPersistedBookText(bookId);
 }
 
 export type LibraryQueries = {
@@ -328,8 +334,8 @@ export function createLibraryDomain(
         searchBookText(
           {
             list: listLibraryBooks,
-            extract: (bookId) => getExtractedChapters(bookId, origin),
-            persisted: getPersistedChapters,
+            search: (bookId, search, searchSignal) => searchBookTextChapters(bookId, search, searchSignal, origin),
+            searchPersisted: searchPersistedBookText,
           },
           input,
           signal ?? lifetime,
@@ -340,13 +346,16 @@ export function createLibraryDomain(
         return book ? toBookSummary(book) : null;
       },
       getToc: async (bookId) =>
-        (await getExtractedChapters(bookId, origin)).map<ChapterRef>((chapter, index) => ({
-          index,
+        (await getTextChapters(bookId, origin)).map<ChapterRef>((chapter) => ({
+          index: chapter.index,
           title: chapter.title,
-          chars: chapter.text.length,
+          chars: chapter.chars,
         })),
-      getChapterText: async (bookId, chapterIndex) =>
-        (await getExtractedChapters(bookId, origin))[Number(chapterIndex)]?.text ?? null,
+      getChapterText: async (bookId, chapterIndex) => {
+        const index = Number(chapterIndex);
+        if (!Number.isSafeInteger(index) || index < 0) return null;
+        return (await readTextChapter(bookId, index, { text: true, layout: false }, origin))?.text ?? null;
+      },
       getMetadata: (bookId) => getBookMetadata(String(bookId)),
     },
     tags: { list: listTags },

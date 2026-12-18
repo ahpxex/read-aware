@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import type { FoliateBook } from "../../reader/lib/foliate-engine";
-import { extractBookText } from "./book-text-extraction";
-import { parseBookTextRecord } from "./book-text-record";
-import { buildChapterMap } from "../../../../foliate-js/src/chapter-map";
+import { parseNavigation } from "./book-text-record";
+import { createMemoryBookTextStorage } from "./book-text-storage";
+import { extractWhole } from "../../../../tests/helpers/book-text";
 import { ensureUsableToc, navigationState } from "../../reader/lib/toc-synthesis";
 
 function book(html: string[], toc: FoliateBook["toc"]): FoliateBook {
@@ -15,22 +15,14 @@ function book(html: string[], toc: FoliateBook["toc"]): FoliateBook {
     })),
     resolveHref: (href: string) => {
       const [file, id] = href.split("#");
-      return { index: Number(file[1]), anchor: id ? (doc: Document) => doc.getElementById(id) : 0 };
+      return { index: Number(file!.slice(1, -5)), anchor: id ? (doc: Document) => doc.getElementById(id) : 0 };
     },
   } as FoliateBook;
 }
-const extract = async (source: FoliateBook) =>
-  extractBookText(source, {
-    bookId: "b",
-    contentVersion: "sha256:test",
-    prior: null,
-    chapters: await buildChapterMap(source),
-    signal: new AbortController().signal,
-    yieldToReader: async () => {},
-    save: async () => {},
-    progress: () => {},
-    warn: () => {},
-  });
+const extract = async (source: FoliateBook) => {
+  const extracted = await extractWhole(source);
+  return { ...extracted, finalized: extracted.run.finalized, failures: extracted.run.failures };
+};
 
 test("TOC chapters cut within a file and continue across files, without previous or next chapter text", async () => {
   const record = await extract(
@@ -54,8 +46,7 @@ test("TOC chapters cut within a file and continue across files, without previous
     "第6章第六章正文。",
   ]);
   expect(record.chapters[2]!.hrefs).toEqual(["s0.html#five", "s1.html"]);
-  expect(parseBookTextRecord(record, "b", "sha256:test")).not.toBeNull();
-  expect(parseBookTextRecord({ ...record, version: 8 }, "b", "sha256:test")).toBeNull();
+  expect(record.run).toMatchObject({ finalized: true, chapterCount: 4, completed: 2, required: 2 });
 });
 
 test("href-less volume names disambiguate repeated numbering; nested TOC entries are aliases", async () => {
@@ -125,8 +116,8 @@ test("a paged book without an outline recovers chapters and an outline from its 
   ]);
   expect(record.chapters.map((chapter) => chapter.title)).toEqual(["Page 1", "第 1 章 醒悟", "第 2 章 现实"]);
   expect(record.chapters[2]!.text).toBe("第 2 章 现实 速成绝不可能。");
-  expect(parseBookTextRecord(record, "b", "sha256:test")).not.toBeNull();
-  expect(parseBookTextRecord({ ...record, outline: [{ label: 1 }] }, "b", "sha256:test")).toBeNull();
+  expect(parseNavigation(record.outline)).not.toBeNull();
+  expect(parseNavigation([{ label: 1 }])).toBeNull();
 });
 
 test("navigation too large to rebuild at open is rebuilt from the headings read, stored, and cuts the chapters", async () => {
@@ -179,7 +170,7 @@ test("navigation too large to rebuild at open is rebuilt from the headings read,
     ["卷二", "卷二"],
     ["卷二 › 第四章", "第四章四的正文。"],
   ]);
-  expect(parseBookTextRecord(record, "b", "sha256:test")).not.toBeNull();
+  expect(parseNavigation(record.outline)).not.toBeNull();
 });
 
 test("navigation rebuilt as the book opened is stored for the next opening", async () => {
@@ -202,4 +193,40 @@ test("navigation rebuilt as the book opened is stored for the next opening", asy
   expect(await ensureUsableToc(source)).toBe(true);
   const record = await extract(source);
   expect(record.outline?.[0]?.subitems?.map((item) => item.label)).toEqual(["第一章", "第二章", "第三章"]);
+});
+
+test("a stopped extraction resumes from the sections it stored and publishes the same chapters", async () => {
+  // Sections are stored in batches, and a stop stores every section it finished reading.
+  const html = Array.from({ length: 40 }, (_, index) => `<h1 id="h${index}">第${index}章</h1><p>正文${index}。</p>`);
+  const toc = html.map((_, index) => ({ href: `s${index}.html#h${index}`, label: `第${index}章` }));
+  const whole = await extract(book(html, toc));
+  const storage = createMemoryBookTextStorage();
+  const stop = new AbortController();
+  let reads = 0;
+  await expect(
+    extractWhole(book(html, toc), {
+      storage,
+      signal: stop.signal,
+      readSection: async (read) => {
+        if (++reads === 36) stop.abort(new Error("stopped"));
+        return read();
+      },
+    }),
+  ).rejects.toThrow("stopped");
+  expect((await storage.state("b"))?.finalized).toBe(false);
+  reads = 0;
+  const resumed = await extractWhole(book(html, toc), {
+    storage,
+    readSection: async (read) => {
+      reads++;
+      return read();
+    },
+  });
+  expect(reads).toBe(html.length - 35);
+  expect(resumed.chapters).toEqual(whole.chapters);
+  expect(resumed.run.generation).toBe((await storage.state("b"))!.generation);
+  // A reset starts a new generation from nothing.
+  const rebuilt = await extractWhole(book(html, toc), { storage, reset: true });
+  expect(rebuilt.run.generation).not.toBe(resumed.run.generation);
+  expect(rebuilt.chapters).toEqual(whole.chapters);
 });

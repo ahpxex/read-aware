@@ -25,7 +25,7 @@ use serde_json::value::RawValue;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 #[path = "book_text_search.rs"]
 pub mod search;
@@ -67,10 +67,12 @@ fn validate_book_id(book_id: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
-/// Delete a book's derived text. Absent files are fine: removal is retried by
-/// the library's durable cleanup.
+/// Delete a book's derived text, closing the process's connection to it first.
+/// Absent files are fine: removal is retried by the library's durable cleanup.
 pub fn remove_files(data_dir: &Path, book_id: &str) -> Result<(), CommandError> {
+    validate_book_id(book_id)?;
     let path = file_path(data_dir, book_id);
+    close(&path)?;
     for suffix in ["", "-wal", "-shm", "-journal"] {
         let mut name = path.clone().into_os_string();
         name.push(suffix);
@@ -192,52 +194,62 @@ pub fn open_reader(data_dir: &Path, book_id: &str) -> Result<Option<Connection>,
     Ok(Some(conn))
 }
 
-/// Open connections, one per book, shared by the commands that touch it.
-#[derive(Default)]
-pub struct BookTextFiles {
-    open: Mutex<HashMap<String, Arc<Mutex<Connection>>>>,
-}
+/// Open connections, one per book file, shared by everything in the process
+/// that touches it. Process-wide, so every removal (a command, the library's
+/// cleanup, an import's rollback) closes a book's connection before its file
+/// goes: a connection kept to a deleted file would read and write text no one
+/// else can see, and on Windows the open file could not be deleted at all.
+static OPEN: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<Connection>>>>> =
+    LazyLock::new(Default::default);
 
 /// Books whose connections stay open; reading a few books at once is the norm.
 const KEPT_OPEN: usize = 8;
 
-impl BookTextFiles {
-    pub fn connection(
-        &self,
-        data_dir: &Path,
-        book_id: &str,
-    ) -> Result<Arc<Mutex<Connection>>, CommandError> {
-        let mut open = self.open.lock()?;
-        if let Some(conn) = open.get(book_id) {
-            return Ok(conn.clone());
-        }
-        if open.len() >= KEPT_OPEN {
-            open.clear();
-        }
-        let conn = Arc::new(Mutex::new(self::open(data_dir, book_id)?));
-        open.insert(book_id.to_string(), conn.clone());
-        Ok(conn)
+/// The process's connection to a book's file, opened (and created) when needed.
+pub fn connection(data_dir: &Path, book_id: &str) -> Result<Arc<Mutex<Connection>>, CommandError> {
+    let path = file_path(data_dir, book_id);
+    let mut open_files = OPEN.lock()?;
+    if let Some(conn) = open_files.get(&path) {
+        return Ok(conn.clone());
     }
+    if open_files.len() >= KEPT_OPEN {
+        // A caller still holding one keeps it until it is done.
+        open_files.clear();
+    }
+    let conn = Arc::new(Mutex::new(open(data_dir, book_id)?));
+    open_files.insert(path, conn.clone());
+    Ok(conn)
+}
 
-    /// Close every connection (before the directory is deleted whole).
-    pub fn close_all(&self) -> Result<(), CommandError> {
-        let open: Vec<_> = self.open.lock()?.drain().map(|(_, conn)| conn).collect();
-        for conn in open {
-            drop(conn.lock()?);
-        }
-        Ok(())
+/// Close the process's connection to a file, waiting out a caller that holds it.
+fn close(path: &Path) -> Result<(), CommandError> {
+    let conn = OPEN.lock()?.remove(path);
+    if let Some(conn) = conn {
+        drop(conn.lock()?);
     }
+    Ok(())
+}
 
-    /// Close the book's connection and delete its file.
-    pub fn remove(&self, data_dir: &Path, book_id: &str) -> Result<(), CommandError> {
-        validate_book_id(book_id)?;
-        let conn = self.open.lock()?.remove(book_id);
-        // Wait out a command that holds it, then let it close.
-        if let Some(conn) = conn {
-            drop(conn.lock()?);
-        }
-        remove_files(data_dir, book_id)
+/// Close every connection to a data directory's book text, before the
+/// directory is deleted whole.
+pub fn close_all(data_dir: &Path) -> Result<(), CommandError> {
+    let dir = directory(data_dir);
+    let closing: Vec<_> = {
+        let mut open_files = OPEN.lock()?;
+        let paths: Vec<_> = open_files
+            .keys()
+            .filter(|path| path.starts_with(&dir))
+            .cloned()
+            .collect();
+        paths
+            .into_iter()
+            .filter_map(|path| open_files.remove(&path))
+            .collect()
+    };
+    for conn in closing {
+        drop(conn.lock()?);
     }
+    Ok(())
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

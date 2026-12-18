@@ -185,6 +185,25 @@ fn a_run_is_written_section_by_section_and_published_whole() {
 }
 
 #[test]
+fn storing_a_section_again_replaces_it() {
+    // A stop re-sends the sections of a batch that may already be stored.
+    let (_dir, mut conn) = store();
+    let generation = begin(&mut conn, "book-1", "sha256:a", 1, &[0], false)
+        .unwrap()
+        .run
+        .generation;
+    for _ in 0..2 {
+        put_pieces(&mut conn, &generation, piece_items(0, text_of(0), 3)).unwrap();
+    }
+    let read = read_piece(&conn, &generation, 0, 0, 1 << 20)
+        .unwrap()
+        .unwrap();
+    assert_eq!(read.text.parts.concat(), text_of(0));
+    assert_eq!(read.text.next_part, None);
+    assert_eq!(state(&conn).unwrap().unwrap().completed, 1);
+}
+
+#[test]
 fn another_source_or_a_rebuild_starts_a_new_generation() {
     let (_dir, mut conn) = store();
     let first = begin(&mut conn, "book-1", "sha256:a", 2, &[0], false)
@@ -259,16 +278,21 @@ fn writes_are_checked_against_the_run() {
 #[test]
 fn removing_deletes_the_file_and_a_foreign_file_is_rebuilt() {
     let dir = tempfile::tempdir().unwrap();
-    let files = BookTextFiles::default();
     {
-        let conn = files.connection(dir.path(), "book-2").unwrap();
+        let conn = connection(dir.path(), "book-2").unwrap();
         let mut conn = conn.lock().unwrap();
         begin(&mut conn, "book-2", "sha256:a", 1, &[0], false).unwrap();
     }
     assert!(file_path(dir.path(), "book-2").exists());
-    files.remove(dir.path(), "book-2").unwrap();
+    // Any removal closes the kept connection: the next one opens a new, empty file.
+    remove_files(dir.path(), "book-2").unwrap();
     assert!(!file_path(dir.path(), "book-2").exists());
-    files.remove(dir.path(), "book-2").unwrap();
+    remove_files(dir.path(), "book-2").unwrap();
+    {
+        let conn = connection(dir.path(), "book-2").unwrap();
+        assert!(state(&conn.lock().unwrap()).unwrap().is_none());
+    }
+    close_all(dir.path()).unwrap();
 
     std::fs::write(file_path(dir.path(), "book-3"), b"not a database").unwrap();
     let conn = open(dir.path(), "book-3").unwrap();

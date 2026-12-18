@@ -6,7 +6,7 @@
 //! database's: a long write or scan of one book holds neither the library nor
 //! another book. A search reads on a connection of its own and can be
 //! cancelled by the id its caller gave it.
-use read_aware_store::book_text::{self, search, BookTextFiles};
+use read_aware_store::book_text::{self, search};
 use read_aware_store::storage::{context_bundle_publication::advance_context_source, DataDir, Db};
 use serde_json::value::RawValue;
 use std::collections::HashMap;
@@ -15,8 +15,6 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
 use crate::error::CommandError;
-
-pub type Files = BookTextFiles;
 
 /// Searches in flight, by the id their callers cancel them with.
 #[derive(Default)]
@@ -28,7 +26,7 @@ fn with_book<T>(
     task: impl FnOnce(&mut rusqlite::Connection) -> Result<T, CommandError>,
 ) -> Result<T, CommandError> {
     let data_dir = app.state::<DataDir>();
-    let conn = app.state::<Files>().connection(&data_dir.0, book_id)?;
+    let conn = book_text::connection(&data_dir.0, book_id)?;
     let mut conn = conn.lock()?;
     task(&mut conn)
 }
@@ -302,7 +300,7 @@ pub fn book_text_cancel_search(app: AppHandle, search_id: String) -> Result<(), 
 pub async fn book_text_remove(app: AppHandle, book_id: String) -> Result<(), CommandError> {
     crate::storage::blocking("book_text_remove", move || {
         let data_dir = app.state::<DataDir>();
-        app.state::<Files>().remove(&data_dir.0, &book_id)?;
+        book_text::remove_files(&data_dir.0, &book_id)?;
         text_changed(&app)
     })
     .await

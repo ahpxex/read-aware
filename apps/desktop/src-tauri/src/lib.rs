@@ -995,7 +995,6 @@ pub fn run() {
         .manage(save_targets::SaveTargets::default())
         .manage(storage::BlobReadSessions::default())
         .manage(book_archive::BookArchives::default())
-        .manage(book_text::Files::default())
         .manage(book_text::Searches::default())
         .manage(palm_book::PalmBooks::default())
         .manage(storage::BlobWriteSessions::default())

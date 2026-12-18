@@ -226,14 +226,41 @@ function toFoliateAnnotation(highlight: Highlight): FoliateAnnotation | null {
   };
 }
 
+/** The section each mark's CFI lies in, per view: a book's marks are placed once, not on every section load. */
+const markSections = new WeakMap<FoliateView, Map<string, number | null>>();
+function sectionOfMark(view: FoliateView, cfi: string): number | null {
+  let sections = markSections.get(view);
+  if (!sections) markSections.set(view, (sections = new Map()));
+  let index = sections.get(cfi);
+  if (index === undefined) {
+    try {
+      index = view.resolveCFI(cfi).index;
+    } catch {
+      // Unresolvable here: drawing it would fail the same way, so it is never drawn.
+      index = null;
+    }
+    sections.set(cfi, index);
+  }
+  return index;
+}
+
 /**
- * Draw a section's stored marks after its overlay is (re)created, by the same
+ * Draw stored marks after a section's overlay is (re)created, by the same
  * rules live reconciliation uses (`marksFor`): the first mark on a range, its
  * underline dashed when the range has notes, a note line where no underline
- * shows them. No-op for ranges outside loaded sections.
+ * shows them. Only marks in `sections` are drawn, the sections whose overlays
+ * exist: a book with thousands of marks does not resolve them all again for
+ * every section the reader loads.
  */
-export function applyAnnotationMarks(view: FoliateView, highlights: Highlight[], notes: Note[]): void {
+export function applyAnnotationMarks(
+  view: FoliateView,
+  highlights: Highlight[],
+  notes: Note[],
+  sections: ReadonlySet<number>,
+): void {
   for (const mark of marksFor([...highlights, ...notes]).values()) {
+    const index = sectionOfMark(view, mark.value);
+    if (index === null || !sections.has(index)) continue;
     void view.addAnnotation(mark).catch(() => {
       // CFI may not resolve in the current layout — foliate ignores it.
     });

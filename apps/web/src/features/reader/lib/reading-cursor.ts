@@ -36,10 +36,15 @@ export function chapterProgressAt(
   if (index < 0) return undefined;
   const start = entries[index]?.fraction;
   if (start === undefined) return undefined;
-  const end = entries
-    .slice(index + 1)
-    .map((entry) => entry.fraction)
-    .find((fraction): fraction is number => fraction !== undefined && fraction > start);
+  // The next entry that starts further along; most chapters' next entry does.
+  let end: number | undefined;
+  for (let next = index + 1; next < entries.length; next++) {
+    const fraction = entries[next]!.fraction;
+    if (fraction !== undefined && fraction > start) {
+      end = fraction;
+      break;
+    }
+  }
   const boundary = end ?? 1;
   if (boundary <= start) return undefined;
   return clampFraction((bookProgress - start) / (boundary - start));

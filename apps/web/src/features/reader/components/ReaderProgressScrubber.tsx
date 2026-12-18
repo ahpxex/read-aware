@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "../../../i18n";
 import { useProgressScrub } from "../hooks/useProgressScrub";
-import { findMarkAt, type ProgressMark } from "../lib/reader-progress";
+import { findMarkAt, progressTicks, type ProgressMark } from "../lib/reader-progress";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
 
 type ReaderProgressScrubberProps = {
@@ -78,7 +78,7 @@ export function ReaderProgressScrubber({
 
   const fillFraction = scrub.displayFraction ?? 0;
   const readoutFraction = scrub.pointerFraction;
-  const chapterTicks = useMemo(() => marks.filter((mark) => mark.fraction > 0 && mark.fraction < 1), [marks]);
+  const chapterTicks = useMemo(() => progressTicks(marks), [marks]);
   const readoutMark = readoutFraction != null ? findMarkAt(marks, readoutFraction) : null;
 
   /** A position in words: its page, when one is known, and its percentage. */

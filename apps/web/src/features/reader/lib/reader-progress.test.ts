@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildProgressMarks, findMarkAt } from "./reader-progress";
+import { buildProgressMarks, findMarkAt, MIN_TICK_GAP, progressTicks } from "./reader-progress";
 import type { TocEntry } from "./reader-types";
 
 const entry = (label: string, fraction: number | undefined, depth = 0): TocEntry => ({
@@ -56,5 +56,22 @@ describe("findMarkAt", () => {
 
   test("no mark at or before the position", () => {
     expect(findMarkAt(buildProgressMarks([entry("One", 0.2)]), 0.1)).toBeNull();
+  });
+});
+
+describe("progressTicks", () => {
+  test("draws interior marks only, one per visible gap", () => {
+    const marks = [0, 0.1, 0.1 + MIN_TICK_GAP / 2, 0.1 + MIN_TICK_GAP, 0.5, 1].map((fraction, index) => ({
+      fraction,
+      label: String(index),
+    }));
+    expect(progressTicks(marks).map((mark) => mark.label)).toEqual(["1", "3", "4"]);
+  });
+
+  test("a book of tens of thousands of chapters draws a bounded number of ticks", () => {
+    const marks = Array.from({ length: 50_000 }, (_, index) => ({ fraction: index / 50_000, label: String(index) }));
+    const ticks = progressTicks(marks);
+    expect(ticks.length).toBeLessThanOrEqual(Math.ceil(1 / MIN_TICK_GAP));
+    expect(findMarkAt(marks, 0.73456)?.label).toBe(String(Math.floor(0.73456 * 50_000)));
   });
 });

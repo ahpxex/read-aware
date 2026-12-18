@@ -2,11 +2,14 @@ import { AppError, type ReadingLocation } from "@read-aware/core";
 import { readingRuntime } from "../../../domain/reading-runtime";
 import { loadContentNavigation, type FoliateView } from "./foliate-engine";
 import type { ReadingEngineAdapter } from "../../../domain/reading-session-controller";
-import { adjacentTocEntry, flattenToc } from "./epub-utils";
+import { adjacentTocEntry, flattenTocOnce } from "./epub-utils";
+import type { TocNavItem } from "./reader-types";
 import { readingPagination } from "./reading-pagination";
 import { readingVisibleText } from "./reading-visible-text";
 import { readingRenderActor, readingRenderContext } from "./reading-render-context";
 import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+
+const EMPTY_TOC: readonly TocNavItem[] = [];
 
 export async function waitForReadingPaint(view: FoliateView): Promise<void> {
   const renderer = view.renderer;
@@ -80,7 +83,7 @@ export function createReadingEngineAdapter(
       else if (direction === "previous") await view.prev(undefined, context);
       else if (direction === "next-chapter" || direction === "previous-chapter") {
         const entry = adjacentTocEntry(
-          flattenToc(view.book?.toc ?? []),
+          flattenTocOnce(view.book?.toc ?? EMPTY_TOC),
           view.lastLocation?.tocItem?.href ?? null,
           direction === "next-chapter" ? 1 : -1,
         );

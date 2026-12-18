@@ -323,6 +323,13 @@ type DomLikeNode = {
   getAttribute?: (name: string) => string | null;
 };
 
+/** The sections whose overlays are live, and `created` when an overlay was just made for it. */
+function loadedSections(view: FoliateView, created?: number): Set<number> {
+  const sections = new Set(view.renderer?.getContents().map((content) => content.index) ?? []);
+  if (created !== undefined) sections.add(created);
+  return sections;
+}
+
 function isInteractiveTarget(target: EventTarget | null): boolean {
   let node = target as DomLikeNode | null;
   while (node && node.nodeType === 1) {
@@ -2682,8 +2689,8 @@ export function FoliateReaderView({
 
         const onCreateOverlay = (event: Event) => {
           if (!view || session.closed) return;
-          applyAnnotationMarks(view, highlightsRef.current, notesRef.current);
           const detail = (event as CustomEvent<{ index?: number; context?: object } | undefined>).detail;
+          applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view, detail?.index));
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           currentTextUnitNavigator().handleOverlayReady(detail?.index, readingRenderActor(detail ?? {}, "system"));
         };
@@ -2772,7 +2779,7 @@ export function FoliateReaderView({
           context: openingContext,
         });
         if (view) {
-          applyAnnotationMarks(view, highlightsRef.current, notesRef.current);
+          applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view));
         }
         // A zoomed fixed-layout page reopens on the passage it was read at,
         // not at its corner; the place is followed from here on.

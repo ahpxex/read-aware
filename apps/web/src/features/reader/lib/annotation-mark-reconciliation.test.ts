@@ -21,6 +21,8 @@ function fixture() {
     deleted,
     errors,
     view: {
+      // Every fixture range lies in section 0, except the ones named for another.
+      resolveCFI: (cfi: string) => ({ index: cfi.startsWith("section-2:") ? 2 : 0 }),
       addAnnotation: async (item: FoliateAnnotation) => {
         added.push(item);
         return undefined;
@@ -81,11 +83,12 @@ test("overlay recreation uses the same shared-range ownership as live reconcilia
   const f = fixture(),
     view = f.view as FoliateView;
   const highlights = [highlight("first", "shared"), highlight("second", "shared")];
-  applyAnnotationMarks(view, highlights, [
-    note("shared-note", "shared"),
-    note("first-note", "note"),
-    note("second-note", "note"),
-  ]);
+  applyAnnotationMarks(
+    view,
+    highlights,
+    [note("shared-note", "shared"), note("first-note", "note"), note("second-note", "note")],
+    new Set([0]),
+  );
   expect(f.added.map((item) => [item.id, item.style])).toEqual([
     ["first", "highlight"],
     // A highlight's fill has no line to dash, so its notes get their own line;
@@ -93,6 +96,15 @@ test("overlay recreation uses the same shared-range ownership as live reconcilia
     ["shared-note", "note"],
     ["first-note", "note"],
   ]);
+});
+test("overlay recreation draws only the marks of the sections that are loaded", () => {
+  const f = fixture(),
+    view = f.view as unknown as FoliateView;
+  const marks = [highlight("here", "here"), highlight("there", "section-2:there")];
+  applyAnnotationMarks(view, marks, [note("far-note", "section-2:note")], new Set([0]));
+  expect(f.added.map((item) => item.id)).toEqual(["here"]);
+  applyAnnotationMarks(view, marks, [note("far-note", "section-2:note")], new Set([2]));
+  expect(f.added.map((item) => item.id)).toEqual(["here", "there", "far-note"]);
 });
 test("retirement during an engine operation prevents subsequent painting; a failed anchor does not hide other marks", async () => {
   const f = fixture(),

@@ -40,6 +40,8 @@ export class Resources {
   /** READAWARE: lookups by href and spine idref stay O(1); a package can list tens of thousands of items. */
   readonly #manifestByHref = new Map<string, ManifestItem>();
   readonly #spineIndexByIdref = new Map<string, number>();
+  /** READAWARE: where a package CFI's itemref step lands, by the itemref's id or its child index. */
+  #spineCFI: { step: number; byChild: Map<number, number>; byId: Map<string, number> } | "unindexed" | null = null;
   readonly spine: SpineItem[] = [];
   readonly pageProgressionDirection: string | null;
   readonly navPath: string | undefined;
@@ -136,10 +138,46 @@ export class Resources {
   getItemByProperty(property: string) {
     return this.manifest.find((item) => item.properties.includes(property));
   }
+  /**
+   * The spine index a package path names, from the itemref CFIs computed with
+   * the spine: a lookup instead of indexing the package's children (tens of
+   * thousands of itemrefs) for every annotation and position a reader
+   * resolves. Undefined for any other shape of path, which the document walk
+   * below resolves.
+   */
+  #spineIndexOfPath(top: CFI.CFIStep[]): number | undefined {
+    if (!this.#spineCFI) {
+      const byChild = new Map<number, number>();
+      const byId = new Map<string, number>();
+      let step = -1;
+      let indexed = true;
+      for (const [index, item] of this.spine.entries()) {
+        const parsed = CFI.parse(item.cfi);
+        const path = Array.isArray(parsed) ? parsed[0] : parsed.parent[0];
+        if (path?.length !== 2 || (step >= 0 && path[0]!.index !== step)) {
+          indexed = false;
+          break;
+        }
+        step = path[0]!.index;
+        if (!byChild.has(path[1]!.index)) byChild.set(path[1]!.index, index);
+        if (item.id && !byId.has(item.id)) byId.set(item.id, index);
+      }
+      this.#spineCFI = indexed ? { step, byChild, byId } : "unindexed";
+    }
+    if (this.#spineCFI === "unindexed") return undefined;
+    const { step, byChild, byId } = this.#spineCFI;
+    if (top.length !== 2 || top[0]!.index !== step) return undefined;
+    const id = top[1]!.id;
+    // An id assertion names the itemref; one naming anything else (older
+    // Epub.js wrote the manifest id) falls back to the step's index.
+    return (id ? byId.get(id) : undefined) ?? byChild.get(top[1]!.index);
+  }
   resolveCFI(cfi: string): ResolvedNavigation {
     const parts = CFI.parse(cfi);
     const top = (Array.isArray(parts) ? parts : parts.parent).shift();
     if (!top?.length) throw new Error("EPUB CFI has no package path");
+    const indexed = this.#spineIndexOfPath(top);
+    if (indexed !== undefined) return { index: indexed, anchor: (doc) => CFI.toRange(doc, parts) };
     let itemref = CFI.toElement(this.opf, top);
     // Older Epub.js versions used a manifest ID in place of the spine ID.
     if (itemref?.localName !== "itemref") {

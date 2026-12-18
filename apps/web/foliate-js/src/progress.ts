@@ -23,8 +23,13 @@ const assignIDs = (toc: TOCItem[]): TOCItem[] => {
   return toc;
 };
 
-const flatten = (items: TOCItem[]): TOCItem[] =>
-  items.map((item) => (item.subitems?.length ? [item, flatten(item.subitems)].flat() : item)).flat();
+const flatten = (items: TOCItem[], into: TOCItem[] = []): TOCItem[] => {
+  for (const item of items) {
+    into.push(item);
+    if (item.subitems?.length) flatten(item.subitems, into);
+  }
+  return into;
+};
 
 export class TOCProgress<Id = string | number, Fragment = string | number | null> {
   ids: Id[] | undefined;
@@ -36,17 +41,35 @@ export class TOCProgress<Id = string | number, Fragment = string | number | null
     const items = flatten(toc);
     // READAWARE: resolve every entry in parallel — the serial loop paid
     // one (PDF: two) worker round-trips per entry, one entry at a time.
-    // A failed entry drops out instead of failing the whole index.
-    const splits = await Promise.all(
-      items.map((item) =>
-        Promise.resolve()
-          .then(() => (item.href ? splitHref(item.href) : null))
-          .catch((error: unknown) => {
-            console.warn("Could not resolve TOC entry", error);
-            return null;
-          }),
-      ),
-    );
+    // A failed entry drops out instead of failing the whole index. An answer
+    // given synchronously (EPUB) is taken as it is: a TOC of tens of
+    // thousands of entries allocates no promise per entry.
+    const failed = (error: unknown) => {
+      console.warn("Could not resolve TOC entry", error);
+      return null;
+    };
+    type Split = Awaited<ReturnType<TOCOptions<Id, Fragment>["splitHref"]>>;
+    const splits: Split[] = new Array(items.length).fill(null);
+    const pending: Promise<void>[] = [];
+    for (const [i, item] of items.entries()) {
+      if (!item.href) continue;
+      let split: ReturnType<TOCOptions<Id, Fragment>["splitHref"]>;
+      try {
+        split = splitHref(item.href);
+      } catch (error) {
+        splits[i] = failed(error);
+        continue;
+      }
+      if (split instanceof Promise)
+        pending.push(
+          split.then(
+            (value) => void (splits[i] = value),
+            (error: unknown) => void (splits[i] = failed(error)),
+          ),
+        );
+      else splits[i] = split;
+    }
+    await Promise.all(pending);
     const grouped = new Map<Id, TOCGroup<Fragment>>();
     for (const [i, item] of items.entries()) {
       const [id, fragment] = splits[i] ?? [];
@@ -91,12 +114,16 @@ export class SectionProgress {
   readonly sizePerTimeUnit: number;
   readonly sizeTotal: number;
   readonly sectionFractions: number[];
+  /** READAWARE: the size before each section, so a position costs a lookup, not a sum over the sections before it. */
+  readonly #sizesBefore: number[];
 
   constructor(sections: ProgressSection[], sizePerLoc: number, sizePerTimeUnit: number) {
     this.sizes = sections.map((s) => (s.linear !== "no" && (s.size ?? 0) > 0 ? (s.size ?? 0) : 0));
     this.sizePerLoc = sizePerLoc;
     this.sizePerTimeUnit = sizePerTimeUnit;
-    this.sizeTotal = this.sizes.reduce((a, b) => a + b, 0);
+    this.#sizesBefore = [0];
+    for (const size of this.sizes) this.#sizesBefore.push(this.#sizesBefore[this.#sizesBefore.length - 1] + size);
+    this.sizeTotal = this.#sizesBefore[this.sizes.length];
     this.sectionFractions = this.#getSectionFractions();
   }
   #getSectionFractions() {
@@ -110,7 +137,7 @@ export class SectionProgress {
   getProgress(index: number, fractionInSection = 0, pageFraction = 0) {
     const { sizes, sizePerLoc, sizePerTimeUnit, sizeTotal } = this;
     const sizeInSection = sizes[index] ?? 0;
-    const sizeBefore = sizes.slice(0, index).reduce((a, b) => a + b, 0);
+    const sizeBefore = this.#sizesBefore[Math.max(0, Math.min(index, sizes.length))];
     const size = sizeBefore + fractionInSection * sizeInSection;
     const nextSize = size + pageFraction * sizeInSection;
     const remainingTotal = sizeTotal - size;
@@ -140,7 +167,16 @@ export class SectionProgress {
     if (fraction >= 1) return [this.sizes.length - 1, 1];
     fraction = fraction + Number.EPSILON;
     const { sizeTotal } = this;
-    let index = this.sectionFractions.findIndex((x) => x > fraction) - 1;
+    // The first section start past the fraction, by binary search over the ascending starts.
+    const fractions = this.sectionFractions;
+    let low = 0,
+      high = fractions.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (fractions[middle] > fraction) high = middle;
+      else low = middle + 1;
+    }
+    let index = (low < fractions.length ? low : -1) - 1;
     if (index < 0) return [0, 0];
     while (!this.sizes[index]) index++;
     const fractionInSection = (fraction - this.sectionFractions[index]) / (this.sizes[index] / sizeTotal);

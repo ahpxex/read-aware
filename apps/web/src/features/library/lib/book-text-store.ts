@@ -26,23 +26,12 @@ import { createNativeBookTextStorage, type BookTextSearchInput } from "./book-te
 import { getVirtualTextSource, forgetVirtualTextSource } from "./virtual-text-source";
 import { BookTextTaskOwner } from "./book-text-tasks";
 import { getRemoteBlobFetchConditions } from "../../../platform/sync/sync-scheduler";
+import { yieldTask } from "../../../../foliate-js/src/cooperative";
 import type { ChapterMeta } from "./book-text-record";
 export type { ChapterMeta, ExtractedChapter, NavigationItem } from "./book-text-record";
 export type { BookTextIndex, CapturedGeneration } from "./book-text-repository";
 
 const log = createLogger("book-text");
-
-// MessageChannel avoids background WebKit timer throttling between sections.
-const yieldToUi = (() => {
-  const channel = new MessageChannel();
-  const waiters: (() => void)[] = [];
-  channel.port1.onmessage = () => waiters.shift()?.();
-  return () =>
-    new Promise<void>((resolve) => {
-      waiters.push(resolve);
-      channel.port2.postMessage(null);
-    });
-})();
 
 const repository = new BookTextRepository({
   retrievalConditions: getRemoteBlobFetchConditions,
@@ -79,7 +68,7 @@ const repository = new BookTextRepository({
     }
     signal.throwIfAborted();
     waiting?.(false);
-    await yieldToUi();
+    await yieldTask();
     signal.throwIfAborted();
   },
   warn: (message, error) => log.warn(message, error),

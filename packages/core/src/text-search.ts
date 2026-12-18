@@ -1,5 +1,7 @@
 /**
- * 章节全文检索的共享实现（BookTextPort 的现状后端；目标态被 SQLite FTS 替换）。
+ * 章节全文检索的共享定义。已发布的书籍正文由原生端检索（crates/store
+ * book_text_search.rs，与此处逐条同义：同样的命中、顺序、UTF-16 偏移与片段），
+ * 两侧共用 text-search-vectors.json 里的用例，语义改动必须两边一起改、重新生成用例。
  * 设计目标是"减少模型的检索往返"而不是搜索引擎级排序：
  *   1. 一次接收多个查询变体，合并去重；
  *   2. 精确子串之外有词元级回退（CJK 长短语换个说法就 miss 的主因），
@@ -32,9 +34,16 @@ function tokenize(query: string): string[] {
     .filter((token) => token.length >= 2);
 }
 
+/** A surrogate pair's second half: an offset there would split the character. */
+const splitsPair = (text: string, at: number) =>
+  at > 0 && at < text.length && /[\uDC00-\uDFFF]/.test(text[at]!) && /[\uD800-\uDBFF]/.test(text[at - 1]!);
+
+/** The match with `SNIPPET_RADIUS` units on each side, never splitting a character. */
 function snippetAround(text: string, offset: number, matchLength: number): string {
-  const start = Math.max(0, offset - SNIPPET_RADIUS);
-  const end = Math.min(text.length, offset + matchLength + SNIPPET_RADIUS);
+  let start = Math.max(0, offset - SNIPPET_RADIUS);
+  let end = Math.min(text.length, offset + matchLength + SNIPPET_RADIUS);
+  if (splitsPair(text, start)) start--;
+  if (splitsPair(text, end)) end++;
   return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
 }
 

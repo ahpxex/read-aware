@@ -1,5 +1,6 @@
-import { expect, spyOn, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { searchChapters, searchChaptersAsync, type ChapterLike } from "./text-search";
+import vectors from "./text-search-vectors.json";
 
 test("cooperative chapter search preserves ranking, dedupe, fallback, snippets and limits", async () => {
   const chapters = [
@@ -74,4 +75,20 @@ test("pre-cancelled chapter search never inspects input", async () => {
   await expect(searchChaptersAsync(chapters, ["needle"], 16, AbortSignal.abort())).rejects.toMatchObject({
     name: "AbortError",
   });
+});
+
+// The cases the native search (crates/store book_text_search.rs) is held to as well.
+describe("shared search vectors", () => {
+  for (const vector of vectors as {
+    name: string;
+    chapters: { title?: string; text: string }[];
+    queries: string[];
+    limit: number;
+    through?: number;
+    expected: unknown;
+  }[])
+    test(vector.name, () => {
+      const chapters = vector.through === undefined ? vector.chapters : vector.chapters.slice(0, vector.through + 1);
+      expect(searchChapters(chapters, vector.queries, vector.limit)).toEqual(vector.expected as never);
+    });
 });

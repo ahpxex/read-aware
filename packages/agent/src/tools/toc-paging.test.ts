@@ -91,6 +91,19 @@ test("a title query finds a chapter without paging, ignoring width, case and spa
   ]);
 });
 
+test("a title query names a nested entry by its parts, in order, across its place in the contents", async () => {
+  const toc = getToc(50_000);
+  const chapters = (await toc({ titleQuery: "第12345卷  第12345篇" })).value.chapters;
+  expect(chapters.map((entry: { chapterIndex: number }) => entry.chapterIndex)).toEqual([12_344]);
+  // The parts in the other order name nothing.
+  expect((await toc({ titleQuery: "第12345篇 第12345卷" })).value.chapters).toEqual([]);
+  const navigation = (await toc({ view: "navigation", titleQuery: "第8卷 letter 7-999" })).value;
+  expect(navigation.entries).toEqual([expect.objectContaining({ label: "Ｌｅｔｔｅｒ  7-999", depth: 1 })]);
+  // An ancestor's label is matched, but the entry is listed without it.
+  expect(navigation.entries[0].path).toBeUndefined();
+  expect((await toc({ view: "navigation", titleQuery: "第9卷 letter 7-999" })).value.entries).toEqual([]);
+});
+
 test("a long navigation table of contents is paged flat in reading order with each entry's depth", async () => {
   const toc = getToc(50_000);
   const first = (await toc({ view: "navigation" })).value;

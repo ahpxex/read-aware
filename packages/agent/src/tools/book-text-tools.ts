@@ -45,6 +45,32 @@ const TOC_PAGE_CHARS = 24000;
 /** Titles compared as a reader types them: width, case and runs of spaces do not matter. */
 const foldTitle = (value: string) => value.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
 
+/** A run a query's space cannot split: digits, or letters of a cased script. */
+const RUN = [/\p{N}/u, /\p{Ll}/u];
+const continuesRun = (before: string | undefined, first: string) =>
+  before !== undefined && RUN.some((run) => run.test(before) && run.test(first));
+
+/**
+ * Whether a title path holds every space-separated term of a folded query,
+ * in the query's order. A reader names a nested entry by its parts ("第98卷
+ * 第300篇", "book 2 chapter 3") while a path joins them with a separator,
+ * so the parts are found one after another rather than as one string. The
+ * first part may be any fragment, as a lone query always could; a later part
+ * follows a space, so it starts a word: "letter 7-999" is not "letter 17-999".
+ */
+function titleHasTerms(path: string, terms: readonly string[]): boolean {
+  const folded = foldTitle(path);
+  let at = 0;
+  for (const [position, term] of terms.entries()) {
+    let found = folded.indexOf(term, at);
+    while (found >= 0 && position > 0 && continuesRun(folded[found - 1], term[0]!))
+      found = folded.indexOf(term, found + 1);
+    if (found < 0) return false;
+    at = found + term.length;
+  }
+  return true;
+}
+
 /**
  * One page of `entries` from position `from`: as many whole entries as fit
  * the page budget (at least one), and where the next page starts.
@@ -62,11 +88,20 @@ function tocPage<T>(entries: readonly T[], from: number): { page: T[]; next: num
 }
 
 type FlatTocEntry = Omit<BookTocEntry, "children"> & { depth: number };
-/** A nested navigation TOC in reading order, each entry with its depth instead of its children. */
-function flattenToc(entries: readonly BookTocEntry[], depth = 0, out: FlatTocEntry[] = []): FlatTocEntry[] {
+/**
+ * A nested navigation TOC in reading order, each entry with its depth instead
+ * of its children, and beside it the labels from the top down to it.
+ */
+function flattenToc(
+  entries: readonly BookTocEntry[],
+  depth = 0,
+  out: { entry: FlatTocEntry; path: string }[] = [],
+  above = "",
+): { entry: FlatTocEntry; path: string }[] {
   for (const { children, ...entry } of entries) {
-    out.push({ ...entry, depth });
-    flattenToc(children, depth + 1, out);
+    const path = above ? `${above} › ${entry.label}` : entry.label;
+    out.push({ entry: { ...entry, depth }, path });
+    flattenToc(children, depth + 1, out, path);
   }
   return out;
 }
@@ -142,7 +177,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       titleQuery: opt(
         str({
           description:
-            "Only entries whose title contains this text (ignoring case, width and spacing), e.g. a chapter number or name the reader mentioned. Prefer it to paging through a long table of contents.",
+            'Only entries whose title contains this text (ignoring case, width and spacing), e.g. a chapter number or name the reader mentioned. Space-separated parts are matched in order across the entry\'s place in the contents, so "第3卷 第12篇" or "part 2 chapter 4" finds a nested entry. Prefer it to paging through a long table of contents.',
         }),
       ),
       from: opt(
@@ -162,8 +197,8 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       } = params as { bookId?: string; view?: "chapters" | "navigation"; titleQuery?: string; from?: number };
       const target = resolveBookId(bookId);
       const needle = titleQuery === undefined ? "" : foldTitle(titleQuery);
-      const matches = (title: string | undefined) =>
-        !needle || (title !== undefined && foldTitle(title).includes(needle));
+      const terms = needle.split(" ");
+      const matches = (title: string | undefined) => !needle || (title !== undefined && titleHasTerms(title, terms));
       /**
        * The list whole when it is short and unfiltered (as it always was), else
        * the page from `from`, with where to go on.
@@ -186,7 +221,9 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         signal?.throwIfAborted();
         const coordinatePolicy =
           "Versioned navigation locations, not indexed chapter coordinates. Use returned locations with open_book; use view=chapters for read_chapter indices. Cite original titles, never infer printed numbering from an index.";
-        const flat = flattenToc(navigation.entries).filter((entry) => matches(entry.label));
+        const flat = flattenToc(navigation.entries)
+          .filter(({ path }) => matches(path))
+          .map(({ entry }) => entry);
         return paged(
           "entries",
           flat,

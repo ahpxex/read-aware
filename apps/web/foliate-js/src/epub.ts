@@ -27,6 +27,8 @@ export class EPUB implements Book {
   #loader: Loader | undefined;
   #encryption: Encryption;
   #overlays = new Set<MediaOverlay>();
+  /** READAWARE: section index by its id, so resolving a TOC of tens of thousands of hrefs stays linear. */
+  #sectionIndexById: { sections: BookSection[]; byId: Map<string, number> } | null = null;
   #closed = false;
 
   constructor({ loadText, loadBlob, getSize, resourceURL, sha1 }: Archive & { sha1?: SHA1 }) {
@@ -209,9 +211,19 @@ export class EPUB implements Book {
   resolveCFI(cfi: string) {
     return this.resources.resolveCFI(cfi);
   }
+  #sectionIndex(id: string): number {
+    if (this.#sectionIndexById?.sections !== this.sections) {
+      const byId = new Map<string, number>();
+      // The first section wins, as a linear search would find it.
+      for (const [index, section] of this.sections.entries())
+        if (!byId.has(String(section.id))) byId.set(String(section.id), index);
+      this.#sectionIndexById = { sections: this.sections, byId };
+    }
+    return this.#sectionIndexById.byId.get(id) ?? -1;
+  }
   resolveHref(href: string) {
     const [path, hash] = href.split("#");
-    const index = this.sections.findIndex((section) => section.id === decodeURI(path));
+    const index = this.#sectionIndex(decodeURI(path));
     if (index < 0) return null;
     return { index, anchor: (doc: Document) => (hash ? getHTMLFragment(doc, decodeURIComponent(hash)) : 0) };
   }

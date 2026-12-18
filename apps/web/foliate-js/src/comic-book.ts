@@ -74,13 +74,16 @@ export const makeComicBook = (
     unload: () => unload(name),
     size: getSize(name),
   }));
+  // The first page wins, as a linear search would find it; a comic can hold thousands of pages.
+  const pageIndex = new Map<string, number>();
+  for (const [index, section] of sections.entries()) if (!pageIndex.has(section.id)) pageIndex.set(section.id, index);
   return {
     getCover: () => loadBlob(files[0]),
     metadata: { title: file.name },
     sections,
     toc: files.map((name) => ({ label: name, href: name })),
     rendition: { layout: "pre-paginated" as const },
-    resolveHref: (href: string) => ({ index: sections.findIndex((s) => s.id === href) }),
+    resolveHref: (href: string) => ({ index: pageIndex.get(href) ?? -1 }),
     splitTOCHref: (href: string): [string, null] => [href, null],
     getTOCFragment: (doc: Document) => doc.documentElement,
     destroy: () => {

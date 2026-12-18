@@ -42,7 +42,7 @@ export class Loader {
   readonly eventTarget = new EventTarget();
   constructor(
     private readonly archive: Pick<Archive, "loadText" | "loadBlob">,
-    private readonly resources: Pick<Resources, "manifest">,
+    private readonly resources: Pick<Resources, "manifest" | "getItemByHref">,
     /**
      * READAWARE: a URL the page can load the resource from as it is, or null
      * when it must be unpacked here (see `Archive.resourceURL`). Asked only
@@ -149,7 +149,7 @@ export class Loader {
     const hashIndex = path.indexOf("#");
     const resource = hashIndex < 0 ? path : path.slice(0, hashIndex);
     const fragment = hashIndex < 0 ? "" : path.slice(hashIndex);
-    const item = this.resources.manifest.find((item) => item.href === resource);
+    const item = this.resources.getItemByHref(resource);
     if (!item) return href;
     const url = await this.loadItem(item, [...parents, base]);
     return url ? url + fragment : "";

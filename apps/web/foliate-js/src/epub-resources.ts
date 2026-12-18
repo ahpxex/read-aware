@@ -37,6 +37,9 @@ const isImage = (item: ManifestItem | undefined): item is ManifestItem => !!item
 export class Resources {
   readonly manifest: ManifestItem[] = [];
   readonly manifestById: Map<string, ManifestItem>;
+  /** READAWARE: lookups by href and spine idref stay O(1); a package can list tens of thousands of items. */
+  readonly #manifestByHref = new Map<string, ManifestItem>();
+  readonly #spineIndexByIdref = new Map<string, number>();
   readonly spine: SpineItem[] = [];
   readonly pageProgressionDirection: string | null;
   readonly navPath: string | undefined;
@@ -71,6 +74,9 @@ export class Resources {
       });
     }
     this.manifestById = new Map(this.manifest.map((item) => [item.id, item]));
+    // The first item wins, as a linear search over the manifest would find it.
+    for (const item of this.manifest)
+      if (!this.#manifestByHref.has(item.href)) this.#manifestByHref.set(item.href, item);
     const refs = $$(spine, "itemref");
     const cfis = CFI.fromElements(refs);
     for (const [index, el] of refs.entries()) {
@@ -80,6 +86,7 @@ export class Resources {
         console.warn(`Could not find item with ID "${idref}" in EPUB manifest`);
         continue;
       }
+      if (!this.#spineIndexByIdref.has(idref)) this.#spineIndexByIdref.set(idref, this.spine.length);
       this.spine.push({
         idref,
         item,
@@ -124,7 +131,7 @@ export class Resources {
     return id ? this.manifestById.get(id) : undefined;
   }
   getItemByHref(href: string | null | undefined) {
-    return this.manifest.find((item) => item.href === href);
+    return href == null ? undefined : this.#manifestByHref.get(href);
   }
   getItemByProperty(property: string) {
     return this.manifest.find((item) => item.properties.includes(property));
@@ -140,7 +147,7 @@ export class Resources {
       itemref = CFI.toElement(this.opf, top);
     }
     const idref = itemref?.getAttribute("idref");
-    const index = this.spine.findIndex((item) => item.idref === idref);
+    const index = idref == null ? -1 : (this.#spineIndexByIdref.get(idref) ?? -1);
     if (index < 0) throw new Error("EPUB CFI points outside the reading order");
     return { index, anchor: (doc) => CFI.toRange(doc, parts) };
   }

@@ -126,37 +126,65 @@ function flattenNav(items: NavItemLike[] | null | undefined): NavItemLike[] {
   return (items ?? []).flatMap((item) => [item, ...flattenNav(item.subitems ?? undefined)]);
 }
 
-/** The section a nav href points at, by the engine's own mapping when it has one. */
-async function sectionIndexOfHref(book: BookLike, href: string, sections: SectionLike[]): Promise<number> {
-  if (typeof book.splitTOCHref === "function") {
-    let split: Awaited<ReturnType<NonNullable<Book["splitTOCHref"]>>>;
-    try {
-      split = await book.splitTOCHref(href);
-    } catch (error) {
-      log.warn("Could not resolve TOC section", error);
-      split = null;
+/**
+ * Where nav hrefs land: the engine's own mapping when it has one, else the
+ * section whose file is the href's file, or ends with it (or it with the
+ * section's) at a path segment. Built once per pass, so a nav of tens of
+ * thousands of entries resolves in linear time rather than one spine scan per
+ * entry.
+ */
+type SectionLocator = (href: string) => Promise<number>;
+function sectionLocator(book: BookLike, sections: SectionLike[]): SectionLocator {
+  let byPath: { exact: Map<string, number>; suffix: Map<string, number> } | null = null;
+  const paths = () => {
+    if (byPath) return byPath;
+    const exact = new Map<string, number>();
+    const suffix = new Map<string, number>();
+    for (const [index, section] of sections.entries()) {
+      if (section.id == null) continue;
+      const file = fileOf(String(section.id));
+      if (!exact.has(file)) exact.set(file, index);
+      for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) {
+        const tail = file.slice(at + 1);
+        if (tail && !suffix.has(tail)) suffix.set(tail, index);
+      }
     }
-    const first = split?.[0];
-    if (typeof first === "number") return first >= 0 && first < sections.length ? first : -1;
-  }
-  const file = fileOf(href);
-  return sections.findIndex((section) => {
-    if (section.id == null) return false;
-    const sectionFile = fileOf(String(section.id));
-    return sectionFile === file || sectionFile.endsWith(file) || file.endsWith(sectionFile);
-  });
+    return (byPath = { exact, suffix });
+  };
+  return async (href) => {
+    if (typeof book.splitTOCHref === "function") {
+      let split: Awaited<ReturnType<NonNullable<Book["splitTOCHref"]>>>;
+      try {
+        split = await book.splitTOCHref(href);
+      } catch (error) {
+        log.warn("Could not resolve TOC section", error);
+        split = null;
+      }
+      const first = split?.[0];
+      if (typeof first === "number") return first >= 0 && first < sections.length ? first : -1;
+    }
+    const file = fileOf(href);
+    const { exact, suffix } = paths();
+    const found = exact.get(file) ?? suffix.get(file);
+    if (found !== undefined) return found;
+    // The href names a longer path than its section's id: match the section at a trailing segment run.
+    for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) {
+      const index = exact.get(file.slice(at + 1));
+      if (index !== undefined) return index;
+    }
+    return -1;
+  };
 }
 
 /** Map each nav entry (with an href) to the section it lands in. */
 async function sectionIndexesCoveredByNav(
-  book: BookLike,
+  locate: SectionLocator,
   nav: NavItemLike[],
-  sections: SectionLike[],
 ): Promise<Map<number, NavItemLike[]>> {
   const covered = new Map<number, NavItemLike[]>();
   for (const item of nav) {
     if (!item.href) continue;
-    const index = await sectionIndexOfHref(book, item.href, sections);
+    const index = await locate(item.href);
     if (index < 0) continue;
     const existing = covered.get(index);
     if (existing) existing.push(item);
@@ -287,7 +315,12 @@ export function opensWithLabel(label: string, blocks: readonly string[]): boolea
  * number and its title both open the same file); an entry whose label is not
  * found keeps its href. Returns true when any href changed.
  */
-async function repairCollapsedTargets(book: BookLike, nav: NavItemLike[], sections: SectionLike[]): Promise<boolean> {
+async function repairCollapsedTargets(
+  book: BookLike,
+  locate: SectionLocator,
+  nav: NavItemLike[],
+  sections: SectionLike[],
+): Promise<boolean> {
   if (sections.length > MAX_REPAIRED_SECTIONS) return false;
   const byHref = new Map<string, NavItemLike[]>();
   for (const item of nav) {
@@ -337,7 +370,7 @@ async function repairCollapsedTargets(book: BookLike, nav: NavItemLike[], sectio
     if (!collapsed.has(item) || !item.href) continue;
     const label = item.label?.trim() ?? "";
     if (labelKey(label).length < MIN_LABEL_KEY_CHARS) continue;
-    const from = cursor ?? Math.max(0, await sectionIndexOfHref(book, item.href, sections));
+    const from = cursor ?? Math.max(0, await locate(item.href));
     for (let index = from; index < sections.length; index++) {
       const blocks = await openingOf(index);
       if (!blocks || !opensWithLabel(label, blocks)) continue;
@@ -387,7 +420,7 @@ export async function navigationFromOutlines(
   outlines: ReadonlyMap<number, SectionOutline | null>,
 ): Promise<NavItemLike[] | null> {
   const sections = target.sections ?? [];
-  const covered = await sectionIndexesCoveredByNav(target, flattenNav(target.toc), sections);
+  const covered = await sectionIndexesCoveredByNav(sectionLocator(target, sections), flattenNav(target.toc));
   const linear = sections.flatMap((section, index) => (section.linear === "no" ? [] : [index]));
   const usesHeadings = linear.some((index) => !covered.has(index) && outlines.get(index)?.headings.length);
   const entries: Entry[] = [];
@@ -553,10 +586,11 @@ export async function ensureUsableToc(
   if (linearIndexes.length < MIN_SECTIONS_TO_BOTHER) return settle("source", false);
 
   const flatNav = flattenNav(target.toc);
-  const repaired = await repairCollapsedTargets(target, flatNav, sections);
+  const locate = sectionLocator(target, sections);
+  const repaired = await repairCollapsedTargets(target, locate, flatNav, sections);
   const kept = () => settle(repaired ? "repaired" : "source", repaired);
 
-  const covered = await sectionIndexesCoveredByNav(target, flatNav, sections);
+  const covered = await sectionIndexesCoveredByNav(locate, flatNav);
   const coverage = covered.size / linearIndexes.length;
   if (flatNav.length > 0 && coverage >= MIN_SPINE_COVERAGE) return kept();
   const weight = linearIndexes.reduce((sum, index) => sum + Math.max(0, sections[index]!.size ?? 0), 0);

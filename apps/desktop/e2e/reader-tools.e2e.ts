@@ -6,7 +6,6 @@ import {
   backToShelf,
   bookPage,
   closeReaderPanel,
-  escapeRegExp,
   leaveReader,
   openBook,
   openReaderPanel,
@@ -92,19 +91,19 @@ describe("the reader's tools", () => {
     await expect(completion).toHaveCount(0);
     await backToShelf(app);
 
-    // The shelf's list rows end with the reading status.
-    const layout = async (option: "List" | "Grid") => {
+    // Grouped by reading status, the shelf files the book under Finished. (A
+    // list row names the status only for a book without progress.)
+    const groupBy = async (option: "Reading status" | "None") => {
       await app.getByRole("button", { name: "Shelf view" }).click();
-      const button = app.getByRole("group", { name: "Layout" }).getByRole("button", { name: option, exact: true });
+      const button = app.getByRole("group", { name: "Group by" }).getByRole("button", { name: option, exact: true });
       await button.click();
       await expect(button).toHaveAttribute("aria-pressed", "true");
       await app.keyboard.press("Escape");
     };
-    await layout("List");
-    await expect(
-      app.getByRole("button", { name: new RegExp(`^${escapeRegExp(BOOKS.refactoring.title)} cover .*Finished$`) }),
-    ).toBeVisible();
-    await layout("Grid");
+    await groupBy("Reading status");
+    const finished = app.locator("section").filter({ has: app.getByText("Finished", { exact: true }) });
+    await expect(finished.getByRole("button", { name: `${BOOKS.refactoring.title} cover` })).toBeVisible();
+    await groupBy("None");
   });
 
   test("opens an illustration in the image viewer and zooms it", async () => {

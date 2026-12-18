@@ -48,7 +48,6 @@ describe("the agent, with a model connected", () => {
   });
 
   test("connects to an OpenAI-compatible service from the settings", async () => {
-    model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });
     await connectModel(app, model);
     const [check] = model.asked(CONNECTION_TEST_PROMPT);
     assert(check?.model).toBe(FAKE_MODEL_ID);

@@ -4,7 +4,7 @@
  * hands the model besides the reader's questions.
  */
 import { type App, expect } from "understudy";
-import { type ChatRequest, FAKE_API_KEY, FAKE_MODEL_ID, type FakeModel, systemText } from "./fake-model";
+import { type ChatRequest, FAKE_API_KEY, FAKE_MODEL_ID, type FakeModel, lastUserText, systemText } from "./fake-model";
 
 /** The prompt the settings' connection test sends. */
 export const CONNECTION_TEST_PROMPT = 'Reply with the single word "ok".';
@@ -48,6 +48,7 @@ export function answerBackgroundWork(model: FakeModel): void {
  * the way a reader does: Settings → AI, then Test Connection.
  */
 export async function connectModel(app: App, model: FakeModel): Promise<void> {
+  model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });
   await app.keyboard.press("ControlOrMeta+,");
   const settings = app.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI" }).click();

@@ -53,9 +53,14 @@ export function readSession(path: string): SessionInfo {
     }
     throw error;
   }
+  return parseSession(text, path);
+}
+
+/** Reads a published session's text; `source` names where it came from in errors. */
+export function parseSession(text: string, source: string): SessionInfo {
   const session = JSON.parse(text) as SessionInfo;
   if (session.version !== 1 || typeof session.port !== "number" || typeof session.token !== "string") {
-    throw new Error(`Unsupported Understudy session in ${path}`);
+    throw new Error(`Unsupported Understudy session in ${source}`);
   }
   return session;
 }

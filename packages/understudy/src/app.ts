@@ -17,6 +17,11 @@ export interface AppOptions {
   /** Ends the app; `close()` quits it through the endpoint otherwise. */
   close?: () => Promise<void>;
   ready?: ReadyCheck;
+  /**
+   * Captures the screen another way than the endpoint's webview capture
+   * (macOS only): a simulator or an emulator captures its whole screen.
+   */
+  screenshot?: (format: "png" | "jpeg") => Promise<Uint8Array>;
 }
 
 export interface ConnectOptions {
@@ -147,10 +152,12 @@ export class App {
     });
   }
 
-  /** Captures the window's webview at device resolution. */
+  /** Captures the window's webview at device resolution, or a device's screen. */
   async screenshot(options: { path?: string; format?: "png" | "jpeg" } = {}): Promise<Uint8Array> {
     const format = options.format ?? (options.path?.match(/\.jpe?g$/i) ? "jpeg" : "png");
-    const bytes = await this.endpoint.screenshot({ format });
+    const bytes = this.#options.screenshot
+      ? await this.#options.screenshot(format)
+      : await this.endpoint.screenshot({ format });
     if (options.path) await Bun.write(options.path, bytes);
     return bytes;
   }

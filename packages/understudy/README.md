@@ -55,8 +55,8 @@ let builder = builder.plugin(
         .build(),
 );
 
-// Build the main window hidden, and unfocused when isolated, then:
-#[cfg(feature = "understudy")]
+// Desktop: build the main window hidden, and unfocused when isolated, then:
+#[cfg(all(feature = "understudy", desktop))]
 tauri_plugin_understudy::present(&window)?;
 
 /// Whether this is an isolated test instance; false without the feature.
@@ -70,7 +70,9 @@ fn isolated() -> bool {
 
 `present` keeps the webview rendering behind other windows; for an isolated instance
 it also applies the requested viewport and shows the window behind the others. Do not
-restore or save window placement in an isolated instance.
+restore or save window placement in an isolated instance. On iOS and Android the
+plugin registers the same way (keep the optional dependency out of a desktop-only
+target table); `present` does not exist there, as the one window fills the screen.
 
 Then describe the app in an `understudy.config.ts` beside it:
 
@@ -123,7 +125,9 @@ options pass through: `understudy test notes --parallel=1`.
   the app's HOME, fills it with `seed`, starts the binary, and resolves once the
   document has loaded and `ready` passed. `close()` quits through the app's quit hook
   and removes the profile. `restart()` quits and starts the app again on the same
-  profile, for state that must survive a relaunch. `locale: "en-US"` pins the language
+  profile, for state that must survive a relaunch, and resolves to the new instance
+  (`app = await app.restart()`); the old one then refuses requests with
+  `understudy/retired`. `locale: "en-US"` pins the language
   the system reports, so the UI does not follow the host's.
 - `App.connect({ identifier })` attaches to a running debug build instead.
 - **Locators** are lazy and strict: `getByRole`, `getByText`, `getByLabel`,
@@ -133,7 +137,9 @@ options pass through: `understudy test notes --parallel=1`.
   included, and same-origin frames.
 - **Actions** (`click`, `fill`, `press`, `pressSequentially`, `check`, `selectOption`,
   `hover`, `selectText`, …) first wait until the element is visible, enabled, stable and
-  not covered, inside its frame or by anything drawn over the frame.
+  not covered, inside its frame or by anything drawn over the frame. An element that a
+  scrolling container clips is scrolled into view first. `click({ button: "right" })`
+  opens context menus (`auxclick` and `contextmenu`); Tab and Shift+Tab move focus.
   `selectText({ text })` selects a phrase as a mouse drag would, with the pointer events
   a drag sends; synthetic input cannot make the browser select text itself.
 - **Assertions** (`expect(locator).toBeVisible()`, `toHaveText`, `toHaveCount`,
@@ -150,6 +156,41 @@ options pass through: `understudy test notes --parallel=1`.
 Selector strings: `role=button[name="Save"]`, `text=Save`, `text="Exact"`,
 `label=…`, `placeholder=…`, `title=…`, `alt=…`, `testid=…`, `ref=e12`, `css=…` or bare
 CSS; chain with ` >> `, pick with `nth=0`, enter an iframe with `frame`.
+
+## Phones: iOS simulator and Android emulator
+
+The same API drives a debug build in a simulator or an emulator; nothing appears on
+screen. Give tests a device of their own: `IosSimulator.ensure({ name, deviceType })`
+creates one on the newest iOS runtime and `boot()` starts it headless;
+`AndroidEmulator.start({ sdk, avd, systemImage, device, port })` creates a virtual
+device and runs it without a window on its own console port. A mobile build keeps the
+app's real identity and has no isolated profiles, so a test resets the app on that
+device instead: `uninstall` and `install` on iOS, `clearData` on Android.
+
+```ts
+const simulator = await IosSimulator.ensure({ name: "Example E2E", deviceType: "iPhone 17 Pro" });
+await simulator.boot();
+await simulator.install("…/Example.app");
+const app = await launchOnSimulator({ simulator, bundleId: "com.example.app", args: ["-AppleLanguages", "(en)"] });
+
+const emulator = await AndroidEmulator.start({ sdk: { root: androidHome }, avd: "Example_E2E",
+  systemImage: "system-images;android-36;google_apis;arm64-v8a", device: "pixel_7", port: 5580 });
+await emulator.install("…/app-universal-debug.apk");
+const app = await launchOnEmulator({ emulator, packageName: "com.example.app", activity: ".MainActivity" });
+```
+
+- A simulated app is a process of the Mac: its endpoint is on the Mac's loopback and
+  its data container (`dataContainer(bundleId)`) is a directory there, so fixtures are
+  written straight into it. `launchOnSimulator` passes `UNDERSTUDY_SESSION` into the
+  container's `tmp/`.
+- An emulated app reads its session from `cache/understudy-session.json` through
+  `run-as` (debuggable builds), and the endpoint is reached through `adb forward` on
+  the same port, which its `Host` check requires. `reverse` lets the app reach a server
+  of this computer at its own `localhost`; `copyIntoApp` puts a directory into the
+  app's data directory.
+- `restart()` ends the process and launches it again with its data; `close()` ends it.
+  Screenshots come from the device (`simctl io screenshot`, `screencap`) and show the
+  whole screen, status bar included.
 
 ## Drive from a shell
 
@@ -203,5 +244,8 @@ app stores anything.
   those by hand or with OS-level tools. Tab and Shift+Tab move focus through the
   document's sequential focus order as the browser would, within one document: they
   do not step into or out of frames, and past the last stop focus wraps to the first.
-- Screenshots are implemented for macOS. Isolated instances run on macOS and Linux
-  and are refused on Windows; so far they have been exercised on macOS only.
+- Desktop screenshots are implemented for macOS. Isolated instances run on macOS and
+  Linux and are refused on Windows; so far they have been exercised on macOS only.
+- Phones: the iOS simulator and the Android emulator (exercised on Apple silicon with
+  an arm64 image), not physical devices. Synthetic input is DOM events there too:
+  touch gestures such as swipes are not synthesized.

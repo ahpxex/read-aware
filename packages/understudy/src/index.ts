@@ -33,4 +33,14 @@ export {
 } from "./locator";
 export type { BoundingBox, Point } from "./protocol";
 export { describeSelector, parseSelector, type Selector } from "./selector";
-export { defaultSessionPath, readSession, type SessionInfo } from "./session";
+export { defaultSessionPath, parseSession, readSession, type SessionInfo } from "./session";
+export { AndroidEmulator, type AndroidEmulatorOptions, type AndroidSdk } from "./devices/android";
+export { CommandError } from "./devices/command";
+export { IosSimulator, type IosSimulatorOptions } from "./devices/ios";
+export {
+  type DeviceApp,
+  type EmulatorLaunchOptions,
+  launchOnEmulator,
+  launchOnSimulator,
+  type SimulatorLaunchOptions,
+} from "./devices/launch";

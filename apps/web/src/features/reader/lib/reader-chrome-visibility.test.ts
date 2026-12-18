@@ -6,10 +6,12 @@ const desktop: ReaderChromeInput<"contents" | "notes"> = {
   visible: false,
   headerPinned: false,
   leftShown: false,
+  rightShown: false,
   searchOpen: false,
   searchDialog: false,
   sideOpen: false,
   sideView: "contents",
+  chatOpen: false,
   appearanceOpen: false,
   toolbarOnTop: false,
 };
@@ -37,6 +39,12 @@ describe("readerChrome", () => {
     expect(pinned.sideShown("contents")).toBe(true);
     expect(pinned.sideShown("notes")).toBe(false);
     expect(readerChrome({ ...desktop, sideOpen: true }).sideShown("contents")).toBe(false);
+  });
+
+  it("tells an open chat the hidden chrome keeps off screen from a shown one", () => {
+    expect(readerChrome({ ...desktop, chatOpen: true }).chatShown).toBe(false);
+    expect(readerChrome({ ...desktop, chatOpen: true, rightShown: true }).chatShown).toBe(true);
+    expect(readerChrome({ ...desktop, rightShown: true }).chatShown).toBe(false);
   });
 
   it("gives a phone one sheet at a time, the search first, and steps the bars aside", () => {

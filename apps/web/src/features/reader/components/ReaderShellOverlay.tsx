@@ -196,31 +196,6 @@ export function ReaderShellOverlay({
   // or hides its panel when that view is already showing.
   const sideOpen = tocOpen || annotationsOpen;
   const sideView: ReaderSideView = annotationsOpen ? "notes" : "contents";
-  // The panel service runs one change at a time, so a switch that touches
-  // both left panels opens the target view first and only then closes the
-  // other: the panel never slides shut between the two.
-  const closeSide = () => {
-    void (annotationsOpen ? changePanel("annotations", false) : Promise.resolve(true)).then(() => {
-      if (tocOpen) setTocOpen(false);
-    });
-  };
-  const toggleSide = (view: ReaderSideView) => {
-    if (sideOpen && sideView === view) return closeSide();
-    if (view === "notes") {
-      void changePanel("annotations", true).then((opened) => {
-        if (opened && tocOpen) setTocOpen(false);
-      });
-      return;
-    }
-    void (tocOpen ? Promise.resolve(true) : changePanel("toc", true)).then((opened) => {
-      if (opened && annotationsOpen) setAnnotationsOpen(false);
-    });
-  };
-  const sideShows = (view: ReaderSideView) => sideOpen && sideView === view;
-  const toggleToc = () => toggleSide("contents");
-  const toggleNotesView = () => toggleSide("notes");
-
-  const toggleNotes = () => setNotesOpen(!notesOpen);
   // The book search: a popup from the header's search button, or a dialog on
   // a phone and when that button sits in "More". Transient, like a menu.
   const [searchOpen, setSearchOpen] = useState(false);
@@ -305,18 +280,47 @@ export function ReaderShellOverlay({
   // book search are tall, and the reader's bars step aside for them;
   // appearance is the bottom bar's own drawer, or a short sheet when the
   // toolbar sits at the top. A pinned top bar or dock stays without the chrome.
-  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown } = readerChrome({
+  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown } = readerChrome({
     isPhone,
     visible,
     headerPinned,
     leftShown,
+    rightShown,
     searchOpen,
     searchDialog,
     sideOpen,
     sideView,
+    chatOpen: notesOpen,
     appearanceOpen,
     toolbarOnTop,
   });
+  // A header button shows its panel, or hides it when it is already on
+  // screen. An open panel the hidden chrome keeps off screen is shown: opening
+  // goes through the panel service, which reveals the chrome first.
+  // The panel service runs one change at a time, so a switch that touches
+  // both left panels opens the target view first and only then closes the
+  // other: the panel never slides shut between the two.
+  const closeSide = () => {
+    void (annotationsOpen ? changePanel("annotations", false) : Promise.resolve(true)).then(() => {
+      if (tocOpen) setTocOpen(false);
+    });
+  };
+  const toggleSide = (view: ReaderSideView) => {
+    if (sideShown(view)) return closeSide();
+    if (view === "notes") {
+      void changePanel("annotations", true).then((opened) => {
+        if (opened && tocOpen) setTocOpen(false);
+      });
+      return;
+    }
+    void changePanel("toc", true).then((opened) => {
+      if (opened && annotationsOpen) setAnnotationsOpen(false);
+    });
+  };
+  const toggleToc = () => toggleSide("contents");
+  const toggleNotesView = () => toggleSide("notes");
+
+  const toggleNotes = () => setNotesOpen(!chatShown);
 
   // The side panel's content: docked at the left edge on wider screens, in a
   // tall sheet on a phone.
@@ -446,10 +450,10 @@ export function ReaderShellOverlay({
         <IconButton
           size="sm"
           label={t("chat")}
-          aria-pressed={notesOpen}
+          aria-pressed={chatShown}
           onClick={toggleNotes}
-          className={cn(notesOpen && "text-fg")}
-          icon={<ChatCircle size={18} weight={notesOpen ? "bold" : "regular"} aria-hidden="true" />}
+          className={cn(chatShown && "text-fg")}
+          icon={<ChatCircle size={18} weight={chatShown ? "bold" : "regular"} aria-hidden="true" />}
         />
       </Tooltip>
     ),
@@ -560,10 +564,10 @@ export function ReaderShellOverlay({
             key={id}
             size="toolbar"
             label={t("tableOfContents")}
-            aria-pressed={sideShows("contents")}
+            aria-pressed={sideShown("contents")}
             onClick={toggleToc}
-            className={cn(sideShows("contents") && "text-fg")}
-            icon={<ListBullets size={20} weight={sideShows("contents") ? "bold" : "regular"} aria-hidden="true" />}
+            className={cn(sideShown("contents") && "text-fg")}
+            icon={<ListBullets size={20} weight={sideShown("contents") ? "bold" : "regular"} aria-hidden="true" />}
           />
         );
       case "core:notes":
@@ -572,10 +576,10 @@ export function ReaderShellOverlay({
             key={id}
             size="toolbar"
             label={t("notes")}
-            aria-pressed={sideShows("notes")}
+            aria-pressed={sideShown("notes")}
             onClick={toggleNotesView}
-            className={cn(sideShows("notes") && "text-fg")}
-            icon={<Notebook size={20} weight={sideShows("notes") ? "bold" : "regular"} aria-hidden="true" />}
+            className={cn(sideShown("notes") && "text-fg")}
+            icon={<Notebook size={20} weight={sideShown("notes") ? "bold" : "regular"} aria-hidden="true" />}
           />
         );
       case "core:navigator":
@@ -636,10 +640,10 @@ export function ReaderShellOverlay({
             key={id}
             size="toolbar"
             label={t("chat")}
-            aria-pressed={notesOpen}
+            aria-pressed={chatShown}
             onClick={toggleNotes}
-            className={cn(notesOpen && "text-fg")}
-            icon={<ChatCircle size={20} weight={notesOpen ? "bold" : "regular"} aria-hidden="true" />}
+            className={cn(chatShown && "text-fg")}
+            icon={<ChatCircle size={20} weight={chatShown ? "bold" : "regular"} aria-hidden="true" />}
           />
         );
       default:
@@ -804,11 +808,11 @@ export function ReaderShellOverlay({
                 <IconButton
                   size="sm"
                   label={t("tableOfContents")}
-                  aria-pressed={sideShows("contents")}
+                  aria-pressed={sideShown("contents")}
                   onClick={toggleToc}
-                  className={cn(sideShows("contents") && "text-fg")}
+                  className={cn(sideShown("contents") && "text-fg")}
                   icon={
-                    <ListBullets size={18} weight={sideShows("contents") ? "bold" : "regular"} aria-hidden="true" />
+                    <ListBullets size={18} weight={sideShown("contents") ? "bold" : "regular"} aria-hidden="true" />
                   }
                 />
               </Tooltip>
@@ -816,10 +820,10 @@ export function ReaderShellOverlay({
                 <IconButton
                   size="sm"
                   label={t("notes")}
-                  aria-pressed={sideShows("notes")}
+                  aria-pressed={sideShown("notes")}
                   onClick={toggleNotesView}
-                  className={cn(sideShows("notes") && "text-fg")}
-                  icon={<Notebook size={18} weight={sideShows("notes") ? "bold" : "regular"} aria-hidden="true" />}
+                  className={cn(sideShown("notes") && "text-fg")}
+                  icon={<Notebook size={18} weight={sideShown("notes") ? "bold" : "regular"} aria-hidden="true" />}
                 />
               </Tooltip>
             </div>
@@ -1020,11 +1024,11 @@ export function ReaderShellOverlay({
           // Hidden via transforms (still in the DOM), so without `inert` a focused
           // composer would keep receiving keystrokes off-screen; `inert` also
           // blurs it and drops the panel out of the tab order while closed.
-          inert={!(rightShown && notesOpen)}
+          inert={!chatShown}
           className={cn(
             "flex min-h-0 flex-col transition-[transform,opacity,visibility] duration-200 ease-out",
             isPhone ? "absolute inset-0" : "relative h-full shrink-0 border-l border-border-strong/70",
-            rightShown && notesOpen
+            chatShown
               ? "pointer-events-auto visible translate-x-0 opacity-100"
               : "invisible translate-x-full opacity-0 pointer-events-none",
           )}
@@ -1058,7 +1062,7 @@ export function ReaderShellOverlay({
               focusRequestId={chatFocusRequestId}
               focusOrigin={chatFocusOrigin}
               readingCursor={readingCursor}
-              revealed={rightShown && notesOpen}
+              revealed={chatShown}
             />
           </div>
         </section>

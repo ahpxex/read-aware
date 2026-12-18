@@ -4,7 +4,8 @@
  * bar, and a side dock pinned beside the page. A phone instead shows one tall
  * sheet at a time, rising from the bottom edge, and the bars step aside for
  * it. Panels that only work while seen (the book search, revealing the current
- * chapter) ask here rather than reading `visible`.
+ * chapter), and the header buttons that show or hide a panel, ask here rather
+ * than reading `visible` or whether a panel is open.
  */
 
 export type ReaderChromeInput<View extends string> = {
@@ -15,12 +16,16 @@ export type ReaderChromeInput<View extends string> = {
   headerPinned: boolean;
   /** The left dock shows: with the chrome, or pinned beside the page. */
   leftShown: boolean;
+  /** The right dock (the chat) shows, likewise; on a phone, with the chrome. */
+  rightShown: boolean;
   searchOpen: boolean;
   /** The header's search button sits in "More": the search opens as a dialog. */
   searchDialog: boolean;
   /** The side panel is open, showing `sideView`. */
   sideOpen: boolean;
   sideView: View;
+  /** The chat is open. */
+  chatOpen: boolean;
   appearanceOpen: boolean;
   /** A phone's toolbar sits at the top, so appearance opens as a short sheet. */
   toolbarOnTop: boolean;
@@ -36,6 +41,8 @@ export type ReaderChrome<View extends string> = {
   searchShown: boolean;
   /** `view` is on screen in the side dock or a phone sheet. */
   sideShown: (view: View) => boolean;
+  /** The chat is on screen. */
+  chatShown: boolean;
 };
 
 export function readerChrome<View extends string>(input: ReaderChromeInput<View>): ReaderChrome<View> {
@@ -59,5 +66,6 @@ export function readerChrome<View extends string>(input: ReaderChromeInput<View>
     searchShown: input.searchOpen && (input.isPhone || input.searchDialog || topBarShown),
     sideShown: (view) =>
       input.isPhone ? phoneSheet === view : input.leftShown && input.sideOpen && input.sideView === view,
+    chatShown: input.rightShown && input.chatOpen,
   };
 }

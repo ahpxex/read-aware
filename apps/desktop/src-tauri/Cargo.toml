@@ -27,6 +27,8 @@ tauri-build = { version = "2", features = [] }
 # metadata extraction), shared with the `ra` CLI. This crate wraps it in IPC
 # commands and owns every OS and webview integration.
 read-aware-store = { path = "../../../crates/store" }
+# The `understudy` feature's plugin, on every platform: desktop, simulator and emulator.
+tauri-plugin-understudy = { path = "../../../crates/tauri-plugin-understudy", optional = true }
 # image-png: decode the PNG bytes the webview hands to clipboard writeImage.
 tauri = { version = "2", features = ["image-png", "tray-icon"] }
 # The app's only production trace: a rotating log file in the OS log dir
@@ -136,7 +138,6 @@ url = "2"
 # Windows: snap overlay for the custom maximize button. Do not initialize on
 # macOS; Tauri's trafficLightPosition owns traffic-light placement there.
 tauri-plugin-decorum = "1"
-tauri-plugin-understudy = { path = "../../../crates/tauri-plugin-understudy", optional = true }
 
 # macOS only: toggle the native traffic-light buttons for the reader's immersive
 # view. Versions match the existing native input helpers.

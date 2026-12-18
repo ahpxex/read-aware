@@ -1584,8 +1584,9 @@ pub fn run() {
         ]);
 
     // Understudy endpoint for e2e tests and agents (`understudy` feature, debug
-    // builds only). A quit request takes the same path as the user quitting.
-    #[cfg(all(feature = "understudy", desktop))]
+    // builds only), on the desktop and in a simulator or emulator alike. A quit
+    // request takes the same path as the user quitting.
+    #[cfg(feature = "understudy")]
     let builder = builder.plugin(
         tauri_plugin_understudy::Builder::new()
             .on_quit(|app| {

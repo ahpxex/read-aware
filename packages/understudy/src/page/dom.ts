@@ -85,6 +85,16 @@ export function normalizeText(text: string): string {
 }
 
 const SKIPPED_TEXT = new Set(["script", "style", "noscript", "template", "head"]);
+const SKIPPED_TEXT_SELECTOR = [...SKIPPED_TEXT].join(", ");
+
+/**
+ * Whether the element's text is never rendered: it is, or lies inside, a
+ * script, a style or the document's head (whose `<title>` names the
+ * document, not a place on the page).
+ */
+export function inUnrenderedText(element: Element): boolean {
+  return element.closest(SKIPPED_TEXT_SELECTOR) !== null;
+}
 
 /** Text content in the composed tree (shadow content instead of light children). */
 export function composedText(node: Node, cache?: Map<Node, string>): string {

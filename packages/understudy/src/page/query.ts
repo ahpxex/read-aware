@@ -7,6 +7,7 @@ import {
   composedText,
   descendants,
   frameDocument,
+  inUnrenderedText,
   isVisible,
   normalizeText,
 } from "./dom";
@@ -84,12 +85,10 @@ function match(step: Step, scope: Scope, context: Context): Element[] {
       return candidates.filter((element) => roleMatches(element, step.value, step.options));
     case "text":
       return smallest(
-        candidates.filter((element) => {
-          const tag = element.localName;
-          if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template" || tag === "head")
-            return false;
-          return textMatches(composedText(element, context.text), step.value, step.exact);
-        }),
+        candidates.filter(
+          (element) =>
+            !inUnrenderedText(element) && textMatches(composedText(element, context.text), step.value, step.exact),
+        ),
       );
     case "label":
       return candidates.filter((element) => {

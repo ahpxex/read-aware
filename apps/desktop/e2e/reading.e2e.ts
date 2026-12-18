@@ -108,11 +108,12 @@ describe("reading, annotating and coming back", () => {
     await closeReaderPanel(app, "Notes");
   });
 
-  // Known bug: right after the contents jump to chapter 3, the chapter is at
-  // times first laid out with "Mysterious Name" on the opening spread; a
-  // reflow moments later moves it to the next page without a new relocate,
-  // so the page keeps that section's TOC entry and a bookmark made there is
-  // named "Mysterious Name". Fails about one run in four on macOS.
+  // Known bug, cause not pinned down: on the opening page of chapter 3 this
+  // flow sometimes (about one run in four on macOS) names the bookmark
+  // "Mysterious Name", a section on the next page. Related observation: right
+  // after the contents jump, the chapter is at times first laid out with that
+  // section on the opening spread and the contents mark it current; within
+  // 1.5 s it reflows onto the next page and the mark returns to chapter 3.
   test.todo("names a bookmark after the section its page shows");
 
   test("highlights a selected phrase", async () => {
@@ -154,7 +155,8 @@ describe("reading, annotating and coming back", () => {
     app = await app.restart();
     await app.getByRole("button", { name: `Info about ${BOOKS.refactoring.title}`, exact: true }).click();
     const details = app.getByRole("dialog", { name: "Book details" });
-    await expect(details.getByText("Not started")).toHaveCount(0);
+    // Reading to chapter 3 gave the book a progress percentage, and the restart kept it.
+    await expect(details.getByText(/^(?:[1-9]\d?)%$/)).toBeVisible();
     await details.getByRole("button", { name: "Close" }).click();
 
     await openBook(app, BOOKS.refactoring.title);

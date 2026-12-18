@@ -62,4 +62,10 @@ describe("a book's details", () => {
     await expect(coverOf(app, BOOKS.berger.title)).toHaveCount(0);
     await expect(coverOf(app, "Refactoring (2nd ed.)")).toBeVisible();
   });
+
+  test("the edit and the removal survive a restart", async () => {
+    app = await app.restart();
+    await expect(coverOf(app, "Refactoring (2nd ed.)")).toBeVisible();
+    await expect(app.getByRole("button", { name: /^Info about / })).toHaveCount(1);
+  });
 });

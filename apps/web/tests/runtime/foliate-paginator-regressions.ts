@@ -581,6 +581,97 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
         dispose(renderer, urls);
       }
     });
+    await check(`${flow} a font set that reports loading with no face loading lays the section out once`, async () => {
+      const urls = [page("First ".repeat(200))];
+      const renderer = mount();
+      try {
+        renderer.setAttribute("flow", flow);
+        renderer.open({ sections: urls.map((url, id) => ({ id, size: 1000, load: () => url })) });
+        await renderer.goTo({ index: 0 });
+        const { doc } = renderer.getContents()[0]!;
+        // WebKit on iOS can go on reporting "loading" once a batch has
+        // settled, with faces left unloaded or failed, while handing out that
+        // batch's settled promise. Past 50 reads this stops, so the unbounded
+        // loop it used to cause fails this check, not the suite.
+        let status: FontFaceSetLoadStatus = "loading",
+          reads = 0;
+        const settled = Promise.resolve(doc.fonts);
+        Object.defineProperty(doc.fonts, "status", { configurable: true, get: () => status });
+        Object.defineProperty(doc.fonts, "ready", {
+          configurable: true,
+          get: () => {
+            if (++reads > 50) status = "loaded";
+            return settled;
+          },
+        });
+        let relocations = 0;
+        renderer.addEventListener("relocate", () => relocations++);
+        renderer.setStyles("body { font-size: 19px !important; }");
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (reads > 2) throw new Error(`The layout pass waited on the settled batch ${reads} times`);
+        if (relocations > 2) throw new Error(`The layout relocated ${relocations} times`);
+      } finally {
+        dispose(renderer, urls);
+      }
+    });
+    await check(`${flow} a face that arrives after the pass lays the section out again`, async () => {
+      const fontUrl = URL.createObjectURL(
+        new Blob(
+          [await (await fetch("/foliate-js/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf")).arrayBuffer()],
+          { type: "font/ttf" },
+        ),
+      );
+      const urls = [page("Wide words take more room ".repeat(120))];
+      const renderer = mount();
+      try {
+        renderer.setAttribute("flow", flow);
+        renderer.open({ sections: urls.map((url, id) => ({ id, size: 1000, load: () => url })) });
+        await renderer.goTo({ index: 0 });
+        const { doc } = renderer.getContents()[0]!;
+        await doc.fonts.ready;
+        // As WebKit on iOS does, the set hands out its earlier, settled
+        // promise while the new face loads: the arrival must not depend on it.
+        // Waiting on it relaid the section in every microtask; past 50 reads
+        // the read throws, so that loop fails this check, not the suite.
+        const settled = doc.fonts.ready;
+        let readyReads = 0;
+        Object.defineProperty(doc.fonts, "ready", {
+          configurable: true,
+          get: () => {
+            if (++readyReads > 50) throw new Error("The layout kept waiting on a settled batch");
+            return settled;
+          },
+        });
+        // Each layout pass asks whether faces are still loading; a resize
+        // re-measures without one, so this counts the passes themselves.
+        const status = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(doc.fonts), "status")!.get!;
+        let passes = 0;
+        Object.defineProperty(doc.fonts, "status", {
+          configurable: true,
+          get: () => {
+            passes++;
+            return status.call(doc.fonts) as FontFaceSetLoadStatus;
+          },
+        });
+        renderer.setStyles(
+          `@font-face{font-family:"RA Late Face";src:url("${fontUrl}") format("truetype")}` +
+            `body{font-family:"RA Late Face", monospace !important; font-size: 21px !important}`,
+        );
+        // New styles are laid out in the next frame.
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const face = [...doc.fonts].find((candidate) => candidate.family === "RA Late Face");
+        if (!face) throw new Error("The late face is not in the document");
+        if (face.status !== "loading") throw new Error(`The late face was ${face.status} after the pass`);
+        await face.loaded;
+        const arrived = passes;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (readyReads > 50) throw new Error("The layout kept waiting on a settled batch");
+        if (passes === arrived) throw new Error("The face arrived, and the section was not laid out again");
+      } finally {
+        dispose(renderer, urls);
+        URL.revokeObjectURL(fontUrl);
+      }
+    });
   }
   return results;
 }

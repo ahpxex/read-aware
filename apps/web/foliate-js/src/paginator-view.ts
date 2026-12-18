@@ -83,8 +83,8 @@ export class SectionView {
   #chapters: ChapterRanges | undefined;
   /** The document this view finished loading; until then the iframe's may be a half-parsed one. */
   #loaded: Document | null = null;
-  /** The font batch whose arrival repeats the layout pass. */
-  #fontsAwaited: Promise<unknown> | undefined;
+  /** Faces whose arrival this view has waited on; each repeats the layout pass at most once. */
+  #facesAwaited = new WeakSet<FontFace>();
   /** The place this view was loaded to show; its layout window opens around it. */
   #openingAt: Anchor | undefined;
   /** Whether the loaded document's first layout announced its content (see onEnterLayout). */
@@ -464,19 +464,28 @@ export class SectionView {
     this.expand();
     return true;
   }
-  /** Faces still loading after a pass change the text's metrics when they
-   * arrive: the pass is repeated then, once per batch of faces. */
+  /**
+   * Faces still loading after a pass change the text's metrics when they
+   * arrive: the pass is repeated then, once for the faces that were loading.
+   * Each face is awaited through its own `loaded` promise, and only once. The
+   * set's `ready` promise cannot tell when a later face arrives: WebKit on iOS
+   * hands out an earlier batch's settled promise while new faces load, and can
+   * report "loading" while no face loads at all. Waiting on that promise laid
+   * the document out again in every microtask, and the page froze.
+   */
   #refitWhenFontsArrive(doc: Document) {
-    const ready = doc.fonts.ready;
-    if (doc.fonts.status !== "loading" || ready === this.#fontsAwaited) return;
-    this.#fontsAwaited = ready;
-    const refit = () => {
-      if (this.#fontsAwaited !== ready) return;
-      this.#fontsAwaited = undefined;
-      if (this.document === doc) this.refreshStyles();
-    };
-    // A face that failed to load leaves fallback text, which is already laid out.
-    void ready.then(refit, refit);
+    if (doc.fonts.status !== "loading") return;
+    const arriving: FontFace[] = [];
+    doc.fonts.forEach((face) => {
+      if (face.status === "loading" && !this.#facesAwaited.has(face)) arriving.push(face);
+    });
+    if (!arriving.length) return;
+    for (const face of arriving) this.#facesAwaited.add(face);
+    void Promise.allSettled(arriving.map((face) => face.loaded)).then(() => {
+      // Only a face that arrived changes the text. One that failed leaves
+      // fallback text, which the pass has laid out already.
+      if (this.document === doc && arriving.some((face) => face.status === "loaded")) this.refreshStyles();
+    });
   }
   setImageSize() {
     if (!this.#layout) return;

@@ -135,6 +135,16 @@ function rectsEqual(a: DOMRect, b: DOMRect): boolean {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
+/**
+ * The rectangle where the user sees it: in the outermost viewport, so content
+ * of a frame that a scrolling or animating container carries counts as moving
+ * although it rests in the frame's own viewport.
+ */
+function onScreen(element: Element, rect: DOMRect): DOMRect {
+  const offset = frameOffset(element);
+  return new DOMRect(rect.x + offset.x, rect.y + offset.y, rect.width, rect.height);
+}
+
 /** Waits until the element can take pointer input at the chosen point, then gives the target. */
 async function pointerTarget(
   element: Element,
@@ -145,13 +155,14 @@ async function pointerTarget(
     if (!isVisible(element)) return { wait: `${describeElement(element)} is not visible` };
     if (action.type === "click" && isDisabled(element)) return { wait: `${describeElement(element)} is disabled` };
   }
-  const before = element.getBoundingClientRect();
+  const before = onScreen(element, element.getBoundingClientRect());
   await nextFrame();
   if (!element.isConnected) return { wait: "the element was removed" };
-  let rect = element.getBoundingClientRect();
-  if (!force && !rectsEqual(before, rect)) return { wait: `${describeElement(element)} is moving` };
+  if (!force && !rectsEqual(before, onScreen(element, element.getBoundingClientRect()))) {
+    return { wait: `${describeElement(element)} is moving` };
+  }
   scrollIntoViewIfNeeded(element);
-  rect = element.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
   const x = rect.left + (action.position?.x ?? rect.width / 2);
   const y = rect.top + (action.position?.y ?? rect.height / 2);
   if (force) return { value: { target: deepElementFromPoint(element.ownerDocument, x, y) ?? element, x, y } };
@@ -179,12 +190,12 @@ async function dragTarget(
   const wanted = text === undefined ? "text" : `the text ${JSON.stringify(text)}`;
   let range = textRange(element, text);
   if (!range) return { wait: `${describeElement(element)} has no ${wanted}` };
-  const before = range.getBoundingClientRect();
+  const before = onScreen(element, range.getBoundingClientRect());
   await nextFrame();
   if (!element.isConnected) return { wait: "the element was removed" };
   range = textRange(element, text);
   if (!range) return { wait: `${describeElement(element)} has no ${wanted}` };
-  if (!force && !rectsEqual(before, range.getBoundingClientRect())) {
+  if (!force && !rectsEqual(before, onScreen(element, range.getBoundingClientRect()))) {
     return { wait: `${describeElement(element)} is moving` };
   }
   const view = element.ownerDocument.defaultView as Window;

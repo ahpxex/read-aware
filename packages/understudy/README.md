@@ -137,7 +137,9 @@ options pass through: `understudy test notes --parallel=1`.
   included, and same-origin frames.
 - **Actions** (`click`, `fill`, `press`, `pressSequentially`, `check`, `selectOption`,
   `hover`, `selectText`, …) first wait until the element is visible, enabled, stable and
-  not covered, inside its frame or by anything drawn over the frame. An element that a
+  not covered, inside its frame or by anything drawn over the frame. Stable means still
+  on screen for a frame: a frame's content that a scrolling or animating container
+  carries (a paginated reader turning a page) counts as moving. An element that a
   scrolling container clips is scrolled into view first. `click({ button: "right" })`
   opens context menus (`auxclick` and `contextmenu`); Tab and Shift+Tab move focus.
   `selectText({ text })` selects a phrase as a mouse drag would, with the pointer events

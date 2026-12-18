@@ -222,16 +222,25 @@ export function isEditable(element: Element): boolean {
   return (element as HTMLElement).isContentEditable === true;
 }
 
+/** Where a frame's document starts in the viewport of the document that embeds the frame. */
+function frameOrigin(frame: Element): { x: number; y: number } {
+  const box = frame.getBoundingClientRect();
+  const style = styleOf(frame);
+  return {
+    x: box.left + parseFloat(style?.borderLeftWidth ?? "0") + parseFloat(style?.paddingLeft ?? "0"),
+    y: box.top + parseFloat(style?.borderTopWidth ?? "0") + parseFloat(style?.paddingTop ?? "0"),
+  };
+}
+
 /** Offset of a frame's viewport in the top-level viewport. */
 export function frameOffset(element: Element): { x: number; y: number } {
   let x = 0;
   let y = 0;
   let frame = element.ownerDocument.defaultView?.frameElement ?? null;
   while (frame) {
-    const rect = frame.getBoundingClientRect();
-    const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
-    x += rect.left + parseFloat(style?.borderLeftWidth ?? "0") + parseFloat(style?.paddingLeft ?? "0");
-    y += rect.top + parseFloat(style?.borderTopWidth ?? "0") + parseFloat(style?.paddingTop ?? "0");
+    const origin = frameOrigin(frame);
+    x += origin.x;
+    y += origin.y;
     frame = frame.ownerDocument.defaultView?.frameElement ?? null;
   }
   return { x, y };
@@ -306,10 +315,9 @@ export function frameObstruction(doc: Document, x: number, y: number): string | 
   let py = y;
   while (view?.frameElement) {
     const frame = view.frameElement;
-    const box = frame.getBoundingClientRect();
-    const style = styleOf(frame);
-    px += box.left + parseFloat(style?.borderLeftWidth ?? "0") + parseFloat(style?.paddingLeft ?? "0");
-    py += box.top + parseFloat(style?.borderTopWidth ?? "0") + parseFloat(style?.paddingTop ?? "0");
+    const origin = frameOrigin(frame);
+    px += origin.x;
+    py += origin.y;
     const outer = frame.ownerDocument;
     const hit = deepElementFromPoint(outer, px, py);
     if (!hit) return `the point lies outside the viewport around ${describeElement(frame)}`;

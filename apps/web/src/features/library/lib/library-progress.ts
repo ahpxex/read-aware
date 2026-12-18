@@ -97,7 +97,10 @@ export function getReadingStatus(progressPercent: number): ReadingStatus {
  * device has, so the shelf follows it — forward or back — exactly as the
  * projection will once the session flushes. A guard that kept the farther
  * position here (0.6.0–0.6.2) left the shelf and the reopened book on a page
- * the reader had deliberately left. */
+ * the reader had deliberately left. The status follows the percentage, except
+ * that a book the reader declared finished stays finished, as in the
+ * projection (`apply_position` in storage/apply.rs): turning one more page is
+ * not un-finishing it. */
 export function createProgressPatch(
   book: LibraryBook,
   progress: BookProgress,
@@ -109,7 +112,7 @@ export function createProgressPatch(
     ...book,
     progress,
     progressPercent,
-    readingStatus: getReadingStatus(progressPercent),
+    readingStatus: book.readingStatus === "finished" ? "finished" : getReadingStatus(progressPercent),
     updatedAt: timestamp,
     lastOpenedAt: timestamp,
   };

@@ -39,3 +39,13 @@ test("optimistic shelf progress follows the latest observation, back or forward"
   expect(cleared.progress).toBeNull();
   expect(cleared.readingStatus).toBe("unread");
 });
+
+test("a book the reader declared finished stays finished as the reader moves on", () => {
+  const book = { id: "book", progress: null, progressPercent: 100, readingStatus: "finished" } as LibraryBook;
+  const back = createProgressPatch(book, progress({ currentLocation: 990, totalLocations: 1000, progressPercent: 99 }));
+  expect(back.progressPercent).toBe(99);
+  expect(back.readingStatus).toBe("finished");
+  // Without the verdict the status follows the percentage.
+  const reading = { ...book, readingStatus: "reading" } as LibraryBook;
+  expect(createProgressPatch(reading, progress({ progressPercent: 99 })).readingStatus).toBe("reading");
+});

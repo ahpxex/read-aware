@@ -4973,6 +4973,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
+ "tauri-plugin-understudy",
  "tauri-plugin-updater",
  "tempfile",
  "time",

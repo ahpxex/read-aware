@@ -887,6 +887,20 @@ fn install_panic_log_hook() {
     }));
 }
 
+/// Whether this process is an isolated Understudy instance: a throwaway test
+/// profile started by the e2e runner. Always false without the feature.
+#[cfg(desktop)]
+fn understudy_isolated() -> bool {
+    #[cfg(feature = "understudy")]
+    {
+        tauri_plugin_understudy::isolated()
+    }
+    #[cfg(not(feature = "understudy"))]
+    {
+        false
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let context = tauri::generate_context!();
@@ -897,6 +911,14 @@ pub fn run() {
     // installed sibling to forward into, so only desktop dev must rename.
     app_environment::validate(context.config(), cfg!(all(dev, desktop)))
         .expect("unsafe ReadAware application identity");
+    // Isolated test launches run only under the acceptance identity, so they
+    // never share identity-keyed state with a real installation.
+    #[cfg(all(feature = "understudy", desktop))]
+    if let Err(error) =
+        tauri_plugin_understudy::validate(context.config(), app_environment::acceptance_identity())
+    {
+        panic!("unsafe Understudy launch: {error}");
+    }
     // Before the builder: a panic anywhere past logger init must reach the
     // file. (Panics before the log plugin initializes still hit the chained
     // default hook and print to stderr, exactly as today.)
@@ -933,16 +955,26 @@ pub fn run() {
     // on an associated book while the app runs) must short-circuit here and
     // relay its argv before any other plugin initializes — two full instances
     // would race the SQLite database.
+    // An isolated Understudy instance owns a throwaway profile, so it has no
+    // database to protect from a second process. The lock is keyed by
+    // identifier, which would make parallel test instances forward to the first.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-        external_open::park(
-            app,
-            external_open::collect_book_paths(
-                args.iter().skip(1),
-                Some(std::path::Path::new(&cwd)),
-            ),
-        );
-    }));
+    let builder = if !understudy_isolated() {
+        builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            external_open::park(
+                app,
+                external_open::collect_book_paths(
+                    args.iter().skip(1),
+                    Some(std::path::Path::new(&cwd)),
+                ),
+            );
+        }))
+    } else {
+        builder
+    };
+    // An isolated Understudy instance must not take the foreground at launch.
+    #[cfg(all(feature = "understudy", target_os = "macos"))]
+    let builder = builder.activate_ignoring_other_apps(!understudy_isolated());
     // Log plugin as early as the ordering constraints allow (single-instance
     // must stay first on desktop): every later plugin's init logs land in the
     // file from the first run.
@@ -1173,6 +1205,10 @@ pub fn run() {
                 // Restore placement before the first visible frame.
                 builder = builder.visible(false);
             }
+            #[cfg(desktop)]
+            if understudy_isolated() {
+                builder = builder.focused(false);
+            }
             // Windows/Linux: no native frame — the web layer draws its own
             // caption controls in the header's top-right (WindowCaptionControls)
             // and, on Linux, edge resize zones (WindowResizeEdges). Windows
@@ -1207,8 +1243,13 @@ pub fn run() {
                 let _ = window.set_background_color(Some(paper_color(true)));
             }
 
+            #[cfg(all(feature = "understudy", desktop))]
+            tauri_plugin_understudy::present(&window)?;
+            // A test profile starts at its requested size every time.
             #[cfg(desktop)]
-            window_state::restore_and_track(&window)?;
+            if !understudy_isolated() {
+                window_state::restore_and_track(&window)?;
+            }
 
             Ok(())
         })
@@ -1545,6 +1586,21 @@ pub fn run() {
             plugins::plugins_rollback,
             plugins::plugins_uninstall,
         ]);
+
+    // Understudy endpoint for e2e tests and agents (`understudy` feature, debug
+    // builds only). A quit request takes the same path as the user quitting.
+    #[cfg(all(feature = "understudy", desktop))]
+    {
+        builder = builder.plugin(
+            tauri_plugin_understudy::Builder::new()
+                .on_quit(|app| {
+                    if exit_coordination::on_exit_requested(app, None) {
+                        app.exit(0);
+                    }
+                })
+                .build(),
+        );
+    }
 
     // Dev-only: expose the MCP bridge so the Tauri MCP server can drive the
     // webview. Bound to localhost only; never initialized in release builds.

@@ -180,7 +180,10 @@ test("dev and release accept only their own login and billing callbacks", async 
 test("the standard desktop dev entry selects a separate identity and protocol", () => {
   const json = (path: string) => JSON.parse(readFileSync(resolve(web, path), "utf8"));
   expect(json("../../package.json").scripts.dev).toBe("turbo run dev --filter=@read-aware/desktop");
-  expect(json("../desktop/package.json").scripts.dev).toBe("tauri dev --config src-tauri/tauri.dev.conf.json");
+  // The dev build carries the Understudy endpoint so tests and agents can drive it.
+  expect(json("../desktop/package.json").scripts.dev).toBe(
+    "tauri dev --config src-tauri/tauri.dev.conf.json --features understudy",
+  );
   const dev = json("../desktop/src-tauri/tauri.dev.conf.json");
   const prod = json("../desktop/src-tauri/tauri.conf.json");
   expect(dev.identifier).toBe("com.readaware.app.dev");
@@ -189,6 +192,12 @@ test("the standard desktop dev entry selects a separate identity and protocol", 
   expect(dev.plugins["deep-link"].desktop.schemes).toEqual(["readaware-dev"]);
   expect(prod.plugins["deep-link"].desktop.schemes).toEqual(["readaware"]);
   expect(dev.plugins.updater.endpoints).toEqual([]);
+  // The end-to-end build is a third identity that never updates itself.
+  const e2e = json("../desktop/src-tauri/tauri.e2e.conf.json");
+  expect(e2e.identifier).toBe("com.readaware.app.e2e");
+  expect([prod.identifier, dev.identifier]).not.toContain(e2e.identifier);
+  expect(e2e.plugins["deep-link"].desktop.schemes).toEqual(["readaware-e2e"]);
+  expect(e2e.plugins.updater.endpoints).toEqual([]);
   const relayDev = json("../relay/package.json").scripts.dev;
   expect(relayDev).toContain("--local");
   expect(relayDev).toContain("--var APP_LINK_SCHEME:readaware-dev");

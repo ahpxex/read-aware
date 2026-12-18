@@ -4,7 +4,7 @@
   "version": "0.1.2+001",
   "type": "module",
   "scripts": {
-    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json --features understudy",
     "build": "tauri build",
     "prepare:plugins": "bun run --filter '../../plugins/*' --if-present build",
     "dev:frontend": "bun run prepare:plugins && bun run --filter @read-aware/web dev",

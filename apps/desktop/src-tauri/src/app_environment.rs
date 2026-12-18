@@ -37,6 +37,12 @@ fn validate_with(
     Ok(())
 }
 
+/// The acceptance identity this binary was built for, if any.
+#[cfg(feature = "understudy")]
+pub(crate) fn acceptance_identity() -> Option<&'static str> {
+    ACCEPTANCE_ID
+}
+
 pub(crate) fn can_update(identifier: &str) -> bool {
     identifier == PRODUCTION_ID
 }

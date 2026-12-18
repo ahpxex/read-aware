@@ -21,6 +21,12 @@ exclude = [
 # applying (see apps/desktop/vendor/auto-launch/VENDOR.md).
 auto-launch = { path = "apps/desktop/vendor/auto-launch" }
 
+# End-to-end test builds of the desktop app (apps/desktop/e2e): the dev
+# profile with its own output directory, so building the test app never
+# replaces the binary `bun run dev` is running.
+[profile.e2e]
+inherits = "dev"
+
 # Tauri's third-party dependency graph dominates target/debug when every crate
 # carries full debug data. Keep ReadAware's own symbols, but omit dependency
 # debug info to make local builds substantially smaller.

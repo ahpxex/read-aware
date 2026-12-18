@@ -13,6 +13,12 @@ rust-version = "1.90"
 name = "read_aware_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Understudy (crates/tauri-plugin-understudy): lets end-to-end tests and agents
+# drive the app. `bun run dev` and the e2e runner enable it; the plugin refuses
+# to compile into a release build.
+understudy = ["dep:tauri-plugin-understudy"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -136,6 +142,7 @@ tauri-plugin-mcp-bridge = { version = "0.13.0", path = "../vendor/tauri-plugin-m
 # Windows: snap overlay for the custom maximize button. Do not initialize on
 # macOS; Tauri's trafficLightPosition owns traffic-light placement there.
 tauri-plugin-decorum = "1"
+tauri-plugin-understudy = { path = "../../../crates/tauri-plugin-understudy", optional = true }
 
 # macOS only: toggle the native traffic-light buttons for the reader's immersive
 # view. Versions match the existing native input helpers.

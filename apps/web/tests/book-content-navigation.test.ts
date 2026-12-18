@@ -4,6 +4,7 @@ import { contentCFI, resolveTextQuote, searchContentSection } from "../foliate-j
 import * as CFI from "../foliate-js/src/epubcfi";
 import { navigationToc, searchLocationsInBook } from "../src/features/library/lib/book-location-search";
 import { virtualContentVersion } from "../src/features/library/lib/content-version";
+import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
 import { withDom } from "./helpers/foliate-dom";
 
 const pdfBook = (...texts: Array<string | null>): Book => ({
@@ -66,6 +67,20 @@ test("a DOM hit carries the whole text of a short block it is in, and none in ru
     // The excerpt alone holds the matched text node only.
     expect(result.hits[0].excerpt).toEqual({ pre: "", match: "Needle", post: "" });
     expect("blockText" in result.hits[2]).toBe(false);
+  }));
+
+test("a section past the content query budget is still searched, to its last hit", () =>
+  withDom(async () => {
+    const filler = "x".repeat(CONTENT_QUERY_MAX_CHARS);
+    document.body.innerHTML = `<p>first needle</p><p>${filler}</p><p>last needle</p>`;
+    const book: Book = {
+      sections: [
+        { id: "one", size: CONTENT_QUERY_MAX_SOURCE_BYTES + 1, load: () => "", createDocument: () => document },
+      ],
+    };
+    const result = await search(book);
+    expect(result.hits.map((hit) => hit.blockText)).toEqual(["first needle", "last needle"]);
+    expect(result.textStatus).toBe("available");
   }));
 
 test("PDF text hits carry no block text", async () => {

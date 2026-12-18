@@ -1,9 +1,4 @@
-import {
-  checkContentDocument,
-  checkContentText,
-  ContentBudgetError,
-  CONTENT_QUERY_MAX_SOURCE_BYTES,
-} from "./content-budget.js";
+import { checkContentText } from "./content-budget.js";
 import type { Book } from "./book.js";
 import * as CFI from "./epubcfi.js";
 import { searchAsync, matcherSearchOptions, type SearchExcerpt, type SearchMatcherOptions } from "./search.js";
@@ -66,10 +61,13 @@ export async function* searchContentSection(
   const section = book.sections[index];
   if (!section) throw new RangeError("Invalid content section");
   if (section.createDocument) {
-    if (section.size > CONTENT_QUERY_MAX_SOURCE_BYTES) throw new ContentBudgetError();
+    // No query budget here: a search does what the reader and text extraction
+    // already do with this document (parse it once, walk its text), folds and
+    // matches in cooperative steps, and returns hits a page at a time, so its
+    // cost follows the section the reader renders rather than a bound on what
+    // a query materializes. A section past that budget is still searched.
     const doc = await section.createDocument();
     signal?.throwIfAborted();
-    checkContentDocument(doc);
     const { strings, makeRange } = await collectTextAsync(doc, options.acceptNode, signal);
     yield { textLength: strings.join("").trim().length };
     const shortBlockText = shortBlockReader();

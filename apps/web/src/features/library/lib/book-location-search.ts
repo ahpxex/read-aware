@@ -136,6 +136,9 @@ function sectionScope(sections: number[], count: number): [number, number][] | n
 
 /**
  * Pagination operates on a leased immutable revision; the host owns the lease.
+ * `allowedHrefs` is a scope the host imposes, such as the Agent's reading
+ * fence: the sections searched are those of `input.hrefs` within it. It is not
+ * part of the caller's input, so it is not bounded like `input.hrefs`.
  * With `indexes` (the search indexes stored with the book's text), sections
  * whose index lacks the query are skipped unread: they cannot hold a hit, so
  * the pages are the same, and only the sections searched count against a page.
@@ -146,15 +149,17 @@ export async function searchLocationsInBook(
   input: BookLocationSearch,
   searchSection: typeof searchContentSection,
   signal?: AbortSignal,
-  indexes?: StoredSearchIndexes | null,
+  host: { allowedHrefs?: readonly string[]; indexes?: StoredSearchIndexes | null } = {},
 ): Promise<BookLocationSearchPage> {
+  const { allowedHrefs, indexes } = host;
   validateLocationSearch(input);
   signal?.throwIfAborted();
   if (input.contentVersion && input.contentVersion !== contentVersion)
     throw new AppError("reader/stale-location", "Book content revision changed");
   const limit = input.limit ?? 20;
   const indices = await contentSections(book, input.hrefs, signal);
-  const sections = [...indices].sort((a, b) => a - b);
+  const allowed = allowedHrefs === undefined ? undefined : await contentSections(book, allowedHrefs, signal);
+  const sections = [...indices].filter((index) => !allowed || allowed.has(index)).sort((a, b) => a - b);
   const query = input.query.trim();
   const key = await digestContent(
     JSON.stringify([input.bookId, query, input.matchCase === true, input.wholeWords === true, sections]),

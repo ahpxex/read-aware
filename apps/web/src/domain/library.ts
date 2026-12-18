@@ -177,7 +177,11 @@ export type LibraryQueries = {
       input: import("@read-aware/core").BookNavigationTargetsQuery,
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").BookNavigationTargetsPage>;
-    searchLocations(input: BookLocationSearch, signal?: AbortSignal): Promise<BookLocationSearchPage>;
+    searchLocations(
+      input: BookLocationSearch,
+      signal?: AbortSignal,
+      allowedHrefs?: readonly string[],
+    ): Promise<BookLocationSearchPage>;
     readRange(
       input: import("@read-aware/core").BookRangeQuery,
       signal?: AbortSignal,

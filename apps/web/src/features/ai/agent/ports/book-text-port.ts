@@ -75,7 +75,7 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
     },
     searchLocations: async ({ throughChapterIndex, ...input }, signal) => {
       const hrefs = await chapterHrefsThrough(input.bookId, throughChapterIndex, origin);
-      return library.searchLocations({ ...input, ...(hrefs ? { hrefs } : {}) }, signal);
+      return library.searchLocations(input, signal, hrefs);
     },
     getToc: async (bookId) =>
       (await getTextChapters(String(bookId), origin)).map<ChapterRef>((chapter) => ({

@@ -13,8 +13,13 @@ export function getBookNavigationToc(bookId: string, signal?: AbortSignal): Prom
   );
 }
 
-export function searchBookLocations(input: BookLocationSearch, signal?: AbortSignal): Promise<BookLocationSearchPage> {
+export function searchBookLocations(
+  input: BookLocationSearch,
+  signal?: AbortSignal,
+  allowedHrefs?: readonly string[],
+): Promise<BookLocationSearchPage> {
   validateLocationSearch(input);
+  const allowed = allowedHrefs === undefined ? undefined : [...allowedHrefs];
   return withBookContent(input.bookId, input.contentVersion, signal, async ({ book, contentVersion }) => {
     const { searchContentSection } = await loadContentNavigation();
     const indexes = await getStoredSearchIndexes(input.bookId, contentVersion, book.sections.length, signal).catch(
@@ -25,6 +30,9 @@ export function searchBookLocations(input: BookLocationSearch, signal?: AbortSig
         return null;
       },
     );
-    return searchLocationsInBook(book, contentVersion, input, searchContentSection, signal, indexes);
+    return searchLocationsInBook(book, contentVersion, input, searchContentSection, signal, {
+      allowedHrefs: allowed,
+      indexes,
+    });
   });
 }

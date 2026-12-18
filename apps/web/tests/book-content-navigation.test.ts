@@ -332,7 +332,7 @@ test("stored search indexes skip the sections that lack the query and find the s
         { bookId: "book", query: "needle", limit: 3, ...input, cursor },
         searchContentSection,
         undefined,
-        skips,
+        { indexes: skips },
       );
       hits.push(...page.hits.map((hit) => hit.id));
       cursor = page.nextCursor ?? undefined;
@@ -371,3 +371,50 @@ test("stored search indexes skip the sections that lack the query and find the s
     warn.mockRestore();
   }
 });
+
+test("a host scope bounds the search past the caller's href limit, and matching case and whole words reads every section", async () => {
+  const texts = Array.from({ length: 12_000 }, (_, index) => (index % 1000 === 7 ? "a needle here" : ""));
+  const book: Book = {
+    ...pdfBook(...texts),
+    resolveHref: (href) => {
+      const index = Number(href.slice("section-".length));
+      return texts[index] === undefined ? undefined : { index };
+    },
+  };
+  const fence = texts.slice(0, 11_000).map((_, index) => `section-${index}`);
+  const looked: SearchCandidatesInput[] = [];
+  const indexes = {
+    locales: ["en"],
+    candidates: async (input: SearchCandidatesInput) => {
+      looked.push(input);
+      return { sections: [], through: texts.length, textSeen: false };
+    },
+  };
+  const all = async (input: Partial<Parameters<typeof searchLocationsInBook>[2]>, skips: typeof indexes | null) => {
+    const hits: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await searchLocationsInBook(
+        book,
+        "revision-1",
+        { bookId: "book", query: "needle", limit: 50, ...input, cursor },
+        searchContentSection,
+        undefined,
+        { allowedHrefs: fence, indexes: skips },
+      );
+      hits.push(...page.hits.map((hit) => hit.id));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    return hits;
+  };
+  // Every hit within the fence, none past it; the caller's hrefs narrow it further.
+  expect(await all({}, null)).toEqual(Array.from({ length: 11 }, (_, i) => `${i * 1000 + 7}:0`));
+  expect(await all({ hrefs: ["section-7", "section-11007"] }, null)).toEqual(["7:0"]);
+  // The fence is the prefilter's scope.
+  expect(await all({}, indexes)).toEqual([]);
+  expect(looked[0]!.scope).toEqual([[0, 11_000]]);
+  // Matching case and whole words does not consult the indexes.
+  looked.length = 0;
+  expect(await all({ matchCase: true, wholeWords: true }, indexes)).toHaveLength(11);
+  expect(looked).toEqual([]);
+}, 60_000);

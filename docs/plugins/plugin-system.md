@@ -1722,15 +1722,17 @@ an empty state. Known section codes survive; otherwise failures use
 `library/text-extraction-failed`. Unsupported extraction uses
 `library/text-unsupported`. Both have localized copy in all eight locales.
 
-[代码] Native `booktext:<id>` records are v5, with source version, required section
-indices, successful pieces, failed indices/codes, unsupported indices and an
-explicit `finalized` bit. A last-section checkpoint is not yet a final index.
-Validation rejects malformed, overlapping or wrong-source records; v3/v4 are
-invalidated lazily, not declared complete by migration. Retries reuse only
-successful pieces for the same source/section layout. Five consecutive failures
-stop work without claiming unvisited sections. Partial chapters are not published
-to Agent/digest consumers. Per-section observation has constant-size payloads;
-text is sorted/copied at adaptive checkpoints and finalization, not every section.
+[代码] Derived text lives in one native SQLite file per book under
+`book-text/` (`crates/store/src/book_text.rs`), never synced or backed up. A run
+records its source version, required section indices, read sections, failed
+indices/codes, unsupported indices and an explicit `finalized` bit; reads name
+the published `generation`, so a rebuild in between fails as stale instead of
+mixing texts. Sections are stored as they are read and chapters as they are cut,
+in bounded parts, so extraction holds one section's text at a time. Retries and
+resumes reuse only stored sections for the same source/section layout; a pause or
+cancellation stores every section it finished. Five consecutive failures stop
+work without claiming unvisited sections. Partial chapters are not published to
+Agent/digest consumers. Per-section observation has constant-size payloads.
 
 [代码] All callers share the repository job for a book/source; version changes
 abort old work and invalidate old cached chapters. Writes/deletion serialize per

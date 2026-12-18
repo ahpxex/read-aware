@@ -112,8 +112,8 @@ tokio = { version = "1", features = ["time", "net", "sync"] }
 # stay behind the same application query interfaces as the built-in agent.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 
-# Desktop only: window-chrome helpers and the dev-time MCP bridge. Neither
-# compiles for (or makes sense on) Android/iOS, where the webview is fullscreen.
+# Desktop only: plugins and helpers that do not compile for (or make sense on)
+# Android/iOS, where the webview is fullscreen.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # Exact pin: the vendored auto-launch patches the auto-launch 0.5.0 this release
 # depends on (see apps/desktop/vendor/auto-launch/VENDOR.md). A caret upgrade could move to
@@ -133,12 +133,6 @@ tauri-plugin-process = "2"
 # Already in the tree via tauri; used directly to allow-list update-manifest
 # URLs (desktop_update.rs).
 url = "2"
-# Dev-only bridge that lets the Tauri MCP server drive/inspect the webview.
-# Linked in all desktop builds (so its capability permission resolves) but only
-# initialized under debug_assertions — see lib.rs.
-# Vendored fork preserves background automation on clean CI checkouts.
-# See apps/desktop/vendor/tauri-plugin-mcp-bridge/READAWARE.md for provenance.
-tauri-plugin-mcp-bridge = { version = "0.13.0", path = "../vendor/tauri-plugin-mcp-bridge" }
 # Windows: snap overlay for the custom maximize button. Do not initialize on
 # macOS; Tauri's trafficLightPosition owns traffic-light placement there.
 tauri-plugin-decorum = "1"

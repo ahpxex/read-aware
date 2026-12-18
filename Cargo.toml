@@ -11,10 +11,7 @@ members = [
 ]
 # Vendored forks are path dependencies, not members: workspace commands must
 # not lint, format or test third-party code as if it were ours.
-exclude = [
-  "apps/desktop/vendor/auto-launch",
-  "apps/desktop/vendor/tauri-plugin-mcp-bridge",
-]
+exclude = ["apps/desktop/vendor/auto-launch"]
 
 [patch.crates-io]
 # Audited fork; tauri-plugin-autostart is pinned exactly so this patch keeps

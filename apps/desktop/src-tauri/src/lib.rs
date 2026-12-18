@@ -819,10 +819,8 @@ fn build_log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .level_for("rustls", log::LevelFilter::Warn)
         .level_for("tao", log::LevelFilter::Warn)
         .level_for("tracing", log::LevelFilter::Warn)
-        // Dev-build noise: the updater dumps the whole release manifest at
-        // debug, tungstenite narrates every MCP-bridge handshake.
+        // Dev-build noise: the updater dumps the whole release manifest at debug.
         .level_for("tauri_plugin_updater", log::LevelFilter::Info)
-        .level_for("tungstenite", log::LevelFilter::Warn)
         .rotation_strategy(RotationStrategy::KeepSome(4))
         .max_file_size(5_000_000)
         .timezone_strategy(TimezoneStrategy::UseLocal)
@@ -988,9 +986,7 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init());
-    // `mut` is only exercised by the desktop-only MCP-bridge block below.
-    #[cfg_attr(mobile, allow(unused_mut))]
-    let mut builder = builder
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         // readaware:// links (sync sign-in hand-off). The frontend consumes
         // the URLs via the plugin's JS API — getCurrent() covers cold starts,
@@ -1590,29 +1586,15 @@ pub fn run() {
     // Understudy endpoint for e2e tests and agents (`understudy` feature, debug
     // builds only). A quit request takes the same path as the user quitting.
     #[cfg(all(feature = "understudy", desktop))]
-    {
-        builder = builder.plugin(
-            tauri_plugin_understudy::Builder::new()
-                .on_quit(|app| {
-                    if exit_coordination::on_exit_requested(app, None) {
-                        app.exit(0);
-                    }
-                })
-                .build(),
-        );
-    }
-
-    // Dev-only: expose the MCP bridge so the Tauri MCP server can drive the
-    // webview. Bound to localhost only; never initialized in release builds.
-    // Desktop-only: the crate is not part of the mobile dependency set.
-    #[cfg(all(debug_assertions, desktop))]
-    {
-        builder = builder.plugin(
-            tauri_plugin_mcp_bridge::Builder::new()
-                .bind_address("127.0.0.1")
-                .build(),
-        );
-    }
+    let builder = builder.plugin(
+        tauri_plugin_understudy::Builder::new()
+            .on_quit(|app| {
+                if exit_coordination::on_exit_requested(app, None) {
+                    app.exit(0);
+                }
+            })
+            .build(),
+    );
 
     let app = builder
         .build(context)

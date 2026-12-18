@@ -22,6 +22,16 @@ describe("reading an imported book", () => {
     const page = app.locator("iframe").frame();
     const cover = page.getByRole("img", { name: "cover" });
     await expect(cover).toBeInViewport({ timeout: 20_000 });
+    // The image arrives from the book file through the native resource scheme.
+    await expect(async () => {
+      const image = await cover.evaluate((element) => {
+        const img = element as HTMLImageElement;
+        return { complete: img.complete, width: img.naturalWidth, src: img.currentSrc };
+      });
+      assert(image.complete).toBe(true);
+      assert(image.width).toBeGreaterThan(0);
+      assert(image.src).toContain("rablob");
+    }).toPass();
 
     const foreword = page.getByRole("heading", { name: "作者的话" });
     // The cover, then the title page, then the author's foreword.

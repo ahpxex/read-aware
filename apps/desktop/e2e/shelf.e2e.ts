@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { expect, type LaunchedApp } from "understudy";
 import { launchReadAware } from "./readaware";
+import { goTo } from "./ui";
 
-describe("an empty library", () => {
+describe("a fresh install", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
     app = await launchReadAware();
@@ -15,11 +16,33 @@ describe("an empty library", () => {
   });
 
   test("switches between the primary sections", async () => {
-    const nav = app.getByRole("navigation", { name: "Primary navigation" });
-    await nav.getByRole("button", { name: "Notes" }).click();
-    await expect(nav.getByRole("button", { name: "Notes" })).toHaveAttribute("aria-current", "page");
-    await nav.getByRole("button", { name: "Library" }).click();
-    await expect(nav.getByRole("button", { name: "Library" })).toHaveAttribute("aria-current", "page");
+    await goTo(app, "Notes");
+    await expect(app.getByRole("heading", { name: "Highlights & notes", level: 1 })).toBeVisible();
+    await goTo(app, "Library");
     await expect(app.getByText("Import your first book")).toBeVisible();
+  });
+
+  test("has no reading stats yet", async () => {
+    await app.getByRole("button", { name: "Reading stats" }).click();
+    await expect(app.getByRole("heading", { name: "No reading yet" })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(app.getByRole("heading", { name: "No reading yet" })).toHaveCount(0);
+  });
+
+  test("asks for an API key before the agent can answer", async () => {
+    await goTo(app, "Agent");
+    const message = app.getByRole("textbox", { name: "Message" });
+    const send = app.getByRole("button", { name: "Send" });
+    await expect(send).toBeDisabled();
+    await message.fill("Hello");
+    await expect(send).toBeEnabled();
+    await send.click();
+    const failure = app.getByRole("alert").filter({ hasText: "Generation failed" });
+    await expect(failure).toContainText("AI isn't set up yet — add an API key to start chatting.");
+    await failure.getByRole("button", { name: "Open settings" }).click();
+    const settings = app.getByRole("dialog", { name: "Settings" });
+    await expect(settings.getByRole("heading", { name: "AI", level: 1 })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await goTo(app, "Library");
   });
 });

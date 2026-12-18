@@ -1,0 +1,166 @@
+import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { expect, type LaunchedApp } from "understudy";
+import { launchReadAware } from "./readaware";
+import {
+  BOOKS,
+  backToShelf,
+  bookPage,
+  closeReaderPanel,
+  goTo,
+  openBook,
+  openReaderPanel,
+  readerPosition,
+  showReaderControls,
+} from "./ui";
+
+const CHAPTER_3 = /^Chapter 3\s*Bad Smells in Code$/;
+
+/** Checks the top bar's page number until it agrees; it follows a turn once the page settles. */
+function expectPage(app: LaunchedApp, check: (page: number) => void): Promise<void> {
+  return expect(async () => check((await readerPosition(app)).page)).toPass();
+}
+
+describe("reading, annotating and coming back", () => {
+  let app: LaunchedApp;
+  beforeAll(async () => {
+    app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+  });
+  afterAll(() => app?.close());
+
+  /** The page chapter 3 starts on, once the contents have taken the reader there. */
+  let chapterPage = 0;
+  const chapterHeading = () => bookPage(app).getByRole("heading", { name: CHAPTER_3 });
+
+  test("opens the book at its first page", async () => {
+    await openBook(app, BOOKS.refactoring.title);
+    const { page, pages } = await readerPosition(app);
+    await expect(app.getByRole("paragraph").filter({ hasText: BOOKS.refactoring.title })).toBeVisible();
+    assert(page).toBe(1);
+    assert(pages).toBeGreaterThan(100);
+  });
+
+  test("jumps to a chapter from the table of contents, and back", async () => {
+    const contents = await openReaderPanel(app, "Table of contents");
+    await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
+    await expect(chapterHeading()).toBeInViewport();
+    await expect(contents).not.toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBeGreaterThan(1));
+    chapterPage = (await readerPosition(app)).page;
+
+    // A jump offers the way back to where the reader was.
+    await app
+      .getByRole("group", { name: "Return to where you were" })
+      .getByRole("button", { name: "Back to page 1" })
+      .click();
+    await expect(chapterHeading()).not.toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBe(1));
+
+    // Going back is itself a step of the reading history, which the history
+    // shortcuts walk like a browser's: back to the chapter, forward to page 1.
+    await app.keyboard.press("Alt+ArrowLeft");
+    await expect(chapterHeading()).toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBe(chapterPage));
+    await app.keyboard.press("Alt+ArrowRight");
+    await expect(chapterHeading()).not.toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBe(1));
+    await app.keyboard.press("Alt+ArrowLeft");
+    await expect(chapterHeading()).toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBe(chapterPage));
+  });
+
+  test("turns pages with the keyboard", async () => {
+    await app.keyboard.press("ArrowRight");
+    await expect(chapterHeading()).not.toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBeGreaterThan(chapterPage));
+    await app.keyboard.press("ArrowLeft");
+    await expect(chapterHeading()).toBeInViewport();
+    await expectPage(app, (page) => assert(page).toBe(chapterPage));
+  });
+
+  test("searches the book", async () => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Search this book" }).click();
+    const query = app.getByRole("searchbox", { name: "Search this book" });
+    await query.fill("Grandma Beck");
+    await query.press("Enter");
+    await expect(app.getByText("Text · 1", { exact: true })).toBeVisible({ timeout: 20_000 });
+    const hit = app.getByRole("button", { name: "— Grandma Beck, discussing child-rearing philosophy" });
+    await hit.click();
+    await expect(bookPage(app).getByText(/Grandma Beck, discussing child-rearing philosophy/)).toBeInViewport();
+    await app.keyboard.press("Escape");
+    await expect(query).toHaveCount(0);
+  });
+
+  test("bookmarks the page", async () => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Bookmark this page" }).click();
+    await expect(app.getByText("Bookmark added", { exact: true })).toBeVisible();
+    const notes = await openReaderPanel(app, "Notes");
+    // One bookmark, filed under the chapter. Its own name is the TOC entry of
+    // the page as first laid out, which a late reflow can leave stale (below).
+    await expect(notes.getByRole("button", { name: /^Actions for “/ })).toHaveCount(1);
+    await expect(
+      notes
+        .getByRole("paragraph")
+        .filter({ hasText: /^Chapter 3 Bad Smells in Code$/ })
+        .first(),
+    ).toBeVisible();
+    await closeReaderPanel(app, "Notes");
+  });
+
+  // Known bug: right after the contents jump to chapter 3, the chapter is at
+  // times first laid out with "Mysterious Name" on the opening spread; a
+  // reflow moments later moves it to the next page without a new relocate,
+  // so the page keeps that section's TOC entry and a bookmark made there is
+  // named "Mysterious Name". Fails about one run in four on macOS.
+  test.todo("names a bookmark after the section its page shows");
+
+  test("highlights a selected phrase", async () => {
+    await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });
+    await app.getByRole("button", { name: "Highlight", exact: true }).click();
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByRole("button", { name: /^“Kent Beck”/ })).toBeVisible();
+    await closeReaderPanel(app, "Notes");
+  });
+
+  test("makes the text larger from the appearance settings", async () => {
+    const paragraph = bookPage(app).getByText(/^“If it stinks, change it\.”/);
+    const fontSize = () => paragraph.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    const before = await fontSize();
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Reading appearance" }).click();
+    const sizes = app.getByRole("group", { name: "Font Size" });
+    await expect(sizes.getByRole("button", { name: "Medium", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await sizes.getByRole("button", { name: "XL", exact: true }).click();
+    await expect(sizes.getByRole("button", { name: "XL", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await app.keyboard.press("Escape");
+    await expect(sizes).toHaveCount(0);
+    await expect(async () => assert(await fontSize()).toBeGreaterThan(before)).toPass();
+  });
+
+  test("lists the highlight on the Notes page", async () => {
+    await backToShelf(app);
+    await goTo(app, "Notes");
+    await expect(
+      app.getByRole("button", { name: /^Refactoring: Improving the Design of Existing Code\s*,\s*1$/ }),
+    ).toBeVisible();
+    await expect(
+      app.getByRole("region", { name: "All books" }).getByRole("button", { name: /^“Kent Beck”/ }),
+    ).toBeVisible();
+    await goTo(app, "Library");
+  });
+
+  test("keeps the place, highlight and bookmark across a restart", async () => {
+    app = await app.restart();
+    await app.getByRole("button", { name: `Info about ${BOOKS.refactoring.title}`, exact: true }).click();
+    const details = app.getByRole("dialog", { name: "Book details" });
+    await expect(details.getByText("Not started")).toHaveCount(0);
+    await details.getByRole("button", { name: "Close" }).click();
+
+    await openBook(app, BOOKS.refactoring.title);
+    await expect(chapterHeading()).toBeInViewport({ timeout: 20_000 });
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByRole("button", { name: /^“Kent Beck”/ })).toBeVisible();
+    await expect(notes.getByRole("button", { name: /^Actions for “/ })).toHaveCount(1);
+  });
+});

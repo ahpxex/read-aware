@@ -1,0 +1,116 @@
+/**
+ * Fixture books and the ReadAware UI steps several end-to-end files share.
+ * Names are the English UI's; `launchReadAware` starts the app in English.
+ */
+import { join } from "node:path";
+import { type App, expect, type Locator } from "understudy";
+import { REPO_ROOT } from "./readaware";
+
+const FIXTURES = join(REPO_ROOT, "packages/agent/fixtures");
+
+/** EPUB fixtures and how the shelf names them. */
+export const BOOKS = {
+  /** English; its images were stripped from the fixture, so pages show no pictures. */
+  refactoring: {
+    file: join(FIXTURES, "refactoring.epub"),
+    title: "Refactoring: Improving the Design of Existing Code",
+    author: "Martin Fowler",
+  },
+  /** Chinese, with its cover and illustrations. */
+  karamazov: {
+    file: join(FIXTURES, "karamazov.epub"),
+    title: /^卡拉马佐夫兄弟/,
+    author: "陀思妥耶夫斯基(fyodor Dostoyevsky)",
+  },
+  /** Chinese, small. */
+  berger: {
+    file: join(FIXTURES, "berger.epub"),
+    title: /^如何用提问解决问题/,
+    author: "沃伦·贝格尔",
+  },
+} as const;
+
+/**
+ * A book on the shelf, in either layout: the cover button of the grid
+ * ("<title> cover") or the row of the list ("<title> <author> <status>", with
+ * "cover <title>" after the title when the book has no cover image).
+ */
+export function coverOf(app: App, title: string | RegExp): Locator {
+  const source = typeof title === "string" ? `${escapeRegExp(title)}(?: |$)` : title.source.replace(/^\^/, "");
+  return app.getByRole("button", { name: new RegExp(`^${source}`) });
+}
+
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The book's pages: foliate-js renders them in an iframe inside closed shadow roots. */
+export function bookPage(app: App): Locator {
+  return app.locator("iframe").frame();
+}
+
+/**
+ * Opens a book from the shelf and waits until the reader has replaced the
+ * shelf (it fades out while the book loads) and the page has content.
+ */
+export async function openBook(app: App, title: string | RegExp): Promise<void> {
+  await coverOf(app, title).click();
+  await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
+  await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
+}
+
+/**
+ * Shows the reader's top bar unless it shows already. Space toggles it, so
+ * pressing blindly could hide it instead.
+ */
+export async function showReaderControls(app: App): Promise<void> {
+  const back = app.getByRole("button", { name: "Back to shelf" });
+  if (await back.isVisible()) return;
+  await app.keyboard.press(" ");
+  await expect(back).toBeVisible();
+}
+
+/**
+ * Opens a reader side panel (contents or notes) from the top bar unless it is
+ * open. A closed panel stays mounted beside the page, so "open" is its
+ * toggle's pressed state and the panel on screen.
+ */
+export async function openReaderPanel(app: App, panel: "Table of contents" | "Notes"): Promise<Locator> {
+  const region = app.getByRole("region", { name: panel });
+  await showReaderControls(app);
+  const toggle = app.getByRole("button", { name: panel, exact: true });
+  if ((await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(region).toBeInViewport();
+  return region;
+}
+
+/** Closes a reader side panel with its close button. */
+export async function closeReaderPanel(app: App, panel: "Table of contents" | "Notes"): Promise<void> {
+  const region = app.getByRole("region", { name: panel });
+  await region.getByRole("button", { name: panel === "Notes" ? "Close notes" : "Close contents" }).click();
+  await expect(region).not.toBeInViewport();
+}
+
+/** The reader's "page / pages · percent" line of the top bar. */
+export async function readerPosition(app: App): Promise<{ page: number; pages: number }> {
+  await showReaderControls(app);
+  const line = app.getByText(/^\d+ \/ \d+ · \d+%$/);
+  await expect(line).toBeVisible();
+  const [, page, pages] = (await line.innerText()).match(/^(\d+) \/ (\d+)/) ?? [];
+  return { page: Number(page), pages: Number(pages) };
+}
+
+/** Leaves the reader for the shelf. */
+export async function backToShelf(app: App): Promise<void> {
+  await showReaderControls(app);
+  await app.getByRole("button", { name: "Back to shelf" }).click();
+  await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
+}
+
+/** Opens one of the primary sections: Library, Agent or Notes. */
+export async function goTo(app: App, section: "Library" | "Agent" | "Notes"): Promise<void> {
+  const button = app.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: section });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-current", "page");
+}

@@ -59,6 +59,7 @@ import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
 import { usePanelSwipeDismiss } from "../hooks/usePanelSwipeDismiss";
 import { contributionText } from "../../../i18n/plugin-text";
+import { readerChrome } from "../lib/reader-chrome-visibility";
 
 /** Panels a phone opens in the bottom bar's drawer. */
 type ReaderDrawer = "appearance";
@@ -298,12 +299,31 @@ export function ReaderShellOverlay({
     ...readerPluginActions.map((action) => pluginMenuId(action.key)),
   ]);
 
+  // An overflowed header search button has no anchor for its popup.
+  const searchDialog = !isPhone && !readerLayout.visible.includes("core:find");
+  // Phone sheets rise from the bottom edge: the contents, the notes and the
+  // book search are tall, and the reader's bars step aside for them;
+  // appearance is the bottom bar's own drawer, or a short sheet when the
+  // toolbar sits at the top. A pinned top bar or dock stays without the chrome.
+  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown } = readerChrome({
+    isPhone,
+    visible,
+    headerPinned,
+    leftShown,
+    searchOpen,
+    searchDialog,
+    sideOpen,
+    sideView,
+    appearanceOpen,
+    toolbarOnTop,
+  });
+
   // The side panel's content: docked at the left edge on wider screens, in a
   // tall sheet on a phone.
   const sidePanel = (view: ReaderSideView) => (
     <ReaderContentsPanel
       bookId={bookId}
-      shown={visible && sideOpen}
+      shown={sideShown(view)}
       view={view}
       notes={{
         annotations,
@@ -345,7 +365,7 @@ export function ReaderShellOverlay({
   } = {}) => (
     <ReaderSearchPanel
       bookId={bookId}
-      shown={visible && searchOpen}
+      shown={searchShown}
       showCancel={showCancel}
       focusRestored={focusRestored}
       className={className}
@@ -631,32 +651,12 @@ export function ReaderShellOverlay({
   // their icon is in the toolbar or in "More". The desktop header needs a
   // dialog for appearance once it is arranged into the overflow menu.
   const appearanceDialog = !isPhone && !readerLayout.visible.includes("core:appearance");
-  // An overflowed header search button has no anchor for its popup.
-  const searchDialog = !isPhone && !readerLayout.visible.includes("core:find");
-  // Phone sheets rise from the bottom edge: the contents, the notes and the
-  // book search are tall, and the reader's bars step aside for them;
-  // appearance is the bottom bar's own drawer, or a short sheet when the
-  // toolbar sits at the top.
-  type PhoneSheet = ReaderSideView | "search" | "appearance";
-  const phoneSheet: PhoneSheet | null = !isPhone
-    ? null
-    : searchOpen
-      ? "search"
-      : sideOpen
-        ? sideView
-        : toolbarOnTop && appearanceOpen
-          ? "appearance"
-          : null;
-  const barsVisible = visible && (phoneSheet === null || phoneSheet === "appearance");
-  // A pinned top bar (never on a phone) stays while the chrome comes and goes;
-  // the reader workspace starts the page below it.
-  const topBarShown = barsVisible || headerPinned;
   const closePhoneSheet = () => {
     if (searchOpen) setSearchOpen(false);
     else if (sideOpen) closeSide();
     else setAppearanceOpen(false);
   };
-  const renderPhoneSheet = (key: PhoneSheet): ReaderSheetContent =>
+  const renderPhoneSheet = (key: NonNullable<typeof phoneSheet>): ReaderSheetContent =>
     key === "search"
       ? { title: t("contentsSearchLabel"), tall: true, body: searchPanel({ showCancel: true, focusRestored: false }) }
       : key === "appearance"

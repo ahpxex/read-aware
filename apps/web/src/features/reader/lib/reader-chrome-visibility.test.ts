@@ -1,0 +1,55 @@
+import { describe, expect, it } from "bun:test";
+import { readerChrome, type ReaderChromeInput } from "./reader-chrome-visibility";
+
+const desktop: ReaderChromeInput<"contents" | "notes"> = {
+  isPhone: false,
+  visible: false,
+  headerPinned: false,
+  leftShown: false,
+  searchOpen: false,
+  searchDialog: false,
+  sideOpen: false,
+  sideView: "contents",
+  appearanceOpen: false,
+  toolbarOnTop: false,
+};
+
+describe("readerChrome", () => {
+  it("shows the search popup only while its top bar shows", () => {
+    expect(readerChrome({ ...desktop, searchOpen: true }).searchShown).toBe(false);
+    expect(readerChrome({ ...desktop, searchOpen: true, visible: true }).searchShown).toBe(true);
+  });
+
+  it("keeps the search on screen in a pinned top bar while the chrome is hidden", () => {
+    const chrome = readerChrome({ ...desktop, searchOpen: true, headerPinned: true });
+    expect(chrome.topBarShown).toBe(true);
+    expect(chrome.barsVisible).toBe(false);
+    expect(chrome.searchShown).toBe(true);
+  });
+
+  it("shows the search dialog whenever it is open", () => {
+    expect(readerChrome({ ...desktop, searchOpen: true, searchDialog: true }).searchShown).toBe(true);
+    expect(readerChrome({ ...desktop, searchDialog: true }).searchShown).toBe(false);
+  });
+
+  it("shows a dock pinned beside the page without the chrome, and only its own view", () => {
+    const pinned = readerChrome({ ...desktop, sideOpen: true, leftShown: true });
+    expect(pinned.sideShown("contents")).toBe(true);
+    expect(pinned.sideShown("notes")).toBe(false);
+    expect(readerChrome({ ...desktop, sideOpen: true }).sideShown("contents")).toBe(false);
+  });
+
+  it("gives a phone one sheet at a time, the search first, and steps the bars aside", () => {
+    const phone = { ...desktop, isPhone: true, visible: true };
+    const both = readerChrome({ ...phone, searchOpen: true, sideOpen: true, sideView: "notes" });
+    expect(both.phoneSheet).toBe("search");
+    expect(both.searchShown).toBe(true);
+    expect(both.sideShown("notes")).toBe(false);
+    expect(both.barsVisible).toBe(false);
+    const notes = readerChrome({ ...phone, sideOpen: true, sideView: "notes" });
+    expect(notes.sideShown("notes")).toBe(true);
+    const appearance = readerChrome({ ...phone, appearanceOpen: true, toolbarOnTop: true });
+    expect(appearance.phoneSheet).toBe("appearance");
+    expect(appearance.barsVisible).toBe(true);
+  });
+});

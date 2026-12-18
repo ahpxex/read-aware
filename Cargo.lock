@@ -6519,6 +6519,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-understudy"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "block",
+ "cocoa",
+ "log",
+ "objc",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "tauri-plugin-updater"
 version = "2.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

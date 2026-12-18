@@ -71,7 +71,7 @@ function prepareOnce(prepare: () => Promise<Prepared>): () => Promise<Prepared> 
 const IOS_DEVICE: IosSimulatorOptions = { name: "ReadAware E2E", deviceType: "iPhone 17 Pro" };
 const IOS_APP = join(DESKTOP, "src-tauri/gen/apple/build/arm64-sim/ReadAware.app");
 
-/** Builds the simulator app and `ra`, and boots the test simulator. */
+/** Builds the simulator app and `ra`, and boots the test simulator for the run unless it is up already. */
 export async function prepareIos(log: (line: string) => void = () => {}): Promise<Prepared> {
   await buildRa(log);
   log("Building ReadAware for the iOS simulator…");
@@ -93,8 +93,8 @@ export async function prepareIos(log: (line: string) => void = () => {}): Promis
   );
   log(`Booting the simulator "${IOS_DEVICE.name}"…`);
   const simulator = await IosSimulator.ensure(IOS_DEVICE);
-  await simulator.boot();
-  return {};
+  // A simulator someone booted stays up; one booted for the run shuts down after it.
+  return (await simulator.boot()) ? { stop: () => simulator.shutdown() } : {};
 }
 
 const prepareIosOnce = prepareOnce(prepareIos);
@@ -166,7 +166,7 @@ const ANDROID_APK = join(
   "src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk",
 );
 
-/** Builds the emulator app and `ra`, and starts the test emulator. */
+/** Builds the emulator app and `ra`, and starts the test emulator for the run unless it is up already. */
 export async function prepareAndroid(log: (line: string) => void = () => {}): Promise<Prepared> {
   const { sdk, javaHome, ndk } = androidToolchain();
   await buildRa(log);
@@ -193,7 +193,8 @@ export async function prepareAndroid(log: (line: string) => void = () => {}): Pr
   const emulator = await AndroidEmulator.start(androidDevice());
   log("Installing ReadAware on it…");
   await emulator.install(ANDROID_APK);
-  return {};
+  // An emulator someone started stays up; one started for the run stops after it.
+  return emulator.launched ? { stop: () => emulator.stop() } : {};
 }
 
 const prepareAndroidOnce = prepareOnce(prepareAndroid);

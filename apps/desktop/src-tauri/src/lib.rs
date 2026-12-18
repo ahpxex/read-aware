@@ -1317,6 +1317,8 @@ pub fn run() {
             book_text::book_text_outline,
             book_text::book_text_search,
             book_text::book_text_cancel_search,
+            book_text::book_text_fold_locales,
+            book_text::book_text_search_candidates,
             book_text::book_text_remove,
             book_archive::book_archive_texts,
             palm_book::book_records_open,

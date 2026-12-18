@@ -4999,6 +4999,7 @@ dependencies = [
  "image",
  "jiff",
  "log",
+ "memchr",
  "miniz_oxide 0.8.9",
  "objc",
  "percent-encoding",

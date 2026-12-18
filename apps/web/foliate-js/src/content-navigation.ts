@@ -1,7 +1,13 @@
 import { checkContentText } from "./content-budget.js";
 import type { Book } from "./book.js";
 import * as CFI from "./epubcfi.js";
-import { searchAsync, matcherSearchOptions, type SearchExcerpt, type SearchMatcherOptions } from "./search.js";
+import {
+  foldSearchIndex,
+  searchAsync,
+  matcherSearchOptions,
+  type SearchExcerpt,
+  type SearchMatcherOptions,
+} from "./search.js";
 import { collectTextAsync, textWalker } from "./text-walker.js";
 
 export type TextQuote = { exact: string; prefix?: string; suffix?: string };
@@ -103,6 +109,28 @@ export async function* searchContentSection(
       };
     }
   }
+}
+
+/** What `searchContentSection` searches in a section, folded for the stored index. */
+export type SectionSearchIndex = { text: string; locale: string; hasText: boolean };
+
+/**
+ * A document section's searchable text folded as `searchContentSection`
+ * folds it, in the locale it searches it in: the same text nodes, the same
+ * fold (`foldSearchIndex`). `hasText` is what its `textLength` reports.
+ */
+export async function documentSearchIndex(doc: Document, signal?: AbortSignal): Promise<SectionSearchIndex> {
+  const { strings } = await collectTextAsync(doc, undefined, signal);
+  const locales = String(matcherSearchOptions(doc, { matchDiacritics: true }).locales ?? "en");
+  const folded = await foldSearchIndex(strings, locales, signal);
+  return { ...folded, hasText: strings.join("").trim().length > 0 };
+}
+
+/** The same for a section read as plain text (`getText`), searched in English. */
+export async function plainSearchIndex(text: string, signal?: AbortSignal): Promise<SectionSearchIndex> {
+  const checked = checkContentText(text);
+  const folded = await foldSearchIndex([checked], "en", signal);
+  return { ...folded, hasText: checked.trim().length > 0 };
 }
 
 const compact = (text: string) => text.replace(/[\s\u00ad]/gu, "");

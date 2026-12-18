@@ -5,6 +5,8 @@ import { parseNavigation } from "./book-text-record";
 import { createMemoryBookTextStorage } from "./book-text-storage";
 import { extractWhole } from "../../../../tests/helpers/book-text";
 import { ensureUsableToc, navigationState } from "../../reader/lib/toc-synthesis";
+import { foldSearchQuery } from "../../../../foliate-js/src/search";
+import { withDom } from "../../../../tests/helpers/foliate-dom";
 
 function book(html: string[], toc: FoliateBook["toc"]): FoliateBook {
   return {
@@ -230,3 +232,26 @@ test("a stopped extraction resumes from the sections it stored and publishes the
   expect(rebuilt.run.generation).not.toBe(resumed.run.generation);
   expect(rebuilt.chapters).toEqual(whole.chapters);
 });
+
+test("each section is stored with its search index: the text the search reads, folded as it folds it", () =>
+  // The webview's DOM globals, which the engine's text walk uses.
+  withDom(async () => {
+    const storage = createMemoryBookTextStorage();
+    const warnings: unknown[] = [];
+    await extractWhole(
+      book(
+        ['<html lang="tr"><body><p>İSTANBUL <em>Ünlü</em></p><script>hidden()</script></body></html>', "<p>  </p>"],
+        [],
+      ),
+      { storage, warn: (_message, error) => warnings.push(error) },
+    );
+    const pieces = storage.books.get("b")!.pieces;
+    expect(warnings).toEqual([]);
+    // Scripts are not searched; the document's language is the fold's.
+    expect(pieces.get(0)!.searchIndex).toEqual({
+      text: foldSearchQuery("İSTANBUL Ünlü", "tr"),
+      locale: "tr",
+      hasText: true,
+    });
+    expect(pieces.get(1)!.searchIndex).toEqual({ text: " ", locale: "en", hasText: false });
+  }));

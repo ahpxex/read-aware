@@ -207,6 +207,10 @@ const IN_MEMORY_LOCKS: &[(&str, &str)] = &[
         "registers and drops the search's cancel flag in an in-memory map",
     ),
     (
+        "book_text_search_candidates",
+        "registers and drops the prefilter's cancel flag in an in-memory map",
+    ),
+    (
         "local_api_attach",
         "resets the bridge's pending-request map",
     ),

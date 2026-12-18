@@ -6,7 +6,7 @@
 //! database's: a long write or scan of one book holds neither the library nor
 //! another book. A search reads on a connection of its own and can be
 //! cancelled by the id its caller gave it.
-use read_aware_store::book_text::{self, search};
+use read_aware_store::book_text::{self, prefilter, search};
 use read_aware_store::storage::{context_bundle_publication::advance_context_source, DataDir, Db};
 use serde_json::value::RawValue;
 use std::collections::HashMap;
@@ -85,10 +85,11 @@ pub async fn book_text_put_pieces(
     book_id: String,
     generation: String,
     items: Vec<book_text::PieceItem>,
+    folds: Vec<book_text::FoldItem>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("book_text_put_pieces", move || {
         with_book(&app, &book_id, |conn| {
-            book_text::put_pieces(conn, &generation, items)
+            book_text::put_pieces(conn, &generation, items, folds)
         })
     })
     .await
@@ -245,6 +246,18 @@ pub async fn book_text_outline(
     .await
 }
 
+/// A read-only connection to the book's file, for a scan that runs beside
+/// its writer.
+fn reader(app: &AppHandle, book_id: &str) -> Result<rusqlite::Connection, CommandError> {
+    let data_dir = app.state::<DataDir>();
+    book_text::open_reader(&data_dir.0, book_id)?.ok_or_else(|| {
+        CommandError::new(
+            "reader/stale-location",
+            "The book's derived text was replaced",
+        )
+    })
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn book_text_search(
@@ -264,21 +277,66 @@ pub async fn book_text_search(
             .insert(id.clone(), cancelled.clone());
     }
     let task_app = app.clone();
+    let flag = cancelled.clone();
     let result = crate::storage::blocking("book_text_search", move || {
-        let data_dir = task_app.state::<DataDir>();
-        let conn = book_text::open_reader(&data_dir.0, &book_id)?.ok_or_else(|| {
-            CommandError::new(
-                "reader/stale-location",
-                "The book's derived text was replaced",
-            )
-        })?;
         search::search(
-            &conn,
+            &|| reader(&task_app, &book_id),
             &generation,
             &queries,
             limit.min(100),
             through,
-            &|| cancelled.load(Ordering::Relaxed),
+            &|| flag.load(Ordering::Relaxed),
+        )
+    })
+    .await;
+    if let Some(id) = &search_id {
+        app.state::<Searches>().0.lock()?.remove(id);
+    }
+    result
+}
+
+#[tauri::command]
+pub async fn book_text_fold_locales(
+    app: AppHandle,
+    book_id: String,
+    generation: String,
+) -> Result<Vec<String>, CommandError> {
+    crate::storage::blocking("book_text_fold_locales", move || {
+        prefilter::fold_locales(&reader(&app, &book_id)?, &generation)
+    })
+    .await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn book_text_search_candidates(
+    app: AppHandle,
+    book_id: String,
+    generation: String,
+    needles: Vec<prefilter::Needle>,
+    scope: Option<Vec<[u32; 2]>>,
+    from: u32,
+    want: usize,
+    search_id: Option<String>,
+) -> Result<prefilter::Candidates, CommandError> {
+    let cancelled = Arc::new(AtomicBool::new(false));
+    if let Some(id) = &search_id {
+        app.state::<Searches>()
+            .0
+            .lock()?
+            .insert(id.clone(), cancelled.clone());
+    }
+    let task_app = app.clone();
+    let flag = cancelled.clone();
+    let result = crate::storage::blocking("book_text_search_candidates", move || {
+        prefilter::candidates(
+            &|| reader(&task_app, &book_id),
+            &generation,
+            &needles,
+            scope.as_deref(),
+            from,
+            want.min(10_000),
+            &|| flag.load(Ordering::Relaxed),
         )
     })
     .await;

@@ -58,6 +58,13 @@ export function createBookTextIpc(): BookTextIpc {
         });
       case "book_text_put_pieces": {
         const pieces: TextPiece[] = [];
+        const folds = new Map<number, NonNullable<TextPiece["searchIndex"]>>();
+        for (const item of args.folds as (PartItem & { sectionIndex: number })[]) {
+          const whole = assemble(`${bookId}\n${generation}\nfold\n${item.sectionIndex}`, item);
+          if (whole === null) continue;
+          const done = item.done!;
+          folds.set(item.sectionIndex, { text: whole, locale: String(done.locale), hasText: done.hasText === true });
+        }
         for (const item of args.items as (PartItem & { sectionIndex: number })[]) {
           const whole = assemble(`${bookId}\n${generation}\npiece\n${item.sectionIndex}`, item);
           if (whole === null) continue;
@@ -70,6 +77,16 @@ export function createBookTextIpc(): BookTextIpc {
             layout: done.layout as TextPiece["layout"],
             ...(done.outline ? { outline: done.outline as TextPiece["outline"] } : {}),
           });
+        }
+        // A fold arrives in the call that completes its section, or after it.
+        for (const [sectionIndex, searchIndex] of folds) {
+          const piece = pieces.find((candidate) => candidate.sectionIndex === sectionIndex);
+          if (piece) piece.searchIndex = searchIndex;
+          else {
+            const stored = text.books.get(bookId)?.pieces.get(sectionIndex);
+            if (!stored) throw new Error("book text IPC: a fold without its section");
+            stored.searchIndex = searchIndex;
+          }
         }
         return text.putPieces(bookId, generation, pieces);
       }
@@ -153,6 +170,15 @@ export function createBookTextIpc(): BookTextIpc {
           queries: args.queries as string[],
           limit: Number(args.limit),
           ...(args.through === null ? {} : { throughChapterIndex: Number(args.through) }),
+        });
+      case "book_text_fold_locales":
+        return text.foldLocales(bookId, generation);
+      case "book_text_search_candidates":
+        return text.searchCandidates(bookId, generation, {
+          needles: args.needles as { locale: string; text: string }[],
+          scope: args.scope as [number, number][] | null,
+          from: Number(args.from),
+          want: Number(args.want),
         });
       // A headless search runs to its end at once; there is nothing in flight to cancel.
       case "book_text_cancel_search":

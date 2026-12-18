@@ -14,6 +14,11 @@
 //! Readers name the `generation` they read: a rebuild starts a new one, and a
 //! read of a replaced generation fails as stale instead of mixing two.
 //!
+//! Each section is stored with its search index, the text the reader's
+//! in-book search reads folded as that search folds it (`prefilter`), so a
+//! search skips the sections that cannot hold its query; a scan of a whole
+//! book (`search`, `prefilter`) reads on several read-only connections at once.
+//!
 //! The JavaScript side owns what the text means. This side stores it: texts
 //! arrive in parts (bounded IPC messages), lengths and offsets are UTF-16 code
 //! units counted by the writer, and structured fields the reader alone
@@ -27,11 +32,20 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 
+#[path = "book_text_prefilter.rs"]
+pub mod prefilter;
+#[path = "book_text_scan.rs"]
+mod scan;
 #[path = "book_text_search.rs"]
 pub mod search;
 
 /// The stored layout. A file of another format is discarded and rebuilt.
-pub const FORMAT: i64 = 11;
+pub const FORMAT: i64 = 12;
+/// Pages of a new file. A chapter's text runs to tens of kilobytes, so small
+/// pages split every read into thousands of system calls: a whole-book scan
+/// of a billion-character book took 19.6 s on 4 KiB pages and 3.7-4.4 s on
+/// 32 KiB, for 11% more file than 4 KiB; 64 KiB was no faster and larger.
+const PAGE_SIZE: u32 = 32 * 1024;
 /// The most UTF-16 units one stored part may hold (the writer's parts are smaller).
 pub const MAX_PART_UNITS: usize = 1 << 20;
 /// The most a single read returns, so one response stays a bounded IPC message.
@@ -117,6 +131,20 @@ CREATE TABLE IF NOT EXISTS piece_text (
   text          TEXT NOT NULL,
   PRIMARY KEY (section_index, part)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS piece_folds (
+  section_index INTEGER PRIMARY KEY,
+  locale        TEXT NOT NULL,
+  units         INTEGER NOT NULL,
+  parts         INTEGER NOT NULL,
+  has_text      INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS piece_fold_text (
+  section_index INTEGER NOT NULL,
+  part          INTEGER NOT NULL,
+  units         INTEGER NOT NULL,
+  text          TEXT NOT NULL,
+  PRIMARY KEY (section_index, part)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS failures (
   section_index INTEGER PRIMARY KEY,
   code          TEXT NOT NULL
@@ -162,6 +190,8 @@ pub fn open(data_dir: &Path, book_id: &str) -> Result<Connection, CommandError> 
 
 fn open_file(path: &Path) -> Result<Connection, CommandError> {
     let conn = Connection::open(path)?;
+    // Takes effect only on a new file, and only before it is journaled.
+    conn.execute_batch(&format!("PRAGMA page_size = {PAGE_SIZE};"))?;
     conn.query_row("PRAGMA journal_mode = WAL", [], |row| {
         row.get::<_, String>(0)
     })?;
@@ -428,11 +458,16 @@ pub fn begin(
                 "DELETE FROM piece_text WHERE section_index NOT IN (SELECT section_index FROM pieces)",
                 [],
             )?;
+            tx.execute(
+                "DELETE FROM piece_fold_text WHERE section_index NOT IN (SELECT section_index FROM piece_folds)",
+                [],
+            )?;
         }
     } else {
         tx.execute_batch(
-            "DELETE FROM run; DELETE FROM pieces; DELETE FROM piece_text; DELETE FROM failures;
-             DELETE FROM unsupported; DELETE FROM chapters; DELETE FROM chapter_text;",
+            "DELETE FROM run; DELETE FROM pieces; DELETE FROM piece_text; DELETE FROM piece_folds;
+             DELETE FROM piece_fold_text; DELETE FROM failures; DELETE FROM unsupported;
+             DELETE FROM chapters; DELETE FROM chapter_text;",
         )?;
         tx.execute(
             "INSERT INTO run (id, book_id, content_version, generation, section_count, required,
@@ -486,6 +521,21 @@ fn writable(tx: &Transaction, generation: &str) -> Result<(u32, String), Command
     }
 }
 
+/// The run a reader of sections names, finalized or not: the generation must
+/// be the file's.
+fn current(conn: &Connection, generation: &str) -> Result<(), CommandError> {
+    let current: Option<String> = conn
+        .query_row("SELECT generation FROM run WHERE id = 1", [], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    if current.as_deref() == Some(generation) {
+        Ok(())
+    } else {
+        Err(stale())
+    }
+}
+
 /// The finalized run a reader names.
 fn readable(conn: &Connection, generation: &str) -> Result<(), CommandError> {
     let current = conn
@@ -530,6 +580,30 @@ pub struct PieceItem {
     pub text: String,
     #[serde(default)]
     pub done: Option<PieceDone>,
+}
+
+/// A section's text folded as the reader's search folds it (see
+/// `foldSearchIndex` in foliate-js/src/search.ts), for finding the sections a
+/// search cannot match without reading them (`prefilter`): one part of it,
+/// and with the last part the locale it was folded in.
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FoldItem {
+    pub section_index: u32,
+    pub part: u32,
+    pub text: String,
+    #[serde(default)]
+    pub done: Option<FoldDone>,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FoldDone {
+    pub parts: u32,
+    pub units: u64,
+    pub locale: String,
+    /// Whether the text the reader searches is more than whitespace.
+    pub has_text: bool,
 }
 
 fn store_part(
@@ -579,6 +653,7 @@ pub fn put_pieces(
     conn: &mut Connection,
     generation: &str,
     items: Vec<PieceItem>,
+    folds: Vec<FoldItem>,
 ) -> Result<(), CommandError> {
     let tx = conn.transaction()?;
     let (section_count, required) = writable(&tx, generation)?;
@@ -632,6 +707,50 @@ pub fn put_pieces(
         if done.has_text {
             tx.execute("UPDATE run SET has_text = 1 WHERE id = 1", [])?;
         }
+    }
+    for fold in folds {
+        if fold.section_index >= section_count || !required.contains(&fold.section_index) {
+            return Err(invalid("A section outside the run's required sections"));
+        }
+        store_part(
+            &tx,
+            "piece_fold_text",
+            "section_index",
+            fold.section_index,
+            fold.part,
+            &fold.text,
+        )?;
+        let Some(done) = fold.done else { continue };
+        let units = stored_parts(
+            &tx,
+            "piece_fold_text",
+            "section_index",
+            fold.section_index,
+            done.parts,
+        )?;
+        if units != done.units {
+            return Err(invalid("A folded section's length differs from its parts"));
+        }
+        // Folded text stands for a stored section, written with it.
+        let stored: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM pieces WHERE section_index = ?1)",
+            [fold.section_index],
+            |row| row.get(0),
+        )?;
+        if !stored || done.locale.is_empty() || done.locale.len() > 256 {
+            return Err(invalid("Folded text without its section"));
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO piece_folds (section_index, locale, units, parts, has_text)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                fold.section_index,
+                done.locale,
+                done.units as i64,
+                done.parts,
+                done.has_text
+            ],
+        )?;
     }
     tx.commit()?;
     Ok(())
@@ -694,14 +813,7 @@ pub fn piece_cuts(
     limit: u32,
     outlines: bool,
 ) -> Result<Vec<PieceCuts>, CommandError> {
-    let current: Option<String> = conn
-        .query_row("SELECT generation FROM run WHERE id = 1", [], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    if current.as_deref() != Some(generation) {
-        return Err(stale());
-    }
+    current(conn, generation)?;
     let mut stmt = conn.prepare(
         "SELECT section_index, href, chars, has_text, cuts, outline FROM pieces
          WHERE section_index >= ?1 ORDER BY section_index LIMIT ?2",
@@ -801,14 +913,7 @@ pub fn read_piece(
     from_part: u32,
     budget: usize,
 ) -> Result<Option<PieceRead>, CommandError> {
-    let current: Option<String> = conn
-        .query_row("SELECT generation FROM run WHERE id = 1", [], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    if current.as_deref() != Some(generation) {
-        return Err(stale());
-    }
+    current(conn, generation)?;
     let row = conn
         .query_row(
             "SELECT href, chars, parts, cuts, layout FROM pieces WHERE section_index = ?1",

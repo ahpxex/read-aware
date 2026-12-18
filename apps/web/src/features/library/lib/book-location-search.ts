@@ -7,8 +7,16 @@ import {
 } from "@read-aware/core";
 import type { FoliateBook, FoliateTocItem } from "../../reader/lib/foliate-engine";
 import type { searchContentSection } from "../../../../foliate-js/src/content-navigation";
+import { foldSearchQuery } from "../../../../foliate-js/src/search";
+import { createLogger } from "../../../platform/logger";
 import { digestContent } from "./content-version";
 import { contentSections } from "./book-content-sections";
+import type { StoredSearchIndexes } from "./book-text-repository";
+import type { SearchCandidates } from "./book-text-storage";
+
+const log = createLogger("book-location-search");
+/** Sections the reader's search parses and folds per page of results. */
+const SECTIONS_PER_PAGE = 32;
 
 type Cursor = {
   version: string;
@@ -115,13 +123,30 @@ export function validateLocationSearch(input: BookLocationSearch): void {
   }
 }
 
-/** Pagination operates on a leased immutable revision; the host owns the lease. */
+/** `sections` (ascending) as ascending `[start, end)` ranges, or null when they are every section. */
+function sectionScope(sections: number[], count: number): [number, number][] | null {
+  const ranges: [number, number][] = [];
+  for (const index of sections) {
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === index) last[1] = index + 1;
+    else ranges.push([index, index + 1]);
+  }
+  return ranges.length === 1 && ranges[0]![0] === 0 && ranges[0]![1] === count ? null : ranges;
+}
+
+/**
+ * Pagination operates on a leased immutable revision; the host owns the lease.
+ * With `indexes` (the search indexes stored with the book's text), sections
+ * whose index lacks the query are skipped unread: they cannot hold a hit, so
+ * the pages are the same, and only the sections searched count against a page.
+ */
 export async function searchLocationsInBook(
   book: FoliateBook,
   contentVersion: string,
   input: BookLocationSearch,
   searchSection: typeof searchContentSection,
   signal?: AbortSignal,
+  indexes?: StoredSearchIndexes | null,
 ): Promise<BookLocationSearchPage> {
   validateLocationSearch(input);
   signal?.throwIfAborted();
@@ -147,12 +172,38 @@ export async function searchLocationsInBook(
   let { supported, unsupported, textSeen } = cursor;
   const continuation = (section: number, match: number) =>
     encodeCursor({ version: contentVersion, query: key, section, match, textSeen, supported, unsupported });
+  const needles = indexes?.locales.map((locale) => ({ locale, text: foldSearchQuery(query, locale) }));
+  let skips = needles?.every((needle) => needle.text) ? indexes : null;
+  const scope = skips ? sectionScope(sections, book.sections.length) : null;
+  let candidates: (Omit<SearchCandidates, "sections"> & { sections: Set<number> }) | null = null;
+  let searched = 0;
   for (let position = cursor.section; position < sections.length; position++) {
     signal?.throwIfAborted();
     const sectionIndex = sections[position];
     const section = book.sections[sectionIndex];
     supported ||= !!(section.createDocument || section.getText);
     unsupported ||= !(section.createDocument || section.getText);
+    if (skips && needles && (!candidates || sectionIndex >= candidates.through)) {
+      try {
+        const found = await skips.candidates(
+          { needles, scope, from: sectionIndex, want: SECTIONS_PER_PAGE - searched },
+          signal,
+        );
+        candidates = { ...found, sections: new Set(found.sections) };
+        textSeen ||= found.textSeen;
+      } catch (error) {
+        signal?.throwIfAborted();
+        // The indexes only spare reading sections: without them every section is read.
+        log.warn("Looking up the sections a search can skip failed", error);
+        skips = null;
+        candidates = null;
+      }
+    }
+    if (candidates && sectionIndex < candidates.through && !candidates.sections.has(sectionIndex)) {
+      result.scannedSections = position + 1;
+      continue;
+    }
+    searched++;
     let match = 0;
     for await (const hit of searchSection(
       book,
@@ -188,7 +239,7 @@ export async function searchLocationsInBook(
     }
     result.scannedSections = position + (result.nextCursor ? 0 : 1);
     if (result.nextCursor) break;
-    if (position - cursor.section >= 31 && position + 1 < sections.length) {
+    if (searched >= SECTIONS_PER_PAGE && position + 1 < sections.length) {
       result.nextCursor = continuation(position + 1, 0);
       break;
     }

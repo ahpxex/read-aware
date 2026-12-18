@@ -31,6 +31,20 @@ import {
 } from "./book-text-record";
 
 export type BookTextSearchInput = { queries: string[]; limit: number; throughChapterIndex?: number };
+/**
+ * The sections an in-book search reads from `from` on (see
+ * book_text_prefilter.rs): the query folded per locale (`foldSearchQuery`),
+ * the sections searched as ascending `[start, end)` ranges (all when null),
+ * and how many candidates to find.
+ */
+export type SearchCandidatesInput = {
+  needles: { locale: string; text: string }[];
+  scope: [number, number][] | null;
+  from: number;
+  want: number;
+};
+/** Candidates in order; every section in scope before `through` not listed lacks the query. */
+export type SearchCandidates = { sections: number[]; through: number; textSeen: boolean };
 
 export interface BookTextStorage {
   /** The stored run, or null when nothing was extracted. */
@@ -69,6 +83,15 @@ export interface BookTextStorage {
   ): Promise<{ text?: string; layout?: ChapterLayout } | null>;
   outline(bookId: string, generation: string): Promise<NavigationItem[] | null>;
   search(bookId: string, generation: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]>;
+  /** The locales the stored sections' search indexes were folded in, of the current generation. */
+  foldLocales(bookId: string, generation: string): Promise<string[]>;
+  /** The sections of the current generation an in-book search cannot skip. */
+  searchCandidates(
+    bookId: string,
+    generation: string,
+    input: SearchCandidatesInput,
+    signal?: AbortSignal,
+  ): Promise<SearchCandidates>;
   remove(bookId: string): Promise<void>;
 }
 
@@ -142,6 +165,24 @@ type RawChapter = Omit<ChapterMeta, "title"> & { title?: string | null };
 
 /** Over the native store (book_text.rs), through `platform/ipc`. */
 export function createNativeBookTextStorage(call: typeof invoke = invoke): BookTextStorage {
+  /** A native scan its signal cancels, by the id it is started with. */
+  const cancellable = async <T>(signal: AbortSignal | undefined, start: (searchId: string) => Promise<T>) => {
+    signal?.throwIfAborted();
+    const searchId = crypto.randomUUID();
+    const cancel = () => {
+      void call("book_text_cancel_search", { searchId }).catch(() => {
+        /* The scan ends on its own; a cancellation that misses it changes nothing. */
+      });
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+    try {
+      const result = await start(searchId);
+      signal?.throwIfAborted();
+      return result;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+    }
+  };
   const pieceRead = async (bookId: string, generation: string, sectionIndex: number, fromPart: number) =>
     call<PieceRead | null>("book_text_read_piece", {
       bookId,
@@ -172,8 +213,10 @@ export function createNativeBookTextStorage(call: typeof invoke = invoke): BookT
         reset: input.reset,
       }),
     putPieces: async (bookId, generation, pieces) => {
-      const items = pieces.flatMap((piece) =>
-        partItems(piece.text, {
+      // A section's search index follows its text, in the same writes.
+      type Entry = { fold: boolean; sectionIndex: number } & PartItem<unknown>;
+      const entries: Entry[] = pieces.flatMap((piece) => [
+        ...partItems(piece.text, {
           parts: textParts(piece.text).length,
           chars: piece.text.length,
           href: piece.href ?? null,
@@ -181,9 +224,21 @@ export function createNativeBookTextStorage(call: typeof invoke = invoke): BookT
           cuts: piece.cuts,
           layout: piece.layout,
           outline: piece.outline ?? null,
-        }).map((item) => ({ sectionIndex: piece.sectionIndex, ...item })),
-      );
-      for (const batch of batches(items)) await call("book_text_put_pieces", { bookId, generation, items: batch });
+        }).map((item) => ({ fold: false, sectionIndex: piece.sectionIndex, ...item })),
+        ...(piece.searchIndex
+          ? partItems(piece.searchIndex.text, {
+              parts: textParts(piece.searchIndex.text).length,
+              units: piece.searchIndex.text.length,
+              locale: piece.searchIndex.locale,
+              hasText: piece.searchIndex.hasText,
+            }).map((item) => ({ fold: true, sectionIndex: piece.sectionIndex, ...item }))
+          : []),
+      ]);
+      for (const batch of batches(entries)) {
+        const items = batch.filter((entry) => !entry.fold).map(({ fold: _fold, ...item }) => item);
+        const folds = batch.filter((entry) => entry.fold).map(({ fold: _fold, ...item }) => item);
+        await call("book_text_put_pieces", { bookId, generation, items, folds });
+      }
     },
     putOutcomes: (bookId, generation, failures, unsupported) =>
       call("book_text_put_outcomes", { bookId, generation, failures, unsupported }),
@@ -309,30 +364,30 @@ export function createNativeBookTextStorage(call: typeof invoke = invoke): BookT
       if (!outline) throw corrupt();
       return outline;
     },
-    search: async (bookId, generation, input, signal) => {
-      signal?.throwIfAborted();
-      const searchId = crypto.randomUUID();
-      const cancel = () => {
-        void call("book_text_cancel_search", { searchId }).catch(() => {
-          /* The search ends on its own; a cancellation that misses it changes nothing. */
-        });
-      };
-      signal?.addEventListener("abort", cancel, { once: true });
-      try {
-        const hits = await call<ChapterHit[]>("book_text_search", {
+    search: (bookId, generation, input, signal) =>
+      cancellable<ChapterHit[]>(signal, (searchId) =>
+        call("book_text_search", {
           bookId,
           generation,
           queries: input.queries,
           limit: input.limit,
           through: input.throughChapterIndex ?? null,
           searchId,
-        });
-        signal?.throwIfAborted();
-        return hits;
-      } finally {
-        signal?.removeEventListener("abort", cancel);
-      }
-    },
+        }),
+      ),
+    foldLocales: (bookId, generation) => call<string[]>("book_text_fold_locales", { bookId, generation }),
+    searchCandidates: (bookId, generation, input, signal) =>
+      cancellable<SearchCandidates>(signal, (searchId) =>
+        call("book_text_search_candidates", {
+          bookId,
+          generation,
+          needles: input.needles,
+          scope: input.scope,
+          from: input.from,
+          want: input.want,
+          searchId,
+        }),
+      ),
     remove: (bookId) => call("book_text_remove", { bookId }),
   };
 }
@@ -446,7 +501,7 @@ export function createMemoryBookTextStorage(): BookTextStorage & { books: Map<st
     readPiece: async (bookId, generation, sectionIndex) => {
       const piece = current(bookId, generation).pieces.get(sectionIndex);
       if (!piece) return null;
-      const { outline: _outline, ...rest } = structuredClone(piece);
+      const { outline: _outline, searchIndex: _searchIndex, ...rest } = structuredClone(piece);
       return rest;
     },
     resetChapters: async (bookId, generation) => {
@@ -499,6 +554,37 @@ export function createMemoryBookTextStorage(): BookTextStorage & { books: Map<st
         .filter(([index]) => input.throughChapterIndex === undefined || index <= input.throughChapterIndex)
         .map(([, chapter]) => chapter);
       return searchChapters(chapters, input.queries, input.limit);
+    },
+    foldLocales: async (bookId, generation) => {
+      const book = current(bookId, generation);
+      const locales = new Set<string>();
+      for (const piece of book.pieces.values()) if (piece.searchIndex) locales.add(piece.searchIndex.locale);
+      return [...locales].sort();
+    },
+    searchCandidates: async (bookId, generation, input, signal) => {
+      signal?.throwIfAborted();
+      const book = current(bookId, generation);
+      const needles = new Map(input.needles.map((needle) => [needle.locale, needle.text]));
+      if (input.want < 1 || needles.size !== input.needles.length || [...needles.values()].some((text) => !text))
+        throw new AppError("library/invalid-input", "A prefilter needs one non-empty needle per locale");
+      const inScope = (index: number) =>
+        !input.scope || input.scope.some(([start, end]) => start <= index && index < end);
+      const result: SearchCandidates = { sections: [], through: book.run.sectionCount, textSeen: false };
+      for (let index = input.from; index < book.run.sectionCount; index++) {
+        if (!inScope(index)) continue;
+        const fold = book.pieces.get(index)?.searchIndex;
+        const needle = fold && needles.get(fold.locale);
+        if (fold && needle !== undefined && !fold.text.includes(needle)) {
+          result.textSeen ||= fold.hasText;
+          continue;
+        }
+        result.sections.push(index);
+        if (result.sections.length === input.want) {
+          result.through = index + 1;
+          break;
+        }
+      }
+      return result;
     },
     remove: async (bookId) => {
       books.delete(bookId);

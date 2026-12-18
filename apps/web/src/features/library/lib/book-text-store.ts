@@ -29,7 +29,7 @@ import { getRemoteBlobFetchConditions } from "../../../platform/sync/sync-schedu
 import { yieldTask } from "../../../../foliate-js/src/cooperative";
 import type { ChapterMeta } from "./book-text-record";
 export type { ChapterMeta, ExtractedChapter, NavigationItem } from "./book-text-record";
-export type { BookTextIndex, CapturedGeneration } from "./book-text-repository";
+export type { BookTextIndex, CapturedGeneration, StoredSearchIndexes } from "./book-text-repository";
 
 const log = createLogger("book-text");
 
@@ -111,6 +111,9 @@ export const createBookTextTaskOwner = (
     lifetime,
     createTextTaskHistory(origin, trackCleanup),
   );
+/** See `BookTextRepository.searchIndexes`. */
+export const getStoredSearchIndexes = (bookId: string, version: string, sectionCount: number, signal?: AbortSignal) =>
+  repository.searchIndexes(bookId, version, sectionCount, signal);
 export const getDigestChapterSource = (
   bookId: string,
   index: number,

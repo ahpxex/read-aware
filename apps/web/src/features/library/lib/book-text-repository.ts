@@ -21,7 +21,12 @@ import {
   type NavigationItem,
   type TextRun,
 } from "./book-text-record";
-import type { BookTextSearchInput, BookTextStorage } from "./book-text-storage";
+import type {
+  BookTextSearchInput,
+  BookTextStorage,
+  SearchCandidates,
+  SearchCandidatesInput,
+} from "./book-text-storage";
 
 import { BookTextScheduler } from "./book-text-scheduler";
 import {
@@ -53,6 +58,11 @@ export type BookTextDependencies = {
  * A book's published chapters, without their text: what lists, fences and
  * locating read. Text and layouts are read per chapter, by generation.
  */
+/** What `searchIndexes` finds: the locales the indexes were folded in, and the lookup of candidates. */
+export type StoredSearchIndexes = {
+  locales: string[];
+  candidates(input: SearchCandidatesInput, signal?: AbortSignal): Promise<SearchCandidates>;
+};
 export type BookTextIndex = {
   bookId: string;
   contentVersion: string;
@@ -400,6 +410,29 @@ export class BookTextRepository {
         this.forget(bookId);
       }
     }
+  }
+
+  /**
+   * The search indexes stored with a content version's sections so far,
+   * finalized or not, without starting an extraction: what lets an in-book
+   * search skip sections. Null when none is stored for this version.
+   */
+  async searchIndexes(
+    bookId: string,
+    version: string,
+    sectionCount: number,
+    signal?: AbortSignal,
+  ): Promise<StoredSearchIndexes | null> {
+    const run = await this.run(bookId, version);
+    signal?.throwIfAborted();
+    if (!run || run.sectionCount !== sectionCount) return null;
+    const { generation } = run;
+    const locales = await this.storage.foldLocales(bookId, generation);
+    if (!locales.length) return null;
+    return {
+      locales,
+      candidates: (input, candidateSignal) => this.storage.searchCandidates(bookId, generation, input, candidateSignal),
+    };
   }
 
   /** Search a book's published chapters, if any, without starting an extraction. */

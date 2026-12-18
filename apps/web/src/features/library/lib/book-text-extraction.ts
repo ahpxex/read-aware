@@ -5,6 +5,7 @@ import { readerChapterBlock, readSectionBlocks } from "../../reader/lib/reader-d
 import { collapseText, pageTextBlocks } from "./book-text-layout";
 import { navigationFromOutlines, navigationState, readSectionOutline } from "../../reader";
 import { buildChapterMap } from "../../../../foliate-js/src/chapter-map";
+import { documentSearchIndex, plainSearchIndex } from "../../../../foliate-js/src/content-navigation";
 import type { ResolvedNavigation, TOCItem } from "../../../../foliate-js/src/book";
 import {
   sectionsComplete,
@@ -171,6 +172,13 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
           }
           // Navigation left to this pass is rebuilt from the headings, once every section is read.
           if (doc && deferredNavigation) piece.outline = readSectionOutline(doc);
+          try {
+            piece.searchIndex = doc ? await documentSearchIndex(doc, signal) : await plainSearchIndex(raw, signal);
+          } catch (error) {
+            // Without its index the section is searched like any other; only the skip is lost.
+            signal.throwIfAborted();
+            options.warn("Folding a section for search failed", error);
+          }
           const points = targets.get(index) ?? [];
           const offsets = doc?.body ? anchorOffsets(doc, points) : points.map(() => 0);
           for (const [position, point] of points.entries()) {

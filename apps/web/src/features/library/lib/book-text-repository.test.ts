@@ -55,6 +55,8 @@ function memoryStore() {
     readChapter: (...args) => memory.readChapter(...args),
     outline: (...args) => memory.outline(...args),
     search: (...args) => memory.search(...args),
+    foldLocales: (...args) => memory.foldLocales(...args),
+    searchCandidates: (...args) => memory.searchCandidates(...args),
     remove: (bookId) => memory.remove(bookId),
   };
   for (const name of WRITES) {

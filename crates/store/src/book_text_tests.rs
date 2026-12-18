@@ -1,4 +1,4 @@
-use super::search::{search, Hit};
+use super::search::{search, search_with, Hit};
 use super::*;
 use serde_json::{json, Value};
 
@@ -90,7 +90,13 @@ fn a_run_is_written_section_by_section_and_published_whole() {
     assert_eq!(begun.run.generation.len(), 64);
     let generation = begun.run.generation.clone();
 
-    put_pieces(&mut conn, &generation, piece_items(0, text_of(0), 3)).unwrap();
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(0, text_of(0), 3),
+        Vec::new(),
+    )
+    .unwrap();
     put_outcomes(
         &mut conn,
         &generation,
@@ -113,10 +119,22 @@ fn a_run_is_written_section_by_section_and_published_whole() {
     assert_eq!(resumed.run.generation, generation);
     assert_eq!(resumed.done, vec![0]);
     assert!(resumed.run.failures.is_empty());
-    put_pieces(&mut conn, &generation, piece_items(1, text_of(1), 100)).unwrap();
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(1, text_of(1), 100),
+        Vec::new(),
+    )
+    .unwrap();
     // Publishing needs every required section.
     assert!(finalize(&mut conn, &generation, 0, None).is_err());
-    put_pieces(&mut conn, &generation, piece_items(2, text_of(2), 2)).unwrap();
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(2, text_of(2), 2),
+        Vec::new(),
+    )
+    .unwrap();
 
     let read = read_piece(&conn, &generation, 0, 0, 2).unwrap().unwrap();
     assert_eq!(read.text.parts, vec!["第一节".to_string()]);
@@ -159,7 +177,13 @@ fn a_run_is_written_section_by_section_and_published_whole() {
         None
     );
     // Published text is read-only.
-    assert!(put_pieces(&mut conn, &generation, piece_items(0, text_of(0), 3)).is_err());
+    assert!(put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(0, text_of(0), 3),
+        Vec::new()
+    )
+    .is_err());
 
     let metas = chapters(&conn, &generation, 0, 10).unwrap();
     assert_eq!(metas.len(), 2);
@@ -193,7 +217,13 @@ fn storing_a_section_again_replaces_it() {
         .run
         .generation;
     for _ in 0..2 {
-        put_pieces(&mut conn, &generation, piece_items(0, text_of(0), 3)).unwrap();
+        put_pieces(
+            &mut conn,
+            &generation,
+            piece_items(0, text_of(0), 3),
+            Vec::new(),
+        )
+        .unwrap();
     }
     let read = read_piece(&conn, &generation, 0, 0, 1 << 20)
         .unwrap()
@@ -210,12 +240,24 @@ fn another_source_or_a_rebuild_starts_a_new_generation() {
         .unwrap()
         .run
         .generation;
-    put_pieces(&mut conn, &first, piece_items(0, text_of(0), 100)).unwrap();
+    put_pieces(
+        &mut conn,
+        &first,
+        piece_items(0, text_of(0), 100),
+        Vec::new(),
+    )
+    .unwrap();
     let other = begin(&mut conn, "book-1", "sha256:b", 2, &[0], false).unwrap();
     assert_ne!(other.run.generation, first);
     assert!(other.done.is_empty());
     // The replaced generation can no longer write or read.
-    assert!(put_pieces(&mut conn, &first, piece_items(0, text_of(0), 100)).is_err());
+    assert!(put_pieces(
+        &mut conn,
+        &first,
+        piece_items(0, text_of(0), 100),
+        Vec::new()
+    )
+    .is_err());
     assert!(read_piece(&conn, &first, 0, 0, 10).is_err());
     let changed = begin(&mut conn, "book-1", "sha256:b", 2, &[0, 1], false).unwrap();
     assert_ne!(changed.run.generation, other.run.generation);
@@ -233,15 +275,21 @@ fn writes_are_checked_against_the_run() {
         .run
         .generation;
     // A section the run does not require.
-    assert!(put_pieces(&mut conn, &generation, piece_items(1, text_of(1), 100)).is_err());
+    assert!(put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(1, text_of(1), 100),
+        Vec::new()
+    )
+    .is_err());
     // A section whose parts are missing.
     let mut items = piece_items(0, text_of(0), 3);
     items.remove(1);
-    assert!(put_pieces(&mut conn, &generation, items).is_err());
+    assert!(put_pieces(&mut conn, &generation, items, Vec::new()).is_err());
     // A section whose stated length is wrong.
     let mut items = piece_items(0, text_of(0), 100);
     items[0].done.as_mut().unwrap().chars += 1;
-    assert!(put_pieces(&mut conn, &generation, items).is_err());
+    assert!(put_pieces(&mut conn, &generation, items, Vec::new()).is_err());
     // A part too long to be one.
     let long = "x".repeat(MAX_PART_UNITS + 1);
     assert!(put_pieces(
@@ -252,7 +300,8 @@ fn writes_are_checked_against_the_run() {
             part: 0,
             text: long,
             done: None
-        }]
+        }],
+        Vec::new()
     )
     .is_err());
     // An unfinished section's parts do not survive a resume.
@@ -265,6 +314,7 @@ fn writes_are_checked_against_the_run() {
             text: "half".into(),
             done: None,
         }],
+        Vec::new(),
     )
     .unwrap();
     let begun = begin(&mut conn, "book-1", "sha256:a", 3, &[0, 2], false).unwrap();
@@ -325,7 +375,13 @@ fn published(chapters: &[VectorChapter]) -> (tempfile::TempDir, Connection, Stri
         .unwrap()
         .run
         .generation;
-    put_pieces(&mut conn, &generation, piece_items(0, text_of(0), 100)).unwrap();
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(0, text_of(0), 100),
+        Vec::new(),
+    )
+    .unwrap();
     for (index, chapter) in chapters.iter().enumerate() {
         let mut items = chapter_items(index as u32, &chapter.text, 7);
         items.last_mut().unwrap().done.as_mut().unwrap().title = chapter.title.clone();
@@ -343,9 +399,9 @@ fn search_matches_the_shared_definition() {
     .unwrap();
     assert!(vectors.len() >= 10);
     for vector in vectors {
-        let (_dir, conn, generation) = published(&vector.chapters);
+        let (dir, _conn, generation) = published(&vector.chapters);
         let hits = search(
-            &conn,
+            &|| Ok(open_reader(dir.path(), "book-1")?.unwrap()),
             &generation,
             &vector.queries,
             vector.limit,
@@ -367,11 +423,397 @@ fn search_is_cancellable_and_reads_only_published_text() {
         title: None,
         text: "needle".into(),
     }];
-    let (_dir, conn, generation) = published(&chapters);
-    let error = search(&conn, &generation, &["needle".into()], 5, None, &|| true).unwrap_err();
+    let (dir, _conn, generation) = published(&chapters);
+    let readers = || Ok(open_reader(dir.path(), "book-1")?.unwrap());
+    let error = search(&readers, &generation, &["needle".into()], 5, None, &|| true).unwrap_err();
     assert_eq!(error.code, "library/cancelled");
-    assert!(search(&conn, "other", &["needle".into()], 5, None, &|| false).is_err());
-    let hits: Vec<Hit> =
-        search(&conn, &generation, &["needle".into()], 5, None, &|| false).unwrap();
+    assert!(search(&readers, "other", &["needle".into()], 5, None, &|| false).is_err());
+    let hits: Vec<Hit> = search(&readers, &generation, &["needle".into()], 5, None, &|| {
+        false
+    })
+    .unwrap();
     assert_eq!(hits.len(), 1);
+}
+
+#[test]
+fn a_parallel_search_finds_what_reading_in_order_finds() {
+    // Needles scattered so that workers finish out of order and the limit
+    // falls in different chapters; a token fallback and a missing query too.
+    let chapters: Vec<VectorChapter> = (0..240)
+        .map(|index| {
+            let mut text = format!("第{index}章 ");
+            for line in 0..12 {
+                text.push_str(&format!("行{line}：平常的文字，"));
+                if (index * 7 + line) % 23 == 0 {
+                    text.push_str("这里有一根针needle。");
+                }
+                if (index + line) % 31 == 0 {
+                    text.push_str("alpha 和 beta 相遇。");
+                }
+                if index % 50 == 3 && line == 5 {
+                    text.push_str("😀𠀀稀有的话😀");
+                }
+            }
+            VectorChapter {
+                title: Some(format!("第{index}章")),
+                text,
+            }
+        })
+        .collect();
+    let (dir, _conn, generation) = published(&chapters);
+    let readers = || Ok(open_reader(dir.path(), "book-1")?.unwrap());
+    let cases: Vec<(Vec<String>, usize, Option<u32>)> = vec![
+        (vec!["needle".into()], 1, None),
+        (vec!["needle".into()], 7, None),
+        (vec!["needle".into()], 100, None),
+        (vec!["needle".into(), "稀有的话".into()], 20, None),
+        (vec!["稀有的话😀".into()], 100, Some(160)),
+        (vec!["alpha beta".into()], 50, None),
+        (vec!["没有的话".into(), "needle".into()], 30, Some(200)),
+    ];
+    for (queries, limit, through) in cases {
+        let in_order = search_with(
+            &readers,
+            &generation,
+            &queries,
+            limit,
+            through,
+            &|| false,
+            1,
+            1,
+        )
+        .unwrap();
+        for workers in [2, 3, 8] {
+            let parallel = search_with(
+                &readers,
+                &generation,
+                &queries,
+                limit,
+                through,
+                &|| false,
+                workers,
+                1,
+            )
+            .unwrap();
+            assert_eq!(
+                parallel, in_order,
+                "{queries:?} limit {limit} workers {workers}"
+            );
+        }
+        assert!(!in_order.is_empty() || queries[0] == "没有的话");
+    }
+    let error = search_with(
+        &readers,
+        &generation,
+        &["needle".into()],
+        5,
+        None,
+        &|| true,
+        4,
+        1,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "library/cancelled");
+    let stale = search_with(
+        &readers,
+        "other",
+        &["needle".into()],
+        5,
+        None,
+        &|| false,
+        4,
+        1,
+    );
+    assert!(stale.is_err());
+}
+
+/// A whole section stored in parts of `size` characters.
+fn section_items(section_index: u32, text: &str, size: usize) -> Vec<PieceItem> {
+    let split = parts(text, size);
+    let count = split.len() as u32;
+    split
+        .into_iter()
+        .enumerate()
+        .map(|(part, part_text)| PieceItem {
+            section_index,
+            part: part as u32,
+            text: part_text,
+            done: (part as u32 == count - 1).then(|| PieceDone {
+                parts: count,
+                chars: utf16_units(text) as u64,
+                href: Some(format!("s{section_index}.xhtml")),
+                has_text: !text.trim().is_empty(),
+                cuts: raw_json(json!({ "starts": [], "anchors": [] })),
+                layout: raw_json(json!({ "blocks": [0] })),
+                outline: None,
+            }),
+        })
+        .collect()
+}
+
+fn fold_items(section_index: u32, folded: &str, locale: &str, size: usize) -> Vec<FoldItem> {
+    let split = parts(folded, size);
+    let count = split.len() as u32;
+    split
+        .into_iter()
+        .enumerate()
+        .map(|(part, part_text)| FoldItem {
+            section_index,
+            part: part as u32,
+            text: part_text,
+            done: (part as u32 == count - 1).then(|| FoldDone {
+                parts: count,
+                units: utf16_units(folded) as u64,
+                locale: locale.into(),
+                has_text: !folded.trim().is_empty(),
+            }),
+        })
+        .collect()
+}
+
+/// A section of the prefilter fixture: its folded text and locale, or none.
+fn prefilter_fold(index: u32) -> Option<(String, &'static str)> {
+    if index % 11 == 4 {
+        return None; // not extracted
+    }
+    let locale = match index % 13 {
+        5 => "tr",
+        9 => "x-unknown",
+        _ => "zh",
+    };
+    let mut text = format!("第{index}节 平常的文字 ");
+    if index % 17 == 2 {
+        text = " ".into(); // whitespace only
+    }
+    if index % 7 == 3 {
+        text.push_str("资本的流通 needle");
+    }
+    if index % 19 == 6 {
+        text.push_str("😀𠀀稀有");
+    }
+    Some((text, locale))
+}
+
+/// The prefilter as its definition reads: every section in scope from
+/// `from`, a candidate unless its fold in a known locale lacks the needle.
+fn prefilter_reference(
+    count: u32,
+    needles: &[prefilter::Needle],
+    scope: Option<&[[u32; 2]]>,
+    from: u32,
+    want: usize,
+) -> prefilter::Candidates {
+    let mut out = prefilter::Candidates {
+        sections: Vec::new(),
+        through: count,
+        text_seen: false,
+    };
+    for index in from..count {
+        if scope.is_some_and(|scope| {
+            !scope
+                .iter()
+                .any(|[start, end]| (*start..*end).contains(&index))
+        }) {
+            continue;
+        }
+        let candidate = match prefilter_fold(index) {
+            None => true,
+            Some((text, locale)) => match needles.iter().find(|needle| needle.locale == locale) {
+                None => true,
+                Some(needle) => {
+                    let found = text.contains(&needle.text);
+                    if !found {
+                        out.text_seen |= !text.trim().is_empty();
+                    }
+                    found
+                }
+            },
+        };
+        if candidate {
+            out.sections.push(index);
+            if out.sections.len() == want {
+                out.through = index + 1;
+                break;
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn the_prefilter_skips_only_sections_whose_fold_lacks_the_query() {
+    const COUNT: u32 = 160;
+    let (dir, mut conn) = store();
+    let page_size: u32 = conn
+        .query_row("PRAGMA page_size", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(page_size, 32 * 1024);
+    let required: Vec<u32> = (0..COUNT).collect();
+    let generation = begin(&mut conn, "book-1", "sha256:a", COUNT, &required, false)
+        .unwrap()
+        .run
+        .generation;
+    for index in 0..COUNT {
+        let Some((folded, locale)) = prefilter_fold(index) else {
+            continue;
+        };
+        let size = 3 + (index as usize % 5);
+        put_pieces(
+            &mut conn,
+            &generation,
+            section_items(index, &folded, 64),
+            fold_items(index, &folded, locale, size),
+        )
+        .unwrap();
+    }
+    // The run is not finalized: the prefilter reads the sections stored so far.
+    let readers = || Ok(open_reader(dir.path(), "book-1")?.unwrap());
+    let needle = |locale: &str, text: &str| prefilter::Needle {
+        locale: locale.into(),
+        text: text.into(),
+    };
+    let both = |text: &str| vec![needle("zh", text), needle("tr", text)];
+    let scopes: Vec<Option<Vec<[u32; 2]>>> = vec![None, Some(vec![[0, 40], [57, 58], [90, COUNT]])];
+    let cases: Vec<(Vec<prefilter::Needle>, u32, usize)> = vec![
+        (both("needle"), 0, 1),
+        (both("needle"), 0, 8),
+        (both("needle"), 37, 10_000),
+        (both("𠀀稀有"), 0, 3),
+        (vec![needle("zh", "资本的流通")], 12, 5),
+        (both("不在书里"), 0, 4),
+        (both("不在书里"), 100, 10_000),
+    ];
+    for scope in &scopes {
+        for (needles, from, want) in &cases {
+            let expected = prefilter_reference(COUNT, needles, scope.as_deref(), *from, *want);
+            for workers in [1, 2, 3, 8] {
+                let got = prefilter::candidates_with(
+                    &readers,
+                    &generation,
+                    needles,
+                    scope.as_deref(),
+                    *from,
+                    *want,
+                    &|| false,
+                    workers,
+                    1,
+                )
+                .unwrap();
+                assert_eq!(
+                    got, expected,
+                    "{needles:?} from {from} want {want} workers {workers} scope {scope:?}"
+                );
+            }
+        }
+    }
+    // Only needles for stored locales narrow the search; the rest are searched.
+    let mut locales = prefilter::fold_locales(&readers().unwrap(), &generation).unwrap();
+    locales.sort();
+    assert_eq!(locales, vec!["tr", "x-unknown", "zh"]);
+    // Cancelled, stale, or malformed.
+    let ask = |needles: &[prefilter::Needle],
+               scope: Option<&[[u32; 2]]>,
+               generation: &str,
+               cancelled: bool| {
+        prefilter::candidates_with(
+            &readers,
+            generation,
+            needles,
+            scope,
+            0,
+            5,
+            &|| cancelled,
+            2,
+            1,
+        )
+    };
+    assert_eq!(
+        ask(&both("needle"), None, &generation, true)
+            .unwrap_err()
+            .code,
+        "library/cancelled"
+    );
+    assert_eq!(
+        ask(&both("needle"), None, "other", false).unwrap_err().code,
+        "reader/stale-location"
+    );
+    assert!(ask(&both(""), None, &generation, false).is_err());
+    assert!(ask(
+        &[needle("zh", "a"), needle("zh", "b")],
+        None,
+        &generation,
+        false
+    )
+    .is_err());
+    assert!(ask(&both("needle"), Some(&[[5, 3]]), &generation, false).is_err());
+    assert!(ask(
+        &both("needle"),
+        Some(&[[0, 9], [8, 12]]),
+        &generation,
+        false
+    )
+    .is_err());
+    assert!(ask(&both("needle"), Some(&[[0, COUNT + 1]]), &generation, false).is_err());
+}
+
+#[test]
+fn folds_are_written_with_their_sections_and_kept_across_a_resume() {
+    let (_dir, mut conn) = store();
+    let generation = begin(&mut conn, "book-1", "sha256:a", 3, &[0, 2], false)
+        .unwrap()
+        .run
+        .generation;
+    let count = |conn: &Connection, table: &str| -> u32 {
+        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+            row.get(0)
+        })
+        .unwrap()
+    };
+    // A fold needs its section, its stated length, and a required section.
+    assert!(put_pieces(
+        &mut conn,
+        &generation,
+        Vec::new(),
+        fold_items(0, "abc", "en", 2)
+    )
+    .is_err());
+    let mut wrong = fold_items(0, "abc", "en", 2);
+    wrong.last_mut().unwrap().done.as_mut().unwrap().units += 1;
+    assert!(put_pieces(&mut conn, &generation, section_items(0, "ABC", 2), wrong).is_err());
+    assert!(put_pieces(
+        &mut conn,
+        &generation,
+        section_items(1, "x", 2),
+        fold_items(1, "x", "en", 2)
+    )
+    .is_err());
+    assert_eq!(count(&conn, "pieces"), 0);
+    put_pieces(
+        &mut conn,
+        &generation,
+        section_items(0, "ABC", 2),
+        fold_items(0, "abc", "en", 2),
+    )
+    .unwrap();
+    // A fold's unfinished parts do not survive a resume; finished folds do.
+    put_pieces(
+        &mut conn,
+        &generation,
+        Vec::new(),
+        vec![FoldItem {
+            section_index: 2,
+            part: 0,
+            text: "half".into(),
+            done: None,
+        }],
+    )
+    .unwrap();
+    let begun = begin(&mut conn, "book-1", "sha256:a", 3, &[0, 2], false).unwrap();
+    assert_eq!(begun.done, vec![0]);
+    assert_eq!(count(&conn, "piece_folds"), 1);
+    assert_eq!(count(&conn, "piece_fold_text"), 2);
+    // A new generation starts without them.
+    begin(&mut conn, "book-1", "sha256:b", 3, &[0, 2], false).unwrap();
+    assert_eq!(count(&conn, "piece_folds"), 0);
+    assert_eq!(count(&conn, "piece_fold_text"), 0);
 }

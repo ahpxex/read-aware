@@ -1,5 +1,13 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { search, searchAsync, searchMatcher, type SearchOptions, type SearchResult } from "../foliate-js/src/search";
+import {
+  foldSearchIndex,
+  foldSearchQuery,
+  search,
+  searchAsync,
+  searchMatcher,
+  type SearchOptions,
+  type SearchResult,
+} from "../foliate-js/src/search";
 import { indexText } from "../foliate-js/src/text-index";
 import { collectTextAsync, textWalker } from "../foliate-js/src/text-walker";
 import { withDom } from "./helpers/foliate-dom";
@@ -307,4 +315,91 @@ describe("cooperative content search", () => {
         }
       });
     }));
+});
+
+describe("stored search index", () => {
+  test("folds as the search folds: case and width folded, accents kept, whitespace collapsed", async () => {
+    const folded = await foldSearchIndex(["Ａbc  Ünd\u00a0\t", "ﬁne\u200bX 资本"], "en");
+    expect(folded).toEqual({ text: "abc u\u0308nd fineX 资本".replace("X", "x"), locale: "en" });
+    // A format character is transparent but ends a whitespace run, as in the search.
+    expect((await foldSearchIndex([" \u200b x"], "en")).text).toBe("  x");
+    // The locale the search folds in, kept with the index; an invalid tag
+    // falls back to English. ASCII letters fold alike in every locale, as in
+    // the search; others fold by the locale.
+    expect(await foldSearchIndex(["Iİ"], "tr")).toEqual({ text: "i" + "İ".toLocaleLowerCase("tr"), locale: "tr" });
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await foldSearchIndex(["I"], "en_US")).toEqual({ text: "i", locale: "en" });
+    } finally {
+      warn.mockRestore();
+    }
+    expect(foldSearchQuery("ISTANBUL Ǆ", "en")).toBe("istanbul ǆ".normalize("NFKD"));
+  });
+
+  test("holds the folded query wherever the search finds it", async () => {
+    // Characters whose folds differ by locale, case, width, composition and spacing.
+    const alphabet = [
+      ...Array.from("aAbBiIıİsSσΣςéÉ"),
+      "e\u0301",
+      "\u0301",
+      ...Array.from("ﬁＡａǅǄß"),
+      " ",
+      "  ",
+      "\u00a0",
+      "\t",
+      "\u200b",
+      "\u00ad",
+      ...Array.from("资本论"),
+      "😀",
+      "𠀀",
+      ".",
+      "-",
+    ];
+    let seed = 7;
+    const random = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    const variants: SearchOptions[] = [
+      { granularity: "grapheme", sensitivity: "accent" },
+      { granularity: "word", sensitivity: "accent" },
+      { granularity: "grapheme", sensitivity: "variant" },
+      { granularity: "word", sensitivity: "variant" },
+    ];
+    let found = 0;
+    // An invalid tag falls back to English with a warning, here expected.
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    for (let trial = 0; trial < 400; trial++) {
+      const chars = Array.from({ length: 6 + random(30) }, () => alphabet[random(alphabet.length)]!);
+      const text = chars.join("");
+      const cuts = [0, random(text.length + 1), random(text.length + 1), text.length].sort((a, b) => a - b);
+      const strs = cuts.slice(1).map((end, index) => text.slice(cuts[index], end));
+      const from = random(chars.length);
+      const to = from + 1 + random(Math.min(6, chars.length - from));
+      let query = chars.slice(from, to).join("").trim();
+      const casing = random(3);
+      if (casing === 0) query = query.toUpperCase();
+      else if (casing === 1) query = query.toLowerCase();
+      if (!query) continue;
+      for (const locales of ["en", "tr", "el", "en_US"]) {
+        const index = await foldSearchIndex(strs, locales);
+        const needle = foldSearchQuery(query, index.locale);
+        for (const options of variants) {
+          if (!search(strs, query, { ...options, locales }).next().done) {
+            found++;
+            expect({ text, query, locales, options, holds: index.text.includes(needle) }).toEqual({
+              text,
+              query,
+              locales,
+              options,
+              holds: true,
+            });
+          }
+        }
+      }
+    }
+    warn.mockRestore();
+    // The trials exercise matches, not only misses.
+    expect(found).toBeGreaterThan(500);
+  });
 });

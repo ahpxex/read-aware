@@ -1,6 +1,12 @@
 import { expect, spyOn, test } from "bun:test";
 import type { Book } from "../foliate-js/src/book";
-import { contentCFI, resolveTextQuote, searchContentSection } from "../foliate-js/src/content-navigation";
+import {
+  contentCFI,
+  plainSearchIndex,
+  resolveTextQuote,
+  searchContentSection,
+} from "../foliate-js/src/content-navigation";
+import { createMemoryBookTextStorage, type SearchCandidatesInput } from "../src/features/library/lib/book-text-storage";
 import * as CFI from "../foliate-js/src/epubcfi";
 import { navigationToc, searchLocationsInBook } from "../src/features/library/lib/book-location-search";
 import { virtualContentVersion } from "../src/features/library/lib/content-version";
@@ -269,4 +275,99 @@ test("virtual content revisions change with text and order, not incidental objec
   expect(await virtualContentVersion({ ...content, sections: [{ ...content.sections[0], html: "changed" }] })).not.toBe(
     version,
   );
+});
+
+test("stored search indexes skip the sections that lack the query and find the same hits", async () => {
+  const texts = Array.from({ length: 90 }, (_, index) =>
+    index % 9 === 4 ? "" : index % 13 === 7 ? `section ${index} has the NEEDLE` : `section ${index} plain text`,
+  );
+  const reads = new Map<number, number>();
+  const book: Book = {
+    ...pdfBook(...texts),
+    sections: texts.map((text, index) => ({
+      id: `section-${index}`,
+      size: text.length,
+      load: () => "",
+      getText: async () => {
+        reads.set(index, (reads.get(index) ?? 0) + 1);
+        return text;
+      },
+    })),
+  };
+  // Indexes for every section but a few, as an extraction still under way leaves them.
+  const memory = createMemoryBookTextStorage();
+  const sections = texts.map((_, index) => index);
+  const { run } = await memory.begin("book", {
+    contentVersion: "revision-1",
+    sectionCount: texts.length,
+    required: sections,
+    reset: false,
+  });
+  for (const [index, text] of texts.entries()) {
+    if (index % 17 === 5) continue;
+    await memory.putPieces("book", run.generation, [
+      {
+        sectionIndex: index,
+        text,
+        cuts: { starts: [], anchors: [] },
+        layout: { blocks: [] },
+        searchIndex: await plainSearchIndex(text),
+      },
+    ]);
+  }
+  const indexes = {
+    locales: await memory.foldLocales("book", run.generation),
+    candidates: (input: SearchCandidatesInput, signal?: AbortSignal) =>
+      memory.searchCandidates("book", run.generation, input, signal),
+  };
+  const all = async (input: Partial<Parameters<typeof searchLocationsInBook>[2]>, skips: typeof indexes | null) => {
+    reads.clear();
+    const hits: string[] = [];
+    let cursor: string | undefined;
+    let page;
+    do {
+      page = await searchLocationsInBook(
+        book,
+        "revision-1",
+        { bookId: "book", query: "needle", limit: 3, ...input, cursor },
+        searchContentSection,
+        undefined,
+        skips,
+      );
+      hits.push(...page.hits.map((hit) => hit.id));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    return { hits, textStatus: page.textStatus, read: [...reads.keys()].sort((a, b) => a - b) };
+  };
+  const scoped = Array.from({ length: 30 }, (_, i) => `section-${i * 3 + 1}`);
+  for (const input of [
+    {},
+    { matchCase: true },
+    { query: "NEEDLE", matchCase: true },
+    { query: "absent words" },
+    { query: "plain" },
+    { hrefs: scoped },
+  ]) {
+    const plain = await all(input, null);
+    const skipped = await all(input, indexes);
+    expect({ input, hits: skipped.hits, textStatus: skipped.textStatus }).toEqual({
+      input,
+      hits: plain.hits,
+      textStatus: plain.textStatus,
+    });
+    // Only sections that hold the query, or have no index, are read.
+    for (const index of skipped.read)
+      expect(
+        index % 17 === 5 || texts[index]!.toLowerCase().includes(String(input.query ?? "needle").toLowerCase()),
+      ).toBe(true);
+  }
+  expect((await all({ query: "absent words" }, indexes)).read).toEqual(sections.filter((index) => index % 17 === 5));
+  // A failed lookup reads every section instead.
+  const warn = spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const failing = { ...indexes, candidates: async () => Promise.reject(new Error("stale")) };
+    expect(await all({}, failing)).toEqual(await all({}, null));
+  } finally {
+    warn.mockRestore();
+  }
 });

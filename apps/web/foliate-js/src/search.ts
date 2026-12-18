@@ -162,6 +162,120 @@ function* foldText(
   return { text: parts.join(""), starts, ends };
 }
 
+/**
+ * `foldText(...).text` without the offsets: the same fold, character for
+ * character, kept as runs of the source where it is its own fold. Folding a
+ * whole book for the search index (`foldSearchIndex`) needs only the text,
+ * and a run of plain ASCII or CJK text costs one slice instead of a string
+ * and two numbers per character.
+ */
+function* foldPlain(
+  text: string,
+  locales: string | string[],
+  foldCase: boolean,
+  foldAccents: boolean,
+): Generator<undefined, string, unknown> {
+  const parts: string[] = [];
+  let run = 0;
+  let space = false;
+  let count = 0;
+  const flush = (to: number) => {
+    if (to > run) parts.push(text.slice(run, to));
+  };
+  for (let index = 0; index < text.length; ) {
+    if (++count % 2048 === 0) yield undefined;
+    const unit = text.charCodeAt(index);
+    if (unit < 0x80) {
+      if (unit === 0x20 || (unit >= 0x09 && unit <= 0x0d)) {
+        flush(index);
+        if (!space) parts.push(" ");
+        space = true;
+        run = ++index;
+      } else {
+        space = false;
+        if (foldCase && unit >= 0x41 && unit <= 0x5a) {
+          flush(index);
+          parts.push(String.fromCharCode(unit + 0x20));
+          run = index + 1;
+        }
+        index++;
+      }
+      continue;
+    }
+    if ((unit >= 0x4e00 && unit <= 0x9fff) || (unit >= 0x3400 && unit <= 0x4dbf)) {
+      space = false;
+      index++;
+      continue;
+    }
+    flush(index);
+    const code = text.codePointAt(index) ?? unit;
+    const end = index + (code > 0xffff ? 2 : 1);
+    const char = text.slice(index, end);
+    if (SPACE.test(char)) {
+      if (!space) parts.push(" ");
+      space = true;
+    } else {
+      // A format character is transparent but, as in foldText, ends a whitespace run.
+      space = false;
+      if (!FORMAT.test(char)) {
+        let piece = char.normalize("NFKD");
+        if (foldAccents) piece = piece.replace(MARKS, "");
+        if (foldCase) piece = piece.toLocaleLowerCase(locales);
+        parts.push(piece);
+      }
+    }
+    index = run = end;
+  }
+  flush(text.length);
+  return parts.join("");
+}
+
+/** A segmenter for `locales`, or for English where the runtime has none for them. */
+function searchSegmenter(
+  locales: string | string[],
+  granularity: Intl.SegmenterOptions["granularity"],
+): { segmenter: Intl.Segmenter; localeTag: string | string[] } {
+  try {
+    return { segmenter: new Intl.Segmenter(locales, { granularity }), localeTag: locales };
+  } catch (e) {
+    console.warn(e);
+    return { segmenter: new Intl.Segmenter("en", { granularity }), localeTag: "en" };
+  }
+}
+
+/**
+ * A section's text folded for the stored search index: lower-cased, accents
+ * kept, as an in-book search folds it (`searchContentSection` with
+ * `matchDiacritics`), in the locale that search folds it in. A query is found
+ * in a section only where `foldSearchQuery(query, locale)` is in this text,
+ * whether or not the search matches case or whole words (both only narrow
+ * what the folded text holds), so a section whose index lacks it is skipped.
+ */
+export async function foldSearchIndex(
+  strs: string[],
+  locales: string,
+  signal?: AbortSignal,
+): Promise<{ text: string; locale: string }> {
+  const checkpoint = cooperativeCheckpoint(signal);
+  const locale = String(searchSegmenter(locales, "grapheme").localeTag);
+  const steps = foldPlain(strs.join(""), locale, true, false);
+  let step = steps.next();
+  while (!step.done) {
+    const pending = checkpoint();
+    if (pending) await pending;
+    step = steps.next();
+  }
+  return { text: step.value, locale };
+}
+
+/** The query as `foldSearchIndex` folds text in `locale`. */
+export function foldSearchQuery(query: string, locale: string): string {
+  const steps = foldPlain(query, locale, true, false);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
 /** Whether `from` and `to` (source offsets) both fall on segment boundaries. */
 function onBoundaries(segmenter: Intl.Segmenter, text: string, from: number, to: number, context: number): boolean {
   const low = Math.max(0, from - context),
@@ -193,15 +307,7 @@ const foldedSearch = function* (
   const { locales = "en", granularity = "grapheme", sensitivity = "base" } = options;
   const foldCase = sensitivity === "base" || sensitivity === "accent";
   const foldAccents = sensitivity === "base" || sensitivity === "case";
-  let segmenter: Intl.Segmenter;
-  let localeTag: string | string[] = locales;
-  try {
-    segmenter = new Intl.Segmenter(locales, { granularity });
-  } catch (e) {
-    console.warn(e);
-    localeTag = "en";
-    segmenter = new Intl.Segmenter("en", { granularity });
-  }
+  const { segmenter, localeTag } = searchSegmenter(locales, granularity);
   const needle = (yield* foldText(query, localeTag, foldCase, foldAccents)).text;
   if (!needle) return;
   const indexed = indexText(strs);

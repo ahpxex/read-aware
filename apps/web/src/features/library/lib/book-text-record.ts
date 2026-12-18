@@ -2,9 +2,10 @@ import { parseChapterLayout, type BookTextSnapshot, type ChapterLayout } from "@
 import type { SectionOutline } from "../../reader";
 
 /**
- * A book's derived text, as stored (format 11; see `book-text-storage.ts` and
- * crates/store book_text.rs): one piece per section the extraction read, then
- * the chapters cut from them, published together under one generation.
+ * A book's derived text, as stored (format 12; see `book-text-storage.ts` and
+ * crates/store book_text.rs): one piece per section the extraction read, with
+ * its search index, then the chapters cut from them, published together under
+ * one generation.
  *
  * Chapter coordinates are those of v9/v10: the chapter map (reading order,
  * chapter level; see foliate-js chapter-map.ts) over navigation repaired or
@@ -57,6 +58,12 @@ export type TextPiece = {
   layout: PieceLayout;
   /** Headings read for navigation the opening left to extraction to rebuild. */
   outline?: SectionOutline;
+  /**
+   * What an in-book search of this section searches, folded as it folds it
+   * (`documentSearchIndex` in foliate-js), so a search can skip the section
+   * when the query is not in it. Absent, the section is always searched.
+   */
+  searchIndex?: { text: string; locale: string; hasText: boolean };
 };
 /** A stored section without its text: what cutting chapters plans with. */
 export type PieceCutsRow = {

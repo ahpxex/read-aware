@@ -1733,6 +1733,12 @@ resumes reuse only stored sections for the same source/section layout; a pause o
 cancellation stores every section it finished. Five consecutive failures stop
 work without claiming unvisited sections. Partial chapters are not published to
 Agent/digest consumers. Per-section observation has constant-size payloads.
+Each section is stored with its search index: the text the in-book search reads,
+folded as it folds it (`foldSearchIndex` in foliate-js), with that text's locale.
+A location search (`library.books.searchLocations`) skips the sections whose index
+lacks the folded query, so its hits are the same and only the sections it reads
+count against a page; a section without an index (not yet read, failed, or from an
+older run) is read as before.
 
 [代码] All callers share the repository job for a book/source; version changes
 abort old work and invalidate old cached chapters. Writes/deletion serialize per

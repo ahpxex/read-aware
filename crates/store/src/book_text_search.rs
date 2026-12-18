@@ -14,9 +14,12 @@
 //! them. Reading stops early once the first query alone fills the limit, as
 //! nothing after it could reach the result.
 use super::readable;
+use super::scan::{
+    available_workers, reader, workers_for, Cancelled, OpenReader, Scan, UNITS_PER_WORKER,
+};
 use crate::error::CommandError;
 use aho_corasick::{AhoCorasick, MatchKind};
-use rusqlite::{params, Connection};
+use rusqlite::params;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -178,90 +181,72 @@ struct Found {
     first: HashMap<usize, (u64, String)>,
 }
 
-/// Search a published generation's chapters up to `through` (inclusive).
-pub fn search(
-    conn: &Connection,
-    generation: &str,
-    queries: &[String],
-    limit: usize,
-    through: Option<u32>,
-    cancelled: &dyn Fn() -> bool,
-) -> Result<Vec<Hit>, CommandError> {
-    readable(conn, generation)?;
-    let queries = clean_queries(queries);
-    if queries.is_empty() || limit == 0 {
-        return Ok(Vec::new());
-    }
-    // Needles: each distinct query and fallback token, matched together.
-    let mut needles: Vec<String> = Vec::new();
-    let mut needle_of: HashMap<String, usize> = HashMap::new();
-    let mut needle = |text: &str| -> usize {
-        if let Some(index) = needle_of.get(text) {
-            return *index;
-        }
-        needles.push(text.to_string());
-        needle_of.insert(text.to_string(), needles.len() - 1);
-        needles.len() - 1
-    };
-    let query_needles: Vec<usize> = queries.iter().map(|query| needle(query)).collect();
-    let token_needles: Vec<Vec<usize>> = queries
-        .iter()
-        .map(|query| {
-            let tokens = tokenize(query);
-            if tokens.len() < 2 {
-                Vec::new()
-            } else {
-                tokens.iter().map(|token| needle(token)).collect()
-            }
-        })
-        .collect();
-    let exact_wanted: HashSet<usize> = query_needles.iter().copied().collect();
-    let first_wanted: HashSet<usize> = token_needles.iter().flatten().copied().collect();
-    let lengths: Vec<usize> = needles.iter().map(|needle| units(needle)).collect();
-    let matcher = AhoCorasick::builder()
-        .match_kind(MatchKind::Standard)
-        .build(&needles)
-        .map_err(|error| CommandError::internal(format!("search matcher: {error}")))?;
+/// The needles of a search, matched together in one pass over each chapter.
+struct Plan {
+    needles: Vec<String>,
+    query_needles: Vec<usize>,
+    token_needles: Vec<Vec<usize>>,
+    exact_wanted: HashSet<usize>,
+    first_wanted: HashSet<usize>,
+    lengths: Vec<usize>,
+    matcher: AhoCorasick,
+}
 
-    let mut chapters: Vec<(u32, Option<String>, Found)> = Vec::new();
-    let mut lead_buckets: HashSet<(u32, u64)> = HashSet::new();
-    let mut meta = conn.prepare(
-        "SELECT chapter_index, title, chars FROM chapters
-         WHERE chapter_index <= ?1 ORDER BY chapter_index",
-    )?;
-    let mut parts = conn
-        .prepare_cached("SELECT text FROM chapter_text WHERE chapter_index = ?1 ORDER BY part")?;
-    let ceiling = through.map(i64::from).unwrap_or(i64::MAX);
-    let mut rows = meta.query(params![ceiling])?;
-    let mut text = String::new();
-    while let Some(row) = rows.next()? {
-        if cancelled() {
-            return Err(CommandError::new(
-                "library/cancelled",
-                "Book text search was cancelled",
-            ));
-        }
-        let index: u32 = row.get(0)?;
-        let title: Option<String> = row.get(1)?;
-        let length = row.get::<_, i64>(2)? as usize;
-        text.clear();
-        let mut part_rows = parts.query([index])?;
-        while let Some(part) = part_rows.next()? {
-            text.push_str(part.get_ref(0)?.as_str().map_err(rusqlite::Error::from)?);
-        }
-        let chapter = Chapter {
-            text: &text,
-            length,
+impl Plan {
+    fn new(queries: &[String]) -> Result<Self, CommandError> {
+        // Needles: each distinct query and fallback token, matched together.
+        let mut needles: Vec<String> = Vec::new();
+        let mut needle_of: HashMap<String, usize> = HashMap::new();
+        let mut needle = |text: &str| -> usize {
+            if let Some(index) = needle_of.get(text) {
+                return *index;
+            }
+            needles.push(text.to_string());
+            needle_of.insert(text.to_string(), needles.len() - 1);
+            needles.len() - 1
         };
+        let query_needles: Vec<usize> = queries.iter().map(|query| needle(query)).collect();
+        let token_needles: Vec<Vec<usize>> = queries
+            .iter()
+            .map(|query| {
+                let tokens = tokenize(query);
+                if tokens.len() < 2 {
+                    Vec::new()
+                } else {
+                    tokens.iter().map(|token| needle(token)).collect()
+                }
+            })
+            .collect();
+        let exact_wanted: HashSet<usize> = query_needles.iter().copied().collect();
+        let first_wanted: HashSet<usize> = token_needles.iter().flatten().copied().collect();
+        let lengths: Vec<usize> = needles.iter().map(|needle| units(needle)).collect();
+        let matcher = AhoCorasick::builder()
+            .match_kind(MatchKind::Standard)
+            .build(&needles)
+            .map_err(|error| CommandError::internal(format!("search matcher: {error}")))?;
+        Ok(Self {
+            needles,
+            query_needles,
+            token_needles,
+            exact_wanted,
+            first_wanted,
+            lengths,
+            matcher,
+        })
+    }
+
+    /// What a chapter holds, or nothing when no needle is in it.
+    fn scan(&self, chapter: &Chapter) -> Option<Found> {
+        debug_assert!(!self.needles.is_empty());
         // Byte offsets per needle, in the definition's order of discovery.
         let mut exact: HashMap<usize, Vec<usize>> = HashMap::new();
         let mut next_from: HashMap<usize, usize> = HashMap::new();
         let mut first: HashMap<usize, usize> = HashMap::new();
-        let wanted = exact_wanted.len() + first_wanted.len();
+        let wanted = self.exact_wanted.len() + self.first_wanted.len();
         let mut satisfied = 0usize;
-        for found in matcher.find_overlapping_iter(chapter.text) {
+        for found in self.matcher.find_overlapping_iter(chapter.text) {
             let id = found.pattern().as_usize();
-            if exact_wanted.contains(&id) {
+            if self.exact_wanted.contains(&id) {
                 let from = next_from.get(&id).copied().unwrap_or(0);
                 let list = exact.entry(id).or_default();
                 if list.len() < MAX_HITS_PER_CHAPTER_PER_QUERY && found.start() >= from {
@@ -272,7 +257,7 @@ pub fn search(
                     }
                 }
             }
-            if first_wanted.contains(&id) && !first.contains_key(&id) {
+            if self.first_wanted.contains(&id) && !first.contains_key(&id) {
                 first.insert(id, found.start());
                 satisfied += 1;
             }
@@ -281,7 +266,7 @@ pub fn search(
             }
         }
         if exact.is_empty() && first.is_empty() {
-            continue;
+            return None;
         }
         // Offsets and snippets, converted together: (needle, byte, is a token's first).
         let mut entries: Vec<(usize, usize, bool)> = Vec::new();
@@ -299,7 +284,7 @@ pub fn search(
             .collect();
         let around: Vec<(usize, usize)> = entries
             .iter()
-            .map(|(id, byte, _)| (offsets[byte], lengths[*id]))
+            .map(|(id, byte, _)| (offsets[byte], self.lengths[*id]))
             .collect();
         let snippets = chapter.snippets(&around);
         let mut found = Found::default();
@@ -316,20 +301,119 @@ pub fn search(
                     .push((*offset as u64, snippet));
             }
         }
-        if let Some(hits) = found.exact.get(&query_needles[0]) {
-            for (offset, _) in hits {
-                lead_buckets.insert((index, offset / DEDUPE_BUCKET_CHARS));
-            }
-        }
-        chapters.push((index, title, found));
-        // The first query's exact hits come first; once they fill the limit
-        // the result is decided.
-        if lead_buckets.len() >= limit {
-            break;
-        }
+        Some(found)
     }
 
-    // Replay in the definition's order, deduplicating as it does.
+    /// The dedupe buckets of the first query's exact hits in a chapter.
+    fn lead_buckets<'a>(
+        &'a self,
+        index: u32,
+        found: &'a Found,
+    ) -> impl Iterator<Item = (u32, u64)> + 'a {
+        found
+            .exact
+            .get(&self.query_needles[0])
+            .into_iter()
+            .flatten()
+            .map(move |(offset, _)| (index, offset / DEDUPE_BUCKET_CHARS))
+    }
+}
+
+/// A chapter the search lists: its index, title and length in UTF-16 units.
+type Listed = (u32, Option<String>, usize);
+
+const CHAPTER_PARTS: &str = "SELECT text FROM chapter_text WHERE chapter_index = ?1 ORDER BY part";
+
+/// Search a published generation's chapters up to `through` (inclusive).
+/// A long book is read by several read-only connections at once, each on its
+/// own thread, and the hits are what reading it chapter by chapter would find.
+pub fn search(
+    open_reader: OpenReader,
+    generation: &str,
+    queries: &[String],
+    limit: usize,
+    through: Option<u32>,
+    cancelled: Cancelled,
+) -> Result<Vec<Hit>, CommandError> {
+    search_with(
+        open_reader,
+        generation,
+        queries,
+        limit,
+        through,
+        cancelled,
+        available_workers(),
+        UNITS_PER_WORKER,
+    )
+}
+
+/// `search` with its worker count and the book length each worker takes
+/// fixed by the caller, so tests can hold the parallel scan to the ordered one.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn search_with(
+    open_reader: OpenReader,
+    generation: &str,
+    queries: &[String],
+    limit: usize,
+    through: Option<u32>,
+    cancelled: Cancelled,
+    workers: usize,
+    units_per_worker: usize,
+) -> Result<Vec<Hit>, CommandError> {
+    let conn = reader(open_reader, readable, generation)?;
+    let queries = clean_queries(queries);
+    if queries.is_empty() || limit == 0 {
+        return Ok(Vec::new());
+    }
+    let plan = Plan::new(&queries)?;
+    let ceiling = through.map(i64::from).unwrap_or(i64::MAX);
+    let listed: Vec<Listed> = conn
+        .prepare(
+            "SELECT chapter_index, title, chars FROM chapters
+             WHERE chapter_index <= ?1 ORDER BY chapter_index",
+        )?
+        .query_map(params![ceiling], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get::<_, i64>(2)? as usize))
+        })?
+        .collect::<Result<_, _>>()?;
+    let units: usize = listed.iter().map(|(_, _, length)| length).sum();
+    let keys: Vec<u32> = listed.iter().map(|(index, _, _)| *index).collect();
+    let scan = Scan {
+        open_reader,
+        check: readable,
+        generation,
+        parts: CHAPTER_PARTS,
+        keys: &keys,
+        workers: workers_for(workers, units, units_per_worker, listed.len()),
+        cancelled,
+    };
+    // The chapters holding a needle, up to the one whose first-query hits
+    // fill the limit: nothing after it could reach the result.
+    let mut chapters: Vec<(u32, Option<String>, Found)> = Vec::new();
+    let mut lead_buckets: HashSet<(u32, u64)> = HashSet::new();
+    scan.run(
+        conn,
+        &|position, text| {
+            plan.scan(&Chapter {
+                text,
+                length: listed[position].2,
+            })
+        },
+        &mut |position, found| {
+            let Some(found) = found else { return true };
+            let (index, title, _) = &listed[position];
+            lead_buckets.extend(plan.lead_buckets(*index, &found));
+            chapters.push((*index, title.clone(), found));
+            lead_buckets.len() < limit
+        },
+    )?;
+    Ok(replay(&plan, &chapters, limit))
+}
+
+/// The hits, in the definition's order, deduplicated as it does.
+fn replay(plan: &Plan, chapters: &[(u32, Option<String>, Found)], limit: usize) -> Vec<Hit> {
+    let query_needles = &plan.query_needles;
+    let token_needles = &plan.token_needles;
     let mut seen: HashSet<(u32, u64)> = HashSet::new();
     let mut exact_hits: Vec<Hit> = Vec::new();
     let mut partial_hits: Vec<Hit> = Vec::new();
@@ -340,7 +424,7 @@ pub fn search(
     };
     for (position, query_needle) in query_needles.iter().enumerate() {
         let mut query_has_exact = false;
-        for (index, title, found) in &chapters {
+        for (index, title, found) in chapters {
             for (offset, snippet) in found.exact.get(query_needle).into_iter().flatten() {
                 query_has_exact = true;
                 push(
@@ -368,7 +452,7 @@ pub fn search(
         } else {
             tokens.len()
         };
-        for (index, title, found) in &chapters {
+        for (index, title, found) in chapters {
             let present: Vec<&(u64, String)> = tokens
                 .iter()
                 .filter_map(|token| found.first.get(token))
@@ -392,5 +476,5 @@ pub fn search(
     }
     exact_hits.extend(partial_hits);
     exact_hits.truncate(limit);
-    Ok(exact_hits)
+    exact_hits
 }

@@ -37,6 +37,8 @@ tempfile = "3"
 regex = "1"
 # Book text search (book_text_search.rs) matches every query and token in one pass; already in the tree through `regex`.
 aho-corasick = "1"
+# The in-book search prefilter (book_text_prefilter.rs) looks for one folded query per section; already in the tree through `aho-corasick`.
+memchr = "2"
 # Reminder occurrences (reminders.rs): wall-clock schedules in the device's
 # IANA zone, DST-aware. Reads the system tzdb (zoneinfo, Android's
 # concatenated tzdata) and bundles one only where the platform has none.

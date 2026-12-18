@@ -43,6 +43,7 @@
 - [项目开发约定](../AGENTS.md)：架构边界、UI、错误处理及交付规则统一维护在根目录。
 - [多语言](./development/i18n.md)：文案、翻译、语言切换及格式化。
 - [诊断与日志](./development/diagnostics.md)：本地日志、导出诊断包和主动报告。
+- [端到端测试与应用驱动](./development/e2e-testing.md)：用 Understudy 写桌面端到端测试，或从命令行驱动正在运行的应用。
 
 ## 示例与历史
 

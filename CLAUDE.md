@@ -131,6 +131,12 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 - Import, reading, storage, IPC and AI integration acceptance uses the running
   Tauri app. Browser checks cover isolated frontend/layout behavior. Production
   CSP and packaging need the packaged desktop build.
+- Drive the running app with Understudy, not by hand and not through an MCP:
+  `bun run test:e2e` runs the desktop end-to-end tests (`apps/desktop/e2e`) in
+  isolated instances that never take focus, and `bun run understudy …` (snapshot,
+  click, fill, press, screenshot, launch, close) drives `bun run dev` or an
+  isolated instance from the shell. Add an e2e test when a change's acceptance can
+  be expressed as one.
 - Respect the agreed implementation and acceptance phases. Deferred runtime
   acceptance stays pending; local checks do not close that boundary.
 - For documentation edits, validate facts and links. Check rendered layout or
@@ -150,6 +156,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 - `packages/core`: contracts, entities, events and `StorageAdapter`.
 - `packages/agent`: agent runtime, tools, memory and context assembly.
 - `packages/plugin-types` and `plugins`: public plugin API and first-party consumers.
+- `crates/tauri-plugin-understudy` and `packages/understudy`: Understudy, a generic
+  Tauri automation and e2e framework with ReadAware as its first user. Keep them free
+  of ReadAware specifics; those live in `apps/desktop/e2e/readaware.ts` and
+  `apps/desktop/understudy.config.ts`.
 - `marketing`: promotional material outside the product, such as the Remotion pitch video.
 
 Read references when their subject is needed for the current task. The
@@ -163,6 +173,7 @@ historical material, not current status or an automatic work queue.
 | Sync behavior | [Sync engine](docs/architecture/sync-engine.md) |
 | Plugin boundaries | [Plugin system](docs/plugins/plugin-system.md) |
 | Agent behavior evals | `.agents/skills/evals/SKILL.md` |
+| Desktop e2e tests and driving the app | [End-to-end testing](docs/development/e2e-testing.md), [Understudy](packages/understudy/README.md) |
 | Authorized release work | `.agents/skills/publishing/SKILL.md` |
 
 ## Commands

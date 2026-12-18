@@ -7,7 +7,6 @@ import {
   bookPage,
   closeReaderPanel,
   escapeRegExp,
-  goToChapter3,
   leaveReader,
   openBook,
   openReaderPanel,
@@ -37,23 +36,25 @@ describe("the reader's tools", () => {
   afterAll(() => app?.close());
 
   test("writes a note on a highlighted passage", async () => {
+    // The second page, reached by turning: a jump through the contents can
+    // reflow the chapter a moment later, which drops a selection.
     await openBook(app, BOOKS.refactoring.title);
-    await goToChapter3(app);
+    await app.keyboard.press("ArrowRight");
+    await expect(bookPage(app).getByRole("heading", { name: "About This E-Book" })).toBeInViewport();
+    await bookPage(app)
+      .getByText(/^EPUB is an open, industry-standard format/)
+      .selectText({ text: "industry-standard" });
+    await app.getByRole("button", { name: "Add a note" }).click();
     const editor = app.getByRole("group", { name: "Notes on this passage" });
     const note = editor.getByRole("textbox", { name: "Your note" });
-    // The chapter can still reflow just after the jump, which drops a
-    // selection; select again until the note editor opens.
-    await expect(async () => {
-      await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });
-      await app.getByRole("button", { name: "Add a note" }).click({ timeout: 2_000 });
-      await expect(note).toBeVisible({ timeout: 2_000 });
-    }).toPass();
-    await note.fill("Two authors, one voice.");
+    await note.fill("A standard, unevenly supported.");
     await note.press("ControlOrMeta+Enter");
     await expect(editor).toHaveCount(0);
 
     const notes = await openReaderPanel(app, "Notes");
-    await expect(notes.getByRole("button", { name: /^“Kent Beck” Two authors, one voice\. / })).toBeVisible();
+    await expect(
+      notes.getByRole("button", { name: /^“industry-standard” A standard, unevenly supported\. / }),
+    ).toBeVisible();
     await closeReaderPanel(app, "Notes");
   });
 

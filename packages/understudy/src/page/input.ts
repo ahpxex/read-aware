@@ -1,11 +1,15 @@
 /**
  * Input as page events. They reach every listener like user input, but they
  * are not trusted events and have no native side effects: no CSS :hover, no
- * text selection by dragging, no menu-bar shortcuts, no Tab focus traversal.
+ * text selection by dragging, no menu-bar shortcuts. Focus moves as input moves
+ * it (./focus.ts), Tab and Shift+Tab included.
  * Text is inserted with the editing commands, so inputs, textareas and
  * contenteditable regions update and fire `beforeinput`/`input` as typing does.
  */
 import { composedParent, deepActiveElement, isElement } from "./dom";
+import { focus, focusFrom, navigate } from "./focus";
+
+export { focus };
 
 export interface Modifiers {
   alt: boolean;
@@ -151,32 +155,6 @@ function commonAncestor(a: Element, b: Element): Element | null {
   for (let node: Element | null = a; node; node = composedParent(node)) ancestors.add(node);
   for (let node: Element | null = b; node; node = composedParent(node)) if (ancestors.has(node)) return node;
   return null;
-}
-
-/** Focus moves to the nearest focusable ancestor of a pressed element, or leaves. */
-function focusFrom(target: Element): void {
-  for (let node: Element | null = target; node; node = composedParent(node)) {
-    if (isFocusable(node)) {
-      (node as HTMLElement).focus({ preventScroll: true });
-      return;
-    }
-  }
-  const active = target.ownerDocument.activeElement as HTMLElement | null;
-  if (active && active !== target.ownerDocument.body) active.blur();
-}
-
-function isFocusable(element: Element): boolean {
-  const html = element as HTMLElement;
-  if (typeof html.focus !== "function" || (html as HTMLButtonElement).disabled) return false;
-  if (html.isContentEditable) return true;
-  if (element.hasAttribute("tabindex")) return true;
-  const tag = element.localName;
-  if (tag === "a" || tag === "area") return element.hasAttribute("href");
-  return ["button", "input", "select", "textarea", "iframe", "summary"].includes(tag);
-}
-
-export function focus(target: Element): void {
-  (target as HTMLElement).focus({ preventScroll: true });
 }
 
 /** Replaces the value of an input, textarea or contenteditable region. */
@@ -333,9 +311,9 @@ export function press(chord: string, target: Element | null, platform: string): 
       effective.key === "Enter" || effective.text?.length === 1
         ? dispatchKey(element, "keypress", effective, modifiers)
         : true;
-    if (keypressAllowed) defaultKeyAction(element, effective);
+    if (keypressAllowed) defaultKeyAction(element, effective, modifiers);
   } else if (allowed) {
-    defaultKeyAction(element, effective, true);
+    defaultKeyAction(element, effective, modifiers, true);
   }
   dispatchKey(receiver(), "keyup", effective, modifiers);
   for (const name of modifierKeys.reverse()) {
@@ -379,10 +357,19 @@ function dispatchKey(target: Element, kind: string, definition: KeyDefinition, m
   return target.dispatchEvent(event);
 }
 
-function defaultKeyAction(element: Element, definition: KeyDefinition, commandOnly = false): void {
+function defaultKeyAction(
+  element: Element,
+  definition: KeyDefinition,
+  modifiers: Modifiers,
+  commandOnly = false,
+): void {
   const doc = element.ownerDocument;
   const editable = isTextEditable(element);
   const key = definition.key;
+  if (key === "Tab" && !modifiers.ctrl && !modifiers.meta && !modifiers.alt) {
+    navigate(element, modifiers.shift);
+    return;
+  }
   if (editable) {
     if (key === "Backspace") doc.execCommand("delete");
     else if (key === "Delete") doc.execCommand("forwardDelete");

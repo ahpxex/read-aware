@@ -197,7 +197,9 @@ app stores anything.
 ## Limits
 
 - Debug builds only.
-- Synthetic events do not trigger CSS `:hover`, native dialogs, the menu bar or the
-  browser's own Tab traversal; check those by hand or with OS-level tools.
+- Synthetic events do not trigger CSS `:hover`, native dialogs or the menu bar; check
+  those by hand or with OS-level tools. Tab and Shift+Tab move focus through the
+  document's sequential focus order as the browser would, within one document: they
+  do not step into or out of frames, and past the last stop focus wraps to the first.
 - Screenshots are implemented for macOS. Isolated instances run on macOS and Linux
   and are refused on Windows; so far they have been exercised on macOS only.

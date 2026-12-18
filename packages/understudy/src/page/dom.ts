@@ -225,6 +225,30 @@ export function deepElementFromPoint(doc: Document, x: number, y: number): Eleme
   return hit;
 }
 
+/**
+ * Why a point of `doc`'s viewport would not reach `doc`, judged in every
+ * embedding document: an element drawn over the frame there, or the point
+ * falling outside an embedding viewport. Null when the pointer gets through.
+ */
+export function frameObstruction(doc: Document, x: number, y: number): string | null {
+  let view = doc.defaultView;
+  let px = x;
+  let py = y;
+  while (view?.frameElement) {
+    const frame = view.frameElement;
+    const box = frame.getBoundingClientRect();
+    const style = styleOf(frame);
+    px += box.left + parseFloat(style?.borderLeftWidth ?? "0") + parseFloat(style?.paddingLeft ?? "0");
+    py += box.top + parseFloat(style?.borderTopWidth ?? "0") + parseFloat(style?.paddingTop ?? "0");
+    const outer = frame.ownerDocument;
+    const hit = deepElementFromPoint(outer, px, py);
+    if (!hit) return `the point lies outside the viewport around ${describeElement(frame)}`;
+    if (hit !== frame) return `${describeElement(hit)} covers ${describeElement(frame)} there`;
+    view = outer.defaultView;
+  }
+  return null;
+}
+
 /** The focused element, through shadow roots and same-origin frames. */
 export function deepActiveElement(doc: Document): Element | null {
   let active: Element | null = doc.activeElement;

@@ -16,6 +16,7 @@ import {
   deepElementFromPoint,
   describeElement,
   frameDocument,
+  frameObstruction,
   frameOffset,
   isDisabled,
   isEditable,
@@ -163,6 +164,8 @@ async function pointerTarget(
       wait: `${hit ? describeElement(hit) : "nothing"} would receive the pointer instead of ${describeElement(element)}`,
     };
   }
+  const obstruction = frameObstruction(element.ownerDocument, x, y);
+  if (obstruction) return { wait: `${describeElement(element)} cannot take the pointer: ${obstruction}` };
   return { value: { target: hit, x, y } };
 }
 

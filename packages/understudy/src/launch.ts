@@ -124,9 +124,9 @@ export function createProfile(identifier: string): Profile {
 
 /** Instances this process started and has not closed: pid → profile to remove, unless kept. */
 const running = new Map<number, { root: string; keepProfile: boolean }>();
-// A test process that ends without closing its apps (a crash, an uncaught
-// error) must not leave them running, or their profiles behind.
-process.once("exit", () => {
+
+/** Kills every instance this process started and removes their profiles. */
+function stopAll(): void {
   for (const [pid, { root, keepProfile }] of running) {
     try {
       process.kill(pid, "SIGKILL");
@@ -135,7 +135,47 @@ process.once("exit", () => {
     }
     if (!keepProfile) rmSync(root, { recursive: true, force: true });
   }
-});
+  running.clear();
+}
+
+// A test process that ends without closing its apps (a crash, an uncaught
+// error) must not leave them running, or their profiles behind.
+process.once("exit", stopAll);
+
+// A signal ends the process without "exit", so while instances run, the
+// signals that stop a test process (Ctrl-C, kill, a closed terminal) stop
+// them first. Without another listener the signal is raised again, and its
+// default action ends the process the way the sender meant.
+const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+let watchingSignals = false;
+
+function onStopSignal(signal: NodeJS.Signals): void {
+  stopAll();
+  unwatchSignals();
+  if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+}
+
+function watchSignals(): void {
+  if (watchingSignals) return;
+  watchingSignals = true;
+  for (const signal of STOP_SIGNALS) process.on(signal, onStopSignal);
+}
+
+function unwatchSignals(): void {
+  if (!watchingSignals) return;
+  watchingSignals = false;
+  for (const signal of STOP_SIGNALS) process.off(signal, onStopSignal);
+}
+
+function track(pid: number, entry: { root: string; keepProfile: boolean }): void {
+  running.set(pid, entry);
+  watchSignals();
+}
+
+function untrack(pid: number): void {
+  running.delete(pid);
+  if (running.size === 0) unwatchSignals();
+}
 
 export function isRunning(pid: number): boolean {
   try {
@@ -206,7 +246,7 @@ export async function closeIsolated(root: string, options: CloseOptions = {}): P
     process.kill(pid, "SIGKILL");
     await waitForExit(pid, 5_000);
   }
-  if (pid !== undefined) running.delete(pid);
+  if (pid !== undefined) untrack(pid);
   if (options.keepProfile || !existsSync(join(root, PROFILE_MARKER))) return false;
   await removeProfile(root);
   return true;
@@ -286,7 +326,7 @@ async function start(profile: Profile, options: LaunchOptions, deadline: number)
     rmSync(profile.root, { recursive: true, force: true });
     throw new Error(`Could not start ${options.binary}`);
   }
-  running.set(pid, { root: profile.root, keepProfile: options.keepProfile ?? false });
+  track(pid, { root: profile.root, keepProfile: options.keepProfile ?? false });
 
   let session: SessionInfo | undefined;
   // Ends with `close` or `restart`; the profile's session file then belongs to no one or to the next instance.

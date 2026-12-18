@@ -1093,7 +1093,9 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         "book_text_derived_store",
         // A book's derived text left the blob store for its own file under
         // book-text/ (book_text.rs). The old `booktext:` blobs are removed by
-        // `purge_legacy_book_text` just before this version is recorded.
+        // `purge_legacy_book_text` at every opening (`init_db`): their files
+        // are outside any migration's reach, and a restored older archive
+        // brings them back with its rows.
         "SELECT 1;",
     ),
 ];
@@ -1115,9 +1117,6 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
 pub const SCHEMA_VERSION: i64 = 69;
-
-/// The migration before which `purge_legacy_book_text` runs.
-pub const BOOK_TEXT_STORE_VERSION: i64 = 69;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

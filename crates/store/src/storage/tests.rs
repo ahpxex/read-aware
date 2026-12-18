@@ -2838,6 +2838,29 @@ fn legacy_book_text_blobs_are_purged_with_their_files() {
 }
 
 #[test]
+fn opening_a_current_library_drops_book_text_blobs_a_restore_brought_back() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let lock = crate::storage::StoreLock::acquire(dir.path(), crate::storage::Wait::Fail).unwrap();
+    let file = {
+        let conn = crate::storage::init_db(dir.path(), &lock, crate::storage::Wait::Fail).unwrap();
+        // An archive written before v69 restores its derived-text blobs as rows and files.
+        put_blob_inner(&conn, dir.path(), "booktext:b1", None, b"text").unwrap();
+        dir.path().join("blobs").join(blob_file_name("booktext:b1"))
+    };
+    assert!(file.exists());
+    let conn = crate::storage::init_db(dir.path(), &lock, crate::storage::Wait::Fail).unwrap();
+    assert!(!file.exists());
+    let left: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM blob_objects WHERE key LIKE 'booktext:%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[test]
 fn v13_reclassifies_booktext_rows_and_clears_their_outbox_entries() {
     let mut conn = test_conn();
     run_migrations_up_to(&mut conn, 12).expect("stage v12");

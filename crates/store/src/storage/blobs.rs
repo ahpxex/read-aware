@@ -351,7 +351,8 @@ pub fn delete_blob_inner(
 
 /// Remove the `booktext:` blobs of the derived text's old home (before v69):
 /// their files, then their rows. Derived and never synced, they leave no
-/// tombstone. Idempotent; a pass a crash cut short is finished next boot.
+/// tombstone. Idempotent and cheap when there are none; a pass a crash cut
+/// short is finished at the next opening.
 pub fn purge_legacy_book_text(conn: &Connection, data_dir: &Path) -> Result<(), CommandError> {
     let uris: Vec<Option<String>> = {
         let mut stmt =
@@ -396,6 +397,10 @@ pub fn externalize_inline_blobs(conn: &Connection, data_dir: &Path) -> Result<()
         })?;
         for row in rows {
             let (key, data) = row?;
+            // Derived text no longer lives in the blob store (v69).
+            if key.starts_with("booktext:") {
+                continue;
+            }
             put_blob_inner(conn, data_dir, &key, None, &data)?;
         }
     }
@@ -460,14 +465,14 @@ pub fn init_db(
         // migrations pause at v24 for that pass and finish afterwards.
         run_migrations_up_to(&mut conn, COVER_PROJECTION_VERSION)?;
         materialize_legacy_covers(&conn, dir)?;
-        // Derived text moved to book-text/ (v69): drop the old blobs, files
-        // first, before the version that records it.
-        run_migrations_up_to(&mut conn, BOOK_TEXT_STORE_VERSION - 1)?;
-        purge_legacy_book_text(&conn, dir)?;
         run_migrations(&mut conn)?;
         externalize_inline_blobs(&conn, dir)?;
         drop(alone);
     }
+    // Derived text moved to book-text/ (v69). Its old `booktext:` blobs are
+    // dropped at every opening, not only on upgrade: restoring an archive
+    // written before v69 brings them back, and nothing reads them any more.
+    purge_legacy_book_text(&conn, dir)?;
     ensure_local_device(&conn)?;
     Ok(conn)
 }

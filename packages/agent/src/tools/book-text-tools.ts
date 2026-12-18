@@ -14,6 +14,7 @@ import {
   offsetOf,
   readWindow,
   spanAt,
+  type BookTocEntry,
   type ChapterLayout,
   type Id,
 } from "@read-aware/core";
@@ -33,6 +34,42 @@ const READ_BUDGET_CHARS = 12000;
 const AROUND_CONTEXT_BLOCKS = 2;
 const MAX_AROUND_CONTEXT_BLOCKS = 20;
 const MAX_OUTLINE_HEADINGS = 40;
+/**
+ * A table of contents up to this size (serialized) is returned whole, as it
+ * always was; a longer one (a collected works can list tens of thousands of
+ * entries) comes in pages of about this size, or filtered by title.
+ */
+const TOC_WHOLE_CHARS = 40000;
+const TOC_PAGE_CHARS = 24000;
+
+/** Titles compared as a reader types them: width, case and runs of spaces do not matter. */
+const foldTitle = (value: string) => value.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * One page of `entries` from position `from`: as many whole entries as fit
+ * the page budget (at least one), and where the next page starts.
+ */
+function tocPage<T>(entries: readonly T[], from: number): { page: T[]; next: number | null } {
+  const page: T[] = [];
+  let size = 0;
+  for (let index = from; index < entries.length; index++) {
+    const cost = JSON.stringify(entries[index]).length + 1;
+    if (page.length && size + cost > TOC_PAGE_CHARS) return { page, next: index };
+    page.push(entries[index]!);
+    size += cost;
+  }
+  return { page, next: null };
+}
+
+type FlatTocEntry = Omit<BookTocEntry, "children"> & { depth: number };
+/** A nested navigation TOC in reading order, each entry with its depth instead of its children. */
+function flattenToc(entries: readonly BookTocEntry[], depth = 0, out: FlatTocEntry[] = []): FlatTocEntry[] {
+  for (const { children, ...entry } of entries) {
+    out.push({ ...entry, depth });
+    flattenToc(children, depth + 1, out);
+  }
+  return out;
+}
 
 /**
  * Blocks as the model reads them: one per line, each led by its address. A
@@ -93,7 +130,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
     name: "get_toc",
     label: "Table of contents",
     description:
-      "Read table of contents. view=navigation returns the original hierarchical TOC with versioned locations for open_book; ordinal is TOC order, never a read_chapter coordinate. Null locations are non-navigable headings. Default view=chapters returns the indexed table of contents. Each entry carries chapterIndex (an internal tool coordinate, NOT a printed chapter number) and the original title. Match the reader's chapter number/name against the title, including any part/volume; copy its chapterIndex without arithmetic. Front matter and unnumbered sections also have indices. In replies cite the title; never invent a chapter number from the index. chars = text length; blocks = how many paragraphs read_chapter can address in the chapter (pages when unit is page); one read returns up to 12000 chars. A TOC does not prove whether a topic appears in the prose: if the reader asks you to check coverage, continue with search_book_text or read_chapter in this same turn instead of offering to look later. Empty results carry textState. Only ready plus textless proves every required section was read successfully with no extractable text; available text can have no indexed chapters. Preparing, unsupported and unavailable are not textless. Partial or failed preparation returns an error. Use get_book_text_status for a read-only check without starting extraction. bookId defaults to the current book.",
+      "Read table of contents. view=navigation returns the original hierarchical TOC with versioned locations for open_book; ordinal is TOC order, never a read_chapter coordinate. Null locations are non-navigable headings. Default view=chapters returns the indexed table of contents. Each entry carries chapterIndex (an internal tool coordinate, NOT a printed chapter number) and the original title. Match the reader's chapter number/name against the title, including any part/volume; copy its chapterIndex without arithmetic. Front matter and unnumbered sections also have indices. In replies cite the title; never invent a chapter number from the index. chars = text length; blocks = how many paragraphs read_chapter can address in the chapter (pages when unit is page); one read returns up to 12000 chars. A TOC does not prove whether a topic appears in the prose: if the reader asks you to check coverage, continue with search_book_text or read_chapter in this same turn instead of offering to look later. Empty results carry textState. Only ready plus textless proves every required section was read successfully with no extractable text; available text can have no indexed chapters. Preparing, unsupported and unavailable are not textless. Partial or failed preparation returns an error. Use get_book_text_status for a read-only check without starting extraction. A long table of contents (a collected works can have tens of thousands of entries) comes in pages: the result then carries total and next; pass from=next for the following page, or titleQuery to find entries by title instead of paging. bookId defaults to the current book.",
     parameters: obj({
       bookId: opt(str()),
       view: opt(
@@ -102,19 +139,60 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
             "chapters (default): indexed chapter titles/coordinates for read_chapter. navigation: original nested TOC with versioned locations for open_book; source section indices are NOT chapterIndex.",
         }),
       ),
+      titleQuery: opt(
+        str({
+          description:
+            "Only entries whose title contains this text (ignoring case, width and spacing), e.g. a chapter number or name the reader mentioned. Prefer it to paging through a long table of contents.",
+        }),
+      ),
+      from: opt(
+        int({
+          minimum: 0,
+          description:
+            "Where a page starts: the `next` a previous long result reported (a position in the list, not a chapterIndex). Default 0.",
+        }),
+      ),
     }),
     execute: async (_id, params, signal) => {
-      const { bookId, view = "chapters" } = params as { bookId?: string; view?: "chapters" | "navigation" };
+      const {
+        bookId,
+        view = "chapters",
+        titleQuery,
+        from = 0,
+      } = params as { bookId?: string; view?: "chapters" | "navigation"; titleQuery?: string; from?: number };
       const target = resolveBookId(bookId);
+      const needle = titleQuery === undefined ? "" : foldTitle(titleQuery);
+      const matches = (title: string | undefined) =>
+        !needle || (title !== undefined && foldTitle(title).includes(needle));
+      /**
+       * The list whole when it is short and unfiltered (as it always was), else
+       * the page from `from`, with where to go on.
+       */
+      const paged = <T>(key: string, all: readonly T[], whole: () => unknown, note: string) => {
+        if (!needle && from === 0 && JSON.stringify(all).length <= TOC_WHOLE_CHARS) return textResult(whole());
+        const { page, next } = tocPage(all, Math.min(from, all.length));
+        return textResult({
+          [key]: page,
+          total: all.length,
+          from,
+          next,
+          ...(needle ? { titleQuery } : {}),
+          note: next === null ? note : `${note} More entries follow: call get_toc again with from=${next}.`,
+        });
+      };
       signal?.throwIfAborted();
       if (view === "navigation") {
         const navigation = await deps.bookText.getNavigationToc(target, signal);
         signal?.throwIfAborted();
-        return textResult({
-          ...navigation,
-          coordinatePolicy:
-            "Versioned navigation locations, not indexed chapter coordinates. Use returned locations with open_book; use view=chapters for read_chapter indices. Cite original titles, never infer printed numbering from an index.",
-        });
+        const coordinatePolicy =
+          "Versioned navigation locations, not indexed chapter coordinates. Use returned locations with open_book; use view=chapters for read_chapter indices. Cite original titles, never infer printed numbering from an index.";
+        const flat = flattenToc(navigation.entries).filter((entry) => matches(entry.label));
+        return paged(
+          "entries",
+          flat,
+          () => ({ ...navigation, coordinatePolicy }),
+          `${coordinatePolicy} A long navigation TOC is listed flat in reading order, depth giving each entry's nesting.`,
+        );
       }
       if (view !== "chapters") throw new AppError("reader/invalid-target", "Unknown table of contents view");
       const toc = await deps.bookText.getToc(target);
@@ -140,14 +218,21 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       }
       // hrefs 是运行时的反查键（阅读位置 → 章节），对模型是纯噪音。
       // Printed chapter numbering belongs to the publisher title, never array order.
-      const entries = toc.map(({ index, title, chars, blocks, unit }) => ({
-        chapterIndex: index,
-        title,
-        chars,
-        ...(blocks === undefined ? {} : { blocks }),
-        ...(unit === "page" ? { unit } : {}),
-      }));
-      return textResult(entries);
+      const entries = toc
+        .filter((chapter) => matches(chapter.title))
+        .map(({ index, title, chars, blocks, unit }) => ({
+          chapterIndex: index,
+          title,
+          chars,
+          ...(blocks === undefined ? {} : { blocks }),
+          ...(unit === "page" ? { unit } : {}),
+        }));
+      return paged(
+        "chapters",
+        entries,
+        () => entries,
+        "Each chapterIndex is a read_chapter coordinate; cite the title, never a number derived from the index.",
+      );
     },
   };
 

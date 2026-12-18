@@ -6,6 +6,7 @@
  * Text is inserted with the editing commands, so inputs, textareas and
  * contenteditable regions update and fire `beforeinput`/`input` as typing does.
  */
+import type { MouseButton } from "../protocol";
 import { composedParent, deepActiveElement, isElement } from "./dom";
 import { focus, focusFrom, navigate } from "./focus";
 
@@ -20,7 +21,22 @@ export interface Modifiers {
 
 const NO_MODIFIERS: Modifiers = { alt: false, ctrl: false, meta: false, shift: false };
 
-function pointerInit(target: Element, x: number, y: number, modifiers: Modifiers, buttons: number, detail: number) {
+/** `MouseEvent.button` of each button, and its bit in `MouseEvent.buttons`. */
+const BUTTONS: Record<MouseButton, { button: number; bit: number }> = {
+  left: { button: 0, bit: 1 },
+  middle: { button: 1, bit: 4 },
+  right: { button: 2, bit: 2 },
+};
+
+function pointerInit(
+  target: Element,
+  x: number,
+  y: number,
+  modifiers: Modifiers,
+  buttons: number,
+  detail: number,
+  button = 0,
+) {
   const view = target.ownerDocument.defaultView as Window;
   return {
     bubbles: true,
@@ -32,7 +48,7 @@ function pointerInit(target: Element, x: number, y: number, modifiers: Modifiers
     clientY: y,
     screenX: x + view.screenX,
     screenY: y + view.screenY,
-    button: 0,
+    button,
     buttons,
     altKey: modifiers.alt,
     ctrlKey: modifiers.ctrl,
@@ -92,27 +108,38 @@ function exited(from: Element, to: Element | null): Element[] {
   return result;
 }
 
+/**
+ * A click with `button`: pointer and mouse down and up, focus on the press,
+ * then `click` for the left button, `auxclick` for the others and
+ * `contextmenu` after the right one (its order on Windows and Linux; macOS
+ * sends it on the press).
+ */
 export function click(
   target: Element,
   x: number,
   y: number,
   clickCount: number,
   modifiers: Modifiers = NO_MODIFIERS,
+  button: MouseButton = "left",
 ): void {
   const { PointerEvent, MouseEvent } = constructors(target);
+  const pressed = BUTTONS[button];
   hover(target, x, y, modifiers);
   for (let detail = 1; detail <= clickCount; detail++) {
-    const down = pointerInit(target, x, y, modifiers, 1, detail);
-    const up = pointerInit(target, x, y, modifiers, 0, detail);
+    const down = pointerInit(target, x, y, modifiers, pressed.bit, detail, pressed.button);
+    const up = pointerInit(target, x, y, modifiers, 0, detail, pressed.button);
     const pointerAllowed = target.dispatchEvent(new PointerEvent("pointerdown", down));
     // A cancelled pointerdown suppresses the compatibility mouse events.
     const mouseAllowed = pointerAllowed && target.dispatchEvent(new MouseEvent("mousedown", down));
     if (mouseAllowed) focusFrom(target);
     target.dispatchEvent(new PointerEvent("pointerup", up));
     if (pointerAllowed) target.dispatchEvent(new MouseEvent("mouseup", up));
-    target.dispatchEvent(new PointerEvent("click", up));
+    target.dispatchEvent(new PointerEvent(button === "left" ? "click" : "auxclick", up));
+    if (button === "right") target.dispatchEvent(new PointerEvent("contextmenu", up));
   }
-  if (clickCount === 2) target.dispatchEvent(new MouseEvent("dblclick", pointerInit(target, x, y, modifiers, 0, 2)));
+  if (clickCount === 2 && button === "left") {
+    target.dispatchEvent(new MouseEvent("dblclick", pointerInit(target, x, y, modifiers, 0, 2)));
+  }
 }
 
 /**

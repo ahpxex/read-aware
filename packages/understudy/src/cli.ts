@@ -24,7 +24,8 @@ build (devIdentifier).
 Commands:
   status                           the connected app and its window
   snapshot [selector]              ARIA tree; [ref=eN] handles work as ref=eN selectors
-  click <selector> [--double]      click, after waiting until the element can take it
+  click <selector> [--double|--right]
+                                   click, after waiting until the element can take it
   fill <selector> <text>           replace an input's or editable region's text
   type <text> [--into <selector>]  type into the focused element (or the selector)
   press <key> [--on <selector>]    press a key or chord, e.g. Enter, ArrowRight, ControlOrMeta+K
@@ -64,6 +65,7 @@ const OPTIONS = {
   identifier: { type: "string" },
   timeout: { type: "string" },
   double: { type: "boolean" },
+  right: { type: "boolean" },
   into: { type: "string" },
   on: { type: "string" },
   state: { type: "string" },
@@ -199,7 +201,9 @@ async function main(): Promise<void> {
       print(await app.snapshot({ selector: positionals[1] }));
       break;
     case "click":
-      await app.locator(need(1, "selector")).click({ clickCount: flags.double ? 2 : 1 });
+      await app
+        .locator(need(1, "selector"))
+        .click({ clickCount: flags.double ? 2 : 1, button: flags.right ? "right" : "left" });
       break;
     case "fill":
       await app.locator(need(1, "selector")).fill(need(2, "text"));

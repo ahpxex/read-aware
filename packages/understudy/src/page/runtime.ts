@@ -249,7 +249,7 @@ async function act(op: Extract<Operation, { op: "act" }>): Promise<Outcome> {
         const point = await pointerTarget(element, action, force);
         if ("wait" in point) return point;
         const { target, x, y } = point.value;
-        if (action.type === "click") input.click(target, x, y, action.clickCount ?? 1, modifiers);
+        if (action.type === "click") input.click(target, x, y, action.clickCount ?? 1, modifiers, action.button);
         else input.hover(target, x, y, modifiers);
         return { value: null };
       }

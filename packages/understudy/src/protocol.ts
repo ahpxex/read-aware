@@ -1,8 +1,10 @@
 /** Operations the client sends to the page runtime, and their results. */
 import type { Selector, TextMatcher } from "./selector";
 
+export type MouseButton = "left" | "middle" | "right";
+
 export type Action =
-  | { type: "click"; clickCount?: number; modifiers?: string[]; position?: Point }
+  | { type: "click"; clickCount?: number; button?: MouseButton; modifiers?: string[]; position?: Point }
   | { type: "hover"; position?: Point }
   | { type: "selectText"; text?: string }
   | { type: "fill"; value: string }

@@ -5,7 +5,7 @@
  * an error for actions; narrow it, or pick one with `first`, `last` or `nth`.
  */
 import type { App } from "./app";
-import type { Action, BoundingBox, Point, Read, WaitState } from "./protocol";
+import type { Action, BoundingBox, MouseButton, Point, Read, WaitState } from "./protocol";
 import { describeSelector, parseSelector, type RoleOptions, type Selector, type Step, toMatcher } from "./selector";
 
 export interface TextLocatorOptions {
@@ -25,6 +25,8 @@ export interface ActionOptions {
 
 export interface ClickOptions extends ActionOptions {
   clickCount?: number;
+  /** The mouse button; `right` opens a context menu. Left by default. */
+  button?: MouseButton;
   /** `Shift`, `Control`, `Alt`, `Meta` or `ControlOrMeta`. */
   modifiers?: string[];
   /** Relative to the element's top-left corner; the center by default. */
@@ -137,7 +139,13 @@ export class Locator {
 
   async click(options: ClickOptions = {}): Promise<void> {
     await this.#act(
-      { type: "click", clickCount: options.clickCount, modifiers: options.modifiers, position: options.position },
+      {
+        type: "click",
+        clickCount: options.clickCount,
+        button: options.button,
+        modifiers: options.modifiers,
+        position: options.position,
+      },
       options,
     );
   }

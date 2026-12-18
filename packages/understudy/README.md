@@ -135,8 +135,9 @@ options pass through: `understudy test notes --parallel=1`.
   `selectText({ text })` selects a phrase as a mouse drag would, with the pointer events
   a drag sends; synthetic input cannot make the browser select text itself.
 - **Assertions** (`expect(locator).toBeVisible()`, `toHaveText`, `toHaveCount`,
-  `toBeInViewport`, `.not`, …) retry until they pass or time out. Name the `bun:test`
-  `expect` differently in files that use both. `toBeVisible` reflects rendering;
+  `toBeInViewport`, `.not`, …) retry until they pass or time out, as does
+  `expect(async () => { … }).toPass()` for checks on values rather than elements. Name
+  the `bun:test` `expect` differently in files that use both. `toBeVisible` reflects rendering;
   content scrolled or paginated out of view is still visible, so use
   `toBeInViewport` for "on screen".
 - `app.snapshot()` prints the ARIA tree with `[ref=eN]` handles; `ref=eN` works as a

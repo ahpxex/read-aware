@@ -10,7 +10,7 @@ export {
   type UnderstudyConfig,
 } from "./config";
 export { Endpoint, UnderstudyError, type WindowGeometry } from "./endpoint";
-export { type AssertionOptions, expect, LocatorAssertions } from "./expect";
+export { type AssertionOptions, BlockAssertions, expect, LocatorAssertions } from "./expect";
 export {
   type CloseOptions,
   closeIsolated,

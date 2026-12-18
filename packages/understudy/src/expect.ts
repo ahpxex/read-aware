@@ -1,6 +1,7 @@
 /**
  * Retrying assertions on locators, evaluated in the page until they hold or
- * time out: `await expect(app.getByRole("button", { name: "Import" })).toBeVisible()`.
+ * time out: `await expect(app.getByRole("button", { name: "Import" })).toBeVisible()`,
+ * and on blocks of other checks: `await expect(async () => { … }).toPass()`.
  * This is separate from bun:test's `expect`, which checks plain values once.
  */
 import type { Locator } from "./locator";
@@ -98,6 +99,47 @@ export class LocatorAssertions {
   }
 }
 
-export function expect(locator: Locator, options: AssertionOptions = {}): LocatorAssertions {
-  return new LocatorAssertions(locator, false, options.timeout);
+/** Default limit of `toPass`, as of locator assertions. */
+const DEFAULT_PASS_TIMEOUT = 10_000;
+/** Pauses between `toPass` attempts; the last one repeats. */
+const PASS_INTERVALS = [50, 100, 250, 500, 1_000];
+
+export class BlockAssertions {
+  constructor(
+    readonly block: () => unknown,
+    readonly timeout?: number,
+  ) {}
+
+  /**
+   * Runs the block until it completes without throwing, for checks that read
+   * values (a computed style, an invoked command's result) rather than
+   * elements. Rejects with the last failure once the timeout passes.
+   */
+  async toPass(options: AssertionOptions & { intervals?: number[] } = {}): Promise<void> {
+    const timeout = options.timeout ?? this.timeout ?? DEFAULT_PASS_TIMEOUT;
+    const intervals = options.intervals ?? PASS_INTERVALS;
+    const deadline = Date.now() + timeout;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.block();
+        return;
+      } catch (error) {
+        const pause = intervals[Math.min(attempt, intervals.length - 1)];
+        if (Date.now() + pause > deadline) {
+          throw new Error(`toPass: still failing after ${timeout} ms`, { cause: error });
+        }
+        await Bun.sleep(pause);
+      }
+    }
+  }
+}
+
+export function expect(locator: Locator, options?: AssertionOptions): LocatorAssertions;
+export function expect(block: () => unknown, options?: AssertionOptions): BlockAssertions;
+export function expect(
+  subject: Locator | (() => unknown),
+  options: AssertionOptions = {},
+): LocatorAssertions | BlockAssertions {
+  if (typeof subject === "function") return new BlockAssertions(subject, options.timeout);
+  return new LocatorAssertions(subject, false, options.timeout);
 }

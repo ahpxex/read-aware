@@ -95,7 +95,9 @@ export function implicitRole(element: Element): string | null {
     case "input": {
       const input = element as HTMLInputElement;
       const type = (input.getAttribute("type") ?? "text").toLowerCase();
-      if (type === "hidden" || type === "password" || type === "file" || type === "color") return null;
+      // A password field has no role in HTML-AAM, but browsers expose it as a
+      // text box, and a test finds it by its label like any other field.
+      if (type === "hidden" || type === "file" || type === "color") return null;
       if (element.hasAttribute("list") && ["text", "search", "email", "tel", "url"].includes(type)) return "combobox";
       return INPUT_ROLES[type] ?? "textbox";
     }

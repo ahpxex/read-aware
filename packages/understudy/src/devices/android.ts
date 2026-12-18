@@ -38,6 +38,7 @@ export interface AndroidEmulatorOptions {
 }
 
 const BOOT_TIMEOUT_MS = 240_000;
+const STOP_TIMEOUT_MS = 60_000;
 
 /**
  * Quotes an argument for the device's shell. `adb shell` joins its arguments
@@ -52,13 +53,17 @@ export class AndroidEmulator {
   private constructor(
     readonly sdk: AndroidSdk,
     readonly serial: string,
+    /** Whether `start` launched the emulator, rather than finding it running. */
+    readonly launched: boolean,
   ) {}
 
   /** Starts the virtual device headless, creating it first if needed, and waits until Android has booted. */
   static async start(options: AndroidEmulatorOptions): Promise<AndroidEmulator> {
     const { sdk } = options;
-    const emulator = new AndroidEmulator(sdk, `emulator-${options.port}`);
-    if (!(await emulator.isRunning())) {
+    const serial = `emulator-${options.port}`;
+    const running = await AndroidEmulator.attached(sdk, serial);
+    const emulator = new AndroidEmulator(sdk, serial, !running);
+    if (!running) {
       await AndroidEmulator.ensureAvd(options);
       const logDir = join(homedir(), ".android", "understudy");
       mkdirSync(logDir, { recursive: true });
@@ -125,8 +130,13 @@ export class AndroidEmulator {
   }
 
   async isRunning(): Promise<boolean> {
-    const devices = await run([join(this.sdk.root, "platform-tools", "adb"), "devices"]);
-    return devices.split("\n").some((line) => line.startsWith(`${this.serial}\t`));
+    return AndroidEmulator.attached(this.sdk, this.serial);
+  }
+
+  /** Whether adb lists the device `serial`. */
+  private static async attached(sdk: AndroidSdk, serial: string): Promise<boolean> {
+    const devices = await run([join(sdk.root, "platform-tools", "adb"), "devices"]);
+    return devices.split("\n").some((line) => line.startsWith(`${serial}\t`));
   }
 
   async waitForBoot(timeout: number): Promise<void> {
@@ -141,9 +151,21 @@ export class AndroidEmulator {
     }
   }
 
-  /** Shuts the emulator down. */
-  async stop(): Promise<void> {
-    if (await this.isRunning()) await this.adb("emu", "kill");
+  /**
+   * Shuts the emulator down and waits until adb no longer lists it. `emu kill`
+   * returns once the console accepts the command, while the emulator keeps
+   * running for seconds; a run starting in that window would find it still
+   * attached and take a dying device for a running one.
+   */
+  async stop(timeout = STOP_TIMEOUT_MS): Promise<void> {
+    if (!(await this.isRunning())) return;
+    await this.adb("emu", "kill");
+    const deadline = Date.now() + timeout;
+    while (await this.isRunning()) {
+      if (Date.now() > deadline)
+        throw new Error(`${this.serial} was still running ${timeout} ms after it was told to stop`);
+      await Bun.sleep(500);
+    }
   }
 
   /** Installs an APK, replacing an installed copy and keeping its data. */
@@ -164,6 +186,11 @@ export class AndroidEmulator {
   /** Lets this computer reach the device's `localhost:port` at its own `127.0.0.1:port`. */
   async forward(port: number): Promise<void> {
     await this.adb("forward", `tcp:${port}`, `tcp:${port}`);
+  }
+
+  /** Ends a `forward`. */
+  async removeForward(port: number): Promise<void> {
+    await this.adb("forward", "--remove", `tcp:${port}`);
   }
 
   /** Starts an activity and waits until it has launched. */

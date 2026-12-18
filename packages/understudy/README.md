@@ -190,7 +190,11 @@ const app = await launchOnEmulator({ emulator, packageName: "com.example.app", a
   the same port, which its `Host` check requires. `reverse` lets the app reach a server
   of this computer at its own `localhost`; `copyIntoApp` puts a directory into the
   app's data directory.
-- `restart()` ends the process and launches it again with its data; `close()` ends it.
+- `restart()` ends the process and launches it again with its data; `close()` ends it
+  (and on Android removes its forward). `boot()` resolves to whether it booted the
+  simulator and `emulator.launched` says whether `start` launched the emulator, so a
+  config's `prepare` can return a `stop` that shuts down only a device it started;
+  the emulator's `stop` waits until adb no longer lists it.
   Screenshots come from the device (`simctl io screenshot`, `screencap`) and show the
   whole screen, status bar included.
 

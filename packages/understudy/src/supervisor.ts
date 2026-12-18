@@ -28,7 +28,7 @@ try {
   report({ session: app.profile.sessionFile });
 } catch (error) {
   report({ error: error instanceof Error ? error.message : String(error) });
-  prepared?.stop?.();
+  await prepared?.stop?.();
   process.exit(1);
 }
 
@@ -49,7 +49,7 @@ while (isRunning(pid)) await Bun.sleep(250);
 await closeIsolated(app.profile.root, { pid });
 if (prepared?.stop) {
   while (liveProfiles(identifier).length > 0) await Bun.sleep(1_000);
-  prepared.stop();
+  await prepared.stop();
 }
 process.exit(0);
 

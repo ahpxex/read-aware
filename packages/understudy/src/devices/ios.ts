@@ -88,10 +88,15 @@ export class IosSimulator {
     );
   }
 
-  /** Boots the simulator headless unless it runs already, and waits until it has finished booting. */
-  async boot(): Promise<void> {
-    if ((await this.state()) !== "Booted") await simctl("boot", this.udid);
+  /**
+   * Boots the simulator headless unless it runs already, and waits until it
+   * has finished booting. Resolves to whether this call booted it.
+   */
+  async boot(): Promise<boolean> {
+    const booting = (await this.state()) !== "Booted";
+    if (booting) await simctl("boot", this.udid);
     await simctl("bootstatus", this.udid, "-b");
+    return booting;
   }
 
   async shutdown(): Promise<void> {

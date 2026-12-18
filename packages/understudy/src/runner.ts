@@ -43,6 +43,6 @@ export async function runTests({ config, path }: LoadedConfig, args: string[]): 
     });
     return await test.exited;
   } finally {
-    prepared?.stop?.();
+    await prepared?.stop?.();
   }
 }

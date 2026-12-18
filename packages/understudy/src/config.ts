@@ -12,8 +12,8 @@ export const PREPARED_ENV = "UNDERSTUDY_PREPARED";
 
 /** Something `prepare` started that outlives a single instance, such as a dev server. */
 export interface Prepared {
-  /** Stops it once no instance of the app needs it any more. */
-  stop?(): void;
+  /** Stops it once no instance of the app needs it any more; awaited when it returns a promise. */
+  stop?(): void | Promise<void>;
 }
 
 export interface UnderstudyConfig {

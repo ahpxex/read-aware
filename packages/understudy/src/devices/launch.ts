@@ -135,7 +135,10 @@ export async function launchOnEmulator(options: EmulatorLaunchOptions): Promise<
   await emulator.forward(session.port);
   return connect(session, options, deadline, {
     describe: emulator.serial,
-    stop: () => emulator.forceStop(packageName),
+    stop: async () => {
+      await emulator.forceStop(packageName);
+      await emulator.removeForward(session.port);
+    },
     restart: () => launchOnEmulator(options),
     screenshot: (format) => emulator.screenshot(format),
   });

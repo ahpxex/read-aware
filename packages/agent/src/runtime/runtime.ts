@@ -4,6 +4,7 @@
  */
 import type { ThreadChunk } from "../chunks";
 import { digestBookCatchUp, digestBookTick } from "../memory/graph-upkeep";
+import { AUTOMATIC_DIGEST_BACKLOG_CHARS } from "../memory/digest-run";
 import type { DigestReport } from "../memory/digest-run";
 import { runConsolidationPass, type ConsolidationReport } from "../memory/consolidation";
 import { ConsolidationCheckpoint } from "../memory/consolidation-checkpoint";
@@ -218,6 +219,7 @@ export class AgentRuntime {
    * 章节读毕提炼（book_memory 投影 v1 的写管道；空闲节拍调用）。
    * `throughChapterHref` 是读者当前所在章——只提炼它之前的章节；缺失时
    * 仅已读完的书提炼全书。跑在 fast 档；报告已提交、失败和剩余章节。
+   * 自动调用：欠账正文超过 AUTOMATIC_DIGEST_BACKLOG_CHARS 时整本跳过。
    */
   async digestBook(bookId: Id, options?: { throughChapterHref?: string; maxChapters?: number }): Promise<DigestReport> {
     return runMemoryBuild(this.options.deps, (operation) =>
@@ -228,6 +230,7 @@ export class AgentRuntime {
         bookId,
         throughChapterHref: options?.throughChapterHref,
         maxChapters: options?.maxChapters,
+        backlogChars: AUTOMATIC_DIGEST_BACKLOG_CHARS,
         signal: operation.signal,
       }),
     );
@@ -236,6 +239,8 @@ export class AgentRuntime {
   /**
    * 单次扫描一本书的图谱欠账；失败/无文本不阻塞后章，不在本次反复重试。
    * 宿主在阅读会话开始时调用——只要用户在读这本书，图就在后台建。
+   * 欠账正文超过 AUTOMATIC_DIGEST_BACKLOG_CHARS 的书不预热：一章不试，
+   * 报告 backlog-over-budget，留给读者显式发起的图谱任务。
    */
   async digestBookCatchUp(
     bookId: Id,
@@ -256,6 +261,7 @@ export class AgentRuntime {
           bookId,
           throughChapterHref: options?.throughChapterHref,
           concurrency: options?.concurrency,
+          backlogChars: AUTOMATIC_DIGEST_BACKLOG_CHARS,
           signal: operation.signal,
           onProgress: (count) => {
             operation.assertAllowed();

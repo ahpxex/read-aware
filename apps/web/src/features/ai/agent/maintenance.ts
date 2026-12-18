@@ -24,7 +24,8 @@ const catchUpInFlight = new Set<string>();
  * 阅读会话触发的图谱追平：打开一本书即并行扫描当前边界内的纪要欠账。
  * 存量用户（读了半本、图是空的）从开卷那一刻起建图，不等 5 分钟空闲
  * 节拍、不等聊天。每章成功即落成事件，进程中断无损，重跑续账。
- * 同书去重；失败/无文本保留欠账并报告，不误称已清零。
+ * 同书去重；失败/无文本保留欠账并报告，不误称已清零。欠账过大的书
+ * （见 AUTOMATIC_DIGEST_BACKLOG_CHARS）不预热，空闲节拍同样跳过它。
  */
 export function catchUpBookGraph(bookId: string, throughChapterHref?: string): void {
   if (!memoryPolicy.enabled()) return;
@@ -38,6 +39,9 @@ export function catchUpBookGraph(bookId: string, throughChapterHref?: string): v
     })
     .then((report) => {
       if (report.status === "complete") log.info("book graph pass complete", { bookId, digested: report.digested });
+      // Too large a backlog is a decision, not a fault: the book is not warmed up.
+      else if (report.reason === "backlog-over-budget")
+        log.info("book graph warm-up skipped: backlog over budget", { bookId, remaining: report.remaining });
       else log.warn("book graph pass incomplete", { bookId, ...report });
     })
     .catch((error) => log.warn("book graph catch-up failed", error))

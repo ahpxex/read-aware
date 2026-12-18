@@ -2,7 +2,13 @@ import type { Api, Model } from "@earendil-works/pi-ai";
 import { AppError, errorCode, type Id, type DigestReport } from "@read-aware/core";
 import type { CompleteFn } from "../models/complete";
 import type { BookMemoryPort, BookTextPort, DigestFlavor, RuntimeDeps } from "../ports";
-import { DIGEST_VERSION, DigestCallFailed, extractChapterDigest, mergeCharacterRegistry } from "./chapter-digest";
+import {
+  CHAPTER_TEXT_BUDGET,
+  DIGEST_VERSION,
+  DigestCallFailed,
+  extractChapterDigest,
+  mergeCharacterRegistry,
+} from "./chapter-digest";
 
 export type { DigestReport } from "@read-aware/core";
 
@@ -17,6 +23,23 @@ export function unavailableDigestReport(reason: "boundary-unknown" | "no-toc"): 
     emptyChapters: [],
     failures: [],
   };
+}
+
+/**
+ * The most chapter text an automatic pass (the warm-up on opening a book, the idle tick)
+ * may face before it leaves the book alone. A pass that starts must eventually send every
+ * pending chapter, so the check covers the whole backlog through the boundary, not the
+ * chapters of one pass. Four million characters covers a long novel read to its end
+ * (War and Peace is about 3.2M); a backlog past it, such as a collected works opened deep
+ * inside, is left to the reader's explicit request.
+ */
+export const AUTOMATIC_DIGEST_BACKLOG_CHARS = 4_000_000;
+
+/** Text a backlog sends to the model: each chapter up to the digest's per-chapter cut. */
+export function digestBacklogChars(toc: ReadonlyArray<{ chars: number }>, chapters: readonly number[]): number {
+  let total = 0;
+  for (const index of chapters) total += Math.min(Math.max(toc[index]?.chars ?? 0, 0), CHAPTER_TEXT_BUDGET);
+  return total;
 }
 
 export interface DigestMissingChaptersInput {
@@ -42,9 +65,15 @@ export interface DigestMissingChaptersInput {
   onChapterCommitted?: (chapter: number) => void;
   onReport?: (report: DigestReport) => void;
   checkChapter?: (chapter: number) => Promise<void>;
+  /**
+   * Automatic passes only: when the pending chapters would send more text than this,
+   * the pass attempts nothing and reports `backlog-over-budget`. Targeted and rebuild
+   * passes are explicit requests and ignore it.
+   */
+  backlogChars?: number;
 }
 
-export function digestExecutionBudget(input: { maxChapters?: number; concurrency?: number }) {
+export function digestExecutionBudget(input: { maxChapters?: number; concurrency?: number; backlogChars?: number }) {
   const max = input.maxChapters ?? 2,
     concurrency = input.concurrency ?? 1;
   if (
@@ -52,7 +81,8 @@ export function digestExecutionBudget(input: { maxChapters?: number; concurrency
     max < 0 ||
     !Number.isSafeInteger(concurrency) ||
     concurrency < 1 ||
-    concurrency > 16
+    concurrency > 16 ||
+    (input.backlogChars !== undefined && (!Number.isSafeInteger(input.backlogChars) || input.backlogChars < 0))
   )
     throw new AppError("memory/invalid-input", "Invalid digest execution budget");
   return { max, concurrency };
@@ -93,6 +123,25 @@ export async function digestMissingChapters(input: DigestMissingChaptersInput): 
   for (const index of targets) if (index < ceiling && (input.rebuild || !current.has(index))) missing.push(index);
   await input.onPlan?.([...missing]);
   input.signal?.throwIfAborted();
+  if (
+    input.backlogChars !== undefined &&
+    !input.targets &&
+    !input.rebuild &&
+    digestBacklogChars(toc, missing) > input.backlogChars
+  ) {
+    const skipped: DigestReport = {
+      status: "partial",
+      reason: "backlog-over-budget",
+      eligible: ceiling,
+      attempted: 0,
+      digested: 0,
+      remaining: missing.length,
+      emptyChapters: [],
+      failures: [],
+    };
+    input.onReport?.(structuredClone(skipped));
+    return skipped;
+  }
   const selected = missing.slice(0, max);
   const report: DigestReport = {
     status: missing.length ? "partial" : "complete",

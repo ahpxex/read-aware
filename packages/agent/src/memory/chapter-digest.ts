@@ -24,7 +24,7 @@ import type { ChapterDigest, DigestCharacter, DigestFlavor, DigestRelation } fro
 export const DIGEST_VERSION = CHAPTER_DIGEST_VERSION;
 
 /** 交给 fast 模型的单章正文上限（超长章节截断——纪要不需要每个字）。 */
-const CHAPTER_TEXT_BUDGET = 20_000;
+export const CHAPTER_TEXT_BUDGET = 20_000;
 /** 单章人物名录上限，防止名录膨胀成人名词典。 */
 const MAX_CHARACTERS = 12;
 /** 单章关系边上限——只要该章确立/揭示的，不是全书关系的重述。 */

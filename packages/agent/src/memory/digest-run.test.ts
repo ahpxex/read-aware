@@ -517,3 +517,92 @@ test("saved graph plan precedes execution and prepared output avoids a second mo
   expect(await work).toMatchObject({ status: "complete", digested: 1 });
   expect(restored).toBe(true);
 });
+
+test("an automatic pass over a backlog past its budget attempts nothing and says why", async () => {
+  // Five 30k-character chapters count 20k each (the per-chapter cut): a 100k backlog.
+  const { deps } = createInMemoryDeps({
+    books: [{ id: "b", title: "Book", status: "finished", narrativity: "narrative", spoilerSensitive: true }],
+    chapters: {
+      b: Array.from({ length: 5 }, (_, index) => ({
+        title: `C${index}`,
+        text: "x".repeat(30_000),
+        hrefs: [`c${index}`],
+      })),
+    },
+  });
+  let calls = 0;
+  const complete = async () => {
+    calls++;
+    return reply();
+  };
+  const reports: unknown[] = [];
+  const skipped = await digestBookCatchUp({
+    deps,
+    bookId: "b",
+    model,
+    complete,
+    backlogChars: 99_999,
+    onReport: (report) => reports.push(report),
+  });
+  expect(skipped).toEqual({
+    status: "partial",
+    reason: "backlog-over-budget",
+    eligible: 5,
+    attempted: 0,
+    digested: 0,
+    remaining: 5,
+    emptyChapters: [],
+    failures: [],
+  });
+  expect(reports).toEqual([skipped]);
+  expect(
+    await digestBookTick({ deps, bookId: "b", model, complete, maxChapters: 2, backlogChars: 99_999 }),
+  ).toMatchObject({ reason: "backlog-over-budget", attempted: 0, remaining: 5 });
+  expect(calls).toBe(0);
+  expect(await deps.bookMemory.listDigests("b")).toEqual([]);
+
+  // Explicit work is not automatic: targeted and rebuild passes ignore the budget.
+  expect(await digestBookTick({ deps, bookId: "b", model, complete, targets: [0], backlogChars: 0 })).toMatchObject({
+    attempted: 1,
+    digested: 1,
+  });
+  expect(calls).toBe(1);
+
+  // The budget counts only what is still pending: four chapters left, 80k fits.
+  expect(await digestBookCatchUp({ deps, bookId: "b", model, complete, backlogChars: 80_000 })).toMatchObject({
+    status: "complete",
+    attempted: 4,
+    digested: 4,
+  });
+  expect(calls).toBe(5);
+});
+
+test("a short backlog within the budget runs as before", async () => {
+  const { deps } = fixture();
+  let calls = 0;
+  const report = await digestBookCatchUp({
+    deps,
+    bookId: "b",
+    model,
+    backlogChars: 1_000,
+    complete: async () => {
+      calls++;
+      return reply();
+    },
+  });
+  expect(report).toMatchObject({ status: "complete", attempted: 5, digested: 5 });
+  expect(report.reason).toBeUndefined();
+  expect(calls).toBe(5);
+  await expect(
+    digestBookTick({ deps, bookId: "b", model, complete: async () => reply(), backlogChars: -1 }),
+  ).rejects.toMatchObject({ code: "memory/invalid-input" });
+});
+
+test("an unclassified book over the budget reports the skip, not the pending classification", async () => {
+  const { deps } = createInMemoryDeps({
+    books: [{ id: "b", title: "Book", status: "finished" }],
+    chapters: { b: [{ title: "C0", text: "x".repeat(50), hrefs: ["c0"] }] },
+  });
+  const report = await digestBookTick({ deps, bookId: "b", model, complete: async () => reply(), backlogChars: 10 });
+  expect(report).toMatchObject({ status: "partial", reason: "backlog-over-budget", attempted: 0 });
+});

@@ -26,6 +26,8 @@ export interface DigestBookTickInput {
   maxChapters?: number;
   /** 批内并发度（见 digestMissingChapters.concurrency）。 */
   concurrency?: number;
+  /** 自动节拍的欠账正文上限（见 digestMissingChapters.backlogChars）。 */
+  backlogChars?: number;
   signal?: AbortSignal;
   onProgress?: (digested: number) => void;
   rebuild?: boolean;
@@ -153,6 +155,7 @@ async function digestBookTickExclusive(input: DigestBookTickInput): Promise<Dige
     maxChapters: input.maxChapters,
     flavor: narrativity ?? "narrative",
     concurrency: input.concurrency,
+    backlogChars: input.backlogChars,
     signal: input.signal,
     log: deps.log,
     onProgress: input.onProgress,
@@ -165,7 +168,8 @@ async function digestBookTickExclusive(input: DigestBookTickInput): Promise<Dige
     onReport: input.onReport,
     checkChapter: input.checkChapter,
   });
-  if (!narrativity) {
+  // A skipped backlog keeps its reason: classifying later would not make it run.
+  if (!narrativity && report.reason !== "backlog-over-budget") {
     report.status = "partial";
     report.reason = "classification-pending";
   }

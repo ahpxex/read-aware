@@ -14,6 +14,7 @@
     "typecheck": "bun run check:foliate && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p scripts && bun run typecheck:tests && tsc --noEmit -p .storybook",
     "typecheck:tests": "tsc --noEmit -p tests/tsconfig.json",
     "test:runtime": "bun scripts/run-runtime-regressions.ts",
+    "perf:toc-cost": "bun scripts/toc-cost.ts",
     "eval": "bun scripts/agent-evals.ts",
     "eval:snapshots": "bun scripts/agent-evals.ts snapshots",
     "test:desktop-contracts": "bun test tests/plugin-worker-fixtures.test.ts src/features/plugins/runtime/plugin-sandbox.integration.test.ts",

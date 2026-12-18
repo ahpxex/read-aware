@@ -11,61 +11,14 @@
  *
  * These are not correctness tests: they pin the cost and the event-loop
  * behavior so a fix has something to move. Assertions describing the present
- * shape are marked "after the fix" with what they must become.
+ * shape are marked "after the fix" with what they must become. The same
+ * measurement, at a configurable scale, is `bun scripts/toc-cost.ts`.
  */
 import { expect, test } from "bun:test";
 import { buildChapterMap } from "../foliate-js/src/chapter-map.js";
 import { EPUB } from "../foliate-js/src/epub.js";
-import type { Archive } from "../foliate-js/src/epub-resources.js";
+import { collectionArchive } from "./fixtures/foliate-collection.js";
 import { withDom } from "./helpers/foliate-dom.js";
-
-/** An EPUB shaped like a collected works: one file per section, one entry per section. */
-function collection(count: number): Archive {
-  const texts = new Map<string, string>();
-  const hrefs = Array.from({ length: count }, (_, index) => `text/${String(index).padStart(4, "0")}.xhtml`);
-  const manifest = hrefs
-    .map((href, index) => `<item id="s${index}" href="${href}" media-type="application/xhtml+xml"/>`)
-    .join("\n        ");
-  const spine = hrefs.map((_, index) => `<itemref idref="s${index}"/>`).join("");
-  const links = hrefs.map((href, index) => `<li><a href="${href}">第${index}章</a></li>`).join("");
-  texts.set(
-    "META-INF/container.xml",
-    '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>' +
-      '<rootfile full-path="OPS/package.opf" media-type="application/oebps-package+xml"/>' +
-      "</rootfiles></container>",
-  );
-  texts.set(
-    "OPS/package.opf",
-    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"
-        unique-identifier="uid" version="3.0">
-      <metadata>
-        <dc:identifier id="uid">collection</dc:identifier>
-        <dc:title>Collection</dc:title>
-        <dc:language>zh</dc:language>
-      </metadata>
-      <manifest>
-        <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-        ${manifest}
-      </manifest>
-      <spine>${spine}</spine>
-    </package>`,
-  );
-  texts.set(
-    "OPS/nav.xhtml",
-    '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">' +
-      `<body><nav epub:type="toc"><ol>${links}</ol></nav></body></html>`,
-  );
-  for (const [index, href] of hrefs.entries())
-    texts.set(
-      `OPS/${href}`,
-      `<html xmlns="http://www.w3.org/1999/xhtml"><body>` + `<h1>第${index}章</h1><p>正文</p></body></html>`,
-    );
-  return {
-    loadText: (path: string) => texts.get(path) ?? null,
-    loadBlob: () => null,
-    getSize: (path: string) => texts.get(path)?.length,
-  };
-}
 
 /**
  * Build the map for a book of `count` sections and return how many sections
@@ -73,7 +26,7 @@ function collection(count: number): Archive {
  * also one `decodeURI` call, since both sit in the same `findIndex` callback.
  */
 async function measure(count: number): Promise<{ entries: number; sectionReads: number; yielded: boolean }> {
-  const book = await new EPUB(collection(count)).init();
+  const book = await new EPUB(collectionArchive(count)).init();
   try {
     let sectionReads = 0;
     for (const section of book.sections) {

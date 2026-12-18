@@ -167,6 +167,24 @@ function styleOf(element: Element): CSSStyleDeclaration | undefined {
   return element.ownerDocument.defaultView?.getComputedStyle(element);
 }
 
+/**
+ * Scrolls the element into view unless it already shows whole: out of the
+ * viewport, or clipped by an ancestor that scrolls or clips its overflow (a
+ * list scrolled past it). The engine decides what clips, containing blocks
+ * and fixed positioning included; every Tauri webview implements
+ * `scrollIntoViewIfNeeded`, and the fallback covers the viewport alone.
+ */
+export function scrollIntoViewIfNeeded(element: Element): void {
+  const scrollable = element as Element & { scrollIntoViewIfNeeded?: (centerIfNeeded?: boolean) => void };
+  if (typeof scrollable.scrollIntoViewIfNeeded === "function") {
+    scrollable.scrollIntoViewIfNeeded(true);
+    return;
+  }
+  if (!isInViewport(element)) {
+    element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" as ScrollBehavior });
+  }
+}
+
 /** Visible in the sense of Playwright: rendered with a non-empty box. */
 export function isVisible(element: Element): boolean {
   if (!element.isConnected || isHiddenByStyle(element)) return false;

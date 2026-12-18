@@ -25,6 +25,7 @@ import {
   isInViewport,
   isVisible,
   normalizeText,
+  scrollIntoViewIfNeeded,
   textRange,
 } from "./dom";
 import * as input from "./input";
@@ -149,13 +150,8 @@ async function pointerTarget(
   if (!element.isConnected) return { wait: "the element was removed" };
   let rect = element.getBoundingClientRect();
   if (!force && !rectsEqual(before, rect)) return { wait: `${describeElement(element)} is moving` };
-  const view = element.ownerDocument.defaultView as Window;
-  const x0 = rect.left + (action.position?.x ?? rect.width / 2);
-  const y0 = rect.top + (action.position?.y ?? rect.height / 2);
-  if (x0 < 0 || y0 < 0 || x0 >= view.innerWidth || y0 >= view.innerHeight) {
-    element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" as ScrollBehavior });
-    rect = element.getBoundingClientRect();
-  }
+  scrollIntoViewIfNeeded(element);
+  rect = element.getBoundingClientRect();
   const x = rect.left + (action.position?.x ?? rect.width / 2);
   const y = rect.top + (action.position?.y ?? rect.height / 2);
   if (force) return { value: { target: deepElementFromPoint(element.ownerDocument, x, y) ?? element, x, y } };

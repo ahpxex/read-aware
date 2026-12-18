@@ -1,0 +1,21 @@
+{
+  "name": "understudy",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Drive Tauri apps from code: Playwright-style locators and assertions, isolated launches that never take focus, and a CLI for agents.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "understudy": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "~5.8.3"
+  }
+}

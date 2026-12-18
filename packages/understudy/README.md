@@ -1,0 +1,197 @@
+# Understudy
+
+Drive a Tauri app from code: end-to-end tests with Playwright-style locators and
+retrying assertions, and a CLI that agents and developers use against a running app.
+
+- **Fast.** Every operation is one loopback HTTP request that runs a page runtime
+  inside the webview; an action waits for its element in the page instead of
+  polling from outside. Evaluations take well under a millisecond, a screenshot
+  about 25 ms (macOS).
+- **Never takes focus.** Input is synthesized as DOM events, so the window needs no
+  OS focus. Isolated test instances start without activating the app, have no Dock
+  icon, open behind other windows and keep rendering at full rate there.
+- **Code first.** Tests are ordinary `bun test` files that run in parallel, each
+  with its own throwaway profile.
+
+It has two halves:
+
+| Part | Where | Role |
+| --- | --- | --- |
+| `tauri-plugin-understudy` | `crates/tauri-plugin-understudy` | Rust plugin: authenticated loopback endpoint, isolated launches, background rendering, webview captures |
+| `understudy` | `packages/understudy` | TypeScript: connections, locators, assertions, isolated launches, test runner and CLI |
+
+## Add it to an app
+
+The plugin evaluates arbitrary scripts on request, so it refuses to compile into a
+release build. Put it behind a cargo feature that only debug and test builds enable:
+
+```toml
+[features]
+understudy = ["dep:tauri-plugin-understudy"]
+
+[dependencies]
+tauri-plugin-understudy = { path = "…/crates/tauri-plugin-understudy", optional = true }
+```
+
+```rust
+let context = tauri::generate_context!();
+// Before building: refuse isolated launches under any identity but the one this
+// app reserves for tests (None refuses them all).
+#[cfg(feature = "understudy")]
+tauri_plugin_understudy::validate(context.config(), Some("com.example.app.e2e"))?;
+
+// Skip what is keyed by identity rather than profile, such as a single-instance
+// lock, and on macOS do not activate an isolated instance at launch.
+#[cfg(target_os = "macos")]
+let builder = builder.activate_ignoring_other_apps(!isolated());
+
+#[cfg(feature = "understudy")]
+let builder = builder.plugin(
+    tauri_plugin_understudy::Builder::new()
+        // Optional: quit the way a user does (confirmations, flushing state).
+        .on_quit(|app| app.exit(0))
+        .build(),
+);
+
+// Build the main window hidden, and unfocused when isolated, then:
+#[cfg(feature = "understudy")]
+tauri_plugin_understudy::present(&window)?;
+
+/// Whether this is an isolated test instance; false without the feature.
+fn isolated() -> bool {
+    #[cfg(feature = "understudy")]
+    return tauri_plugin_understudy::isolated();
+    #[cfg(not(feature = "understudy"))]
+    false
+}
+```
+
+`present` keeps the webview rendering behind other windows; for an isolated instance
+it also applies the requested viewport and shows the window behind the others. Do not
+restore or save window placement in an isolated instance.
+
+Then describe the app in an `understudy.config.ts` beside it:
+
+```ts
+import { defineConfig, launch } from "understudy";
+
+export default defineConfig({
+  devIdentifier: "com.example.app.dev", // what the CLI drives by default
+  async prepare(log) {
+    // Build the binary with the feature and the test identity, start the dev
+    // server; return { stop } for anything that must outlive one instance.
+    return {};
+  },
+  // A relative binary resolves against the current directory.
+  launch: ({ viewport }) =>
+    launch({ binary: "target/e2e/example", identifier: "com.example.app.e2e", viewport }),
+  test: { dir: "e2e" },
+});
+```
+
+## Write tests
+
+```ts
+import { afterAll, beforeAll, test } from "bun:test";
+import { expect, launch, type LaunchedApp } from "understudy";
+
+let app: LaunchedApp;
+beforeAll(async () => {
+  app = await launch({
+    binary,
+    identifier: "com.example.app.e2e",
+    seed: async (profile) => {/* write fixtures into profile.dataDir */},
+    ready: async (app, timeout) => {/* e.g. wait for a splash screen to go */},
+  });
+});
+afterAll(() => app?.close());
+
+test("saves a note", async () => {
+  await app.getByRole("button", { name: "New note" }).click();
+  await app.getByLabel("Title").fill("Groceries");
+  await expect(app.getByRole("listitem").filter({ hasText: "Groceries" })).toBeVisible();
+});
+```
+
+`understudy test` calls the config's `prepare` once, sets `UNDERSTUDY_PREPARED=1`
+and runs the test files with `bun test --parallel`. Name filters and `bun test`
+options pass through: `understudy test notes --parallel=1`.
+
+- `launch()` creates a throwaway profile (`$TMPDIR/understudy-*`) whose `home/` is
+  the app's HOME, fills it with `seed`, starts the binary, and resolves once the
+  document has loaded and `ready` passed. `close()` quits through the app's quit hook
+  and removes the profile.
+- `App.connect({ identifier })` attaches to a running debug build instead.
+- **Locators** are lazy and strict: `getByRole`, `getByText`, `getByLabel`,
+  `getByPlaceholder`, `getByTitle`, `getByAltText`, `getByTestId`, `locator(css)`,
+  chained, filtered (`filter({ hasText, has, visible })`), indexed (`nth`, `first`,
+  `last`), and `frame()` to enter iframes. Queries pierce shadow roots, closed ones
+  included, and same-origin frames.
+- **Actions** (`click`, `fill`, `press`, `pressSequentially`, `check`, `selectOption`,
+  `hover`, …) first wait until the element is visible, enabled, stable and not covered.
+- **Assertions** (`expect(locator).toBeVisible()`, `toHaveText`, `toHaveCount`,
+  `toBeInViewport`, `.not`, …) retry until they pass or time out. Name the `bun:test`
+  `expect` differently in files that use both. `toBeVisible` reflects rendering;
+  content scrolled or paginated out of view is still visible, so use
+  `toBeInViewport` for "on screen".
+- `app.snapshot()` prints the ARIA tree with `[ref=eN]` handles; `ref=eN` works as a
+  selector until the next snapshot. `app.screenshot()`, `app.evaluate()`,
+  `app.invoke(command, args)` (a Tauri command, as the frontend calls it),
+  `app.setViewport()` and `app.keyboard` round it out.
+
+Selector strings: `role=button[name="Save"]`, `text=Save`, `text="Exact"`,
+`label=…`, `placeholder=…`, `title=…`, `alt=…`, `testid=…`, `ref=e12`, `css=…` or bare
+CSS; chain with ` >> `, pick with `nth=0`, enter an iframe with `frame`.
+
+## Drive from a shell
+
+```sh
+understudy snapshot                       # the dev build named by devIdentifier
+understudy click 'role=button[name="New note"]'
+understudy press ControlOrMeta+K
+understudy screenshot /tmp/shot.png
+
+understudy launch -- <app arguments>      # an isolated instance; prints its session file
+understudy snapshot --session <file>
+understudy close --session <file>
+```
+
+`launch` hands the instance to a detached supervisor and returns once it is ready.
+The supervisor removes the profile when the app exits, and stops what `prepare`
+started after the last launched instance of the app is gone. `understudy --help`
+lists every command.
+
+## Protocol
+
+The session file (JSON, mode 0600) holds `pid`, `port`, `token`, `identifier`,
+`isolated` and, for an isolated instance, its profile `root`. An isolated instance
+writes it where `UNDERSTUDY_SESSION` says; otherwise it goes to
+`understudy-session.json` in the app's cache directory. It appears once the main
+page has loaded and is removed on exit. The endpoint listens on `127.0.0.1` only,
+requires `Authorization: Bearer <token>`, and refuses requests with an `Origin`
+header or a foreign `Host`.
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `GET /v1/session` | | identity, pid, windows, isolation |
+| `POST /v1/eval` | `{ expression, window?, timeoutMs? }` | `{ value }`; promises are awaited |
+| `POST /v1/screenshot` | `{ window?, format?: "png" \| "jpeg" }` | image bytes (macOS) |
+| `POST /v1/window` | `{ window?, size?: { width, height } }` | window geometry |
+| `POST /v1/quit` | | 202, then the app's quit hook |
+
+Failures answer `{ error: { code: "understudy/…", message } }`.
+
+An isolated launch sets `UNDERSTUDY_ROOT` (the profile), `UNDERSTUDY_SESSION` and
+`UNDERSTUDY_VIEWPORT` (`<width>x<height>`), and points `HOME` (with
+`CFFIXED_USER_HOME` on macOS, `XDG_DATA_HOME`/`XDG_CONFIG_HOME`/`XDG_CACHE_HOME` on
+Linux) into the profile. `validate` rejects the launch unless all of them stay inside
+it, and the plugin checks the data and cache directories Tauri resolved before the
+app stores anything.
+
+## Limits
+
+- Debug builds only.
+- Synthetic events do not trigger CSS `:hover`, native dialogs, the menu bar or the
+  browser's own Tab traversal; check those by hand or with OS-level tools.
+- Screenshots are implemented for macOS. Isolated instances run on macOS and Linux
+  and are refused on Windows; so far they have been exercised on macOS only.

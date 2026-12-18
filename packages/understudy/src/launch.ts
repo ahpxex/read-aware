@@ -1,0 +1,257 @@
+/**
+ * Isolated instances: an app binary built with the plugin, started with a
+ * throwaway profile as its home, behind other windows and without taking
+ * focus. Building the binary and serving its frontend belong to the app's
+ * config (`prepare`); this module only owns profiles and processes.
+ */
+import { spawn } from "node:child_process";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { App, type ReadyCheck } from "./app";
+import { Endpoint } from "./endpoint";
+import { readSession, type SessionInfo } from "./session";
+
+export interface Viewport {
+  width: number;
+  height: number;
+}
+
+/** A throwaway profile and the directories the app resolves inside it. */
+export interface Profile {
+  readonly root: string;
+  /** The app's HOME. */
+  readonly home: string;
+  /** Tauri's `app_data_dir` for the identifier. */
+  readonly dataDir: string;
+  /** Tauri's `app_cache_dir` for the identifier. */
+  readonly cacheDir: string;
+  /** Environment that points the app at this profile. */
+  readonly env: Readonly<Record<string, string>>;
+  /** The session file the instance publishes. */
+  readonly sessionFile: string;
+  /** The app's stdout and stderr. */
+  readonly logFile: string;
+}
+
+export interface LaunchOptions {
+  /** The app executable, a debug build with the plugin; relative to the current directory. */
+  binary: string;
+  /** The identity the binary runs under; the one its `validate` call reserves for isolated runs. */
+  identifier: string;
+  args?: string[];
+  /** Extra environment for the app process. */
+  env?: Record<string, string>;
+  /** CSS pixels; 1280 x 800 by default. */
+  viewport?: Viewport;
+  /** Fills the profile before the app starts, e.g. with fixture data. */
+  seed?: (profile: Profile) => Promise<void>;
+  /** The app's own notion of ready, checked after the document has loaded. */
+  ready?: ReadyCheck;
+  /** Keep the profile directory after `close` (see `app.profile.root`). */
+  keepProfile?: boolean;
+  /** Startup deadline in milliseconds. */
+  timeout?: number;
+}
+
+export interface LaunchedApp extends App {
+  readonly profile: Profile;
+}
+
+/** Marks a profile directory that `launch` created; it holds the app identifier. */
+const PROFILE_MARKER = ".understudy-profile";
+const PROFILE_PREFIX = "understudy-";
+
+/** Creates an empty profile for `identifier` and the environment that selects it. */
+export function createProfile(identifier: string): Profile {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), PROFILE_PREFIX)));
+  writeFileSync(join(root, PROFILE_MARKER), identifier);
+  const home = join(root, "home");
+  mkdirSync(home, { recursive: true });
+  const env: Record<string, string> = { HOME: home };
+  let dataDir: string;
+  let cacheDir: string;
+  if (process.platform === "darwin") {
+    // Foundation, and with it WebKit's website data, reads this one.
+    env.CFFIXED_USER_HOME = home;
+    dataDir = join(home, "Library/Application Support", identifier);
+    cacheDir = join(home, "Library/Caches", identifier);
+  } else if (process.platform === "linux") {
+    env.XDG_DATA_HOME = join(home, ".local/share");
+    env.XDG_CONFIG_HOME = join(home, ".config");
+    env.XDG_CACHE_HOME = join(home, ".cache");
+    for (const dir of [env.XDG_DATA_HOME, env.XDG_CONFIG_HOME, env.XDG_CACHE_HOME]) mkdirSync(dir, { recursive: true });
+    dataDir = join(env.XDG_DATA_HOME, identifier);
+    cacheDir = join(env.XDG_CACHE_HOME, identifier);
+  } else {
+    rmSync(root, { recursive: true, force: true });
+    throw new Error("Isolated instances are supported on macOS and Linux");
+  }
+  return {
+    root,
+    home,
+    dataDir,
+    cacheDir,
+    env,
+    sessionFile: join(root, "session.json"),
+    logFile: join(root, "app.log"),
+  };
+}
+
+const running = new Set<number>();
+process.once("exit", () => {
+  for (const pid of running) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // Already exited.
+    }
+  }
+});
+
+export function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+async function waitForExit(pid: number, timeout: number): Promise<boolean> {
+  const deadline = Date.now() + timeout;
+  while (isRunning(pid)) {
+    if (Date.now() > deadline) return false;
+    await Bun.sleep(20);
+  }
+  return true;
+}
+
+/** Profiles that `launch` created, in any process, for `identifier`, whose app still runs. */
+export function liveProfiles(identifier: string): string[] {
+  return readdirSync(tmpdir())
+    .filter((name) => name.startsWith(PROFILE_PREFIX))
+    .map((name) => join(tmpdir(), name))
+    .filter((root) => {
+      try {
+        if (readFileSync(join(root, PROFILE_MARKER), "utf8") !== identifier) return false;
+        return isRunning(readSession(join(root, "session.json")).pid);
+      } catch {
+        // Not a profile of ours, or removed while we looked: no live instance.
+        return false;
+      }
+    });
+}
+
+export interface CloseOptions {
+  /** The instance's session; read from `<root>/session.json` when omitted. */
+  session?: SessionInfo;
+  pid?: number;
+  keepProfile?: boolean;
+}
+
+/**
+ * Quits the isolated instance of a profile as a user would (through the app's
+ * quit hook), kills it if it does not exit, and removes the profile if
+ * `launch` created it. Resolves whether the profile was removed.
+ */
+export async function closeIsolated(root: string, options: CloseOptions = {}): Promise<boolean> {
+  const sessionFile = join(root, "session.json");
+  const session = options.session ?? (existsSync(sessionFile) ? readSession(sessionFile) : undefined);
+  if (session) {
+    if (!session.isolated || !session.root) {
+      throw new Error(`The session of pid ${session.pid} belongs to a non-isolated app; refusing to remove a profile`);
+    }
+    if (realpathSync(session.root) !== realpathSync(root)) {
+      throw new Error(`The session of pid ${session.pid} runs in ${session.root}, not ${root}`);
+    }
+  }
+  const pid = options.pid ?? session?.pid;
+  if (session) {
+    try {
+      await new Endpoint(session).quit();
+    } catch {
+      // Already gone: the wait below settles it.
+    }
+  }
+  if (pid !== undefined && !(await waitForExit(pid, 15_000))) {
+    process.kill(pid, "SIGKILL");
+    await waitForExit(pid, 5_000);
+  }
+  if (pid !== undefined) running.delete(pid);
+  if (options.keepProfile || !existsSync(join(root, PROFILE_MARKER))) return false;
+  rmSync(root, { recursive: true, force: true });
+  return true;
+}
+
+/** Starts an isolated instance and resolves once it is ready. */
+export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
+  const timeout = options.timeout ?? 60_000;
+  const deadline = Date.now() + timeout;
+  const profile = createProfile(options.identifier);
+  try {
+    await options.seed?.(profile);
+  } catch (error) {
+    if (!options.keepProfile) rmSync(profile.root, { recursive: true, force: true });
+    throw error;
+  }
+  const viewport = options.viewport ?? { width: 1280, height: 800 };
+  const log = openSync(profile.logFile, "a");
+  // Resolved here: the child starts in the profile, where a relative path would point.
+  const child = spawn(resolve(options.binary), options.args ?? [], {
+    cwd: profile.root,
+    env: {
+      ...process.env,
+      ...options.env,
+      ...profile.env,
+      UNDERSTUDY_ROOT: profile.root,
+      UNDERSTUDY_SESSION: profile.sessionFile,
+      UNDERSTUDY_VIEWPORT: `${viewport.width}x${viewport.height}`,
+    },
+    stdio: ["ignore", log, log],
+  });
+  closeSync(log);
+  const pid = child.pid;
+  if (pid === undefined) {
+    rmSync(profile.root, { recursive: true, force: true });
+    throw new Error(`Could not start ${options.binary}`);
+  }
+  running.add(pid);
+
+  const close = async () => {
+    await closeIsolated(profile.root, { pid, keepProfile: options.keepProfile });
+  };
+  const failStartup = async (reason: string): Promise<never> => {
+    const output = existsSync(profile.logFile) ? readFileSync(profile.logFile, "utf8").slice(-6_000) : "";
+    await close();
+    throw new Error(`${reason}\n--- app log ---\n${output}`);
+  };
+
+  while (!existsSync(profile.sessionFile)) {
+    if (!isRunning(pid)) return failStartup("The app exited during startup");
+    if (Date.now() > deadline) return failStartup(`The app published no session within ${timeout} ms`);
+    await Bun.sleep(10);
+  }
+  const app = new App(new Endpoint(readSession(profile.sessionFile)), {
+    close,
+    ready: options.ready,
+  }) as LaunchedApp;
+  Object.defineProperty(app, "profile", { value: profile });
+  try {
+    await app.waitUntilReady(Math.max(1_000, deadline - Date.now()));
+  } catch (error) {
+    return failStartup(`The app did not become ready: ${String(error)}`);
+  }
+  return app;
+}

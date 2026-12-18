@@ -248,6 +248,17 @@
         "react-i18next": "^17.0.8",
       },
     },
+    "packages/understudy": {
+      "name": "understudy",
+      "version": "0.1.0",
+      "bin": {
+        "understudy": "./src/cli.ts",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
+      },
+    },
     "plugins/calibre-import": {
       "name": "@read-aware/plugin-calibre-import",
       "version": "0.1.1",
@@ -2492,6 +2503,8 @@
     "typescript": ["typescript@5.8.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-p1diW6TqL9L07nNxvRMM7hMMw4c5XOo/1ibL4aAIGmSAt9slTE1Xgw5KWuof2uTOvCg9BY7ZRi+GaF+7sfgPeQ=="],
 
     "underscore.string": ["underscore.string@3.3.6", "", { "dependencies": { "sprintf-js": "^1.1.1", "util-deprecate": "^1.0.2" } }, "sha512-VoC83HWXmCrF6rgkyxS9GHv8W9Q5nhMKho+OadDJGzL2oDYbYEppBaCMH6pFlwLeqj2QS+hhkw2kpXkSdD1JxQ=="],
+
+    "understudy": ["understudy@workspace:packages/understudy"],
 
     "undici": ["undici@8.12.3", "", {}, "sha512-+fdndUTwBP86cVjihTp21hZHo7d6oj1c/47XPA3lL8mM0XHs+C4EkcjmgRsFnFk2f/UONGDy9ItBItmXsLOQHw=="],
 

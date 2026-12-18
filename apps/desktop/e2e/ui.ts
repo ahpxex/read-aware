@@ -3,7 +3,7 @@
  * Names are the English UI's; `launchReadAware` starts the app in English.
  */
 import { join } from "node:path";
-import { type App, expect, type Locator } from "understudy";
+import { type App, expect, Locator } from "understudy";
 import { REPO_ROOT } from "./readaware";
 
 const FIXTURES = join(REPO_ROOT, "packages/agent/fixtures");
@@ -50,11 +50,12 @@ export function bookPage(app: App): Locator {
 }
 
 /**
- * Opens a book from the shelf and waits until the reader has replaced the
- * shelf (it fades out while the book loads) and the page has content.
+ * Opens a book from the shelf, by its title or its located cover, and waits
+ * until the reader has replaced the shelf (it fades out while the book loads)
+ * and the page has content.
  */
-export async function openBook(app: App, title: string | RegExp): Promise<void> {
-  await coverOf(app, title).click();
+export async function openBook(app: App, book: string | RegExp | Locator): Promise<void> {
+  await (book instanceof Locator ? book : coverOf(app, book)).click();
   await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
   await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
 }
@@ -106,6 +107,14 @@ export async function backToShelf(app: App): Promise<void> {
   await showReaderControls(app);
   await app.getByRole("button", { name: "Back to shelf" }).click();
   await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
+}
+
+/** Closes the open book, if one is open, and any dialog over the shelf. */
+export async function leaveReader(app: App): Promise<void> {
+  const shelf = app.getByRole("navigation", { name: "Primary navigation" });
+  if ((await shelf.count()) === 0) await backToShelf(app);
+  while ((await app.getByRole("dialog").count()) > 0) await app.keyboard.press("Escape");
+  await expect(shelf).toBeVisible();
 }
 
 /** Opens one of the primary sections: Library, Agent or Notes. */

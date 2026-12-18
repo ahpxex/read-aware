@@ -30,6 +30,9 @@
       },
       "devDependencies": {
         "@tauri-apps/cli": "^2.12.4",
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
+        "understudy": "workspace:*",
       },
     },
     "apps/landing": {

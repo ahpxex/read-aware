@@ -24,6 +24,8 @@
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "test": "turbo run test && bun run test:repo",
     "test:repo": "bun test ./scripts",
+    "test:e2e": "bun packages/understudy/src/cli.ts --config apps/desktop/understudy.config.ts test",
+    "understudy": "bun packages/understudy/src/cli.ts --config apps/desktop/understudy.config.ts",
     "typecheck": "turbo run typecheck && bun run typecheck:repo",
     "typecheck:repo": "tsc --noEmit -p scripts",
     "eval:agent": "bun apps/web/scripts/agent-evals.ts",

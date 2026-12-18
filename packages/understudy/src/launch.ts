@@ -208,8 +208,28 @@ export async function closeIsolated(root: string, options: CloseOptions = {}): P
   }
   if (pid !== undefined) running.delete(pid);
   if (options.keepProfile || !existsSync(join(root, PROFILE_MARKER))) return false;
-  rmSync(root, { recursive: true, force: true });
+  await removeProfile(root);
   return true;
+}
+
+/** How long a removed profile must stay gone before it counts as removed. */
+const PROFILE_SETTLE_MS = 500;
+
+/**
+ * Removes a profile whose app has exited. Helpers of the app can outlive it
+ * by a moment (WebKit's networking process on macOS writes its cache into
+ * the profile's HOME as it shuts down), so the profile is removed again
+ * whenever it comes back within the settle window.
+ */
+async function removeProfile(root: string): Promise<void> {
+  rmSync(root, { recursive: true, force: true });
+  for (let quiet = 0; quiet < PROFILE_SETTLE_MS; quiet += 50) {
+    await Bun.sleep(50);
+    if (existsSync(root)) {
+      rmSync(root, { recursive: true, force: true });
+      quiet = 0;
+    }
+  }
 }
 
 /** Starts an isolated instance and resolves once it is ready. */

@@ -70,6 +70,8 @@ export interface ReadAwareLaunchOptions {
   library?: string[];
   viewport?: Viewport;
   keepProfile?: boolean;
+  /** The system language the app starts under; English unless a test asks for another. */
+  locale?: string;
 }
 
 /** Starts an isolated ReadAware with a throwaway library. */
@@ -80,6 +82,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     identifier: E2E_IDENTIFIER,
     viewport: options.viewport,
     keepProfile: options.keepProfile,
+    locale: options.locale ?? "en-US",
     seed: async (profile) => {
       if (!options.library?.length) return;
       await run([RA_BINARY, "--data-dir", profile.dataDir, "init"], REPO_ROOT);

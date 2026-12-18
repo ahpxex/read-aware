@@ -111,6 +111,48 @@ export function click(
   if (clickCount === 2) target.dispatchEvent(new MouseEvent("dblclick", pointerInit(target, x, y, modifiers, 0, 2)));
 }
 
+/**
+ * Selects `range` as a mouse drag across it does: the press at `from`, the
+ * selection that dragging makes, a move to `to` and the release there, then a
+ * click on the nearest element both ends share, as UI Events specifies for a
+ * press and release on different targets.
+ */
+export function dragSelect(
+  range: Range,
+  from: { target: Element; x: number; y: number },
+  to: { target: Element; x: number; y: number },
+  modifiers: Modifiers = NO_MODIFIERS,
+): void {
+  const { PointerEvent, MouseEvent } = constructors(from.target);
+  hover(from.target, from.x, from.y, modifiers);
+  const down = pointerInit(from.target, from.x, from.y, modifiers, 1, 1);
+  const pointerAllowed = from.target.dispatchEvent(new PointerEvent("pointerdown", down));
+  const mouseAllowed = pointerAllowed && from.target.dispatchEvent(new MouseEvent("mousedown", down));
+  if (mouseAllowed) {
+    focusFrom(from.target);
+    const selection = from.target.ownerDocument.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+  const moving = pointerInit(to.target, to.x, to.y, modifiers, 1, 0);
+  to.target.dispatchEvent(new PointerEvent("pointermove", moving));
+  if (pointerAllowed) to.target.dispatchEvent(new MouseEvent("mousemove", moving));
+  hovered.set(to.target.ownerDocument, to.target);
+  const up = pointerInit(to.target, to.x, to.y, modifiers, 0, 1);
+  to.target.dispatchEvent(new PointerEvent("pointerup", up));
+  if (pointerAllowed) to.target.dispatchEvent(new MouseEvent("mouseup", up));
+  const shared = commonAncestor(from.target, to.target);
+  if (shared) shared.dispatchEvent(new PointerEvent("click", up));
+}
+
+/** The nearest element that contains both, in the composed tree. */
+function commonAncestor(a: Element, b: Element): Element | null {
+  const ancestors = new Set<Element>();
+  for (let node: Element | null = a; node; node = composedParent(node)) ancestors.add(node);
+  for (let node: Element | null = b; node; node = composedParent(node)) if (ancestors.has(node)) return node;
+  return null;
+}
+
 /** Focus moves to the nearest focusable ancestor of a pressed element, or leaves. */
 function focusFrom(target: Element): void {
   for (let node: Element | null = target; node; node = composedParent(node)) {

@@ -29,6 +29,7 @@ Commands:
   type <text> [--into <selector>]  type into the focused element (or the selector)
   press <key> [--on <selector>]    press a key or chord, e.g. Enter, ArrowRight, ControlOrMeta+K
   hover <selector>
+  select-text <selector> [text]    drag-select the element's text, or the first [text] in it
   check <selector> | uncheck <selector>
   select <selector> <value...>     choose options of a native <select>
   wait <selector> [--state visible|hidden|attached|detached]
@@ -213,6 +214,9 @@ async function main(): Promise<void> {
       break;
     case "hover":
       await app.locator(need(1, "selector")).hover();
+      break;
+    case "select-text":
+      await app.locator(need(1, "selector")).selectText({ text: positionals[2] });
       break;
     case "check":
     case "uncheck":

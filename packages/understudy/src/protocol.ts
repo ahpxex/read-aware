@@ -4,6 +4,7 @@ import type { Selector, TextMatcher } from "./selector";
 export type Action =
   | { type: "click"; clickCount?: number; modifiers?: string[]; position?: Point }
   | { type: "hover"; position?: Point }
+  | { type: "selectText"; text?: string }
   | { type: "fill"; value: string }
   | { type: "type"; text: string }
   | { type: "press"; key: string }

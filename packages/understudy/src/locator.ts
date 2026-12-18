@@ -150,6 +150,15 @@ export class Locator {
     await this.#act({ type: "hover", position: options.position }, options);
   }
 
+  /**
+   * Selects the element's text, or the first occurrence of `text` in it
+   * (whitespace collapsed), as dragging the mouse across it would: pointer
+   * and mouse events at both ends around the selection itself.
+   */
+  async selectText(options: ActionOptions & { text?: string } = {}): Promise<void> {
+    await this.#act({ type: "selectText", text: options.text }, options);
+  }
+
   /** Replaces the value of an input, textarea or contenteditable region. */
   async fill(value: string, options: ActionOptions = {}): Promise<void> {
     await this.#act({ type: "fill", value }, options);

@@ -128,8 +128,10 @@ options pass through: `understudy test notes --parallel=1`.
   `last`), and `frame()` to enter iframes. Queries pierce shadow roots, closed ones
   included, and same-origin frames.
 - **Actions** (`click`, `fill`, `press`, `pressSequentially`, `check`, `selectOption`,
-  `hover`, …) first wait until the element is visible, enabled, stable and not covered,
-  inside its frame or by anything drawn over the frame.
+  `hover`, `selectText`, …) first wait until the element is visible, enabled, stable and
+  not covered, inside its frame or by anything drawn over the frame.
+  `selectText({ text })` selects a phrase as a mouse drag would, with the pointer events
+  a drag sends; synthetic input cannot make the browser select text itself.
 - **Assertions** (`expect(locator).toBeVisible()`, `toHaveText`, `toHaveCount`,
   `toBeInViewport`, `.not`, …) retry until they pass or time out. Name the `bun:test`
   `expect` differently in files that use both. `toBeVisible` reflects rendering;

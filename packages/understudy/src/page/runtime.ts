@@ -25,6 +25,7 @@ import {
   isInViewport,
   isVisible,
   normalizeText,
+  textRange,
 } from "./dom";
 import * as input from "./input";
 import { refs, resolve, SelectorError } from "./query";
@@ -169,6 +170,76 @@ async function pointerTarget(
   return { value: { target: hit, x, y } };
 }
 
+/**
+ * Waits until the text can be selected by dragging over it: rendered, still,
+ * and under the pointer at both ends. Gives the range and the two points.
+ */
+async function dragTarget(
+  element: Element,
+  text: string | undefined,
+  force: boolean,
+): Promise<Attempt<{ range: Range; from: DragPoint; to: DragPoint }>> {
+  if (!force && !isVisible(element)) return { wait: `${describeElement(element)} is not visible` };
+  const wanted = text === undefined ? "text" : `the text ${JSON.stringify(text)}`;
+  let range = textRange(element, text);
+  if (!range) return { wait: `${describeElement(element)} has no ${wanted}` };
+  const before = range.getBoundingClientRect();
+  await nextFrame();
+  if (!element.isConnected) return { wait: "the element was removed" };
+  range = textRange(element, text);
+  if (!range) return { wait: `${describeElement(element)} has no ${wanted}` };
+  if (!force && !rectsEqual(before, range.getBoundingClientRect())) {
+    return { wait: `${describeElement(element)} is moving` };
+  }
+  const view = element.ownerDocument.defaultView as Window;
+  const first = range.getClientRects()[0];
+  if (!first) return { wait: `${wanted} of ${describeElement(element)} is not rendered` };
+  if (first.left < 0 || first.top < 0 || first.left >= view.innerWidth || first.bottom > view.innerHeight) {
+    range.startContainer.parentElement?.scrollIntoView({
+      block: "center",
+      inline: "center",
+      behavior: "instant" as ScrollBehavior,
+    });
+  }
+  const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 0);
+  const head = rects[0];
+  const tail = rects.at(-1);
+  if (!head || !tail) return { wait: `${wanted} of ${describeElement(element)} is not rendered` };
+  // Just inside the first and last characters, so each end hits the text it selects.
+  const points = [
+    { x: head.left + Math.min(1, head.width / 2), y: head.top + head.height / 2 },
+    { x: tail.right - Math.min(1, tail.width / 2), y: tail.top + tail.height / 2 },
+  ];
+  const [from, to] = points.map(({ x, y }) => ({
+    target: deepElementFromPoint(element.ownerDocument, x, y),
+    x,
+    y,
+  }));
+  for (const point of [from, to]) {
+    if (force) continue;
+    if (!point.target || !composedContains(element, point.target)) {
+      const hit = point.target ? describeElement(point.target) : "nothing";
+      return { wait: `${hit} would receive the pointer instead of ${describeElement(element)}` };
+    }
+    const obstruction = frameObstruction(element.ownerDocument, point.x, point.y);
+    if (obstruction) return { wait: `${describeElement(element)} cannot take the pointer: ${obstruction}` };
+  }
+  const fallback = range.startContainer.parentElement ?? element;
+  return {
+    value: {
+      range,
+      from: { target: from.target ?? fallback, x: from.x, y: from.y },
+      to: { target: to.target ?? fallback, x: to.x, y: to.y },
+    },
+  };
+}
+
+interface DragPoint {
+  target: Element;
+  x: number;
+  y: number;
+}
+
 async function act(op: Extract<Operation, { op: "act" }>): Promise<Outcome> {
   const { action, selector } = op;
   const force = op.force ?? false;
@@ -184,6 +255,12 @@ async function act(op: Extract<Operation, { op: "act" }>): Promise<Outcome> {
         const { target, x, y } = point.value;
         if (action.type === "click") input.click(target, x, y, action.clickCount ?? 1, modifiers);
         else input.hover(target, x, y, modifiers);
+        return { value: null };
+      }
+      case "selectText": {
+        const drag = await dragTarget(element, action.text, force);
+        if ("wait" in drag) return drag;
+        input.dragSelect(drag.value.range, drag.value.from, drag.value.to, modifiersOf());
         return { value: null };
       }
       case "check": {

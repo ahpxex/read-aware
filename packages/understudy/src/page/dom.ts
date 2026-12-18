@@ -105,6 +105,48 @@ export function composedText(node: Node, cache?: Map<Node, string>): string {
 }
 
 /**
+ * A range over the element's text, or over the first occurrence of `text` in
+ * it. Matching collapses whitespace runs as rendered text does, so a phrase
+ * matches across source line breaks and inline element boundaries.
+ */
+export function textRange(element: Element, text?: string): Range | null {
+  const doc = element.ownerDocument;
+  const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => {
+      for (let parent = node.parentElement; parent && parent !== element; parent = parent.parentElement) {
+        if (SKIPPED_TEXT.has(parent.localName)) return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  // The collapsed text, and for each of its characters the text node and offset it came from.
+  let collapsed = "";
+  const origins: [Text, number][] = [];
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    for (let offset = 0; offset < node.data.length; offset++) {
+      const char = node.data[offset];
+      if (/[\s\u200b]/.test(char)) {
+        if (collapsed === "" || collapsed.endsWith(" ")) continue;
+        collapsed += " ";
+      } else {
+        collapsed += char;
+      }
+      origins.push([node, offset]);
+    }
+  }
+  const wanted = text === undefined ? collapsed.trim() : normalizeText(text);
+  if (wanted === "") return null;
+  const start = collapsed.indexOf(wanted);
+  if (start < 0) return null;
+  const [startNode, startOffset] = origins[start];
+  const [endNode, endOffset] = origins[start + wanted.length - 1];
+  const range = doc.createRange();
+  range.setStart(startNode, startOffset);
+  range.setEnd(endNode, endOffset + 1);
+  return range;
+}
+
+/**
  * Hidden by style: display none (here or above), visibility hidden, or
  * content-visibility. A `display: contents` element has no box of its own,
  * which `checkVisibility` reports as hidden, so it is judged by its parent.

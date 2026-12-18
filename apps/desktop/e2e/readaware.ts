@@ -150,7 +150,7 @@ async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
   return { stop: () => child.kill() };
 }
 
-async function run(command: string[], cwd: string, env: Record<string, string> = {}): Promise<void> {
+export async function run(command: string[], cwd: string, env: Record<string, string> = {}): Promise<void> {
   const child = Bun.spawn(command, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(),

@@ -1,0 +1,114 @@
+/**
+ * The end-to-end tests every phone runs, the iOS simulator's and the Android
+ * emulator's: e2e/ios and e2e/android call `phoneSuite` with their launcher.
+ * They cover what a phone build changes: that the app starts and draws at
+ * phone width, reads a book through the native resource scheme, turns its
+ * pages and keeps the reading position across a restart. The desktop suites cover the features
+ * themselves.
+ */
+import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { type DeviceApp, expect } from "understudy";
+import type { MobileLaunchOptions } from "./mobile";
+import { BOOKS, bookPage, openBook } from "./ui";
+
+export function phoneSuite(platform: string, launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>): void {
+  describe(`a fresh install on ${platform}`, () => {
+    let app: DeviceApp;
+    beforeAll(async () => {
+      app = await launch();
+    });
+    afterAll(() => app?.close());
+
+    test("the empty shelf offers the first import", async () => {
+      await expect(app.getByRole("heading", { name: "Import your first book" })).toBeVisible();
+      await expect(app.getByRole("button", { name: "Import", exact: true })).toBeVisible();
+    });
+
+    test("lays the page out at the phone's width", async () => {
+      const { width, overflow } = await app.evaluate(() => ({
+        width: window.innerWidth,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(width).toBeLessThan(500);
+      assert(overflow).toBe(0);
+      const navigation = await app.getByRole("navigation", { name: "Primary navigation" }).boundingBox();
+      assert(navigation).not.toBeNull();
+      assert(navigation?.x ?? -1).toBeGreaterThanOrEqual(0);
+      assert((navigation?.x ?? 0) + (navigation?.width ?? Infinity)).toBeLessThanOrEqual(width);
+    });
+
+    test("opens Settings from the More menu", async () => {
+      await app.getByRole("button", { name: "More" }).click();
+      await app.getByRole("button", { name: "Settings" }).click();
+      const settings = app.getByRole("dialog", { name: "Settings" });
+      await expect(settings).toBeVisible();
+      const box = await settings.boundingBox();
+      const width = await app.evaluate(() => window.innerWidth);
+      assert(box).not.toBeNull();
+      assert(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+      assert((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(width + 0.5);
+      await app.keyboard.press("Escape");
+      await expect(settings).toHaveCount(0);
+    });
+
+    test("captures the device's screen", async () => {
+      const png = await app.screenshot();
+      // PNG signature, and the full screen: the page's width and at least its
+      // height in device pixels, within the rounding of its CSS pixels.
+      assert(Array.from(png.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+      const view = new DataView(png.buffer, png.byteOffset);
+      const page = await app.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        scale: window.devicePixelRatio,
+      }));
+      assert(Math.abs(view.getUint32(16) - page.width * page.scale)).toBeLessThan(page.scale);
+      assert(view.getUint32(20)).toBeGreaterThan((page.height - 1) * page.scale);
+    });
+  });
+
+  describe(`reading on ${platform}`, () => {
+    let app: DeviceApp;
+    beforeAll(async () => {
+      app = await launch({ library: [BOOKS.karamazov.file] });
+    });
+    afterAll(() => app?.close());
+
+    test("opens a book with its images and turns pages", async () => {
+      await openBook(app, BOOKS.karamazov.title);
+      const cover = bookPage(app).getByRole("img", { name: "cover" });
+      await expect(cover).toBeInViewport({ timeout: 20_000 });
+      // The image arrives from the book file through the native resource scheme.
+      await expect(async () => {
+        const image = await cover.evaluate((element) => {
+          const img = element as HTMLImageElement;
+          return { complete: img.complete, width: img.naturalWidth, src: img.currentSrc };
+        });
+        assert(image.complete).toBe(true);
+        assert(image.width).toBeGreaterThan(0);
+        assert(image.src).toContain("rablob");
+      }).toPass();
+
+      // A phone animates each turn: each key waits until the page it turns
+      // to has arrived, as a reader's would. The cover, the copyright page,
+      // then the author's foreword.
+      const copyright = bookPage(app).getByText("版权信息", { exact: true });
+      const foreword = bookPage(app).getByRole("heading", { name: "作者的话" });
+      await app.keyboard.press("ArrowRight");
+      await expect(copyright).toBeInViewport();
+      await app.keyboard.press("ArrowRight");
+      await expect(foreword).toBeInViewport();
+      await app.keyboard.press("ArrowLeft");
+      await expect(copyright).toBeInViewport();
+      await app.keyboard.press("ArrowRight");
+      await expect(foreword).toBeInViewport();
+    });
+
+    test("keeps the reading position across a restart", async () => {
+      app = await app.restart();
+      await openBook(app, BOOKS.karamazov.title);
+      await expect(bookPage(app).getByRole("heading", { name: "作者的话" })).toBeInViewport({ timeout: 20_000 });
+      await expect(bookPage(app).getByRole("img", { name: "cover" })).toHaveCount(0);
+    });
+  });
+}

@@ -1,0 +1,9 @@
+/** Understudy for ReadAware on the iOS simulator: `bun run test:e2e:ios`. See e2e/mobile.ts. */
+import { defineConfig } from "understudy";
+import { prepareIos } from "./e2e/mobile";
+
+export default defineConfig({
+  prepare: prepareIos,
+  // One simulator: one test file at a time.
+  test: { dir: "e2e/ios", parallel: 1 },
+});

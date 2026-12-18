@@ -121,7 +121,8 @@ options pass through: `understudy test notes --parallel=1`.
   the app's HOME, fills it with `seed`, starts the binary, and resolves once the
   document has loaded and `ready` passed. `close()` quits through the app's quit hook
   and removes the profile. `restart()` quits and starts the app again on the same
-  profile, for state that must survive a relaunch.
+  profile, for state that must survive a relaunch. `locale: "en-US"` pins the language
+  the system reports, so the UI does not follow the host's.
 - `App.connect({ identifier })` attaches to a running debug build instead.
 - **Locators** are lazy and strict: `getByRole`, `getByText`, `getByLabel`,
   `getByPlaceholder`, `getByTitle`, `getByAltText`, `getByTestId`, `locator(css)`,

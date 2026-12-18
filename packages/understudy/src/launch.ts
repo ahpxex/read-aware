@@ -63,6 +63,13 @@ export interface LaunchOptions {
   keepProfile?: boolean;
   /** Startup deadline in milliseconds. */
   timeout?: number;
+  /**
+   * The language the system reports to the app, a BCP 47 tag such as `en-US`,
+   * so the UI does not follow the host's. On macOS it goes in the arguments
+   * (`-AppleLanguages`, `-AppleLocale`), which apps that reject unknown
+   * arguments must tolerate; on Linux in `LANGUAGE`.
+   */
+  locale?: string;
 }
 
 export interface LaunchedApp extends App {
@@ -219,6 +226,18 @@ export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
   return start(profile, options, deadline);
 }
 
+/** Arguments and environment that make the system report `locale` to the app. */
+function localeLaunch(locale: string | undefined): { args: string[]; env: Record<string, string> } {
+  if (!locale) return { args: [], env: {} };
+  if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale)) throw new Error(`Not a BCP 47 language tag: ${locale}`);
+  const posix = locale.replace(/-/g, "_");
+  if (process.platform === "darwin") {
+    // The argument domain overrides the user's preferences for this process, WebKit's languages included.
+    return { args: ["-AppleLanguages", `("${locale}")`, "-AppleLocale", posix], env: {} };
+  }
+  return { args: [], env: { LANGUAGE: posix } };
+}
+
 /** Starts the binary on a prepared profile and resolves once it is ready. */
 async function start(profile: Profile, options: LaunchOptions, deadline: number): Promise<LaunchedApp> {
   const timeout = options.timeout ?? 60_000;
@@ -227,11 +246,13 @@ async function start(profile: Profile, options: LaunchOptions, deadline: number)
   const viewport = options.viewport ?? { width: 1280, height: 800 };
   const log = openSync(profile.logFile, "a");
   // Resolved here: the child starts in the profile, where a relative path would point.
-  const child = spawn(resolve(options.binary), options.args ?? [], {
+  const locale = localeLaunch(options.locale);
+  const child = spawn(resolve(options.binary), [...(options.args ?? []), ...locale.args], {
     cwd: profile.root,
     env: {
       ...process.env,
       ...options.env,
+      ...locale.env,
       ...profile.env,
       UNDERSTUDY_ROOT: profile.root,
       UNDERSTUDY_SESSION: profile.sessionFile,

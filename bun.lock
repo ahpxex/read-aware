@@ -250,7 +250,7 @@
     },
     "plugins/calibre-import": {
       "name": "@read-aware/plugin-calibre-import",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -300,7 +300,7 @@
     },
     "plugins/rss-reader": {
       "name": "@read-aware/plugin-rss-reader",
-      "version": "0.24.0",
+      "version": "0.24.1",
       "dependencies": {
         "fast-xml-parser": "^5.11.2",
       },

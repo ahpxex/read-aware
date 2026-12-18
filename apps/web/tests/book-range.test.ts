@@ -9,6 +9,7 @@ import {
 } from "../foliate-js/src/content-range";
 import { searchLocationsInBook } from "../src/features/library/lib/book-location-search";
 import { contentSections } from "../src/features/library/lib/book-content-sections";
+import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
 import { withDom } from "./helpers/foliate-dom";
 
 const options = { offset: 0, limit: 4000, contextChars: 240 };
@@ -60,6 +61,20 @@ test("search ranges read across inline nodes with bounded context, without a ren
       await readContentRange(book, { cfi: page.cfi }, { ...options, offset: page.nextOffset!, contextChars: 0 }, allow),
     ).toMatchObject({ text: "dle", nextOffset: null, context: { before: "", after: "" } });
     expect(document.body.innerHTML).toBe(original);
+  }));
+
+test("a range in a section past the content query budget is read, with bounded text and context", () =>
+  withDom(async () => {
+    const filler = "x".repeat(CONTENT_QUERY_MAX_CHARS);
+    document.body.innerHTML = `<p>${filler}</p><p>the last needle here</p>`;
+    const book: Book = {
+      sections: [
+        { id: "one", size: CONTENT_QUERY_MAX_SOURCE_BYTES + 1, load: () => "", createDocument: () => document },
+      ],
+    };
+    const hits = await searchLocationsInBook(book, "v1", { bookId: "book", query: "needle" }, searchContentSection);
+    const page = await readContentRange(book, hits.hits[0].range, { ...options, contextChars: 9 }, allow);
+    expect(page).toMatchObject({ text: "needle", context: { before: "the last ", after: " here" } });
   }));
 
 test("DOM CFI disambiguates duplicates; a quote must agree and cannot relocate the anchor", () =>

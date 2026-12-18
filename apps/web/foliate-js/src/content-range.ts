@@ -214,10 +214,12 @@ export async function readContentRange(
     cfi = input.cfi,
     textQuote = input.textQuote;
   if (section.createDocument) {
-    if (section.size > CONTENT_QUERY_MAX_SOURCE_BYTES) throw new ContentBudgetError();
+    // No query budget: reading a range parses the section and measures the
+    // text around the range once, as the reader and text extraction do, and
+    // returns at most `limit` characters and the context asked for. A long
+    // section is read like any other.
     const doc = await section.createDocument();
     signal?.throwIfAborted();
-    checkContentDocument(doc);
     let range: Range;
     try {
       const anchor = typeof resolved.anchor === "function" ? resolved.anchor(doc) : resolved.anchor;

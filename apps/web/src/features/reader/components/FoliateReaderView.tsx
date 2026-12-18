@@ -29,6 +29,7 @@ import { attachTocFractions } from "../lib/toc-fractions";
 import { chapterProgressAt, normalizeReadingCursorText } from "../lib/reading-cursor";
 import { readingVisibleAnchors, readingVisibleText } from "../lib/reading-visible-text";
 import { readingPageLocator, readingPagePosition, type ReadingPageLocator } from "../lib/reading-pagination";
+import { relocateKeepsPassage } from "../lib/relocate-passage";
 import { relocateDismissesShell } from "../lib/shell-dismissal";
 import type { LoadedBook, ReadingCursor, TocEntry } from "../lib/reader-types";
 import { retainBook } from "../lib/book-lifetime";
@@ -2585,13 +2586,23 @@ export function FoliateReaderView({
           const detail = (event as CustomEvent<FoliateRelocateDetail>).detail;
           const origin = readingRenderActor(detail);
           if (sessionId) emitAppEvent("reader-demand-activity", { sessionId, reason: "relocate" }, origin);
-          clearSelection(origin);
-          setActiveAnnotation(null);
-          // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
-          finishNoteCardOnRelocate();
           const fraction = Math.max(0, Math.min(1, detail.fraction ?? 0));
           const { current, total } = readingPagePosition(view.isFixedLayout, detail);
           const cfi = detail.cfi ?? null;
+          // The selection, the mark menu and the note card go with the place
+          // the reader leaves, not with the layout settling under them.
+          if (
+            !relocateKeepsPassage({
+              reason: detail.reason ?? undefined,
+              previous: prevReadingLocationRef.current,
+              next: { current, cfi },
+            })
+          ) {
+            clearSelection(origin);
+            setActiveAnnotation(null);
+            // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
+            finishNoteCardOnRelocate();
+          }
           const href = detail.tocItem?.href ?? null;
           const activeTocIndex = findTocIndexForHref(entries, href);
           const chapterTitle = detail.tocItem?.label?.trim() || entries[activeTocIndex]?.label?.trim() || undefined;

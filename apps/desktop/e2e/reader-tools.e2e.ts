@@ -39,10 +39,15 @@ describe("the reader's tools", () => {
   test("writes a note on a highlighted passage", async () => {
     await openBook(app, BOOKS.refactoring.title);
     await goToChapter3(app);
-    await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });
-    await app.getByRole("button", { name: "Add a note" }).click();
     const editor = app.getByRole("group", { name: "Notes on this passage" });
     const note = editor.getByRole("textbox", { name: "Your note" });
+    // The chapter can still reflow just after the jump, which drops a
+    // selection; select again until the note editor opens.
+    await expect(async () => {
+      await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });
+      await app.getByRole("button", { name: "Add a note" }).click({ timeout: 2_000 });
+      await expect(note).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await note.fill("Two authors, one voice.");
     await note.press("ControlOrMeta+Enter");
     await expect(editor).toHaveCount(0);

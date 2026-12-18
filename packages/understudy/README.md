@@ -139,8 +139,8 @@ options pass through: `understudy test notes --parallel=1`.
   `toBeInViewport` for "on screen".
 - `app.snapshot()` prints the ARIA tree with `[ref=eN]` handles; `ref=eN` works as a
   selector until the next snapshot. `app.screenshot()`, `app.evaluate()`,
-  `app.invoke(command, args)` (a Tauri command, as the frontend calls it),
-  `app.setViewport()` and `app.keyboard` round it out.
+  `locator.evaluate(fn, arg)` (with the element), `app.invoke(command, args)` (a Tauri
+  command, as the frontend calls it), `app.setViewport()` and `app.keyboard` round it out.
 
 Selector strings: `role=button[name="Save"]`, `text=Save`, `text="Exact"`,
 `label=…`, `placeholder=…`, `title=…`, `alt=…`, `testid=…`, `ref=e12`, `css=…` or bare

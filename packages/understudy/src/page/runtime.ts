@@ -604,7 +604,18 @@ async function snapshot(op: Extract<Operation, { op: "snapshot" }>): Promise<Out
   });
 }
 
-async function run(operation: Operation): Promise<Outcome> {
+type ElementFunction = (element: Element, arg: unknown) => unknown;
+
+function evaluate(op: Extract<Operation, { op: "evaluate" }>, fn: ElementFunction | undefined): Promise<Outcome> {
+  if (typeof fn !== "function") return Promise.resolve(failure(new OperationError("action", "No function to call")));
+  return until(op.timeout, async (): Promise<Attempt<unknown>> => {
+    const element = single(op.selector);
+    if (!element) return { wait: waitingFor(op.selector) };
+    return { value: await fn(element, op.arg) };
+  });
+}
+
+async function run(operation: Operation, fn?: ElementFunction): Promise<Outcome> {
   try {
     switch (operation.op) {
       case "count":
@@ -623,6 +634,8 @@ async function run(operation: Operation): Promise<Outcome> {
         return { ok: true, value: null };
       case "snapshot":
         return await snapshot(operation);
+      case "evaluate":
+        return await evaluate(operation, fn);
     }
   } catch (error) {
     return failure(error);

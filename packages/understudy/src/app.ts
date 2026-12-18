@@ -184,10 +184,13 @@ export class App {
     else await this.endpoint.quit();
   }
 
-  /** Runs a driver operation in the page, installing the runtime first when needed. */
-  async run<T>(operation: Operation): Promise<T> {
+  /**
+   * Runs a driver operation in the page, installing the runtime first when
+   * needed. `fn` travels as source beside it, for operations that call one.
+   */
+  async run<T>(operation: Operation, fn?: (...args: never[]) => unknown): Promise<T> {
     const script = await pageScript();
-    const payload = JSON.stringify(operation);
+    const payload = fn ? `${JSON.stringify(operation)}, (${fn.toString()})` : JSON.stringify(operation);
     const runtime = `window.${RUNTIME_GLOBAL}`;
     const call = `${runtime}?.version === ${JSON.stringify(script.version)} ? ${runtime}.run(${payload}) : { missing: true }`;
     const install = `(() => { ${script.source}; return ${runtime}.run(${payload}); })()`;

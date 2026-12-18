@@ -56,7 +56,9 @@ export type Operation =
   | { op: "read"; selector: Selector; read: Read; timeout: number }
   | { op: "expect"; selector: Selector; assertion: Assertion; not: boolean; timeout: number }
   | { op: "keyboard"; action: { type: "press"; key: string } | { type: "type"; text: string } }
-  | { op: "snapshot"; selector?: Selector; timeout: number; maxLines?: number };
+  | { op: "snapshot"; selector?: Selector; timeout: number; maxLines?: number }
+  /** Calls the function sent beside the operation with the element and `arg`. */
+  | { op: "evaluate"; selector: Selector; arg: unknown; timeout: number };
 
 export type ErrorCode = "timeout" | "strict" | "selector" | "action" | "assertion";
 

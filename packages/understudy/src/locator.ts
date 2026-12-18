@@ -206,6 +206,22 @@ export class Locator {
     await this.#act({ type: "scrollIntoView" }, options);
   }
 
+  /**
+   * Runs `fn` in the page with the element and a JSON-serializable argument,
+   * once the element is attached, and returns its JSON-serializable result.
+   * `fn` is sent as source: it cannot use variables from the test's scope.
+   */
+  async evaluate<R, A = undefined>(
+    fn: (element: Element, arg: A) => R | Promise<R>,
+    arg?: A,
+    options: { timeout?: number } = {},
+  ): Promise<Awaited<R>> {
+    return (await this.app.run(
+      { op: "evaluate", selector: this.selector, arg: arg ?? null, timeout: this.#timeout(options) },
+      fn,
+    )) as Awaited<R>;
+  }
+
   /** Dispatches a CustomEvent; returns false when a listener cancelled it. */
   async dispatchEvent(
     event: string,

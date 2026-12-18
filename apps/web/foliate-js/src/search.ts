@@ -248,8 +248,10 @@ function searchSegmenter(
  * kept, as an in-book search folds it (`searchContentSection` with
  * `matchDiacritics`), in the locale that search folds it in. A query is found
  * in a section only where `foldSearchQuery(query, locale)` is in this text,
- * whether or not the search matches case or whole words (both only narrow
- * what the folded text holds), so a section whose index lacks it is skipped.
+ * whether the search folds case or matches it exactly, and whether or not it
+ * matches whole words — except both at once, which compares canonical
+ * decompositions without lower-casing them: there a character lower-cased
+ * with its marks (Turkish İ) can match a query the index does not hold.
  */
 export async function foldSearchIndex(
   strs: string[],

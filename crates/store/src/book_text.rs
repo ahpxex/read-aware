@@ -42,9 +42,11 @@ pub mod search;
 /// The stored layout. A file of another format is discarded and rebuilt.
 pub const FORMAT: i64 = 12;
 /// Pages of a new file. A chapter's text runs to tens of kilobytes, so small
-/// pages split every read into thousands of system calls: a whole-book scan
-/// of a billion-character book took 19.6 s on 4 KiB pages and 3.7-4.4 s on
-/// 32 KiB, for 11% more file than 4 KiB; 64 KiB was no faster and larger.
+/// pages split every read into thousands of system calls. A whole-book scan
+/// of a billion-character book took 14-16 s on 4 KiB pages read in order
+/// (19.6 s on four readers, which contended for the file), and 4.4 s on 32 KiB
+/// pages with four readers, for an 11% larger file; 64 KiB pages were 15%
+/// faster again for another 5% of file, a step not worth its size.
 const PAGE_SIZE: u32 = 32 * 1024;
 /// The most UTF-16 units one stored part may hold (the writer's parts are smaller).
 pub const MAX_PART_UNITS: usize = 1 << 20;

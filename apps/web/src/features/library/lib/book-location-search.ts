@@ -172,8 +172,13 @@ export async function searchLocationsInBook(
   let { supported, unsupported, textSeen } = cursor;
   const continuation = (section: number, match: number) =>
     encodeCursor({ version: contentVersion, query: key, section, match, textSeen, supported, unsupported });
-  const needles = indexes?.locales.map((locale) => ({ locale, text: foldSearchQuery(query, locale) }));
-  let skips = needles?.every((needle) => needle.text) ? indexes : null;
+  // A search matching case and whole words compares the text's canonical
+  // decomposition without lower-casing it, so a query can match a character
+  // the index lower-cased together with its marks (Turkish İ as I + U+0307):
+  // it reads every section.
+  const indexed = input.matchCase === true && input.wholeWords === true ? null : indexes;
+  const needles = indexed?.locales.map((locale) => ({ locale, text: foldSearchQuery(query, locale) }));
+  let skips = needles?.every((needle) => needle.text) ? indexed : null;
   const scope = skips ? sectionScope(sections, book.sections.length) : null;
   let candidates: (Omit<SearchCandidates, "sections"> & { sections: Set<number> }) | null = null;
   let searched = 0;

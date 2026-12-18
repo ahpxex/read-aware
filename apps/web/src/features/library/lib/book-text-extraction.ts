@@ -173,7 +173,10 @@ export async function extractBookText(book: FoliateBook, options: ExtractionOpti
           // Navigation left to this pass is rebuilt from the headings, once every section is read.
           if (doc && deferredNavigation) piece.outline = readSectionOutline(doc);
           try {
-            piece.searchIndex = doc ? await documentSearchIndex(doc, signal) : await plainSearchIndex(raw, signal);
+            // The branch `searchContentSection` takes: a section's document when it has one.
+            piece.searchIndex = section.createDocument
+              ? await documentSearchIndex(doc ?? (await section.createDocument()), signal)
+              : await plainSearchIndex(raw, signal);
           } catch (error) {
             // Without its index the section is searched like any other; only the skip is lost.
             signal.throwIfAborted();

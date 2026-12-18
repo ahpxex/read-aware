@@ -336,12 +336,46 @@ describe("stored search index", () => {
     expect(foldSearchQuery("ISTANBUL Ǆ", "en")).toBe("istanbul ǆ".normalize("NFKD"));
   });
 
+  test("holds a query composed unlike the text, in locales that lower-case marks by context", async () => {
+    const pairs = [
+      ["İ", "I\u0307"],
+      ["Í x", "I\u0301"],
+      ["xİy", "I\u0307"],
+      ["I\u0307stanbul", "İSTANBUL"],
+      ["ǅ é", "D\u017e E\u0301"],
+    ];
+    const prefiltered: SearchOptions[] = [
+      { granularity: "grapheme", sensitivity: "accent" },
+      { granularity: "word", sensitivity: "accent" },
+      { granularity: "grapheme", sensitivity: "variant" },
+    ];
+    for (const locales of ["en", "tr", "lt"])
+      for (const [text, query] of pairs) {
+        const index = await foldSearchIndex([text!], locales);
+        const holds = index.text.includes(foldSearchQuery(query!, index.locale));
+        for (const options of prefiltered)
+          if (!search([text!], query!, { ...options, locales }).next().done)
+            expect({ text, query, locales, options, holds }).toEqual({ text, query, locales, options, holds: true });
+      }
+    // Matching case and whole words compares decompositions without
+    // lower-casing them, so it finds what the index cannot hold: the location
+    // search does not prefilter it.
+    const index = await foldSearchIndex(["İ"], "tr");
+    expect(search(["İ"], "I\u0307", { locales: "tr", granularity: "word", sensitivity: "variant" }).next().done).toBe(
+      false,
+    );
+    expect(index.text.includes(foldSearchQuery("I\u0307", "tr"))).toBe(false);
+  });
+
   test("holds the folded query wherever the search finds it", async () => {
     // Characters whose folds differ by locale, case, width, composition and spacing.
     const alphabet = [
       ...Array.from("aAbBiIıİsSσΣςéÉ"),
       "e\u0301",
       "\u0301",
+      "I\u0307",
+      "\u0307",
+      "i\u0307\u0301",
       ...Array.from("ﬁＡａǅǄß"),
       " ",
       "  ",
@@ -360,11 +394,12 @@ describe("stored search index", () => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
       return seed % n;
     };
+    // What an in-book search runs: case folded, or matched (exactly, unless
+    // also whole words, which the location search does not prefilter).
     const variants: SearchOptions[] = [
       { granularity: "grapheme", sensitivity: "accent" },
       { granularity: "word", sensitivity: "accent" },
       { granularity: "grapheme", sensitivity: "variant" },
-      { granularity: "word", sensitivity: "variant" },
     ];
     let found = 0;
     // An invalid tag falls back to English with a warning, here expected.
@@ -380,8 +415,12 @@ describe("stored search index", () => {
       const casing = random(3);
       if (casing === 0) query = query.toUpperCase();
       else if (casing === 1) query = query.toLowerCase();
+      // The query composed or decomposed unlike the text.
+      const form = random(3);
+      if (form === 0) query = query.normalize("NFD");
+      else if (form === 1) query = query.normalize("NFC");
       if (!query) continue;
-      for (const locales of ["en", "tr", "el", "en_US"]) {
+      for (const locales of ["en", "tr", "lt", "el", "en_US"]) {
         const index = await foldSearchIndex(strs, locales);
         const needle = foldSearchQuery(query, index.locale);
         for (const options of variants) {

@@ -1088,6 +1088,14 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     CREATE TRIGGER trg_memories_content_key_update AFTER UPDATE OF content ON memories BEGIN
         UPDATE memories SET content_key = ra_memory_content_key(new.content) WHERE id = new.id;
     END;"),
+    (
+        69,
+        "book_text_derived_store",
+        // A book's derived text left the blob store for its own file under
+        // book-text/ (book_text.rs). The old `booktext:` blobs are removed by
+        // `purge_legacy_book_text` just before this version is recorded.
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1106,7 +1114,10 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 68;
+pub const SCHEMA_VERSION: i64 = 69;
+
+/// The migration before which `purge_legacy_book_text` runs.
+pub const BOOK_TEXT_STORE_VERSION: i64 = 69;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1596,6 +1607,11 @@ pub fn wipe_all_data_inner(conn: &mut Connection, data_dir: &Path) -> Result<(),
         if blobs_dir.exists() {
             std::fs::remove_dir_all(&blobs_dir)
                 .map_err(|e| CommandError::context("removing blobs", e))?;
+        }
+        let text_dir = crate::book_text::directory(data_dir);
+        if text_dir.exists() {
+            std::fs::remove_dir_all(&text_dir)
+                .map_err(|e| CommandError::context("removing derived book text", e))?;
         }
         let key_file = data_dir.join("secret.key");
         if key_file.exists() {

@@ -349,6 +349,31 @@ pub fn delete_blob_inner(
     Ok(())
 }
 
+/// Remove the `booktext:` blobs of the derived text's old home (before v69):
+/// their files, then their rows. Derived and never synced, they leave no
+/// tombstone. Idempotent; a pass a crash cut short is finished next boot.
+pub fn purge_legacy_book_text(conn: &Connection, data_dir: &Path) -> Result<(), CommandError> {
+    let uris: Vec<Option<String>> = {
+        let mut stmt =
+            conn.prepare("SELECT storage_uri FROM blob_objects WHERE key LIKE 'booktext:%'")?;
+        let rows = stmt.query_map([], |row| row.get(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    for uri in uris.into_iter().flatten() {
+        match std::fs::remove_file(data_dir.join(&uri)) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(CommandError::context("removing legacy book text", e)),
+        }
+    }
+    conn.execute(
+        "DELETE FROM blob_sync_state WHERE blob_key LIKE 'booktext:%'",
+        [],
+    )?;
+    conn.execute("DELETE FROM blob_objects WHERE key LIKE 'booktext:%'", [])?;
+    Ok(())
+}
+
 /// One-time data migration: move any bytes still inline in the pre-v3 `blobs`
 /// table out to `<data_dir>/blobs/` files + `blob_objects` rows, then drop the
 /// table. Runs on every boot but is a no-op once the table is gone. Idempotent
@@ -435,6 +460,10 @@ pub fn init_db(
         // migrations pause at v24 for that pass and finish afterwards.
         run_migrations_up_to(&mut conn, COVER_PROJECTION_VERSION)?;
         materialize_legacy_covers(&conn, dir)?;
+        // Derived text moved to book-text/ (v69): drop the old blobs, files
+        // first, before the version that records it.
+        run_migrations_up_to(&mut conn, BOOK_TEXT_STORE_VERSION - 1)?;
+        purge_legacy_book_text(&conn, dir)?;
         run_migrations(&mut conn)?;
         externalize_inline_blobs(&conn, dir)?;
         drop(alone);

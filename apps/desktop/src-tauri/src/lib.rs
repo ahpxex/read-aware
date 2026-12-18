@@ -9,6 +9,7 @@ mod background;
 mod book_archive;
 mod book_files;
 mod book_folders;
+mod book_text;
 mod covers;
 mod desktop_preferences;
 mod desktop_startup;
@@ -994,6 +995,8 @@ pub fn run() {
         .manage(save_targets::SaveTargets::default())
         .manage(storage::BlobReadSessions::default())
         .manage(book_archive::BookArchives::default())
+        .manage(book_text::Files::default())
+        .manage(book_text::Searches::default())
         .manage(palm_book::PalmBooks::default())
         .manage(storage::BlobWriteSessions::default())
         .manage(resources::ResourceFiles::default())
@@ -1301,6 +1304,21 @@ pub fn run() {
             storage::get_blob_info,
             storage::get_blob_range,
             book_archive::book_archive_open,
+            book_text::book_text_state,
+            book_text::book_text_begin,
+            book_text::book_text_put_pieces,
+            book_text::book_text_put_outcomes,
+            book_text::book_text_piece_cuts,
+            book_text::book_text_read_piece,
+            book_text::book_text_reset_chapters,
+            book_text::book_text_put_chapters,
+            book_text::book_text_finalize,
+            book_text::book_text_chapters,
+            book_text::book_text_read_chapter,
+            book_text::book_text_outline,
+            book_text::book_text_search,
+            book_text::book_text_cancel_search,
+            book_text::book_text_remove,
             book_archive::book_archive_texts,
             palm_book::book_records_open,
             storage::delete_blob,

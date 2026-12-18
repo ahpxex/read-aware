@@ -102,6 +102,7 @@ pub fn release_book_files_inner(
         for key in crate::covers::image_cover_keys_of(&tx, id)? {
             delete_blob_inner(&tx, data_dir, &key)?;
         }
+        crate::book_text::remove_files(data_dir, id)?;
         tx.execute("DELETE FROM book_removal_cleanup WHERE book_id=?1", [id])?;
     }
     tx.commit()?;

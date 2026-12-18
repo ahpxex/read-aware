@@ -2816,6 +2816,28 @@ fn the_blob_outbox_skips_manifests_and_derivable_caches() {
 }
 
 #[test]
+fn legacy_book_text_blobs_are_purged_with_their_files() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let conn = migrated_conn();
+    put_blob_inner(&conn, dir.path(), "booktext:b1", None, b"text").unwrap();
+    put_blob_inner(&conn, dir.path(), "bookfile:b1", None, b"book").unwrap();
+    let file = dir.path().join("blobs").join(blob_file_name("booktext:b1"));
+    assert!(file.exists());
+    purge_legacy_book_text(&conn, dir.path()).unwrap();
+    assert!(!file.exists());
+    let left: Vec<String> = conn
+        .prepare("SELECT key FROM blob_objects")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(left, vec!["bookfile:b1".to_string()]);
+    // Idempotent: a second pass finds nothing.
+    purge_legacy_book_text(&conn, dir.path()).unwrap();
+}
+
+#[test]
 fn v13_reclassifies_booktext_rows_and_clears_their_outbox_entries() {
     let mut conn = test_conn();
     run_migrations_up_to(&mut conn, 12).expect("stage v12");

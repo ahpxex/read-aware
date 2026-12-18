@@ -10,6 +10,7 @@ pub mod book_archive;
 pub mod book_export;
 pub mod book_format;
 pub mod book_metadata;
+pub mod book_text;
 pub mod comic_metadata;
 pub mod covers;
 pub mod desktop_preferences;

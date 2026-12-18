@@ -60,6 +60,10 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
     ),
     ("window_input_revision", "reads two atomics"),
     (
+        "book_text_cancel_search",
+        "flags a running search's atomic; the map lock never spans I/O",
+    ),
+    (
         "external_open_take",
         "drains an in-memory queue; its lock never spans I/O",
     ),
@@ -198,6 +202,10 @@ const ASYNC_ONLY: &[(&str, &str)] = &[
 /// Async commands that briefly take a std mutex on plain in-memory state that
 /// no holder ever keeps across I/O or an await, so waiting on it is bounded.
 const IN_MEMORY_LOCKS: &[(&str, &str)] = &[
+    (
+        "book_text_search",
+        "registers and drops the search's cancel flag in an in-memory map",
+    ),
     (
         "local_api_attach",
         "resets the bridge's pending-request map",

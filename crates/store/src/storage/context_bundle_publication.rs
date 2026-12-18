@@ -87,6 +87,15 @@ pub fn install_blob_source_clock(conn: &Connection) -> Result<(), CommandError> 
     Ok(())
 }
 
+/// A context source outside the library database changed — a book's derived
+/// text was published, replaced or removed (book_text.rs): retained proofs
+/// taken before it are no longer current.
+pub fn advance_context_source(conn: &Connection) -> Result<(), CommandError> {
+    conn.execute("INSERT INTO context_bundle_source_clock(id,generation,counter) VALUES(1,lower(hex(randomblob(16))),1)
+        ON CONFLICT(id) DO UPDATE SET counter=counter+1", [])?;
+    Ok(())
+}
+
 /// Retire the current generation after a completed local-data wipe. The wipe
 /// leaves the clock row absent so retained resource proofs fail closed until a
 /// fresh source revision is explicitly acquired; source writes can still

@@ -10,13 +10,18 @@ fn invalid() -> CommandError {
 
 pub fn book_context_snapshot_inner(
     conn: &mut Connection,
+    data_dir: &std::path::Path,
     book_id: &str,
 ) -> Result<Value, CommandError> {
-    book_context_snapshot_versioned(conn, book_id, None)
+    book_context_snapshot_versioned(conn, data_dir, book_id, None)
 }
 
+/// `textHash` is the generation of the book's published derived text for its
+/// current file (`book_text::published_generation`): the chapter map a later
+/// read must come from, or null when there is none.
 pub fn book_context_snapshot_versioned(
     conn: &mut Connection,
+    data_dir: &std::path::Path,
     book_id: &str,
     version: Option<&str>,
 ) -> Result<Value, CommandError> {
@@ -107,8 +112,15 @@ pub fn book_context_snapshot_versioned(
             .optional()?
             .flatten())
     };
+    let content_hash = hash(format!("bookfile:{book_id}"))?;
+    let text_hash = match &content_hash {
+        Some(sha) => {
+            crate::book_text::published_generation(data_dir, book_id, &format!("sha256:{sha}"))?
+        }
+        None => None,
+    };
     let result = json!({"bookId":book_id, "readingStatus":book.0, "flavor":book.1, "spoilerSensitive":book.4, "href":progress["href"], "format":book.3,
-        "contentHash":hash(format!("bookfile:{book_id}"))?, "textHash":hash(format!("booktext:{book_id}"))?,
+        "contentHash":content_hash, "textHash":text_hash,
         "memories":memories, "annotations":annotations, "digests":digests});
     tx.commit()?;
     Ok(result)

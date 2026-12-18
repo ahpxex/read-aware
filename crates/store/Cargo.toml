@@ -13,7 +13,7 @@ publish = false
 # functions the schema's triggers and projections call (ra_fts_segment et al).
 rusqlite = { version = "0.32", features = ["bundled", "functions", "backup", "hooks", "limits"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 log = "0.4"
 base64 = "0.22"
 # Content hashes for the blob registry (dedupe, integrity, sync reconciliation).
@@ -35,6 +35,8 @@ zeroize = "1"
 tempfile = "3"
 # File-name title guesses (file_name.rs), ported from the web placeholder.
 regex = "1"
+# Book text search (book_text_search.rs) matches every query and token in one pass; already in the tree through `regex`.
+aho-corasick = "1"
 # Reminder occurrences (reminders.rs): wall-clock schedules in the device's
 # IANA zone, DST-aware. Reads the system tzdb (zoneinfo, Android's
 # concatenated tzdata) and bundles one only where the platform has none.

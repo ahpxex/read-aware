@@ -5,6 +5,11 @@ use super::super::context_bundle_publication::{
 use super::*;
 use serde_json::{json, Value};
 
+/// A data directory holding no derived text.
+fn no_text() -> &'static std::path::Path {
+    std::path::Path::new("/nonexistent/read-aware-book-text")
+}
+
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
         "../../../../packages/core/src/context-bundle-book.fixture.json"
@@ -41,7 +46,7 @@ fn book_snapshot_matches_shared_fixture_and_excludes_other_scopes_and_inactive_m
     conn.execute_batch("ALTER TABLE ai_messages RENAME TO hidden_messages;")
         .unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap(),
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one").unwrap(),
         {
             let mut expected = fixture();
             expected["digests"] = json!([]);
@@ -59,18 +64,20 @@ fn book_snapshot_rejects_missing_bad_scope_corrupt_position_and_actual_read_fail
     let mut conn = seeded();
     for id in ["", " ", "bad\0id"] {
         assert_eq!(
-            book_context_snapshot_inner(&mut conn, id).unwrap_err().code,
+            book_context_snapshot_inner(&mut conn, no_text(), id)
+                .unwrap_err()
+                .code,
             "memory/invalid-input"
         );
     }
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "other")
+        book_context_snapshot_inner(&mut conn, no_text(), "other")
             .unwrap_err()
             .code,
         "reader/book-not-found"
     );
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, &"x".repeat(257))
+        book_context_snapshot_inner(&mut conn, no_text(), &"x".repeat(257))
             .unwrap_err()
             .code,
         "memory/invalid-input"
@@ -78,17 +85,17 @@ fn book_snapshot_rejects_missing_bad_scope_corrupt_position_and_actual_read_fail
     for raw in ["broken", "[]", "{\"href\":1}"] {
         conn.execute("UPDATE books SET progress_json=?1", [raw])
             .unwrap();
-        assert!(book_context_snapshot_inner(&mut conn, "book-one").is_err());
+        assert!(book_context_snapshot_inner(&mut conn, no_text(), "book-one").is_err());
     }
     conn.execute("UPDATE books SET progress_json=NULL", [])
         .unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap()["href"],
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one").unwrap()["href"],
         Value::Null
     );
     conn.execute("ALTER TABLE annotations RENAME TO hidden_annotations", [])
         .unwrap();
-    assert!(book_context_snapshot_inner(&mut conn, "book-one").is_err());
+    assert!(book_context_snapshot_inner(&mut conn, no_text(), "book-one").is_err());
 }
 
 #[test]
@@ -100,7 +107,7 @@ fn book_snapshot_has_explicit_source_bounds_not_a_silent_limit() {
     )
     .unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one")
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one")
             .unwrap_err()
             .code,
         "memory/invalid-input"
@@ -110,7 +117,7 @@ fn book_snapshot_has_explicit_source_bounds_not_a_silent_limit() {
     conn.execute_batch("WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<8193)
         INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at) SELECT 'row-'||x,'book:book-one','fact','small',0.5,1,'now','now' FROM n;").unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one")
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one")
             .unwrap_err()
             .code,
         "memory/invalid-input"
@@ -121,12 +128,10 @@ fn book_snapshot_has_explicit_source_bounds_not_a_silent_limit() {
 fn blob_registry_changes_including_aba_and_removal_fence_publication_and_rollback_does_not() {
     let mut conn = seeded();
     let dir = tempfile::tempdir().unwrap();
-    put_blob_inner(&conn, dir.path(), "booktext:book-one", None, b"A").unwrap();
+    put_blob_inner(&conn, dir.path(), "cover:book-one", None, b"A").unwrap();
     let before = context_bundle_source_revision_inner(&mut conn).unwrap();
-    let snapshot = book_context_snapshot_inner(&mut conn, "book-one").unwrap();
-    assert!(snapshot["textHash"].as_str().unwrap().len() == 64);
-    put_blob_inner(&conn, dir.path(), "booktext:book-one", None, b"B").unwrap();
-    put_blob_inner(&conn, dir.path(), "booktext:book-one", None, b"A").unwrap();
+    put_blob_inner(&conn, dir.path(), "cover:book-one", None, b"B").unwrap();
+    put_blob_inner(&conn, dir.path(), "cover:book-one", None, b"A").unwrap();
     let after = context_bundle_source_revision_inner(&mut conn).unwrap();
     assert_ne!(before, after);
     let payload: Value = serde_json::from_str(include_str!(
@@ -152,13 +157,47 @@ fn blob_registry_changes_including_aba_and_removal_fence_publication_and_rollbac
         context_bundle_source_revision_inner(&mut conn).unwrap(),
         after
     );
-    delete_blob_inner(&conn, dir.path(), "booktext:book-one").unwrap();
+    delete_blob_inner(&conn, dir.path(), "cover:book-one").unwrap();
     assert_ne!(
         context_bundle_source_revision_inner(&mut conn).unwrap(),
         after
     );
+    // A change of derived text, outside this database, advances it too.
+    let before_text = context_bundle_source_revision_inner(&mut conn).unwrap();
+    super::super::context_bundle_publication::advance_context_source(&conn).unwrap();
+    assert_ne!(
+        context_bundle_source_revision_inner(&mut conn).unwrap(),
+        before_text
+    );
+}
+
+#[test]
+fn text_hash_is_the_published_generation_of_the_current_file() {
+    let mut conn = seeded();
+    let dir = tempfile::tempdir().unwrap();
+    let snapshot = book_context_snapshot_inner(&mut conn, dir.path(), "book-one").unwrap();
+    assert_eq!(snapshot["textHash"], Value::Null);
+    let put = put_blob_inner(&conn, dir.path(), "bookfile:book-one", None, b"book").unwrap();
+    let version = format!("sha256:{}", put.sha256);
+    let mut text = crate::book_text::open(dir.path(), "book-one").unwrap();
+    let generation = crate::book_text::begin(&mut text, "book-one", &version, 1, &[0], false)
+        .unwrap()
+        .run
+        .generation;
+    // Unpublished text is no text.
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap()["textHash"],
+        book_context_snapshot_inner(&mut conn, dir.path(), "book-one").unwrap()["textHash"],
+        Value::Null
+    );
+    text.execute_batch("UPDATE run SET finalized = 1").unwrap();
+    assert_eq!(
+        book_context_snapshot_inner(&mut conn, dir.path(), "book-one").unwrap()["textHash"],
+        Value::String(generation)
+    );
+    // Text of another file is not this file's.
+    put_blob_inner(&conn, dir.path(), "bookfile:book-one", None, b"other").unwrap();
+    assert_eq!(
+        book_context_snapshot_inner(&mut conn, dir.path(), "book-one").unwrap()["textHash"],
         Value::Null
     );
 }
@@ -203,7 +242,7 @@ fn v37_installs_blob_guards_on_existing_databases_atomically() {
 fn book_context_omits_legacy_and_replaced_source_digests() {
     let mut conn = seeded();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap()["digests"],
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one").unwrap()["digests"],
         json!([])
     );
     conn.execute(
@@ -217,7 +256,7 @@ fn book_context_omits_legacy_and_replaced_source_digests() {
     )
     .unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap()["digests"]
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one").unwrap()["digests"]
             .as_array()
             .unwrap()
             .len(),
@@ -229,7 +268,7 @@ fn book_context_omits_legacy_and_replaced_source_digests() {
     )
     .unwrap();
     assert_eq!(
-        book_context_snapshot_inner(&mut conn, "book-one").unwrap()["digests"],
+        book_context_snapshot_inner(&mut conn, no_text(), "book-one").unwrap()["digests"],
         json!([])
     );
 }

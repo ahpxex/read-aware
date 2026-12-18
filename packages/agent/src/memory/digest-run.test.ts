@@ -5,7 +5,7 @@ import { AppError } from "@read-aware/core";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { digestMissingChapters } from "./digest-run";
 import { digestBookCatchUp, digestBookTick } from "./graph-upkeep";
-import { extractChapterDigest, DIGEST_VERSION } from "./chapter-digest";
+import { DigestCallFailed, extractChapterDigest, DIGEST_VERSION } from "./chapter-digest";
 
 const model = { id: "fixture" } as Model<Api>;
 const reply = () => fauxAssistantMessage('{"summary":"A chapter","characters":[],"relations":[]}');
@@ -261,7 +261,7 @@ test("pre-cancel and invalid budgets do no IO; non-stop model responses never be
   await expect(
     digestBookTick({ deps, bookId: "b", model, maxChapters: -1, complete: async () => reply() }),
   ).rejects.toMatchObject({ code: "memory/invalid-input" });
-  for (const stopReason of ["error", "aborted", "length", "toolUse"] as const)
+  for (const stopReason of ["aborted", "length", "toolUse"] as const)
     await expect(
       extractChapterDigest({
         model,
@@ -271,6 +271,60 @@ test("pre-cancel and invalid budgets do no IO; non-stop model responses never be
         complete: async () => ({ ...reply(), stopReason }),
       }),
     ).rejects.toMatchObject({ code: "ai/provider" });
+  // A failed call keeps the provider's classification.
+  const failed = extractChapterDigest({
+    model,
+    chapterIndex: 0,
+    chapterText: "Text",
+    knownCharacters: [],
+    complete: async () => ({ ...reply(), stopReason: "error", errorMessage: "401 Unauthorized: invalid api key" }),
+  });
+  await expect(failed).rejects.toBeInstanceOf(DigestCallFailed);
+  await expect(failed).rejects.toMatchObject({ code: "ai/auth", retryable: false });
+});
+
+test("a failed model call stops the pass, leaving the chapters not begun pending; a chapter too long does not", async () => {
+  for (const fail of [
+    async () => ({ ...reply(), stopReason: "error" as const, errorMessage: "401 Unauthorized: invalid api key" }),
+    async (): Promise<ReturnType<typeof reply>> => {
+      throw new TypeError("Importing a module script failed.");
+    },
+  ]) {
+    const { deps } = fixture();
+    let calls = 0;
+    const report = await digestBookCatchUp({
+      deps,
+      bookId: "b",
+      model,
+      concurrency: 2,
+      complete: async () => {
+        calls++;
+        return fail();
+      },
+    });
+    expect(calls).toBeLessThanOrEqual(2);
+    expect(report).toMatchObject({ status: "partial", reason: "provider-unavailable", digested: 0, remaining: 5 });
+    expect(report.attempted).toBe(calls);
+    expect(report.failures.length).toBe(calls);
+    expect(await deps.bookMemory.listDigests("b")).toEqual([]);
+  }
+  const { deps } = fixture();
+  const report = await digestBookCatchUp({
+    deps,
+    bookId: "b",
+    model,
+    concurrency: 1,
+    complete: async (_model, context) =>
+      JSON.stringify(context.messages).includes("chapterIndex (not a printed chapter number): 1")
+        ? { ...reply(), stopReason: "error", errorMessage: "This model's maximum context length is 8192 tokens" }
+        : reply(),
+  });
+  expect(report).toMatchObject({
+    attempted: 5,
+    digested: 4,
+    failures: [{ chapterIndex: 1, errorCode: "ai/context-overflow" }],
+  });
+  expect(report.reason).toBeUndefined();
 });
 
 test("a zero chapter budget does not run automatic classification", async () => {

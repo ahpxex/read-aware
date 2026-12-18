@@ -2,7 +2,7 @@ import type { Api, Model } from "@earendil-works/pi-ai";
 import { AppError, errorCode, type Id, type DigestReport } from "@read-aware/core";
 import type { CompleteFn } from "../models/complete";
 import type { BookMemoryPort, BookTextPort, DigestFlavor, RuntimeDeps } from "../ports";
-import { DIGEST_VERSION, extractChapterDigest, mergeCharacterRegistry } from "./chapter-digest";
+import { DIGEST_VERSION, DigestCallFailed, extractChapterDigest, mergeCharacterRegistry } from "./chapter-digest";
 
 export type { DigestReport } from "@read-aware/core";
 
@@ -108,9 +108,11 @@ export async function digestMissingChapters(input: DigestMissingChaptersInput): 
   publish();
   let cursor = 0,
     fatal: unknown,
-    stopped = false;
+    stopped = false,
+    // The provider failed a call: the chapters not begun stay pending.
+    halted = false;
   const worker = async () => {
-    while (!stopped) {
+    while (!stopped && !halted) {
       input.signal?.throwIfAborted();
       const index = selected[cursor++];
       if (index === undefined) return;
@@ -179,6 +181,13 @@ export async function digestMissingChapters(input: DigestMissingChaptersInput): 
           throw error;
         }
         report.failures.push({ chapterIndex: index, errorCode: errorCode(error) ?? "ai/unknown" });
+        if (error instanceof DigestCallFailed) {
+          if (!halted)
+            input.log?.warn("chapter digest model call failed; the pass stops", { bookId: input.bookId, error });
+          halted = true;
+          report.reason = "provider-unavailable";
+          continue;
+        }
         input.log?.warn("chapter digest failed; remains pending", { bookId: input.bookId, chapterIndex: index, error });
         continue;
       } finally {

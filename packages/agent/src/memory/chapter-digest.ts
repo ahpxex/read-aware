@@ -15,8 +15,9 @@
  * 确定性重算，入事件流才可跨设备同步、可重放）。
  */
 import type { Api, AssistantMessage, Model } from "@earendil-works/pi-ai";
-import { AppError, CHAPTER_DIGEST_VERSION } from "@read-aware/core";
+import { AppError, CHAPTER_DIGEST_VERSION, ERR_AI_CONTEXT_OVERFLOW } from "@read-aware/core";
 import type { CompleteFn } from "../models/complete";
+import { classifyModelFailure } from "../models/failure";
 import type { ChapterDigest, DigestCharacter, DigestFlavor, DigestRelation } from "../ports";
 
 /** Digests from an earlier chapter coordinate scheme are stale (see CHAPTER_DIGEST_VERSION). */
@@ -166,6 +167,25 @@ export interface ExtractChapterDigestInput {
 }
 
 /** Empty text has no digest; provider/parse failures reject for the runner to report. */
+/**
+ * The model call itself failed (credentials, quota, access, rate limit,
+ * network, an unavailable provider): every other chapter's call fails the
+ * same way until the provider recovers, so a pass stops at it instead of
+ * failing chapter after chapter. The provider's own code and retryability
+ * are kept. A chapter too long for the model is not this: it is the chapter's.
+ */
+export class DigestCallFailed extends AppError {
+  constructor(failure: AppError) {
+    super(failure.code, failure.message, { retryable: failure.retryable, cause: failure });
+    this.name = "DigestCallFailed";
+  }
+}
+
+function callFailure(raw: unknown): AppError {
+  const failure = classifyModelFailure(raw);
+  return failure.code === ERR_AI_CONTEXT_OVERFLOW ? failure : new DigestCallFailed(failure);
+}
+
 export async function extractChapterDigest(input: ExtractChapterDigestInput): Promise<ChapterDigest | undefined> {
   const flavor: DigestFlavor = input.flavor ?? "narrative";
   input.signal?.throwIfAborted();
@@ -182,26 +202,33 @@ export async function extractChapterDigest(input: ExtractChapterDigestInput): Pr
     throw new AppError("memory/input-budget-exceeded", "Digest title exceeds its budget");
   const text = input.chapterText.trim();
   if (!text) return undefined;
-  const message = await input.complete(
-    input.model,
-    {
-      systemPrompt:
-        flavor === "expository"
-          ? buildExpositoryDigestPrompt(input.knownCharacters)
-          : buildNarrativeDigestPrompt(input.knownCharacters),
-      messages: [
-        {
-          role: "user",
-          content: `Internal chapterIndex (not a printed chapter number): ${input.chapterIndex}${
-            input.chapterTitle ? `\nOriginal chapter title: "${input.chapterTitle}"` : ""
-          }:\n\n${text.slice(0, CHAPTER_TEXT_BUDGET)}`,
-          timestamp: Date.now(),
-        },
-      ],
-    },
-    { signal: input.signal, maxTokens: Math.min(4096, input.model.maxTokens || 4096) },
-  );
+  let message: AssistantMessage;
+  try {
+    message = await input.complete(
+      input.model,
+      {
+        systemPrompt:
+          flavor === "expository"
+            ? buildExpositoryDigestPrompt(input.knownCharacters)
+            : buildNarrativeDigestPrompt(input.knownCharacters),
+        messages: [
+          {
+            role: "user",
+            content: `Internal chapterIndex (not a printed chapter number): ${input.chapterIndex}${
+              input.chapterTitle ? `\nOriginal chapter title: "${input.chapterTitle}"` : ""
+            }:\n\n${text.slice(0, CHAPTER_TEXT_BUDGET)}`,
+            timestamp: Date.now(),
+          },
+        ],
+      },
+      { signal: input.signal, maxTokens: Math.min(4096, input.model.maxTokens || 4096) },
+    );
+  } catch (error) {
+    input.signal?.throwIfAborted();
+    throw callFailure(error);
+  }
   input.signal?.throwIfAborted();
+  if (message.stopReason === "error") throw callFailure(message.errorMessage || "Chapter digest inference failed");
   if (message.stopReason !== "stop") throw new AppError("ai/provider", "Chapter digest inference did not complete");
   let outputChars = 0;
   for (const block of message.content)

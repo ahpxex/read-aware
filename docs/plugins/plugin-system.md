@@ -4000,7 +4000,11 @@ the executor admits at most this number even with two concurrent workers.
 Unattempted targets remain pending and take priority over previously empty/failed
 targets on retry, preventing a small limit from repeatedly starving later chapters.
 A limited pass reports `reason:"chapter-limit"` and remains partial; classification
-pending takes precedence if both conditions apply. This is not a model-call,
+pending takes precedence if both conditions apply. A model call that fails (credentials,
+quota, access, rate limit, network, an unavailable provider) stops the pass: chapters
+already in flight finish, the rest stay pending, and the report carries
+`reason:"provider-unavailable"` with the provider's error code on the failed chapters.
+A chapter too long for the model fails alone and the pass continues. This is not a model-call,
 input-byte, token or spending cap: classification can add a model call, and chapter
 length/provider charges vary. Automatic upkeep and explicit internal full catch-up
 keep their existing budgets; each public task has its own approved limit.

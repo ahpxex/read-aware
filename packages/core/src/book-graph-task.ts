@@ -23,7 +23,8 @@ export function normalizeBookGraphTaskOptions(input: unknown, fallback = 20): Bo
 /** Reports count this finite pass, not a synchronized global graph backlog. */
 export interface DigestReport {
   status: "complete" | "partial" | "unavailable";
-  reason?: "boundary-unknown" | "no-toc" | "classification-pending" | "chapter-limit";
+  /** provider-unavailable: a model call failed, and the chapters not begun stay pending. */
+  reason?: "boundary-unknown" | "no-toc" | "classification-pending" | "chapter-limit" | "provider-unavailable";
   eligible: number;
   attempted: number;
   digested: number;

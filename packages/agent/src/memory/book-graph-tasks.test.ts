@@ -332,7 +332,8 @@ test("failed rebuild keeps old digests and retry targets only failed rebuild cha
             model,
             signal: operation.signal,
             complete: operation.complete(async () => {
-              if (++calls === 1) throw new AppError("ai/provider", "failure");
+              // An unusable answer fails its chapter alone (a failed call would stop the pass).
+              if (++calls === 1) return fauxAssistantMessage("null");
               return reply("New");
             }),
           }),
@@ -418,7 +419,7 @@ test("chapter attempts are bounded across concurrency, failures, empty text and 
             messageText(context.messages[0]).match(/chapterIndex \(not a printed chapter number\): (\d+)/)![1],
           );
           seen.push(chapter);
-          if (fail && chapter === 1) throw new AppError("ai/provider", "failure");
+          if (fail && chapter === 1) return fauxAssistantMessage("null");
           return fauxAssistantMessage('{"summary":"Saved","characters":[],"relations":[]}');
         },
       }),

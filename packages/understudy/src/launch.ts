@@ -109,14 +109,18 @@ export function createProfile(identifier: string): Profile {
   };
 }
 
-const running = new Set<number>();
+/** Instances this process started and has not closed: pid → profile to remove, unless kept. */
+const running = new Map<number, { root: string; keepProfile: boolean }>();
+// A test process that ends without closing its apps (a crash, an uncaught
+// error) must not leave them running, or their profiles behind.
 process.once("exit", () => {
-  for (const pid of running) {
+  for (const [pid, { root, keepProfile }] of running) {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
       // Already exited.
     }
+    if (!keepProfile) rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -227,7 +231,7 @@ export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
     rmSync(profile.root, { recursive: true, force: true });
     throw new Error(`Could not start ${options.binary}`);
   }
-  running.add(pid);
+  running.set(pid, { root: profile.root, keepProfile: options.keepProfile ?? false });
 
   const close = async () => {
     await closeIsolated(profile.root, { pid, keepProfile: options.keepProfile });

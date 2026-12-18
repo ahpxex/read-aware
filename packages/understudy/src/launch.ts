@@ -331,9 +331,11 @@ async function start(profile: Profile, options: LaunchOptions, deadline: number)
   let session: SessionInfo | undefined;
   // Ends with `close` or `restart`; the profile's session file then belongs to no one or to the next instance.
   let current = true;
+  let endpoint: Endpoint | undefined;
   const close = async () => {
     if (!current) return;
     current = false;
+    endpoint?.retire(`The app (pid ${pid}) was closed`);
     await closeIsolated(profile.root, { pid, session, keepProfile: options.keepProfile });
   };
   const failStartup = async (reason: string): Promise<never> => {
@@ -348,7 +350,8 @@ async function start(profile: Profile, options: LaunchOptions, deadline: number)
     await Bun.sleep(10);
   }
   session = readSession(profile.sessionFile);
-  const app = new App(new Endpoint(session), {
+  endpoint = new Endpoint(session);
+  const app = new App(endpoint, {
     close,
     ready: options.ready,
   }) as LaunchedApp;
@@ -357,6 +360,9 @@ async function start(profile: Profile, options: LaunchOptions, deadline: number)
     value: async (): Promise<LaunchedApp> => {
       if (!current) throw new Error("This instance was already closed or restarted");
       current = false;
+      endpoint?.retire(
+        `The app (pid ${pid}) was restarted: drive the instance that restart() returned (app = await app.restart())`,
+      );
       await closeIsolated(profile.root, { pid, session, keepProfile: true });
       return start(profile, options, Date.now() + timeout);
     },

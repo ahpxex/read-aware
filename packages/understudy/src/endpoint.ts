@@ -26,13 +26,21 @@ export interface WindowGeometry {
 export class Endpoint {
   readonly #base: string;
   readonly #headers: Record<string, string>;
+  /** Why this endpoint no longer leads to the app, once its instance ended. */
+  #retired: string | undefined;
 
   constructor(readonly session: SessionInfo) {
     this.#base = `http://127.0.0.1:${session.port}`;
     this.#headers = { authorization: `Bearer ${session.token}`, "content-type": "application/json" };
   }
 
+  /** Makes later requests fail with `reason` instead of a connection error. */
+  retire(reason: string): void {
+    this.#retired = reason;
+  }
+
   async #request(path: string, body?: unknown): Promise<Response> {
+    if (this.#retired !== undefined) throw new UnderstudyError("understudy/retired", this.#retired);
     let response: Response;
     try {
       response = await fetch(this.#base + path, {

@@ -120,7 +120,8 @@ options pass through: `understudy test notes --parallel=1`.
 - `launch()` creates a throwaway profile (`$TMPDIR/understudy-*`) whose `home/` is
   the app's HOME, fills it with `seed`, starts the binary, and resolves once the
   document has loaded and `ready` passed. `close()` quits through the app's quit hook
-  and removes the profile.
+  and removes the profile. `restart()` quits and starts the app again on the same
+  profile, for state that must survive a relaunch.
 - `App.connect({ identifier })` attaches to a running debug build instead.
 - **Locators** are lazy and strict: `getByRole`, `getByText`, `getByLabel`,
   `getByPlaceholder`, `getByTitle`, `getByAltText`, `getByTestId`, `locator(css)`,

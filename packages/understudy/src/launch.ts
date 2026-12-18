@@ -67,6 +67,12 @@ export interface LaunchOptions {
 
 export interface LaunchedApp extends App {
   readonly profile: Profile;
+  /**
+   * Quits the app as a user would and starts it again on the same profile,
+   * as reopening it does. Resolves to the new instance once it is ready;
+   * this one is closed, and the new one's `close` handles the profile.
+   */
+  restart(): Promise<LaunchedApp>;
 }
 
 /** Marks a profile directory that `launch` created; it holds the app identifier. */
@@ -210,6 +216,14 @@ export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
     if (!options.keepProfile) rmSync(profile.root, { recursive: true, force: true });
     throw error;
   }
+  return start(profile, options, deadline);
+}
+
+/** Starts the binary on a prepared profile and resolves once it is ready. */
+async function start(profile: Profile, options: LaunchOptions, deadline: number): Promise<LaunchedApp> {
+  const timeout = options.timeout ?? 60_000;
+  // A previous instance that was killed leaves its session behind.
+  rmSync(profile.sessionFile, { force: true });
   const viewport = options.viewport ?? { width: 1280, height: 800 };
   const log = openSync(profile.logFile, "a");
   // Resolved here: the child starts in the profile, where a relative path would point.
@@ -233,8 +247,13 @@ export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
   }
   running.set(pid, { root: profile.root, keepProfile: options.keepProfile ?? false });
 
+  let session: SessionInfo | undefined;
+  // Ends with `close` or `restart`; the profile's session file then belongs to no one or to the next instance.
+  let current = true;
   const close = async () => {
-    await closeIsolated(profile.root, { pid, keepProfile: options.keepProfile });
+    if (!current) return;
+    current = false;
+    await closeIsolated(profile.root, { pid, session, keepProfile: options.keepProfile });
   };
   const failStartup = async (reason: string): Promise<never> => {
     const output = existsSync(profile.logFile) ? readFileSync(profile.logFile, "utf8").slice(-6_000) : "";
@@ -247,11 +266,20 @@ export async function launch(options: LaunchOptions): Promise<LaunchedApp> {
     if (Date.now() > deadline) return failStartup(`The app published no session within ${timeout} ms`);
     await Bun.sleep(10);
   }
-  const app = new App(new Endpoint(readSession(profile.sessionFile)), {
+  session = readSession(profile.sessionFile);
+  const app = new App(new Endpoint(session), {
     close,
     ready: options.ready,
   }) as LaunchedApp;
   Object.defineProperty(app, "profile", { value: profile });
+  Object.defineProperty(app, "restart", {
+    value: async (): Promise<LaunchedApp> => {
+      if (!current) throw new Error("This instance was already closed or restarted");
+      current = false;
+      await closeIsolated(profile.root, { pid, session, keepProfile: true });
+      return start(profile, options, Date.now() + timeout);
+    },
+  });
   try {
     await app.waitUntilReady(Math.max(1_000, deadline - Date.now()));
   } catch (error) {

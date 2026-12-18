@@ -223,12 +223,17 @@ export class BookTextRepository {
 
   /** The published chapters of the current source, without starting an extraction. */
   async persisted(bookId: string): Promise<BookTextIndex | null> {
+    const run = await this.publishedRun(bookId);
+    return run ? this.index(bookId, run) : null;
+  }
+  /** The current source's published run, without its chapter list; null while it is being prepared. */
+  private async publishedRun(bookId: string): Promise<TextRun | null> {
     const source = await this.source(bookId);
     if (!source.contentVersion) return null;
     const run = await this.run(bookId, source.contentVersion);
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
     if (this.jobs.has(bookId) || !run || !textComplete(run)) return null;
-    return this.index(bookId, run);
+    return run;
   }
 
   /**
@@ -399,11 +404,12 @@ export class BookTextRepository {
 
   /** Search a book's published chapters, if any, without starting an extraction. */
   async searchPersisted(bookId: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]> {
-    const index = await this.persisted(bookId);
+    // A shelf search reads each book's run, not its chapter list.
+    const run = await this.publishedRun(bookId);
     signal?.throwIfAborted();
-    if (!index?.chapters.length) return [];
+    if (!run?.chapterCount) return [];
     try {
-      return await this.storage.search(bookId, index.generation, input, signal);
+      return await this.storage.search(bookId, run.generation, input, signal);
     } catch (error) {
       if (isStale(error)) return [];
       throw error;

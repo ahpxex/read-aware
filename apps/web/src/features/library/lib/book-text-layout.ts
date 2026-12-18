@@ -90,14 +90,29 @@ function chapterPoint(
   return { chapterIndex: chapter.index, offset: Math.min(chapter.chars, offset) };
 }
 
-/** The slices of one section that chapters were built from, in chapter order. */
-export function sectionSources(
-  chapters: readonly ChapterMeta[],
-  sectionIndex: number,
-): { chapter: ChapterMeta; source: ChapterSource }[] {
-  return chapters.flatMap((chapter) =>
-    chapter.sources.filter((source) => source.sectionIndex === sectionIndex).map((source) => ({ chapter, source })),
-  );
+type SectionSlice = { chapter: ChapterMeta; source: ChapterSource };
+/** Each published chapter list's slices by section, built once: reader positions are located all the time. */
+const slicesBySection = new WeakMap<readonly ChapterMeta[], Map<number, readonly SectionSlice[]>>();
+
+/**
+ * The slices of one section that chapters were built from, in chapter order.
+ * A chapter list is indexed on first use, so it must not change afterwards
+ * (a published one never does).
+ */
+export function sectionSources(chapters: readonly ChapterMeta[], sectionIndex: number): readonly SectionSlice[] {
+  let index = slicesBySection.get(chapters);
+  if (!index) {
+    const built = new Map<number, SectionSlice[]>();
+    for (const chapter of chapters)
+      for (const source of chapter.sources) {
+        const slices = built.get(source.sectionIndex);
+        if (slices) slices.push({ chapter, source });
+        else built.set(source.sectionIndex, [{ chapter, source }]);
+      }
+    index = built;
+    slicesBySection.set(chapters, index);
+  }
+  return index.get(sectionIndex) ?? [];
 }
 
 /**

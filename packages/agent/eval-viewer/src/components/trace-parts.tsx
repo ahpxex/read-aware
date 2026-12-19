@@ -1,16 +1,13 @@
 /** Rendering pieces shared by the run transcripts and the trace annotating page. */
-import DOMPurify from "dompurify";
-import { marked } from "marked";
 import { useState } from "react";
+import { renderMarkdown } from "../markdown";
 
 /** A model answer: sanitized markdown. */
 export function Markdown({ value, empty = "_没有返回回答_" }: { value: string; empty?: string }) {
   return (
     <div
       className="markdown-body max-w-[920px] text-sm leading-7"
-      dangerouslySetInnerHTML={{
-        __html: DOMPurify.sanitize(marked.parse(value || empty, { async: false })),
-      }}
+      dangerouslySetInnerHTML={{ __html: renderMarkdown(value, empty) }}
     />
   );
 }

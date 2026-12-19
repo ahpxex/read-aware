@@ -53,6 +53,8 @@ mod text_services;
 mod web_image_cache;
 #[cfg(target_os = "macos")]
 mod wheel_phase;
+#[cfg(test)]
+mod window_config_tests;
 mod window_input;
 #[cfg(desktop)]
 mod window_state;

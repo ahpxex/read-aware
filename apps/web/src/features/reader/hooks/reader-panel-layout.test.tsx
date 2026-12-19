@@ -600,6 +600,42 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     expect(readerPanels.snapshot()?.panels.annotations).toEqual({ open: true, visible: true });
     expect(dom.window.document.querySelectorAll('[role="status"]')).toHaveLength(0);
   });
+  test("opening the chat asks for the caret; revealing the chrome or reopening the book with it open does not", async () => {
+    hold = false;
+    const opened = requestPanel("chat", true);
+    await flush();
+    await opened;
+    expect(state.chatFocusRequestId).toBe(1);
+    // The chat stays open while the reader dismisses the chrome and brings it
+    // back to glance at the header: on a phone, focus here raises the keyboard.
+    for (const shown of [false, true, false, true]) {
+      const controls = begin(() => readingRuntime.setControls(shown));
+      await flush();
+      await controls;
+      expect(readerPanels.snapshot()?.panels.chat).toEqual({ open: true, visible: shown });
+    }
+    expect(state.chatFocusRequestId).toBe(1);
+    // The open state is remembered for the book; coming back to it is not opening the chat.
+    await act(async () => {
+      root.unmount();
+      readingRuntime.closed();
+    });
+    open("book");
+    root = createRoot(dom.window.document.getElementById("root")!);
+    await act(async () => {
+      render();
+      await tick();
+    });
+    await flush();
+    expect(state.chat).toBe(true);
+    for (const shown of [true, false, true]) {
+      const controls = begin(() => readingRuntime.setControls(shown));
+      await flush();
+      await controls;
+    }
+    expect(readerPanels.snapshot()?.panels.chat).toEqual({ open: true, visible: true });
+    expect(state.chatFocusRequestId).toBe(0);
+  });
   test("a completed panel request is not replayed when the same book is reopened", async () => {
     hold = false;
     await act(async () => {
@@ -820,6 +856,6 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("22 pass");
+    expect(output).toContain("23 pass");
   }, 30_000);
 }

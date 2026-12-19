@@ -174,3 +174,65 @@ test("image references keep caption and source across streaming and persisted hi
   ]);
   expect(parts).toHaveLength(1);
 });
+
+describe("one card per item in a reply", () => {
+  const word = (term: string, language = "English") => ({
+    term,
+    language,
+    entry: { headword: term, senses: [{ partOfSpeech: "noun", definition: "listless weariness", examples: [] }] },
+    source: "lookup" as const,
+  });
+
+  test("a second lookup of the same word, in any case, adds no second card", () => {
+    let parts = appendStreamChunk([], {
+      type: "reference",
+      id: "lookup-1",
+      reference: { kind: "words", words: [word("Ennui")] },
+    });
+    parts = appendStreamChunk(parts, {
+      type: "reference",
+      id: "lookup-2",
+      reference: { kind: "words", words: [word("ennui")] },
+    });
+    expect(parts).toHaveLength(1);
+    // The same word explained in another language is another card.
+    parts = appendStreamChunk(parts, {
+      type: "reference",
+      id: "lookup-3",
+      reference: { kind: "words", words: [word("ennui", "French")] },
+    });
+    expect(parts).toHaveLength(2);
+  });
+
+  test("a book presented again later in the turn keeps only its first card; new books in that stack stay", () => {
+    let parts = appendStreamChunk([], {
+      type: "reference",
+      id: "present-1",
+      reference: { kind: "books", books: [{ bookId: "b1", title: "Refactoring" }] },
+    });
+    parts = appendStreamChunk(parts, { type: "text", text: "And alongside it:" });
+    parts = appendStreamChunk(parts, {
+      type: "reference",
+      id: "present-2",
+      reference: {
+        kind: "books",
+        books: [
+          { bookId: "b1", title: "Refactoring" },
+          { bookId: "b2", title: "Working Effectively with Legacy Code" },
+        ],
+      },
+    });
+    expect(parts.filter((part) => part.type === "reference").map((part) => part.reference)).toEqual([
+      { kind: "books", books: [{ bookId: "b1", title: "Refactoring" }] },
+      { kind: "books", books: [{ bookId: "b2", title: "Working Effectively with Legacy Code" }] },
+    ]);
+    // A stack holding only books already shown appends nothing.
+    const before = parts;
+    parts = appendStreamChunk(parts, {
+      type: "reference",
+      id: "present-3",
+      reference: { kind: "books", books: [{ bookId: "b2", title: "Working Effectively with Legacy Code" }] },
+    });
+    expect(parts).toBe(before);
+  });
+});

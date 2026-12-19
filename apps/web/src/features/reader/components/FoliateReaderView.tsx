@@ -101,7 +101,7 @@ import { computeReaderMaxInlineSize, layoutForReadingMode, readerLayoutSpacing }
 import { useReaderPalette } from "../../settings/hooks/useReaderPalette";
 import { chordToTokens, isEinkActive, prefersReducedMotion } from "../../settings";
 import type { ReaderSettings } from "../../settings/lib/reader-settings";
-import { DEFAULT_READER_SETTINGS } from "../../settings/lib/reader-settings";
+import { DEFAULT_READER_SETTINGS, readingModeForBook } from "../../settings/lib/reader-settings";
 import { restoreReadingPosition } from "../lib/restore-reading-position";
 import { readingRuntime } from "../../../domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
@@ -428,9 +428,7 @@ export function FoliateReaderView({
   const syncedTargetRef = useRef<string | null>(null);
   /** The book's recorded progress target, as the latest props state it. */
   const progressTargetRef = useRef<string | null>(null);
-  const readingMode = isFixedLayoutFormat(selectedBook?.format)
-    ? readerSettings.fixedLayoutReadingMode
-    : readerSettings.readingMode;
+  const readingMode = readingModeForBook(readerSettings, isFixedLayoutFormat(selectedBook?.format));
   const readingModeRef = useRef(readingMode);
   useEffect(() => {
     readingModeRef.current = readingMode;

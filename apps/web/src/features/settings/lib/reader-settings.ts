@@ -272,6 +272,20 @@ export function normalizeReadingMode(value: unknown): ReadingMode | null {
 }
 
 /**
+ * The reading mode a book opens in. Fixed-layout books (PDF, comics) read on
+ * their own axis; reflowable books keep the mode chosen for running text. The
+ * caller decides fixed layout from the library format, which is known before
+ * the file is parsed: the mode keys the engine's open, and a value that flipped
+ * mid-parse would tear the engine down and open the book twice.
+ */
+export function readingModeForBook(
+  settings: Pick<ReaderSettings, "readingMode" | "fixedLayoutReadingMode">,
+  fixedLayout: boolean,
+): ReadingMode {
+  return fixedLayout ? settings.fixedLayoutReadingMode : settings.readingMode;
+}
+
+/**
  * Body-text alignment.
  *
  * `book` — the default — declares nothing and lets the publisher's stylesheet

@@ -104,10 +104,21 @@ describe("the agent, with a model connected", () => {
     await backToShelf(app);
   });
 
-  // Known issue: "New conversation" switches once the selection is stored, so
-  // text typed before that belongs to the previous conversation; sent at once,
-  // it lands there.
-  test.todo("keeps a message typed right after New conversation in the new conversation");
+  test("keeps a message typed right after New conversation in the new conversation", async () => {
+    const question = "Which of my books is the shortest?";
+    model.respond(turn(isLibrarian, question), { text: "There is only the one." });
+
+    await goTo(app, "Agent");
+    await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toBeVisible();
+    // No pause for the switch: the reader types and sends at once.
+    await app.getByRole("button", { name: "New conversation" }).click();
+    await app.getByRole("textbox", { name: "Message" }).fill(question);
+    await app.getByRole("button", { name: "Send" }).click();
+    await expect(app.getByRole("paragraph").filter({ hasText: "There is only the one." })).toBeVisible();
+    await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toHaveCount(0);
+    const request = model.requests.filter(turn(isLibrarian, question)).at(-1);
+    assert(request?.messages.some((message) => message.text.includes("Open the refactoring book for me."))).toBe(false);
+  });
 
   test("remembers what the reader said in a later conversation", async () => {
     const statement = "I read on the train, so I like short chapters.";

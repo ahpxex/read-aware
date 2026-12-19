@@ -29,6 +29,9 @@ const baseAtom = atom(stampEventCause({ id: readStoredThreadId() }, "system"));
 export const activeGlobalThreadSourceAtom = atom((get) => get(baseAtom));
 const log = createLogger("global-thread");
 
+/** Counts selection requests, so only the latest one's write moves the selection. */
+let selectionRequests = 0;
+
 export function selectGlobalThread(
   threadId: string,
   origin: DomainActor = "user",
@@ -36,10 +39,12 @@ export function selectGlobalThread(
 ): Promise<void> {
   const source = causalActor(origin);
   const target = normalizeConversationTarget({ kind: "global", id: threadId });
+  const request = ++selectionRequests;
   return afterLocalKVWrites(async () => {
     signal?.throwIfAborted();
     await localKV.setItemAsync(ACTIVE_THREAD_KEY, JSON.stringify(target.id), source);
-    getDefaultStore().set(baseAtom, stampEventCause({ id: target.id }, source));
+    // A later request has already shown its own conversation.
+    if (request === selectionRequests) getDefaultStore().set(baseAtom, stampEventCause({ id: target.id }, source));
   });
 }
 
@@ -51,8 +56,18 @@ export function selectGlobalThread(
  */
 export const activeGlobalThreadAtom = atom(
   (get) => get(baseAtom).id,
-  (_get, _set, threadId: string) => {
-    void selectGlobalThread(threadId).catch((error) => log.warn("Could not select conversation", error));
+  (get, set, threadId: string) => {
+    const previous = get(baseAtom);
+    const id = normalizeConversationTarget({ kind: "global", id: threadId }).id;
+    // The reader's own choice shows at once, before it is stored: a message
+    // typed right after "New conversation" belongs to the new conversation,
+    // and sent at once it went to the previous one while the store caught up.
+    set(baseAtom, stampEventCause({ id }, "user"));
+    void selectGlobalThread(id).catch((error) => {
+      log.warn("Could not select conversation", error);
+      // Unstored, the choice would not survive a restart: show what is stored.
+      if (get(baseAtom).id === id) set(baseAtom, previous);
+    });
   },
 );
 

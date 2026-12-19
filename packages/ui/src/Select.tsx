@@ -4,7 +4,15 @@ import { createPortal } from "react-dom";
 import { CaretDown } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { resolveVerticalPlacement } from "./lib/useVerticalPlacement";
 import { ScrollArea } from "./ScrollArea";
+
+/** Room between the trigger and the listbox. */
+const MENU_GAP = 6;
+/** The listbox's full height; it flips above only when this does not fit below. */
+const MENU_CAP = 240;
+/** The listbox never shrinks below this, even with less room on both sides. */
+const MENU_MIN_HEIGHT = 96;
 
 /** Viewport-fixed coordinates for the portaled listbox. */
 type MenuPosition = {
@@ -125,15 +133,19 @@ export function Select({
     const button = buttonRef.current;
     if (!button) return;
     const rect = button.getBoundingClientRect();
-    const gap = 6;
-    const menuCap = 240;
-    const spaceBelow = window.innerHeight - rect.bottom - gap;
-    const spaceAbove = rect.top - gap;
     // Prefer below; flip above only when a full-height menu can't fit below
     // AND above actually offers more room.
-    const placeBelow = spaceBelow >= menuCap || spaceBelow >= spaceAbove;
-    const maxHeight = Math.max(96, Math.min(menuCap, placeBelow ? spaceBelow : spaceAbove));
-    const offset = placeBelow ? rect.bottom + gap : window.innerHeight - rect.top + gap;
+    const { side, space } = resolveVerticalPlacement({
+      anchor: rect,
+      viewport: { top: 0, bottom: window.innerHeight },
+      margin: MENU_GAP,
+      desired: MENU_CAP,
+      side: "auto",
+    });
+    const placeBelow = side === "bottom";
+    const maxHeight = Math.max(MENU_MIN_HEIGHT, Math.min(MENU_CAP, space));
+    // The near edge hugs the trigger whatever the list's height.
+    const offset = placeBelow ? rect.bottom + MENU_GAP : window.innerHeight - rect.top + MENU_GAP;
     setPosition({
       left: rect.left,
       width: rect.width,

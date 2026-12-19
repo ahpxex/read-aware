@@ -4,6 +4,26 @@ const VIEWPORT_EDGE_GAP = 8;
 
 type HorizontalAlignment = "left" | "right" | "center";
 
+/**
+ * How far to move a floating surface sideways so it stays VIEWPORT_EDGE_GAP
+ * inside the viewport. `rect` is where it is drawn now, `appliedShift` the
+ * shift that drawing already includes, so the answer is measured from the
+ * surface's natural position. One wider than the viewport pins to the left gap.
+ */
+export function viewportShift(
+  rect: { left: number; right: number; width: number },
+  appliedShift: number,
+  viewport: { left: number; right: number },
+): number {
+  const naturalLeft = rect.left - appliedShift;
+  const naturalRight = rect.right - appliedShift;
+  const availableWidth = viewport.right - viewport.left - VIEWPORT_EDGE_GAP * 2;
+  if (rect.width > availableWidth || naturalLeft < viewport.left + VIEWPORT_EDGE_GAP)
+    return viewport.left + VIEWPORT_EDGE_GAP - naturalLeft;
+  if (naturalRight > viewport.right - VIEWPORT_EDGE_GAP) return viewport.right - VIEWPORT_EDGE_GAP - naturalRight;
+  return 0;
+}
+
 /** Keep an anchored floating surface inside the visible viewport horizontally. */
 export function useHorizontalViewportCollision(
   open: boolean,
@@ -24,17 +44,7 @@ export function useHorizontalViewportCollision(
     const viewport = window.visualViewport;
     const viewportLeft = viewport?.offsetLeft ?? 0;
     const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
-    const naturalLeft = rect.left - appliedShiftRef.current;
-    const naturalRight = rect.right - appliedShiftRef.current;
-    const availableWidth = viewportRight - viewportLeft - VIEWPORT_EDGE_GAP * 2;
-
-    let nextShift = 0;
-    if (rect.width > availableWidth || naturalLeft < viewportLeft + VIEWPORT_EDGE_GAP) {
-      nextShift = viewportLeft + VIEWPORT_EDGE_GAP - naturalLeft;
-    } else if (naturalRight > viewportRight - VIEWPORT_EDGE_GAP) {
-      nextShift = viewportRight - VIEWPORT_EDGE_GAP - naturalRight;
-    }
-
+    const nextShift = viewportShift(rect, appliedShiftRef.current, { left: viewportLeft, right: viewportRight });
     appliedShiftRef.current = nextShift;
     setHorizontalShift((current) => (Math.abs(current - nextShift) < 0.5 ? current : nextShift));
   }, []);

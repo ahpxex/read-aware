@@ -8,26 +8,19 @@ import { Fragment, type ReactNode } from "react";
 import type { DictionaryEntrySnapshot } from "@read-aware/core";
 import { Body, Caption, Eyebrow, Heading, Stack } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { inlineEmphasisRuns } from "../lib/inline-emphasis";
 
-/**
- * Inline emphasis only — the model salts dictionary prose (especially
- * etymology and word forms) with `*italic*` / `**bold**`; left as plain text
- * the asterisks leak on screen. This renders that emphasis without pulling the
- * full block-Markdown pipeline into an editorial one-liner.
- */
+/** Renders the model's inline emphasis instead of leaving its asterisks on screen. */
 function inlineEmphasis(text: string): ReactNode {
-  const parts: ReactNode[] = [];
-  const pattern = /\*\*([^*]+)\*\*|\*([^*]+)\*|_([^_]+)_/g;
-  let last = 0;
-  let key = 0;
-  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
-    if (match.index > last) parts.push(text.slice(last, match.index));
-    if (match[1] != null) parts.push(<strong key={key++}>{match[1]}</strong>);
-    else parts.push(<em key={key++}>{match[2] ?? match[3]}</em>);
-    last = pattern.lastIndex;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts.map((part, index) => <Fragment key={index}>{part}</Fragment>);
+  return inlineEmphasisRuns(text).map((run, index) =>
+    run.emphasis === "strong" ? (
+      <strong key={index}>{run.text}</strong>
+    ) : run.emphasis === "em" ? (
+      <em key={index}>{run.text}</em>
+    ) : (
+      <Fragment key={index}>{run.text}</Fragment>
+    ),
+  );
 }
 
 export function DictionaryEntryHeading({ headword, pronunciation }: { headword: string; pronunciation?: string }) {

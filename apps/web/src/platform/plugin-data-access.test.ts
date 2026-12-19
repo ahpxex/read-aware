@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  isPluginDataUpdating,
   pluginDataRevision,
   subscribePluginDataRevision,
   waitForPluginDataUpdates,
@@ -309,4 +310,19 @@ test("an open form hears every revision replacement and saves under the revision
   await withPluginDataUpdate(id, async () => {});
   expect(heard).toBe(4);
   await expect(withPluginDataWrites([id], () => {}, unheard)).rejects.toMatchObject({ code: "plugin/settings-stale" });
+});
+
+test("the update's start and end each reach an open form, which reads whether it may write", async () => {
+  const id = "updating-watch";
+  const seen: boolean[] = [];
+  const stop = subscribePluginDataRevision(id, () => seen.push(isPluginDataUpdating(id)));
+  expect(isPluginDataUpdating(id)).toBe(false);
+  await withPluginDataUpdate(id, async () => {
+    expect(isPluginDataUpdating(id)).toBe(true);
+    // The writes such a form would make are refused for this time.
+    await expect(withPluginDataWrites([id], () => {})).rejects.toMatchObject({ code: "plugin/data-busy" });
+  });
+  stop();
+  expect(seen).toEqual([true, false]);
+  expect(isPluginDataUpdating(id)).toBe(false);
 });

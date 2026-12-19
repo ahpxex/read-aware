@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReactiveSetting } from "../../../hooks/useReactiveSetting";
 import type { PluginFormValues, PluginFormView } from "../lib/plugin-types";
 import { PluginFormDraft, type PluginFormDrafts } from "../lib/plugin-form-drafts";
@@ -6,8 +6,16 @@ import type { PluginResultRunner } from "../components/plugin-view-types";
 
 export const PluginFormDraftContext = createContext<PluginFormDrafts | null>(null);
 
+/**
+ * True while the host cannot store this form's values — its plugin's data is
+ * being updated. Controls render disabled and write-through waits: edits made
+ * just before stay in the draft and are saved once the form is writable again.
+ */
+export const PluginFormLockContext = createContext(false);
+
 export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultRunner) {
   const owner = useContext(PluginFormDraftContext);
+  const locked = useContext(PluginFormLockContext);
   const [local] = useState(() => (owner ? null : new PluginFormDraft(view.fields)));
   const draft = owner ? owner.get(view) : local;
   if (!draft) throw Error("Plugin form is not owned by its navigation frame");
@@ -47,7 +55,7 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
   const { flush } = useReactiveSetting({
     value: values,
     revision: saveRevision,
-    enabled: reactive,
+    enabled: reactive && !locked,
     persist: (next) => {
       setValidation(null);
       void onResult(() => view.onSubmit({ ...next }), { background: true }).then((result) => {
@@ -56,6 +64,13 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
       });
     },
   });
+  // Edits held by a lock are written the moment it lifts, by the view the host
+  // built after it — Connect, enabled in the same commit, then opens on them.
+  const wasLocked = useRef(locked);
+  useLayoutEffect(() => {
+    if (wasLocked.current && !locked) flush();
+    wasLocked.current = locked;
+  }, [locked, flush]);
   const updateValue = (id: string, value: string | boolean | number) => {
     draft.update(id, value);
     setValidation((current) => {
@@ -67,6 +82,7 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
     if (reactive) setSaveRevision((revision) => revision + 1);
   };
   const submit = () => {
+    if (locked) return;
     if (reactive) {
       flush();
       return;
@@ -78,5 +94,5 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
         setValidation({ values: next, errors: result.fieldErrors });
     });
   };
-  return { values, errors, updateValue, submit, flush, reactive };
+  return { values, errors, updateValue, submit, flush, reactive, locked };
 }

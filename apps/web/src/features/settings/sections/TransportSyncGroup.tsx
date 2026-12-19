@@ -19,7 +19,14 @@ import { TransportSyncGroupView } from "./TransportSyncGroupView";
 
 const log = createLogger("sync");
 
-export function TransportSyncGroup({ pluginId }: { pluginId: string }) {
+export function TransportSyncGroup({
+  pluginId,
+  settingsUpdating = false,
+}: {
+  pluginId: string;
+  /** The plugin's settings are read-only while its data is updated; see the view. */
+  settingsUpdating?: boolean;
+}) {
   const { t } = useTranslation("settings");
   const { toast } = useToast();
   const sync = useSyncConnection();
@@ -54,6 +61,7 @@ export function TransportSyncGroup({ pluginId }: { pluginId: string }) {
       backlog={backlog}
       bookBacklog={bookBacklog}
       movingBookTitle={movingBookTitle}
+      connectDisabled={settingsUpdating}
       connectRef={flows.connectRef}
       onConnectRefChange={flows.setConnectRef}
       disconnectOpen={flows.disconnectOpen}

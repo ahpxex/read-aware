@@ -22,7 +22,7 @@ import type { PluginView } from "../lib/plugin-types";
 import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
-import { PluginFormDraftContext } from "../hooks/usePluginFormDraft";
+import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePluginFormDraft";
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { PluginActionGroup } from "./PluginActionGroup";
@@ -71,6 +71,11 @@ type PluginViewRendererProps = {
    * scroll viewport does the scrolling and keeps the scrollbar at its edge.
    */
   scroll?: "contained" | "flow";
+  /**
+   * The host cannot store the view's form values right now (its plugin's data
+   * is being updated): forms render disabled and hold edits until it can.
+   */
+  formsLocked?: boolean;
   className?: string;
 };
 
@@ -85,6 +90,7 @@ export function PluginViewRenderer({
   heading,
   viewStateKey,
   scroll = "contained",
+  formsLocked = false,
   className,
 }: PluginViewRendererProps) {
   const { t } = useTranslation(["plugins", "common"]);
@@ -97,8 +103,9 @@ export function PluginViewRenderer({
     liveError,
     busy,
     searchQuery,
+    formsLocked: locked,
     dialog: detailDialog,
-  } = usePluginViewSession(view, provided, onClose, onRequestRefresh);
+  } = usePluginViewSession(view, provided, onClose, onRequestRefresh, formsLocked);
 
   useEffect(() => {
     onDepthChange?.(stack.length);
@@ -158,43 +165,45 @@ export function PluginViewRenderer({
 
   const currentView = (
     <PluginFormDraftContext.Provider key={renderKey} value={forms}>
-      {current.kind === "markdown" && <Markdown>{current.markdown}</Markdown>}
-      {current.kind === "list" && (
-        <PluginListViewBody
-          view={current}
-          actionsInHeader={toolbar !== null}
-          busy={busy}
-          onResult={handleResult}
-          searchQuery={searchQuery}
-          onQuery={handleQuery}
-          // Only the root list owns the view's identity; pushed sub-lists get
-          // no key and fall back to the default range.
-          viewStateKey={stack.length === 1 ? viewStateKey : undefined}
-        />
-      )}
-      {current.kind === "form" && <PluginFormViewBody view={current} busy={busy} onResult={handleResult} />}
-      {current.kind === "table" && (
-        <PluginTableViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
-      )}
-      {current.kind === "tree" && (
-        <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
-      )}
-      {current.kind === "image" && <PluginImageViewBody view={current} />}
-      {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
-      {current.kind === "blocks" && (
-        <PluginBlocks blocks={current.blocks} stackDepth={stack.length} busy={busy} onResult={handleResult} />
-      )}
-      {current.kind === "detail" && (
-        <PluginDetailViewBody
-          view={current}
-          stackDepth={stack.length}
-          busy={busy}
-          onResult={handleResult}
-          showActions={!dialogFooter}
-          metadataPresentation={dialogFooter ? "header" : "footer"}
-          scrollBody={dialogFooter}
-        />
-      )}
+      <PluginFormLockContext.Provider value={locked}>
+        {current.kind === "markdown" && <Markdown>{current.markdown}</Markdown>}
+        {current.kind === "list" && (
+          <PluginListViewBody
+            view={current}
+            actionsInHeader={toolbar !== null}
+            busy={busy}
+            onResult={handleResult}
+            searchQuery={searchQuery}
+            onQuery={handleQuery}
+            // Only the root list owns the view's identity; pushed sub-lists get
+            // no key and fall back to the default range.
+            viewStateKey={stack.length === 1 ? viewStateKey : undefined}
+          />
+        )}
+        {current.kind === "form" && <PluginFormViewBody view={current} busy={busy} onResult={handleResult} />}
+        {current.kind === "table" && (
+          <PluginTableViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
+        )}
+        {current.kind === "tree" && (
+          <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
+        )}
+        {current.kind === "image" && <PluginImageViewBody view={current} />}
+        {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
+        {current.kind === "blocks" && (
+          <PluginBlocks blocks={current.blocks} stackDepth={stack.length} busy={busy} onResult={handleResult} />
+        )}
+        {current.kind === "detail" && (
+          <PluginDetailViewBody
+            view={current}
+            stackDepth={stack.length}
+            busy={busy}
+            onResult={handleResult}
+            showActions={!dialogFooter}
+            metadataPresentation={dialogFooter ? "header" : "footer"}
+            scrollBody={dialogFooter}
+          />
+        )}
+      </PluginFormLockContext.Provider>
     </PluginFormDraftContext.Provider>
   );
   const busyOverlay = busy ? (

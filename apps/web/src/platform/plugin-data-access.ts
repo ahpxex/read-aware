@@ -40,6 +40,13 @@ export function subscribePluginDataRevision(id: string, listener: () => void): (
   };
 }
 
+/** Whether the plugin's data is being migrated, updated or reactivated right
+ * now. Settings writes are refused for that time; it starts and ends with a
+ * revision change, so `subscribePluginDataRevision` reports both edges. */
+export function isPluginDataUpdating(id: string): boolean {
+  return Boolean(state(id).update);
+}
+
 function revise(owner: State): void {
   owner.revision = {};
   for (const listener of [...owner.watchers]) listener();

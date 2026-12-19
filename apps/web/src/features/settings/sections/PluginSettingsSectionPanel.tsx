@@ -12,7 +12,11 @@ import { Caption, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
 import { onAppEvent } from "../../../platform/app-events";
-import { pluginDataRevision, subscribePluginDataRevision } from "../../../platform/plugin-data-access";
+import {
+  isPluginDataUpdating,
+  pluginDataRevision,
+  subscribePluginDataRevision,
+} from "../../../platform/plugin-data-access";
 import { isTauri } from "../../../platform/environment";
 import { settingsSectionRequestAtom } from "../../../state/ui";
 import { listSyncTransports, onSyncTransportsChanged } from "../../../platform/sync/transport-registry";
@@ -75,6 +79,14 @@ export function PluginSettingsSectionPanel({
     () => pluginDataRevision(manifest.id),
     () => pluginDataRevision(manifest.id),
   );
+  // While the plugin's data is being updated — a form opened as the app starts
+  // its plugins meets this — the host refuses settings writes, so the form is
+  // read-only until the update ends rather than dropping what is typed.
+  const updating = useSyncExternalStore(
+    subscribeDataRevision,
+    () => isPluginDataUpdating(manifest.id),
+    () => isPluginDataUpdating(manifest.id),
+  );
 
   // Stable identity per revision: the renderer resets its view stack (and
   // the form reconciles values) exactly when the view object changes.
@@ -125,6 +137,7 @@ export function PluginSettingsSectionPanel({
             viewStateKey={`plugin-settings:${manifest.id}`}
             // The settings dialog's own viewport scrolls this panel.
             scroll="flow"
+            formsLocked={updating}
           />
         </SettingsGroup>
       ) : (
@@ -139,7 +152,7 @@ export function PluginSettingsSectionPanel({
         )
       )}
       {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
-      {providesTransport && <TransportSyncGroup pluginId={manifest.id} />}
+      {providesTransport && <TransportSyncGroup pluginId={manifest.id} settingsUpdating={updating} />}
       {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
       {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
     </SettingsPage>

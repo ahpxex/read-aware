@@ -7,12 +7,18 @@ export function usePluginViewSession(
   provided: PluginViewSession | undefined,
   onClose?: () => void,
   onRefresh?: () => void,
+  formsLocked = false,
 ) {
   const [owned] = useState(() => new PluginViewSession());
   const session = provided ?? owned;
   useLayoutEffect(() => {
     session.configure({ close: onClose, refresh: onRefresh });
   }, [session, onClose, onRefresh]);
+  // Before the root: a lock and the root it comes with reach the session in
+  // one commit, so its forms render them together.
+  useLayoutEffect(() => {
+    if (!provided) session.setFormsLocked(formsLocked);
+  }, [session, provided, formsLocked]);
   useLayoutEffect(() => {
     if (provided) return;
     session.resume();

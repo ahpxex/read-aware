@@ -30,6 +30,12 @@ type TransportSyncGroupViewProps = {
   bookBacklog: SyncBookBacklogRow[] | null;
   /** Title of the book whose blob is moving right now, if any. */
   movingBookTitle: string | null;
+  /**
+   * Connecting opens the transport on the plugin's saved settings; while the
+   * plugin's data is being updated its settings form holds edits unsaved, so
+   * Connect waits for the update to end.
+   */
+  connectDisabled?: boolean;
   /** Registry ref of the transport whose connect dialog is open; null = none. */
   connectRef: string | null;
   onConnectRefChange: (ref: string | null) => void;
@@ -50,6 +56,7 @@ export function TransportSyncGroupView({
   backlog,
   bookBacklog,
   movingBookTitle,
+  connectDisabled = false,
   connectRef,
   onConnectRefChange,
   disconnectOpen,
@@ -93,7 +100,7 @@ export function TransportSyncGroupView({
             title={contributionText(transport.label)}
             description={t("dataSync.transport.description", { plugin: transport.pluginId })}
             control={
-              <Button size="sm" onClick={() => onConnectRefChange(transport.ref)}>
+              <Button size="sm" disabled={connectDisabled} onClick={() => onConnectRefChange(transport.ref)}>
                 {t("dataSync.transport.connect")}
               </Button>
             }

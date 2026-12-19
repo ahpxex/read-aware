@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -11,7 +11,7 @@ import {
   TimeField,
   Toggle,
 } from "@read-aware/ui";
-import { usePluginFormDraft } from "../hooks/usePluginFormDraft";
+import { PluginFormLockContext, usePluginFormDraft } from "../hooks/usePluginFormDraft";
 import { useTranslation } from "../../../i18n";
 import { describeError } from "../../../i18n/describe-error";
 import { createLogger } from "../../../platform/logger";
@@ -62,6 +62,7 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
   const [draft, setDraft] = useState("");
   /** The last secret-store failure, shown on the field until an action succeeds. */
   const [failure, setFailure] = useState<string | undefined>();
+  const locked = useContext(PluginFormLockContext);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +90,7 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
 
   const save = () => {
     const value = draft.trim();
-    if (!adapter || !value) return;
+    if (locked || !adapter || !value) return;
     void Promise.resolve()
       .then(() => adapter.set(field.id, value))
       .then(
@@ -107,8 +108,17 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
       );
   };
 
+  // A secret typed before the form locked never saved: disabling the focused
+  // field need not blur it. Save it when the lock lifts, through the adapter of
+  // the form rebuilt after it.
+  const wasLocked = useRef(locked);
+  useLayoutEffect(() => {
+    if (wasLocked.current && !locked) save();
+    wasLocked.current = locked;
+  });
+
   const clear = () => {
-    if (!adapter) return;
+    if (locked || !adapter) return;
     void Promise.resolve()
       .then(() => adapter.remove(field.id))
       .then(
@@ -291,7 +301,7 @@ function rowDescription(helper: string | undefined, error: string | undefined) {
 
 export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyProps) {
   const { t } = useTranslation("plugins");
-  const { values, errors, updateValue, submit, flush, reactive } = usePluginFormDraft(view, onResult);
+  const { values, errors, updateValue, submit, flush, reactive, locked } = usePluginFormDraft(view, onResult);
   // Bumped when a secret field writes/clears, so state that depends on
   // stored credentials (dynamic option lists) knows to re-resolve.
   const [secretsRevision, setSecretsRevision] = useState(0);
@@ -457,42 +467,45 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
 
   return (
     <form
-      className="flex flex-col"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      {visibleFields.map((field, index) => {
-        if (pluginFormFieldLayout(field) === "row") {
-          const row = rowField(field);
-          if (!row) return null;
-          // Consecutive rows are divided by hairlines, as in the app's own
-          // settings lists; a row after a full-width field starts a new run.
-          const previous = visibleFields[index - 1];
+      {/* A fieldset disables every native control inside it — inputs, the
+          shared selects' and toggles' buttons, secret fields — while locked. */}
+      <fieldset disabled={locked} aria-busy={locked || undefined} className="m-0 flex min-w-0 flex-col border-0 p-0">
+        {visibleFields.map((field, index) => {
+          if (pluginFormFieldLayout(field) === "row") {
+            const row = rowField(field);
+            if (!row) return null;
+            // Consecutive rows are divided by hairlines, as in the app's own
+            // settings lists; a row after a full-width field starts a new run.
+            const previous = visibleFields[index - 1];
+            return (
+              <SettingsRow
+                key={field.id}
+                borderless={!previous || pluginFormFieldLayout(previous) !== "row"}
+                title={contributionText(field.label)}
+                description={row.description}
+                control={row.control}
+              />
+            );
+          }
           return (
-            <SettingsRow
-              key={field.id}
-              borderless={!previous || pluginFormFieldLayout(previous) !== "row"}
-              title={contributionText(field.label)}
-              description={row.description}
-              control={row.control}
-            />
+            <div key={field.id} className="py-2.5">
+              {stackedField(field)}
+            </div>
           );
-        }
-        return (
-          <div key={field.id} className="py-2.5">
-            {stackedField(field)}
+        })}
+        {!reactive && (
+          <div className="flex justify-end pt-3">
+            <Button type="submit" size="sm" disabled={busy}>
+              {view.submitLabel ?? t("viewer.submit")}
+            </Button>
           </div>
-        );
-      })}
-      {!reactive && (
-        <div className="flex justify-end pt-3">
-          <Button type="submit" size="sm" disabled={busy}>
-            {view.submitLabel ?? t("viewer.submit")}
-          </Button>
-        </div>
-      )}
+        )}
+      </fieldset>
     </form>
   );
 }

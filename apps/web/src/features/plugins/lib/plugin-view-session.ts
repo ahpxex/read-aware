@@ -49,6 +49,12 @@ export type PluginViewSnapshot = {
   liveError: unknown;
   /** Text the top frame's plugin-computed search last answered; "" without one. */
   searchQuery: string;
+  /**
+   * The host cannot store this view's form values right now. Set beside the
+   * root it applies to, so a form sees the lock lift together with the view
+   * built after it, never paired with the view built while it held.
+   */
+  formsLocked: boolean;
   dialog: {
     requestId: number;
     title: string;
@@ -103,6 +109,7 @@ export class PluginViewSession {
     error: false,
     liveError: null,
     searchQuery: "",
+    formsLocked: false,
     dialog: null,
   };
 
@@ -220,6 +227,10 @@ export class PluginViewSession {
     frame.live.retry();
     this.publish();
   };
+
+  setFormsLocked(locked: boolean): void {
+    if (this.snapshot.formsLocked !== locked) this.publish({ formsLocked: locked });
+  }
 
   setRoot(view: PluginView | null): void {
     if (this.root === view) return;

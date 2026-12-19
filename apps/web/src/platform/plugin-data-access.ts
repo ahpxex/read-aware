@@ -5,7 +5,12 @@ import { durableWrites } from "./write-settlement";
 /** External settings participate in per-plugin migration admission. Runtime
  * writes have a separate completion set: migration must still be allowed to
  * write its own namespace, while whole-store backup excludes both sources. */
-type State = { revision: object; writers: Set<Promise<void>>; update?: PluginDataUpdate };
+type State = {
+  revision: object;
+  writers: Set<Promise<void>>;
+  update?: PluginDataUpdate;
+  watchers: Set<() => void>;
+};
 export type PluginDataUpdate = { readonly pluginId: string; readonly done: Promise<void> };
 const states = new Map<string, State>();
 const runtimeWriters = new Set<Promise<void>>();
@@ -13,7 +18,7 @@ let backup: { done: Promise<void>; writesPaused: boolean } | undefined;
 function state(id: string): State {
   let value = states.get(id);
   if (!value) {
-    value = { revision: {}, writers: new Set() };
+    value = { revision: {}, writers: new Set(), watchers: new Set() };
     states.set(id, value);
   }
   return value;
@@ -21,6 +26,23 @@ function state(id: string): State {
 
 export function pluginDataRevision(id: string): object {
   return state(id).revision;
+}
+
+/** Tell an open settings form that the revision it captured was replaced, so
+ * it rebuilds from fresh storage under the new one instead of staying stale
+ * until it is reopened. A plugin's activation replaces the revision too, so a
+ * form opened while the app is still starting its plugins relies on this. */
+export function subscribePluginDataRevision(id: string, listener: () => void): () => void {
+  const { watchers } = state(id);
+  watchers.add(listener);
+  return () => {
+    watchers.delete(listener);
+  };
+}
+
+function revise(owner: State): void {
+  owner.revision = {};
+  for (const listener of [...owner.watchers]) listener();
 }
 
 /** Host-owned runtime data commands only. Reads (including requestBackup) do
@@ -116,13 +138,13 @@ export async function withPluginDataUpdate<T>(
     }),
   };
   owner.update = scope;
-  owner.revision = {}; // Previously opened forms must not replay a whole old-schema object.
+  revise(owner); // Previously opened forms must not replay a whole old-schema object.
   try {
     await Promise.all([...owner.writers]);
     return await operation(scope);
   } finally {
     owner.update = undefined;
-    owner.revision = {}; // Also invalidate forms opened while migration was in progress.
+    revise(owner); // Also invalidate forms opened while migration was in progress.
     finish();
   }
 }
@@ -151,7 +173,7 @@ export async function withPluginDataBackup<T>(
     writesPaused: !prepare,
   };
   backup = scope;
-  if (mode === "import") for (const owner of states.values()) owner.revision = {};
+  if (mode === "import") for (const owner of states.values()) revise(owner);
   try {
     // A transport may refresh its private token while preparing source files.
     // Keep program migrations excluded, then fence writers BEFORE capturing.
@@ -175,7 +197,7 @@ export async function withPluginDataBackup<T>(
     PluginPreferencePublication.assertBackupAvailable();
     return await operation();
   } finally {
-    if (mode === "import") for (const owner of states.values()) owner.revision = {};
+    if (mode === "import") for (const owner of states.values()) revise(owner);
     backup = undefined;
     finish();
   }

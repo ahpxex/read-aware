@@ -6,12 +6,13 @@
  * models it lets the user choose, any registered sync transport, the host's
  * book access for it when that applies, and uninstalling it.
  */
-import { useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Caption, InlineError } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
 import { onAppEvent } from "../../../platform/app-events";
+import { pluginDataRevision, subscribePluginDataRevision } from "../../../platform/plugin-data-access";
 import { isTauri } from "../../../platform/environment";
 import { settingsSectionRequestAtom } from "../../../state/ui";
 import { listSyncTransports, onSyncTransportsChanged } from "../../../platform/sync/transport-registry";
@@ -61,6 +62,19 @@ export function PluginSettingsSectionPanel({
       }),
     [manifest.id],
   );
+  // The form's saves are admitted only under the data revision it was built
+  // with. Activation, an update or an imported backup replaces that revision —
+  // a form opened while the app is still starting its plugins sees this —
+  // so rebuild under the new one rather than reject every later edit.
+  const subscribeDataRevision = useCallback(
+    (listener: () => void) => subscribePluginDataRevision(manifest.id, listener),
+    [manifest.id],
+  );
+  const dataRevision = useSyncExternalStore(
+    subscribeDataRevision,
+    () => pluginDataRevision(manifest.id),
+    () => pluginDataRevision(manifest.id),
+  );
 
   // Stable identity per revision: the renderer resets its view stack (and
   // the form reconciles values) exactly when the view object changes.
@@ -68,8 +82,8 @@ export function PluginSettingsSectionPanel({
     if (!enabled) return null;
     const built = buildPluginSettingsView(manifest);
     return built ? { ...built, title: undefined } : null;
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- revision invalidates the storage-backed values the builder reads
-  }, [manifest, enabled, revision]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- both revisions invalidate what the builder reads
+  }, [manifest, enabled, revision, dataRevision]);
   // A plugin that provides a sync backend (`sync:transport`) gets its whole
   // sync surface here — connect, status, sync now, disconnect — instead of
   // in Data & Sync. Registry-driven, so the group appears only while the

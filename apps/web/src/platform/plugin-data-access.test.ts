@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   pluginDataRevision,
+  subscribePluginDataRevision,
   waitForPluginDataUpdates,
   withPluginDataBackup,
   withPluginDataUpdate,
@@ -284,4 +285,28 @@ test("failed preparation still drains admitted plugin writes before releasing mi
   expect((await backup).message).toBe("preparation failed");
   expect(captured).toBe(false);
   await withPluginDataUpdate("prepare-failed", async () => {});
+});
+
+test("an open form hears every revision replacement and saves under the revision it rebuilds with", async () => {
+  const id = "revision-watch";
+  let heard = 0;
+  let form = new Map([[id, pluginDataRevision(id)]]);
+  const stop = subscribePluginDataRevision(id, () => {
+    heard++;
+    form = new Map([[id, pluginDataRevision(id)]]);
+  });
+  // Activation runs inside an update scope even when it changes no data.
+  await withPluginDataUpdate(id, async () => {
+    expect(heard).toBe(1);
+  });
+  expect(heard).toBe(2);
+  await withPluginDataWrites([id], () => {}, form);
+  await withPluginDataBackup("import", async () => {});
+  expect(heard).toBe(4);
+  await withPluginDataWrites([id], () => {}, form);
+  stop();
+  const unheard = new Map([[id, pluginDataRevision(id)]]);
+  await withPluginDataUpdate(id, async () => {});
+  expect(heard).toBe(4);
+  await expect(withPluginDataWrites([id], () => {}, unheard)).rejects.toMatchObject({ code: "plugin/settings-stale" });
 });

@@ -3,6 +3,7 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { FoliateView } from "../lib/foliate-engine";
+import { createTouchNav } from "../lib/touch-nav";
 import { useReaderPagination } from "./useReaderPagination";
 
 type Pagination = ReturnType<typeof useReaderPagination>;
@@ -353,5 +354,64 @@ test("a turn that fails still lets the queued one run", async () => {
       first.resolve();
     });
     expect(turns).toEqual(["past the last page", "back"]);
+  });
+});
+
+test("touch pulls past a section's edge to cross it in scroll mode; a drag inside it only scrolls", async () => {
+  const crossings: string[] = [];
+  // A section scrolled to `start`..`end` of `viewSize`.
+  const renderer = {
+    scrolled: true,
+    start: 0,
+    end: 2_000,
+    viewSize: 2_000,
+    suspendScroll: () => () => {},
+  };
+  const view = {
+    renderer,
+    next: async () => {
+      crossings.push("next");
+    },
+    prev: async () => {
+      crossings.push("prev");
+    },
+  } as unknown as FoliateView;
+  await withPagination(view, async ({ state }) => {
+    const touch = createTouchNav({
+      stepping: () => ({ active: false, scrollToStep: false }),
+      step: () => {},
+      dismiss: (deltaY) => state().dismissShellOnScrollDistance(deltaY),
+      cross: (deltaY, threshold) => state().handleWheelCrossing(deltaY, threshold),
+    });
+    const at = (y: number) => ({ touches: [{ screenX: 200, screenY: y }], cancelable: true, preventDefault() {} });
+    /** One finger pulled from `from` to `to` in 10 px moves, then lifted, and the crossing settled. */
+    const pull = async (from: number, to: number) => {
+      await act(async () => {
+        touch.onTouchStart(at(from));
+        const step = from > to ? -10 : 10;
+        for (let y = from + step; step < 0 ? y >= to : y <= to; y += step) touch.onTouchMove(at(y));
+        touch.onTouchEnd();
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      });
+    };
+
+    // Mid-section: the drag scrolls natively and crosses nothing.
+    renderer.start = 600;
+    renderer.end = 1_400;
+    await pull(700, 400);
+    await pull(400, 700);
+    expect(crossings).toEqual([]);
+
+    // At the bottom, a short pull up (finger travel, not wheel units) crosses forward.
+    renderer.start = 1_200;
+    renderer.end = 2_000;
+    await pull(700, 570);
+    expect(crossings).toEqual(["next"]);
+
+    // At the top, a pull down crosses back.
+    renderer.start = 0;
+    renderer.end = 800;
+    await pull(300, 430);
+    expect(crossings).toEqual(["next", "prev"]);
   });
 });

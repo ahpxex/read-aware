@@ -216,4 +216,33 @@ describe("the built-in plugins", () => {
     await expect(bookPage(app).getByText("The second article of the feed.")).toBeInViewport();
     await backToShelf(app);
   });
+
+  test("unsubscribe a feed whose book leaves the shelf, and subscribe to it again", async () => {
+    // Removing the book from the shelf releases the plugin's hold on it, so
+    // the feed goes with it and a new subscription makes a new book rather
+    // than pointing at the one that is gone.
+    await app.getByRole("button", { name: /^Remove Night Shift Notes/ }).click();
+    await app
+      .getByRole("dialog", { name: "Remove book?" })
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await expect(app.getByRole("status").filter({ hasText: "Unsubscribed “Night Shift Notes”" })).toBeVisible();
+    await expect(coverOf(app, "Night Shift Notes")).toHaveCount(0);
+
+    await app.keyboard.press("ControlOrMeta+K");
+    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    await palette.getByRole("searchbox").fill("RSS");
+    await palette.getByRole("button", { name: "RSS: subscriptions RSS Reader" }).click();
+    const rss = app.getByRole("dialog", { name: "RSS Reader" });
+    await expect(rss.getByRole("button", { name: /^Night Shift Notes/ })).toHaveCount(0);
+    await rss.getByRole("button", { name: "Add feed" }).click();
+    await rss.getByRole("textbox", { name: "Feed URL" }).fill(web.url("/feeds/night-shift.xml"));
+    await rss.getByRole("button", { name: "Subscribe" }).click();
+    await expect(rss.getByRole("button", { name: /^Night Shift Notes .* 2 articles/ })).toBeVisible();
+    await rss.getByRole("button", { name: "Close" }).click();
+
+    await openBook(app, coverOf(app, "Night Shift Notes"));
+    await expect(bookPage(app).getByText("The first article of the feed.")).toBeVisible();
+    await backToShelf(app);
+  });
 });

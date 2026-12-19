@@ -60,6 +60,9 @@ import { useTextUnitNavigator } from "../hooks/useTextUnitNavigator";
 import { readTextUnitModeState } from "../lib/text-unit-mode-state";
 import type { ModeRequest, ReadingModeController } from "../lib/reading-mode-controller";
 import { createWheelGesture, type WheelGesture } from "../lib/wheel-gesture";
+import { createWheelClock, type WheelClock } from "../lib/wheel-clock";
+import { createTouchNav } from "../lib/touch-nav";
+import { createFixedLayoutSwipe } from "../lib/fixed-layout-swipe";
 import { resolveActivatedImage } from "../lib/image-activation";
 import { useImageViewer } from "../hooks/useImageViewer";
 import { ReaderAnnotationMenu } from "./ReaderAnnotationMenu";
@@ -249,11 +252,6 @@ const EMPTY_READER_SEGMENTER: RegisteredReaderMode["segmentText"] = () => [];
 // Touch selection settles (handles released, no further changes) for this long
 // before the selection menu appears; each drag of a handle defers it again.
 const TOUCH_SELECTION_SETTLE_MS = 350;
-// Touch uses a lower threshold: wheel deltas are synthetic momentum units, but
-// a finger drag maps 1:1 to CSS pixels, loses the system's touch slop, and a
-// device-pixel swipe halves again through the density divisor — 260 CSS px of
-// pull is over half a screen. 120px is still a deliberate pull, not a graze.
-const TOUCH_SECTION_CROSS_OVERSCROLL_PX = 120;
 /** Matches `.ra-motion-surface-exit`, which plays while the screen unmounts. */
 const COMPLETION_FADE_MS = 240;
 // Discrete wheel gestures (see wheel-gesture.ts): travel that fires a navigator
@@ -263,15 +261,6 @@ const COMPLETION_FADE_MS = 240;
 // a mouse's scroll wheel, or a vertical trackpad swipe).
 const WHEEL_STEP_THRESHOLD_PX = 48;
 const WHEEL_PAGE_TURN_THRESHOLD_PX = 60;
-// Touch swipe-to-step is simpler — one touch is one gesture: this much mostly-
-// vertical travel steps once, and the touch is latched until the finger lifts.
-const TOUCH_STEP_THRESHOLD_PX = 48;
-// Swipe page turns for FIXED-LAYOUT books (PDF/CBZ) in paginated modes.
-// Foliate's reflowable paginator ships its own touch handling; the
-// fixed-layout renderer has none, so without this a paginated PDF cannot
-// be turned at all on a touch device.
-const FIXED_SWIPE_MIN_PX = 60;
-const FIXED_SWIPE_MAX_MS = 600;
 /** Device-local flag: the hold menu's one-time introduction has been shown. */
 const HOLD_MENU_HINT_KEY = "read-aware-hold-menu-hint";
 
@@ -1396,30 +1385,12 @@ export function FoliateReaderView({
     });
   }, [standby]);
 
-  // One clock for the gesture machines, anchored to the main window's
-  // performance.now(). `event.timeStamp` is relative to each document's own
-  // time origin — a section iframe's clock starts near zero when the section
-  // loads, while the reader root's counts from app launch — so a gesture whose
-  // events straddle the two listener surfaces (or a section swap mid-momentum)
-  // would jump the raw clock by minutes, which the machine reads as a quiet
-  // gap: it unlatches against the swipe's leftover momentum and fires a
-  // second, phantom turn. Translate every timestamp with a min-tracked
-  // per-target offset instead of stamping arrival time directly: within one
-  // document the hardware spacing is preserved (a delivery stall can only
-  // overestimate an offset candidate, never shrink the tracked minimum), and
-  // across documents the origins line up on one axis.
-  const wheelClockOffsetsRef = useRef(new WeakMap<EventTarget, number>());
-  const wheelEventTime = useCallback((event: WheelEvent): number => {
-    const target = event.currentTarget;
-    const now = performance.now();
-    if (!target) return now;
-    const offsets = wheelClockOffsetsRef.current;
-    const candidate = now - event.timeStamp;
-    const known = offsets.get(target);
-    const offset = known == null ? candidate : Math.min(known, candidate);
-    offsets.set(target, offset);
-    return event.timeStamp + offset;
-  }, []);
+  // One clock for the gesture machines across the section documents and the
+  // reader root, whose event timestamps count from different origins (see
+  // wheel-clock.ts).
+  const wheelEventTimeRef = useRef<WheelClock | null>(null);
+  if (wheelEventTimeRef.current == null) wheelEventTimeRef.current = createWheelClock();
+  const wheelEventTime = wheelEventTimeRef.current;
 
   // Route a wheel event by axis and mode:
   // - Paginated layouts: a mostly-horizontal delta is a trackpad two-finger
@@ -1493,49 +1464,20 @@ export function FoliateReaderView({
     handleWheelCrossingRef.current(event.deltaY);
   });
 
-  // Touch counterpart, one tracker per surface. A finger drag scrolls natively
-  // inside a section, but at the top/bottom edge it moves nothing and emits no
-  // wheel events — so the drag's travel feeds the same crossing/dismissal
-  // accumulators (finger up = content forward = positive wheel delta; screenY
-  // so the value is unaffected by any scrolling of the frame itself). While the
-  // navigator's scroll-to-step option is on, the swipe is claimed instead: no
-  // native scroll, and one step per touch once the drag travels far enough and
-  // is clearly vertical — mostly-horizontal drags stay with the paginator's
-  // own page-drag handling. The returned handlers read the mode's gesture
-  // policy at event time, so a tracker outlives settings changes.
-  const createTouchNavHandlers = useEffectEvent(() => {
-    let touch: { startX: number; startY: number; lastY: number; stepped: boolean } | null = null;
-    return {
-      onTouchStart: (event: TouchEvent) => {
-        const point = event.touches.length === 1 ? event.touches[0] : null;
-        touch = point ? { startX: point.screenX, startY: point.screenY, lastY: point.screenY, stepped: false } : null;
+  // Touch counterpart, one tracker per surface (see touch-nav.ts): touch
+  // crosses sections and dismisses the shell in scroll mode, and steps the
+  // navigator while its scroll-to-step option claims the swipe.
+  const createTouchNavHandlers = useEffectEvent((admits?: (event: TouchEvent) => boolean) =>
+    createTouchNav<TouchEvent>(
+      {
+        stepping: () => textUnitGestures(),
+        step: (direction) => stepTextUnit(direction),
+        dismiss: (deltaY) => dismissShellOnScrollDistanceRef.current(deltaY),
+        cross: (deltaY, threshold) => handleWheelCrossingRef.current(deltaY, threshold),
       },
-      onTouchMove: (event: TouchEvent) => {
-        if (!touch || event.touches.length !== 1) return;
-        const point = event.touches[0];
-        const deltaY = touch.lastY - point.screenY;
-        touch.lastY = point.screenY;
-        const gestures = textUnitGestures();
-        if (gestures.active && gestures.scrollToStep) {
-          if (event.cancelable) event.preventDefault();
-          if (touch.stepped) return;
-          const travelY = touch.startY - point.screenY;
-          const travelX = touch.startX - point.screenX;
-          if (Math.abs(travelY) < TOUCH_STEP_THRESHOLD_PX || Math.abs(travelY) <= Math.abs(travelX)) {
-            return;
-          }
-          touch.stepped = true;
-          stepTextUnit(travelY > 0 ? 1 : -1);
-          return;
-        }
-        dismissShellOnScrollDistanceRef.current(deltaY);
-        handleWheelCrossingRef.current(deltaY, TOUCH_SECTION_CROSS_OVERSCROLL_PX);
-      },
-      onTouchEnd: () => {
-        touch = null;
-      },
-    };
-  });
+      admits,
+    ),
+  );
 
   // Reads the latest props, selection actions and navigator at key time; the
   // window and every section document listen through it.
@@ -1852,49 +1794,20 @@ export function FoliateReaderView({
     // Fixed-layout page zoom: trackpad and two-finger pinches over the page.
     fixedLayoutZoom.attachDocument(doc);
 
-    // Fixed-layout page turns by horizontal swipe. The refs are read at
-    // gesture time, not attach time: layout detection can land after the
-    // first section loads, and the reading mode may change over the doc's
-    // lifetime. Short + decisively horizontal keeps long-press selection
-    // and vertical scrolling (scroll mode) untouched. A page zoomed past the
-    // viewport is dragged around instead, turning only for a swipe that
-    // started at its edge on that side.
+    // Fixed-layout page turns by horizontal swipe (see fixed-layout-swipe.ts).
     {
-      let swipeStart: { x: number; y: number; at: number; edges: { left: boolean; right: boolean } } | null = null;
-      doc.addEventListener(
-        "touchstart",
-        (event) => {
-          const touch = event.touches[0];
-          swipeStart =
-            event.touches.length === 1 && touch
-              ? { x: touch.screenX, y: touch.screenY, at: Date.now(), edges: fixedLayoutZoom.panEdges() }
-              : null;
-        },
-        { passive: true },
-      );
-      doc.addEventListener(
-        "touchend",
-        (event) => {
-          const start = swipeStart;
-          swipeStart = null;
-          if (!start) return;
-          if (!isFixedLayoutRef.current || readingModeRef.current === "scroll") return;
-          const touch = event.changedTouches[0];
-          if (!touch) return;
-          const dx = touch.screenX - start.x;
-          const dy = touch.screenY - start.y;
-          if (Date.now() - start.at > FIXED_SWIPE_MAX_MS) return;
-          if (Math.abs(dx) < FIXED_SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) {
-            return;
-          }
-          if (!(dx < 0 ? start.edges.right : start.edges.left)) return;
-          // Visual direction: swiping the content leftwards reveals the page
-          // on the right, and vice versa — correct under RTL too.
+      const swipe = createFixedLayoutSwipe({
+        enabled: () => isFixedLayoutRef.current && readingModeRef.current !== "scroll",
+        panEdges: () => fixedLayoutZoom.panEdges(),
+        turn: (side) => {
           const view = viewRef.current;
-          void (dx < 0 ? view?.goRight() : view?.goLeft())?.catch((error) => setError(describeReaderFailure(error)));
+          void (side === "right" ? view?.goRight() : view?.goLeft())?.catch((error) =>
+            setError(describeReaderFailure(error)),
+          );
         },
-        { passive: true },
-      );
+      });
+      doc.addEventListener("touchstart", (event) => swipe.onTouchStart(event), { passive: true });
+      doc.addEventListener("touchend", (event) => swipe.onTouchEnd(event), { passive: true });
     }
 
     // Touch selection: long-pressing hands the gesture to the system's
@@ -2128,18 +2041,12 @@ export function FoliateReaderView({
       handleWheelEvent(event);
     };
 
-    // Touch parallel for the same dead zone, with its own per-surface tracker.
-    // Every event of a touch sequence targets the element the finger landed
-    // on, so the per-event guard admits or excludes whole gestures. touchend
-    // stays unguarded: it only clears the tracker, and clearing is always
-    // safe — gating it could strand a stale tracker instead.
-    const touchNav = createTouchNavHandlers();
-    const onTouchStart = (event: TouchEvent) => {
-      if (insideViewport(event)) touchNav.onTouchStart(event);
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      if (insideViewport(event)) touchNav.onTouchMove(event);
-    };
+    // Touch parallel for the same dead zone, with its own per-surface tracker
+    // behind the same guard (see `createTouchNav` for why lifting the finger
+    // is never filtered).
+    const touchNav = createTouchNavHandlers(insideViewport);
+    const onTouchStart = (event: TouchEvent) => touchNav.onTouchStart(event);
+    const onTouchMove = (event: TouchEvent) => touchNav.onTouchMove(event);
     const onTouchEnd = () => touchNav.onTouchEnd();
 
     const onClick = (event: MouseEvent) => {

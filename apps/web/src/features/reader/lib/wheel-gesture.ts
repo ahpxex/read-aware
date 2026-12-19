@@ -44,7 +44,7 @@ import type { WheelPhaseEdge } from "../../../platform/wheel-phase";
  * when events come from more than one document — each document stamps against
  * its own time origin (a section iframe starts near zero), and an origin jump
  * mid-gesture reads as a quiet gap, unlatching against leftover momentum.
- * See `wheelEventTime` in FoliateReaderView for the normalization.
+ * See wheel-clock.ts for the normalization.
  */
 
 export type WheelGestureStep = -1 | 0 | 1;

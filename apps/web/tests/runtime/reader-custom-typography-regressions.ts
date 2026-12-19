@@ -4,13 +4,17 @@ import {
   computeReaderMaxInlineSize,
   layoutForReadingMode,
   readerLayoutSpacing,
+  resolveReaderFontStack,
 } from "../../src/features/settings/lib/reader-css";
 import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "../../src/features/settings/lib/reader-settings";
 import { BUILTIN_READER_PALETTES } from "../../src/features/settings/lib/reader-theme";
 
 type Result = { name: string; passed: boolean; details?: string };
 
-/** Custom typography through the real paginator: measured margins and indent. */
+/** The first family a font-family stack names, unquoted. */
+const firstFamily = (stack: string) => (stack.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
+
+/** Reader typography through the real paginator: measured margins, indent and the picked font. */
 export async function runCustomTypographyRegressions(PaginatorClass: typeof Paginator): Promise<Result[]> {
   if (!("__TAURI_INTERNALS__" in window)) throw new Error("Run this suite inside foreground Tauri");
   const results: Result[] = [];
@@ -35,18 +39,16 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
     mode: ReaderSettings["readingMode"],
     publisherCss: string,
     check: (doc: Document, frameLeft: number) => void,
+    body = `<p id="prose">${"Four score and seven years ago our fathers brought forth. ".repeat(120)}</p>`,
   ) => {
     const renderer = new PaginatorClass();
     renderer.style.cssText =
       "display:block;position:fixed;left:0;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;z-index:-1";
     document.body.append(renderer);
     const url = URL.createObjectURL(
-      new Blob(
-        [
-          `<!doctype html><html><head><style>${publisherCss}</style></head><body><p id="prose">${"Four score and seven years ago our fathers brought forth. ".repeat(120)}</p></body></html>`,
-        ],
-        { type: "text/html" },
-      ),
+      new Blob([`<!doctype html><html><head><style>${publisherCss}</style></head><body>${body}</body></html>`], {
+        type: "text/html",
+      }),
     );
     try {
       const { flow, maxColumnCount } = layoutForReadingMode(mode);
@@ -116,6 +118,37 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
       const fontSize = parseFloat(win.getComputedStyle(p).fontSize);
       assert(Math.abs(indent - fontSize * 3) < 0.5, `Publisher indent flattened: ${indent} ≠ 3×${fontSize}`);
     },
+  );
+  // Publisher sheets name a face on p, headings and classes (often an
+  // embedded font), which beats anything body passes down by inheritance:
+  // the picked font must reach every element. Code keeps a monospace face
+  // and formulas keep the math font.
+  const userFamily = firstFamily(resolveReaderFontStack(DEFAULT_READER_SETTINGS.fontFamily));
+  await run(
+    "paginated-single: the picked font beats publisher faces on text; code stays monospace, math keeps its face",
+    DEFAULT_READER_SETTINGS,
+    "paginated-single",
+    `p { font-family: "Publisher Body", serif; }
+     h1 { font-family: "Publisher Title", serif; }
+     .aside { font-family: "Publisher Class", serif; }
+     pre, code { font-family: "Publisher Code", serif; }`,
+    (doc) => {
+      const win = doc.defaultView!;
+      const family = (id: string) => firstFamily(win.getComputedStyle(doc.getElementById(id)!).fontFamily);
+      for (const id of ["heading", "prose", "aside"])
+        assert(family(id) === userFamily, `#${id} is set in ${family(id)}, not the picked ${userFamily}`);
+      for (const id of ["block", "inline"]) {
+        const stack = win.getComputedStyle(doc.getElementById(id)!).fontFamily;
+        assert(stack.includes("monospace"), `#${id} lost its monospace face: ${stack}`);
+      }
+      for (const id of ["formula", "variable"])
+        assert(family(id) !== userFamily, `#${id} took the picked ${userFamily} instead of the math font`);
+    },
+    `<h1 id="heading">A heading</h1>
+     <p id="prose">Body text with <code id="inline">inline code</code>.</p>
+     <div class="aside" id="aside">A classed aside.</div>
+     <pre id="block">bare preformatted text</pre>
+     <math id="formula"><mi id="variable">x</mi></math>`,
   );
   return results;
 }

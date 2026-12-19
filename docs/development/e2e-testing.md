@@ -23,7 +23,8 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 写同一份前端产物。
 
 CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR 和 `main` 跑全部桌面套件，
-命令与本机相同。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
+命令与本机相同，只是一次跑一个文件（`--parallel=1`）：runner 只有 3 个 vCPU，四个文件同时启动时应用挂载要
+7 s，插件超过 10 s 的激活时限。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
 各实例的 `app.log` 作为 artifact `e2e-app-logs` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
 `understudy-*` 下。
 

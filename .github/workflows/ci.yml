@@ -126,13 +126,16 @@ jobs:
       # Builds the plugins, the reader engine and the e2e binaries, serves the
       # frontend, then runs every desktop suite. Each instance's profile stays
       # behind in a known TMPDIR, so a failed run can upload its app.log.
+      # One file at a time: the runner has 3 vCPUs, and with four files (up to
+      # six apps) starting at once an app took 7 s to mount and its plugins
+      # missed their 10 s activation limit.
       - name: Run the desktop end-to-end suites
         env:
           READAWARE_E2E_KEEP_PROFILES: "1"
           TMPDIR: ${{ runner.temp }}/e2e
         run: |
           mkdir -p "$TMPDIR"
-          bun run test:e2e
+          bun run test:e2e --parallel=1
       - name: Keep the instances' app logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

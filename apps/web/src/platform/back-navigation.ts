@@ -32,23 +32,27 @@ export function registerBackInterceptor(interceptor: BackRequestInterceptor): ()
   };
 }
 
+/**
+ * Offers one back request to the registered interceptors, newest first, and
+ * consumes it (`preventDefault`) for the first that claims it.
+ */
+export function claimBackRequest(event: Event): void {
+  if (event.defaultPrevented) return;
+  for (let i = backInterceptors.length - 1; i >= 0; i -= 1) {
+    if (backInterceptors[i]()) {
+      event.preventDefault();
+      return;
+    }
+  }
+}
+
 // The shell dispatches the event AT `window`, where capture/bubble makes no
 // difference — only registration order decides who runs first. Surfaces mount
 // lazily, so a component-registered listener cannot reliably beat the
 // app-level unwinding listener (added in App's effects); a listener attached
 // at module evaluation always does, because App imports this module before it
 // renders. Hence: register once here, never from a component.
-if (typeof window !== "undefined") {
-  window.addEventListener(BACK_REQUEST_EVENT, (event) => {
-    if (event.defaultPrevented) return;
-    for (let i = backInterceptors.length - 1; i >= 0; i -= 1) {
-      if (backInterceptors[i]()) {
-        event.preventDefault();
-        return;
-      }
-    }
-  });
-}
+if (typeof window !== "undefined") window.addEventListener(BACK_REQUEST_EVENT, claimBackRequest);
 
 /**
  * Background the app like Home does — the task leaves the screen but the

@@ -48,3 +48,53 @@ describe("settings", () => {
     await expect(app.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 });
+
+describe("AI settings", () => {
+  let app: LaunchedApp;
+  beforeAll(async () => {
+    app = await launchReadAware();
+  });
+  afterAll(() => app?.close());
+
+  const settings = () => app.getByRole("dialog", { name: "Settings" });
+  const provider = () => settings().getByRole("combobox", { name: "AI Provider" });
+  const model = () => settings().getByRole("textbox", { name: "Primary model" });
+
+  async function openAiSettings() {
+    await app.keyboard.press("ControlOrMeta+,");
+    await settings().getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI" }).click();
+    await expect(settings().getByRole("heading", { name: "AI", level: 1 })).toBeVisible();
+  }
+
+  async function chooseProvider(name: string) {
+    await provider().click();
+    await app.getByRole("option", { name, exact: true }).click();
+    await expect(provider()).toContainText(name);
+  }
+
+  test("keep the model the reader chose, per provider, when the panel opens again and after a restart", async () => {
+    await openAiSettings();
+    await chooseProvider("Custom (OpenAI-compatible)");
+    await settings().getByRole("textbox", { name: "Custom Base URL" }).fill("http://127.0.0.1:9/v1");
+    await model().fill("reader-chosen-model");
+    await model().blur();
+    // Another provider has its own model; coming back finds this one's.
+    await chooseProvider("OpenAI");
+    await chooseProvider("Custom (OpenAI-compatible)");
+    await expect(model()).toHaveValue("reader-chosen-model");
+    await app.keyboard.press("Escape");
+    await expect(settings()).toHaveCount(0);
+
+    // Opening the panel loads the saved choice; it does not reset it to the provider's default.
+    await openAiSettings();
+    await expect(provider()).toContainText("Custom (OpenAI-compatible)");
+    await expect(model()).toHaveValue("reader-chosen-model");
+    await app.keyboard.press("Escape");
+
+    app = await app.restart();
+    await openAiSettings();
+    await expect(provider()).toContainText("Custom (OpenAI-compatible)");
+    await expect(model()).toHaveValue("reader-chosen-model");
+    await expect(settings().getByRole("textbox", { name: "Custom Base URL" })).toHaveValue("http://127.0.0.1:9/v1");
+  });
+});

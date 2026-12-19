@@ -29,6 +29,12 @@ const PROFILE = "e2e";
 const APP_BINARY = join(REPO_ROOT, "target", PROFILE, `read-aware-desktop${EXE}`);
 const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
 
+/**
+ * Where the e2e frontend finds the first-party sync relay: `LocalRelay`
+ * (local-relay.ts) listens here, beside the frontend's own fixed port.
+ */
+export const E2E_RELAY_ORIGIN = "http://127.0.0.1:8796";
+
 /** The identity `bun run dev` runs under. */
 export const DEV_IDENTIFIER = "com.readaware.app.dev";
 /** The identity of the e2e build. */
@@ -143,6 +149,9 @@ async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
   const vite = join(WEB, "node_modules/.bin/vite");
   const child = Bun.spawn([vite, "dev", "--port", new URL(origin).port, "--strictPort"], {
     cwd: WEB,
+    // Takes precedence over apps/web/.env.development, which points at the
+    // relay of `bun run dev`.
+    env: { ...process.env, VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN },
     stdout: "ignore",
     stderr: "pipe",
   });

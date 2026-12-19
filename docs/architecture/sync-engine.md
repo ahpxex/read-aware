@@ -94,6 +94,11 @@ v53 及更早的检查点不能作为重放基础。尚未补齐日志的设备�
 
 ## 验证与历史
 
+桌面端到端测试覆盖两种后端的跨设备同步：`apps/desktop/e2e/sync-account.e2e.ts` 用本地运行的中继
+（`wrangler dev --local`）验证账号登录、自动推拉、阅读位置合并和删除传播，`sync.e2e.ts` 用假 WebDAV 服务器
+验证插件传输的手动同步、并发改名和删改冲突、服务器故障与换密码。用例清单见
+[端到端测试](../development/e2e-testing.md)。
+
 历次原生、桌面和同步观察保留在 Git 历史中；
 单进程 loopback、测试端口和实际跨设备同步分别证明不同边界。
 阅读进度曾有一套桌面验收驱动（见提交 `26016903` 的 `apps/web/tests/desktop/desktop-progress-acceptance.ts`），

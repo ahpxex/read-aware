@@ -12,10 +12,13 @@ export class FakeWebdav {
   /** Every stored path (decoded, no trailing slash; "" is the root) and its content. */
   private readonly entries = new Map<string, Entry>([["", COLLECTION]]);
   readonly methods: string[] = [];
+  /** While set, every request is answered 503, as by a server that is down. */
+  unavailable = false;
 
   private constructor(
     private readonly server: ReturnType<typeof Bun.serve>,
-    private readonly authorization: string,
+    private readonly username: string,
+    private authorization: string,
   ) {}
 
   static start(username: string, password: string): FakeWebdav {
@@ -25,8 +28,13 @@ export class FakeWebdav {
       port: 0,
       fetch: (request) => (dav ? dav.handle(request) : new Response("Starting", { status: 503 })),
     });
-    dav = new FakeWebdav(server, `Basic ${btoa(`${username}:${password}`)}`);
+    dav = new FakeWebdav(server, username, basic(username, password));
     return dav;
+  }
+
+  /** Accepts only `password` from now on, as after the reader changes it on the server. */
+  changePassword(password: string): void {
+    this.authorization = basic(this.username, password);
   }
 
   /** The server URL a client is configured with. */
@@ -49,6 +57,7 @@ export class FakeWebdav {
 
   private async handle(request: Request): Promise<Response> {
     this.methods.push(request.method);
+    if (this.unavailable) return status(503);
     if (request.headers.get("authorization") !== this.authorization) {
       return new Response("Unauthorized", { status: 401, headers: { "www-authenticate": 'Basic realm="dav"' } });
     }
@@ -108,6 +117,10 @@ export class FakeWebdav {
         return status(405);
     }
   }
+}
+
+function basic(username: string, password: string): string {
+  return `Basic ${btoa(`${username}:${password}`)}`;
 }
 
 function status(code: number): Response {

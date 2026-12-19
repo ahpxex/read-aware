@@ -1,0 +1,120 @@
+/**
+ * The first-party sync relay (apps/relay) for end-to-end tests: the real
+ * Worker under `wrangler dev --local`, as `bun run dev` runs it there, with
+ * its D1 database, mailbox Durable Objects and R2 bucket kept in a throwaway
+ * directory. Sign-in links come back in the response instead of by mail
+ * (MAGIC_LINK_ECHO), which the app's connect dialog fills in, and the
+ * developer's `.dev.vars` secrets (billing, admin) stay unloaded.
+ *
+ * It listens on `E2E_RELAY_ORIGIN`, the address baked into the e2e frontend,
+ * so one test file at a time can use it.
+ */
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { E2E_RELAY_ORIGIN, REPO_ROOT, run } from "./readaware";
+
+const RELAY = join(REPO_ROOT, "apps/relay");
+const WRANGLER = join(RELAY, "node_modules/.bin/wrangler");
+/** The D1 database's name in apps/relay/wrangler.jsonc. */
+const DATABASE = "read-aware-relay";
+/** Workerd's devtools port; wrangler's default (9229) is taken by any other `wrangler dev`. */
+const INSPECTOR_PORT = "9396";
+
+/** Keeps wrangler non-interactive and without telemetry. */
+const WRANGLER_ENV = { WRANGLER_SEND_METRICS: "false", CI: "1" };
+
+export class LocalRelay {
+  private constructor(
+    private readonly root: string,
+    private readonly child: ReturnType<typeof Bun.spawn>,
+  ) {}
+
+  /** Applies the relay's migrations to a fresh state directory and starts the Worker on it. */
+  static async start(): Promise<LocalRelay> {
+    if (await answers()) {
+      throw new Error(`Something already answers on ${E2E_RELAY_ORIGIN}; the e2e relay needs that address.`);
+    }
+    const root = mkdtempSync(join(tmpdir(), "readaware-e2e-relay-"));
+    const state = join(root, "state");
+    mkdirSync(state);
+    // An empty env file in place of .dev.vars: no secret of the developer's.
+    const envFile = join(root, "empty.env");
+    writeFileSync(envFile, "");
+    await run(
+      [WRANGLER, "d1", "migrations", "apply", DATABASE, "--local", `--persist-to=${state}`, `--env-file=${envFile}`],
+      RELAY,
+      WRANGLER_ENV,
+    );
+    const { hostname, port } = new URL(E2E_RELAY_ORIGIN);
+    const child = Bun.spawn(
+      [
+        WRANGLER,
+        "dev",
+        "--local",
+        `--ip=${hostname}`,
+        `--port=${port}`,
+        `--inspector-port=${INSPECTOR_PORT}`,
+        "--show-interactive-dev-session=false",
+        `--persist-to=${state}`,
+        `--env-file=${envFile}`,
+        "--var=MAGIC_LINK_ECHO:1",
+        "--var=APP_LINK_SCHEME:readaware-e2e",
+        `--var=RELAY_ORIGIN:${E2E_RELAY_ORIGIN}`,
+      ],
+      {
+        cwd: RELAY,
+        env: { ...process.env, ...WRANGLER_ENV },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]).then(
+      ([out, err]) => out + err,
+    );
+    const relay = new LocalRelay(root, child);
+    process.once("exit", () => child.kill());
+    const deadline = Date.now() + 60_000;
+    while (!(await answers())) {
+      if (child.exitCode !== null || Date.now() > deadline) {
+        await relay.stop();
+        throw new Error(`The e2e relay did not start on ${E2E_RELAY_ORIGIN}:\n${(await output).slice(-6_000)}`);
+      }
+      await Bun.sleep(100);
+    }
+    return relay;
+  }
+
+  /**
+   * Every file the relay stored (database, mailboxes, uploaded files), by
+   * path under its state directory, for checking what it holds in the clear.
+   */
+  storedFiles(): Map<string, Uint8Array> {
+    const files = new Map<string, Uint8Array>();
+    const state = join(this.root, "state");
+    for (const entry of readdirSync(state, { recursive: true, withFileTypes: true })) {
+      if (entry.isFile()) {
+        const path = join(entry.parentPath, entry.name);
+        files.set(path.slice(state.length), readFileSync(path));
+      }
+    }
+    return files;
+  }
+
+  /** Stops the Worker and removes its state. */
+  async stop(): Promise<void> {
+    this.child.kill();
+    await this.child.exited;
+    rmSync(this.root, { recursive: true, force: true });
+  }
+}
+
+/** The relay answers (any HTTP status) on its address. */
+async function answers(): Promise<boolean> {
+  try {
+    await fetch(`${E2E_RELAY_ORIGIN}/v1/account`, { signal: AbortSignal.timeout(1_000) });
+    return true;
+  } catch {
+    return false;
+  }
+}

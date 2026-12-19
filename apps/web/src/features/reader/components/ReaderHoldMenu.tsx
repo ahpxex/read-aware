@@ -1,6 +1,6 @@
 import { DotsThree } from "@phosphor-icons/react";
 import { useEffect, useMemo, type ReactNode, type RefObject } from "react";
-import { DropdownMenu, IconButton } from "@read-aware/ui";
+import { DropdownMenu, IconButton, isPressInside } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { HoldMenuState } from "../hooks/useReaderHoldMenu";
@@ -67,12 +67,7 @@ export function ReaderHoldMenu({
   useEffect(() => {
     if (!state.anchor || state.sliding) return;
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        (positionedRef.current?.contains(target) || (target instanceof Element && target.closest("[data-ui-portal]")))
-      )
-        return;
+      if (isPressInside(event.target, positionedRef.current)) return;
       onClose();
     };
     document.addEventListener("pointerdown", onPointerDown, true);

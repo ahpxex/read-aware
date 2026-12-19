@@ -1,6 +1,7 @@
 import { useRef, useEffect, useId, useCallback, useState, type ReactNode } from "react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { isPressInside } from "./lib/outside-press";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 import { Tooltip } from "./Tooltip";
@@ -92,11 +93,7 @@ export function Popover({
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      const target = e.target as Node;
-      if (containerRef.current?.contains(target)) return;
-      // Clicks inside body-portaled floating UI (e.g. a Select listbox opened
-      // from within this popover) are logically inside, not a dismissal.
-      if (target instanceof Element && target.closest("[data-ui-portal]")) return;
+      if (isPressInside(e.target, containerRef.current)) return;
       setOpen(false);
     }
     document.addEventListener("mousedown", handleClick);

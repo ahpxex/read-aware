@@ -2,6 +2,7 @@ import { useRef, useEffect, useId, useCallback, type ReactNode, useState } from 
 import { Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { isPressInside } from "./lib/outside-press";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 
@@ -90,10 +91,7 @@ export function DropdownMenu({
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      const target = e.target as Node;
-      if (containerRef.current?.contains(target)) return;
-      // Body-portaled floating UI opened from a menu item is logically inside.
-      if (target instanceof Element && target.closest("[data-ui-portal]")) return;
+      if (isPressInside(e.target, containerRef.current)) return;
       setOpen(false);
       setActiveIndex(-1);
     }

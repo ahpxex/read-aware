@@ -41,6 +41,7 @@ export { SettingsRow } from "./SettingsRow";
 export { Tabs } from "./Tabs";
 export { Dialog, DialogTitle } from "./Dialog";
 export { useEscapeLayer } from "./lib/escape-layers";
+export { isPressInside } from "./lib/outside-press";
 export { Tooltip } from "./Tooltip";
 export { Sidebar } from "./Sidebar";
 export { Spinner } from "./Spinner";

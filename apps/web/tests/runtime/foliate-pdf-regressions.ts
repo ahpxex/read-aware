@@ -285,6 +285,26 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
     equal(revoked, true);
   });
 
+  // 8598aa0d: WKWebView runs no animation frames while the window is
+  // occluded. A cover rendered with PDF.js's display intent paces itself on
+  // them, so every cover of a batch imported while the reader looked at
+  // another window timed out, and the shelf stayed blank.
+  await check("PDF cover renders while the window runs no animation frames", async () => {
+    const book = await modules.pdf.makePDF(file);
+    const { requestAnimationFrame, cancelAnimationFrame } = window;
+    window.requestAnimationFrame = () => 0;
+    window.cancelAnimationFrame = () => {};
+    try {
+      const cover = await book.getCover();
+      equal(cover?.type, "image/png", "cover type");
+      if (!cover || cover.size < 100) throw new Error("No cover without animation frames");
+    } finally {
+      window.requestAnimationFrame = requestAnimationFrame;
+      window.cancelAnimationFrame = cancelAnimationFrame;
+      await book.destroy();
+    }
+  });
+
   await check("PDF raster, CFI, annotations and dark palette survive redraws", async () => {
     const book = await modules.pdf.makePDF(file);
     const view = new modules.view.View();

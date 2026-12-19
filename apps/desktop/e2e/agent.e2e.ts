@@ -207,6 +207,8 @@ describe("the agent, with a model connected", () => {
     await openBook(app, BOOKS.refactoring.title);
     await showReaderControls(app);
     await app.getByRole("button", { name: "Chat" }).click();
+    // Opening the chat puts the caret in it.
+    await expect(chat.getByRole("textbox", { name: "Message" })).toBeFocused();
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." })).toBeVisible();
   });
@@ -216,6 +218,24 @@ describe("the agent, with a model connected", () => {
     const chat = app.getByRole("region", { name: "AI chat" });
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(0);
+  });
+
+  test("does not take the caret again when the reader's controls come back", async () => {
+    // On a phone the caret raises the keyboard over the page; only opening the chat earns it.
+    const chat = app.getByRole("region", { name: "AI chat" });
+    const message = chat.getByRole("textbox", { name: "Message" });
+    await message.blur();
+    await expect(message).not.toBeFocused();
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    await showReaderControls(app);
+    await app.keyboard.press(" ");
+    await expect(back).toBeHidden();
+    await app.keyboard.press(" ");
+    await expect(back).toBeVisible();
+    await expect(chat).toBeVisible();
+    // The panel's focus request runs a frame after it appears; give it time to.
+    await Bun.sleep(300);
+    await expect(message).not.toBeFocused();
   });
 
   test("reports a failed answer and answers on retry", async () => {
@@ -235,6 +255,51 @@ describe("the agent, with a model connected", () => {
     ).toBeVisible();
     await expect(failure).toHaveCount(0);
     await backToShelf(app);
+  });
+
+  test("shows the books it names as cards that follow the shelf", async () => {
+    const question = "Which book on my shelf asks questions?";
+    const asks = turn(isLibrarian, question);
+    model.respond((request) => asks(request) && !hasToolResult(request, "list_books"), {
+      toolCalls: [{ name: "list_books", arguments: { search: "提问" } }],
+    });
+    model.respond(
+      (request) => asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "present_books"),
+      (request) => ({ toolCalls: [{ name: "present_books", arguments: { bookIds: [listedBooks(request)[0]?.id] } }] }),
+    );
+    model.respond((request) => asks(request) && hasToolResult(request, "present_books"), { text: "This one." });
+
+    await goTo(app, "Agent");
+    await startNewConversation(app);
+    await app.getByRole("textbox", { name: "Message" }).fill(question);
+    await app.getByRole("button", { name: "Send" }).click();
+    await expect(app.getByRole("paragraph").filter({ hasText: "This one." })).toBeVisible();
+    const card = app.getByRole("main").getByRole("button", { name: /^Open 如何用提问解决问题/ });
+    await expect(card).toHaveCount(1);
+    await expect(card).not.toContainText("%");
+
+    // The card opens the book; reading on moves the progress the card shows.
+    await card.click();
+    await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
+    await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
+    await showReaderControls(app);
+    const slider = app.getByRole("slider", { name: "Reading position" });
+    await slider.press("End");
+    await expect(slider).toHaveAttribute("aria-valuetext", /^\d+ \/ \d+ · 100%$/);
+    await backToShelf(app);
+    await goTo(app, "Agent");
+    await expect(card).toContainText(/[1-9]\d*%/);
+
+    // Once the book leaves the shelf, the card says so and no longer opens anything.
+    await goTo(app, "Library");
+    await app.getByRole("button", { name: /^Remove 如何用提问解决问题/ }).click();
+    await app
+      .getByRole("dialog", { name: "Remove book?" })
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await goTo(app, "Agent");
+    await expect(app.getByRole("main").getByText("No longer on the shelf")).toBeVisible();
+    await expect(card).toHaveCount(0);
   });
 
   test("sends the model nothing the tests did not script", () => {

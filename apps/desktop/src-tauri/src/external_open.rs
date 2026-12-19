@@ -266,26 +266,171 @@ mod tests {
         assert!(!is_app_link_scheme("https"));
     }
 
-    #[test]
-    fn bundle_associations_cover_every_supported_external_book_extension() {
+    /// The book types the OS may hand ReadAware are declared once, in
+    /// tauri.conf.json's `bundle.fileAssociations`; Tauri regenerates the
+    /// macOS and iOS plists and the Android manifest from it, and the
+    /// committed mobile projects must match. They drifted twice: TXT was
+    /// missing from every mobile surface (62da7081), and the Markdown, Word
+    /// and ODT content types vanished from iOS on each regeneration because
+    /// only the committed plist carried them (9b8e56a1).
+    fn bundle_associations() -> Vec<tauri::utils::config::FileAssociation> {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        let mut extensions: Vec<&str> = config["bundle"]["fileAssociations"]
-            .as_array()
-            .unwrap()
+        serde_json::from_value(config["bundle"]["fileAssociations"].clone()).unwrap()
+    }
+
+    fn association_mime(association: &tauri::utils::config::FileAssociation) -> &str {
+        association
+            .mime_type
+            .as_deref()
+            .unwrap_or_else(|| panic!("{:?} declares no MIME type", association.name))
+    }
+
+    fn association_extensions(association: &tauri::utils::config::FileAssociation) -> Vec<String> {
+        association.ext.iter().map(ToString::to_string).collect()
+    }
+
+    fn generated_project_file(path: &str) -> String {
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap()
+    }
+
+    #[test]
+    fn bundle_associations_cover_every_supported_external_book_extension() {
+        let mut extensions: Vec<String> = bundle_associations()
             .iter()
-            .flat_map(|entry| {
-                entry["ext"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|value| value.as_str().unwrap())
-            })
+            .flat_map(association_extensions)
             .collect();
         extensions.sort();
         let mut accepted = BOOK_EXTENSIONS.to_vec();
         accepted.sort();
         assert_eq!(extensions, accepted);
+    }
+
+    /// Android's open-with and share targets: one intent filter per
+    /// association, between Tauri's generated markers, with its MIME type and
+    /// a path pattern for each extension.
+    #[test]
+    fn android_intent_filters_match_the_bundle_associations() {
+        let manifest = generated_project_file("gen/android/app/src/main/AndroidManifest.xml");
+        let marker = "<!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->";
+        let block = manifest
+            .split(marker)
+            .nth(1)
+            .expect("the manifest lacks the generated file-association block");
+        let attribute = |filter: &str, name: &str| -> Vec<String> {
+            let key = format!("android:{name}=\"");
+            filter
+                .match_indices(&key)
+                .map(|(at, _)| {
+                    let rest = &filter[at + key.len()..];
+                    rest[..rest.find('"').unwrap()].to_string()
+                })
+                .collect()
+        };
+        let filters: Vec<(String, Vec<String>)> = block
+            .split("<intent-filter>")
+            .skip(1)
+            .map(|filter| {
+                let filter = &filter[..filter.find("</intent-filter>").unwrap()];
+                let actions = attribute(filter, "name");
+                for action in ["VIEW", "SEND", "SEND_MULTIPLE"] {
+                    let action = format!("android.intent.action.{action}");
+                    assert!(actions.contains(&action), "a filter lacks {action}");
+                }
+                let mime = attribute(filter, "mimeType");
+                assert_eq!(mime.len(), 1, "a filter must name one MIME type");
+                let extensions = attribute(filter, "pathPattern")
+                    .iter()
+                    .map(|pattern| pattern.strip_prefix(".*\\\\.").unwrap().to_string())
+                    .collect();
+                (mime[0].clone(), extensions)
+            })
+            .collect();
+        let expected: Vec<(String, Vec<String>)> = bundle_associations()
+            .iter()
+            .map(|association| {
+                (
+                    association_mime(association).to_string(),
+                    association_extensions(association),
+                )
+            })
+            .collect();
+        assert_eq!(filters, expected);
+    }
+
+    /// The Android book picker (Storage Access Framework) greys out every
+    /// type missing from its MIME allowlist: "Android can't import TXT" was
+    /// this list.
+    #[test]
+    fn android_book_picker_offers_every_associated_type() {
+        let activity = generated_project_file(
+            "gen/android/app/src/main/java/com/readaware/app/MainActivity.kt",
+        );
+        let start = activity
+            .find("fun startBookPick(")
+            .expect("MainActivity lacks startBookPick");
+        let picker = &activity[start..];
+        let picker = &picker[..picker
+            .find("startActivityForResult(intent, BOOK_PICK_REQUEST)")
+            .unwrap()];
+        let list = &picker[picker.find("Intent.EXTRA_MIME_TYPES").unwrap()..];
+        let list = &list[list.find("arrayOf(").unwrap()..];
+        let list = &list[..list.find(')').unwrap()];
+        let offered: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        for association in bundle_associations() {
+            let mime = association_mime(&association);
+            assert!(
+                offered.contains(&mime),
+                "the Android book picker greys out {mime}: {offered:?}"
+            );
+        }
+    }
+
+    /// The committed iOS Info.plist must equal what Tauri generates from the
+    /// associations, content types included; otherwise the next
+    /// `tauri ios dev` silently rewrites it.
+    #[test]
+    fn ios_document_types_match_what_tauri_generates() {
+        let committed = plist::Value::from_file(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("gen/apple/read-aware-desktop_iOS/Info.plist"),
+        )
+        .unwrap();
+        let generated =
+            tauri::utils::config::file_associations_plist(&bundle_associations()).unwrap();
+        // LSItemContentTypes comes from a set: compare it in sorted order.
+        let normalized = |root: &plist::Value, key: &str| -> Vec<plist::Dictionary> {
+            root.as_dictionary()
+                .and_then(|root| root.get(key))
+                .and_then(plist::Value::as_array)
+                .unwrap_or_else(|| panic!("no {key}"))
+                .iter()
+                .map(|entry| {
+                    let mut entry = entry.as_dictionary().unwrap().clone();
+                    if let Some(plist::Value::Array(types)) = entry.get_mut("LSItemContentTypes") {
+                        types.sort_by_key(|value| value.as_string().unwrap().to_string());
+                    }
+                    entry.sort_keys();
+                    entry
+                })
+                .collect()
+        };
+        assert_eq!(
+            normalized(&committed, "CFBundleDocumentTypes"),
+            normalized(&generated, "CFBundleDocumentTypes")
+        );
+        assert!(
+            generated
+                .as_dictionary()
+                .unwrap()
+                .get("UTExportedTypeDeclarations")
+                .is_none()
+                && committed
+                    .as_dictionary()
+                    .unwrap()
+                    .get("UTExportedTypeDeclarations")
+                    .is_none()
+        );
     }
 
     #[test]

@@ -162,8 +162,9 @@ windows = { version = "0.62.2", features = [
 [dev-dependencies]
 syn = { version = "2", features = ["full", "visit"] }
 rust-ini = "0.21.3"
-# Config contract tests: match URLs against the native HTTP scope the way
-# tauri-plugin-http does.
+# Config contract tests: read the committed iOS Info.plist, and match URLs
+# against the native HTTP scope the way tauri-plugin-http does.
+plist = "1"
 regex = "1"
 urlpattern = "0.6"
 

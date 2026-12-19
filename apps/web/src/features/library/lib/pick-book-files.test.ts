@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import * as environment from "../../../platform/environment";
 import * as ipc from "../../../platform/ipc";
 import {
+  BOOK_FILE_ACCEPT,
   BOOK_FILE_EXTENSIONS,
   focusBookPickerNative,
   pickBookFilesNative,
@@ -117,5 +118,22 @@ describe("warmupBookPickerNative", () => {
 
     await warmupBookPickerNative();
     expect(invokeSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("book file types", () => {
+  // Every type the OS may hand the app (tauri.conf.json's file associations,
+  // the source the desktop and mobile registrations are generated from) must
+  // also be selectable in the app's own pickers: the Android picker missing
+  // TXT read as "Android can't import TXT" (62da7081).
+  test("the pickers offer every associated book extension", async () => {
+    const config = (await Bun.file(
+      new URL("../../../../../desktop/src-tauri/tauri.conf.json", import.meta.url),
+    ).json()) as { bundle: { fileAssociations: { ext: string[] }[] } };
+    const accept = BOOK_FILE_ACCEPT.split(",");
+    for (const ext of config.bundle.fileAssociations.flatMap((association) => association.ext)) {
+      expect(BOOK_FILE_EXTENSIONS as readonly string[]).toContain(ext);
+      expect(accept).toContain(`.${ext}`);
+    }
   });
 });

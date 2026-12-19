@@ -4794,6 +4794,7 @@ dependencies = [
  "objc",
  "objc2-foundation 0.2.2",
  "objc2-store-kit",
+ "plist",
  "quick-xml 0.39.4",
  "read-aware-store",
  "regex",

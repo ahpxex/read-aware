@@ -207,7 +207,8 @@ the plugins first, and a bare `cargo` build or test of `read-aware-desktop` need
 `bun run --filter @read-aware/desktop prepare:plugins` once in a fresh checkout.
 `.github/workflows/ci.yml` gates PRs and `main` on typecheck, lint, formatting, tests, `lint:deps`,
 docs, the runtime suites, rustfmt/clippy, the native Rust tests on macOS, Linux and
-Windows, and the desktop e2e suites on macOS. `lint:deps` only accepts a shrinking
+Windows, a compile check of the desktop crate for iOS and Android, and the desktop e2e
+suites on macOS. `lint:deps` only accepts a shrinking
 `.dependency-cruiser-known-violations.json`; after fixing violations, run
 `bun run lint:deps:baseline` in that workspace and commit the smaller file.
 

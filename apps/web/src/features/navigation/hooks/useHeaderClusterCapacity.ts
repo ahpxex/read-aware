@@ -1,12 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { headerClusterCapacity, headerClusterRoom } from "../lib/header-cluster-capacity";
 import { fitPrimaryNav } from "../lib/primary-nav-fit";
-
-/** Uniform header icon geometry: size-sm IconButton + the cluster's gap. */
-const ITEM_WIDTH = 32;
-const ITEM_GAP = 6;
-const DOTS_WIDTH = 32;
-/** Breathing room so items collapse a step before they would touch. */
-const SAFETY_MARGIN = 12;
 
 /** Phones fold the primary navigation once the icons are gone. */
 type NavFolding = {
@@ -33,10 +27,10 @@ type Fold = { key: string; visible: string[] };
  * destination added, removed or moved since) never applies: the render that
  * precedes the re-measure shows every destination rather than a stale set.
  *
- * Capacity is derived arithmetically from the fixed geometry above and the
- * navigation's NATURAL width, never from the cluster or the folded navigation
- * themselves, so the answer never depends on its own outcome (no resize
- * feedback loop). On phones the natural widths come from `navMeasureRef`, an
+ * Capacity is derived arithmetically (`headerClusterCapacity`) from fixed icon
+ * geometry and the navigation's NATURAL width, never from the cluster or the
+ * folded navigation themselves, so the answer never depends on its own
+ * outcome (no resize feedback loop). On phones the natural widths come from `navMeasureRef`, an
  * invisible copy of the full navigation; elsewhere from the navigation box.
  */
 export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFolding) {
@@ -65,7 +59,7 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       const fixedLeft = fixedLeftRef.current?.getBoundingClientRect().width ?? 0;
       const rightSpacer = rightSpacerRef.current?.getBoundingClientRect().width ?? 0;
       // Room for the navigation and the icons together, the dots menu aside.
-      const room = content - fixedLeft - rightSpacer - DOTS_WIDTH - SAFETY_MARGIN;
+      const room = headerClusterRoom({ content, fixedLeft, rightSpacer });
 
       const measured = folding ? navMeasureRef.current : null;
       const items = measured ? [...measured.querySelectorAll<HTMLElement>("button")] : [];
@@ -78,8 +72,7 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
           ? Math.max(navBox.scrollWidth, navBox.clientWidth)
           : 0;
 
-      const fits = Math.floor((room - nav + ITEM_GAP) / (ITEM_WIDTH + ITEM_GAP));
-      const nextCapacity = Math.max(0, Math.min(itemCount, fits));
+      const nextCapacity = headerClusterCapacity(room, nav, itemCount);
       setCapacity((current) => (current === nextCapacity ? current : nextCapacity));
 
       let nextFold: Fold | null = null;

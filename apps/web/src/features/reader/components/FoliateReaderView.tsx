@@ -63,6 +63,7 @@ import { createWheelGesture, type WheelGesture } from "../lib/wheel-gesture";
 import { createWheelClock, type WheelClock } from "../lib/wheel-clock";
 import { createTouchNav } from "../lib/touch-nav";
 import { createFixedLayoutSwipe } from "../lib/fixed-layout-swipe";
+import { watchTouchSelection } from "../lib/touch-selection";
 import { resolveActivatedImage } from "../lib/image-activation";
 import { useImageViewer } from "../hooks/useImageViewer";
 import { ReaderAnnotationMenu } from "./ReaderAnnotationMenu";
@@ -108,12 +109,7 @@ import { readingRuntime } from "../../../domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
 import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-adapter";
 import { readingRenderActor, readingRenderContext } from "../lib/reading-render-context";
-import {
-  acknowledgeReadingSelection,
-  readingInputContext,
-  readingNativeInput,
-  readingSelectionFeedback,
-} from "../lib/reading-document-input";
+import { acknowledgeReadingSelection, readingInputContext, readingNativeInput } from "../lib/reading-document-input";
 import { captureReadingSelection, type SelectionContentIdentity } from "../lib/selection-range";
 import { snapSelectionRange } from "../lib/selection-snap-range";
 import { useSelectionRender } from "../hooks/useSelectionRender";
@@ -250,9 +246,6 @@ type OpenedEngine = {
 
 const SELECTION_CLICK_SUPPRESSION_MS = 180;
 const EMPTY_READER_SEGMENTER: RegisteredReaderMode["segmentText"] = () => [];
-// Touch selection settles (handles released, no further changes) for this long
-// before the selection menu appears; each drag of a handle defers it again.
-const TOUCH_SELECTION_SETTLE_MS = 350;
 /** Matches `.ra-motion-surface-exit`, which plays while the screen unmounts. */
 const COMPLETION_FADE_MS = 240;
 // Discrete wheel gestures (see wheel-gesture.ts): travel that fires a navigator
@@ -1804,35 +1797,14 @@ export function FoliateReaderView({
       doc.addEventListener("touchend", (event) => swipe.onTouchEnd(event), { passive: true });
     }
 
-    // Touch selection: long-pressing hands the gesture to the system's
-    // selection handles and our pointer stream ends in `pointercancel`, so the
-    // pointerup capture below never sees a touch-made selection. Watch
-    // selectionchange instead and surface the menu once the handles rest;
-    // dragging a handle keeps deferring it, releasing re-anchors the menu.
+    // Touch selection: the system's handles own a long-press selection, so
+    // the menu surfaces once they rest (see touch-selection.ts).
     if (hasCoarsePointer()) {
-      let settleTimer: number | null = null;
-      doc.addEventListener("selectionchange", (event) => {
-        if (settleTimer != null) window.clearTimeout(settleTimer);
-        const feedback = readingSelectionFeedback(doc, event);
-        if (feedback.handled) {
-          settleTimer = null;
-          return;
-        }
-        settleTimer = window.setTimeout(() => {
-          settleTimer = null;
-          if (!feedback.current() || !viewRef.current?.renderer?.getContents().some((content) => content.doc === doc))
-            return;
-          const sel = doc.getSelection?.();
-          const hasSelection =
-            !!sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed && getNormalizedSelectionText(sel).length > 0;
-          if (hasSelection) {
-            captureSelectionFromDoc(doc, index, { suppressContentClick: true, origin: feedback.origin, snap: true });
-          } else if (selectionRef.current) {
-            // The system selection was dismissed (tap elsewhere, Cut/Copy…);
-            // don't leave our menu floating over nothing.
-            clearSelection(feedback.origin);
-          }
-        }, TOUCH_SELECTION_SETTLE_MS);
+      watchTouchSelection(doc, {
+        shown: () => !!viewRef.current?.renderer?.getContents().some((content) => content.doc === doc),
+        held: () => !!selectionRef.current,
+        capture: (origin) => captureSelectionFromDoc(doc, index, { suppressContentClick: true, origin, snap: true }),
+        clear: (origin) => clearSelection(origin),
       });
     }
 

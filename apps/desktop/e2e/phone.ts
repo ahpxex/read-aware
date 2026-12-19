@@ -7,7 +7,7 @@
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect } from "understudy";
+import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { BOOKS, bookPage, openBook } from "./ui";
 

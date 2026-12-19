@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "understudy";
+import { expect, type LaunchedApp } from "@ahpx/understudy";
 import {
   answerBackgroundWork,
   CONNECTION_TEST_PROMPT,

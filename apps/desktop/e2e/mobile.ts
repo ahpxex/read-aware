@@ -27,7 +27,7 @@ import {
   launchOnSimulator,
   PREPARED_ENV,
   type Prepared,
-} from "understudy";
+} from "@ahpx/understudy";
 import { frontendMounted, REPO_ROOT, run } from "./readaware";
 
 const DESKTOP = join(REPO_ROOT, "apps/desktop");

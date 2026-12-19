@@ -7,7 +7,6 @@ members = [
   "apps/cli",
   "apps/desktop/src-tauri",
   "crates/store",
-  "crates/tauri-plugin-understudy",
 ]
 # Vendored forks are path dependencies, not members: workspace commands must
 # not lint, format or test third-party code as if it were ours.

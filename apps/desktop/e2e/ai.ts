@@ -3,7 +3,7 @@
  * settings, telling the app's requests apart, and answering the work the app
  * hands the model besides the reader's questions.
  */
-import { type App, expect } from "understudy";
+import { type App, expect } from "@ahpx/understudy";
 import { type ChatRequest, FAKE_API_KEY, FAKE_MODEL_ID, type FakeModel, lastUserText, systemText } from "./fake-model";
 
 /** The prompt the settings' connection test sends. */

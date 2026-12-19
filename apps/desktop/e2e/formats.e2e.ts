@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect as assert, test } fro
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "understudy";
+import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";
 import { backToShelf, bookPage, coverOf, leaveReader, openBook, openReaderPanel, showReaderControls } from "./ui";

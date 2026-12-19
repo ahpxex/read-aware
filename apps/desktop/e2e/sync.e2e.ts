@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { type App, expect, type LaunchedApp, type Locator } from "understudy";
+import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware } from "./readaware";
 import { BOOKS, backToShelf, bookPage, coverOf, goTo, goToChapter3, openBook } from "./ui";

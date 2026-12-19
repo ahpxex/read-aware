@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "understudy";
+import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
 
 const BOOK = join(REPO_ROOT, "packages/agent/fixtures/karamazov.epub");

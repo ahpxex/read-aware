@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
-import { expect, type LaunchedApp } from "understudy";
+import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import { goTo } from "./ui";
 

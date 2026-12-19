@@ -1,5 +1,5 @@
 /** Understudy for ReadAware on the Android emulator: `bun run test:e2e:android`. See e2e/mobile.ts. */
-import { defineConfig } from "understudy";
+import { defineConfig } from "@ahpx/understudy";
 import { prepareAndroid } from "./e2e/mobile";
 
 export default defineConfig({

@@ -1,6 +1,6 @@
-/** Understudy (packages/understudy) for the desktop app: `bun run test:e2e`, `bunx understudy …`. */
+/** Understudy (@ahpx/understudy) for the desktop app: `bun run test:e2e`, `bunx understudy …`. */
 import { parseArgs } from "node:util";
-import { defineConfig } from "understudy";
+import { defineConfig } from "@ahpx/understudy";
 import { DEV_IDENTIFIER, launchReadAware, prepare } from "./e2e/readaware";
 
 export default defineConfig({

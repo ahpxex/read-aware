@@ -3,7 +3,7 @@
  * Names are the English UI's; `launchReadAware` starts the app in English.
  */
 import { join } from "node:path";
-import { type App, expect, Locator } from "understudy";
+import { type App, expect, Locator } from "@ahpx/understudy";
 import { REPO_ROOT } from "./readaware";
 
 const FIXTURES = join(REPO_ROOT, "packages/agent/fixtures");

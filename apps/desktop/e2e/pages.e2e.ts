@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "understudy";
+import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
 import { BOOKS, backToShelf, escapeRegExp, openBook } from "./ui";
 

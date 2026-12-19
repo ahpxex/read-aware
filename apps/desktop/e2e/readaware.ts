@@ -10,7 +10,14 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type LaunchedApp, launch, PREPARED_ENV, type Prepared, type ReadyCheck, type Viewport } from "understudy";
+import {
+  type LaunchedApp,
+  launch,
+  PREPARED_ENV,
+  type Prepared,
+  type ReadyCheck,
+  type Viewport,
+} from "@ahpx/understudy";
 
 export const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const DESKTOP = join(REPO_ROOT, "apps/desktop");

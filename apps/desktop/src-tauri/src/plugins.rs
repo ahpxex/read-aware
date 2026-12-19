@@ -221,7 +221,11 @@ use read_aware_store::plugin_id::retired_plugin_id;
 pub(crate) use read_aware_store::plugin_id::valid_plugin_id;
 
 fn is_bundled(app: &tauri::AppHandle, id: &str) -> bool {
-    bundled_root(app).is_some_and(|root| root.plugin_dir(id).join("manifest.json").is_file())
+    is_bundled_at(bundled_root(app), id)
+}
+
+fn is_bundled_at(root: Option<&bundled::BundledRoot>, id: &str) -> bool {
+    root.is_some_and(|root| root.plugin_dir(id).join("manifest.json").is_file())
 }
 
 #[tauri::command]
@@ -455,34 +459,47 @@ pub async fn plugins_commit_candidate(
 ) -> Result<PluginEntry, CommandError> {
     blocking("plugins_commit_candidate", move || {
         let plugins = plugins_dir(&app)?;
-        let (_, candidate) = candidate_at(&plugins, &token)?;
-        if is_bundled(&app, &candidate.id) {
-            return Err(built_in(&candidate.id, "replaced"));
-        }
-        // A candidate staged before its id was retired must not commit either.
-        if retired_plugin_id(&candidate.id) {
-            return Err(retired(&candidate.id));
-        }
         let db = app.state::<crate::storage::Db>();
         let conn = db.0.lock()?;
-        let journal = crate::storage::read_plugin_update(&conn, &update_id)?.ok_or_else(|| {
-            CommandError::new(
-                CODE_PLUGIN_CANDIDATE_STALE,
-                "plugin update baseline is missing",
-            )
-        })?;
-        if journal.phase != "prepared"
-            || journal.plugin_id != candidate.id
-            || journal.candidate_token.as_deref() != Some(&token)
-        {
-            return Err(CommandError::new(
-                CODE_PLUGIN_CANDIDATE_STALE,
-                "plugin candidate does not match its durable update baseline",
-            ));
-        }
-        commit_candidate_at(&plugins, &token)
+        commit_journaled_candidate_at(&plugins, bundled_root(&app), &conn, &token, &update_id)
     })
     .await
+}
+
+/// The commit `plugins_commit_candidate` runs: refuse an id that belongs to a
+/// bundled or retired plugin, require the durable update baseline recorded
+/// for exactly this candidate, then switch it in.
+fn commit_journaled_candidate_at(
+    plugins: &Path,
+    bundled: Option<&bundled::BundledRoot>,
+    conn: &rusqlite::Connection,
+    token: &str,
+    update_id: &str,
+) -> Result<PluginEntry, CommandError> {
+    let (_, candidate) = candidate_at(plugins, token)?;
+    if is_bundled_at(bundled, &candidate.id) {
+        return Err(built_in(&candidate.id, "replaced"));
+    }
+    // A candidate staged before its id was retired must not commit either.
+    if retired_plugin_id(&candidate.id) {
+        return Err(retired(&candidate.id));
+    }
+    let journal = crate::storage::read_plugin_update(conn, update_id)?.ok_or_else(|| {
+        CommandError::new(
+            CODE_PLUGIN_CANDIDATE_STALE,
+            "plugin update baseline is missing",
+        )
+    })?;
+    if journal.phase != "prepared"
+        || journal.plugin_id != candidate.id
+        || journal.candidate_token.as_deref() != Some(token)
+    {
+        return Err(CommandError::new(
+            CODE_PLUGIN_CANDIDATE_STALE,
+            "plugin candidate does not match its durable update baseline",
+        ));
+    }
+    commit_candidate_at(plugins, token)
 }
 
 #[tauri::command]
@@ -956,6 +973,56 @@ mod tests {
         rollback_plugin_at(plugins, "sample").unwrap();
         assert_eq!(version(&plugins.join("sample")), "1.0.0");
         assert!(!rollback_dir(plugins).join("sample").exists());
+    }
+
+    /// A migrated database with a prepared update journal for `id`'s
+    /// candidate `token`, as the webview records it before committing.
+    fn journaled(id: &str, token: &str) -> (rusqlite::Connection, String) {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        crate::storage::apply_connection_pragmas(&conn).unwrap();
+        crate::storage::register_sql_functions(&conn).unwrap();
+        crate::storage::run_migrations(&mut conn).unwrap();
+        let update_id = uuid::Uuid::new_v4().to_string();
+        crate::storage::begin_plugin_update(
+            &mut conn,
+            &update_id,
+            id,
+            Some(token.to_owned()),
+            Some(false),
+        )
+        .unwrap();
+        (conn, update_id)
+    }
+
+    #[test]
+    fn a_candidate_with_a_built_in_id_never_commits() {
+        let temp = tempfile::tempdir().unwrap();
+        let plugins = temp.path().join("plugins");
+        let bundled_dir = temp.path().join("bundled-plugins");
+        write_plugin(&bundled_dir.join("gamma"), "gamma", "1.0.0");
+        let root = bundled::BundledRoot::Extracted(bundled_dir.clone());
+
+        // A marketplace entry that reuses a bundled id, staged and journaled
+        // like any update: refused, with no same-id copy beside the built-in.
+        let token = uuid::Uuid::new_v4().to_string();
+        write_plugin(&candidates_dir(&plugins).join(&token), "gamma", "9.0.0");
+        let (conn, update_id) = journaled("gamma", &token);
+        let Err(error) =
+            commit_journaled_candidate_at(&plugins, Some(&root), &conn, &token, &update_id)
+        else {
+            panic!("a built-in id committed");
+        };
+        assert_eq!(error.code, CODE_PLUGIN_BUILT_IN);
+        assert!(!plugins.join("gamma").exists());
+        assert!(!rollback_dir(&plugins).join("gamma").exists());
+        assert_eq!(version(&bundled_dir.join("gamma")), "1.0.0");
+
+        // The same journaled commit of an id that is not bundled goes through.
+        let token = uuid::Uuid::new_v4().to_string();
+        write_plugin(&candidates_dir(&plugins).join(&token), "sample", "1.0.0");
+        let (conn, update_id) = journaled("sample", &token);
+        commit_journaled_candidate_at(&plugins, Some(&root), &conn, &token, &update_id).unwrap();
+        assert_eq!(version(&plugins.join("sample")), "1.0.0");
     }
 
     #[test]

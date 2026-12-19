@@ -334,15 +334,40 @@ const CODE_COPY: Record<string, CopyEntry> = {
   [ERR_AI_UNKNOWN]: { key: "aiUnknown", retryable: false },
 };
 
-/** Copy for a bare stable code (e.g. a persisted `errorCode` column). */
-export function describeErrorCode(code: string | undefined): ErrorDescription | null {
-  const entry = code ? CODE_COPY[code] : undefined;
-  if (!entry) return null;
+/**
+ * The sync backend a failure came from. The relay syncs on its own (it
+ * retries, and its session is renewed by signing in again); a plugin
+ * transport such as WebDAV syncs only when asked and holds its credentials in
+ * the plugin's settings, so advice that names either needs its own words.
+ */
+export type SyncBackend = "relay" | "transport";
+
+const TRANSPORT_SYNC_COPY: Record<string, CopyEntry> = {
+  [ERR_SYNC_NETWORK]: { key: "syncNetworkTransport", retryable: true },
+  [ERR_SYNC_SERVER]: { key: "syncServerTransport", retryable: true },
+  [ERR_SYNC_RATE_LIMITED]: { key: "syncRateLimitedTransport", retryable: true },
+  [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorizedTransport", retryable: false },
+  [ERR_SYNC_CHECKPOINT_PRECONDITION]: { key: "syncCheckpointPreconditionTransport", retryable: true },
+};
+
+function describeEntry(entry: CopyEntry): ErrorDescription {
   return {
     body: i18n.t(`errors.${entry.key}`, { ns: "common" }),
     retryable: entry.retryable,
     action: entry.action,
   };
+}
+
+/** Copy for a bare stable code (e.g. a persisted `errorCode` column). */
+export function describeErrorCode(code: string | undefined): ErrorDescription | null {
+  const entry = code ? CODE_COPY[code] : undefined;
+  return entry ? describeEntry(entry) : null;
+}
+
+/** Copy for a sync failure's code, worded for the backend it came from. */
+export function describeSyncErrorCode(code: string | undefined, backend: SyncBackend | null): ErrorDescription | null {
+  const entry = backend === "transport" && code ? TRANSPORT_SYNC_COPY[code] : undefined;
+  return entry ? describeEntry(entry) : describeErrorCode(code);
 }
 
 /**
@@ -351,8 +376,19 @@ export function describeErrorCode(code: string | undefined): ErrorDescription | 
  * line; log the raw error at the failure site, don't show it.
  */
 export function describeError(error: unknown, options?: { fallback?: string }): ErrorDescription {
-  const described = describeErrorCode(errorCode(error));
-  if (described) return described;
+  return describeErrorCode(errorCode(error)) ?? undescribed(error, options);
+}
+
+/** `describeError` for a sync failure, worded for the backend it came from. */
+export function describeSyncError(
+  error: unknown,
+  backend: SyncBackend | null,
+  options?: { fallback?: string },
+): ErrorDescription {
+  return describeSyncErrorCode(errorCode(error), backend) ?? undescribed(error, options);
+}
+
+function undescribed(error: unknown, options?: { fallback?: string }): ErrorDescription {
   return {
     body: options?.fallback ?? i18n.t("errors.generic", { ns: "common" }),
     retryable: isRetryable(error),

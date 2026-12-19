@@ -42,7 +42,7 @@ export function TransportSyncGroup({ pluginId }: { pluginId: string }) {
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: describeSyncNowFailure(error, t("dataSync.syncStatus.error")),
+        description: describeSyncNowFailure(error, "transport", t("dataSync.syncStatus.error")),
       });
     }
   };

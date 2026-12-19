@@ -15,7 +15,7 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Caption, Dialog, Spinner, TextField, useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
+import { describeSyncError, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
 import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
 import { contributionText } from "../../../i18n/plugin-text";
@@ -64,7 +64,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       log.error("sync transport probe failed", error);
       setStep({
         name: "unreachable",
-        message: describeError(error, { fallback: t("dataSync.transport.checkFailed") }).body,
+        message: describeSyncError(error, "transport", { fallback: t("dataSync.transport.checkFailed") }).body,
       });
     }
   };
@@ -119,7 +119,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: describeError(error, {
+        description: describeSyncError(error, "transport", {
           fallback: t("dataSync.transport.checkFailed"),
         }).body,
       });

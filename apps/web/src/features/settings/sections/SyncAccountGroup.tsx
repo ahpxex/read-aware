@@ -70,7 +70,7 @@ export function SyncAccountGroup() {
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: describeSyncNowFailure(error, t("dataSync.syncStatus.error")),
+        description: describeSyncNowFailure(error, "relay", t("dataSync.syncStatus.error")),
       });
     }
   };

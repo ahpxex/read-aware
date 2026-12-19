@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import { useTranslation, describeErrorCode } from "../../../i18n";
+import { useTranslation, describeSyncErrorCode } from "../../../i18n";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import { syncCycleFraction } from "../../sync/lib/sync-progress";
 import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
@@ -64,7 +64,8 @@ export function SyncStatusRow({ status, backlog, movingBookTitle, hint, control,
       <span className="text-red-700">{t("dataSync.syncStatus.signedOut")}</span>
     ) : status.state === "error" ? (
       <span className="text-red-700">
-        {describeErrorCode(status.lastErrorCode ?? undefined)?.body ?? t("dataSync.syncStatus.error")}
+        {describeSyncErrorCode(status.lastErrorCode ?? undefined, status.backend)?.body ??
+          t("dataSync.syncStatus.error")}
       </span>
     ) : syncing ? (
       [

@@ -11,6 +11,7 @@ import { DEFAULT_CUSTOM_OPENAI_API, LEGACY_CUSTOM_OPENAI_API, READAWARE_MODEL_ID
 import {
   DEFAULT_MODELS,
   DEFAULT_THINKING_LEVEL,
+  getStoredApiKey,
   getStoredProviderSettings,
   getAIConfig,
   SUBSCRIPTION_MODELS,
@@ -301,5 +302,47 @@ describe("plugin model picks", () => {
     savePluginModel("openai", "dictionary", "lookup", "gpt-quick");
     clearAIConfig();
     expect(getPluginModel("openai", "dictionary", "lookup")).toBeUndefined();
+  });
+});
+
+describe("API key slots", () => {
+  beforeEach(() => clearAIConfig());
+
+  test("each provider keeps its own key across switches", () => {
+    saveAIConfig({ provider: "deepseek", apiKey: "deepseek-key", model: "deepseek-chat" });
+    saveAIConfig({ provider: "anthropic", apiKey: "anthropic-key", model: "claude-model" });
+    // What the settings panel shows when the reader switches back and forth.
+    expect(getStoredApiKey("deepseek")).toBe("deepseek-key");
+    expect(getStoredApiKey("anthropic")).toBe("anthropic-key");
+    expect(getAIConfig()?.apiKey).toBe("anthropic-key");
+    saveAIConfig({ provider: "deepseek", apiKey: getStoredApiKey("deepseek"), model: "deepseek-chat" });
+    expect(getAIConfig()).toMatchObject({ provider: "deepseek", apiKey: "deepseek-key" });
+    expect(getStoredApiKey("anthropic")).toBe("anthropic-key");
+    // Saving one provider without a key forgets only that provider's key.
+    saveAIConfig({ provider: "openai", apiKey: "", model: "gpt" });
+    expect(getStoredApiKey("deepseek")).toBe("deepseek-key");
+    expect(getStoredApiKey("anthropic")).toBe("anthropic-key");
+  });
+
+  test("the single-slot key moves into its provider's slot once and is not offered to another provider", () => {
+    storage.set("read-aware-ai-config", JSON.stringify({ provider: "deepseek", model: "deepseek-chat" }));
+    setSecret("ai-api-key", "single-slot-key");
+    expect(getAIConfig()?.apiKey).toBe("single-slot-key");
+    expect(getSecret("ai-api-key.deepseek")).toBe("single-slot-key");
+    expect(getSecret("ai-api-key")).toBe("");
+    expect(getStoredApiKey("anthropic")).toBe("");
+    saveAIConfig({ provider: "anthropic", apiKey: "", model: "claude-model" });
+    expect(getAIConfig()?.apiKey).toBe("");
+  });
+
+  test("clear empties every provider's slot", () => {
+    saveAIConfig({ provider: "deepseek", apiKey: "deepseek-key", model: "deepseek-chat" });
+    saveAIConfig({ provider: "anthropic", apiKey: "anthropic-key", model: "claude-model" });
+    setSecret("ai-api-key", "single-slot-key");
+    clearAIConfig();
+    expect(getStoredApiKey("deepseek")).toBe("");
+    expect(getStoredApiKey("anthropic")).toBe("");
+    expect(getSecret("ai-api-key")).toBe("");
+    expect(getAIConfig()).toBeNull();
   });
 });

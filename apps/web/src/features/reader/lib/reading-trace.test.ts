@@ -121,6 +121,40 @@ test("rapid same-book replacement serializes old retirement before new writes", 
   expect(await f.store.pending()).toEqual([]);
 });
 
+test("reading ticks add up inside their hour and become one event per hour, not one per tick", async () => {
+  // Each 20-second tick once committed its own event: 90% of the log was
+  // reading-time heartbeats (73e798a2). Time now accrues into the hour's
+  // bucket, and a bucket becomes one event when it closes.
+  const f = fixture();
+  const trace = f.coordinator.begin("session", "book");
+  const start = new Date(2026, 8, 10, 12, 30).getTime();
+  const tick = 20_000;
+  let accrued = 0;
+  // Waits for every write the session has accepted so far.
+  const settled = () => f.coordinator.withWritesPaused(async () => {});
+  // Ninety minutes of reading: 12:30 to 13:59:40, one tick every 20 seconds.
+  for (let time = start; time < start + 90 * 60_000; time += tick) {
+    trace.accrue(tick, time);
+    accrued += tick;
+    // Nothing is written as an event while the hour is still open.
+    if (time < new Date(2026, 8, 10, 13, 0).getTime()) {
+      await settled();
+      expect(f.events).toEqual([]);
+    }
+  }
+  await settled();
+  // Crossing into 13:00 closed the 12 o'clock bucket, once.
+  expect(f.events.map((b) => [b.localHour, b.ms])).toEqual([[12, 30 * 60_000]]);
+
+  await trace.retire();
+  expect(f.events.map((b) => [b.localHour, b.ms])).toEqual([
+    [12, 30 * 60_000],
+    [13, 60 * 60_000],
+  ]);
+  expect(f.events.reduce((sum, b) => sum + b.ms, 0)).toBe(accrued);
+  expect(await f.store.pending()).toEqual([]);
+});
+
 test("retirement and hour rollover flush only the owned book", async () => {
   const f = fixture();
   await f.store.accrue("unrelated", 9000, at);

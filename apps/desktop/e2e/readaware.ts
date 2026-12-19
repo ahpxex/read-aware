@@ -214,31 +214,42 @@ async function warmFrontend(origin: string, log: (line: string) => void): Promis
   throw new Error(`The frontend's pre-bundled dependencies still changed after ${WARM_UP_PASSES} passes.`);
 }
 
-/** Import specifiers of a page or a module as the dev server serves them. */
-const IMPORTS = [
+/**
+ * What a page or module served by the dev server loads: imports and
+ * re-exports, dynamic imports, module workers and other files it addresses
+ * relative to itself (`new URL("…", import.meta.url)`), and page scripts.
+ */
+const REFERENCES = [
   /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
   /\bimport\s*["']([^"']+)["']/g,
   /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  /\bnew\s+URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g,
   /<script\b[^>]*\bsrc="([^"]+)"/g,
 ];
 
-/** Requests the page and every module it reaches; returns the URLs requested. */
+/** Requests the page and every module it reaches; returns the paths requested. */
 async function crawlModules(origin: string): Promise<Set<string>> {
   const seen = new Set<string>(["/"]);
   const queue = ["/"];
   const visit = async (path: string) => {
-    const response = await fetch(new URL(path, origin));
+    const url = new URL(path, origin);
+    const response = await fetch(url);
     // A failed module fails the app the same way when it loads it; the
     // crawl only warms what loads.
     if (!response.ok) return;
     const type = response.headers.get("content-type") ?? "";
     if (!/javascript|html/.test(type)) return;
     const text = await response.text();
-    for (const pattern of IMPORTS) {
+    for (const pattern of REFERENCES) {
       for (const [, specifier] of text.matchAll(pattern)) {
-        if (!specifier?.startsWith("/") || specifier.startsWith("//") || seen.has(specifier)) continue;
-        seen.add(specifier);
-        queue.push(specifier);
+        if (!specifier) continue;
+        // Bare specifiers never reach the browser; the dev server rewrites them.
+        if (!/^(?:\.{0,2}\/)/.test(specifier) || specifier.startsWith("//")) continue;
+        const target = new URL(specifier, url);
+        const reached = target.pathname + target.search;
+        if (target.origin !== url.origin || seen.has(reached)) continue;
+        seen.add(reached);
+        queue.push(reached);
       }
     }
   };

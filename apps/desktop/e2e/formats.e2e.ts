@@ -108,9 +108,14 @@ describe("books in other formats", () => {
     await openBook(app, FORMAT_BOOKS.fb2.title);
     await expect(bookPage(app).getByRole("heading", { name: "Chapter One" })).toBeInViewport();
     await expect(bookPage(app).getByRole("cell", { name: "Cell" })).toBeVisible();
+    // Following a link in the book is not a tap on the page: the controls stay as they were.
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    await expect(back).toBeHidden();
     await bookPage(app).getByRole("link", { name: "1", exact: true }).click();
     const note = app.getByRole("dialog", { name: "Note" });
     await expect(note).toContainText("Footnote text.");
+    await Bun.sleep(500);
+    await expect(back).toBeHidden();
     await note.getByRole("button", { name: "Close note" }).click();
     await expect(note).toHaveCount(0);
     await backToShelf(app);

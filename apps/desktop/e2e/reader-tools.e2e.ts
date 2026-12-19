@@ -57,15 +57,35 @@ describe("the reader's tools", () => {
     await closeReaderPanel(app, "Notes");
   });
 
+  test("a double-click on the page, which selects a word, does not show the controls", async () => {
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    await showReaderControls(app);
+    await app.keyboard.press(" ");
+    await expect(back).toBeHidden();
+    // A single click shows the controls after a moment; the second click of a
+    // double-click cancels that. (The driver's clicks are synthetic, so no
+    // word is actually selected; the cancelled toggle is what this pins.)
+    await bookPage(app)
+      .getByText(/^EPUB is an open, industry-standard format/)
+      .dblclick();
+    await Bun.sleep(500);
+    await expect(back).toBeHidden();
+  });
+
   test("jumps to the end and back with the position slider", async () => {
     await showReaderControls(app);
     const slider = positionSlider(app);
     await slider.press("End");
     await expect(slider).toHaveAttribute("aria-valuetext", /^\d+ \/ \d+ · 100%$/);
+    // A page turn hides the controls; a jump the reader makes with the slider keeps them.
+    await Bun.sleep(500);
+    await expect(slider).toBeVisible();
     const { page, pages } = await readerPosition(app);
     assert(pages - page).toBeLessThanOrEqual(1);
     await slider.press("Home");
     await expect(slider).toHaveAttribute("aria-valuetext", /^1 \/ \d+ · 0%$/);
+    await Bun.sleep(500);
+    await expect(slider).toBeVisible();
   });
 
   test("turning past the last page shows the completion screen, which marks the book finished", async () => {
@@ -83,6 +103,17 @@ describe("the reader's tools", () => {
       await expect(finish).toBeVisible({ timeout: 1_500 });
     }).toPass();
     const completion = app.getByRole("heading", { name: BOOKS.refactoring.title, level: 1 });
+    await expect(completion).toBeVisible();
+
+    // Asking for a look back opens the chat over the completion screen, which
+    // stays. Wait out the screen's exit fade, which would otherwise still show
+    // it for a moment after a dismissal.
+    await app.getByRole("button", { name: "Look back on this book" }).click();
+    const chat = app.getByRole("region", { name: "AI chat" });
+    await expect(chat).toBeVisible();
+    await Bun.sleep(1000);
+    await expect(completion).toBeVisible();
+    await chat.getByRole("button", { name: "Close chat" }).click();
     await expect(completion).toBeVisible();
 
     await finish.click();

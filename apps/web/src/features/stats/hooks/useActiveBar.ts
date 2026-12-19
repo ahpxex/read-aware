@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { CHART_MARGIN } from "../components/ChartKit";
+import { barKeyAt } from "../lib/active-bar";
 
 /**
  * Click-to-move emphasis for the stats bar charts. The inked bar defaults to
@@ -14,8 +15,8 @@ import { CHART_MARGIN } from "../components/ChartKit";
  * within one frame — so at click time the state is still one tap behind.
  *
  * `keys` must be the bar keys in render order; the whole plot width is split
- * evenly between them, which matches recharts' categorical band layout as long
- * as the chart uses `CHART_MARGIN`.
+ * evenly between them (`barKeyAt`), which matches recharts' categorical band
+ * layout as long as the chart uses `CHART_MARGIN`.
  */
 export function useActiveBar(keys: readonly string[]) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -23,12 +24,8 @@ export function useActiveBar(keys: readonly string[]) {
   const onChartClick = useCallback(
     (_state: unknown, event: ReactMouseEvent<Element>) => {
       if (keys.length === 0) return;
-      const rect = event.currentTarget.getBoundingClientRect();
-      const plotWidth = rect.width - CHART_MARGIN.left - CHART_MARGIN.right;
-      if (plotWidth <= 0) return;
-      const x = event.clientX - rect.left - CHART_MARGIN.left;
-      const index = Math.min(keys.length - 1, Math.max(0, Math.floor((x / plotWidth) * keys.length)));
-      setActiveKey(keys[index]);
+      const key = barKeyAt(keys, event.currentTarget.getBoundingClientRect(), event.clientX, CHART_MARGIN);
+      if (key !== null) setActiveKey(key);
     },
     [keys],
   );

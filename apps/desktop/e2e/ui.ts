@@ -149,6 +149,44 @@ export async function openSettings(app: App, section: string): Promise<Locator> 
   return settings;
 }
 
+/**
+ * The plugins embedded in the app (`plugin_bundled.rs`), by the names Settings
+ * lists them under. WebDAV Sync is not one: it comes from the marketplace.
+ */
+export const BUILT_IN_PLUGINS = [
+  "Calibre Import",
+  "Dictionary",
+  "Editorial Themes",
+  "Image Background",
+  "Open Library",
+  "RSS Reader",
+  "Sentence Reader",
+  "TTS Voices",
+];
+
+/**
+ * Settings on a phone. The dialog is named after the page it shows, the
+ * section list ("Settings") or a section's page, so it is found by its close
+ * button.
+ */
+export function phoneSettings(app: App): Locator {
+  return app.getByRole("dialog").filter({ has: app.getByRole("button", { name: "Close settings" }) });
+}
+
+/**
+ * Opens Settings on a phone, from the More menu, at one of its sections. A
+ * phone shows the section list first and a section's page in its place.
+ */
+export async function openPhoneSettings(app: App, section: string): Promise<Locator> {
+  await app.getByRole("button", { name: "More" }).click();
+  await app.getByRole("button", { name: "Settings" }).click();
+  const settings = phoneSettings(app);
+  const sections = settings.getByRole("navigation", { name: "Settings sections" });
+  await sections.getByRole("button", { name: new RegExp(`^${escapeRegExp(section)}`) }).click();
+  await expect(sections).toHaveCount(0);
+  return settings;
+}
+
 /** Closes Settings with its close button. */
 export async function closeSettings(app: App): Promise<void> {
   const settings = app.getByRole("dialog", { name: "Settings" });

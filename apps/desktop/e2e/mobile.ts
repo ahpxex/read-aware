@@ -223,3 +223,20 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
     ready: frontendMounted,
   });
 }
+
+/** The test emulator, already started by `launchReadAwareOnAndroid`. */
+function testEmulator(): Promise<AndroidEmulator> {
+  return AndroidEmulator.start(androidDevice());
+}
+
+/** Presses the system Back button, as the reader's thumb or gesture does. */
+export async function pressAndroidBack(): Promise<void> {
+  await (await testEmulator()).shell("input", "keyevent", "KEYCODE_BACK");
+}
+
+/** Taps the screen at a point given in the page's CSS pixels: a real touch, unlike the driver's synthetic clicks. */
+export async function tapAndroidScreen(point: { x: number; y: number; scale: number }): Promise<void> {
+  const x = Math.round(point.x * point.scale);
+  const y = Math.round(point.y * point.scale);
+  await (await testEmulator()).shell("input", "tap", String(x), String(y));
+}

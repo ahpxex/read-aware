@@ -6,6 +6,7 @@ import { FakeWeb, rssFeed, silentWav } from "./fake-web";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
+  BUILT_IN_PLUGINS,
   backToShelf,
   bookPage,
   closeSettings,
@@ -16,18 +17,6 @@ import {
   openSettings,
   showReaderControls,
 } from "./ui";
-
-const BUILT_IN = [
-  "Calibre Import",
-  "Dictionary",
-  "Editorial Themes",
-  "Image Background",
-  "Open Library",
-  "RSS Reader",
-  "Sentence Reader",
-  "TTS Voices",
-  "WebDAV Sync",
-];
 
 /**
  * Replaces the webview's speech synthesis with a silent recorder, so read
@@ -87,7 +76,9 @@ describe("the built-in plugins", () => {
   test("are all installed and on", async () => {
     const settings = await openSettings(app, "Plugins");
     const installed = settings.getByRole("tabpanel", { name: "Installed" });
-    for (const name of BUILT_IN) {
+    // A desktop development build serves every plugin in the repository, so
+    // the marketplace's WebDAV Sync is installed here too.
+    for (const name of [...BUILT_IN_PLUGINS, "WebDAV Sync"]) {
       await expect(installed.getByRole("switch", { name: `Enable ${name}`, exact: true })).toBeChecked();
     }
     await closeSettings(app);

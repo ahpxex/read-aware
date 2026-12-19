@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
-import { BOOKS, bookPage, openBook } from "./ui";
+import { BOOKS, BUILT_IN_PLUGINS, bookPage, openBook, openPhoneSettings, showReaderControls } from "./ui";
 
 export function phoneSuite(platform: string, launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>): void {
   describe(`a fresh install on ${platform}`, () => {
@@ -48,6 +48,24 @@ export function phoneSuite(platform: string, launch: (options?: MobileLaunchOpti
       assert(box?.x ?? -1).toBeGreaterThanOrEqual(0);
       assert((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(width + 0.5);
       await app.keyboard.press("Escape");
+      await expect(settings).toHaveCount(0);
+    });
+
+    test("runs the built-in plugins", async () => {
+      // A phone has no app resources on disk and no custom URL schemes in its
+      // webview: the plugins once shipped as nothing on Android, then as
+      // manifests whose code could not load.
+      let settings = await openPhoneSettings(app, "Plugins");
+      const installed = settings.getByRole("tabpanel", { name: "Installed" });
+      for (const name of BUILT_IN_PLUGINS) {
+        await expect(installed.getByRole("switch", { name: `Enable ${name}`, exact: true })).toBeChecked();
+      }
+      await settings.getByRole("button", { name: "Close settings" }).click();
+      await expect(settings).toHaveCount(0);
+      // Their code runs, too: the themes one of them registers are offered.
+      settings = await openPhoneSettings(app, "Theme");
+      await expect(settings.getByRole("button", { name: "Gutenberg", exact: true })).toBeVisible();
+      await settings.getByRole("button", { name: "Close settings" }).click();
       await expect(settings).toHaveCount(0);
     });
 
@@ -102,6 +120,29 @@ export function phoneSuite(platform: string, launch: (options?: MobileLaunchOpti
       await expect(copyright).toBeInViewport();
       await app.keyboard.press("ArrowRight");
       await expect(foreword).toBeInViewport();
+    });
+
+    test("keeps the reader's top bar below the status bar", async () => {
+      // The page runs edge to edge, under the status bar, and the bar is laid
+      // out below it from the safe-area insets. Older Android webviews report
+      // none of their own (the shell hands them over); without them the bar's
+      // buttons sat in the status bar, out of reach.
+      const statusBar = await app.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;top:0;left:0;width:1px;height:var(--ra-safe-top);visibility:hidden";
+        document.body.append(probe);
+        const height = probe.getBoundingClientRect().height;
+        probe.remove();
+        return height;
+      });
+      assert(statusBar).toBeGreaterThan(0);
+      // The bar slides away after a page turn and counts as shown until it has
+      // gone, so measure it once it is back in place.
+      const back = app.getByRole("button", { name: "Back to shelf" });
+      await expect(async () => {
+        await showReaderControls(app);
+        assert((await back.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(statusBar);
+      }).toPass();
     });
 
     test("keeps the reading position across a restart", async () => {

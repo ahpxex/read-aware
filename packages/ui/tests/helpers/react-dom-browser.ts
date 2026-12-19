@@ -1,3 +1,4 @@
+// packages/ui copy of apps/web/tests/helpers/react-dom-browser.ts, plus floating-ui.
 // Preloaded by bunfig.toml before any test file runs.
 //
 // react-dom decides at module load whether the page supports the `input`
@@ -12,6 +13,10 @@
 // every suite use the native `input` channel that browsers use. The window is
 // removed again, so suites without a DOM still see none; each React suite
 // installs its own jsdom window as before.
+//
+// @floating-ui/react (SearchSelect) makes the same decision at load: without
+// a `document` it takes itself for server rendering and swaps its layout
+// effects for no-ops, so a FloatingPortal never mounts. It is loaded here too.
 import { JSDOM } from "jsdom";
 
 const { window } = new JSDOM("<!doctype html>");
@@ -22,6 +27,7 @@ Object.defineProperty(globalThis, "document", { configurable: true, writable: tr
 Object.defineProperty(globalThis, "navigator", { configurable: true, writable: true, value: window.navigator });
 try {
   await import("react-dom/client");
+  await import("@floating-ui/react");
 } finally {
   for (const [key, descriptor] of saved) {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor);

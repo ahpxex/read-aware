@@ -92,7 +92,15 @@ describe("the agent, with a model connected", () => {
       (request) => asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "open_book"),
       (request) => ({ toolCalls: [{ name: "open_book", arguments: { bookId: listedBooks(request)[0]?.id } }] }),
     );
-    model.respond((request) => asks(request) && hasToolResult(request, "open_book"), { text: "It is open." });
+    // A real model takes seconds to answer after the tool; by then the reader
+    // has replaced the Agent page, and the reader is back on the shelf.
+    model.respond(
+      (request) => asks(request) && hasToolResult(request, "open_book"),
+      { text: "It is open." },
+      {
+        delayMs: 2_000,
+      },
+    );
 
     await startNewConversation(app);
     await app.getByRole("textbox", { name: "Message" }).fill(question);
@@ -102,6 +110,9 @@ describe("the agent, with a model connected", () => {
     await showReaderControls(app);
     await expect(app.getByRole("paragraph").filter({ hasText: BOOKS.refactoring.title })).toBeVisible();
     await backToShelf(app);
+    // The turn went on without its page and its answer lands in the conversation.
+    await goTo(app, "Agent");
+    await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toBeVisible();
   });
 
   test("keeps a message typed right after New conversation in the new conversation", async () => {

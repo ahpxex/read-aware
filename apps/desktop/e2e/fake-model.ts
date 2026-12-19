@@ -37,11 +37,14 @@ interface Rule {
   reply: (request: ChatRequest) => Reply;
   /** Replies left; a rule without a limit answers every match. */
   remaining?: number;
+  delayMs?: number;
 }
 
 export interface RespondOptions {
   /** Answer this many matching requests, then stop matching. */
   times?: number;
+  /** Wait this long before answering, as a real model takes seconds to reply. */
+  delayMs?: number;
 }
 
 export const FAKE_MODEL_ID = "understudy-fake";
@@ -88,6 +91,7 @@ export class FakeModel {
       when,
       reply: typeof reply === "function" ? reply : () => reply,
       remaining: options.times,
+      delayMs: options.delayMs,
     });
   }
 
@@ -125,6 +129,7 @@ export class FakeModel {
       );
     }
     if (rule.remaining !== undefined) rule.remaining -= 1;
+    if (rule.delayMs) await Bun.sleep(rule.delayMs);
     const reply = rule.reply(chat);
     if ("error" in reply) return error(reply.error.status, "scripted", reply.error.message);
     return chat.stream ? this.stream(chat, reply) : Response.json(this.completion(chat, reply));

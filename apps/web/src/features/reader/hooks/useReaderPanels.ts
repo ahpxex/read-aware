@@ -254,16 +254,31 @@ export function useReaderPanels(
    * a time (a newer one supersedes a pending one), so a caller changing two
    * panels awaits the first before issuing the second. Failures are reported
    * here and resolve false. */
+  // Ends the waits below when the reader's shell goes away.
+  const lifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const changePanel = useCallback(
     (panel: ReaderPanel, open: boolean): Promise<boolean> => {
+      const dispatch = (sessionId: string | undefined) =>
+        readerPanels.setPanel(panel, open, undefined, { bookId, sessionId }).then(
+          () => true,
+          (error: unknown) => {
+            report(error);
+            return false;
+          },
+        );
       const snapshot = readerPanels.snapshot();
-      return readerPanels.setPanel(panel, open, undefined, { bookId, sessionId: snapshot?.sessionId }).then(
-        () => true,
-        (error: unknown) => {
-          report(error);
-          return false;
-        },
-      );
+      if (snapshot) return dispatch(snapshot.sessionId);
+      // The book's engine is (re)opening, as after a reading-mode switch: the
+      // change applies once the panels attach to it again.
+      const signal = lifetime.current?.signal;
+      return readerPanels
+        .whenAttached(bookId, signal)
+        .then((attached) => (signal?.aborted ? false : dispatch(attached?.sessionId)));
     },
     [bookId, report],
   );

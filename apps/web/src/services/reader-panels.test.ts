@@ -305,3 +305,47 @@ test("observers get cloned snapshots, isolate errors and cannot rewrite a comple
   off();
   f.binding.dispose();
 });
+
+test("a change asked for while the book's engine re-opens waits for its panels to attach again", async () => {
+  const f = fixture();
+  // A reading-mode switch: the engine detaches and a new one attaches in the same session.
+  f.detach();
+  expect(f.service.snapshot()).toBeNull();
+  // A caller that does not wait still meets a reader that is not ready.
+  expect(await f.service.setPanel("toc", false, undefined, { bookId: "book" }).catch((e) => e)).toMatchObject({
+    code: "reader/unavailable",
+  });
+  expect(await f.service.whenAttached("other")).toBeNull();
+  let attached: unknown = "pending";
+  void f.service.whenAttached("book").then((value) => {
+    attached = value;
+  });
+  const at = { bookId: "book", contentVersion: "v1", cfi: "at" };
+  f.reading.attach(f.id, { navigate: async () => at, step: async () => at }, at);
+  await tick();
+  // Ready, but the shell has not bound the panels to the new engine yet.
+  expect(attached).toBe("pending");
+  const noop = async () => {};
+  f.service.bind(f.id, "book", { apply: noop, applyWidth: noop, requestCommit: () => {} }, initial());
+  await tick();
+  expect(attached).toMatchObject({ sessionId: f.id, bookId: "book" });
+  // Attached panels answer at once.
+  expect(await f.service.whenAttached("book")).toMatchObject({ sessionId: f.id });
+});
+
+test("waiting for panels ends with the session, a failure or the caller, and never starts without an opening", async () => {
+  for (const end of ["replace", "failure", "close", "abort"]) {
+    const f = fixture();
+    f.detach();
+    const controller = new AbortController();
+    const waiting = f.service.whenAttached("book", controller.signal);
+    if (end === "replace") f.reading.begin("other");
+    if (end === "failure") f.reading.fail(f.id, new Error("failed"));
+    if (end === "close") f.reading.closed();
+    if (end === "abort") controller.abort();
+    expect(await waiting).toBeNull();
+  }
+  const f = fixture();
+  f.reading.closed();
+  expect(await f.service.whenAttached("book")).toBeNull();
+});

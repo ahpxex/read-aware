@@ -154,6 +154,56 @@ export class ReaderPanelsService {
     };
   }
 
+  /**
+   * `bookId`'s panels, once they are attached. Panels belong to a ready
+   * reader, and a reading-mode switch re-opens the book's engine inside the
+   * same reading session: until the new engine attaches, the reader is
+   * loading and the panels are detached. A change the reader asks for in that
+   * moment, such as closing the appearance popover right after picking
+   * Scroll, waits here instead of failing. Resolves at once when the panels
+   * are attached, and `null` when the reader is not opening this book, the
+   * session is replaced or fails, or `signal` aborts.
+   */
+  whenAttached(bookId: string, signal?: AbortSignal): Promise<ReaderPanelsSnapshot | null> {
+    const attached = this.snapshot();
+    if (attached) return Promise.resolve(attached.bookId === bookId ? attached : null);
+    const { sessionId } = this.reading.snapshot();
+    const reopening = () => {
+      const current = this.reading.snapshot();
+      return (
+        current.sessionId === sessionId &&
+        current.bookId === bookId &&
+        (current.status === "loading" || current.status === "ready")
+      );
+    };
+    if (!sessionId || this.reading.snapshot().status !== "loading" || !reopening() || signal?.aborted)
+      return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let done = false;
+      const stops: (() => void)[] = [];
+      const finish = (value: ReaderPanelsSnapshot | null) => {
+        if (done) return;
+        done = true;
+        for (const stop of stops) stop();
+        resolve(value);
+      };
+      const check = () => {
+        const next = this.snapshot();
+        if (next) finish(next.bookId === bookId ? next : null);
+        else if (!reopening()) finish(null);
+      };
+      const onAbort = () => finish(null);
+      signal?.addEventListener("abort", onAbort, { once: true });
+      stops.push(() => signal?.removeEventListener("abort", onAbort));
+      // Panels attach after the reader turns ready, so both changes are watched.
+      this.observers.add(check);
+      stops.push(() => this.observers.delete(check));
+      const stopReading = this.reading.observe(check);
+      if (done) stopReading();
+      else stops.push(stopReading);
+    });
+  }
+
   setPanel(
     panel: ReaderPanel,
     open: boolean,

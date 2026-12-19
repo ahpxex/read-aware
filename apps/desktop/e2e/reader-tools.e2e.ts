@@ -130,13 +130,12 @@ describe("the reader's tools", () => {
     let mode = await openAppearance(app);
     await app.getByRole("group", { name: "Apply to" }).getByRole("button", { name: "This book" }).click();
     await mode.getByRole("button", { name: "Scroll" }).click();
-    await expect(mode.getByRole("button", { name: "Scroll" })).toHaveAttribute("aria-pressed", "true");
+    // Escape at once, while the book re-opens in the new layout, still closes
+    // the popover, and without an error.
+    await app.keyboard.press("Escape");
+    await expect(mode).toHaveCount(0);
+    await expect(app.getByText("Something went wrong", { exact: false })).toHaveCount(0);
     await expect(engine).toHaveAttribute("flow", "scrolled");
-    // Escape closes the popover once the book has reflowed (see known issues).
-    await expect(async () => {
-      await app.keyboard.press("Escape");
-      await expect(mode).toHaveCount(0, { timeout: 1_000 });
-    }).toPass();
 
     await expect(async () => {
       await app.keyboard.press("ArrowDown");

@@ -70,8 +70,18 @@ export function newMailboxCore(): MailboxCore {
   return core;
 }
 
-function coreMailbox(core: MailboxCore, nowIso: () => string): Mailbox {
+/**
+ * The Durable Object answers `watch` with a WebSocket upgrade (101), which a
+ * plain `Response` cannot express outside the Workers runtime. The double
+ * records which account's doorbell the router opened and answers 200; the
+ * router's contract under test is who gets in, not the socket itself.
+ */
+function coreMailbox(core: MailboxCore, nowIso: () => string, onWatch: () => void): Mailbox {
   return {
+    watch: async () => {
+      onWatch();
+      return new Response(null, { status: 200 });
+    },
     append: async (events, maxEvents) => {
       const outcome = core.append(events, nowIso(), maxEvents);
       return outcome === "full" ? "full" : outcome.seqs;
@@ -126,6 +136,8 @@ export function makeRelay(
   let nowMs = 1_755_000_000_000;
   const nowIso = () => new Date(nowMs).toISOString();
   const mailboxes = new Map<string, Mailbox>();
+  /** Account ids whose doorbell socket the router opened, in order. */
+  const watchOpens: string[] = [];
   const reportPayloads = new Map<string, Uint8Array>();
   const background: Promise<unknown>[] = [];
   const blobFaults: BlobFaults = { failPut: null };
@@ -153,7 +165,7 @@ export function makeRelay(
     mailboxFor(accountId) {
       let mailbox = mailboxes.get(accountId);
       if (!mailbox) {
-        mailbox = coreMailbox(newMailboxCore(), nowIso);
+        mailbox = coreMailbox(newMailboxCore(), nowIso, () => watchOpens.push(accountId));
         mailboxes.set(accountId, mailbox);
       }
       return mailbox;
@@ -191,6 +203,7 @@ export function makeRelay(
       return Number(row.count);
     },
     reportPayloads,
+    watchOpens,
     /** Make blob puts whose key matches reject (null restores the shelf). */
     failBlobPuts(matches: ((key: string) => boolean) | null) {
       blobFaults.failPut = matches;

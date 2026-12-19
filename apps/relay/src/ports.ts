@@ -181,8 +181,8 @@ export interface Mailbox {
   wipe(): Promise<void>;
   /**
    * Accept a WebSocket Upgrade — the change doorbell (`{type:"changed",seq}`
-   * on every append). Optional: a transport without sockets (tests) omits it
-   * and the route answers 501.
+   * on every append). Optional: a transport without sockets omits it and the
+   * route answers 501.
    */
   watch?(req: Request): Promise<Response>;
 }

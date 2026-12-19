@@ -33,6 +33,7 @@ import { runViewRegressions } from "./foliate-view-regressions";
 import { runVisibleRangeRegressions } from "./foliate-visible-range-regressions";
 import { runDocumentLayoutRegressions } from "./reader-document-layout-regressions";
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
+import { runSectionCspRegressions } from "./reader-section-csp-regressions";
 import { runEvalBookParityRegressions } from "./eval-book-parity-regressions";
 
 export type RuntimeResult = { suite: string; name: string; passed: boolean; details?: string };
@@ -109,6 +110,7 @@ async function run(report: RuntimeReport): Promise<void> {
     ["scroll-chapter", () => runScrollChapterRegressions(view.View)],
     ["document-layout", () => runDocumentLayoutRegressions(view.View)],
     ["custom-typography", () => runCustomTypographyRegressions(paginator.Paginator)],
+    ["section-csp", () => runSectionCspRegressions(view.View)],
     ["fit", () => runFitRegressions(view.View)],
     ["open-layout", () => runOpenLayoutRegressions(view.View)],
     ["eval-book-parity", () => runEvalBookParityRegressions({ view })],

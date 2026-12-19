@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect as assert, test } fro
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";
 import { backToShelf, bookPage, coverOf, leaveReader, openBook, openReaderPanel, showReaderControls } from "./ui";
@@ -70,6 +70,67 @@ describe("books in other formats", () => {
     await contents.getByRole("button", { name: "Chapter One", exact: true }).click();
     await expect(contents).not.toBeInViewport();
     await expect(bookPage(app).getByText("Hello PDF world")).toBeInViewport();
+    await backToShelf(app);
+  });
+
+  test("shows a PDF's pages on a dark page color in scroll mode", async () => {
+    await openBook(app, FORMAT_BOOKS.pdf.title);
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Reading appearance" }).click();
+    await app.getByRole("group", { name: "Apply to" }).getByRole("button", { name: "This book" }).click();
+    await app.getByRole("combobox", { name: "Page Color" }).click();
+    await app.getByRole("option", { name: "Dark", exact: true }).click();
+    await app.getByRole("group", { name: "Reading Mode" }).getByRole("button", { name: "Scroll" }).click();
+    await app.keyboard.press("Escape");
+    // A PDF is laid out by the fixed-layout engine, which the setting drives too.
+    await expect(app.locator("foliate-fxl")).toHaveAttribute("flow", "scrolled");
+
+    // The second page, with text and a black square on white paper. Each page
+    // of a scrolled PDF is its own frame.
+    const frames = app.locator("iframe");
+    let page: Locator | undefined;
+    await expect(async () => {
+      page = undefined;
+      for (let index = 0; index < (await frames.count()) && !page; index++) {
+        const frame = frames.nth(index).frame();
+        if ((await frame.getByText("Hello PDF world").count()) > 0) page = frame;
+      }
+      if (!page) await app.keyboard.press("PageDown");
+      assert(page).toBeDefined();
+    }).toPass();
+
+    // The page is drawn again in the palette's colors: its paper becomes the
+    // dark background, and its ink stays readable on it. Scroll mode draws a
+    // page thousands of pixels across, where WebKit's filters return nothing,
+    // and the page vanished into the background.
+    await expect(async () => {
+      const colors = await (page as Locator)
+        .locator("canvas")
+        .first()
+        .evaluate((element) => {
+          const canvas = element as HTMLCanvasElement;
+          const background = getComputedStyle(canvas.ownerDocument.documentElement).backgroundColor;
+          const [r = 0, g = 0, b = 0] = background.match(/\d+/g)?.map(Number) ?? [];
+          const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+          if (!pixels) return null;
+          let paper = 0;
+          let ink = 0;
+          for (let index = 0; index < pixels.length; index += 4 * 7) {
+            const distance =
+              Math.abs((pixels[index] ?? 0) - r) +
+              Math.abs((pixels[index + 1] ?? 0) - g) +
+              Math.abs((pixels[index + 2] ?? 0) - b);
+            if (distance <= 6) paper++;
+            else if (distance >= 240) ink++;
+          }
+          return { background: [r, g, b], paper, ink };
+        });
+      assert(colors).not.toBeNull();
+      // A dark background covering most of the page, with ink on it.
+      assert(Math.max(...(colors?.background ?? [255]))).toBeLessThan(80);
+      assert(colors?.paper ?? 0).toBeGreaterThan(colors?.ink ?? 0);
+      assert(colors?.ink ?? 0).toBeGreaterThan(0);
+    }).toPass();
     await backToShelf(app);
   });
 

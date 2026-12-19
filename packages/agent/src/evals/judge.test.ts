@@ -153,6 +153,41 @@ describe("AgentEvalJudge", () => {
     );
   });
 
+  test("a verdict wrapped in prose is read on the first reply", async () => {
+    let calls = 0;
+    const judge = new AgentEvalJudge({
+      complete: async () => {
+        calls += 1;
+        return `Here is my verdict: ${verdictJson([1, 0.9])} Hope this helps!`;
+      },
+    });
+    const assessment = await judge.assess({ description: "d", rubric: RUBRIC, observation: observation("ok") });
+    expect(calls).toBe(1);
+    expect(assessment.passed).toBe(true);
+    expect(assessment.checks.map((check) => check.actual)).toEqual([1, 0.9]);
+  });
+
+  test("the retry shows the judge its rejected reply and what to send instead", async () => {
+    const prompts: string[] = [];
+    const judge = new AgentEvalJudge({
+      complete: async (prompt) => {
+        prompts.push(prompt);
+        return prompts.length === 1 ? "oops, I forgot the format" : verdictJson([1, 1]);
+      },
+    });
+    await judge.assess({ description: "d", rubric: RUBRIC, observation: observation("ok") });
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).not.toBe(prompts[0]);
+    expect(prompts[1]!.startsWith(prompts[0]!)).toBe(true);
+    expect(prompts[1]).toContain("oops, I forgot the format");
+    expect(prompts[1]).toContain(`exactly ${RUBRIC.length} criteria entries`);
+
+    const broken = new AgentEvalJudge({ complete: async () => "no verdict at all" });
+    await expect(broken.assess({ description: "d", rubric: RUBRIC, observation: observation("ok") })).rejects.toThrow(
+      'last reply began: "no verdict at all"',
+    );
+  });
+
   test("rejects verdicts whose criteria count mismatches the rubric", async () => {
     const judge = new AgentEvalJudge({ complete: async () => verdictJson([1]) });
     await expect(judge.assess({ description: "d", rubric: RUBRIC, observation: observation("ok") })).rejects.toThrow(

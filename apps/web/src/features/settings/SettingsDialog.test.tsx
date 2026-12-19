@@ -74,3 +74,38 @@ test("a section request opening the closed dialog on a phone lands on that page"
   expect(store.get(settingsSectionRequestAtom)).toBeNull();
   await act(async () => root.unmount());
 });
+
+test("a page a plugin requests is published as the plugin's doing, not a fresh user click", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { activeSettingsSectionAtom, settingsSectionRequestAtom, workspaceSourcesAtom } = await import(
+    "../../state/ui"
+  );
+  const { actorCause, causalActor, eventCause } = await import("../../platform/domain-actor");
+  const { initI18n } = await import("../../i18n");
+  await initI18n("en");
+  const store = createStore();
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      createElement(
+        Provider,
+        { store },
+        createElement(ToastProvider, null, createElement(SettingsDialog, { open: true, onClose() {} })),
+      ),
+    ),
+  );
+
+  // A plugin navigates the open dialog to a page.
+  const plugin = causalActor("plugin:navigator");
+  await act(async () => store.set(settingsSectionRequestAtom, "about", plugin));
+
+  expect(store.get(activeSettingsSectionAtom)).toBe("about");
+  const sources = store.get(workspaceSourcesAtom);
+  // Both the page shown and the consumed request trace back to the plugin.
+  expect(eventCause(sources.section)).toBe(actorCause(plugin));
+  expect(eventCause(sources.sectionRequest)).toBe(actorCause(plugin));
+  await act(async () => root.unmount());
+  container.remove();
+});

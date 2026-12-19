@@ -989,7 +989,7 @@ export function ReaderShellOverlay({
               // fade): a hidden dock leaves the tab order and the accessibility
               // tree even where `inert` and the standalone `translate` property
               // behind `translate-x-*` are missing (Chrome < 102 / < 104).
-              "flex min-h-0 flex-col transition-[transform,opacity,visibility] duration-200 ease-out",
+              "flex min-h-0 flex-col transition-[translate,opacity,visibility] duration-200 ease-out",
               "relative h-full shrink-0 border-r border-border-strong/70",
               leftShown && sideOpen
                 ? "pointer-events-auto visible translate-x-0 opacity-100"
@@ -1027,7 +1027,7 @@ export function ReaderShellOverlay({
           // blurs it and drops the panel out of the tab order while closed.
           inert={!chatShown}
           className={cn(
-            "flex min-h-0 flex-col transition-[transform,opacity,visibility] duration-200 ease-out",
+            "flex min-h-0 flex-col transition-[translate,opacity,visibility] duration-200 ease-out",
             isPhone ? "absolute inset-0" : "relative h-full shrink-0 border-l border-border-strong/70",
             chatShown
               ? "pointer-events-auto visible translate-x-0 opacity-100"

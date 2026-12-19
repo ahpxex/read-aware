@@ -33,7 +33,11 @@ export function firstShownCharacter(range: Range): Range | null {
   const SHOW_TEXT = 0x4,
     TEXT_NODE = 3;
   const walker = doc.createTreeWalker(range.commonAncestorContainer, SHOW_TEXT);
-  if (range.startContainer.nodeType === TEXT_NODE) walker.currentNode = range.startContainer;
+  // Start the walk where the range starts, not at the top of the chapter: it
+  // runs on every relocate. A range that starts in an element (a page opening
+  // with an image) starts before that element's child at the offset.
+  const start = range.startContainer;
+  walker.currentNode = start.nodeType === TEXT_NODE ? start : (start.childNodes[range.startOffset] ?? start);
   for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
     if (node.nodeType !== TEXT_NODE || !range.intersectsNode(node)) continue;
     const text = node.textContent ?? "";

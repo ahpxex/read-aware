@@ -185,6 +185,19 @@ test("a page's first shown character skips the whitespace before a heading and s
   mid.setEnd(document.body, document.body.childNodes.length);
   expect(firstShownCharacter(mid)?.startOffset).toBe(2);
 
+  // A page that starts in an element (one opening with an image) starts at its child at the offset.
+  const section = document.querySelector("section")!;
+  const paragraph = document.querySelector("p")!;
+  const fromElement = document.createRange();
+  fromElement.setStart(section, [...section.childNodes].indexOf(paragraph));
+  fromElement.setEnd(document.body, document.body.childNodes.length);
+  expect(firstShownCharacter(fromElement)?.startContainer.textContent).toBe("Text.");
+  // An offset past the element's last child: what follows the element.
+  const pastEnd = document.createRange();
+  pastEnd.setStart(paragraph, paragraph.childNodes.length);
+  pastEnd.setEnd(document.body, document.body.childNodes.length);
+  expect(firstShownCharacter(pastEnd)).toBeNull();
+
   // Only whitespace in the range: nothing is shown.
   const blank = document.createRange();
   blank.setStart(document.body.firstChild!, 0);

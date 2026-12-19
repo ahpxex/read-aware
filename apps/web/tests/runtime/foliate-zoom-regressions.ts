@@ -1,4 +1,5 @@
 import type { FixedLayout } from "../../foliate-js/src/fixed-layout";
+import { firstUnitInView, pageTextReady } from "../../src/features/reader/lib/fixed-page-text";
 import { makePDFFixture } from "../fixtures/foliate-pdf";
 
 type Modules = {
@@ -34,6 +35,9 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
   };
   const assert = (value: boolean, message: string) => {
     if (!value) throw new Error(message);
+  };
+  const equal = (actual: unknown, expected: unknown, what: string) => {
+    if (actual !== expected) throw new Error(`${what}: expected ${String(expected)}, received ${String(actual)}`);
   };
   const waitFor = async (stage: string, condition: () => boolean, timeout = 10000) => {
     const deadline = Date.now() + timeout;
@@ -803,6 +807,78 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
       } finally {
         await reader.close();
       }
+    }
+  });
+
+  // A text unit's place on a fixed-layout page: the page counts as displayed
+  // whole, so where the reader is on it is a matter of scrolling. Reading by
+  // the sentence starts at the first unit not yet scrolled past the top.
+  const pageLines = (doc: Document) =>
+    [...doc.querySelectorAll<HTMLElement>(".textLayer span")]
+      .filter((span) => span.textContent?.trim() && !span.querySelector("span"))
+      .map((span) => {
+        const range = doc.createRange();
+        range.selectNodeContents(span);
+        return range;
+      });
+
+  await check("the first unit in view on a zoomed PDF page is the first one not scrolled past", async () => {
+    const reader = await open("paginated", 1);
+    try {
+      const { renderer } = reader;
+      renderer.setZoom({ fit: "page", factor: 3 });
+      await waitFor("the zoomed raster", () => pageTextReady(reader.page()!) && pageLines(reader.page()!).length >= 2);
+      const units = pageLines(reader.page()!);
+      const text = units.map((unit) => unit.toString()).join(" | ");
+      assert(text.includes("Hello PDF world") && text.includes("Go to final chapter"), `Unexpected page text: ${text}`);
+      const first = units.findIndex((unit) => unit.toString().includes("Hello PDF world"));
+      const second = units.findIndex((unit) => unit.toString().includes("Go to final chapter"));
+      // A line's box on screen: the frame's own coordinates, placed and scaled.
+      const onScreen = (unit: Range) => {
+        const box = reader.box();
+        const frame = reader.page()!.defaultView!.frameElement!;
+        const scale = box.height / frame.clientHeight;
+        const rect = unit.getBoundingClientRect();
+        return { top: box.top + rect.top * scale, bottom: box.top + rect.bottom * scale };
+      };
+      renderer.scrollTop = 0;
+      equal(firstUnitInView(units, reader.host()), first, "unit in view at the page's top");
+      // Scroll the first line just past the top: the reader is at the second.
+      renderer.scrollTop += onScreen(units[first]!).bottom - reader.host().top + 4;
+      assert(onScreen(units[second]!).bottom > reader.host().top, "The second line scrolled out of view too");
+      equal(firstUnitInView(units, reader.host()), second, "unit in view past the first line");
+      // Past every line: the last one, never "none".
+      renderer.scrollTop = renderer.scrollHeight;
+      equal(firstUnitInView(units, reader.host()), units.length - 1, "unit in view past every line");
+      equal(firstUnitInView([], reader.host()), -1, "unit in view without units");
+    } finally {
+      await reader.close();
+    }
+  });
+
+  await check("showing a range in a locked view leaves the held axis where it is", async () => {
+    const reader = await open("paginated", 1);
+    try {
+      const { renderer } = reader;
+      renderer.setZoom({ fit: "page", factor: 3 });
+      renderer.scrollLeft = 150;
+      renderer.scrollTop = 0;
+      renderer.setViewLocked(true);
+      assert(renderer.lockedAxis === "x", `A portrait page locked ${renderer.lockedAxis}`);
+      await waitFor("the zoomed raster", () => pageTextReady(reader.page()!) && pageLines(reader.page()!).length >= 2);
+      const line = pageLines(reader.page()!).find((unit) => unit.toString().includes("Go to final chapter"));
+      if (!line) throw new Error("Missing the line to show");
+      // The line starts left of the held column and below the view's top:
+      // unlocked, showing it would scroll both ways.
+      await renderer.scrollToAnchor(line);
+      near(renderer.scrollLeft, 150, "held column after showing a range");
+      assert(renderer.scrollTop > 0, "Showing the range did not scroll down to it");
+      renderer.setViewLocked(false);
+      renderer.scrollTop = 0;
+      await renderer.scrollToAnchor(line);
+      assert(renderer.scrollLeft < 150, "Unlocked, showing a range left of the view did not scroll to it");
+    } finally {
+      await reader.close();
     }
   });
 

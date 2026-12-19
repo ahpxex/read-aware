@@ -76,10 +76,17 @@ export interface ReadAwareLaunchOptions {
   /** Book files imported with `ra import` before the app starts. */
   library?: string[];
   viewport?: Viewport;
+  /** Leave the profile (data, `app.log`) behind on close; see `KEEP_PROFILES_ENV`. */
   keepProfile?: boolean;
   /** The system language the app starts under; English unless a test asks for another. */
   locale?: string;
 }
+
+/**
+ * Set to `1` to keep every instance's profile, its `app.log` included, after
+ * the instance closes. CI sets it and uploads the profiles when a run fails.
+ */
+export const KEEP_PROFILES_ENV = "READAWARE_E2E_KEEP_PROFILES";
 
 /** Starts an isolated ReadAware with a throwaway library. */
 export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Promise<LaunchedApp> {
@@ -88,7 +95,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     binary: APP_BINARY,
     identifier: E2E_IDENTIFIER,
     viewport: options.viewport,
-    keepProfile: options.keepProfile,
+    keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
     locale: options.locale ?? "en-US",
     seed: async (profile) => {
       if (!options.library?.length) return;

@@ -22,6 +22,11 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 对应平台的 debug 包（带 `understudy` feature，前端打进包里，不需要 dev server），不要同时跑：两边的构建
 写同一份前端产物。
 
+CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR 和 `main` 跑全部桌面套件，
+命令与本机相同。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
+各实例的 `app.log` 作为 artifact `e2e-app-logs` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
+`understudy-*` 下。
+
 ## ReadAware 的接入
 
 - `bun run dev` 带 cargo feature `understudy` 构建。这个 feature 接入
@@ -162,7 +167,7 @@ AI、插件和同步的用例不连外网，换成本机的假服务：
 - 会影响系统的功能：开机启动、系统词典、通知的实际弹出。
 - 手机上的触摸手势（滑动翻页、长按菜单）：Understudy 只合成 DOM 事件，不合成触摸。手机用例只覆盖手机构建
   特有的部分，功能本身由桌面用例覆盖。
-- 真机、Windows 和 Linux 上的运行；CI 还没有接入。
+- 真机、Windows 和 Linux 上的运行：CI 只在 macOS 上跑桌面套件，手机套件只在本机跑。
 
 ## 符合设计、用例绕开的行为
 

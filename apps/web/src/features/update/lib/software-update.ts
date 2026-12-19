@@ -24,7 +24,12 @@ export type InstallSoftwareUpdateResult = "installer-started" | "permission-requ
 const ANDROID_CHECK_TIMEOUT_MS = 45_000;
 const ANDROID_INSTALL_TIMEOUT_MS = 6 * 60_000;
 
-async function invokeWithTimeout<T>(command: string, timeoutMs: number, args?: Record<string, unknown>): Promise<T> {
+/** An update command that answers within `timeoutMs`, or rejects with `ui/timeout`. */
+export async function invokeWithTimeout<T>(
+  command: string,
+  timeoutMs: number,
+  args?: Record<string, unknown>,
+): Promise<T> {
   let timer: number | undefined;
   try {
     return await Promise.race([

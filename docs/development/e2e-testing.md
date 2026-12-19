@@ -179,6 +179,11 @@ AI、插件和同步的用例不连外网，换成本机的假服务：
   没有登录，密码在插件设置里。现在错误文案按同步后端区分（`describeSyncErrorCode`、`describeSyncError`），
   插件传输的网络、服务器、限流、认证和检查点几类错误有自己的文案，8 种语言都有（单元测试
   `sync-errors.test.ts`、`sync-failure-copy.test.ts`）。两个用例在修复前都失败。
+- 在 CI 的 macOS runner 上，WebDAV 插件设置在启动后约 3 秒打开，那时插件还在激活。激活会换掉插件数据的
+  revision，已经打开的设置表单只认打开时的 revision，又没人通知它，于是之后填的地址、用户名和密码都被拒
+  （"Reopen plugin settings after an update"），读者得关掉设置再打开才能保存。现在 revision 可以订阅，
+  插件设置页在 revision 换掉时按新 revision 重建表单，和插件存储变化时一样（单元测试
+  `plugin-data-access.test.ts`）。本机启动快，这个窗口不到一秒，所以只在 CI 上复现。
 
 ## 没有覆盖的部分
 

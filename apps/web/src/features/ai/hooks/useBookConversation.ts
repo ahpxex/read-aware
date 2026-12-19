@@ -8,7 +8,7 @@ import {
 } from "../../../platform/domain-actor";
 import { readingRuntime } from "../../../domain/reading-runtime";
 import { activeGlobalThreadSourceAtom } from "../state/global-thread";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { errorCode } from "@read-aware/core";
 import { useTranslation } from "../../../i18n";
 import { onAppEvent } from "../../../platform/app-events";
@@ -18,6 +18,7 @@ import { appendStreamChunk, finalizeParts, partsText } from "../lib/chat-stream"
 import { getChatTransport } from "../lib/chat-transport";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage, ChatReadingCursor } from "../lib/chat-types";
 import { loadConversation, saveConversation } from "../lib/conversation-store";
+import { liveTurns, type ConversationTurnState, type LiveTurn } from "../lib/live-turns";
 
 function useConversationValue<T>(initial: T, id: string) {
   const [state, setState] = useState(() => stampEventCause({ value: initial, id }, "system"));
@@ -54,6 +55,17 @@ export interface BookConversation {
  * transcript renders the inline error row + retry on it.
  */
 const log = createLogger("ai");
+const NO_PARTS: readonly ChatAssistantPart[] = [];
+
+/** A conversation with no turn yet: not streaming, one stable stamped value per id. */
+function idleStreamingFor(cache: Map<string, ConversationTurnState["streaming"]>, id: string) {
+  let value = cache.get(id);
+  if (!value) {
+    value = stampEventCause({ value: false, id }, "system");
+    cache.set(id, value);
+  }
+  return value;
+}
 
 export function useBookConversation(
   bookId: string,
@@ -65,20 +77,25 @@ export function useBookConversation(
   const { t } = useTranslation("ai");
   const [messages, setMessages, messagesSource] = useConversationValue<ChatMessage[]>([], bookId);
   const [isLoading, setIsLoading, loadingSource] = useConversationValue(true, bookId);
-  const [isStreaming, setIsStreaming, streamingSource] = useConversationValue(false, bookId);
-  const [streamingParts, setStreamingParts] = useState<ChatAssistantPart[]>([]);
-  const [status, setStatus] = useState<string | null>(null);
+  // The conversation's running turn lives outside this view (see LiveTurns):
+  // the view may unmount mid-turn — the agent opening a book replaces the
+  // Agent page — and a view mounted later shows the same turn.
+  const subscribeTurn = useCallback((listener: () => void) => liveTurns.subscribe(bookId, listener), [bookId]);
+  const getTurn = useCallback(() => liveTurns.get(bookId), [bookId]);
+  const turnState = useSyncExternalStore(subscribeTurn, getTurn, getTurn);
+  const [idleStreaming] = useState(() => new Map<string, ConversationTurnState["streaming"]>());
+  const streamingSource = turnState?.streaming ?? idleStreamingFor(idleStreaming, bookId);
+  const isStreaming = streamingSource.value;
+  const streamingParts = (turnState?.turn?.parts ?? NO_PARTS) as ChatAssistantPart[];
+  const status = turnState?.turn?.status ?? null;
 
-  const abortRef = useRef<AbortController | null>(null);
   // Latest committed messages, reachable synchronously inside the async turn.
   const messagesRef = useRef<ChatMessage[]>([]);
   messagesRef.current = messages;
-  // Turn-in-flight marker + deferred sync reload; refs because the stream
-  // callbacks and the app-event handler both need the value synchronously.
-  const inFlightRef = useRef(false);
+  // Deferred sync reload; a ref because the app-event handler and the turn's
+  // end both need the value synchronously.
   const pendingReloadRef = useRef<object | null>(null);
   const reloadRevision = useRef(0);
-  const stopRef = useRef<((source: DomainActor) => void) | null>(null);
   // Which conversation the hook is currently mounted on — a reload resolving
   // after the user switched books must not paint the old transcript.
   const mountedIdRef = useRef(bookId);
@@ -122,15 +139,14 @@ export function useBookConversation(
     published.current = { messages: messagesSource, loading: loadingSource, streaming: streamingSource };
   }, [bookId, thread, isLoading, isStreaming, messages.length, messagesSource, loadingSource, streamingSource]);
 
-  // (Re)load the persisted conversation when the book changes; abort any
-  // in-flight turn from the previous book.
+  // (Re)load the persisted conversation when the book changes. A turn still
+  // running in the previous conversation goes on and commits there.
   useEffect(() => {
     let alive = true;
     const source = openingSource.current;
     reloadRevision.current++;
     pendingReloadRef.current = null;
     setMessages([], source);
-    setIsStreaming(false, source);
     setIsLoading(true, source);
     void loadConversation(bookId)
       .then((loaded) => {
@@ -143,9 +159,8 @@ export function useBookConversation(
       });
     return () => {
       alive = false;
-      stopRef.current?.(causalActor("system"));
     };
-  }, [bookId, thread, setMessages, setIsLoading, setIsStreaming]);
+  }, [bookId, thread, setMessages, setIsLoading]);
 
   /**
    * Re-read the persisted transcript (a sync pull may have merged peer
@@ -164,14 +179,14 @@ export function useBookConversation(
       );
       pendingReloadRef.current = stampEventCause({}, source);
       const revision = ++reloadRevision.current;
-      if (inFlightRef.current) return;
+      if (liveTurns.running(mountedIdRef.current)) return;
       const id = mountedIdRef.current,
         owner = bindingRef.current;
       void loadConversation(id)
         .then((loaded) => {
           if (mountedIdRef.current !== id || bindingRef.current !== owner || revision !== reloadRevision.current)
             return;
-          if (inFlightRef.current) return;
+          if (liveTurns.running(id)) return;
           pendingReloadRef.current = null;
           setMessages(loaded, source);
         })
@@ -186,6 +201,22 @@ export function useBookConversation(
     () => onAppEvent("conversations-changed", (event) => reloadFromStore(actorFromEvent(event))),
     [reloadFromStore],
   );
+
+  // When this conversation's turn ends, a view that did not send it (it was
+  // sent from a view since unmounted) reloads the transcript the turn
+  // committed, as does the sending view when a sync pull landed meanwhile.
+  const lastTurnRef = useRef<{ id: string; turn: LiveTurn } | null>(null);
+  useEffect(() => {
+    const running = turnState?.turn ?? null;
+    const last = lastTurnRef.current;
+    lastTurnRef.current = running ? { id: bookId, turn: running } : null;
+    if (running || !turnState?.committed || last?.id !== bookId) return;
+    if (last.turn.owner === bindingRef.current && !pendingReloadRef.current) return;
+    const source = actorFromEvent(turnState.streaming);
+    void turnState.committed
+      .then(() => reloadRef.current(source))
+      .catch((error) => log.warn("Conversation reload after a turn failed", error));
+  }, [bookId, turnState]);
 
   const persist = useCallback(
     (next: ChatMessage[], source: DomainActor, owner = bindingRef.current) => {
@@ -206,15 +237,9 @@ export function useBookConversation(
         owner = bindingRef.current;
       let completionSource = source;
       const withUser = [...history, userMessage];
-      inFlightRef.current = true;
       const persisted = persist(withUser, source, owner);
 
-      setStreamingParts([]);
-      setStatus(null);
-      setIsStreaming(true, source);
-
       const controller = new AbortController();
-      abortRef.current = controller;
       const stop = (origin: DomainActor) => {
         if (controller.signal.aborted) return;
         completionSource = actorFromEvent(
@@ -222,7 +247,7 @@ export function useBookConversation(
         );
         controller.abort();
       };
-      stopRef.current = stop;
+      let live = liveTurns.start(bookId, { parts: [], status: null, stop, owner }, source);
 
       const work = (async () => {
         let assembled: ChatAssistantPart[] = [];
@@ -249,10 +274,10 @@ export function useBookConversation(
           for await (const chunk of stream) {
             if (controller.signal.aborted) break;
             if (chunk.type === "status") {
-              setStatus(chunk.status);
+              live = liveTurns.update(bookId, live, { status: chunk.status });
             } else {
               assembled = appendStreamChunk(assembled, chunk);
-              setStreamingParts(assembled);
+              live = liveTurns.update(bookId, live, { parts: assembled });
             }
           }
         } catch (err) {
@@ -287,38 +312,28 @@ export function useBookConversation(
             };
             committed = persist([...withUser, assistantMessage], completionSource, owner);
           }
-          if (abortRef.current === controller) {
-            if (bindingRef.current === owner) {
-              setStreamingParts([]);
-              setStatus(null);
-              setIsStreaming(false, completionSource);
-            }
-            stopRef.current = null;
-            abortRef.current = null;
-            inFlightRef.current = false;
-          }
-          // A sync pull landed mid-turn: reload now that the turn's own
-          // persist has the transcript on disk.
-          if (pendingReloadRef.current) {
-            const deferredSource = actorFromEvent(pendingReloadRef.current);
-            pendingReloadRef.current = null;
-            void committed
-              .then(() => reloadRef.current(deferredSource))
-              .catch((error) => log.warn("Deferred conversation reload failed", error));
-          }
+          // Ends in the same tick as the sending view's committed messages, so
+          // it never shows the reply twice; other views reload once it is on
+          // disk (see the turn-end effect above).
+          liveTurns.end(bookId, live, completionSource, committed);
           await committed;
         }
       })();
       conversationRuntime.track(bookId, stop, work);
     },
-    [bookId, bookTitle, thread, persist, setIsStreaming, t],
+    [bookId, bookTitle, thread, persist, t],
   );
 
   const send = useCallback(
     (text: string, attachments?: ChatAttachment[]) => {
       const trimmed = text.trim();
       const hasAttachment = !!attachments && attachments.length > 0;
-      if ((!trimmed && !hasAttachment) || isLoading || inFlightRef.current || !conversationRuntime.canStart(bookId))
+      if (
+        (!trimmed && !hasAttachment) ||
+        isLoading ||
+        liveTurns.running(bookId) ||
+        !conversationRuntime.canStart(bookId)
+      )
         return false;
 
       const userMessage: ChatMessage = {
@@ -335,7 +350,7 @@ export function useBookConversation(
   );
 
   const retry = useCallback(() => {
-    if (isLoading || inFlightRef.current || !conversationRuntime.canStart(bookId)) return false;
+    if (isLoading || liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return false;
     const current = messagesRef.current;
     let lastUserIndex = -1;
     for (let i = current.length - 1; i >= 0; i -= 1) {
@@ -352,8 +367,8 @@ export function useBookConversation(
   }, [bookId, isLoading, runTurn]);
 
   const stop = useCallback(() => {
-    stopRef.current?.(causalActor("user"));
-  }, []);
+    liveTurns.running(bookId)?.stop(causalActor("user"));
+  }, [bookId]);
 
   const clear = useCallback(async () => {
     const source = causalActor("user"),

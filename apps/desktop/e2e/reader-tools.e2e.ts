@@ -27,6 +27,31 @@ async function openAppearance(app: App) {
   return mode;
 }
 
+/**
+ * Scrolls down over the empty space below the visible section, outside the
+ * book's own frame. The driver has no wheel, so this dispatches the events a
+ * scroll there produces, at the element under that point. Returns false, doing
+ * nothing, when the section reaches the bottom of the window.
+ */
+function wheelBelowSection(app: App): Promise<boolean> {
+  return app
+    .locator("iframe")
+    .first()
+    .evaluate((frame) => {
+      const rect = frame.getBoundingClientRect();
+      const y = rect.bottom + 40;
+      if (y > window.innerHeight - 80) return false;
+      const x = rect.left + rect.width / 2;
+      const target = frame.ownerDocument.elementFromPoint(x, y);
+      if (!target || target === frame) return false;
+      for (let step = 0; step < 4; step++) {
+        const init = { deltaY: 120, clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true };
+        target.dispatchEvent(new WheelEvent("wheel", init));
+      }
+      return true;
+    });
+}
+
 describe("the reader's tools", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
@@ -167,6 +192,23 @@ describe("the reader's tools", () => {
     await expect(mode).toHaveCount(0);
     await expect(app.getByText("Something went wrong", { exact: false })).toHaveCount(0);
     await expect(engine).toHaveAttribute("flow", "scrolled");
+
+    // A short section ends well above the window's bottom. A scroll over the
+    // empty space below it lands outside the book's frame, and still has to
+    // carry the reader on to the next section.
+    const sectionText = () => bookPage(app).locator("body").innerText();
+    let before = "";
+    let wheeled = false;
+    for (let page = 0; page < 6 && !wheeled; page++) {
+      // A section crossing still in flight swallows a push (it would be the
+      // same gesture's leftover momentum), so let the last one settle first.
+      await Bun.sleep(1000);
+      before = await sectionText();
+      wheeled = await wheelBelowSection(app);
+      if (!wheeled) await app.keyboard.press("PageDown");
+    }
+    assert(wheeled).toBe(true);
+    await expect(async () => assert(await sectionText()).not.toBe(before)).toPass();
 
     await expect(async () => {
       await app.keyboard.press("ArrowDown");

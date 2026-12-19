@@ -40,7 +40,7 @@ export const DEV_IDENTIFIER = "com.readaware.app.dev";
 /** The identity of the e2e build. */
 export const E2E_IDENTIFIER = (JSON.parse(readFileSync(E2E_CONFIG, "utf8")) as { identifier: string }).identifier;
 
-/** Builds the plugins, the reader engine and both binaries, and serves the frontend. */
+/** Builds the plugins, the reader engine and both binaries, and serves a warmed-up frontend. */
 export async function prepare(log: (line: string) => void = () => {}): Promise<Prepared> {
   log("Building the bundled plugins and the reader engine…");
   await run([process.execPath, "run", "--filter", "@read-aware/desktop", "prepare:plugins"], REPO_ROOT);
@@ -66,7 +66,14 @@ export async function prepare(log: (line: string) => void = () => {}): Promise<P
       TAURI_CONFIG: readFileSync(E2E_CONFIG, "utf8"),
     },
   );
-  return serveFrontend(log);
+  const served = await serveFrontend(log);
+  try {
+    await warmFrontend(frontendOrigin(), log);
+  } catch (error) {
+    await served.stop?.();
+    throw error;
+  }
+  return served;
 }
 
 let preparing: Promise<Prepared> | undefined;
@@ -171,6 +178,92 @@ async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
     await Bun.sleep(100);
   }
   return { stop: () => child.kill() };
+}
+
+/** Passes over the module graph before `warmFrontend` gives up on it settling. */
+const WARM_UP_PASSES = 5;
+
+/**
+ * Has the dev server compile the app's whole module graph (the entry, every
+ * static and dynamic import, lazily loaded sections included) before any
+ * instance opens it, and repeats until a pass finds the same pre-bundled
+ * dependencies as the one before.
+ *
+ * Vite compiles a module when it is first requested and pre-bundles a
+ * dependency when it first sees it imported, reloading the open pages when
+ * that changes the bundle. Left to the instances, a cold server (a fresh CI
+ * runner) does that work while the first few apps start at once: on CI their
+ * plugins' activation timed out and Settings took longer than a test waits.
+ * Done here, no page is open yet, and every instance gets a ready frontend.
+ */
+async function warmFrontend(origin: string, log: (line: string) => void): Promise<void> {
+  log("Warming up the frontend…");
+  let previous: string | undefined;
+  for (let pass = 0; pass < WARM_UP_PASSES; pass++) {
+    const urls = await crawlModules(origin);
+    const dependencies = [...urls]
+      .filter((url) => url.startsWith("/node_modules/.vite/"))
+      .sort()
+      .join("\n");
+    if (dependencies === previous) {
+      log(`Warmed up ${urls.size} modules in ${pass + 1} passes.`);
+      return;
+    }
+    previous = dependencies;
+  }
+  throw new Error(`The frontend's pre-bundled dependencies still changed after ${WARM_UP_PASSES} passes.`);
+}
+
+/** Import specifiers of a page or a module as the dev server serves them. */
+const IMPORTS = [
+  /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
+  /\bimport\s*["']([^"']+)["']/g,
+  /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  /<script\b[^>]*\bsrc="([^"]+)"/g,
+];
+
+/** Requests the page and every module it reaches; returns the URLs requested. */
+async function crawlModules(origin: string): Promise<Set<string>> {
+  const seen = new Set<string>(["/"]);
+  const queue = ["/"];
+  const visit = async (path: string) => {
+    const response = await fetch(new URL(path, origin));
+    // A failed module fails the app the same way when it loads it; the
+    // crawl only warms what loads.
+    if (!response.ok) return;
+    const type = response.headers.get("content-type") ?? "";
+    if (!/javascript|html/.test(type)) return;
+    const text = await response.text();
+    for (const pattern of IMPORTS) {
+      for (const [, specifier] of text.matchAll(pattern)) {
+        if (!specifier?.startsWith("/") || specifier.startsWith("//") || seen.has(specifier)) continue;
+        seen.add(specifier);
+        queue.push(specifier);
+      }
+    }
+  };
+  // A few requests at a time, as a page loading its modules makes them. A
+  // worker stops once nothing is queued and no request that could queue more
+  // is still running.
+  let running = 0;
+  const workers = Array.from({ length: 8 }, async () => {
+    for (;;) {
+      const path = queue.shift();
+      if (path === undefined) {
+        if (running === 0) return;
+        await Bun.sleep(10);
+        continue;
+      }
+      running++;
+      try {
+        await visit(path);
+      } finally {
+        running--;
+      }
+    }
+  });
+  await Promise.all(workers);
+  return seen;
 }
 
 export async function run(command: string[], cwd: string, env: Record<string, string> = {}): Promise<void> {

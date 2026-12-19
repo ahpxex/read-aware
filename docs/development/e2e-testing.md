@@ -39,7 +39,9 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR
   不会覆盖 `bun run dev` 正在运行的二进制。
 - `apps/desktop/e2e/readaware.ts` 是 ReadAware 的 harness：
   - 构建插件、阅读引擎和 `read-aware-desktop`、`ra` 两个二进制；
-  - 在 `localhost:5186` 提供前端；
+  - 在 `localhost:5186` 提供前端，并在启动任何实例之前预热：按页面会发出的请求把整个模块图（包括懒加载的
+    部分）请求一遍，直到某一轮发现的预打包依赖和上一轮相同。否则冷的 Vite 会在头几个实例同时启动时才编译模块、
+    预打包依赖并刷新已打开的页面；CI 第一次运行时，这让插件激活超时、设置页超过用例的等待时间；
   - 用 `ra init`、`ra import` 把书导入隔离 profile；
   - 判断应用是否就绪：`#root` 已挂载，启动闪屏已消失。
   `apps/desktop/understudy.config.ts` 把这些交给 Understudy 的测试运行器和命令行。

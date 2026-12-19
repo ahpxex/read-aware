@@ -379,15 +379,8 @@ pub fn import_book(
 
     if request.dedupe_by_name {
         let conn = db.0.lock()?;
-        let same_file: Option<String> = conn
-            .query_row(
-                "SELECT id FROM books WHERE file_name = ?1 AND file_size = ?2 LIMIT 1",
-                params![request.file_name, size],
-                |row| row.get(0),
-            )
-            .optional()?;
-        if let Some(existing) = same_file.and_then(|id| get_book_inner(&conn, &id).transpose()) {
-            return Ok(ImportBookOutcome::Duplicate { book: existing? });
+        if let Some(existing) = same_file_inner(&conn, request, size)? {
+            return Ok(ImportBookOutcome::Duplicate { book: existing });
         }
     }
 
@@ -408,6 +401,29 @@ pub fn import_book(
         }
     }
     outcome
+}
+
+/// A book already on the shelf under this file name and size, when the
+/// request dedupes by name.
+fn same_file_inner(
+    conn: &rusqlite::Connection,
+    request: &ImportBookRequest,
+    size: i64,
+) -> Result<Option<LibraryBook>, CommandError> {
+    if !request.dedupe_by_name {
+        return Ok(None);
+    }
+    let same_file: Option<String> = conn
+        .query_row(
+            "SELECT id FROM books WHERE file_name = ?1 AND file_size = ?2 LIMIT 1",
+            params![request.file_name, size],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match same_file {
+        Some(id) => get_book_inner(conn, &id),
+        None => Ok(None),
+    }
 }
 
 fn stage_and_commit(
@@ -487,6 +503,20 @@ fn stage_and_commit(
 
     let mut conn = db.0.lock()?;
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    // The dedupe above ran before this write lock: another import of the same
+    // file (a second pick, or the CLI beside the app) may have committed since.
+    // Under the lock the verdict is final. This import's staged files are
+    // released by its intent, like any import that does not commit.
+    let committed_twin = match same_file_inner(&tx, request, staged.byte_size)? {
+        Some(book) => Some(book),
+        None => match find_book_by_sha_inner(&tx, &staged.sha256, Some(book_id))? {
+            Some(existing_id) => get_book_inner(&tx, &existing_id)?,
+            None => None,
+        },
+    };
+    if let Some(book) = committed_twin {
+        return Ok(ImportBookOutcome::Duplicate { book });
+    }
     let stamps = next_local_stamps(&tx, drafts.len())?;
     let events: Vec<EventRow> = drafts
         .into_iter()

@@ -141,6 +141,83 @@ fn the_same_file_again_is_a_duplicate_by_name_or_by_content() {
 }
 
 #[test]
+fn two_imports_of_the_same_file_at_once_make_one_book() {
+    // Two pickers (or the app and the CLI) can import the same file at the
+    // same moment: both pass the early dedupe before either commits. Large
+    // enough that hashing and copying overlap; repeated to catch the window.
+    let text = PROSE.repeat(64 * 1024);
+    for round in 0..6 {
+        let lib = library();
+        let path = source(&lib, "book.txt", &text);
+        let requests = [request("book.txt"), request("book.txt")];
+        let start = std::sync::Barrier::new(2);
+        let outcomes: Vec<ImportBookOutcome> = std::thread::scope(|scope| {
+            let workers: Vec<_> = requests
+                .iter()
+                .map(|req| {
+                    let (lib, path, start) = (&lib, &path, &start);
+                    scope.spawn(move || {
+                        start.wait();
+                        import(lib, req, path)
+                    })
+                })
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| worker.join().unwrap().unwrap())
+                .collect()
+        });
+        let imported: Vec<_> = outcomes
+            .iter()
+            .filter_map(|outcome| match outcome {
+                ImportBookOutcome::Imported { book, .. } => Some(book.id.clone()),
+                ImportBookOutcome::Duplicate { .. } => None,
+            })
+            .collect();
+        assert_eq!(
+            imported.len(),
+            1,
+            "round {round}: {} imports",
+            imported.len()
+        );
+        let duplicate_of: Vec<_> = outcomes
+            .iter()
+            .filter_map(|outcome| match outcome {
+                ImportBookOutcome::Duplicate { book } => Some(book.id.clone()),
+                ImportBookOutcome::Imported { .. } => None,
+            })
+            .collect();
+        assert_eq!(duplicate_of, imported, "round {round}");
+        assert_eq!(
+            count(&lib, "SELECT COUNT(*) FROM books"),
+            1,
+            "round {round}"
+        );
+        assert_eq!(
+            count(
+                &lib,
+                "SELECT COUNT(*) FROM blob_objects WHERE key LIKE 'bookfile:%' AND deleted_at IS NULL"
+            ),
+            1,
+            "round {round}: the duplicate's copy is released"
+        );
+        for req in requests.iter().filter(|req| req.book_id != imported[0]) {
+            assert!(!lib
+                .dir
+                .path()
+                .join("blobs")
+                .join(blob_file_name(&format!("bookfile:{}", req.book_id)))
+                .exists());
+        }
+        assert_eq!(
+            count(&lib, "SELECT COUNT(*) FROM book_import_cleanup"),
+            0,
+            "round {round}"
+        );
+    }
+}
+
+#[test]
 fn an_unreadable_format_leaves_nothing_behind() {
     let lib = library();
     let junk: Vec<u8> = (0..256).map(|i| (i * 37 + 11) as u8).collect();

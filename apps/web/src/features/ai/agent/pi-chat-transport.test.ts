@@ -1,6 +1,8 @@
-import { describe, expect, test } from "bun:test";
-import type { ChatTurnRequest } from "../lib/chat-types";
-import { toAgentTurnInput } from "./pi-chat-transport";
+import { describe, expect, spyOn, test } from "bun:test";
+import { ERR_AI_NOT_CONFIGURED } from "@read-aware/core";
+import type { ChatStreamChunk, ChatTurnRequest } from "../lib/chat-types";
+import * as agentRuntime from "./agent-runtime";
+import { createPiChatTransport, toAgentTurnInput } from "./pi-chat-transport";
 
 describe("pi chat transport mapping", () => {
   test("keeps image references separate from selections and brings back recent displayed images", () => {
@@ -125,4 +127,29 @@ describe("pi chat transport mapping", () => {
       turnId: "message-1",
     });
   });
+});
+
+// Without a configured model the transport fails before any reply exists, so
+// the conversation shows the not-configured error and its way to Settings,
+// never a made-up answer (it once fell back to the offline mock).
+test("with no model configured, a turn fails as not configured and yields nothing", async () => {
+  const runtime = spyOn(agentRuntime, "getAgentRuntime").mockReturnValue(null);
+  const request: ChatTurnRequest = {
+    bookId: "thread-1",
+    bookTitle: "",
+    thread: "global",
+    history: [],
+    message: { id: "m1", role: "user", content: "Hello?", createdAt: "2026-07-02T00:00:00Z" },
+  };
+  const chunks: ChatStreamChunk[] = [];
+  try {
+    await expect(
+      (async () => {
+        for await (const chunk of createPiChatTransport().sendTurn(request)) chunks.push(chunk);
+      })(),
+    ).rejects.toMatchObject({ code: ERR_AI_NOT_CONFIGURED });
+    expect(chunks).toEqual([]);
+  } finally {
+    runtime.mockRestore();
+  }
 });

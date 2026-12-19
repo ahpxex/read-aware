@@ -189,8 +189,9 @@ automatically once `core.hooksPath` is set to `.githooks`, which the root
 `prepare` script wires on `bun install`). Select relevant commands; package
 scripts provide focused checks, such as `test:runtime` in `apps/web` for the reader
 suites in headless Chrome. `bun run lint` is type-aware oxlint (`.oxlintrc.json`)
-plus checks that no promise rejection is discarded without a log or a comment and
-that corners use the design system's named radii, and that a `transition-[…]` list
+plus checks that no promise rejection is discarded without a log or a comment, that
+no caught failure's own text reaches a user-facing surface, that corners use the
+design system's named radii, and that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
 (not `transform`).
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain

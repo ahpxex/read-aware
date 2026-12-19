@@ -47,11 +47,13 @@ describe("reading an imported book", () => {
 
   test("captures the reader", async () => {
     const png = await app.screenshot();
-    // PNG signature and a full-resolution frame of the 1280 x 800 viewport.
+    // PNG signature and a full-resolution frame of the viewport. That is
+    // 1280 x 800 unless the screen is smaller: the window cannot be taller
+    // than the screen (a CI runner's is), so compare with what the window has.
     assert(Array.from(png.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
     const view = new DataView(png.buffer, png.byteOffset);
-    const { scaleFactor } = await app.viewport();
-    assert(view.getUint32(16)).toBe(1280 * scaleFactor);
-    assert(view.getUint32(20)).toBe(800 * scaleFactor);
+    const { width, height, scaleFactor } = await app.viewport();
+    assert(view.getUint32(16)).toBe(width * scaleFactor);
+    assert(view.getUint32(20)).toBe(height * scaleFactor);
   });
 });

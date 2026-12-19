@@ -1,8 +1,10 @@
 # 端到端测试与应用驱动
 
 桌面应用和手机构建（iOS 模拟器、Android 模拟器）的端到端测试和 Agent 驱动基于 Understudy。它是一个通用的 Tauri 自动化框架，ReadAware 是它的
-第一个使用方。框架怎样接入应用、API、协议和限制见
-[Understudy README](../../packages/understudy/README.md)。本文只说明 ReadAware 的接入方式和验证记录。
+第一个使用方，有自己的仓库 [ahpxex/understudy](https://github.com/ahpxex/understudy)：Rust 插件
+`tauri-plugin-understudy`（crates.io）和驱动 `@ahpx/understudy`（npm），ReadAware 依赖它们发布的版本。
+框架怎样接入应用、API、协议和限制见它的 README；框架本身的改动在那个仓库里做、发版，再在这里升级版本。
+本文只说明 ReadAware 的接入方式和验证记录。
 Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 
 ## 常用命令

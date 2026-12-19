@@ -156,10 +156,12 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 - `packages/core`: contracts, entities, events and `StorageAdapter`.
 - `packages/agent`: agent runtime, tools, memory and context assembly.
 - `packages/plugin-types` and `plugins`: public plugin API and first-party consumers.
-- `crates/tauri-plugin-understudy` and `packages/understudy`: Understudy, a generic
-  Tauri automation and e2e framework with ReadAware as its first user. Keep them free
-  of ReadAware specifics; those live in `apps/desktop/e2e/readaware.ts` and
-  `apps/desktop/understudy.config.ts`.
+- Understudy, the generic Tauri automation and e2e framework the desktop e2e tests
+  use, lives in its own repository (github.com/ahpxex/understudy): the
+  `tauri-plugin-understudy` crate and the `@ahpx/understudy` npm package, consumed
+  here as released versions. ReadAware specifics live in `apps/desktop/e2e/readaware.ts`
+  and `apps/desktop/understudy.config.ts`; changes to the framework itself go to its
+  repository and arrive by a version bump.
 - `marketing`: promotional material outside the product, such as the Remotion pitch video.
 
 Read references when their subject is needed for the current task. The
@@ -173,7 +175,7 @@ historical material, not current status or an automatic work queue.
 | Sync behavior | [Sync engine](docs/architecture/sync-engine.md) |
 | Plugin boundaries | [Plugin system](docs/plugins/plugin-system.md) |
 | Agent behavior evals | `.agents/skills/evals/SKILL.md` |
-| Desktop e2e tests and driving the app | [End-to-end testing](docs/development/e2e-testing.md), [Understudy](packages/understudy/README.md) |
+| Desktop e2e tests and driving the app | [End-to-end testing](docs/development/e2e-testing.md), [Understudy](https://github.com/ahpxex/understudy#readme) |
 | Authorized release work | `.agents/skills/publishing/SKILL.md` |
 
 ## Commands

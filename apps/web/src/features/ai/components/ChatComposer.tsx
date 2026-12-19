@@ -4,6 +4,7 @@ import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
 import type { ChatSelectionAttachment, ChatImageAttachment as ImageAttachment } from "../lib/chat-types";
+import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { AttachmentChip } from "./AttachmentChip";
@@ -106,18 +107,17 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter sends; Shift+Enter inserts a newline.
-    if (event.key === "Enter" && !event.shiftKey) {
-      // The Enter that confirms an IME candidate must not send the message.
-      // keyCode 229 is the decisive signal on WebKit (where compositionend
-      // can fire before this keydown), isComposing covers Chrome/Firefox,
-      // and the ref is a redundant guard tracked via compositionstart/end.
-      if (composingRef.current || event.nativeEvent.isComposing || event.keyCode === 229) {
-        return;
-      }
-      event.preventDefault();
-      submit();
-    }
+    // Enter sends; Shift+Enter, and the Enter that confirms an IME candidate,
+    // reach the textarea untouched.
+    const press = {
+      key: event.key,
+      shiftKey: event.shiftKey,
+      keyCode: event.keyCode,
+      isComposing: event.nativeEvent.isComposing,
+    };
+    if (!composerKeySends(press, composingRef.current)) return;
+    event.preventDefault();
+    submit();
   }
 
   return (

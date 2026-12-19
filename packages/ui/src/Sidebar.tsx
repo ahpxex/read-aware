@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { useBodyScrollLock } from "./lib/scroll-lock";
 
 type SidebarProps = {
   side?: "left" | "right";
@@ -20,21 +21,14 @@ export function Sidebar({ side = "left", open, onClose, children, width = "w-72"
   // underneath does not also back out on it.
   useEscapeLayer(open, onClose);
 
-  // Focus trap + scroll lock
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     // Focus the panel itself on open, as Dialog does: Tab reaches its first
     // control. Focusing that control directly would raise a phone's keyboard
     // whenever the panel leads with a field.
     sidebarRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = prev;
-    };
   }, [open]);
 
   // Trap focus within sidebar

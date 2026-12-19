@@ -16,7 +16,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { IconButton, ScrollArea, useEscapeLayer } from "@read-aware/ui";
+import { IconButton, ScrollArea, useBodyScrollLock, useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useBackInterceptor } from "../../hooks/useBackInterceptor";
@@ -271,14 +271,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // that one closes instead.
   useEscapeLayer(open, onClose);
 
-  useEffect(() => {
-    if (!isPresent) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isPresent]);
+  useBodyScrollLock(isPresent);
 
   const publishActiveSection = useSetAtom(activeSettingsSectionAtom);
   const currentKey = isPhone ? phoneKey : activeKey;

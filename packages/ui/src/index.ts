@@ -42,6 +42,7 @@ export { Tabs } from "./Tabs";
 export { Dialog, DialogTitle } from "./Dialog";
 export { useEscapeLayer } from "./lib/escape-layers";
 export { isPressInside } from "./lib/outside-press";
+export { useBodyScrollLock } from "./lib/scroll-lock";
 export { Tooltip } from "./Tooltip";
 export { Sidebar } from "./Sidebar";
 export { Spinner } from "./Spinner";

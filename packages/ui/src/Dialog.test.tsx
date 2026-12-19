@@ -90,3 +90,35 @@ test("the page behind an open Dialog does not scroll, and gets its own overflow 
   await wait(300);
   expect(dom.document.body.style.overflow).toBe("scroll");
 });
+
+test("dialogs that close together, in either order, give the page its overflow back", async () => {
+  dom.document.body.style.overflow = "scroll";
+  const render = (first: boolean, second: boolean) =>
+    dom.render(
+      <>
+        <Dialog open={first} onClose={noop} title="Settings">
+          <p>Body</p>
+        </Dialog>
+        <Dialog open={second} onClose={noop} title="Confirm">
+          <p>Body</p>
+        </Dialog>
+      </>,
+    );
+  await render(true, false);
+  await render(true, true);
+  // Leaving the page closes both at once.
+  await render(false, false);
+  await wait(300);
+  expect(dialogs()).toEqual([]);
+  expect(dom.document.body.style.overflow).toBe("scroll");
+
+  // The lower one closing first, while the upper one is still open.
+  await render(true, false);
+  await render(true, true);
+  await render(false, true);
+  await wait(300);
+  expect(dom.document.body.style.overflow).toBe("hidden");
+  await render(false, false);
+  await wait(300);
+  expect(dom.document.body.style.overflow).toBe("scroll");
+});

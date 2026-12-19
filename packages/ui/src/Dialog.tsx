@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { useBodyScrollLock } from "./lib/scroll-lock";
 
 type DialogProps = {
   open: boolean;
@@ -93,14 +94,7 @@ export function Dialog({
   // Escape closes the dialog unless a menu or dialog opened over it is open.
   useEscapeLayer(open, onClose);
 
-  useEffect(() => {
-    if (!isPresent) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isPresent]);
+  useBodyScrollLock(isPresent);
 
   useEffect(() => {
     if (!isVisible) return;

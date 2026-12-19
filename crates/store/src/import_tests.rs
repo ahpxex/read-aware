@@ -304,6 +304,115 @@ fn bytes_the_host_staged_import_under_the_intent_it_recorded() {
     assert_eq!(count(&lib, "SELECT COUNT(*) FROM book_import_cleanup"), 0);
 }
 
+/// A small EPUB with a title, an author and a cover image.
+fn epub_with_a_cover(lib: &Library) -> Vec<u8> {
+    use std::io::{Cursor, Write};
+    let mut cover = Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(300, 450, image::Rgba([40, 90, 160, 255]))
+        .write_to(&mut cover, image::ImageFormat::Png)
+        .unwrap();
+    let path = lib.dir.path().join("built.epub");
+    let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+    let options =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let files: [(&str, Vec<u8>); 4] = [
+        ("mimetype", b"application/epub+zip".to_vec()),
+        (
+            "META-INF/container.xml",
+            br#"<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>"#.to_vec(),
+        ),
+        (
+            "OEBPS/content.opf",
+            br#"<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>The Left Hand of Darkness</dc:title><dc:creator>Ursula K. Le Guin</dc:creator><dc:language>en</dc:language><meta name="cover" content="cover-image"/></metadata><manifest><item id="cover-image" href="cover.png" media-type="image/png"/></manifest><spine/></package>"#.to_vec(),
+        ),
+        ("OEBPS/cover.png", cover.into_inner()),
+    ];
+    for (name, bytes) in files {
+        writer.start_file(name, options).unwrap();
+        writer.write_all(&bytes).unwrap();
+    }
+    writer.finish().unwrap();
+    std::fs::read(&path).unwrap()
+}
+
+/// What an import settled about a book, without its identity.
+fn settled(outcome: ImportBookOutcome) -> serde_json::Value {
+    let ImportBookOutcome::Imported {
+        book,
+        cover,
+        metadata_deferred,
+        events,
+    } = outcome
+    else {
+        panic!("expected an import");
+    };
+    let fields: Vec<_> = events
+        .iter()
+        .filter(|event| event.event_type == "book.metadataExtracted")
+        .map(|event| event.payload["fields"].clone())
+        .collect();
+    serde_json::json!({
+        "title": book.title,
+        "author": book.author,
+        "format": book.format,
+        "coverStatus": book.cover_status,
+        "metadataStatus": book.metadata_status,
+        "cover": format!("{cover:?}"),
+        "metadataDeferred": metadata_deferred,
+        "events": events.iter().map(|event| event.event_type.clone()).collect::<Vec<_>>(),
+        "fields": fields,
+    })
+}
+
+#[test]
+fn a_picked_file_and_bytes_the_host_staged_settle_the_same_metadata() {
+    // A picked path is read in place; drag-and-drop, mobile picks and plugin
+    // imports arrive as staged bytes. Both must extract title, author and
+    // cover at import, not leave the staged one to a file-name title.
+    let picked = library();
+    let bytes = epub_with_a_cover(&picked);
+    let path = source(&picked, "left-hand.epub", &bytes);
+    let from_file = settled(import(&picked, &request("left-hand.epub"), &path).unwrap());
+
+    let staged = library();
+    let req = request("left-hand.epub");
+    {
+        let conn = staged.db.0.lock().unwrap();
+        begin_inner(&conn, staged.dir.path(), &req.book_id, "owner").unwrap();
+        put_blob_inner(
+            &conn,
+            staged.dir.path(),
+            &format!("bookfile:{}", req.book_id),
+            None,
+            &bytes,
+        )
+        .unwrap();
+    }
+    let from_staged = settled(
+        import_book(
+            &staged.db,
+            staged.dir.path(),
+            "owner",
+            &req,
+            StageFrom::Staged,
+            ImportIntent::AlreadyRecorded,
+        )
+        .unwrap(),
+    );
+
+    assert_eq!(from_file["title"], "The Left Hand of Darkness");
+    assert_eq!(from_file["author"], "Ursula K. Le Guin");
+    assert_eq!(from_file["coverStatus"], "ready");
+    assert_eq!(from_staged, from_file);
+    assert_eq!(
+        count(
+            &staged,
+            "SELECT COUNT(*) FROM blob_objects WHERE key LIKE 'cover:%' AND deleted_at IS NULL"
+        ),
+        1
+    );
+}
+
 #[test]
 fn native_stamps_follow_a_frontier_from_the_future() {
     let lib = library();

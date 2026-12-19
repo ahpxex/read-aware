@@ -5,8 +5,10 @@ import {
   getReaderPreferences,
   normalizeCustomTypography,
   READER_PREFERENCES_KEY,
+  readingModeForBook,
   saveReaderPreferences,
 } from "./reader-settings";
+import { isFixedLayoutFormat } from "../../reader/lib/foliate-engine";
 import { getReaderOverrides, READER_OVERRIDES_KEY, saveReaderOverrides } from "./reader-overrides";
 import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
 
@@ -133,5 +135,43 @@ describe("reader overrides persistence", () => {
     const settings = getReaderOverrides()["b"]!.settings;
     expect(settings.typographyMode).toBe("preset");
     expect(settings.textIndent).toBe("book");
+  });
+});
+
+// Fixed-layout books once shared the reflowable mode, which forced PDFs into
+// whatever layout the reader chose for novels (a two-page spread on desktop).
+describe("the fixed-layout reading-mode axis", () => {
+  test("a store written before the split reads its fixed-layout axis as continuous scroll", () => {
+    const { fixedLayoutReadingMode: _f, ...legacy } = DEFAULT_READER_PREFERENCES;
+    storage.set(READER_PREFERENCES_KEY, JSON.stringify({ ...legacy, readingMode: "paginated-double" }));
+    const prefs = getReaderPreferences();
+    expect(prefs.readingMode).toBe("paginated-double");
+    expect(prefs.fixedLayoutReadingMode).toBe("scroll");
+  });
+
+  test("junk reading modes fall back to each axis's default", () => {
+    storage.set(READER_PREFERENCES_KEY, JSON.stringify({ readingMode: "sideways", fixedLayoutReadingMode: 3 }));
+    const prefs = getReaderPreferences();
+    expect(prefs.readingMode).toBe(DEFAULT_READER_PREFERENCES.readingMode);
+    expect(prefs.fixedLayoutReadingMode).toBe("scroll");
+  });
+
+  test("an explicit fixed-layout choice persists apart from the reflowable one", () => {
+    saveReaderPreferences({
+      ...DEFAULT_READER_PREFERENCES,
+      readingMode: "scroll",
+      fixedLayoutReadingMode: "paginated-single",
+    });
+    const prefs = getReaderPreferences();
+    expect(prefs.readingMode).toBe("scroll");
+    expect(prefs.fixedLayoutReadingMode).toBe("paginated-single");
+  });
+
+  test("a PDF or comic opens on the fixed-layout axis while an EPUB keeps its own", () => {
+    const settings = { readingMode: "paginated-double", fixedLayoutReadingMode: "scroll" } as const;
+    for (const format of ["pdf", "cbz", "cbr"])
+      expect(readingModeForBook(settings, isFixedLayoutFormat(format))).toBe("scroll");
+    for (const format of ["epub", "mobi", "azw3", "fb2", "txt", null, undefined])
+      expect(readingModeForBook(settings, isFixedLayoutFormat(format))).toBe("paginated-double");
   });
 });

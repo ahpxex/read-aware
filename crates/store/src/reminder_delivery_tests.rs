@@ -284,6 +284,98 @@ fn the_state_round_trips_through_app_kv() {
     );
 }
 
+/// The record a mobile pass re-reads after planning: an earlier plan held,
+/// with a reading notice the OS has shown since.
+fn planned_state() -> DeliveryState {
+    DeliveryState {
+        os_plan: Some("old-reminders".into()),
+        // A snooze that landed while the OS was being re-planned.
+        snoozes: vec![Snooze {
+            reminder_id: "r1".into(),
+            at: "2030-01-02T07:10:00.000Z".into(),
+        }],
+        reading: crate::reading_notifications::ReadingState {
+            os_plan: Some("old-reading".into()),
+            planned: vec![crate::reading_notifications::Planned {
+                date: "2030-01-01".into(),
+                at: "2030-01-01T21:00:00.000Z".into(),
+            }],
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_plan_the_os_refused_leaves_the_record_unwritten() {
+    let current = planned_state();
+    // Both plans refused (or one refused and the other not re-planned): no
+    // write, so no commit wakes the worker to retry at once.
+    assert_eq!(
+        after_os_plans(&current, None, None, ts("2030-01-02T08:00:00Z")),
+        None
+    );
+    // Taking what is already recorded changes nothing either.
+    let notices: Vec<Notice> = Vec::new();
+    let unchanged = DeliveryState {
+        reading: crate::reading_notifications::ReadingState {
+            os_plan: Some("same".into()),
+            ..Default::default()
+        },
+        os_plan: Some("same".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        after_os_plans(
+            &unchanged,
+            Some("same".into()),
+            Some(("same".into(), &notices)),
+            ts("2030-01-02T08:00:00Z")
+        ),
+        None
+    );
+}
+
+#[test]
+fn a_plan_the_os_took_records_its_fingerprint_and_nothing_else() {
+    let current = planned_state();
+    let now = ts("2030-01-02T08:00:00Z");
+    let next = after_os_plans(&current, Some("new-reminders".into()), None, now)
+        .expect("an accepted plan is written");
+    assert_eq!(
+        next,
+        DeliveryState {
+            os_plan: Some("new-reminders".into()),
+            ..current.clone()
+        }
+    );
+
+    // The reading plan, taken on its own: its notices replace the held plan,
+    // and the one the OS showed meanwhile counts as that day's notice.
+    let notice = crate::reading_notifications::Notice {
+        kind: crate::reading_notifications::Kind::Daily,
+        date: "2030-01-02".parse().unwrap(),
+        at: ts("2030-01-02T21:00:00Z"),
+        title: "Read tonight".into(),
+        body: String::new(),
+        open: crate::reading_notifications::Open::Stats,
+    };
+    let notices = vec![notice];
+    let next = after_os_plans(&current, None, Some(("new-reading".into(), &notices)), now)
+        .expect("an accepted plan is written");
+    assert_eq!(next.os_plan, current.os_plan);
+    assert_eq!(next.snoozes, current.snoozes);
+    assert_eq!(next.reading.os_plan.as_deref(), Some("new-reading"));
+    assert_eq!(next.reading.sent_on.as_deref(), Some("2030-01-01"));
+    assert_eq!(
+        next.reading.planned,
+        vec![crate::reading_notifications::Planned {
+            date: "2030-01-02".into(),
+            at: "2030-01-02T21:00:00.000Z".into(),
+        }]
+    );
+}
+
 #[test]
 fn the_os_plan_is_stable_soonest_first_and_bounded() {
     let mut conn = conn();

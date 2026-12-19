@@ -573,6 +573,32 @@ pub fn native_alarm_answer(answer: &str) -> Result<Vec<i32>, CommandError> {
     }
 }
 
+/// The delivery record after one mobile pass handed the OS its plans, or None
+/// when it is unchanged and so must not be written. `current` is the record
+/// re-read after planning (a snooze may have landed meanwhile); `reminders`
+/// and `reading` are the plans the OS took, with their fingerprints, and None
+/// for one it refused or that was not re-planned.
+///
+/// Every write commits, and every commit wakes the delivery worker: a write
+/// after a refused plan would retry it at once, over and over. A refused plan
+/// waits for the next real change instead.
+pub fn after_os_plans(
+    current: &DeliveryState,
+    reminders: Option<String>,
+    reading: Option<(String, &[Notice])>,
+    now: Timestamp,
+) -> Option<DeliveryState> {
+    let mut next = current.clone();
+    if let Some(fingerprint) = reminders {
+        next.os_plan = Some(fingerprint);
+    }
+    if let Some((fingerprint, notices)) = reading {
+        next.reading.settle_planned(now);
+        next.reading.plan_accepted(fingerprint, notices);
+    }
+    (next != *current).then_some(next)
+}
+
 // ── Reading notifications (mobile) ──────────────────────────────────────────
 //
 // The OS gets each reading notification with its text baked in, apart from

@@ -3,6 +3,7 @@ import { AppError } from "@read-aware/core";
 import { isTauri, isMobileOS } from "../platform/environment";
 import { createLogger } from "../platform/logger";
 import { HostWindowService } from "./window-controller";
+import { watchWindowEvents } from "./window-events";
 
 const log = createLogger("window");
 async function native<T>(run: (window: import("@tauri-apps/api/window").Window) => Promise<T>): Promise<T> {
@@ -58,23 +59,11 @@ export const hostWindow = new HostWindowService(
         return request.action === "maximize" ? window.maximize() : window.unmaximize();
       }),
     watch: (changed) =>
-      native(async (window) => {
-        const stops: Array<() => void> = [];
-        try {
-          // Resizing covers maximize and fullscreen; focus covers minimize and restore.
-          stops.push(await window.onResized(changed));
-          stops.push(await window.onFocusChanged(changed));
-        } catch (error) {
-          for (const stop of stops.splice(0)) stop();
-          // Only a window that cannot report its own changes is sampled instead.
-          log.warn("Native window events unavailable; polling state", error);
-          const timer = setInterval(changed, 1000);
-          stops.push(() => clearInterval(timer));
-        }
-        return () => {
-          for (const stop of stops) stop();
-        };
-      }),
+      native((window) =>
+        watchWindowEvents(window, changed, (error) =>
+          log.warn("Native window events unavailable; polling state", error),
+        ),
+      ),
   },
   (error) => log.warn("Window observation failed", error),
 );

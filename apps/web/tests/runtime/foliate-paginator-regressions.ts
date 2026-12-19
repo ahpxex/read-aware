@@ -210,6 +210,81 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
     }
   });
 
+  // At the book's last page the drag bound is closed, so a swipe can never
+  // snap onto another page; only the engine's `edge` event tells the host the
+  // reader pushed past the end, which is how a touch reaches the completion
+  // screen. A swipe that merely arrives at the last page is not such a push.
+  await check(
+    "a swipe or a turn from the resting last page reports the book's edge; arriving there does not",
+    async () => {
+      const urls = [page("The last pages ".repeat(1500))],
+        renderer = mount();
+      const frame = () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const touch = (type: string, screenX: number) => {
+        const point = new Touch({
+          identifier: 1,
+          target: renderer,
+          screenX,
+          screenY: 300,
+          clientX: screenX,
+          clientY: 300,
+        });
+        const ended = type === "touchend";
+        renderer.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: ended ? [] : [point],
+            changedTouches: [point],
+          }),
+        );
+      };
+      // A forward drag well past a quarter of the page: a turn anywhere else.
+      const swipeForward = async () => {
+        touch("touchstart", 700);
+        for (let x = 650; x >= 300; x -= 50) touch("touchmove", x);
+        touch("touchend", 300);
+        // The settle waits a frame, then snaps.
+        for (let i = 0; i < 3; i++) await frame();
+      };
+      const edges: number[] = [];
+      renderer.addEventListener("edge", (event) => edges.push((event as CustomEvent<{ dir: number }>).detail.dir));
+      try {
+        renderer.setAttribute("flow", "paginated");
+        renderer.open({ sections: [{ id: 0, size: 20000, load: () => urls[0] }] });
+        await renderer.goTo({ index: 0, context: {} });
+        for (let i = 0; i < 100 && !renderer.atEnd; i++) await renderer.next();
+        equal(renderer.atEnd, true);
+        if (edges.length) throw new Error(`Turning onto the last page reported the edge: ${edges.join()}`);
+        const last = renderer.page;
+        // Back one page, then swipe onto the last page: it arrives, nothing more.
+        await renderer.prev();
+        await frame();
+        equal(renderer.atEnd, false);
+        await swipeForward();
+        equal(renderer.page, last);
+        equal(renderer.atEnd, true);
+        if (edges.length) throw new Error(`A swipe that arrived at the last page reported the edge: ${edges.join()}`);
+        // From the resting last page the same swipe is a push past the end.
+        await swipeForward();
+        equal(renderer.page, last);
+        equal(edges.join(), "1");
+        // And so is a turn with nowhere to go: at the end of the last section
+        // a scrolled flow's next() has no page left to scroll to. (A paged
+        // flow's next() stays put at atEnd; the host finishes the book there
+        // through isAtEndOfBook before it turns.)
+        renderer.setAttribute("flow", "scrolled");
+        await renderer.goTo({ index: 0, anchor: 1, context: {} });
+        equal(renderer.atEnd, true);
+        await renderer.next();
+        equal(edges.join(), "1,1");
+      } finally {
+        dispose(renderer, urls);
+      }
+    },
+  );
+
   await check("a discrete swipe (e-ink) holds the page still and turns once on release", async () => {
     const urls = [page("Swipe to turn ".repeat(1500))],
       renderer = mount();

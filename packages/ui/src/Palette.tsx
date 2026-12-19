@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 import { SearchField } from "./SearchField";
 
 type PaletteProps = {
@@ -74,16 +75,15 @@ export function Palette({
     return () => document.removeEventListener("focusin", onFocusIn);
   }, [open]);
 
+  useEscapeLayer(open, () => keys.current.onClose());
+
   // On the document, so the palette handles its keys before any page-level
-  // window listener (a surface's own Escape) sees them.
+  // window listener sees them.
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        keys.current.onClose();
-      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         keys.current.onMove(event.key === "ArrowDown" ? 1 : -1);
       } else if (

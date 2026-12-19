@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useRef, useCallback } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 
 type SidebarProps = {
   side?: "left" | "right";
@@ -15,21 +16,14 @@ type SidebarProps = {
 export function Sidebar({ side = "left", open, onClose, children, width = "w-72", label, className }: SidebarProps) {
   const sidebarRef = useRef<HTMLElement>(null);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      // Handled: the page underneath must not also back out on this Escape.
-      e.preventDefault();
-      onClose();
-    },
-    [onClose],
-  );
+  // Escape closes the panel, and the layer marks it handled so the page
+  // underneath does not also back out on it.
+  useEscapeLayer(open, onClose);
 
-  // Focus trap + scroll lock + Escape
+  // Focus trap + scroll lock
   useEffect(() => {
     if (!open) return;
 
-    document.addEventListener("keydown", handleKeyDown);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -39,10 +33,9 @@ export function Sidebar({ side = "left", open, onClose, children, width = "w-72"
     sidebarRef.current?.focus();
 
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = prev;
     };
-  }, [open, handleKeyDown]);
+  }, [open]);
 
   // Trap focus within sidebar
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useRef, useEffect, useId, useCallback, type ReactNode, useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 
@@ -81,6 +82,10 @@ export function DropdownMenu({
     setActiveIndex(-1);
     triggerRef.current?.focus();
   }, [setOpen, setActiveIndex]);
+  // The menu's own keys close it when focus is inside; this layer covers
+  // an Escape that arrives with focus elsewhere, before a dialog behind
+  // the menu could take it.
+  useEscapeLayer(open, close);
 
   useEffect(() => {
     if (!open) return;

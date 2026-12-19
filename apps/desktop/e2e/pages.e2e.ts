@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp } from "understudy";
+import { type App, expect, type LaunchedApp, type Locator } from "understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
 import { BOOKS, backToShelf, escapeRegExp, openBook } from "./ui";
 
@@ -25,6 +25,18 @@ async function closeSettings(app: App): Promise<void> {
   await settings.getByRole("button", { name: "Close settings" }).click();
   await expect(settings).toHaveCount(0);
 }
+
+/**
+ * A dialog that closes stays in the page through its exit animation (240 ms),
+ * so a check right after the key press would pass either way: look once the
+ * animation would be over.
+ */
+async function expectStillOpen(dialog: Locator): Promise<void> {
+  await Bun.sleep(DIALOG_EXIT_MS);
+  await expect(dialog).toHaveCount(1);
+}
+
+const DIALOG_EXIT_MS = 500;
 
 describe("the app's other pages", () => {
   let app: LaunchedApp;
@@ -103,12 +115,35 @@ describe("the app's other pages", () => {
     await closeSettings(app);
   });
 
-  // Known bug: the shared Dialog closes on every Escape that reaches the
-  // window (packages/ui/src/Dialog.tsx), and nothing inside it stops one. An
-  // Escape meant for a menu or a dialog opened over Settings closes Settings
-  // as well.
-  test.todo("Escape in a menu inside Settings closes only the menu");
-  test.todo("Escape in the New reminder dialog closes only that dialog");
+  test("Escape in a menu inside Settings closes only the menu", async () => {
+    const settings = await openSettings(app, "General");
+    await settings.getByRole("combobox", { name: "Language" }).click();
+    const languages = app.getByRole("listbox");
+    await expect(languages).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(languages).toHaveCount(0);
+    await expectStillOpen(settings);
+    await app.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+  });
+
+  test("Escape in the New reminder dialog closes only that dialog", async () => {
+    const settings = await openSettings(app, "Reminders");
+    await settings.getByRole("button", { name: "New reminder" }).click();
+    const create = app.getByRole("dialog", { name: "New reminder" });
+    await create.getByRole("combobox", { name: "Time — Hour" }).click();
+    const hours = app.getByRole("listbox");
+    await expect(hours).toBeVisible();
+    // One layer per press: the hour list, then the dialog, then Settings.
+    await app.keyboard.press("Escape");
+    await expect(hours).toHaveCount(0);
+    await expectStillOpen(create);
+    await app.keyboard.press("Escape");
+    await expect(create).toHaveCount(0);
+    await expectStillOpen(settings);
+    await app.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+  });
 
   test("About shows the app's version", async () => {
     const settings = await openSettings(app, "About");

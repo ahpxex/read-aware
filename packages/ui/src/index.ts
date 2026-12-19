@@ -40,6 +40,7 @@ export { Section } from "./Section";
 export { SettingsRow } from "./SettingsRow";
 export { Tabs } from "./Tabs";
 export { Dialog, DialogTitle } from "./Dialog";
+export { useEscapeLayer } from "./lib/escape-layers";
 export { Tooltip } from "./Tooltip";
 export { Sidebar } from "./Sidebar";
 export { Spinner } from "./Spinner";

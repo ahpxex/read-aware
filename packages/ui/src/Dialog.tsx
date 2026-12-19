@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 
 type DialogProps = {
   open: boolean;
@@ -89,18 +90,8 @@ export function Dialog({
     };
   }, []);
 
-  useEffect(() => {
-    if (!isPresent) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isPresent, onClose]);
+  // Escape closes the dialog unless a menu or dialog opened over it is open.
+  useEscapeLayer(open, onClose);
 
   useEffect(() => {
     if (!isPresent) return;

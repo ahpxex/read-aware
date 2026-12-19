@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CaretDown } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 import { ScrollArea } from "./ScrollArea";
 
 /** Viewport-fixed coordinates for the portaled listbox. */
@@ -97,7 +98,7 @@ export function Select({
     [controlledValue, onChange, setInternalValue, setOpen],
   );
 
-  // close on outside click / escape — the listbox is portaled to <body>, so it
+  // close on outside click (Escape: the layer below) — the listbox is portaled to <body>, so it
   // is outside `containerRef`; treat `popupRef` as "inside" too or an option
   // click would dismiss before it registers.
   useEffect(() => {
@@ -108,16 +109,12 @@ export function Select({
       if (popupRef.current?.contains(target)) return;
       setOpen(false);
     }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
     document.addEventListener("mousedown", onMouseDown);
-    document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("mousedown", onMouseDown);
-      document.removeEventListener("keydown", onKeyDown);
     };
   }, [open, setOpen]);
+  useEscapeLayer(open, () => setOpen(false));
 
   // Anchor the portaled listbox to the trigger with fixed coordinates, so it
   // floats above any scroll container (e.g. a settings dialog) instead of

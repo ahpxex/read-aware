@@ -1,5 +1,6 @@
 import { useRef, useEffect, useId, useCallback, useState, type ReactNode } from "react";
 import { cn } from "./lib/cn";
+import { useEscapeLayer } from "./lib/escape-layers";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { useVerticalPlacement } from "./lib/useVerticalPlacement";
 import { Tooltip } from "./Tooltip";
@@ -98,19 +99,16 @@ export function Popover({
       if (target instanceof Element && target.closest("[data-ui-portal]")) return;
       setOpen(false);
     }
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
     document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleEscape);
     };
   }, [open, setOpen]);
+
+  useEscapeLayer(open, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  });
 
   const triggerButton = (
     <button

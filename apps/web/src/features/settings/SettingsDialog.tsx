@@ -16,7 +16,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { IconButton, ScrollArea } from "@read-aware/ui";
+import { IconButton, ScrollArea, useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useBackInterceptor } from "../../hooks/useBackInterceptor";
@@ -267,24 +267,18 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     };
   }, []);
 
+  // Escape closes Settings unless a menu or dialog opened inside it is open;
+  // that one closes instead.
+  useEscapeLayer(open, onClose);
+
   useEffect(() => {
     if (!isPresent) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isPresent, onClose]);
+  }, [isPresent]);
 
   const publishActiveSection = useSetAtom(activeSettingsSectionAtom);
   const currentKey = isPhone ? phoneKey : activeKey;

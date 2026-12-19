@@ -442,5 +442,101 @@ export async function runScrollChapterRegressions(ViewClass: typeof View): Promi
       urls.forEach((url) => URL.revokeObjectURL(url));
     }
   }
+  // TOC, bookmark and chapter-shortcut jumps reach the paginator without the
+  // host's cross-fade, which used to be the only holder of the scroll
+  // suspension: WebKit then kept the old chapter's momentum layer live over
+  // the new one. The engine holds the suspension itself for any navigation
+  // that swaps the chapter's surface, and only for those.
+  {
+    const name = "continuous scroll / a jump to another chapter retires the scroll layer until it lands";
+    const view = new ViewClass();
+    view.style.cssText =
+      "position:fixed;display:block;left:0;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.append(view);
+    const urls = [0, 1, 2].map((index) =>
+      URL.createObjectURL(
+        new Blob(
+          [
+            `<!doctype html><html><body><h1>Chapter ${index}</h1><p>${"Chapter prose. ".repeat(400)}</p><p id="later">Later in chapter ${index}.</p><p>${"More prose. ".repeat(400)}</p></body></html>`,
+          ],
+          { type: "text/html" },
+        ),
+      ),
+    );
+    let release: (() => void) | undefined;
+    let held = false;
+    const book: Book = {
+      sections: urls.map((url, index) => ({
+        id: String(index),
+        size: 1000,
+        load: async () => {
+          if (index === 2) {
+            held = true;
+            await new Promise<void>((resolve) => {
+              release = resolve;
+            });
+          }
+          return url;
+        },
+      })),
+      toc: urls.map((_, index) => ({ href: String(index) })),
+      resolveHref: (href) => ({ index: Number(href.split("#")[0]), anchor: 0 }),
+    };
+    try {
+      await view.open(book);
+      const renderer = view.renderer;
+      if (!renderer || !("setChapterStarts" in renderer)) throw new Error("Missing paginator");
+      renderer.setChapterStarts(readerChapterStarts(book, await buildChapterMap(book)));
+      renderer.setLayoutAttributes({ flow: "scrolled", "max-inline-size": "700px" });
+      await view.goTo("0");
+      await renderer.whenChapterSettled();
+      const doc = renderer.getContents()[0]!.doc;
+      const scroller = doc.defaultView!.frameElement!.parentElement!.parentElement!;
+      const wheelPrevented = (target: Document) => {
+        const wheel = new WheelEvent("wheel", { deltaY: 180, bubbles: true, cancelable: true });
+        target.dispatchEvent(wheel);
+        return wheel.defaultPrevented;
+      };
+      assert(getComputedStyle(scroller).overflowY === "scroll", "The chapter did not open scrolling");
+      // An in-chapter jump keeps its surface, so it takes no suspension.
+      const overflows: string[] = [];
+      const observer = new MutationObserver(() => overflows.push(scroller.style.overflow));
+      observer.observe(scroller, { attributes: true, attributeFilter: ["style"] });
+      await view.goTo({ index: 0, anchor: (target: Document) => target.getElementById("later") });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      observer.disconnect();
+      assert(!overflows.includes("hidden"), "An in-chapter jump suspended the scroll layer");
+      assert(!wheelPrevented(doc), "An in-chapter jump left scroll input consumed");
+      // A jump to another chapter: while its section loads, the old surface
+      // takes no momentum.
+      const navigation = view.goTo("2");
+      for (let i = 0; !held && i < 100; i++) await delay(10);
+      assert(held, "The target chapter never started loading");
+      assert(
+        getComputedStyle(scroller).overflow === "hidden",
+        `The chapter swap left the old scroll layer live (overflow ${getComputedStyle(scroller).overflow})`,
+      );
+      assert(wheelPrevented(doc), "Momentum reached the old chapter while the next one loaded");
+      release?.();
+      await navigation;
+      await renderer.whenChapterSettled();
+      assert(view.lastLocation?.section.current === 2, "The jump did not land on its chapter");
+      const current = renderer.getContents().find((content) => content.index === 2)!.doc;
+      const resumed = current.defaultView!.frameElement!.parentElement!.parentElement!;
+      assert(
+        getComputedStyle(resumed).overflowY === "scroll" && resumed.style.overflow === "",
+        "Native scrolling did not resume after the chapter swap",
+      );
+      assert(!wheelPrevented(current), "The landed chapter kept consuming scroll input");
+      results.push({ name, passed: true });
+    } catch (error) {
+      results.push({ name, passed: false, details: String(error) });
+    } finally {
+      release?.();
+      await view.close();
+      view.remove();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }
+  }
   return results;
 }

@@ -83,6 +83,7 @@ import { localKV } from "../../../platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
 import { useReaderHoldMenu } from "../hooks/useReaderHoldMenu";
 import { useTextUnitHoldActions } from "../hooks/useTextUnitHoldActions";
+import { useTextUnitMenu } from "../hooks/useTextUnitMenu";
 import { useSystemTextActions } from "../hooks/useSystemTextActions";
 import { resolveDrawnRangeTap } from "../lib/content-tap";
 import { createShellTap, type ShellTap } from "../lib/shell-tap";
@@ -587,12 +588,11 @@ export function FoliateReaderView({
   // 逐句模式：点中静息句的 wash → 在点击处开合该句的动作菜单（复制/高亮/
   // 下划线/笔记/问 AI + 插件 lookup），代替伸到底部工具栏。移动端"够不着"
   // 的核心修复：动作长在句子上，工具栏只留导航。
-  const [unitMenuAnchor, setUnitMenuAnchor] = useState<SelectionOverlayRect | null>(null);
   /** Open or close the sentence menu at a click in section document `doc`. */
   const toggleUnitMenuAt = useEffectEvent((doc: Document, clientX: number, clientY: number) => {
     const mapping = measureSectionToRoot(doc, readerRootRef.current);
     if (!mapping) return;
-    setUnitMenuAnchor((open) => (open ? null : framePointAnchorInRoot({ x: clientX, y: clientY }, mapping)));
+    textUnitMenu.toggle(framePointAnchorInRoot({ x: clientX, y: clientY }, mapping));
   });
 
   /** Map an in-book element's rect to reader-viewport coords for anchoring. */
@@ -1275,6 +1275,11 @@ export function FoliateReaderView({
     toast({ description: t("holdMenu.hint"), duration: 8000 });
   }, [coarsePointer, t, textUnitModeEngineActive, toast]);
 
+  // 句级菜单：拉出选区（选区菜单接管）、模式关闭、页移时收起（见 hook）；
+  // 步进换句在下面的 targetKey effect 里关。
+  const textUnitMenu = useTextUnitMenu({ modeActive: textUnitModeEngineActive, selectionLive: selection != null });
+  const closeTextUnitMenu = textUnitMenu.close;
+
   // Stepping to another unit is a "resume reading" gesture: it dismisses
   // overlays raised for the one left behind (footnote and annotation menu)
   // because their content is stale the moment the wash moves on, and
@@ -1296,18 +1301,9 @@ export function FoliateReaderView({
     emitReadingActivity();
     setFootnote(null);
     setActiveAnnotation(null);
-    setUnitMenuAnchor(null);
+    closeTextUnitMenu();
     emitTextUnitModeStep();
-  }, [textUnitTargetKey, setFootnote]);
-
-  // 句级菜单的其余关闭时机：拉出选区（选区菜单接管）、模式关闭、页移
-  // （锚点随布局失效；步进换句已在上面的 targetKey effect 里关）。
-  useEffect(() => {
-    if (selection) setUnitMenuAnchor(null);
-  }, [selection]);
-  useEffect(() => {
-    if (!textUnitModeEngineActive) setUnitMenuAnchor(null);
-  }, [textUnitModeEngineActive]);
+  }, [textUnitTargetKey, setFootnote, closeTextUnitMenu]);
 
   /** Step the text-unit mode's wash — the wheel, touch, tap and key gestures'
    *  shared action, always against the current navigator. */
@@ -1715,7 +1711,7 @@ export function FoliateReaderView({
     }
     // A tap on empty content dismisses any open recolor menu.
     setActiveAnnotation(null);
-    setUnitMenuAnchor(null);
+    textUnitMenu.close();
     if (suppressContentClickRef.current) {
       suppressContentClickRef.current = false;
       cancelPendingShellOpen();
@@ -2437,10 +2433,7 @@ export function FoliateReaderView({
           }
           // 句级菜单只在页码真的变了时随位置收掉。Android 上点击后常跟着一次
           // 并非翻页的 relocate（视口/布局微调），无条件关会让菜单开了即灭。
-          const previousLocation = prevReadingLocationRef.current;
-          if (previousLocation && previousLocation.current !== current) {
-            setUnitMenuAnchor(null);
-          }
+          textUnitMenu.relocated(prevReadingLocationRef.current, { current });
           prevReadingLocationRef.current = { current, cfi };
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           currentTextUnitNavigator().handleRelocate(detail);
@@ -2737,7 +2730,7 @@ export function FoliateReaderView({
     finishNoteCard();
     clearSelection();
     setActiveAnnotation(null);
-    setUnitMenuAnchor(null);
+    textUnitMenu.close();
     holdMenu.close();
     setFootnote(null);
     if (completionExitTimerRef.current != null) {
@@ -2850,12 +2843,12 @@ export function FoliateReaderView({
           （含用户在设置里的排布），只是目标换成静息句。与选区菜单互斥：
           活动选区在场时句级菜单让位（关闭 effect 之外再加渲染护栏，任何
           时序下两者都不可能同帧出现）。 */}
-      {textUnitModeEngineActive && !coarsePointer && !selection && textUnitNavigator.current && (
+      {textUnitMenu.shown && !coarsePointer && textUnitNavigator.current && (
         <ReaderSelectionMenu
           selection={
-            unitMenuAnchor
+            textUnitMenu.anchor
               ? {
-                  anchorRect: unitMenuAnchor,
+                  anchorRect: textUnitMenu.anchor,
                   cfiRange: textUnitNavigator.current.cfiRange,
                   text: textUnitNavigator.current.text,
                 }
@@ -2863,20 +2856,20 @@ export function FoliateReaderView({
           }
           onCopy={() => copyTargetText(textUnitNavigator.current?.text ?? "")}
           onHighlight={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             void handleNavigatorMark("highlight");
           }}
           onUnderline={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             void handleNavigatorMark("underline");
           }}
           onAddNote={() => {
-            const anchor = unitMenuAnchor;
-            setUnitMenuAnchor(null);
+            const anchor = textUnitMenu.anchor;
+            textUnitMenu.close();
             handleNavigatorAddNote(anchor);
           }}
           onAskAI={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             handleNavigatorAskAI();
           }}
           allowAnnotations={textUnitNavigator.current.cfiRange != null}
@@ -2915,15 +2908,15 @@ export function FoliateReaderView({
           onReturnToCurrent={textUnitNavigator.returnToCurrent}
           canAnnotate={textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null}
           onHighlight={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             void handleNavigatorMark("highlight");
           }}
           onUnderline={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             void handleNavigatorMark("underline");
           }}
           onAddNote={() => {
-            setUnitMenuAnchor(null);
+            textUnitMenu.close();
             handleNavigatorAddNote();
           }}
           onExit={() => onExitTextUnitMode?.()}

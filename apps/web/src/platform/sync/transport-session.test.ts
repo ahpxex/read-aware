@@ -16,6 +16,7 @@ import {
   releasePluginCallbacks,
 } from "../../features/plugins/runtime/plugin-callback-wire";
 import { actorCause, actorFromEvent, saveActorSource, causalActor, eventCause } from "../domain-actor";
+import { withPluginDataWrites } from "../plugin-data-access";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -540,4 +541,33 @@ test("configuration changes close cached sessions and late opens before resolvin
     cache.stop();
     await unregister();
   }
+});
+
+test("an open waits for the plugin's configuration save under way instead of being retired by it", async () => {
+  const configs: string[] = [];
+  let config = "old-password";
+  const unregister = registerSyncTransport("saving-test", {
+    id: "dav",
+    label: "DAV",
+    open: async () => {
+      configs.push(config);
+      return fixture();
+    },
+  });
+  const provider = findSyncTransport("plugin:saving-test:dav")!;
+  const landed = deferred<void>();
+  // A credential save, as the settings form makes on blur: it lands later and
+  // invalidates the transport's sessions when it does.
+  const saving = withPluginDataWrites(["saving-test"], async () => {
+    await landed.promise;
+    config = "new-password";
+    invalidateSyncTransportSessions("saving-test");
+  });
+  const opening = provider.open();
+  landed.resolve();
+  await saving;
+  const session = await opening;
+  expect(configs).toEqual(["new-password"]);
+  await session.close();
+  await unregister();
 });

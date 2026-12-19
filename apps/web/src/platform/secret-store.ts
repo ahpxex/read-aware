@@ -235,9 +235,36 @@ function pluginSecretKey(pluginId: string, key: string): string {
   return `plugin.${pluginId}.${key}`;
 }
 
+/**
+ * Plugin secret writes still on their way to the store, by stored key. A read
+ * of the key waits for them, so it never returns a value older than one
+ * already saved. Without this, a password field that saves on blur raced the
+ * button that blurred it: WebDAV's Connect read the server password before
+ * the save landed and probed without one.
+ */
+const pluginSecretWrites = new Map<string, Promise<void>>();
+
+function trackPluginSecretWrite(storedKey: string, write: Promise<void>): Promise<void> {
+  // The writer's caller reports its failure; a read only needs it to be over.
+  const over = write.then(
+    () => undefined,
+    () => undefined,
+  );
+  const previous = pluginSecretWrites.get(storedKey);
+  const settled = previous ? Promise.all([previous, over]).then(() => undefined) : over;
+  pluginSecretWrites.set(storedKey, settled);
+  void settled.then(() => {
+    if (pluginSecretWrites.get(storedKey) === settled) pluginSecretWrites.delete(storedKey);
+  });
+  return write;
+}
+
 export async function getPluginSecret(pluginId: string, key: string): Promise<string | null> {
   if (!isTauri()) throw new Error("secrets require the desktop app");
-  return (await invoke<string | null>("secret_get", { key: pluginSecretKey(pluginId, key) })) ?? null;
+  const storedKey = pluginSecretKey(pluginId, key);
+  // A write that starts while this one is awaited is newer than the read.
+  await pluginSecretWrites.get(storedKey);
+  return (await invoke<string | null>("secret_get", { key: storedKey })) ?? null;
 }
 
 export async function setPluginSecret(
@@ -248,17 +275,26 @@ export async function setPluginSecret(
 ): Promise<void> {
   if (!isTauri()) throw new Error("secrets require the desktop app");
   const cause = causalActor(actor);
-  await runDomainWrite(async () => {
-    await invoke("secret_set", { key: pluginSecretKey(pluginId, key), value });
-    emitAppEvent("plugin-storage-changed", { pluginId }, cause);
-  });
+  const storedKey = pluginSecretKey(pluginId, key);
+  // Tracked before the first await, so a read issued right after this call waits.
+  await trackPluginSecretWrite(
+    storedKey,
+    runDomainWrite(async () => {
+      await invoke("secret_set", { key: storedKey, value });
+      emitAppEvent("plugin-storage-changed", { pluginId }, cause);
+    }),
+  );
 }
 
 export async function deletePluginSecret(pluginId: string, key: string, actor: DomainActor = "system"): Promise<void> {
   if (!isTauri()) throw new Error("secrets require the desktop app");
   const cause = causalActor(actor);
-  await runDomainWrite(async () => {
-    await invoke("secret_delete", { key: pluginSecretKey(pluginId, key) });
-    emitAppEvent("plugin-storage-changed", { pluginId }, cause);
-  });
+  const storedKey = pluginSecretKey(pluginId, key);
+  await trackPluginSecretWrite(
+    storedKey,
+    runDomainWrite(async () => {
+      await invoke("secret_delete", { key: storedKey });
+      emitAppEvent("plugin-storage-changed", { pluginId }, cause);
+    }),
+  );
 }

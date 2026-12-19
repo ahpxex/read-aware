@@ -40,13 +40,9 @@ async function connectWebdav(app: App, dav: FakeWebdav, remote: "fresh" | "exist
   const form = settings.getByRole("form");
   await form.getByRole("textbox", { name: "Server URL" }).fill(dav.url);
   await form.getByRole("textbox", { name: "Username" }).fill(USERNAME);
-  const password = form.getByRole("textbox", { name: "Password" });
-  await password.fill(PASSWORD);
-  // The field stores the password when it loses focus and then offers to
-  // clear it; connecting sooner probes with no password (see known issues).
-  await password.press("Tab");
-  await expect(form.getByRole("button", { name: "Clear" })).toBeVisible();
-
+  // The field stores the password when it loses focus, which the click on
+  // Connect makes it do; the connection must wait for that save.
+  await form.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
   await settings.getByRole("button", { name: "Connect", exact: true }).click();
   const connect = app.getByRole("dialog", { name: "Connect WebDAV" });
   await expect(connect).toContainText(

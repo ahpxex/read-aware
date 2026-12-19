@@ -16,6 +16,7 @@ import type { PluginSyncTransport, PluginSyncTransportSession, PluginText } from
 import { AppError } from "@read-aware/core";
 import { closeTransportSessionValue, ownTransportSession } from "./transport-session";
 import { createLogger } from "../logger";
+import { pendingPluginDataWrites } from "../plugin-data-access";
 import {
   commitContributionReplacement,
   publishContributionChange,
@@ -127,6 +128,12 @@ export function registerSyncTransport(
     },
     label: transport.label,
     async open() {
+      // A settings or credential save still on its way invalidates every
+      // session as it lands, this one included: Connect pressed right after
+      // editing the password (whose blur starts the save) failed as "retired
+      // while opening". Open on the saved configuration instead.
+      const saving = pendingPluginDataWrites(pluginId);
+      if (saving) await saving;
       if (retired) throw new AppError("plugin/unavailable", "Sync transport is retired");
       const openedGeneration = generation;
       const raw = await transport.open();

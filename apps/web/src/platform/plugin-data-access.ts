@@ -70,6 +70,20 @@ export async function withPluginDataWrites<T>(
   }
 }
 
+/**
+ * The plugin's settings and credential writes under way, as one promise that
+ * settles once they and any admitted meanwhile have finished; null when there
+ * are none, so a caller with nothing to wait for keeps its synchronous path.
+ * Each writer reports its own failure; this only waits for the writes to end.
+ */
+export function pendingPluginDataWrites(id: string): Promise<void> | null {
+  const owner = state(id);
+  if (!owner.writers.size) return null;
+  return (async () => {
+    while (owner.writers.size) await Promise.all([...owner.writers]);
+  })();
+}
+
 /** Roaming retries from a fresh projection after this barrier, not a saved row. */
 export async function waitForPluginDataUpdates(ids: readonly string[]): Promise<void> {
   while (true) {

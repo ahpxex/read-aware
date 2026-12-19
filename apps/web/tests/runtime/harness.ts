@@ -36,7 +36,13 @@ import { runCustomTypographyRegressions } from "./reader-custom-typography-regre
 import { runEvalBookParityRegressions } from "./eval-book-parity-regressions";
 
 export type RuntimeResult = { suite: string; name: string; passed: boolean; details?: string };
-export type RuntimeReport = { done: boolean; results: RuntimeResult[]; error?: string };
+export type RuntimeReport = {
+  done: boolean;
+  results: RuntimeResult[];
+  error?: string;
+  /** The suite under way, so a runner whose page stops answering can say where. */
+  running?: string;
+};
 
 declare global {
   interface Window {
@@ -108,6 +114,7 @@ async function run(report: RuntimeReport): Promise<void> {
     ["eval-book-parity", () => runEvalBookParityRegressions({ view })],
   ];
   for (const [suite, execute] of suites) {
+    report.running = suite;
     setStatus(`Running ${suite}…`);
     try {
       for (const result of await execute()) publish(report, { suite, ...result });

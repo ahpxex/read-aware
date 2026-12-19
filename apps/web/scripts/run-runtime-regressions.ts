@@ -19,6 +19,38 @@ import { launchHeadlessChrome, settlesWithin, type HeadlessChrome } from "./head
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TIMEOUT_MS = Number(process.env.RUNTIME_REGRESSION_TIMEOUT_MS ?? 600_000);
+/**
+ * How long the page may leave a progress check unanswered. Chrome answers an
+ * evaluation only between tasks, so a test that never yields (a layout loop
+ * that keeps the main thread busy) left the check, and the run, waiting
+ * forever: the overall deadline was only looked at between checks.
+ */
+const RESPONSE_TIMEOUT_MS = Number(process.env.RUNTIME_REGRESSION_RESPONSE_TIMEOUT_MS ?? 60_000);
+
+const NO_ANSWER = Symbol("no answer");
+
+/** `promise`, or NO_ANSWER when it has not settled within `ms`. */
+async function answerWithin<T>(promise: Promise<T>, ms: number): Promise<T | typeof NO_ANSWER> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expiry = new Promise<typeof NO_ANSWER>((resolve) => {
+    timer = setTimeout(() => resolve(NO_ANSWER), ms);
+  });
+  try {
+    return await Promise.race([promise, expiry]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function printResults(report: RuntimeReport): number {
+  for (const result of report.results) {
+    console.log(`${result.passed ? "pass" : "FAIL"}  [${result.suite}] ${result.name}`);
+    if (!result.passed && result.details) console.log(`      ${result.details.replaceAll("\n", "\n      ")}`);
+  }
+  const failed = report.results.filter((result) => !result.passed).length;
+  console.log(`\n${report.results.length - failed} pass, ${failed} fail`);
+  return failed;
+}
 
 async function main(): Promise<number> {
   const build = Bun.spawnSync([process.execPath, "scripts/build-foliate.ts"], {
@@ -51,26 +83,35 @@ async function main(): Promise<number> {
     const deadline = Date.now() + TIMEOUT_MS;
     let report: RuntimeReport | undefined;
     while (Date.now() < deadline) {
-      const { result } = await devtools.send<{ result: { value?: string } }>(
-        "Runtime.evaluate",
-        {
-          expression: "JSON.stringify(window.__runtimeRegressions ?? null)",
-          returnByValue: true,
-        },
-        sessionId,
+      const answer = await answerWithin(
+        devtools.send<{ result: { value?: string } }>(
+          "Runtime.evaluate",
+          {
+            expression: "JSON.stringify(window.__runtimeRegressions ?? null)",
+            returnByValue: true,
+          },
+          sessionId,
+        ),
+        Math.max(1, Math.min(RESPONSE_TIMEOUT_MS, deadline - Date.now())),
       );
+      if (answer === NO_ANSWER) {
+        // What finished before the page stopped answering.
+        if (report) printResults(report);
+        // The suite of the last answered check: the one that froze, or one
+        // that started after it finished.
+        const where = report?.running ? ` (last seen running the ${report.running} suite)` : "";
+        throw new Error(
+          `The test page stopped responding${where}: a progress check got no answer within ${RESPONSE_TIMEOUT_MS} ms`,
+        );
+      }
+      const { result } = answer;
       report = result.value ? ((JSON.parse(result.value) as RuntimeReport | null) ?? undefined) : undefined;
       if (report?.done) break;
       await Bun.sleep(500);
     }
     if (!report?.done) throw new Error(`Runtime regressions did not finish within ${TIMEOUT_MS} ms`);
-    for (const result of report.results) {
-      console.log(`${result.passed ? "pass" : "FAIL"}  [${result.suite}] ${result.name}`);
-      if (!result.passed && result.details) console.log(`      ${result.details.replaceAll("\n", "\n      ")}`);
-    }
-    const failed = report.results.filter((result) => !result.passed).length;
+    const failed = printResults(report);
     if (report.error) console.error(`Harness failed: ${report.error}`);
-    console.log(`\n${report.results.length - failed} pass, ${failed} fail`);
     return failed === 0 && !report.error && report.results.length > 0 ? 0 : 1;
   } finally {
     await chrome?.close();

@@ -166,6 +166,7 @@ rust-ini = "0.21.3"
 # against the native HTTP scope the way tauri-plugin-http does.
 plist = "1"
 regex = "1"
+url = "2"
 urlpattern = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -82,6 +82,7 @@ import { useReaderHoldMenu } from "../hooks/useReaderHoldMenu";
 import { useTextUnitHoldActions } from "../hooks/useTextUnitHoldActions";
 import { useSystemTextActions } from "../hooks/useSystemTextActions";
 import { resolveDrawnRangeTap } from "../lib/content-tap";
+import { createShellTap, type ShellTap } from "../lib/shell-tap";
 import { forwardKeyDownToApp, isEditableKeyTarget } from "../../../platform/app-keydown";
 import { subscribeWheelPhaseEdges } from "../../../platform/wheel-phase";
 import { SLOW_OPEN_MS, useDelayedFlag } from "../hooks/useDelayedFlag";
@@ -244,18 +245,10 @@ type OpenedEngine = {
 };
 
 const SELECTION_CLICK_SUPPRESSION_MS = 180;
-const SHELL_TAP_MAX_DURATION_MS = 220;
-const SHELL_TAP_MAX_MOVE_PX = 6;
 const EMPTY_READER_SEGMENTER: RegisteredReaderMode["segmentText"] = () => [];
 // Touch selection settles (handles released, no further changes) for this long
 // before the selection menu appears; each drag of a handle defers it again.
 const TOUCH_SELECTION_SETTLE_MS = 350;
-// A center click toggles the reader shell, but a mouse double-click (to select
-// a word) begins with a single click too. Defer opening by this window so the
-// second click — or the resulting selection — can cancel it, instead of the
-// shell flashing up mid-selection. A genuine single click opens after the wait;
-// a touch tap, which cannot double-click-select, opens at once.
-const SHELL_TOGGLE_DBLCLICK_GUARD_MS = 250;
 // Touch uses a lower threshold: wheel deltas are synthetic momentum units, but
 // a finger drag maps 1:1 to CSS pixels, loses the system's touch slop, and a
 // device-pixel swipe halves again through the density divisor — 260 CSS px of
@@ -296,50 +289,11 @@ function syncRendererDisplay(renderer: FoliateRenderer | undefined): void {
   renderer.toggleAttribute("discrete-swipe", isEinkActive());
 }
 
-type ShellTapIntent = {
-  eligible: boolean;
-  moved: boolean;
-  /** From pointerdown: the click a touch synthesizes reports a mouse. */
-  pointerType: string;
-  startedAt: number;
-  startedWithSelection: boolean;
-  startX: number;
-  startY: number;
-};
-
-const INTERACTIVE_TAGS = new Set(["a", "button", "input", "textarea", "select", "label", "summary"]);
-
-/**
- * Whether a tap landed on (or inside) an interactive element. The target comes
- * from the section iframe — a separate realm — so `instanceof Element` is always
- * false here; we duck-type on `nodeType`/`localName` and walk the ancestor chain.
- * (And `closest("a, …")` wouldn't help anyway: book content is XHTML, where a
- * bare type selector doesn't match the namespaced anchor.) Without this, link
- * taps fall through to the tap-to-toggle-shell handler.
- */
-type DomLikeNode = {
-  nodeType: number;
-  localName?: string;
-  parentElement?: DomLikeNode | null;
-  getAttribute?: (name: string) => string | null;
-};
-
 /** The sections whose overlays are live, and `created` when an overlay was just made for it. */
 function loadedSections(view: FoliateView, created?: number): Set<number> {
   const sections = new Set(view.renderer?.getContents().map((content) => content.index) ?? []);
   if (created !== undefined) sections.add(created);
   return sections;
-}
-
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  let node = target as DomLikeNode | null;
-  while (node && node.nodeType === 1) {
-    if (INTERACTIVE_TAGS.has(node.localName?.toLowerCase() ?? "")) return true;
-    const role = node.getAttribute?.("role");
-    if (role === "link" || role === "button") return true;
-    node = node.parentElement ?? null;
-  }
-  return false;
 }
 
 /** Human label for the eyebrow on the footnote popover, by reference type. */
@@ -426,11 +380,10 @@ export function FoliateReaderView({
   const clearNativeSelectionRef = useRef<((origin: DomainActor) => void) | null>(null);
   const suppressContentClickRef = useRef(false);
   const suppressContentClickTimeoutRef = useRef<number | null>(null);
-  const shellTapIntentRef = useRef<ShellTapIntent | null>(null);
-  const shouldOpenShellOnClickRef = useRef(false);
-  // The pointer behind the click that may open the shell (see the click handler).
-  const shellTapPointerRef = useRef("mouse");
-  const pendingShellToggleTimerRef = useRef<number | null>(null);
+  // The tap on book content that shows or hides the shell (see shell-tap.ts).
+  const shellTapRef = useRef<ShellTap | null>(null);
+  if (shellTapRef.current == null) shellTapRef.current = createShellTap();
+  const shellTap = shellTapRef.current;
   const highlightsRef = useRef<Highlight[]>([]);
   const notesRef = useRef<Note[]>([]);
   // The same notes and marks as state, for the note card (a passage's notes and its mark).
@@ -780,16 +733,9 @@ export function FoliateReaderView({
     }
   }, []);
 
-  const cancelPendingShellOpen = useCallback(() => {
-    shouldOpenShellOnClickRef.current = false;
-  }, []);
+  const cancelPendingShellOpen = useCallback(() => shellTap.disarm(), [shellTap]);
 
-  const cancelPendingShellToggle = useCallback(() => {
-    if (pendingShellToggleTimerRef.current != null) {
-      window.clearTimeout(pendingShellToggleTimerRef.current);
-      pendingShellToggleTimerRef.current = null;
-    }
-  }, []);
+  const cancelPendingShellToggle = useCallback(() => shellTap.cancelDeferredOpen(), [shellTap]);
 
   const clearSelection = useCallback(
     (source: DomainActor = "user") => {
@@ -1839,75 +1785,40 @@ export function FoliateReaderView({
       clearSelection();
       return;
     }
-    if (!shouldOpenShellOnClickRef.current) return;
-    shouldOpenShellOnClickRef.current = false;
-
-    // Let in-book links and controls handle their own taps. (Book content is
-    // XHTML, so match by localName rather than a `closest("a, …")` selector.)
-    if (isInteractiveTarget(event.target)) {
-      return;
-    }
-
     // By default a tap on book content only toggles the reader shell — it
     // never turns the page. Page turns use the wheel, swipe, keyboard or page
-    // controls, so a stray click while reading can't cost you your place; tap
-    // zones that turn pages are an opt-in reading preference (below).
-    cancelPendingShellToggle();
-
-    // Closing needs no double-click guard. The guard exists solely to stop a
-    // word-selecting double-click from flashing the shell *open* mid-select;
-    // dismissing it has no such hazard — the first click closes it as a smooth
-    // slide-out, and if the tap turns out to be a double-click, selecting the
-    // word underneath a dismissed shell is fine. Deferring the close would only
-    // make a single tap feel laggy, so close immediately.
-    if (shellVisibleRef.current) {
-      onContentClick?.();
-      return;
-    }
-
-    // Navigator tap-to-advance: while the mode is on, a quick tap on the
-    // page is the step-forward gesture (immediately — the double-click guard
-    // below would make rapid stepping feel laggy; word selection by double
-    // click is disarmed for the mode's duration in the mousedown listener).
-    // The dismissed-shell branch above still wins, so a tap with the chrome
-    // open closes it first and the next tap steps.
-    if (textUnitModeEngineActive && textUnitModeSettings.tapToAdvance) {
-      stepTextUnit(1);
-      return;
-    }
-
-    // Tap zones (an opt-in reading preference): a quick tap on a side zone
-    // turns the page at once, the center band falls through to the shell
-    // toggle. A word-selecting double-click is disarmed inside the zones by
-    // the mousedown listener, as for tap-to-advance, so no guard is needed.
-    const pageTurnTap = pageTurnTapAt(doc, event);
-    if (pageTurnTap) {
-      turnPageByTap(pageTurnTap);
-      return;
-    }
-
-    // Only a mouse double-clicks to select a word. A touch selects by holding
-    // (which never reaches here as a tap), and a quick second tap is just
-    // another tap, so the guard below would only make the shell slow to
-    // appear: a touch opens it at once.
-    if (shellTapPointerRef.current === "touch") {
-      onContentClick?.();
-      return;
-    }
-
-    // Opening is deferred: a double-click lands within the guard window
-    // (cancelled by the `dblclick` listener below) or leaves a selection
-    // behind, either of which suppresses the toggle so selecting a word no
-    // longer flashes the shell. A plain single tap toggles after the wait.
-    pendingShellToggleTimerRef.current = window.setTimeout(() => {
-      pendingShellToggleTimerRef.current = null;
-      if (selectionRef.current) return;
-      const liveSelection = doc.defaultView?.getSelection?.();
-      if (liveSelection && liveSelection.rangeCount > 0 && !liveSelection.getRangeAt(0).collapsed) {
-        return;
-      }
-      emitContentClick();
-    }, SHELL_TOGGLE_DBLCLICK_GUARD_MS);
+    // controls, so a stray click while reading can't cost you your place.
+    // In-book links and controls keep their own taps; an open shell closes at
+    // once, and a mouse click opens it only after the double-click guard.
+    shellTap.click({
+      target: event.target,
+      shellVisible: shellVisibleRef.current,
+      toggle: () => emitContentClick(),
+      takeOpen: () => {
+        // Navigator tap-to-advance: while the mode is on, a quick tap on the
+        // page is the step-forward gesture (immediately — the double-click
+        // guard would make rapid stepping feel laggy; word selection by double
+        // click is disarmed for the mode's duration in the mousedown
+        // listener). An open shell still closes first, so the next tap steps.
+        if (textUnitModeEngineActive && textUnitModeSettings.tapToAdvance) {
+          stepTextUnit(1);
+          return true;
+        }
+        // Tap zones (an opt-in reading preference): a quick tap on a side zone
+        // turns the page at once, the center band falls through to the shell
+        // toggle. A word-selecting double-click is disarmed inside the zones
+        // by the mousedown listener, as for tap-to-advance.
+        const pageTurnTap = pageTurnTapAt(doc, event);
+        if (!pageTurnTap) return false;
+        turnPageByTap(pageTurnTap);
+        return true;
+      },
+      selectionLive: () => {
+        if (selectionRef.current) return true;
+        const liveSelection = doc.defaultView?.getSelection?.();
+        return !!liveSelection && liveSelection.rangeCount > 0 && !liveSelection.getRangeAt(0).collapsed;
+      },
+    });
   });
 
   /**
@@ -2021,17 +1932,14 @@ export function FoliateReaderView({
     doc.addEventListener(
       "pointerdown",
       (event) => {
-        cancelPendingShellOpen();
         const hadSelection = !!selectionRef.current;
-        shellTapIntentRef.current = {
-          eligible: event.isPrimary && event.button === 0,
-          moved: false,
+        shellTap.pointerDown({
+          primary: event.isPrimary && event.button === 0,
           pointerType: event.pointerType,
-          startedAt: performance.now(),
-          startedWithSelection: hadSelection,
-          startX: event.clientX,
-          startY: event.clientY,
-        };
+          x: event.clientX,
+          y: event.clientY,
+          withSelection: hadSelection,
+        });
         if (hadSelection) {
           clearSelection();
           armContentClickSuppression();
@@ -2066,54 +1974,19 @@ export function FoliateReaderView({
       true,
     );
 
-    doc.addEventListener(
-      "pointermove",
-      (event) => {
-        const intent = shellTapIntentRef.current;
-        if (!intent?.eligible || intent.moved) return;
-        if (
-          Math.abs(event.clientX - intent.startX) > SHELL_TAP_MAX_MOVE_PX ||
-          Math.abs(event.clientY - intent.startY) > SHELL_TAP_MAX_MOVE_PX
-        ) {
-          intent.moved = true;
-          intent.eligible = false;
-        }
-      },
-      true,
-    );
+    doc.addEventListener("pointermove", (event) => shellTap.pointerMove(event.clientX, event.clientY), true);
 
-    doc.addEventListener(
-      "pointercancel",
-      () => {
-        shellTapIntentRef.current = null;
-        cancelPendingShellOpen();
-      },
-      true,
-    );
+    doc.addEventListener("pointercancel", () => shellTap.pointerCancel(), true);
 
     doc.addEventListener(
       "pointerup",
       () => {
-        const intent = shellTapIntentRef.current;
-        shellTapIntentRef.current = null;
-
         const sel = doc.defaultView?.getSelection?.() ?? doc.getSelection?.() ?? null;
         const hasSelection =
           !!sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed && getNormalizedSelectionText(sel).length > 0;
 
-        if (hasSelection) {
-          captureSelectionFromDoc(doc, index, { suppressContentClick: true, snap: true });
-          shouldOpenShellOnClickRef.current = false;
-          return;
-        }
-
-        if (intent?.eligible) {
-          const wasQuickTap = performance.now() - intent.startedAt <= SHELL_TAP_MAX_DURATION_MS;
-          shouldOpenShellOnClickRef.current = wasQuickTap && !intent.startedWithSelection && !selectionRef.current;
-          shellTapPointerRef.current = intent.pointerType;
-        } else {
-          cancelPendingShellOpen();
-        }
+        if (hasSelection) captureSelectionFromDoc(doc, index, { suppressContentClick: true, snap: true });
+        shellTap.pointerUp({ selectionMade: hasSelection, selectionHeld: !!selectionRef.current });
       },
       true,
     );

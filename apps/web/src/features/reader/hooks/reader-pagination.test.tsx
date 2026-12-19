@@ -299,3 +299,59 @@ test("an explicit jump back to a section still runs from the book's start", asyn
     expect(jumps).toEqual([0]);
   });
 });
+
+test("turns requested during a turn keep only the newest, which runs once the turn settles", async () => {
+  const turns: string[] = [];
+  const inFlight: ReturnType<typeof deferred>[] = [];
+  // The paginator animates each turn; a turn settles when the test says so.
+  const turn = (name: string) => () => {
+    turns.push(name);
+    const animation = deferred();
+    inFlight.push(animation);
+    return animation.promise;
+  };
+  await withPagination({} as FoliateView, async ({ state }) => {
+    await act(async () => {
+      state().enqueuePageTurn(turn("forward 1"));
+      // A rapid swipe and two key repeats land mid-animation.
+      state().enqueuePageTurn(turn("forward 2"));
+      state().enqueuePageTurn(turn("forward 3"));
+      // A reversal replaces the stale queued turn: no bounce after it.
+      state().enqueuePageTurn(turn("back"));
+    });
+    expect(turns).toEqual(["forward 1"]);
+    await act(async () => {
+      inFlight[0].resolve();
+    });
+    expect(turns).toEqual(["forward 1", "back"]);
+    await act(async () => {
+      inFlight[1].resolve();
+    });
+    // Nothing else was waiting; the next request runs at once.
+    await act(async () => {
+      state().enqueuePageTurn(turn("forward 4"));
+    });
+    expect(turns).toEqual(["forward 1", "back", "forward 4"]);
+  });
+});
+
+test("a turn that fails still lets the queued one run", async () => {
+  const turns: string[] = [];
+  const first = deferred();
+  await withPagination({} as FoliateView, async ({ state }) => {
+    await act(async () => {
+      state().enqueuePageTurn(async () => {
+        turns.push("past the last page");
+        await first.promise;
+        throw Error("No page");
+      });
+      state().enqueuePageTurn(() => {
+        turns.push("back");
+      });
+    });
+    await act(async () => {
+      first.resolve();
+    });
+    expect(turns).toEqual(["past the last page", "back"]);
+  });
+});

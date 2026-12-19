@@ -17,6 +17,7 @@ import type * as CFI from "../../foliate-js/src/epubcfi";
 import type * as ViewModule from "../../foliate-js/src/view";
 import type * as PaginatorModule from "../../foliate-js/src/paginator";
 import type * as GeometryModule from "../../foliate-js/src/paginator-geometry";
+import { runAppHeaderLayoutRegressions } from "./app-header-layout-regressions";
 import { runChapterRegressions } from "./foliate-chapter-regressions";
 import { runEPUBRegressions } from "./foliate-epub-regressions";
 import { runLayoutRegressions } from "./foliate-layout-regressions";
@@ -114,6 +115,7 @@ async function run(report: RuntimeReport): Promise<void> {
     ["fit", () => runFitRegressions(view.View)],
     ["open-layout", () => runOpenLayoutRegressions(view.View)],
     ["eval-book-parity", () => runEvalBookParityRegressions({ view })],
+    ["app-header-layout", () => runAppHeaderLayoutRegressions()],
   ];
   for (const [suite, execute] of suites) {
     report.running = suite;

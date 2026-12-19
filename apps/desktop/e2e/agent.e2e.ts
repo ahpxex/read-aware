@@ -200,10 +200,12 @@ describe("the agent, with a model connected", () => {
     await expect(chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." })).toBeVisible();
   });
 
-  // Known issue: the reader's chat adopts the last "Ask AI about this" again
-  // whenever the panel mounts, so a passage already asked about comes back as
-  // a pending attachment of the next message after the book is reopened.
-  test.todo("does not bring back a passage already asked about when the book is reopened");
+  test("does not bring back a passage already asked about when the book is reopened", async () => {
+    // The previous test reopened the book and opened its chat.
+    const chat = app.getByRole("region", { name: "AI chat" });
+    await expect(chat.getByText("Who said this?")).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(0);
+  });
 
   test("reports a failed answer and answers on retry", async () => {
     const question = "Summarize this chapter in one line.";

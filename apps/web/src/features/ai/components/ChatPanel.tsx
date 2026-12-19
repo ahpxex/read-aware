@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { useBookConversation } from "../hooks/useBookConversation";
 import type { ChatReadingCursor, ChatSelectionAttachment } from "../lib/chat-types";
-import { askAiRequestAtom } from "../state/chat-intent";
+import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
 import { ChatComposer, type ChatComposerHandle } from "./ChatComposer";
 import { ChatTranscript } from "./ChatTranscript";
 import { ChatTurnRequest } from "./ChatTurnRequest";
@@ -47,7 +47,8 @@ export function ChatPanel({
   const conversation = useBookConversation(bookId, bookTitle, "book", readingCursor);
   useReadingAiSurface(bookId, conversation);
   const askAiRequest = useAtomValue(askAiRequestAtom);
-  const lastConsumedIdRef = useRef<string | null>(null);
+  const store = useStore();
+  const adoptedHereRef = useRef<string | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<ChatSelectionAttachment | null>(null);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const turnRequests = useConversationTurnRequests({ kind: "book", id: bookId }, conversation, composerRef);
@@ -64,24 +65,30 @@ export function ChatPanel({
   }, [focusRequestId, focusOrigin]);
 
   // Adopt a dispatch from the reader. A passage goes into the composer for the
-  // reader to write around; a prompt is sent as its own turn. We track the last
-  // id handled (rather than clearing the atom) so the shell — which opens this
-  // tab off the same dispatch — can't race us.
+  // reader to write around; a prompt is sent as its own turn. The store records
+  // the last id taken up (rather than clearing the request) so the shell, which
+  // opens this tab off the same dispatch, can't race us, and so a panel that
+  // mounts later — the book reopened — does not take it up a second time.
   useEffect(() => {
     if (!askAiRequest || askAiRequest.bookId !== bookId) return;
-    if (askAiRequest.id === lastConsumedIdRef.current) return;
-    if (askAiRequest.prompt) {
-      if (conversation.send(askAiRequest.prompt)) lastConsumedIdRef.current = askAiRequest.id;
-      return;
+    if (store.get(askAiAdoptedIdAtom) !== askAiRequest.id) {
+      if (askAiRequest.prompt) {
+        if (conversation.send(askAiRequest.prompt)) store.set(askAiAdoptedIdAtom, askAiRequest.id);
+        return;
+      }
+      store.set(askAiAdoptedIdAtom, askAiRequest.id);
+      adoptedHereRef.current = askAiRequest.id;
+      setPendingAttachment(askAiRequest.attachment ?? null);
     }
-    lastConsumedIdRef.current = askAiRequest.id;
-    setPendingAttachment(askAiRequest.attachment ?? null);
+    // Only the panel that took the passage up focuses for it (again when a
+    // development double run of this effect cancelled the first frame).
+    if (askAiRequest.prompt || adoptedHereRef.current !== askAiRequest.id) return;
     // Defer focus a frame: the shell switches to this tab off the same dispatch,
     // so the composer may still be in a hidden (display:none) tab panel right now.
     const origin = actorFromEvent(askAiRequest);
     const frame = requestAnimationFrame(() => composerRef.current?.focus(origin));
     return () => cancelAnimationFrame(frame);
-  }, [askAiRequest, bookId, conversation]);
+  }, [askAiRequest, bookId, conversation, store]);
 
   function handleSend(text: string, images: import("../lib/chat-types").ChatImageAttachment[] = []) {
     const accepted = conversation.send(text, [...(pendingAttachment ? [pendingAttachment] : []), ...images]);

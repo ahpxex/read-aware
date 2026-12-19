@@ -46,6 +46,15 @@ export const askAiRequestAtom = atom(
 );
 
 /**
+ * The id of the last dispatch the book's chat took up. It outlives the chat
+ * panel: a panel tracking this itself took the last dispatch up again each
+ * time it mounted, so after the book was reopened a passage already asked
+ * about came back as the next message's attachment (and a look-back question
+ * would have been sent again).
+ */
+export const askAiAdoptedIdAtom = atom<string | null>(null);
+
+/**
  * A pending "open this book" dispatch from a chat book card. The reader session
  * lives far up the tree (App); cards live inside whichever chat surface is
  * mounted — an atom bridges them the same way askAiRequestAtom does.

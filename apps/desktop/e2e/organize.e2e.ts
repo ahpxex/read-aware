@@ -1,27 +1,12 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { BOOKS, coverOf } from "./ui";
+import { BOOKS, closeDetails, coverOf, openDetails } from "./ui";
 
 /** The "More" menu of the shelf's toolbar, then one of its entries. */
 async function shelfMore(app: App, entry: "Select books" | "Manage tags"): Promise<void> {
   await app.getByRole("button", { name: "More", exact: true }).click();
   await app.getByRole("button", { name: entry, exact: true }).click();
-}
-
-/** Opens a book's details from its info button; the caller closes them. */
-async function openDetails(app: App, title: string | RegExp) {
-  const name = typeof title === "string" ? `Info about ${title}` : new RegExp(`^Info about ${title.source.slice(1)}`);
-  await app.getByRole("button", { name }).first().click();
-  const details = app.getByRole("dialog", { name: "Book details" });
-  await expect(details).toBeVisible();
-  return details;
-}
-
-async function closeDetails(app: App): Promise<void> {
-  const details = app.getByRole("dialog", { name: "Book details" });
-  await details.getByRole("button", { name: "Close" }).click();
-  await expect(details).toHaveCount(0);
 }
 
 describe("organizing the shelf", () => {

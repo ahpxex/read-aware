@@ -131,3 +131,43 @@ export async function goToChapter3(app: App) {
   await expect(contents).not.toBeInViewport();
   await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
 }
+
+/**
+ * Opens Settings at one of its sections, by its name in the section list, and
+ * waits for the section's page. A page's heading may differ from its name in
+ * the list (Theme opens Appearance), so the list's current entry tells.
+ */
+export async function openSettings(app: App, section: string): Promise<Locator> {
+  await app.keyboard.press("ControlOrMeta+,");
+  const settings = app.getByRole("dialog", { name: "Settings" });
+  const entry = settings
+    .getByRole("navigation", { name: "Settings sections" })
+    .getByRole("button", { name: section, exact: true });
+  await entry.click();
+  await expect(entry).toHaveAttribute("aria-current", "page");
+  await expect(settings.getByRole("heading", { level: 1 })).toBeVisible();
+  return settings;
+}
+
+/** Closes Settings with its close button. */
+export async function closeSettings(app: App): Promise<void> {
+  const settings = app.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name: "Close settings" }).click();
+  await expect(settings).toHaveCount(0);
+}
+
+/** Opens a book's details from its info button; the caller closes them. */
+export async function openDetails(app: App, title: string | RegExp) {
+  const name = typeof title === "string" ? `Info about ${title}` : new RegExp(`^Info about ${title.source.slice(1)}`);
+  await app.getByRole("button", { name }).first().click();
+  const details = app.getByRole("dialog", { name: "Book details" });
+  await expect(details).toBeVisible();
+  return details;
+}
+
+/** Closes the book details with their close button. */
+export async function closeDetails(app: App): Promise<void> {
+  const details = app.getByRole("dialog", { name: "Book details" });
+  await details.getByRole("button", { name: "Close" }).click();
+  await expect(details).toHaveCount(0);
+}

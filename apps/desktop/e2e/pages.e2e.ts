@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { BOOKS, backToShelf, escapeRegExp, openBook } from "./ui";
+import { BOOKS, backToShelf, closeSettings, escapeRegExp, openBook, openSettings } from "./ui";
 
 /** How long the reader reads before leaving the book: the stats count active reading time. */
 const READING_TIME_MS = 2_000;
@@ -11,20 +11,6 @@ const READING_TIME_MS = 2_000;
 const APP_VERSION = (
   JSON.parse(readFileSync(join(REPO_ROOT, "apps/desktop/src-tauri/tauri.conf.json"), "utf8")) as { version: string }
 ).version;
-
-async function openSettings(app: App, section: string) {
-  await app.keyboard.press("ControlOrMeta+,");
-  const settings = app.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: section }).click();
-  await expect(settings.getByRole("heading", { name: section, level: 1 })).toBeVisible();
-  return settings;
-}
-
-async function closeSettings(app: App): Promise<void> {
-  const settings = app.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("button", { name: "Close settings" }).click();
-  await expect(settings).toHaveCount(0);
-}
 
 /**
  * A dialog that closes stays in the page through its exit animation (240 ms),

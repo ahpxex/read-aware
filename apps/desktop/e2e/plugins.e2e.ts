@@ -8,10 +8,12 @@ import {
   BOOKS,
   backToShelf,
   bookPage,
+  closeSettings,
   coverOf,
   goToChapter3,
   openBook,
   openReaderPanel,
+  openSettings,
   showReaderControls,
 } from "./ui";
 
@@ -26,21 +28,6 @@ const BUILT_IN = [
   "TTS Voices",
   "WebDAV Sync",
 ];
-
-/** Opens Settings at one of its sections. */
-async function openSettings(app: App, section: string) {
-  await app.keyboard.press("ControlOrMeta+,");
-  const settings = app.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: section }).click();
-  await expect(settings.getByRole("heading", { level: 1 })).toBeVisible();
-  return settings;
-}
-
-async function closeSettings(app: App) {
-  const settings = app.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("button", { name: "Close settings" }).click();
-  await expect(settings).toHaveCount(0);
-}
 
 /**
  * Replaces the webview's speech synthesis with a silent recorder, so read

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { useState } from "react";
-import { click, installDom, type TestDom } from "../tests/helpers/dom";
+import { click, installDom, press, type TestDom } from "../tests/helpers/dom";
 import { Popover } from "./Popover";
 import { Select } from "./Select";
 
@@ -83,4 +83,27 @@ test("a header popover right-aligned to a trigger near the left edge is moved to
   const wrapper = panel()!.parentElement!;
   expect(wrapper.getBoundingClientRect().left).toBe(8);
   expect(wrapper.style.right).toBe(`${-(8 - (triggerRight - width))}px`);
+});
+
+test("the trigger is a button whose aria-expanded follows the panel and whose aria-controls names it", async () => {
+  await dom.render(
+    <Popover trigger="Aa" triggerLabel="Appearance">
+      <p>Panel</p>
+    </Popover>,
+  );
+  expect(trigger().tagName).toBe("BUTTON");
+  expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  expect(trigger().hasAttribute("aria-controls")).toBe(false);
+
+  await click(trigger());
+  expect(trigger().getAttribute("aria-expanded")).toBe("true");
+  expect(trigger().getAttribute("aria-controls")).toBe(panel()!.id);
+  expect(panel()!.id).not.toBe("");
+
+  // Escape closes it and hands focus back to the trigger.
+  panel()!.querySelector("p")!.focus();
+  await press(dom.document.body, "Escape");
+  expect(panel()).toBeNull();
+  expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  expect(dom.document.activeElement).toBe(trigger());
 });

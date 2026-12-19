@@ -78,3 +78,61 @@ test("a menu that does not fit below its trigger flips up, capped to the room ab
   expect(wrapper.classList.contains("top-full")).toBe(true);
   expect(wrapper.style.maxHeight).toBe(`${768 - 728 - 16}px`);
 });
+
+test("the keyboard opens the menu, moves a roving focus over its enabled items, and Escape returns focus to the trigger", async () => {
+  const chosen: string[] = [];
+  const item = (label: string, disabled = false) => ({ label, disabled, onClick: () => chosen.push(label) });
+  await dom.render(
+    <DropdownMenu
+      trigger={<span>Actions</span>}
+      triggerLabel="Book actions"
+      items={[item("Open"), item("Rename"), item("Export", true), item("Remove")]}
+    />,
+  );
+  const trigger = dom.document.querySelector<HTMLElement>("[aria-haspopup=menu]")!;
+  expect(trigger.tagName).toBe("BUTTON");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  trigger.focus();
+
+  const focused = () => dom.document.activeElement?.textContent;
+  const tabStops = () =>
+    [...menu()!.querySelectorAll<HTMLElement>("[role=menuitem]")]
+      .filter((el) => el.tabIndex === 0)
+      .map((el) => el.textContent);
+
+  await press(trigger, "ArrowDown");
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(trigger.getAttribute("aria-controls")).toBe(menu()!.id);
+  expect(focused()).toBe("Open");
+  expect(tabStops()).toEqual(["Open"]);
+
+  await press(dom.document.activeElement!, "ArrowDown");
+  expect(focused()).toBe("Rename");
+  // The disabled item is skipped.
+  await press(dom.document.activeElement!, "ArrowDown");
+  expect(focused()).toBe("Remove");
+  await press(dom.document.activeElement!, "ArrowDown");
+  expect(focused()).toBe("Open");
+  await press(dom.document.activeElement!, "ArrowUp");
+  expect(focused()).toBe("Remove");
+  await press(dom.document.activeElement!, "Home");
+  expect(focused()).toBe("Open");
+  await press(dom.document.activeElement!, "End");
+  expect(focused()).toBe("Remove");
+  expect(tabStops()).toEqual(["Remove"]);
+
+  const escape = await press(dom.document.activeElement!, "Escape");
+  expect(escape.defaultPrevented).toBe(true);
+  expect(menu()).toBeNull();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(dom.document.activeElement).toBe(trigger);
+  expect(chosen).toEqual([]);
+
+  // ArrowUp opens on the last item; choosing an item runs it, closes and refocuses the trigger.
+  await press(trigger, "ArrowUp");
+  expect(focused()).toBe("Remove");
+  await click(dom.document.activeElement!);
+  expect(chosen).toEqual(["Remove"]);
+  expect(menu()).toBeNull();
+  expect(dom.document.activeElement).toBe(trigger);
+});

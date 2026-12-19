@@ -59,3 +59,28 @@ test("picking an option in a Select inside the Popover chooses it and leaves the
   await click(dom.document.body);
   expect(panel()).toBeNull();
 });
+
+test("a header popover right-aligned to a trigger near the left edge is moved to start 8px inside the window", async () => {
+  // Right-aligned to a trigger 40px from the window's left edge, a 320px
+  // panel started 280px off screen (0d9eef1b).
+  const triggerRight = 40;
+  const width = 320;
+  const proto = dom.window.HTMLElement.prototype;
+  const measure = proto.getBoundingClientRect;
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    if (!this.querySelector(":scope > [role=dialog]")) return measure.call(this);
+    // Where the wrapper is drawn: its natural place, moved by the shift the
+    // hook applied through `right`.
+    const left = triggerRight - width - (Number.parseFloat(this.style.right) || 0);
+    return { left, right: left + width, width, top: 48, bottom: 248, height: 200, x: left, y: 48 } as DOMRect;
+  };
+  await dom.render(
+    <Popover trigger="Aa" triggerLabel="Appearance" align="right">
+      <p>Panel</p>
+    </Popover>,
+  );
+  await click(trigger());
+  const wrapper = panel()!.parentElement!;
+  expect(wrapper.getBoundingClientRect().left).toBe(8);
+  expect(wrapper.style.right).toBe(`${-(8 - (triggerRight - width))}px`);
+});

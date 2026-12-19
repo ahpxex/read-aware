@@ -855,6 +855,60 @@ mod tests {
         manifest["version"].as_str().unwrap().to_string()
     }
 
+    /// a52374c1: the old denylist missed Windows drive-relative paths (`C:x`
+    /// joins onto the current directory of drive C, outside the candidate
+    /// folder). Only plain forward-slash relative paths may be written.
+    #[test]
+    fn payload_paths_are_plain_relative_paths() {
+        for accepted in [
+            "manifest.json",
+            "main.js",
+            "dist/main.js",
+            "assets/icon-1.png",
+            "fonts/Noto_Sans.woff2",
+            "a/b/c/d.css",
+            "README",
+        ] {
+            assert!(valid_payload_path(accepted), "{accepted:?} was rejected");
+        }
+        let too_long = format!("dist/{}", "a".repeat(252));
+        for rejected in [
+            "",
+            "C:x",
+            "C:\\x",
+            "C:/x",
+            "c:main.js",
+            "dist/C:x",
+            "..",
+            "../main.js",
+            "a/../b",
+            "a/..",
+            ".",
+            "./main.js",
+            "a/./b",
+            ".hidden",
+            "dist/.env",
+            "a\\b",
+            "dist\\main.js",
+            "/main.js",
+            "/etc/passwd",
+            "//server/share",
+            "\\\\server\\share",
+            "a//b",
+            "dist/",
+            "dist/main.js/",
+            "a b.js",
+            "main.js\0",
+            "dist/m\u{e4}in.js",
+            "%2e%2e/main.js",
+            "~/main.js",
+            too_long.as_str(),
+        ] {
+            assert!(!valid_payload_path(rejected), "{rejected:?} was accepted");
+        }
+        assert!(valid_payload_path(&format!("dist/{}", "a".repeat(251))));
+    }
+
     #[test]
     fn retired_ids_never_install_or_load() {
         let temp = tempfile::tempdir().unwrap();

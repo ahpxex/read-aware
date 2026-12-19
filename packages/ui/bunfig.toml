@@ -1,0 +1,5 @@
+[test]
+# react-dom-browser.ts pins react-dom to the browser's native `input` event
+# channel for every suite, whatever order the files run in, as apps/web does
+# (see the file for why). i18n.ts gives the controls their English labels.
+preload = ["./tests/helpers/react-dom-browser.ts", "./tests/helpers/i18n.ts"]

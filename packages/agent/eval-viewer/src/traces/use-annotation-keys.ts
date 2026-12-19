@@ -37,7 +37,7 @@ const NON_TEXT_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset
  * listbox (typeahead). A checkbox, a button or a closed select keeps the
  * shortcuts working after a click.
  */
-function ownsKeys(target: EventTarget | null): boolean {
+export function ownsKeys(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
   if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type);

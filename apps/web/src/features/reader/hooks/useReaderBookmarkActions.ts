@@ -8,8 +8,11 @@ import { bookmarkReadingPosition, goToReadingTarget } from "../lib/reader-bookma
 
 const log = createLogger("reader-bookmarks");
 
-/** Bookmark commands with the reader's feedback: a toast for every outcome. */
-export function useReaderBookmarkActions(defaultName?: string) {
+/**
+ * Bookmark commands with the reader's feedback: a toast for every outcome.
+ * `chapterLabel` titles a contents entry, which names a new bookmark.
+ */
+export function useReaderBookmarkActions(chapterLabel?: (href: string) => string | undefined) {
   const { toast } = useToast();
   const { t } = useTranslation("reader");
   const fail = useCallback(
@@ -21,12 +24,12 @@ export function useReaderBookmarkActions(defaultName?: string) {
   );
   const add = useCallback(async () => {
     try {
-      await bookmarkReadingPosition(defaultName);
+      await bookmarkReadingPosition(chapterLabel);
       toast({ description: t("bookmarkAdded") });
     } catch (error) {
       fail("adding a bookmark failed", error);
     }
-  }, [defaultName, fail, t, toast]);
+  }, [chapterLabel, fail, t, toast]);
   const rename = useCallback(
     async (bookmark: Bookmark, name: string) => {
       try {

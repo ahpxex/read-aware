@@ -82,6 +82,12 @@ export function findTocIndexForHref(entries: readonly TocEntry[], href: string |
   return lookupHref(index.file, canonicalHref(href));
 }
 
+/** The title of the contents entry `href` points at, if there is one. */
+export function tocLabelForHref(entries: readonly TocEntry[], href: string | null): string | undefined {
+  const index = findTocIndexForHref(entries, href);
+  return index >= 0 ? entries[index]?.label : undefined;
+}
+
 /** Native chapter keys and public chapter steps share TOC order, not source
  * section order. Repeated parent/child targets must not trap next-chapter. */
 export function adjacentTocEntry(

@@ -21,7 +21,7 @@ import {
   type ReaderSelectionState,
   type SelectionOverlayRect,
 } from "../lib/selection-overlay";
-import { flattenToc, findTocIndexForHref, adjacentTocEntry } from "../lib/epub-utils";
+import { flattenToc, findTocIndexForHref, adjacentTocEntry, tocLabelForHref } from "../lib/epub-utils";
 import { stepReadingHistory, type ReadingHistoryDirection } from "../lib/reading-history";
 import { bookmarkReadingPosition } from "../lib/reader-bookmarks";
 import { createNativeLinkNavigator } from "../lib/native-link-navigation";
@@ -1046,9 +1046,8 @@ export function FoliateReaderView({
   );
 
   const addBookmarkHere = useCallback(async () => {
-    const index = findTocIndexForHref(tocEntriesRef.current, currentChapterHrefRef.current);
     try {
-      await bookmarkReadingPosition(tocEntriesRef.current[index]?.label);
+      await bookmarkReadingPosition((href) => tocLabelForHref(tocEntriesRef.current, href));
       toast({ description: t("reader:bookmarkAdded") });
     } catch (error) {
       log.error("adding a bookmark failed", error);

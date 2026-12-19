@@ -10,15 +10,23 @@ import { createBookmark } from "../../../domain/bookmarks";
 import { createLibraryDomain } from "../../../domain/library";
 
 /**
- * Bookmark where the open book is now. Without a usable `name` (the caller
- * passes the current chapter's title when it knows one) the book's title
- * names it.
+ * Bookmarks the reader's place, named after the contents entry the place
+ * begins in (`chapterLabel` gives an entry's title) or the book's title.
+ * Not the entry the page ends in: a section starting lower on the page would
+ * name a bookmark that opens above it, and the name followed whatever layout
+ * the page had, such as one in a fallback font a moment before the book's
+ * font arrived.
  */
-export async function bookmarkReadingPosition(name?: string, origin: DomainActor = "user"): Promise<Bookmark> {
+export async function bookmarkReadingPosition(
+  chapterLabel?: (href: string) => string | undefined,
+  origin: DomainActor = "user",
+): Promise<Bookmark> {
   const session = readingRuntime.snapshot();
   if (session.status !== "ready" || !session.bookId || !session.location)
     throw new AppError("reader/no-session", "Open a book before adding a bookmark");
   const location = session.location;
+  const chapterHref = location.startHref ?? location.href;
+  const name = chapterHref ? chapterLabel?.(chapterHref) : undefined;
   const fallback = async () =>
     (await createLibraryDomain(origin).queries.books.get(session.bookId!))?.title.trim().slice(0, 120) ||
     session.bookId!;
@@ -28,7 +36,7 @@ export async function bookmarkReadingPosition(name?: string, origin: DomainActor
       name: name?.trim().slice(0, 120) || (await fallback()),
       kind: "location",
       target: bookmarkTargetFrom(location, "location"),
-      ...(location.href ? { chapterHref: location.href } : {}),
+      ...(chapterHref ? { chapterHref } : {}),
     },
     { origin },
   );

@@ -1,5 +1,5 @@
 import type { DomainActor } from "../../../platform/domain-actor";
-import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import type { ReadingModeSnapshot } from "@read-aware/core";
 import {
@@ -31,7 +31,7 @@ import { resolvePluginText } from "../../../i18n/plugin-text";
 import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
 import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
-import { findTocIndexForHref } from "../lib/epub-utils";
+import { findTocIndexForHref, tocLabelForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
 import { buildProgressMarks } from "../lib/reader-progress";
@@ -243,7 +243,8 @@ export function ReaderShellOverlay({
 
   // The book's bookmarks live in the notes list; the contents search finds them too.
   const { bookmarks, failed: bookmarksFailed } = useReaderBookmarks(bookId);
-  const bookmarkActions = useReaderBookmarkActions(currentChapterLabel ?? undefined);
+  const chapterLabel = useCallback((href: string) => tocLabelForHref(tocEntries, href), [tocEntries]);
+  const bookmarkActions = useReaderBookmarkActions(chapterLabel);
   const bookmarkSection: ReaderBookmarks = {
     bookmarks,
     failed: bookmarksFailed,

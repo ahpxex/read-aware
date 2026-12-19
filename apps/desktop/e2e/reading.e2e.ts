@@ -108,13 +108,11 @@ describe("reading, annotating and coming back", () => {
     await closeReaderPanel(app, "Notes");
   });
 
-  // Known bug, cause not pinned down: on the opening page of chapter 3 this
-  // flow sometimes (about one run in four on macOS) names the bookmark
-  // "Mysterious Name", a section on the next page. Related observation: right
-  // after the contents jump, the chapter is at times first laid out with that
-  // section on the opening spread and the contents mark it current; within
-  // 1.5 s it reflows onto the next page and the mark returns to chapter 3.
-  test.todo("names a bookmark after the section its page shows");
+  test("names a bookmark after the section its page shows", async () => {
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByRole("button", { name: "Actions for “Chapter 3 Bad Smells in Code”" })).toBeVisible();
+    await closeReaderPanel(app, "Notes");
+  });
 
   test("highlights a selected phrase", async () => {
     await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });

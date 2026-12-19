@@ -162,3 +162,32 @@ test("an invalid stored source locator reports a stable navigation failure and p
   };
   await expect(f.adapter.navigate({ cfi: "current-anchor" })).rejects.toBe(failure);
 });
+
+test("a page's first shown character skips the whitespace before a heading and stops at the range's end", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { firstShownCharacter } = await import("./reading-engine-adapter");
+  const { document } = new JSDOM(
+    "<body>\n  <section>\n    <h2 id='c3'>Chapter 3</h2>\n    <p>Text.</p>\n  </section>\n</body>",
+  ).window;
+  const page = document.createRange();
+  page.setStart(document.body, 0);
+  page.setEnd(document.body, document.body.childNodes.length);
+  const start = firstShownCharacter(page);
+  expect(start?.startContainer.textContent).toBe("Chapter 3");
+  expect(start?.startOffset).toBe(0);
+  // The heading's anchor counts as reached at that point.
+  expect(start?.comparePoint(document.getElementById("c3")!, 0)).toBe(-1);
+
+  // A page that starts mid-paragraph starts at its own offset.
+  const text = document.querySelector("p")!.firstChild!;
+  const mid = document.createRange();
+  mid.setStart(text, 2);
+  mid.setEnd(document.body, document.body.childNodes.length);
+  expect(firstShownCharacter(mid)?.startOffset).toBe(2);
+
+  // Only whitespace in the range: nothing is shown.
+  const blank = document.createRange();
+  blank.setStart(document.body.firstChild!, 0);
+  blank.setEnd(document.body.firstChild!, 1);
+  expect(firstShownCharacter(blank)).toBeNull();
+});

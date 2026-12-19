@@ -9,7 +9,14 @@ export type ReadingLocation = {
   /** Source hash when available; otherwise a session-scoped content revision. */
   contentVersion: string;
   cfi?: string;
+  /** The contents entry the reader has reached: the last one that begins on the page. */
   href?: string;
+  /**
+   * The contents entry the location itself begins in. It differs from `href`
+   * when a section starts further down the page; a mark at the location (a
+   * bookmark) belongs to this one, which a later reflow cannot change.
+   */
+  startHref?: string;
   fraction?: number;
   /** Resolve against the rendered text layer, e.g. an unrendered PDF search hit. */
   textQuote?: ReadingTextQuote;

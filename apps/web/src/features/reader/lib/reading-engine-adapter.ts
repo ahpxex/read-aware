@@ -22,14 +22,49 @@ export async function waitForReadingPaint(view: FoliateView): Promise<void> {
   }
 }
 
+/**
+ * The first character the range shows, as a collapsed range. A page that
+ * opens a chapter can start in the whitespace before its heading, and the
+ * heading's anchor must count as reached there.
+ */
+export function firstShownCharacter(range: Range): Range | null {
+  const doc = range.startContainer.ownerDocument ?? (range.startContainer as Document);
+  // The DOM's constants, spelled out: the range lives in the book's frame, another realm.
+  const SHOW_TEXT = 0x4,
+    TEXT_NODE = 3;
+  const walker = doc.createTreeWalker(range.commonAncestorContainer, SHOW_TEXT);
+  if (range.startContainer.nodeType === TEXT_NODE) walker.currentNode = range.startContainer;
+  for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
+    if (node.nodeType !== TEXT_NODE || !range.intersectsNode(node)) continue;
+    const text = node.textContent ?? "";
+    const from = node === range.startContainer ? range.startOffset : 0;
+    const to = node === range.endContainer ? range.endOffset : text.length;
+    const offset = text.slice(from, to).search(/\S/);
+    if (offset < 0) continue;
+    const point = doc.createRange();
+    point.setStart(node, from + offset);
+    return point;
+  }
+  return null;
+}
+
+/** The contents entry the page's text begins in, not the last one begun on the page. */
+function startTocHref(view: FoliateView, position: NonNullable<FoliateView["lastLocation"]>): string | undefined {
+  const start = position.range ? firstShownCharacter(position.range) : null;
+  const href = start ? view.getProgressOf(position.section.current, start).tocItem?.href : null;
+  return href ?? position.tocItem?.href ?? undefined;
+}
+
 function currentLocation(view: FoliateView, bookId: string, contentVersion: string): ReadingLocation {
   const position = view.lastLocation;
   if (!position) throw new AppError("reader/unavailable", "Renderer has not reported its first position");
+  const startHref = startTocHref(view, position);
   return {
     bookId,
     contentVersion,
     ...(position.cfi ? { cfi: position.cfi } : {}),
     ...(position.tocItem?.href ? { href: position.tocItem.href } : {}),
+    ...(startHref ? { startHref } : {}),
     ...(Number.isFinite(position.fraction) ? { fraction: position.fraction } : {}),
   };
 }

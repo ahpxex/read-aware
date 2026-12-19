@@ -41,6 +41,8 @@ mod resource_images;
 mod resources;
 mod save_targets;
 mod secrets;
+#[cfg(test)]
+mod security_config_tests;
 mod storage;
 mod storefront;
 // Only the desktop shares its library with the `ra` CLI.

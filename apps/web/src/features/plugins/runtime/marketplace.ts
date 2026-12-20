@@ -71,7 +71,7 @@ async function fetchFromMirrors(path: string): Promise<Response> {
         lastError = new Error(`${response.status} for ${path}`);
         continue;
       }
-      if (localKV.getItem(MIRROR_KEY) !== base) localKV.setItem(MIRROR_KEY, base);
+      if (localKV.getItem(MIRROR_KEY) !== base) localKV.setItemAfterBackup(MIRROR_KEY, base);
       return response;
     } catch (error) {
       lastError = error;

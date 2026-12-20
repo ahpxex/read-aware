@@ -184,7 +184,7 @@ export const reminderDelivery = {
     if (!isTauri()) return;
     const value = JSON.stringify(strings);
     if (localKV.getItem(SHELL_STRINGS_KEY) === value) return;
-    localKV.setItem(SHELL_STRINGS_KEY, value);
+    localKV.setItemAfterBackup(SHELL_STRINGS_KEY, value);
   },
 };
 

@@ -67,7 +67,8 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
     value: { __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 } },
   });
   const { prepareFullBackupImport } = await import("../features/settings/lib/full-backup-import");
-  const { localKV } = await import("./local-store");
+  const { localKV, flushLocalKV } = await import("./local-store");
+  const { onAppEvent } = await import("./app-events");
   test("production import decrypts before fences, closes reading once, and holds them until the review is disposed", async () => {
     const pending = prepareFullBackupImport("synthetic import password");
     await opening.promise;
@@ -94,8 +95,20 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
     await expect(localKV.setItemAsync("import-proof", "during-review")).rejects.toMatchObject({
       code: "backup/busy",
     });
+    // The app's own bookkeeping waits for the review instead of being reported
+    // as a failed save.
+    const failures: unknown[] = [];
+    const stopListening = onAppEvent("local-write-failed", (failure) => failures.push(failure));
+    localKV.setItemAfterBackup("import-proof-bookkeeping", "after the review");
+    await Bun.sleep(0);
+    expect(localKV.getItem("import-proof-bookkeeping")).toBeNull();
     await review.dispose();
-    expect(calls.at(-1)).toBe("backup_import_cancel");
+    await flushLocalKV();
+    expect(localKV.getItem("import-proof-bookkeeping")).toBe("after the review");
+    expect(failures).toEqual([]);
+    stopListening();
+    // The review's native task is retired before the waiting write lands.
+    expect(calls.lastIndexOf("backup_import_cancel")).toBeLessThan(calls.lastIndexOf("set_kv"));
     await localKV.setItemAsync("import-proof", "after-review");
   });
 } else {

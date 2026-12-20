@@ -84,3 +84,22 @@ test("owned work drains after scope failure and its grant cannot escape or reope
   await expect(escaped(() => 4)).rejects.toMatchObject({ code: "backup/busy" });
   expect(await gate.run(() => 5)).toBe(5);
 });
+
+test("background bookkeeping waits out a backup instead of being refused, and runs at once otherwise", async () => {
+  const gate = new DomainWriteGate();
+  let ran = 0;
+  // Outside a backup it is admitted synchronously, like `run`.
+  const immediate = gate.runAfterBackup(() => ++ran);
+  expect(ran).toBe(1);
+  expect(await immediate).toBe(1);
+
+  const holding = Promise.withResolvers<void>();
+  const backup = gate.withPaused(() => holding.promise);
+  await Bun.sleep(0);
+  const deferred = gate.runAfterBackup(() => ++ran);
+  await Bun.sleep(0);
+  expect(ran).toBe(1);
+  holding.resolve();
+  await backup;
+  expect(await deferred).toBe(2);
+});

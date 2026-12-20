@@ -27,7 +27,12 @@ import {
  * atoms synchronously) is imported — see main.tsx. Until it resolves under
  * Tauri, the snapshot is empty and reads fall back to defaults.
  */
-import { runObservedDomainWrite, runDomainWrite, type RunDomainWrite } from "./domain-write-gate";
+import {
+  runObservedDomainWrite,
+  runDomainWrite,
+  runDomainWriteAfterBackup,
+  type RunDomainWrite,
+} from "./domain-write-gate";
 import { AppError, errorCode } from "@read-aware/core";
 import { invoke } from "./ipc";
 import { emitAppEvent } from "./app-events";
@@ -244,6 +249,22 @@ export const localKV = {
       return;
     }
     void writeLocal([key], () => writes.write(key, value, origin, actor));
+  },
+
+  /**
+   * `setItem` for the app's own background bookkeeping (a check's last run,
+   * the mirror that answered, strings handed to the shell), which no reader
+   * action waits on. While a backup or restore holds the store the write waits
+   * for it instead of being refused and reported as a failed save; until then
+   * `getItem` still returns the previous value. A user's change keeps using
+   * `setItem`, so a refusal reaches the person who made it.
+   */
+  setItemAfterBackup(key: string, value: string): void {
+    if (!isTauri()) {
+      localKV.setItem(key, value);
+      return;
+    }
+    void writeLocal([key], () => writes.write(key, value, "local", null), "store", runDomainWriteAfterBackup);
   },
 
   removeItem(key: string, origin: KVWriteOrigin = "local", actor: DomainActor | null = null): void {

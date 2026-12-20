@@ -118,7 +118,7 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
     // user. The warn is what separates "quiet" from "permanently broken":
     // a mirror that 404s forever shows up here on every expired cooldown.
     log.warn("plugin update check failed; cooling down", error);
-    localKV.setItem(CHECK_KEY, JSON.stringify({ ...state, failedAt: now } satisfies CheckState));
+    localKV.setItemAfterBackup(CHECK_KEY, JSON.stringify({ ...state, failedAt: now } satisfies CheckState));
     return;
   }
 
@@ -150,7 +150,7 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
     }
   }
 
-  localKV.setItem(
+  localKV.setItemAfterBackup(
     CHECK_KEY,
     JSON.stringify({ at: Date.now(), failedAt: 0, appVersion, notified } satisfies CheckState),
   );

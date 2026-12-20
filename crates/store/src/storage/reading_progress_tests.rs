@@ -421,7 +421,11 @@ fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_
 /// v68's memory content key.
 fn revert_to_v53(conn: &Connection) {
     conn.execute_batch(
-        "DROP TRIGGER trg_memories_content_key_insert;
+        "DROP TRIGGER trg_blob_remote_release_queue;
+         DROP TRIGGER trg_blob_remote_release_revive;
+         DROP TRIGGER trg_blob_remote_release_insert;
+         DROP TABLE blob_remote_release;
+         DROP TRIGGER trg_memories_content_key_insert;
          DROP TRIGGER trg_memories_content_key_update;
          DROP INDEX ix_memories_scope_content_key;
          ALTER TABLE memories DROP COLUMN content_key;

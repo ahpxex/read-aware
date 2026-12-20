@@ -1098,6 +1098,41 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // brings them back with its rows.
         "SELECT 1;",
     ),
+    (
+        70,
+        "blob_remote_release",
+        // Device-local intent (book_removal_cleanup's pattern) to delete a
+        // synced blob from the relay once this device has released it: the
+        // tombstone queues the key, a revival cancels it, and the sync engine
+        // deletes only keys no projection names (blob_reclaim.rs). Tombstones
+        // released before the queue existed are seeded, so the files of books
+        // removed earlier leave the relay too.
+        "CREATE TABLE blob_remote_release (
+            blob_key TEXT PRIMARY KEY,
+            released_at TEXT NOT NULL
+         );
+         INSERT INTO blob_remote_release (blob_key, released_at)
+            SELECT key, deleted_at FROM blob_objects
+             WHERE deleted_at IS NOT NULL AND sync_required = 1;
+         CREATE TRIGGER trg_blob_remote_release_queue
+            AFTER UPDATE OF deleted_at ON blob_objects
+            WHEN new.deleted_at IS NOT NULL AND old.deleted_at IS NULL AND new.sync_required = 1
+         BEGIN
+            INSERT INTO blob_remote_release (blob_key, released_at)
+            VALUES (new.key, new.deleted_at)
+            ON CONFLICT(blob_key) DO UPDATE SET released_at = excluded.released_at;
+         END;
+         CREATE TRIGGER trg_blob_remote_release_revive
+            AFTER UPDATE OF deleted_at ON blob_objects WHEN new.deleted_at IS NULL
+         BEGIN
+            DELETE FROM blob_remote_release WHERE blob_key = new.key;
+         END;
+         CREATE TRIGGER trg_blob_remote_release_insert
+            AFTER INSERT ON blob_objects WHEN new.deleted_at IS NULL
+         BEGIN
+            DELETE FROM blob_remote_release WHERE blob_key = new.key;
+         END;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1116,7 +1151,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 69;
+pub const SCHEMA_VERSION: i64 = 70;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

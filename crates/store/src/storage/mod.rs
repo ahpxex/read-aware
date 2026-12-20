@@ -111,6 +111,8 @@ pub mod blobs;
 pub use blobs::*;
 pub mod blob_downloads;
 pub use blob_downloads::*;
+pub mod blob_reclaim;
+pub use blob_reclaim::*;
 pub mod events;
 pub use events::*;
 pub mod sync;

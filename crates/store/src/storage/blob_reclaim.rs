@@ -1,0 +1,176 @@
+//! Relay-space reclamation, the store's half (the engine's half is
+//! apps/web/src/platform/sync/blob-reclaim.ts).
+//!
+//! The relay holds ciphertext under opaque keys and cannot tell which of them
+//! the library still uses, so the decision is made here, from the projections
+//! the event log derives. Two device-local inputs:
+//!
+//!  - `blob_remote_release`: keys this device tombstoned (the book, cover and
+//!    font releases), queued by trigger (schema v70). A key revived here
+//!    leaves the queue the same way.
+//!  - The relay's deletion feed, which the engine hands to
+//!    [`sync_blobs_deleted_remotely_inner`].
+//!
+//! A key is releasable only while no projection names it: a removed book's
+//! file and covers stay pinned while a merge keeper holds them, a cover image
+//! while a book shows or keeps it, a font file while the font exists. Keys of
+//! a kind this build does not know are never released — a newer build may
+//! name them in events this one ignores.
+use super::*;
+use crate::covers::is_image_cover_key;
+use crate::error::CommandError;
+
+/// Whether the current projections name `key` (see the module docs).
+fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandError> {
+    let named_as_cover = || -> Result<bool, CommandError> {
+        Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM books WHERE cover_blob_key = ?1)
+                 OR EXISTS(SELECT 1 FROM book_covers WHERE blob_key = ?1)",
+            params![key],
+            |row| row.get(0),
+        )?)
+    };
+    // A book's own files live as long as it does — or, merged away, as long
+    // as its keeper does (library_cleanup's rule).
+    let book_pinned = |book_id: &str| -> Result<bool, CommandError> {
+        Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)
+                 OR EXISTS(SELECT 1 FROM book_aliases a JOIN books b ON b.id = a.keep_id
+                            WHERE a.merged_id = ?1)",
+            params![book_id],
+            |row| row.get(0),
+        )?)
+    };
+    let Some((prefix, rest)) = key.split_once(':') else {
+        return Ok(true);
+    };
+    match prefix {
+        "bookfile" => book_pinned(rest),
+        "cover" => {
+            // An image cover (`cover:<bookId>:<sha256>`) lives while a source
+            // keeps it; the file's cover (`cover:<bookId>`) while its book does.
+            // Any other shape is not one this build writes: keep it.
+            match rest.rsplit_once(':') {
+                Some((book_id, _)) if is_image_cover_key(book_id, key) => named_as_cover(),
+                Some(_) => Ok(true),
+                None => Ok(book_pinned(rest)? || named_as_cover()?),
+            }
+        }
+        "userfont" => Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM user_fonts WHERE blob_key = ?1)",
+            params![key],
+            |row| row.get(0),
+        )?),
+        _ => Ok(true),
+    }
+}
+
+/// Up to `limit` queued keys the relay may delete. Keys named again, or live
+/// on this device again, leave the queue: they are no longer this device's to
+/// release. Nothing while a rebuild is pending — what looks unreferenced may
+/// be named once it has projected.
+pub fn sync_released_blobs_inner(
+    conn: &mut Connection,
+    limit: i64,
+) -> Result<Vec<String>, CommandError> {
+    if events::projections_stale_conn(conn)? {
+        return Ok(Vec::new());
+    }
+    let tx = conn.transaction()?;
+    let queued: Vec<(String, bool)> = {
+        let mut stmt = tx.prepare(
+            "SELECT r.blob_key,
+                    EXISTS(SELECT 1 FROM blob_objects bo
+                            WHERE bo.key = r.blob_key AND bo.deleted_at IS NULL)
+               FROM blob_remote_release r
+              ORDER BY r.released_at, r.blob_key",
+        )?;
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    let mut releasable = Vec::new();
+    for (key, live) in queued {
+        if live || blob_key_referenced(&tx, &key)? {
+            tx.execute(
+                "DELETE FROM blob_remote_release WHERE blob_key = ?1",
+                params![key],
+            )?;
+        } else if (releasable.len() as i64) < limit {
+            releasable.push(key);
+        }
+    }
+    tx.commit()?;
+    Ok(releasable)
+}
+
+/// The relay deleted these keys (or never held them): they leave the queue.
+pub fn sync_mark_blobs_released_inner(
+    conn: &mut Connection,
+    keys: &[String],
+) -> Result<(), CommandError> {
+    let tx = conn.transaction()?;
+    for key in keys {
+        tx.execute(
+            "DELETE FROM blob_remote_release WHERE blob_key = ?1",
+            params![key],
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+/// The relay's deletion feed reached this device. A key this device holds
+/// bytes for and believed the relay held (`synced`, `unverified`, or refused
+/// for a reason that may not apply now) goes back to `unverified` while a
+/// projection still names it — another device deleted it while this one
+/// named it again, and the verify phase re-uploads it if it is really gone.
+/// A key nothing names here forgets its relay bookkeeping instead: its bytes
+/// await this device's own release, and a later re-put of the same content
+/// asks the relay before trusting it. Returns how many went back to
+/// verification.
+pub fn sync_blobs_deleted_remotely_inner(
+    conn: &mut Connection,
+    keys: &[String],
+) -> Result<i64, CommandError> {
+    // A pending rebuild cannot say what is unreferenced: verify everything.
+    let stale = events::projections_stale_conn(conn)?;
+    let tx = conn.transaction()?;
+    let mut reverified = 0;
+    for key in keys {
+        let held: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM blob_objects bo
+                            JOIN blob_sync_state bs ON bs.blob_key = bo.key
+                           WHERE bo.key = ?1 AND bo.deleted_at IS NULL
+                             AND bo.storage_uri IS NOT NULL AND bo.sync_required = 1
+                             AND (bs.push_state IN ('synced','unverified')
+                                  OR (bs.push_state = 'rejected'
+                                      AND bs.last_error IS NOT 'sync/file-too-large')))",
+            params![key],
+            |row| row.get(0),
+        )?;
+        if !held {
+            continue;
+        }
+        if stale || blob_key_referenced(&tx, key)? {
+            tx.execute(
+                "UPDATE blob_sync_state
+                    SET push_state = 'unverified', pushed_at = NULL, last_error = NULL,
+                        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                  WHERE blob_key = ?1",
+                params![key],
+            )?;
+            reverified += 1;
+        } else {
+            tx.execute(
+                "DELETE FROM blob_sync_state WHERE blob_key = ?1",
+                params![key],
+            )?;
+        }
+    }
+    tx.commit()?;
+    Ok(reverified)
+}
+
+#[cfg(test)]
+#[path = "blob_reclaim_tests.rs"]
+mod tests;

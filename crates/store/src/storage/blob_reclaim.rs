@@ -13,7 +13,8 @@
 //!
 //! A key is releasable only while no projection names it: a removed book's
 //! file and covers stay pinned while a merge keeper holds them, a cover image
-//! while a book shows or keeps it, a font file while the font exists. Keys of
+//! while a book shows or keeps it, a font file while the font exists. An
+//! oversized event's body (`eventbody:`) is never released. Keys of
 //! a kind this build does not know are never released — a newer build may
 //! name them in events this one ignores.
 use super::*;
@@ -61,6 +62,9 @@ fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandErro
             params![key],
             |row| row.get(0),
         )?),
+        // An oversized event's encrypted body: the mailbox's reference
+        // record needs it for as long as the event exists, which is always.
+        "eventbody" => Ok(true),
         _ => Ok(true),
     }
 }

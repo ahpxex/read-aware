@@ -92,6 +92,7 @@ fn only_keys_no_projection_names_are_released() {
         "bookfile:merged".to_string(),
         format!("cover:live:{SHA}"),
         "userfont:f1".to_string(),
+        "eventbody:0f1e".to_string(),
         "mystery:x".to_string(),
         "cover:gone:not-a-sha".to_string(),
     ];

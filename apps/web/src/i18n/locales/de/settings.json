@@ -752,7 +752,7 @@
     "plan": {
       "title": "Tarif & Nutzung",
       "name": "Tarif: {{plan}}",
-      "free": "Ohne Abo",
+      "free": "Leseposition, Markierungen und Notizen synchronisieren ohne Limit",
       "subscribed": "Monatliches Abo",
       "granted": "In deinem Konto enthalten",
       "staff": "Team-Konto · ohne Limits",

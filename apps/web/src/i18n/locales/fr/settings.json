@@ -752,7 +752,7 @@
     "plan": {
       "title": "Offre et utilisation",
       "name": "Offre {{plan}}",
-      "free": "Sans abonnement",
+      "free": "Votre page, vos surlignages et vos notes se synchronisent sans limite",
       "subscribed": "Abonnement mensuel",
       "granted": "Incluse avec votre compte",
       "staff": "Compte de l’équipe · sans limites",

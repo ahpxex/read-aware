@@ -752,7 +752,7 @@
     "plan": {
       "title": "Plan y uso",
       "name": "Plan {{plan}}",
-      "free": "Sin suscripción",
+      "free": "El punto de lectura, los subrayados y las notas se sincronizan sin límite",
       "subscribed": "Suscripción mensual",
       "granted": "Incluido con tu cuenta",
       "staff": "Cuenta del equipo · sin límites",

@@ -81,7 +81,12 @@ export type AccountPanelViewProps = {
 export function AccountPanelView(props: AccountPanelViewProps) {
   const { t } = useTranslation("settings");
   return (
-    <SettingsPage title={t("dataSync.accountPage.title")} description={t("dataSync.accountPage.description")}>
+    // Signed out, the pitch below says what an account is for; the page's
+    // own one-line description would repeat it.
+    <SettingsPage
+      title={t("dataSync.accountPage.title")}
+      description={props.supported && props.sync.connected ? t("dataSync.accountPage.description") : undefined}
+    >
       <AccountPanelBody {...props} />
       {/* The connect dialog sits beside the page's states rather than inside
           one: connecting flips the page from the pitch to the signed-in

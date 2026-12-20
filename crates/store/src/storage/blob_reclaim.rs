@@ -14,7 +14,8 @@
 //! A key is releasable only while no projection names it: a removed book's
 //! file and covers stay pinned while a merge keeper holds them, a cover image
 //! while a book shows or keeps it, a font file while the font exists. An
-//! oversized event's body (`eventbody:`) is never released. Keys of
+//! oversized event's body (`eventbody:`) is never released, and nothing is
+//! while the log holds an event the projections do not reflect yet. Keys of
 //! a kind this build does not know are never released — a newer build may
 //! name them in events this one ignores.
 use super::*;
@@ -70,15 +71,30 @@ fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandErro
     }
 }
 
+/// Whether the projections cannot yet say what the log names: a rebuild is
+/// pending, or the log holds events they do not reflect (dormant.rs) — one
+/// this build cannot apply, or one held back until its time comes, may name a
+/// key that looks unreferenced now.
+fn projections_incomplete(conn: &Connection) -> Result<bool, CommandError> {
+    if events::projections_stale_conn(conn)? {
+        return Ok(true);
+    }
+    Ok(
+        conn.query_row("SELECT EXISTS(SELECT 1 FROM dormant_events)", [], |row| {
+            row.get(0)
+        })?,
+    )
+}
+
 /// Up to `limit` queued keys the relay may delete. Keys named again, or live
 /// on this device again, leave the queue: they are no longer this device's to
-/// release. Nothing while a rebuild is pending — what looks unreferenced may
-/// be named once it has projected.
+/// release. Nothing while the projections are incomplete — what looks
+/// unreferenced may be named once the rest of the log has taken effect.
 pub fn sync_released_blobs_inner(
     conn: &mut Connection,
     limit: i64,
 ) -> Result<Vec<String>, CommandError> {
-    if events::projections_stale_conn(conn)? {
+    if projections_incomplete(conn)? {
         return Ok(Vec::new());
     }
     let tx = conn.transaction()?;
@@ -137,8 +153,8 @@ const HELD_ON_RELAY_SQL: &str = "SELECT bo.key FROM blob_objects bo
 /// Settle the relay bookkeeping of `keys` (rows outside [`HELD_ON_RELAY_SQL`]
 /// are left alone) after the relay deleted, or may have deleted, them.
 fn settle_relay_deletions(conn: &mut Connection, keys: &[String]) -> Result<i64, CommandError> {
-    // A pending rebuild cannot say what is unreferenced: verify everything.
-    let stale = events::projections_stale_conn(conn)?;
+    // Incomplete projections cannot say what is unreferenced: verify everything.
+    let stale = projections_incomplete(conn)?;
     let tx = conn.transaction()?;
     let mut reverified = 0;
     for key in keys {

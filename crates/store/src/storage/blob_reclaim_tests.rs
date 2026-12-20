@@ -150,6 +150,40 @@ fn nothing_is_released_while_projections_are_stale() {
 }
 
 #[test]
+fn nothing_is_released_while_the_log_holds_an_event_not_in_effect() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    synced(&mut conn, dir.path(), "bookfile:gone");
+    delete_blob_inner(&conn, dir.path(), "bookfile:gone").unwrap();
+    // A newer device's event this build cannot apply, or one held back until
+    // its time comes, may name the key once it takes effect.
+    for reason in ["unsupported", "ahead"] {
+        conn.execute(
+            "INSERT INTO dormant_events
+                (event_id, event_type, reason, hlc_wall_ms, hlc_counter, hlc_device)
+             VALUES ('e1', 'book.added', ?1, 1, 0, 'peer')",
+            [reason],
+        )
+        .unwrap();
+        assert!(sync_released_blobs_inner(&mut conn, 10).unwrap().is_empty());
+        assert_eq!(queued(&conn), ["bookfile:gone"]);
+        // A deletion another device reports of bytes held here, which nothing
+        // in effect names, is verified rather than forgotten.
+        synced(&mut conn, dir.path(), "bookfile:held");
+        assert_eq!(
+            sync_blobs_deleted_remotely_inner(&mut conn, &["bookfile:held".into()]).unwrap(),
+            1
+        );
+        assert_eq!(state(&conn, "bookfile:held").as_deref(), Some("unverified"));
+        conn.execute("DELETE FROM dormant_events", []).unwrap();
+    }
+    assert_eq!(
+        sync_released_blobs_inner(&mut conn, 10).unwrap(),
+        ["bookfile:gone"]
+    );
+}
+
+#[test]
 fn a_remote_deletion_reverifies_what_is_still_named_and_forgets_the_rest() {
     let dir = tempfile::tempdir().unwrap();
     let mut conn = conn();

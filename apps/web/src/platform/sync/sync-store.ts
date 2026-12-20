@@ -23,6 +23,15 @@ import type {
 } from "./sync-engine";
 
 export const EVENTS_FEED = "events";
+/** The relay's deletion feed (blob-reclaim.ts) — its cursor shares the table,
+ *  so an account adoption rewinds it with the events cursor. */
+export const BLOB_DELETIONS_FEED = "blob-deletions";
+
+async function feedCursor(feed: string): Promise<number> {
+  const cursor = await invoke<{ remoteCursor: string | null } | null>("sync_cursor_get", { feed });
+  const parsed = Number(cursor?.remoteCursor ?? "0");
+  return Number.isFinite(parsed) ? parsed : 0;
+}
 
 export function createIpcSyncStore(): SyncLocalStore {
   return {
@@ -68,13 +77,7 @@ export function createIpcSyncStore(): SyncLocalStore {
       return result;
     },
     deviceId: () => localDeviceId(),
-    async eventsCursor() {
-      const cursor = await invoke<{ remoteCursor: string | null } | null>("sync_cursor_get", {
-        feed: EVENTS_FEED,
-      });
-      const parsed = Number(cursor?.remoteCursor ?? "0");
-      return Number.isFinite(parsed) ? parsed : 0;
-    },
+    eventsCursor: () => feedCursor(EVENTS_FEED),
     setEventsCursor: (cursor: number, hlc: HlcStamp | null) =>
       invoke("sync_cursor_set", {
         cursor: { feedName: EVENTS_FEED, remoteCursor: String(cursor), hlc },
@@ -90,6 +93,14 @@ export function createIpcSyncStore(): SyncLocalStore {
       return info ? { byteSize: info.byteSize, sha256: info.sha256 } : null;
     },
     readBlobRange: (key, offset, length) => readDesktopBlobRange(key, offset, length),
+    releasedBlobs: (limit) => invoke<string[]>("sync_released_blobs", { limit }),
+    markBlobsReleased: (keys) => invoke("sync_mark_blobs_released", { keys }),
+    blobsDeletedRemotely: (keys) => invoke<number>("sync_blobs_deleted_remotely", { keys }),
+    blobDeletionsCursor: () => feedCursor(BLOB_DELETIONS_FEED),
+    setBlobDeletionsCursor: (cursor) =>
+      invoke("sync_cursor_set", {
+        cursor: { feedName: BLOB_DELETIONS_FEED, remoteCursor: String(cursor), hlc: null },
+      }),
     async writeBlob(key, bytes) {
       await putDesktopBlob(key, bytes);
     },

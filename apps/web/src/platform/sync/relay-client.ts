@@ -18,6 +18,7 @@ import {
   type AuthVerifyResponse,
   type BillingPlanId,
   type BillingSessionResponse,
+  type BlobDeletionsResponse,
   type HaveEventsResponse,
   type PublishSnapshotBody,
   type PullEventsResponse,
@@ -416,8 +417,15 @@ export function createRelayClient(options: RelayClientOptions) {
       );
       return res.body;
     },
-    async deleteBlob(key: string): Promise<void> {
-      await request("DELETE", `/v1/blobs/${encodeURIComponent(key)}`);
+    /** With `frontierSeq`, the relay refuses (409) while its mailbox holds
+     *  events past that seq — events the caller's decision has not seen. */
+    async deleteBlob(key: string, deleteOptions: { frontierSeq?: number } = {}): Promise<void> {
+      const frontier = deleteOptions.frontierSeq === undefined ? "" : `?frontier=${deleteOptions.frontierSeq}`;
+      await request("DELETE", `/v1/blobs/${encodeURIComponent(key)}${frontier}`);
+    },
+    /** The account's deletion feed after `after`, in delete order. */
+    async blobDeletionsAfter(after: number, limit: number): Promise<BlobDeletionsResponse> {
+      return parseJson<BlobDeletionsResponse>(await json("GET", `/v1/blob-deletions?after=${after}&limit=${limit}`));
     },
   };
 }

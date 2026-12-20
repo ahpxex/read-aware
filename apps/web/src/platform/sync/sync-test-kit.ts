@@ -73,6 +73,12 @@ export function fakeDevice() {
   // checkpoints (files are JSON blobs on the shelf) and the backfill window.
   const checkpoints: CheckpointInfo[] = [];
   let backfill: BackfillStatus | null = null;
+  // Relay-space reclamation (blob-reclaim.ts): the keys this device released
+  // (the native intent queue), the keys its projections still name, and its
+  // position in the relay's deletion feed.
+  const releasedKeys = new Set<string>();
+  const referenced = new Set<string>();
+  let blobDeletionsCursor = 0;
   const settleSeqs = (events: PlainEvent[], seqs?: number[]) => {
     if (!seqs) return;
     events.forEach((event, i) => {
@@ -381,6 +387,39 @@ export function fakeDevice() {
         },
       };
     },
+    async releasedBlobs(limit) {
+      // Mirrors the native pass: a key named again, or live here again, is no
+      // longer this device's to release, and leaves the queue.
+      for (const k of [...releasedKeys]) if (referenced.has(k) || blobs.has(k)) releasedKeys.delete(k);
+      return [...releasedKeys].slice(0, limit);
+    },
+    async markBlobsReleased(keys) {
+      for (const k of keys) releasedKeys.delete(k);
+    },
+    async blobsDeletedRemotely(keys) {
+      let reverified = 0;
+      for (const k of keys) {
+        const bytes = blobs.get(k);
+        const state = blobStates.get(k);
+        if (!bytes || blobOutbox.has(k)) continue;
+        if (state !== "synced" && !unverifiedBlobs.has(k) && !state?.startsWith("rejected")) continue;
+        if (state === "rejected: sync/file-too-large") continue;
+        blobStates.delete(k);
+        if (referenced.has(k)) {
+          unverifiedBlobs.set(k, bytes.length);
+          reverified += 1;
+        } else {
+          unverifiedBlobs.delete(k);
+        }
+      }
+      return reverified;
+    },
+    async blobDeletionsCursor() {
+      return blobDeletionsCursor;
+    },
+    async setBlobDeletionsCursor(next) {
+      blobDeletionsCursor = next;
+    },
     async touch() {},
   };
 
@@ -418,6 +457,23 @@ export function fakeDevice() {
       blobs.set(key, bytes);
       blobOutbox.add(key);
     },
+    /** The projections name `key` (an import, a chosen cover, a font). */
+    reference(key: string) {
+      referenced.add(key);
+    },
+    /** The native release: the projections dropped `key`, so its bytes and
+     *  bookkeeping go and the key joins the remote-release queue. */
+    releaseBlob(key: string) {
+      referenced.delete(key);
+      blobs.delete(key);
+      blobOutbox.delete(key);
+      blobStates.delete(key);
+      unverifiedBlobs.delete(key);
+      releasedKeys.add(key);
+    },
+    releasedKeys,
+    referenced,
+    blobDeletionsCursorValue: () => blobDeletionsCursor,
     cursorValue: () => cursor,
     staged,
     controls,
@@ -432,17 +488,22 @@ export function fakeRelay(): SyncRelayApi & {
   shelf: Map<string, Uint8Array>;
   snapshots: Map<number, SnapshotMeta>;
   calls: { have: number; head: number; pull: number };
+  deletions: Array<{ seq: number; key: string }>;
 } {
   const rows: Array<{ seq: number; sealed: ReturnType<typeof sealEvent> }> = [];
   const byId = new Map<string, number>();
   const shelf = new Map<string, Uint8Array>();
   const snapshots = new Map<number, SnapshotMeta>();
   const calls = { have: 0, head: 0, pull: 0 };
+  // The relay's deletion feed: one row per key, renumbered on every delete.
+  const deletions: Array<{ seq: number; key: string }> = [];
+  let deletionSeq = 0;
   const api = {
     failNextPush: false,
     shelf,
     snapshots,
     calls,
+    deletions,
     count: () => rows.length,
     async pushEvents(events: ReturnType<typeof sealEvent>[]) {
       if (api.failNextPush) {
@@ -511,8 +572,22 @@ export function fakeRelay(): SyncRelayApi & {
       snapshots.set(meta.schemaVersion, { ...meta, createdAt: new Date(0).toISOString() });
       return "published" as const;
     },
-    async deleteBlob(key: string) {
+    async deleteBlob(key: string, options?: { frontierSeq?: number }) {
+      if (options?.frontierSeq !== undefined && rows.length > options.frontierSeq) {
+        throw Object.assign(new Error("relay 409: the mailbox has events this deletion has not seen"), {
+          status: 409,
+        });
+      }
       shelf.delete(key);
+      for (let i = 0; shelf.delete(`${key}#${i}`); i += 1);
+      const at = deletions.findIndex((d) => d.key === key);
+      if (at >= 0) deletions.splice(at, 1);
+      deletionSeq += 1;
+      deletions.push({ seq: deletionSeq, key });
+    },
+    async blobDeletionsAfter(after: number, limit: number) {
+      const page = deletions.filter((d) => d.seq > after).slice(0, limit);
+      return { keys: page.map((d) => d.key), next: page.length ? page[page.length - 1].seq : after };
     },
     async putBlob(key: string, bytes: Uint8Array) {
       shelf.set(key, bytes);

@@ -22,7 +22,9 @@
  *    bookkeeping migration) by asking the relay which ids / blobs it holds —
  *    never by re-uploading;
  *  - cuts local checkpoints on cadence, and publishes one when this device's
- *    log is mailbox-exact and the account's snapshot is stale.
+ *    log is mailbox-exact and the account's snapshot is stale;
+ *  - deletes relay blobs this device released and nothing names any more,
+ *    and re-verifies keys other devices deleted (blob-reclaim.ts).
  */
 import {
   ERR_SYNC_CHECKPOINT_MISMATCH,
@@ -40,6 +42,7 @@ import {
   type SnapshotMeta,
 } from "@read-aware/core";
 import { createLogger } from "../logger";
+import { reclaimRelayBlobs } from "./blob-reclaim";
 import {
   BLOB_CHUNK_BYTES,
   decodeBlobHead,
@@ -277,6 +280,17 @@ export type SyncLocalStore = {
   /** `length` bytes of a local blob from `offset` — uploads read one part at
    *  a time, so a large book never has to fit in memory. */
   readBlobRange(key: string, offset: number, length: number): Promise<Uint8Array>;
+  // ── Relay-space reclamation (blob-reclaim.ts) ──
+  /** Keys this device released that no projection names any more (keys named
+   *  again, or live here again, leave the queue as a side effect). */
+  releasedBlobs(limit: number): Promise<string[]>;
+  markBlobsReleased(keys: string[]): Promise<void>;
+  /** The relay deleted these keys: rows this device still names and holds
+   *  go back to verification; others forget the relay copy. Returns how many
+   *  were put back to verification. */
+  blobsDeletedRemotely(keys: string[]): Promise<number>;
+  blobDeletionsCursor(): Promise<number>;
+  setBlobDeletionsCursor(cursor: number): Promise<void>;
   writeBlob(key: string, bytes: Uint8Array): Promise<void>;
   /** Resumable landing for a chunked download. Opened parts go to disk as
    *  they arrive; `nextPart` is how many an earlier attempt already landed
@@ -326,7 +340,10 @@ export type SyncRelayApi = {
   /** Blob bytes used against the account's cap (null = unmetered). Without
    *  it a quota refusal stays final until the next account adoption. */
   blobQuota?(): Promise<{ usedBytes: number; maxBytes: number | null }>;
-  deleteBlob?(key: string): Promise<void>;
+  /** With `frontierSeq`, refused (409) while the mailbox holds events past it. */
+  deleteBlob?(key: string, options?: { frontierSeq?: number }): Promise<void>;
+  /** The relay's deletion feed: keys deleted after `after`, in delete order. */
+  blobDeletionsAfter?(after: number, limit: number): Promise<{ keys: string[]; next: number }>;
 };
 
 /**
@@ -413,8 +430,9 @@ export type SyncEngine = {
    *  (skipped, unthrottled, in a cycle that pushed — the cursor lags). */
   checkpointOnce(options?: { pushedThisCycle?: number }): Promise<{ cut: boolean; published: boolean }>;
   /** One full cycle: verify → bootstrap (if fresh) → blobs → push → pull →
-   *  backfill slice → checkpoints. An upload failure other than a signed-out
-   *  or throttled account still lets the pull run; the cycle then fails with it. */
+   *  backfill slice → checkpoints → relay-space reclamation. An upload failure
+   *  other than a signed-out or throttled account still lets the pull run; the
+   *  cycle then fails with it. */
   syncOnce(): Promise<SyncCycleOutcome>;
   /** Lazy download: fetch, decrypt, store locally, mark synced.
    *  "absent" = the relay has no such blob; errors throw. */
@@ -977,8 +995,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   /**
    * A quota refusal is about the account, not the blob: when the account has
-   * room again (a book deleted, a tier bought), whatever now fits goes back
-   * into the outbox — greedily in outbox order (covers first), against the
+   * room again (a tier bought, or a removed book's files reclaimed from the
+   * relay by `reclaimRelayBlobs` once every device's view agrees nothing
+   * names them), whatever now fits goes back into the outbox — greedily in outbox order (covers first), against the
    * headroom the relay reports, so a pass never queues more than can land.
    * Costs nothing while nothing is quota-rejected; one account read otherwise.
    */
@@ -1179,6 +1198,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       const backfill = await backfillOnce();
       if (uploadError !== null) throw uploadError;
       await checkpointOnce({ pushedThisCycle: pushed });
+      await reclaimRelayBlobs(store, relay, { pushedThisCycle: pushed });
       return {
         uploadErrorCode: progress.uploadErrorCode,
         pushed,

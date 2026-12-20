@@ -1,5 +1,6 @@
 import { useId, type ReactNode, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
+import { Collapse } from "./Collapse";
 import { cn } from "./lib/cn";
 
 type AccordionItemData = {
@@ -78,22 +79,9 @@ function AccordionItem({
           />
         </button>
       </h3>
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={triggerId}
-        aria-hidden={!open}
-        inert={!open}
-        className={cn(
-          "overflow-hidden transition-[grid-template-rows] duration-200",
-          "grid",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
-      >
-        <div className="min-h-0">
-          <div className={cn("text-sm leading-relaxed text-fg-muted", open && "pb-4")}>{content}</div>
-        </div>
-      </div>
+      <Collapse id={panelId} role="region" aria-labelledby={triggerId} open={open}>
+        <div className={cn("text-sm leading-relaxed text-fg-muted", open && "pb-4")}>{content}</div>
+      </Collapse>
     </div>
   );
 }

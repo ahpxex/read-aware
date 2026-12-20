@@ -8,6 +8,7 @@ export { Caption } from "./typography/Caption";
 // Components
 export { Button, buttonClassName } from "./Button";
 export { Accordion } from "./Accordion";
+export { Collapse } from "./Collapse";
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Breadcrumb } from "./Breadcrumb";

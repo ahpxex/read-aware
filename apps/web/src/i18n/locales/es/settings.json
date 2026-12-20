@@ -465,6 +465,28 @@
     "copyFailed": "No se pudo copiar la clave de recuperación.",
     "recordFailed": "Tu clave de recuperación está a salvo, pero este dispositivo no pudo anotarlo. Te lo recordará de nuevo."
   },
+  "accountSecurity": {
+    "title": "Cifrado",
+    "encryption": {
+      "title": "Cifrado de extremo a extremo",
+      "on": "Activado. Tu biblioteca se cifra en tus dispositivos antes de sincronizarse; solo ellos pueden leerla."
+    },
+    "kit": {
+      "title": "Kit de recuperación",
+      "notKept": "Aún sin guardar. Si olvidas tu frase de cifrado, es lo que te devuelve a tu biblioteca sincronizada.",
+      "keptFile": "Guardado el {{date}}.",
+      "keptCopy": "Clave de recuperación copiada el {{date}}.",
+      "save": "Guardar kit de recuperación…",
+      "saveAgain": "Guardar de nuevo…"
+    },
+    "key": {
+      "title": "Clave de recuperación",
+      "hidden": "Oculta. Quien la vea puede leer tu biblioteca sincronizada.",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "copy": "Copiar"
+    }
+  },
   "dataSync": {
     "title": "Datos y sincronización",
     "description": "ReadAware es local-first: tus datos residen en este dispositivo. La sincronización es un relé cifrado, no una fuente de verdad.",

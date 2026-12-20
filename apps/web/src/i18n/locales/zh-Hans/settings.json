@@ -465,6 +465,28 @@
     "copyFailed": "无法复制恢复密钥。",
     "recordFailed": "恢复密钥已经保存好，但本设备没能记下这一点，之后还会再提醒你。"
   },
+  "accountSecurity": {
+    "title": "加密",
+    "encryption": {
+      "title": "端到端加密",
+      "on": "已开启。书库在你的设备上加密后才同步，只有你的设备能读取。"
+    },
+    "kit": {
+      "title": "恢复包",
+      "notKept": "尚未保存。忘记口令时，要靠它重新打开同步的书库。",
+      "keptFile": "已于 {{date}} 保存。",
+      "keptCopy": "已于 {{date}} 复制恢复密钥。",
+      "save": "保存恢复包…",
+      "saveAgain": "再次保存…"
+    },
+    "key": {
+      "title": "恢复密钥",
+      "hidden": "已隐藏。任何看到它的人都能读取你同步的书库。",
+      "show": "显示",
+      "hide": "隐藏",
+      "copy": "复制"
+    }
+  },
   "dataSync": {
     "title": "数据与同步",
     "description": "ReadAware 采用本地优先：你的数据保存在本设备上。同步只是加密中继，而非事实来源。",

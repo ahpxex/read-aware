@@ -465,6 +465,28 @@
     "copyFailed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden.",
     "recordFailed": "Dein Wiederherstellungsschlüssel ist gesichert, aber dieses Gerät konnte das nicht vermerken. Es erinnert dich später erneut."
   },
+  "accountSecurity": {
+    "title": "Verschlüsselung",
+    "encryption": {
+      "title": "Ende-zu-Ende-Verschlüsselung",
+      "on": "Aktiv. Deine Bibliothek wird auf deinen Geräten verschlüsselt, bevor sie synchronisiert wird; nur sie können sie lesen."
+    },
+    "kit": {
+      "title": "Wiederherstellungskit",
+      "notKept": "Noch nicht gespeichert. Vergisst du deine Passphrase, kommst du damit zurück in deine synchronisierte Bibliothek.",
+      "keptFile": "Gespeichert am {{date}}.",
+      "keptCopy": "Wiederherstellungsschlüssel kopiert am {{date}}.",
+      "save": "Wiederherstellungskit speichern…",
+      "saveAgain": "Erneut speichern…"
+    },
+    "key": {
+      "title": "Wiederherstellungsschlüssel",
+      "hidden": "Verborgen. Wer ihn sieht, kann deine synchronisierte Bibliothek lesen.",
+      "show": "Anzeigen",
+      "hide": "Verbergen",
+      "copy": "Kopieren"
+    }
+  },
   "dataSync": {
     "title": "Daten & Sync",
     "description": "ReadAware ist lokal-first: Deine Daten liegen auf diesem Gerät. Sync ist ein verschlüsseltes Relay, keine Quelle der Wahrheit.",

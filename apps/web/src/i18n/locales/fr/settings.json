@@ -465,6 +465,28 @@
     "copyFailed": "Impossible de copier la clé de récupération.",
     "recordFailed": "Votre clé de récupération est conservée, mais cet appareil n'a pas pu le noter. Il vous le rappellera."
   },
+  "accountSecurity": {
+    "title": "Chiffrement",
+    "encryption": {
+      "title": "Chiffrement de bout en bout",
+      "on": "Activé. Votre bibliothèque est chiffrée sur vos appareils avant d'être synchronisée ; eux seuls peuvent la lire."
+    },
+    "kit": {
+      "title": "Kit de récupération",
+      "notKept": "Pas encore enregistré. Si vous oubliez votre phrase secrète, c'est lui qui vous rendra votre bibliothèque synchronisée.",
+      "keptFile": "Enregistré le {{date}}.",
+      "keptCopy": "Clé de récupération copiée le {{date}}.",
+      "save": "Enregistrer le kit de récupération…",
+      "saveAgain": "Enregistrer à nouveau…"
+    },
+    "key": {
+      "title": "Clé de récupération",
+      "hidden": "Masquée. Quiconque la voit peut lire votre bibliothèque synchronisée.",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "copy": "Copier"
+    }
+  },
   "dataSync": {
     "title": "Données et synchronisation",
     "description": "ReadAware est local d’abord : vos données résident sur cet appareil. La synchronisation est un relais chiffré, pas une source de vérité.",

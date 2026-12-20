@@ -465,6 +465,28 @@
     "copyFailed": "無法複製復原金鑰。",
     "recordFailed": "復原金鑰已經保存好，但本裝置沒能記下這一點，之後還會再提醒你。"
   },
+  "accountSecurity": {
+    "title": "加密",
+    "encryption": {
+      "title": "端對端加密",
+      "on": "已開啟。書庫在你的裝置上加密後才同步，只有你的裝置能讀取。"
+    },
+    "kit": {
+      "title": "復原包",
+      "notKept": "尚未儲存。忘記密語時，要靠它重新開啟同步的書庫。",
+      "keptFile": "已於 {{date}} 儲存。",
+      "keptCopy": "已於 {{date}} 複製復原金鑰。",
+      "save": "儲存復原包…",
+      "saveAgain": "再次儲存…"
+    },
+    "key": {
+      "title": "復原金鑰",
+      "hidden": "已隱藏。任何看到它的人都能讀取你同步的書庫。",
+      "show": "顯示",
+      "hide": "隱藏",
+      "copy": "複製"
+    }
+  },
   "dataSync": {
     "title": "資料與同步",
     "description": "ReadAware 以本機優先：你的資料存放於此裝置。同步僅是加密的中繼，並非真實資料來源。",

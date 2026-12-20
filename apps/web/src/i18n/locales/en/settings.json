@@ -465,6 +465,28 @@
     "copyFailed": "Couldn't copy the recovery key.",
     "recordFailed": "Your recovery key is kept, but this device couldn't note that down. It will remind you again."
   },
+  "accountSecurity": {
+    "title": "Encryption",
+    "encryption": {
+      "title": "End-to-end encryption",
+      "on": "On. Your library is encrypted on your devices before it syncs; only they can read it."
+    },
+    "kit": {
+      "title": "Recovery kit",
+      "notKept": "Not saved yet. If you forget your passphrase, it's how you get back into your synced library.",
+      "keptFile": "Saved on {{date}}.",
+      "keptCopy": "Recovery key copied on {{date}}.",
+      "save": "Save recovery kit…",
+      "saveAgain": "Save again…"
+    },
+    "key": {
+      "title": "Recovery key",
+      "hidden": "Hidden. Anyone who sees it can read your synced library.",
+      "show": "Show",
+      "hide": "Hide",
+      "copy": "Copy"
+    }
+  },
   "dataSync": {
     "title": "Data & Sync",
     "description": "ReadAware is local-first: your data lives on this device. Sync is an encrypted relay, not a source of truth.",

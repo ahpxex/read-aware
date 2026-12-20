@@ -6453,7 +6453,8 @@ snapshot and coalesced changes serially (64 subscriptions maximum), not an event
 replay stream. Failures in local counts reject rather than returning zero.
 
 `account()` is an explicit remote query for relay tier, billing availability,
-usage and four quota limits; it returns null for disconnected/transport/preview
+usage (book files, reading data, events, AI credits) and five quota limits (the
+reading-data ceiling is null from relays that predate that ledger); it returns null for disconnected/transport/preview
 states, not for network failures. It excludes all identity and key fields and
 rejects malformed quota values. Connection-operation/restart generations reject
 late account or cycle results after a connection change. `requestSync()` reuses

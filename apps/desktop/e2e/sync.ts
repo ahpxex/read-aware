@@ -15,6 +15,12 @@ export const SYNCED = /^Last synced [^·]+(?: · Syncs only when you press Sync 
 /** Opens the settings page of a sync backend and returns it. */
 export type OpenSyncSettings = (app: App) => Promise<Locator>;
 
+/**
+ * The two settings pages of a ReadAware account: Account, where it signs in
+ * and shows its plan, and Data & Sync, where its sync status is.
+ */
+export type RelaySettings = { account: OpenSyncSettings; sync: OpenSyncSettings };
+
 /** The description under the sync "Status" row: progress, the last sync, or an error. */
 export function syncStatus(app: App, settings: Locator): Locator {
   return settings
@@ -71,20 +77,21 @@ export interface ConnectRelayOptions {
 }
 
 /**
- * Signs in to the account by email and connects, the way a reader does:
- * Connect account, a look at what sync gives, the sign-in link (the local
- * relay hands its token back, and the dialog fills it in), a look at which
- * account it opened, then the passphrase or the recovery key. The first
- * device of an account sets the passphrase and is then offered its recovery
- * kit; a later one must enter the same passphrase, or the recovery key.
+ * Signs in to the account by email and connects, the way a reader does, on
+ * the Account page: Connect account, a look at what sync gives, the sign-in
+ * link (the local relay hands its token back, and the dialog fills it in), a
+ * look at which account it opened, then the passphrase or the recovery key.
+ * The first device of an account sets the passphrase and is then offered its
+ * recovery kit; a later one must enter the same passphrase, or the recovery
+ * key. The first sync then finishes by itself, as Data & Sync shows.
  */
 export async function connectRelayAccount(
   app: App,
   account: "new" | "existing",
-  open: OpenSyncSettings,
+  open: RelaySettings,
   options: ConnectRelayOptions = {},
 ): Promise<void> {
-  const settings = await open(app);
+  const settings = await open.account(app);
   await settings.getByRole("button", { name: "Connect account" }).click();
   const connect = app.getByRole("dialog", { name: "Connect account" });
   await expect(connect.getByRole("heading", { name: "Your library, on every device" })).toBeVisible();
@@ -136,8 +143,12 @@ export async function connectRelayAccount(
     else await connect.getByRole("button", { name: "Later", exact: true }).click();
   }
   await expect(connect).toHaveCount(0, { timeout: 30_000 });
+  // The Account page now shows who is signed in on this device.
+  await expect(settings.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await closeSettings(app);
   // The first sync starts by itself.
-  await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+  const sync = await open.sync(app);
+  await expect(syncStatus(app, sync)).toHaveText(SYNCED, { timeout: 30_000 });
   await closeSettings(app);
 }
 

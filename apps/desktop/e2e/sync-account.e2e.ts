@@ -41,9 +41,10 @@ import {
 } from "./ui";
 
 const dataAndSync = (app: App) => openSettings(app, "Data & Sync");
+const accountPage = (app: App) => openSettings(app, "Account");
 
 const connectAccount = (app: App, account: "new" | "existing", options?: ConnectRelayOptions) =>
-  connectRelayAccount(app, account, dataAndSync, options);
+  connectRelayAccount(app, account, { account: accountPage, sync: dataAndSync }, options);
 
 describe("two devices syncing through a ReadAware account", () => {
   let relay: LocalRelay;
@@ -80,6 +81,25 @@ describe("two devices syncing through a ReadAware account", () => {
         "application/epub+zip",
       ]),
     ).toEqual([]);
+  });
+
+  test("a free account's page shows its plan, the space its books take, and what the next plan adds", async () => {
+    const settings = await accountPage(first);
+    await expect(settings.getByText(EMAIL, { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(settings.getByText("Free plan", { exact: true })).toBeVisible();
+    // The two books' files, against the free plan's room.
+    await expect(settings.getByText("Book files", { exact: true })).toBeVisible();
+    await expect(settings.getByText(/^[\d.,]+\s?[kKMG]?B of [\d.,]+\s?[MG]B$/)).toBeVisible();
+    // The next plan up, at its monthly price, with a button that buys exactly it.
+    await expect(settings.getByText("Sync plan · $5 a month", { exact: true })).toBeVisible();
+    await expect(settings.getByRole("button", { name: "Upgrade to Sync" })).toBeEnabled();
+    // Nothing about the account or its plan is left on Data & Sync.
+    await closeSettings(first);
+    const sync = await dataAndSync(first);
+    await expect(sync.getByText("Free plan", { exact: true })).toHaveCount(0);
+    await expect(sync.getByRole("button", { name: "Upgrade to Sync" })).toHaveCount(0);
+    await expect(sync.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(0);
+    await closeSettings(first);
   });
 
   test("a second device signs in to the account, is refused a wrong passphrase, and receives the shelf", async () => {
@@ -188,11 +208,11 @@ describe("two devices syncing through a ReadAware account", () => {
     await expect(syncIndicator(first)).toHaveCount(0);
   });
 
-  test("a device that disconnects keeps its library", async () => {
-    const settings = await dataAndSync(second);
-    await settings.getByRole("button", { name: "Disconnect" }).click();
-    const confirm = second.getByRole("dialog", { name: "Disconnect sync?" });
-    await confirm.getByRole("button", { name: "Disconnect" }).click();
+  test("a device that signs out keeps its library", async () => {
+    const settings = await accountPage(second);
+    await settings.getByRole("button", { name: "Sign out", exact: true }).click();
+    const confirm = second.getByRole("dialog", { name: "Sign out on this device?" });
+    await confirm.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(confirm).toHaveCount(0);
     await expect(settings.getByRole("button", { name: "Connect account" })).toBeVisible();
     await closeSettings(second);
@@ -442,17 +462,19 @@ describe("the devices signed in to an account", () => {
     await expect(second.getByRole("status").filter({ hasText: "Your library is now on 2 devices." })).toBeVisible();
 
     for (const app of [first, second]) {
-      const settings = await dataAndSync(app);
+      const settings = await accountPage(app);
       const devices = devicesOn(settings);
       await expect(devices).toHaveCount(2);
       await expect(devices.filter({ hasText: "This device" })).toHaveCount(1);
       await expect(devices.filter({ hasNotText: "This device" })).toContainText(/ · Active /);
+      // This device signs out from the account's own row, not from the list.
+      await expect(devices.filter({ hasText: "This device" }).getByRole("button")).toHaveCount(0);
       await closeSettings(app);
     }
   });
 
   test("a device signed out from another stops syncing by itself and keeps its library", async () => {
-    const settings = await dataAndSync(first);
+    const settings = await accountPage(first);
     const other = devicesOn(settings).filter({ hasNotText: "This device" });
     await other.getByRole("button", { name: /^Sign out / }).click();
     const confirm = first.getByRole("dialog", { name: /^Sign out .+\?$/ });
@@ -466,9 +488,13 @@ describe("the devices signed in to an account", () => {
     // Its live connection closes, and the next request the relay refuses puts
     // it in its signed-out state without anything pressed on it.
     const signedOut = await dataAndSync(second);
-    await expect(syncStatus(second, signedOut)).toHaveText("Signed out — sign in again to resume syncing", {
-      timeout: 30_000,
-    });
+    await expect(syncStatus(second, signedOut)).toHaveText(
+      "Paused — this device needs to sign in again. Everything here is safe.",
+      { timeout: 30_000 },
+    );
+    // Data & Sync points to the Account page, where signing in again is.
+    await signedOut.getByRole("button", { name: "Open Account" }).click();
+    await expect(signedOut.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
     await expect(signedOut.getByRole("button", { name: "Sign in again" })).toBeVisible();
     // A device the account no longer honors has no list to show.
     await expect(signedOut.getByRole("list", { name: "Signed-in devices" })).toHaveCount(0);

@@ -22,7 +22,7 @@ import {
   unlockAndroidScreen,
 } from "../mobile";
 import { launchReadAware } from "../readaware";
-import { connectRelayAccount, type OpenSyncSettings } from "../sync";
+import { connectRelayAccount, type RelaySettings } from "../sync";
 import {
   BOOKS,
   BY_NOW,
@@ -47,8 +47,14 @@ import {
   starred,
 } from "../ui";
 
-const onDesktop: OpenSyncSettings = (app) => openSettings(app, "Data & Sync");
-const onPhone: OpenSyncSettings = (app) => openPhoneSettings(app, "Data & Sync");
+const onDesktop: RelaySettings = {
+  account: (app) => openSettings(app, "Account"),
+  sync: (app) => openSettings(app, "Data & Sync"),
+};
+const onPhone: RelaySettings = {
+  account: (app) => openPhoneSettings(app, "Account"),
+  sync: (app) => openPhoneSettings(app, "Data & Sync"),
+};
 
 /** How long a change may take to reach another device by itself. */
 const ARRIVES = 90_000;

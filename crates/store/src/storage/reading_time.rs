@@ -6,6 +6,7 @@
 //! `EventRow`, the apply helpers) in scope, so this is a move, not a rewrite.
 use super::*;
 use crate::error::CommandError;
+use rusqlite::OptionalExtension;
 
 // --- Reading-time projection (migration v9) ---
 
@@ -500,8 +501,14 @@ pub struct ReadingSessionBucket {
     pub progress: Value,
     /// When that position was observed — moves with page turns only, never
     /// with ticks, and never backwards. This is the clock the projection's
-    /// last-observed rule compares once the bucket's event is flushed.
+    /// last-observed rule compares once the bucket's event is flushed: the
+    /// wall part of a hybrid logical clock reading (`observation_stamp`), so
+    /// a turn made after this device saw another device's page sorts after
+    /// it even when this wall clock runs behind.
     pub position_at: Option<i64>,
+    /// The counter part of that reading; None on a bucket noted before v72.
+    #[serde(default)]
+    pub position_counter: Option<i64>,
 }
 
 fn row_to_session(row: &rusqlite::Row) -> rusqlite::Result<ReadingSessionBucket> {
@@ -517,11 +524,12 @@ fn row_to_session(row: &rusqlite::Row) -> rusqlite::Result<ReadingSessionBucket>
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or(Value::Null),
         position_at: row.get(7)?,
+        position_counter: row.get(8)?,
     })
 }
 
 const SESSION_COLUMNS: &str =
-    "book_id, local_day, local_hour, ms, started_at, last_at, progress_json, position_at";
+    "book_id, local_day, local_hour, ms, started_at, last_at, progress_json, position_at, position_counter";
 
 fn read_session(
     conn: &Connection,
@@ -565,12 +573,39 @@ pub fn reading_session_accrue_inner(
     read_session(conn, book_id, local_day, local_hour)
 }
 
+/// The clock reading a page turn at wall time `at_epoch_ms` is observed at:
+/// the hybrid logical clock's send rule over everything this device has
+/// already seen — the log's frontier (every position merged from another
+/// device arrived in an event stamped after it was observed) and every
+/// position still pending here. A turn made after this device saw another
+/// device's page therefore sorts after that page even when this wall clock
+/// runs behind, or fell back to 1970; between devices that had not seen each
+/// other's turns, the wall clocks decide. The frontier excludes dormant
+/// far-future stamps, so they cannot pin a position either.
+fn observation_stamp(conn: &Connection, at_epoch_ms: i64) -> Result<(i64, i64), CommandError> {
+    let pending: Option<(i64, i64)> = conn
+        .query_row(
+            "SELECT position_at, COALESCE(position_counter, -1) FROM reading_sessions_pending
+              WHERE position_at IS NOT NULL
+              ORDER BY position_at DESC, COALESCE(position_counter, -1) DESC LIMIT 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    let seen = log_frontier(conn)?.max(pending);
+    Ok(match seen {
+        Some((wall, counter)) if wall >= at_epoch_ms => (wall, counter + 1),
+        _ => (at_epoch_ms, 0),
+    })
+}
+
 /// A page turn: the bucket's position becomes `progress` (creating the bucket
 /// with no time yet if the first tick has not fired). Calls arrive in reading
 /// order through the trace's write queue, so the latest call IS the latest
 /// position — turning back to reread counts like any other turn. The
-/// position's clock only ever advances: a wall clock stepped backwards must
-/// not make this observation look older than the one it replaces.
+/// position's clock (`observation_stamp`) only ever advances: a wall clock
+/// stepped backwards must not make this observation look older than the one
+/// it replaces.
 pub fn reading_session_position_inner(
     conn: &Connection,
     book_id: &str,
@@ -584,20 +619,25 @@ pub fn reading_session_position_inner(
             "reading_session_position: progress must be an object",
         ));
     }
+    let (observed_at, observed_counter) = observation_stamp(conn, at_epoch_ms)?;
     conn.execute(
         "INSERT INTO reading_sessions_pending
-            (book_id, local_day, local_hour, ms, started_at, last_at, progress_json, position_at)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?4)
+            (book_id, local_day, local_hour, ms, started_at, last_at, progress_json,
+             position_at, position_counter)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7)
          ON CONFLICT(book_id, local_day, local_hour) DO UPDATE SET
             last_at = MAX(last_at, excluded.last_at),
             progress_json = excluded.progress_json,
-            position_at = MAX(COALESCE(position_at, 0), excluded.position_at)",
+            position_at = excluded.position_at,
+            position_counter = excluded.position_counter",
         params![
             book_id,
             local_day,
             local_hour,
             at_epoch_ms,
-            progress.to_string()
+            progress.to_string(),
+            observed_at,
+            observed_counter
         ],
     )?;
     read_session(conn, book_id, local_day, local_hour)
@@ -679,6 +719,13 @@ pub fn reading_session_flush_in_transaction(
             .and_then(|p| p.get("observedAt"))
             .and_then(|v| v.as_i64())
             .unwrap_or(ended_at);
+        let observed_counter = ev
+            .payload
+            .get("progress")
+            .and_then(|p| p.get("observedCounter"))
+            .and_then(|v| v.as_i64())
+            // An event that names no counter speaks for its whole millisecond.
+            .unwrap_or(i64::MAX);
         if ms <= 0 && !has_position {
             continue;
         }
@@ -705,10 +752,12 @@ pub fn reading_session_flush_in_transaction(
             "DELETE FROM reading_sessions_pending
               WHERE book_id = ?1 AND local_day = ?2 AND local_hour = ?3
                 AND ms <= 0 AND last_at <= ?4
-                AND (position_at IS NULL OR position_at <= ?5)
+                AND (position_at IS NULL OR position_at < ?5
+                     OR (position_at = ?5 AND COALESCE(position_counter, -1) <= ?7))
                 AND (progress_json IS NULL OR (?6 IS NOT NULL AND ra_progress_compare(progress_json, ?6) = 0))",
             params![book_id, local_day, local_hour, ended_at, observed_at,
-                ev.payload.get("progress").filter(|p| p.is_object()).map(Value::to_string)],
+                ev.payload.get("progress").filter(|p| p.is_object()).map(Value::to_string),
+                observed_counter],
         )?;
     }
     Ok(report)

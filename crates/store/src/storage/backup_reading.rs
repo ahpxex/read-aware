@@ -71,6 +71,9 @@ fn payload(bucket: &ReadingSessionBucket) -> Result<serde_json::Value, CommandEr
     if bucket.progress.is_object() {
         let mut progress = bucket.progress.clone();
         progress["observedAt"] = serde_json::json!(bucket.position_at.unwrap_or(bucket.last_at));
+        if let (Some(_), Some(counter)) = (bucket.position_at, bucket.position_counter) {
+            progress["observedCounter"] = serde_json::json!(counter);
+        }
         result["progress"] = progress;
     }
     Ok(result)

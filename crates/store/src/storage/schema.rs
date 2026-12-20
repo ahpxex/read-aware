@@ -1153,6 +1153,17 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
          CREATE INDEX ix_dormant_events_reason_hlc
             ON dormant_events (reason, hlc_wall_ms, hlc_counter, hlc_device);",
     ),
+    (
+        72,
+        "reading_observation_counters",
+        // Complete a reading position's clock to a full HLC reading
+        // (`progress.observedCounter`): the wall part alone cannot order a
+        // page turned after seeing a peer's page in the same millisecond of
+        // logical time. Absent on older rows and events, which compare as
+        // before.
+        "ALTER TABLE books ADD COLUMN progress_observed_counter INTEGER;
+         ALTER TABLE reading_sessions_pending ADD COLUMN position_counter INTEGER;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1171,7 +1182,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 71;
+pub const SCHEMA_VERSION: i64 = 72;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1229,9 +1240,13 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             let tx = conn.transaction()?;
             tx.execute_batch(sql)?;
             // v53's own recovery is superseded: a database that still has to
-            // pass it reaches v54 in the same run, which settles positions
-            // under the rule this build applies.
-            if *version == 54 {
+            // pass it settles positions under the rule this build applies.
+            // That rule reads the observation counters, so the settling runs
+            // with v72, which adds them — in its own transaction, so an
+            // upgrade interrupted between the two still settles. On a
+            // database already past v54 it re-applies the logged
+            // observations to positions that already reflect them: no change.
+            if *version == 72 {
                 super::apply::recover_logged_progress(&tx)?;
             }
             if *version == 36 {

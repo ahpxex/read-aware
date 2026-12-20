@@ -488,6 +488,8 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                             THEN (SELECT progress_json FROM books WHERE id = ?1) ELSE progress_json END,
                         progress_observed_at = CASE WHEN {MERGED_POSITION_WINS}
                             THEN (SELECT progress_observed_at FROM books WHERE id = ?1) ELSE progress_observed_at END,
+                        progress_observed_counter = CASE WHEN {MERGED_POSITION_WINS}
+                            THEN (SELECT progress_observed_counter FROM books WHERE id = ?1) ELSE progress_observed_counter END,
                         reading_status = CASE WHEN {MERGED_POSITION_WINS}
                             THEN (SELECT reading_status FROM books WHERE id = ?1) ELSE reading_status END,
                         progress_percent = CASE WHEN {MERGED_POSITION_WINS}
@@ -616,7 +618,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             // Legacy positions participate in the same last-observed rule,
             // clocked by their own stamp.
             let id = require(p, "bookId", t)?;
-            apply_position(tx, &id, p, ev.hlc.wall_ms, &at)?;
+            apply_position(tx, &id, p, observation(ev.hlc.wall_ms, None), &at)?;
         }
         "book.timeRecorded" => {
             // Legacy (pre-session) time event: a bucket's worth of reading.
@@ -652,8 +654,11 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             if let Some(progress) = p.get("progress").filter(|v| v.is_object()) {
                 // The position's own clock: a page turn's time, not the
                 // session's last tick (see `position_at` in reading_time.rs).
-                let observed_at = i64_of(progress, "observedAt").unwrap_or(ended_at);
-                apply_position(tx, &id, progress, observed_at, &iso_from_millis(ended_at))?;
+                let observed = observation(
+                    i64_of(progress, "observedAt").unwrap_or(ended_at),
+                    i64_of(progress, "observedCounter"),
+                );
+                apply_position(tx, &id, progress, observed, &iso_from_millis(ended_at))?;
             }
         }
 
@@ -1190,27 +1195,48 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
 /// `book.merged`: the merged record (`?1`) supplies the keeper's (`?2`)
 /// position when it was observed later, or at the same instant and further —
 /// the merge-side twin of `apply_position`'s rule. A row without a clock
-/// counts as older than any clocked one.
+/// counts as older than any clocked one, a clock without a counter as older
+/// than any counted reading of the same millisecond.
 const MERGED_POSITION_WINS: &str = "
-    (COALESCE((SELECT progress_observed_at FROM books WHERE id = ?1), -1) > COALESCE(progress_observed_at, -1)
-     OR (COALESCE((SELECT progress_observed_at FROM books WHERE id = ?1), -1) = COALESCE(progress_observed_at, -1)
+    ((SELECT COALESCE(progress_observed_at, -1), COALESCE(progress_observed_counter, -1) FROM books WHERE id = ?1)
+        > (COALESCE(progress_observed_at, -1), COALESCE(progress_observed_counter, -1))
+     OR ((SELECT COALESCE(progress_observed_at, -1), COALESCE(progress_observed_counter, -1) FROM books WHERE id = ?1)
+            = (COALESCE(progress_observed_at, -1), COALESCE(progress_observed_counter, -1))
          AND ra_progress_compare(
                 (SELECT COALESCE(progress_json, json_object('progressPercent', progress_percent)) FROM books WHERE id = ?1),
                 COALESCE(progress_json, json_object('progressPercent', progress_percent))) > 0))";
 
+/// When a position was observed: a hybrid logical clock reading. `wall` is
+/// the reading's wall part (`progress.observedAt`), `counter` its counter
+/// (`progress.observedCounter`) — absent on observations recorded before
+/// v72 and on legacy `book.progressed`, which then compare by wall time alone
+/// exactly as they always did.
+#[derive(Debug, Clone, Copy)]
+struct Observation {
+    wall: i64,
+    counter: Option<i64>,
+}
+
+fn observation(wall: i64, counter: Option<i64>) -> Observation {
+    Observation { wall, counter }
+}
+
 /// The resume position is the LAST OBSERVED one: a page turn's own clock
-/// (`observedAt`) decides, never the event's upload or replay order, so every
-/// device converges on where the reader actually was — including when they
-/// turned BACK to reread. A rule that kept the furthest position instead
-/// (0.6.0 to 0.6.2) made backward jumps unrecoverable: the book reopened at
-/// the old page every time. Equal clocks fall back to the furthest position
-/// so replays stay deterministic; a pre-v27 row without a clock yields to
-/// any logged observation.
+/// (`observedAt`, `observedCounter`) decides, never the event's upload or
+/// replay order, so every device converges on where the reader actually was —
+/// including when they turned BACK to reread. A rule that kept the furthest
+/// position instead (0.6.0 to 0.6.2) made backward jumps unrecoverable: the
+/// book reopened at the old page every time. The clock is the observing
+/// device's hybrid logical clock (`observation_stamp` in reading_time.rs), so
+/// a turn made after seeing another device's page wins over it whatever the
+/// two wall clocks say. Equal clocks fall back to the furthest position so
+/// replays stay deterministic; a pre-v27 row without a clock yields to any
+/// logged observation.
 fn apply_position(
     tx: &Transaction<'_>,
     book_id: &str,
     p: &Value,
-    observed_at: i64,
+    observed: Observation,
     at: &str,
 ) -> Result<(), CommandError> {
     let locator = str_of(p, "locator").unwrap_or_default();
@@ -1245,11 +1271,12 @@ fn apply_position(
                                       ELSE COALESCE(?4, reading_status) END,
                 last_opened_at = MAX(COALESCE(last_opened_at, ?5), ?5),
                 updated_at = MAX(updated_at, ?5),
-                progress_observed_at = ?6
+                progress_observed_at = ?6,
+                progress_observed_counter = ?7
           WHERE id = ?1
             AND (progress_observed_at IS NULL
-                OR progress_observed_at < ?6
-                OR (progress_observed_at = ?6
+                OR (progress_observed_at, COALESCE(progress_observed_counter, -1)) < (?6, COALESCE(?7, -1))
+                OR ((progress_observed_at, COALESCE(progress_observed_counter, -1)) = (?6, COALESCE(?7, -1))
                     AND ra_progress_compare(?2, COALESCE(progress_json, json_object('progressPercent', progress_percent))) >= 0))",
         params![
             book_id,
@@ -1257,7 +1284,8 @@ fn apply_position(
             f64_of(p, "progressPercent"),
             str_of(p, "status"),
             at,
-            observed_at,
+            observed.wall,
+            observed.counter,
         ],
     )?;
     Ok(())
@@ -1271,8 +1299,12 @@ fn apply_position(
 /// backfill/full replay.
 pub fn recover_logged_progress(tx: &Transaction<'_>) -> Result<(), CommandError> {
     super::events::for_each_event_after(tx, None, |ev| {
-        let (position, observed_at, at) = match ev.event_type.as_str() {
-            "book.progressed" => (&ev.payload, ev.hlc.wall_ms, event_time(ev)),
+        let (position, observed, at) = match ev.event_type.as_str() {
+            "book.progressed" => (
+                &ev.payload,
+                observation(ev.hlc.wall_ms, None),
+                event_time(ev),
+            ),
             "book.sessionRecorded" => {
                 let Some(progress) = ev.payload.get("progress").filter(|p| p.is_object()) else {
                     return Ok(());
@@ -1280,7 +1312,10 @@ pub fn recover_logged_progress(tx: &Transaction<'_>) -> Result<(), CommandError>
                 let ended = i64_of(&ev.payload, "endedAt").unwrap_or(ev.hlc.wall_ms);
                 (
                     progress,
-                    i64_of(progress, "observedAt").unwrap_or(ended),
+                    observation(
+                        i64_of(progress, "observedAt").unwrap_or(ended),
+                        i64_of(progress, "observedCounter"),
+                    ),
                     iso_from_millis(ended),
                 )
             }
@@ -1288,7 +1323,7 @@ pub fn recover_logged_progress(tx: &Transaction<'_>) -> Result<(), CommandError>
         };
         let id = require(&ev.payload, "bookId", &ev.event_type)?;
         let id = resolve_book_alias(tx, &id)?.unwrap_or(id);
-        apply_position(tx, &id, position, observed_at, &at)
+        apply_position(tx, &id, position, observed, &at)
     })?;
     Ok(())
 }

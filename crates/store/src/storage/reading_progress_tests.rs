@@ -425,6 +425,8 @@ fn revert_to_v53(conn: &Connection) {
     conn.execute_batch(
         "DROP INDEX ix_dormant_events_reason_hlc;
          DROP TABLE dormant_events;
+         ALTER TABLE books DROP COLUMN progress_observed_counter;
+         ALTER TABLE reading_sessions_pending DROP COLUMN position_counter;
          DROP TRIGGER trg_blob_remote_release_queue;
          DROP TRIGGER trg_blob_remote_release_revive;
          DROP TRIGGER trg_blob_remote_release_insert;
@@ -556,4 +558,107 @@ fn book_merge_and_upgrade_recovery_keep_the_last_read_position_with_aliases() {
         300,
         "an earlier page on the merged record does not move the keeper"
     );
+}
+
+/// The `book.sessionRecorded` a bucket closes into, the way the reader's flush
+/// drafts it (`draftFor` in platform/reading-session.ts): the bucket's
+/// position, stamped with the clock that observed it.
+fn flushed(id: &str, bucket: &ReadingSessionBucket, hlc: Hlc) -> EventRow {
+    let wire = serde_json::to_value(bucket).unwrap();
+    let mut progress = bucket.progress.clone();
+    progress["observedAt"] = wire["positionAt"].clone();
+    if let Some(counter) = wire.get("positionCounter").filter(|c| !c.is_null()) {
+        progress["observedCounter"] = counter.clone();
+    }
+    let mut event = session_event(
+        id,
+        hlc.wall_ms,
+        &bucket.book_id,
+        bucket.ms,
+        (bucket.started_at, bucket.last_at),
+        bucket.local_hour,
+        Some(progress),
+    );
+    event.payload["localDay"] = json!(bucket.local_day);
+    event.hlc = hlc;
+    event
+}
+
+#[test]
+fn a_page_turned_after_syncing_wins_even_when_this_clock_lags_the_peer() {
+    // The phone's clock runs ahead of the desktop's. It read on to page 300 at
+    // its 10_000; the desktop pulled that, and the reader then turned BACK to
+    // 200 on the desktop, whose clock read only 6_000. That turn happened after
+    // the desktop saw the phone's page, so it is the last observed position.
+    let (mut conn, dir) = conn_with_dir();
+    commit_events_inner(&mut conn, &[imported("import", 1_000, "b1", "Latest")]).unwrap();
+    let mut phone = session_event(
+        "phone",
+        10_000,
+        "b1",
+        60_000,
+        (5_000, 10_000),
+        10,
+        Some(observed(at(300), 10_000)),
+    );
+    phone.hlc.device_id = "phone".into();
+    super::super::events::apply_remote_events_inner(&mut conn, &dir, &[phone], None).unwrap();
+    assert_eq!(saved(&conn)["currentLocation"], 300);
+
+    let bucket =
+        reading_session_position_inner(&conn, "b1", "2026-09-07", 10, 6_000, &at(200)).unwrap();
+    // The web clock had observed the phone's stamp, so the flush sorts after it.
+    let flush = flushed(
+        "desktop",
+        &bucket,
+        Hlc {
+            wall_ms: 10_000,
+            counter: 1,
+            device_id: "device-a".into(),
+        },
+    );
+    reading_session_flush_inner(&mut conn, &[flush]).unwrap();
+    assert_eq!(
+        saved(&conn)["currentLocation"],
+        200,
+        "the turn made after seeing the phone's page is the last observed one"
+    );
+    let before = saved(&conn);
+    let tx = conn.transaction().unwrap();
+    replay_into(&tx).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(saved(&conn), before, "a replay agrees");
+}
+
+#[test]
+fn a_device_whose_clock_fell_back_to_1970_still_records_the_page_it_turns() {
+    // A tablet booted without network time reads 1970. Its log already holds
+    // the desktop's page 300; the reader turns to 310 on the tablet.
+    let (mut conn, dir) = conn_with_dir();
+    commit_events_inner(&mut conn, &[imported("import", 1_000, "b1", "Latest")]).unwrap();
+    let mut desktop = session_event(
+        "desktop",
+        1_760_000_000_000,
+        "b1",
+        60_000,
+        (1_759_999_000_000, 1_760_000_000_000),
+        10,
+        Some(observed(at(300), 1_760_000_000_000)),
+    );
+    desktop.hlc.device_id = "desktop".into();
+    super::super::events::apply_remote_events_inner(&mut conn, &dir, &[desktop], None).unwrap();
+
+    let bucket =
+        reading_session_position_inner(&conn, "b1", "1970-01-01", 0, 5_000, &at(310)).unwrap();
+    let flush = flushed(
+        "tablet",
+        &bucket,
+        Hlc {
+            wall_ms: 1_760_000_000_000,
+            counter: 1,
+            device_id: "device-a".into(),
+        },
+    );
+    reading_session_flush_inner(&mut conn, &[flush]).unwrap();
+    assert_eq!(saved(&conn)["currentLocation"], 310);
 }

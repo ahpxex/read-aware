@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as dialog from "@tauri-apps/plugin-dialog";
+import * as dialog from "../../../platform/native-dialog";
 import type { TFunction } from "i18next";
 import * as environment from "../../../platform/environment";
 import * as ipc from "../../../platform/ipc";

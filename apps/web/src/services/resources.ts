@@ -7,7 +7,7 @@ import {
   type ResourcePickOptions,
   type ResourceRef,
 } from "@read-aware/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "../platform/native-dialog";
 import { nativeResourceFiles } from "../platform/resource-files";
 import { invoke } from "../platform/ipc";
 import { isTauri, isMobileOS } from "../platform/environment";

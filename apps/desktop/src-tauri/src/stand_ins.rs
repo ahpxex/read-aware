@@ -1,0 +1,93 @@
+//! Native panels in an isolated Understudy instance (the desktop e2e tests).
+//!
+//! Synthetic page events cannot reach an `NSOpenPanel` or a save dialog, and
+//! an isolated instance must never put one in front of the user. So each place
+//! that would present a native file panel asks Understudy's stand-ins first:
+//! in an isolated instance the test answers (which files, which folder, where
+//! to save, or cancel), in every other launch these return `None` and the
+//! panel opens as usual. Everything above that line, the request and the
+//! handling of its result, runs as it does for a user.
+//!
+//! Requests follow Understudy's `dialog.open` and `dialog.save` contract
+//! (`StandInKinds` in `@ahpx/understudy`). The webview's own dialogs ask the
+//! same stand-ins through `apps/web/src/platform/native-dialog.ts`.
+
+#[cfg(desktop)]
+use std::path::PathBuf;
+
+#[cfg(desktop)]
+use serde::Serialize;
+
+#[cfg(desktop)]
+use crate::error::CommandError;
+
+#[cfg(desktop)]
+#[derive(Serialize)]
+pub(crate) struct DialogFilter {
+    /// Omitted where the native panel names no filter (the macOS book panel).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub extensions: Vec<String>,
+}
+
+/// An open panel: files, or one folder with `directory`.
+#[cfg(desktop)]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OpenDialog {
+    pub title: Option<String>,
+    pub directory: bool,
+    pub multiple: bool,
+    pub filters: Vec<DialogFilter>,
+}
+
+#[cfg(desktop)]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SaveDialog {
+    /// The suggested file name.
+    pub default_path: String,
+    pub filters: Vec<DialogFilter>,
+}
+
+/// The paths a test chose for this open panel (`None` inside: cancelled);
+/// `None` outside an isolated instance.
+#[cfg(desktop)]
+pub(crate) async fn open(
+    app: &tauri::AppHandle,
+    request: &OpenDialog,
+) -> Option<Result<Option<Vec<PathBuf>>, CommandError>> {
+    answer(app, "dialog.open", request).await
+}
+
+/// The path a test chose for this save panel (`None` inside: cancelled);
+/// `None` outside an isolated instance.
+#[cfg(desktop)]
+pub(crate) async fn save(
+    app: &tauri::AppHandle,
+    request: &SaveDialog,
+) -> Option<Result<Option<PathBuf>, CommandError>> {
+    answer(app, "dialog.save", request).await
+}
+
+#[cfg(all(desktop, feature = "understudy"))]
+async fn answer<T: serde::de::DeserializeOwned>(
+    app: &tauri::AppHandle,
+    kind: &str,
+    request: &impl Serialize,
+) -> Option<Result<T, CommandError>> {
+    let stand_ins = tauri_plugin_understudy::stand_ins(app)?;
+    Some(stand_ins.answer(kind, request).await.map_err(|error| {
+        log::error!("{kind} stand-in failed: {error}");
+        CommandError::internal(format!("{kind} stand-in failed: {error}"))
+    }))
+}
+
+#[cfg(all(desktop, not(feature = "understudy")))]
+async fn answer<T>(
+    _app: &tauri::AppHandle,
+    _kind: &str,
+    _request: &impl Serialize,
+) -> Option<Result<T, CommandError>> {
+    None
+}

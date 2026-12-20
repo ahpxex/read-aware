@@ -12,6 +12,15 @@ pub(crate) async fn pick_folder(
     window: &tauri::Window,
     title: String,
 ) -> Result<Option<PathBuf>, CommandError> {
+    let request = crate::stand_ins::OpenDialog {
+        title: Some(title.clone()),
+        directory: true,
+        multiple: false,
+        filters: Vec::new(),
+    };
+    if let Some(answer) = crate::stand_ins::open(app, &request).await {
+        return answer.map(|picked| picked.and_then(|paths| paths.into_iter().next()));
+    }
     #[cfg(target_os = "macos")]
     {
         crate::mac_open_panel::pick_folder(app, window, title).await

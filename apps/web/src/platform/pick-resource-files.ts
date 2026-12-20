@@ -1,5 +1,5 @@
 import { AppError, type ResourcePickOptions } from "@read-aware/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "./native-dialog";
 import { awaitParkedPick } from "./android-parked-pick";
 import { isAndroid } from "./environment";
 

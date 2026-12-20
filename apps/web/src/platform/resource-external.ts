@@ -1,4 +1,4 @@
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "./native-dialog";
 import { AppError, ERR_DESKTOP_ONLY } from "@read-aware/core";
 import { i18n } from "../i18n";
 import { isTauri, isMobileOS } from "./environment";

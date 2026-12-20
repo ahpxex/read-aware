@@ -1,4 +1,4 @@
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "../../../platform/native-dialog";
 import { Channel, invoke } from "../../../platform/ipc";
 import { createLogger } from "../../../platform/logger";
 import { withPluginDataBackup } from "../../../platform/plugin-data-access";

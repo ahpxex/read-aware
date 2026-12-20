@@ -2,7 +2,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import * as dialog from "@tauri-apps/plugin-dialog";
+import * as dialog from "../../../platform/native-dialog";
 import { ToastProvider } from "@read-aware/ui";
 import * as environment from "../../../platform/environment";
 import * as ipc from "../../../platform/ipc";

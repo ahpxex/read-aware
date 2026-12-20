@@ -210,6 +210,23 @@ pub(crate) async fn choose(
     }
     #[cfg(not(target_os = "ios"))]
     {
+        #[cfg(desktop)]
+        {
+            let request = crate::stand_ins::SaveDialog {
+                default_path: filename.clone(),
+                filters: filter
+                    .iter()
+                    .map(|(name, extension)| crate::stand_ins::DialogFilter {
+                        name: Some(name.clone()),
+                        extensions: vec![extension.clone()],
+                    })
+                    .collect(),
+            };
+            if let Some(answer) = crate::stand_ins::save(app, &request).await {
+                return answer
+                    .map(|picked| picked.map(|path| SaveTarget::Picked(FilePath::Path(path))));
+            }
+        }
         let mut dialog = app.dialog().file().set_file_name(filename);
         if let Some((name, extension)) = filter {
             dialog = dialog.add_filter(name, &[extension.as_str()]);

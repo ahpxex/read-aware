@@ -10,7 +10,7 @@
  * access, a failure and its fix, and uninstalling.
  */
 import { useState } from "react";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+import { open as openFileDialog } from "../../../platform/native-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
 import { CaretDown } from "@phosphor-icons/react";
 import { Button, buttonClassName, Caption, DropdownMenu, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";

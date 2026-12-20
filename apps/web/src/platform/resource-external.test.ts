@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import * as dialog from "@tauri-apps/plugin-dialog";
+import * as dialog from "./native-dialog";
 import * as environment from "./environment";
 import * as ipc from "./ipc";
 import { initI18n } from "../i18n";

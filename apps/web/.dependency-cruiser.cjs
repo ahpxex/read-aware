@@ -59,6 +59,14 @@ module.exports = {
       to: { path: npm("@tauri-apps/api/core\\.") },
     },
     {
+      name: "dialog-plugin-only-in-native-dialog",
+      severity: "error",
+      comment:
+        "platform/native-dialog.ts is the native dialog seam: in an isolated Understudy instance the e2e test answers the dialog there. Import open/ask from it.",
+      from: { pathNot: "^src/platform/native-dialog(\\.test)?\\.ts$" },
+      to: { path: npm("@tauri-apps/plugin-dialog/") },
+    },
+    {
       name: "no-jotai-in-domain-or-platform",
       severity: "error",
       comment:

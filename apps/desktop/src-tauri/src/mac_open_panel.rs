@@ -938,6 +938,24 @@ pub async fn book_files_pick(
     title: String,
     extensions: Vec<String>,
 ) -> Result<Option<Vec<PickedBookFile>>, CommandError> {
+    let request = crate::stand_ins::OpenDialog {
+        title: Some(title.clone()),
+        directory: false,
+        multiple: true,
+        filters: vec![crate::stand_ins::DialogFilter {
+            name: None,
+            extensions: extensions.clone(),
+        }],
+    };
+    if let Some(answer) = crate::stand_ins::open(&app, &request).await {
+        let Some(paths) = answer? else {
+            return Ok(None);
+        };
+        return crate::storage::blocking("book_files_pick", move || {
+            stat_picked_files(paths).map(Some)
+        })
+        .await;
+    }
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let app_handle = app.clone();
     let window_label = window.label().to_owned();

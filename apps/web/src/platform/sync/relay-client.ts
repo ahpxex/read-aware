@@ -2,11 +2,15 @@
  * Typed HTTP client for the relay (protocol types from @read-aware/core).
  * A thin fetch wrapper: no retries, no state beyond the injected session
  * provider — pacing and failure policy belong to the engine and scheduler.
+ * What it does own is a deadline on every exchange (see RelayTimeouts): a
+ * request must end, so a cycle — and a backup waiting behind it — can.
  */
 import {
+  AppError,
   BLOB_HEAD_BYTES_HEADER,
   BLOB_HEAD_PARTS_HEADER,
   ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
   isRelayErrorCode,
   type AccountResponse,
@@ -68,8 +72,8 @@ export class RelayError extends Error {
 }
 
 /** `Retry-After` in its delay-seconds form (the only form the relay sends). */
-function retryAfterMs(res: Response): number | null {
-  const raw = res.headers.get("retry-after");
+function retryAfterMs(headers: Headers): number | null {
+  const raw = headers.get("retry-after");
   if (raw === null || !/^\d+$/.test(raw.trim())) return null;
   return Number(raw.trim()) * 1000;
 }
@@ -90,18 +94,144 @@ export class RelayMisdirectedError extends Error {
   }
 }
 
+/**
+ * The relay did not finish an exchange in time. Nothing distinguishes this
+ * from a dropped connection for the caller — the usual cause is a socket that
+ * died while the machine slept or the phone changed networks — so it carries
+ * the network code and is retryable: the next cycle simply asks again.
+ */
+export class RelayTimeoutError extends AppError {
+  constructor(method: string, path: string, phase: "response" | "body", ms: number) {
+    // The query (cursors, part indexes) is noise in a log line; the route is not.
+    super(ERR_SYNC_NETWORK, `relay ${method} ${path.split("?")[0]} timed out waiting for the ${phase} (${ms} ms)`, {
+      retryable: true,
+    });
+    this.name = "RelayTimeoutError";
+  }
+}
+
+/**
+ * Deadlines bound DEAD exchanges, not slow ones. fetch() has no timeout of its
+ * own, and a connection that died during sleep can leave a request pending
+ * for as long as the OS keeps the socket — every later sync tick then finds
+ * the cycle still running, and a backup waits behind it forever.
+ *
+ * - `responseMs`: how long the relay may take to start answering a request
+ *   without a body. Every relay route answers from small, indexed lookups.
+ * - `minUploadBytesPerSecond`: an upload's response cannot start before its
+ *   body is sent, and fetch() reports no upload progress, so a request body
+ *   extends the response deadline by its size at this rate. The default
+ *   (256 kbit/s) lets a full 8 MiB blob part through a poor mobile link in
+ *   under five minutes; a slower link fails the part, which stays queued
+ *   for the next cycle.
+ * - `stallMs`: how long a response body may go without delivering bytes. A
+ *   download that keeps arriving is never cut off, however long it takes.
+ */
+export type RelayTimeouts = {
+  responseMs: number;
+  stallMs: number;
+  minUploadBytesPerSecond: number;
+};
+
+export const DEFAULT_RELAY_TIMEOUTS: RelayTimeouts = {
+  responseMs: 30_000,
+  stallMs: 30_000,
+  minUploadBytesPerSecond: 32 * 1024,
+};
+
 export type RelayClientOptions = {
   baseUrl: string;
   /** Current session token; null while signed out. */
   session: () => string | null;
   fetchFn?: typeof fetch;
+  /** Per-exchange deadlines; tests shorten them. */
+  timeouts?: Partial<RelayTimeouts>;
 };
+
+/** A finished exchange: the whole body was read inside the deadline. */
+type RelayReply = { status: number; statusText: string; headers: Headers; body: Uint8Array };
+
+const parseJson = <T>(reply: RelayReply): T => JSON.parse(new TextDecoder().decode(reply.body)) as T;
+
+function requestBytes(body: BodyInit | undefined): number {
+  if (typeof body === "string") return new TextEncoder().encode(body).byteLength;
+  if (body instanceof ArrayBuffer) return body.byteLength;
+  if (ArrayBuffer.isView(body)) return body.byteLength;
+  return 0;
+}
 
 export type RelayClient = ReturnType<typeof createRelayClient>;
 
 export function createRelayClient(options: RelayClientOptions) {
   const fetchFn = options.fetchFn ?? fetch;
   const base = options.baseUrl.replace(/\/$/, "");
+  const timeouts: RelayTimeouts = { ...DEFAULT_RELAY_TIMEOUTS, ...options.timeouts };
+
+  /**
+   * One exchange, body included, under its deadline. The body is read here
+   * rather than by the caller so no part of the exchange runs unbounded. On
+   * expiry the fetch is aborted AND the wait abandoned: a fetch that ignores
+   * its signal still cannot hold the caller.
+   */
+  async function exchange(
+    method: string,
+    path: string,
+    body: BodyInit | undefined,
+    headers: Record<string, string>,
+  ): Promise<RelayReply> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let expire!: (error: RelayTimeoutError) => void;
+    const expired = new Promise<never>((_, reject) => {
+      expire = reject;
+    });
+    // Observed through the races below; nobody is left to tell once the
+    // exchange has settled.
+    expired.catch(() => {});
+    const arm = (phase: "response" | "body", ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const error = new RelayTimeoutError(method, path, phase, ms);
+        controller.abort(error);
+        expire(error);
+      }, ms);
+    };
+    try {
+      const uploadMs = Math.ceil((requestBytes(body) / timeouts.minUploadBytesPerSecond) * 1000);
+      arm("response", timeouts.responseMs + uploadMs);
+      const res = await Promise.race([
+        fetchFn(`${base}${path}`, { method, body, headers, signal: controller.signal }),
+        expired,
+      ]);
+      arm("body", timeouts.stallMs);
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      if (res.body) {
+        const reader = res.body.getReader();
+        for (;;) {
+          const { done, value } = await Promise.race([reader.read(), expired]);
+          if (done) break;
+          chunks.push(value);
+          size += value.byteLength;
+          arm("body", timeouts.stallMs);
+        }
+      }
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return { status: res.status, statusText: res.statusText, headers: res.headers, body: bytes };
+    } catch (error) {
+      // An abort we caused surfaces as our timeout, whatever shape the
+      // runtime gave the rejection.
+      if (controller.signal.reason instanceof RelayTimeoutError) throw controller.signal.reason;
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async function request(
     method: string,
@@ -109,24 +239,24 @@ export function createRelayClient(options: RelayClientOptions) {
     body?: BodyInit,
     contentType?: string,
     expect: "json" | "binary" | "none" = "json",
-  ): Promise<Response> {
+  ): Promise<RelayReply> {
     const headers: Record<string, string> = {};
     const session = options.session();
     if (session) headers.authorization = `Bearer ${session}`;
     if (contentType) headers["content-type"] = contentType;
-    const res = await fetchFn(`${base}${path}`, { method, body, headers });
-    if (!res.ok) {
+    const res = await exchange(method, path, body, headers);
+    if (res.status < 200 || res.status > 299) {
       let message = res.statusText;
       let relayCode: RelayErrorCode | undefined;
       try {
-        const parsed = (await res.json()) as Partial<Record<keyof RelayErrorResponse, unknown>>;
+        const parsed = parseJson<Partial<Record<keyof RelayErrorResponse, unknown>>>(res);
         if (typeof parsed.error === "string" && parsed.error) message = parsed.error;
         // An unknown code (a newer relay) is left out rather than trusted.
         if (isRelayErrorCode(parsed.code)) relayCode = parsed.code;
       } catch {
         // non-JSON error body; keep the status text
       }
-      throw new RelayError(res.status, message, relayCode, retryAfterMs(res));
+      throw new RelayError(res.status, message, relayCode, retryAfterMs(res.headers));
     }
     // A 200 with the wrong content kind is not the relay: it is some other
     // server answering on the relay's URL (misconfigured base URL, captive
@@ -147,13 +277,13 @@ export function createRelayClient(options: RelayClientOptions) {
 
   return {
     async requestMagicLink(email: string, lang?: string): Promise<AuthRequestResponse> {
-      return (await (await json("POST", "/v1/auth/request", { email, lang })).json()) as AuthRequestResponse;
+      return parseJson<AuthRequestResponse>(await json("POST", "/v1/auth/request", { email, lang }));
     },
     async verifyMagicLink(token: string): Promise<AuthVerifyResponse> {
-      return (await (await json("POST", "/v1/auth/verify", { token })).json()) as AuthVerifyResponse;
+      return parseJson<AuthVerifyResponse>(await json("POST", "/v1/auth/verify", { token }));
     },
     async account(): Promise<AccountResponse> {
-      return (await (await json("GET", "/v1/account")).json()) as AccountResponse;
+      return parseJson<AccountResponse>(await json("GET", "/v1/account"));
     },
     /**
      * Publish this account's key material. "conflict" = another device won the
@@ -180,7 +310,7 @@ export function createRelayClient(options: RelayClientOptions) {
     /** One-shot ticket for the doorbell socket — the session never rides in a URL. */
     async watchTicket(): Promise<string> {
       const res = await json("POST", "/v1/events/watch-ticket", {});
-      return ((await res.json()) as { ticket: string }).ticket;
+      return parseJson<{ ticket: string }>(res).ticket;
     },
     async deleteAccount(): Promise<void> {
       await request("DELETE", "/v1/account");
@@ -188,7 +318,7 @@ export function createRelayClient(options: RelayClientOptions) {
     /** Hosted Stripe checkout for a plan — the URL opens in the system browser. */
     async createCheckout(plan: BillingPlanId, locale?: string): Promise<string> {
       const res = await json("POST", "/v1/billing/checkout", { plan, locale });
-      return ((await res.json()) as BillingSessionResponse).url;
+      return parseJson<BillingSessionResponse>(res).url;
     },
     /**
      * Short-lived ticket that lets the pricing page start a checkout BOUND to
@@ -197,25 +327,25 @@ export function createRelayClient(options: RelayClientOptions) {
      */
     async billingTicket(): Promise<string> {
       const res = await json("POST", "/v1/billing/ticket", {});
-      return ((await res.json()) as { ticket: string }).ticket;
+      return parseJson<{ ticket: string }>(res).ticket;
     },
     /** Hosted subscription management; 404 until a purchase linked a customer. */
     async createPortal(): Promise<string> {
       const res = await json("POST", "/v1/billing/portal", {});
-      return ((await res.json()) as BillingSessionResponse).url;
+      return parseJson<BillingSessionResponse>(res).url;
     },
     async pushEvents(events: SealedEventWire[]): Promise<Record<string, number>> {
       const res = await json("POST", "/v1/events", { events });
-      return ((await res.json()) as PushEventsResponse).seqs;
+      return parseJson<PushEventsResponse>(res).seqs;
     },
     async pullEvents(after: number, limit: number): Promise<PullEventsResponse> {
       const res = await json("GET", `/v1/events?after=${after}&limit=${limit}`);
-      return (await res.json()) as PullEventsResponse;
+      return parseJson<PullEventsResponse>(res);
     },
     /** Which of `ids` the mailbox holds, with their seqs (absent = unknown). */
     async haveEvents(ids: string[]): Promise<Record<string, number>> {
       const res = await json("POST", "/v1/events/have", { ids });
-      return ((await res.json()) as HaveEventsResponse).seqs;
+      return parseJson<HaveEventsResponse>(res).seqs;
     },
     /** Sealed bytes + part count the relay holds for `key`; null when absent. */
     async headBlob(key: string): Promise<{ bytes: number; parts: number } | null> {
@@ -238,7 +368,7 @@ export function createRelayClient(options: RelayClientOptions) {
     },
     async latestSnapshot(schemaVersion: number): Promise<SnapshotMeta | null> {
       const res = await json("GET", `/v1/snapshots?schema=${schemaVersion}`);
-      return ((await res.json()) as SnapshotResponse).snapshot;
+      return parseJson<SnapshotResponse>(res).snapshot;
     },
     /** "conflict" = a snapshot at least as fresh already exists; the caller
      *  deletes its redundant upload. */
@@ -269,7 +399,7 @@ export function createRelayClient(options: RelayClientOptions) {
     async getBlob(key: string): Promise<Uint8Array | null> {
       try {
         const res = await request("GET", `/v1/blobs/${encodeURIComponent(key)}`, undefined, undefined, "binary");
-        return new Uint8Array(await res.arrayBuffer());
+        return res.body;
       } catch (error) {
         if (error instanceof RelayError && error.status === 404) return null;
         throw error;
@@ -284,7 +414,7 @@ export function createRelayClient(options: RelayClientOptions) {
         undefined,
         "binary",
       );
-      return new Uint8Array(await res.arrayBuffer());
+      return res.body;
     },
     async deleteBlob(key: string): Promise<void> {
       await request("DELETE", `/v1/blobs/${encodeURIComponent(key)}`);

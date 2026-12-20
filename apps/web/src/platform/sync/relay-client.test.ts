@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA, ERR_SYNC_REQUEST_TOO_LARGE, errorCode } from "@read-aware/core";
+import {
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_NETWORK,
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_REQUEST_TOO_LARGE,
+  errorCode,
+  isRetryable,
+} from "@read-aware/core";
 import { classifySyncError } from "./classify-sync-error";
 import { createRelayClient, RelayError } from "./relay-client";
 
@@ -80,5 +87,121 @@ describe("classifySyncError on relay 413s", () => {
   test("an uncoded 413 only suggests upgrading for an explicit quota refusal", () => {
     expect(classifySyncError(new RelayError(413, "account event quota exceeded"))).toBe(ERR_SYNC_QUOTA);
     expect(classifySyncError(new RelayError(413, "Payload Too Large"))).toBe(ERR_SYNC_REQUEST_TOO_LARGE);
+  });
+});
+
+/** A fetch that never answers and ignores its abort signal — the worst case of
+ *  a connection that died while the machine slept. */
+const neverAnswers = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+
+/** How a relay call ended, without letting a hang hang the test. */
+async function outcome(call: Promise<unknown>): Promise<unknown> {
+  return call.then(
+    () => "resolved",
+    (error: unknown) => error,
+  );
+}
+
+describe("relay request deadlines", () => {
+  const timeouts = { responseMs: 40, stallMs: 40, minUploadBytesPerSecond: 1024 };
+
+  test("a request the relay never answers fails as a retryable network error", async () => {
+    const seen: AbortSignal[] = [];
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "session",
+      timeouts,
+      fetchFn: ((_url: string, init: RequestInit) => {
+        if (init.signal) seen.push(init.signal);
+        return new Promise<Response>(() => {});
+      }) as unknown as typeof fetch,
+    });
+    const error = await outcome(client.pullEvents(0, 100));
+    expect(errorCode(error)).toBe(ERR_SYNC_NETWORK);
+    expect(isRetryable(error)).toBe(true);
+    expect(classifySyncError(error)).toBe(ERR_SYNC_NETWORK);
+    // The abandoned exchange is aborted, not left to hold the connection.
+    expect(seen).toHaveLength(1);
+    expect(seen[0].aborted).toBe(true);
+  }, 2_000);
+
+  test("the watch ticket and every small request share the response deadline", async () => {
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "s",
+      timeouts,
+      fetchFn: neverAnswers,
+    });
+    expect(errorCode(await outcome(client.watchTicket()))).toBe(ERR_SYNC_NETWORK);
+    expect(errorCode(await outcome(client.headBlob("bookfile:b1")))).toBe(ERR_SYNC_NETWORK);
+  }, 2_000);
+
+  test("a response body that stops arriving fails instead of hanging the cycle", async () => {
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "session",
+      timeouts,
+      fetchFn: (async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              // One piece of the part, then silence: the socket died mid-download.
+              controller.enqueue(new Uint8Array(16));
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/octet-stream" } },
+        )) as unknown as typeof fetch,
+    });
+    const error = await outcome(client.getBlobPart("bookfile:b1", 0));
+    expect(errorCode(error)).toBe(ERR_SYNC_NETWORK);
+  }, 2_000);
+
+  test("a steady download is not cut off by the stall deadline", async () => {
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "session",
+      timeouts,
+      fetchFn: (async () => {
+        let sent = 0;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              // Each piece arrives inside the stall window; the whole takes longer.
+              await Bun.sleep(15);
+              controller.enqueue(new Uint8Array(8).fill(sent));
+              if (++sent === 8) controller.close();
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/octet-stream" } },
+        );
+      }) as unknown as typeof fetch,
+    });
+    const bytes = await client.getBlobPart("bookfile:b1", 0);
+    expect(bytes.byteLength).toBe(64);
+    expect(bytes[63]).toBe(7);
+  }, 2_000);
+
+  test("an upload's deadline grows with what it sends", async () => {
+    // The relay answers 120 ms after the request: past the bare response
+    // deadline, inside the allowance an upload of 256 bytes earns at 1 KiB/s.
+    const slowRelay = (async () => {
+      await Bun.sleep(120);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "s",
+      timeouts,
+      fetchFn: slowRelay,
+    });
+    expect(await outcome(client.putBlobPart("bookfile:b1", 0, 2, new Uint8Array(256)))).toBe("resolved");
+    expect(errorCode(await outcome(client.commitBlob("bookfile:b1", 2)))).toBe(ERR_SYNC_NETWORK);
+  }, 2_000);
+
+  test("an error body and the success path still read as before", async () => {
+    const error = await refusal(429, { error: "slow down", code: "relay/rate-limited" }, { "retry-after": "5" });
+    expect(error.retryAfterMs).toBe(5_000);
+    const client = answering(200, { seqs: { e1: 4 } });
+    expect(await client.pushEvents([])).toEqual({ e1: 4 });
   });
 });

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
 import { statSync } from "node:fs";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import {
@@ -357,5 +357,69 @@ describe("three devices on one account, apart for a while", () => {
     await expect(highlightListed(second, "newborn daughter")).toBeVisible({ timeout: 60_000 });
     await expect(highlightListed(second, "programming aesthetics")).toBeVisible();
     await goTo(second, "Library");
+  });
+});
+
+describe("the devices signed in to an account", () => {
+  let relay: LocalRelay;
+  let first: LaunchedApp;
+  let second: LaunchedApp;
+
+  beforeAll(async () => {
+    relay = await LocalRelay.start();
+    [first, second] = await Promise.all([launchReadAware({ library: [BOOKS.refactoring.file] }), launchReadAware()]);
+  });
+  afterAll(async () => {
+    await Promise.all([first?.close(), second?.close()]);
+    await relay?.stop();
+  });
+
+  // Both instances run on one computer and so carry the same name: a row is
+  // told apart by whether it is the device looking at the list.
+  const devicesOn = (settings: Locator) =>
+    settings.getByRole("list", { name: "Signed-in devices" }).getByRole("listitem");
+
+  test("each device lists the other, and the one that joins hears how many devices now hold the library", async () => {
+    await connectAccount(first, "new");
+    await connectAccount(second, "existing");
+    // Said once, after the first sync of the device that just connected.
+    await expect(second.getByRole("status").filter({ hasText: "Your library is now on 2 devices." })).toBeVisible();
+
+    for (const app of [first, second]) {
+      const settings = await dataAndSync(app);
+      const devices = devicesOn(settings);
+      await expect(devices).toHaveCount(2);
+      await expect(devices.filter({ hasText: "This device" })).toHaveCount(1);
+      await expect(devices.filter({ hasNotText: "This device" })).toContainText(/ · Active /);
+      await closeSettings(app);
+    }
+  });
+
+  test("a device signed out from another stops syncing by itself and keeps its library", async () => {
+    const settings = await dataAndSync(first);
+    const other = devicesOn(settings).filter({ hasNotText: "This device" });
+    await other.getByRole("button", { name: /^Sign out / }).click();
+    const confirm = first.getByRole("dialog", { name: /^Sign out .+\?$/ });
+    await expect(confirm).toContainText("stops syncing right away");
+    await confirm.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(devicesOn(settings)).toHaveCount(1);
+    await expect(devicesOn(settings)).toContainText("This device");
+    await closeSettings(first);
+
+    // Its live connection closes, and the next request the relay refuses puts
+    // it in its signed-out state without anything pressed on it.
+    const signedOut = await dataAndSync(second);
+    await expect(syncStatus(second, signedOut)).toHaveText("Signed out — sign in again to resume syncing", {
+      timeout: 30_000,
+    });
+    await expect(signedOut.getByRole("button", { name: "Sign in again" })).toBeVisible();
+    // A device the account no longer honors has no list to show.
+    await expect(signedOut.getByRole("list", { name: "Signed-in devices" })).toHaveCount(0);
+    await closeSettings(second);
+    await expect(coverOf(second, BOOKS.refactoring.title)).toBeVisible();
+
+    // The account goes on syncing on the device that stayed.
+    await syncNow(first, dataAndSync);
   });
 });

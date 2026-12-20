@@ -101,23 +101,27 @@ function coreMailbox(core: MailboxCore, nowIso: () => string, onWatch: () => voi
 type BlobFaults = { failPut: ((key: string) => boolean) | null };
 
 function memoryBlobStore(faults: BlobFaults): BlobStore {
-  const objects = new Map<string, Uint8Array>();
+  const objects = new Map<string, { bytes: Uint8Array; upload: string | null }>();
   const path = (accountId: string, key: string) => `${accountId}/${key}`;
   return {
-    async put(accountId, key, bytes) {
+    async put(accountId, key, bytes, upload) {
       if (faults.failPut?.(key)) throw new Error(`injected blob put failure for ${key}`);
-      objects.set(path(accountId, key), bytes);
+      objects.set(path(accountId, key), { bytes, upload: upload ?? null });
     },
     async get(accountId, key) {
-      return objects.get(path(accountId, key)) ?? null;
+      return objects.get(path(accountId, key))?.bytes ?? null;
     },
     async head(accountId, key) {
-      return objects.get(path(accountId, key))?.length ?? null;
+      return objects.get(path(accountId, key))?.bytes.length ?? null;
+    },
+    async stat(accountId, key) {
+      const object = objects.get(path(accountId, key));
+      return object ? { size: object.bytes.length, upload: object.upload } : null;
     },
     async delete(accountId, key) {
       const existing = objects.get(path(accountId, key));
       objects.delete(path(accountId, key));
-      return existing?.length ?? 0;
+      return existing?.bytes.length ?? 0;
     },
     async wipe(accountId) {
       for (const key of [...objects.keys()]) {

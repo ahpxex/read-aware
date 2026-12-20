@@ -338,6 +338,129 @@ describe("blobs", () => {
   });
 });
 
+describe("resumable chunked uploads", () => {
+  type Handle = (req: Request) => Promise<Response>;
+  const A = "a".repeat(32);
+  const B = "b".repeat(32);
+  const usedBytes = async (handle: Handle, session: string) =>
+    ((await (await handle(get("/v1/account", session))).json()) as { blobBytesUsed: number }).blobBytesUsed;
+  const stage = (handle: Handle, session: string, index: number, parts: number, bytes: Uint8Array, upload?: string) =>
+    handle(
+      putBytes(
+        `/v1/blobs/bookfile%3Ab1?part=${index}&parts=${parts}${upload ? `&upload=${upload}` : ""}`,
+        bytes,
+        session,
+      ),
+    );
+  const commit = (handle: Handle, session: string, parts: number, upload?: string) =>
+    handle(
+      putBytes(
+        `/v1/blobs/bookfile%3Ab1?commit=1&parts=${parts}${upload ? `&upload=${upload}` : ""}`,
+        new Uint8Array(0),
+        session,
+      ),
+    );
+  /** The staging status: parts from 0 that carry `upload`, or the HTTP status. */
+  const staged = async (handle: Handle, session: string, upload: string, parts: number) => {
+    const res = await handle(head(`/v1/blobs/bookfile%3Ab1?upload=${upload}&parts=${parts}`, session));
+    return res.status === 200 ? Number(res.headers.get("x-ra-blob-staged")) : res.status;
+  };
+
+  test("the staging status counts the upload's own parts from part 0", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    // Nothing staged yet: 0, not 404 — the answer itself says the relay can resume.
+    expect(await staged(handle, session, A, 3)).toBe(0);
+    await stage(handle, session, 0, 3, new Uint8Array(8), A);
+    await stage(handle, session, 1, 3, new Uint8Array(8), A);
+    expect(await staged(handle, session, A, 3)).toBe(2);
+    // Another upload (other content) owns none of them.
+    expect(await staged(handle, session, B, 3)).toBe(0);
+    await stage(handle, session, 2, 3, new Uint8Array(8), A);
+    expect(await staged(handle, session, A, 3)).toBe(3);
+    // Never past the part count the caller asks about.
+    expect(await staged(handle, session, A, 2)).toBe(2);
+    // The webview reads the header cross-origin.
+    const res = await handle(head(`/v1/blobs/bookfile%3Ab1?upload=${A}&parts=3`, session));
+    expect(res.headers.get("access-control-expose-headers")).toContain("x-ra-blob-staged");
+  });
+
+  test("a part another upload replaced ends the run, and a commit naming the first refuses it", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    for (let i = 0; i < 3; i += 1) await stage(handle, session, i, 3, new Uint8Array(8).fill(1), A);
+    await stage(handle, session, 1, 3, new Uint8Array(8).fill(2), B);
+    expect(await staged(handle, session, A, 3)).toBe(1);
+    const refused = await commit(handle, session, 3, A);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ code: "relay/blob-parts-missing" });
+    expect((await handle(get("/v1/blobs/bookfile%3Ab1", session))).status).toBe(404);
+    // Upload A resumes at part 1 and then commits.
+    await stage(handle, session, 1, 3, new Uint8Array(8).fill(1), A);
+    expect(await staged(handle, session, A, 3)).toBe(3);
+    expect((await commit(handle, session, 3, A)).status).toBe(200);
+  });
+
+  test("a committed older version of the key is not the new content's staged run", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    for (let i = 0; i < 2; i += 1) await stage(handle, session, i, 2, new Uint8Array(8), A);
+    expect((await commit(handle, session, 2, A)).status).toBe(200);
+    expect(await staged(handle, session, B, 2)).toBe(0);
+    // The same content again: everything is there, only the commit is left.
+    expect(await staged(handle, session, A, 2)).toBe(2);
+    expect((await commit(handle, session, 2, A)).status).toBe(200);
+  });
+
+  test("untagged parts from an older client never count, and its untagged commit still works", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    await stage(handle, session, 0, 2, new Uint8Array(8), A);
+    // An older client re-stages part 0 without a tag: the tag goes with it.
+    await stage(handle, session, 0, 2, new Uint8Array(8));
+    await stage(handle, session, 1, 2, new Uint8Array(8));
+    expect(await staged(handle, session, A, 2)).toBe(0);
+    expect((await commit(handle, session, 2)).status).toBe(200);
+    const descriptor = await handle(get("/v1/blobs/bookfile%3Ab1", session));
+    expect([...new Uint8Array(await descriptor.arrayBuffer())]).toEqual([2, 0, 0, 0, 2]);
+  });
+
+  test("a resumed upload charges each part once", async () => {
+    const { handle } = makeRelay({ maxAccountBlobBytes: 40 });
+    const { session } = await login(handle, "reader@example.com");
+    // Interrupted after part 0 ...
+    await stage(handle, session, 0, 2, new Uint8Array(15), A);
+    expect(await usedBytes(handle, session)).toBe(15);
+    // ... resumed at part 1: 15 + 15 + the 5-byte descriptor, nothing twice.
+    expect(await staged(handle, session, A, 2)).toBe(1);
+    expect((await stage(handle, session, 1, 2, new Uint8Array(15), A)).status).toBe(200);
+    expect((await commit(handle, session, 2, A)).status).toBe(200);
+    expect(await usedBytes(handle, session)).toBe(35);
+    // A part sent again replaces its own bytes in the ledger.
+    expect((await stage(handle, session, 0, 2, new Uint8Array(15), A)).status).toBe(200);
+    expect(await usedBytes(handle, session)).toBe(35);
+  });
+
+  test("an abandoned upload's staged parts leave with the key's deletion", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    await stage(handle, session, 0, 3, new Uint8Array(8), A);
+    await stage(handle, session, 1, 3, new Uint8Array(8), A);
+    expect((await handle(del("/v1/blobs/bookfile%3Ab1", session))).status).toBe(204);
+    expect(await staged(handle, session, A, 3)).toBe(0);
+    expect(await usedBytes(handle, session)).toBe(0);
+  });
+
+  test("a malformed upload id or part count is refused", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    expect((await stage(handle, session, 0, 1, new Uint8Array(8), "short")).status).toBe(400);
+    expect(await staged(handle, session, "has/slash".padEnd(20, "x"), 1)).toBe(400);
+    expect((await handle(head(`/v1/blobs/bookfile%3Ab1?upload=${A}`, session))).status).toBe(400);
+    expect((await handle(head(`/v1/blobs/bookfile%3Ab1?upload=${A}&parts=0`, session))).status).toBe(400);
+  });
+});
+
 describe("blob replacement never costs the stored copy", () => {
   type Handle = (req: Request) => Promise<Response>;
   const usedBytes = async (handle: Handle, session: string) =>

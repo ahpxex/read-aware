@@ -186,6 +186,32 @@ export type HaveEventsResponse = { seqs: Record<string, number> };
 export const BLOB_HEAD_BYTES_HEADER = "x-ra-blob-bytes";
 export const BLOB_HEAD_PARTS_HEADER = "x-ra-blob-parts";
 
+// ── Resumable chunked uploads ────────────────────────────────────────────────
+
+/**
+ * One upload of a chunked blob is named by an opaque id the client derives
+ * from the blob key, the part layout and the plaintext's digest under the
+ * account key (sync-envelope `blobUploadId`): the same content uploaded again
+ * gets the same id, different content a different one, and the relay learns
+ * nothing about the content from it.
+ *
+ *  - `PUT /v1/blobs/<key>?part=<i>&parts=<n>&upload=<id>` stages a part
+ *    tagged with the id.
+ *  - `HEAD /v1/blobs/<key>?upload=<id>&parts=<n>` answers 200 with
+ *    BLOB_HEAD_STAGED_HEADER: how many parts, counting from part 0 and
+ *    stopping at the first that is absent or carries another id, the relay
+ *    holds for that upload. The client resumes at that part.
+ *  - `PUT /v1/blobs/<key>?commit=1&parts=<n>&upload=<id>` refuses
+ *    (`relay/blob-parts-missing`) unless every part carries the id, so two
+ *    uploads of different content never publish as one blob.
+ *
+ * A relay that predates this ignores `upload`: its HEAD answers 404 or omits
+ * the header, and the client starts from part 0 as before.
+ */
+export const BLOB_HEAD_STAGED_HEADER = "x-ra-blob-staged";
+/** The shape the relay accepts for an upload id (the client sends 32 hex digits). */
+export const BLOB_UPLOAD_ID_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+
 // ── DELETE /v1/blobs, /v1/blob-deletions ─────────────────────────────────────
 
 /**

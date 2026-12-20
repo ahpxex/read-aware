@@ -19,9 +19,9 @@ import { createRelayHandler } from "./router";
 export { AccountMailbox };
 
 type R2Like = {
-  put(key: string, value: Uint8Array): Promise<unknown>;
+  put(key: string, value: Uint8Array, options?: { customMetadata?: Record<string, string> }): Promise<unknown>;
   get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; size: number } | null>;
-  head(key: string): Promise<{ size: number } | null>;
+  head(key: string): Promise<{ size: number; customMetadata?: Record<string, string> } | null>;
   delete(key: string): Promise<void>;
   list(options: {
     prefix: string;
@@ -69,8 +69,10 @@ type Env = {
 function r2BlobStore(bucket: R2Like): BlobStore {
   const path = (accountId: string, key: string) => `${accountId}/${key}`;
   return {
-    async put(accountId, key, bytes) {
-      await bucket.put(path(accountId, key), bytes);
+    async put(accountId, key, bytes, upload) {
+      // A put replaces the object's custom metadata with what it passes, so
+      // an untagged write also clears a tag an earlier upload left.
+      await bucket.put(path(accountId, key), bytes, upload === undefined ? undefined : { customMetadata: { upload } });
     },
     async get(accountId, key) {
       const object = await bucket.get(path(accountId, key));
@@ -79,6 +81,10 @@ function r2BlobStore(bucket: R2Like): BlobStore {
     async head(accountId, key) {
       const object = await bucket.head(path(accountId, key));
       return object ? object.size : null;
+    },
+    async stat(accountId, key) {
+      const object = await bucket.head(path(accountId, key));
+      return object ? { size: object.size, upload: object.customMetadata?.upload ?? null } : null;
     },
     async delete(accountId, key) {
       const head = await bucket.head(path(accountId, key));

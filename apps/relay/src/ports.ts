@@ -208,10 +208,15 @@ export interface Mailbox {
 }
 
 export interface BlobStore {
-  put(accountId: string, key: string, bytes: Uint8Array): Promise<void>;
+  /** Replace `key` with `bytes`. `upload` tags a staged part with the upload
+   *  it belongs to (core `BLOB_HEAD_STAGED_HEADER`); without it the object
+   *  carries no tag, whatever the one it replaces carried. */
+  put(accountId: string, key: string, bytes: Uint8Array, upload?: string): Promise<void>;
   get(accountId: string, key: string): Promise<Uint8Array | null>;
   /** Byte size without fetching the bytes; null when absent. */
   head(accountId: string, key: string): Promise<number | null>;
+  /** Size and upload tag without fetching the bytes; null when absent. */
+  stat(accountId: string, key: string): Promise<{ size: number; upload: string | null } | null>;
   /** Returns the byte size freed (0 when the key was absent). */
   delete(accountId: string, key: string): Promise<number>;
   wipe(accountId: string): Promise<void>;

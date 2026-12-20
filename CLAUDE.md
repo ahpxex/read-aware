@@ -136,7 +136,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   isolated instances that never take focus, and `bun run understudy …` (snapshot,
   click, fill, press, screenshot, launch, close) drives `bun run dev` or an
   isolated instance from the shell. Add an e2e test when a change's acceptance can
-  be expressed as one.
+  be expressed as one. Native open and save panels never appear in an isolated
+  instance: the test answers them through Understudy's stand-ins, so open new
+  dialogs through `apps/web/src/platform/native-dialog.ts` or, natively,
+  `src-tauri/src/stand_ins.rs`.
 - Respect the agreed implementation and acceptance phases. Deferred runtime
   acceptance stays pending; local checks do not close that boundary.
 - For documentation edits, validate facts and links. Check rendered layout or

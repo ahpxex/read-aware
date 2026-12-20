@@ -287,10 +287,10 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       }
     }
     const parked = journal.unread.filter((record) => record.at === undefined && !record.givenUp);
-    const now = (record: TransportFeedUnread) => failedNow.has(pairKey(record.device, record.batch));
+    const failedThisPull = (record: TransportFeedUnread) => failedNow.has(pairKey(record.device, record.batch));
     let servable = journal.order.length;
-    for (const record of [...parked.filter((record) => !now(record)), ...parked.filter(now)]) {
-      if (!now(record)) servable += 1;
+    for (const record of [...parked.filter((record) => !failedThisPull(record)), ...parked.filter(failedThisPull)]) {
+      if (!failedThisPull(record)) servable += 1;
       record.at = journal.order.length;
       journal.order.push([record.device, record.batch]);
       grew = true;

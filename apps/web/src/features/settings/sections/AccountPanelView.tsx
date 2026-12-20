@@ -28,6 +28,7 @@ import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
+import type { QuotaBlock } from "../lib/plan-value";
 import { AccountPlanGroup } from "./AccountPlanGroup";
 import { SyncConnectDialog } from "./SyncConnectDialog";
 import { SyncDisconnectDialog } from "./SyncConnectedRows";
@@ -39,8 +40,8 @@ export type AccountPanelViewProps = {
   profile: SyncProfile | null;
   /** Fetched from the relay, so quietly absent while offline. */
   accountInfo: SyncAccountInfo | null;
-  /** The relay refused uploads for lack of space. */
-  quotaBlocked: boolean;
+  /** Which ceiling the relay is refusing uploads against, if any. */
+  quotaBlock: QuotaBlock;
   connectOpen: boolean;
   onConnectOpenChange: (open: boolean) => void;
   /** Signing out of this device (the connection's disconnect). */
@@ -104,7 +105,7 @@ function AccountPanelBody({
   status,
   profile,
   accountInfo,
-  quotaBlocked,
+  quotaBlock,
   onConnectOpenChange,
   disconnectOpen,
   onDisconnectOpenChange,
@@ -237,7 +238,7 @@ function AccountPanelBody({
       {accountInfo && (
         <AccountPlanGroup
           account={accountInfo}
-          quotaBlocked={quotaBlocked}
+          quotaBlock={quotaBlock}
           purchaseAllowed={purchaseAllowed}
           purchaseBusy={purchaseBusy}
           onCheckout={onCheckout}

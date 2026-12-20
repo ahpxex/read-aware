@@ -12,7 +12,6 @@
  */
 import { useSyncExternalStore } from "react";
 import { useSetAtom } from "jotai";
-import { ERR_SYNC_QUOTA } from "@read-aware/core";
 import { isTauri } from "../../../platform/environment";
 import { getRelayUploadLimit, subscribeSyncStatus } from "../../../platform/sync/sync-scheduler";
 import { settingsSectionRequestAtom } from "../../../state/ui";
@@ -20,6 +19,7 @@ import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed"
 import { useSyncAccountFlows } from "../hooks/useSyncAccountFlows";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
+import { quotaBlockOf } from "../lib/plan-value";
 import { AccountDevicesGroup } from "./AccountDevicesGroup";
 import { AccountPanelView } from "./AccountPanelView";
 import { AccountSecurityGroup } from "./AccountSecurityGroup";
@@ -27,11 +27,10 @@ import { AccountSecurityGroup } from "./AccountSecurityGroup";
 export function AccountPanel() {
   const sync = useSyncConnection();
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
-  const quotaBlocked =
-    useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit) === ERR_SYNC_QUOTA;
+  const quotaBlock = quotaBlockOf(useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit));
   // Account info (email, plan, usage) is the relay's — a transport connection
   // has no account to ask about.
-  const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlocked);
+  const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlock);
   const purchaseAllowed = useExternalPurchaseAllowed();
   const flows = useSyncAccountFlows(sync, purchaseAllowed);
 
@@ -41,7 +40,7 @@ export function AccountPanel() {
       status={sync.status}
       profile={sync.profile}
       accountInfo={accountInfo}
-      quotaBlocked={quotaBlocked}
+      quotaBlock={quotaBlock}
       connectOpen={flows.connectOpen}
       onConnectOpenChange={flows.setConnectOpen}
       disconnectOpen={flows.disconnectOpen}

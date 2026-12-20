@@ -1,6 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { syncPlan, type SyncTier, type SyncTierLimits } from "@read-aware/core";
-import { aiCreditsMeter, formatPlanPrice, planGains, planOffer, purchaseRoute, usageMeter } from "./plan-value";
+import {
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
+  syncPlan,
+  type SyncTier,
+  type SyncTierLimits,
+} from "@read-aware/core";
+import {
+  aiCreditsMeter,
+  formatPlanPrice,
+  planGains,
+  planOffer,
+  purchaseRoute,
+  quotaBlockOf,
+  recordsMeter,
+  usageMeter,
+} from "./plan-value";
 
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
@@ -122,6 +138,35 @@ describe("which plan a moment offers", () => {
       limits: { maxAccountBlobBytes: 20 * GB, maxBlobBytes: 200 * MB },
     });
     expect(planOffer({ kind: "next-plan" }, generous, true)).toBeNull();
+  });
+});
+
+describe("synced reading data, a fair-use ceiling rather than a feature", () => {
+  test("an upload refusal names the ledger it hit", () => {
+    expect(quotaBlockOf(ERR_SYNC_QUOTA)).toBe("files");
+    expect(quotaBlockOf(ERR_SYNC_RECORD_QUOTA)).toBe("records");
+    expect(quotaBlockOf(ERR_SYNC_FILE_TOO_LARGE)).toBeNull();
+    expect(quotaBlockOf(null)).toBeNull();
+  });
+
+  test("its meter appears only close to the ceiling, or when the relay refused it", () => {
+    const free = syncPlan("free").limits;
+    expect(recordsMeter(free, 3 * MB, false)).toBeNull();
+    expect(recordsMeter(free, 900 * MB, false)).toMatchObject({ limit: GB, level: "near" });
+    expect(recordsMeter(free, 3 * MB, true)?.level).toBe("full");
+    // A relay from before the separate ledger reports no ceiling at all.
+    expect(recordsMeter({ ...free, maxAccountRecordBytes: null }, 900 * MB, true)).toBeNull();
+  });
+
+  test("full, it is answered by more room for reading data alone, never by book storage", () => {
+    const offer = planOffer({ kind: "records-full" }, account("free"), true);
+    expect(offer?.plan.tier).toBe("sync");
+    expect(offer?.gains).toEqual([{ kind: "records", from: GB, to: 10 * GB }]);
+    // The next-plan comparison never lists it.
+    expect(planOffer({ kind: "next-plan" }, account("free"), true)?.gains.map((gain) => gain.kind)).not.toContain(
+      "records",
+    );
+    expect(planOffer({ kind: "records-full" }, account("max"), true)).toBeNull();
   });
 });
 

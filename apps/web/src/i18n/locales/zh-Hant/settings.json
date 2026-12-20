@@ -762,6 +762,11 @@
         "near": "快滿了 · {{used}} / {{limit}}",
         "full": "已滿 · {{used}} / {{limit}}"
       },
+      "records": {
+        "title": "閱讀資料",
+        "near": "接近合理使用上限 · {{used}} / {{limit}}",
+        "full": "已達合理使用上限 · {{used}} / {{limit}}"
+      },
       "ai": {
         "title": "本月內建 AI",
         "ok": "{{used}} / {{limit}} credits",
@@ -776,11 +781,14 @@
       "upgradeTo": "升級到 {{plan}}",
       "changePlan": "更換方案",
       "storageFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
+      "recordsFull": "已同步的閱讀資料已達到此方案的合理使用上限。閱讀照常可用；新的筆記和閱讀進度會先留在此裝置，等有空間再上傳。",
       "bookTooLarge": "有些書超出了目前方案能同步的大小。它們會留在此裝置上，照常開啟。",
       "builtInAi": "{{plan}} 方案附帶內建 AI，無需自己的 key。",
       "gain": {
         "storage": "書籍檔案空間 {{to}}（目前為 {{from}}）",
         "storageUnlimited": "書籍檔案空間不限（目前為 {{from}}）",
+        "records": "閱讀資料空間 {{to}}（目前為 {{from}}）",
+        "recordsUnlimited": "閱讀資料空間不限（目前為 {{from}}）",
         "bookSize": "單本書最大 {{to}}（目前為 {{from}}）",
         "bookSizeUnlimited": "單本書不限大小（目前最大 {{from}}）",
         "aiNew": "內建 AI，每月 {{to}} credits",
@@ -791,6 +799,8 @@
     "limitNotice": {
       "quotaTitle": "書庫空間已滿",
       "quotaBody": "閱讀和下載照常可用。新加入的書會先留在此裝置，等有空間再上傳。",
+      "recordsTitle": "閱讀資料已達上限",
+      "recordsBody": "閱讀照常可用。新的筆記和進度會先留在此裝置，等有空間再上傳。",
       "tooLargeTitle": "有一本書太大，無法同步",
       "tooLargeBody": "它會留在此裝置上，照常開啟。",
       "seePlan": "查看方案",

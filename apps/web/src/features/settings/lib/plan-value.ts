@@ -8,7 +8,14 @@
  * come from the relay (`AccountResponse.limits`), because a deployment may
  * resolve the free plan differently from the catalog's defaults.
  */
-import { SYNC_PLANS, type SyncPlan, type SyncTier, type SyncTierLimits } from "@read-aware/core";
+import {
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
+  SYNC_PLANS,
+  type SyncPlan,
+  type SyncTier,
+  type SyncTierLimits,
+} from "@read-aware/core";
 
 /** From this share of a limit on, a meter reads "almost full". */
 export const NEAR_LIMIT_FRACTION = 0.85;
@@ -43,11 +50,38 @@ export function aiCreditsMeter(limits: SyncTierLimits, creditsUsed: number): Usa
   return usageMeter(creditsUsed, limits.aiMonthlyCredits);
 }
 
+/**
+ * Which of the account's ceilings the relay is refusing uploads against:
+ * its book files (the plan's storage), its reading data (a fair-use bound
+ * every plan carries), or neither. From the scheduler's upload-limit code.
+ */
+export type QuotaBlock = "files" | "records" | null;
+
+export function quotaBlockOf(uploadLimitCode: string | null): QuotaBlock {
+  if (uploadLimitCode === ERR_SYNC_QUOTA) return "files";
+  if (uploadLimitCode === ERR_SYNC_RECORD_QUOTA) return "records";
+  return null;
+}
+
+/**
+ * The account's synced reading data (long notes' bodies, checkpoints) against
+ * its fair-use ceiling — shown only once it is close, never as a feature.
+ * Null while it is comfortably below the ceiling, or there is none (a relay
+ * that predates the separate ledger reports no ceiling).
+ */
+export function recordsMeter(limits: SyncTierLimits, recordBytesUsed: number, blocked: boolean): UsageMeter | null {
+  const meter = usageMeter(recordBytesUsed, limits.maxAccountRecordBytes ?? null);
+  if (meter.limit === null) return null;
+  if (blocked) return { ...meter, level: "full" };
+  return meter.level === "ok" ? null : meter;
+}
+
 /** One thing a plan adds, as "from → to" in the limit's own unit. */
 export type PlanGain =
   | { kind: "storage"; from: number | null; to: number | null }
   | { kind: "bookSize"; from: number | null; to: number | null }
-  | { kind: "aiCredits"; from: number | null; to: number | null };
+  | { kind: "aiCredits"; from: number | null; to: number | null }
+  | { kind: "records"; from: number | null; to: number | null };
 
 /** `a` is strictly more generous than `b`, where null means unlimited. */
 const exceeds = (a: number | null, b: number | null): boolean => (a === null ? b !== null : b !== null && a > b);
@@ -97,6 +131,8 @@ export type PlanOfferReason =
   | { kind: "next-plan" }
   /** The account's space for book files is full. */
   | { kind: "storage-full" }
+  /** The account's synced reading data reached its fair-use ceiling. */
+  | { kind: "records-full" }
   /** A book's file is larger than the plan accepts for one book. */
   | { kind: "book-too-large"; bookBytes: number | null }
   /** No key of the reader's own, and the plan has no built-in AI. */
@@ -118,6 +154,8 @@ function answers(reason: PlanOfferReason, current: SyncTierLimits, plan: SyncPla
       return true;
     case "storage-full":
       return exceeds(plan.limits.maxAccountBlobBytes, current.maxAccountBlobBytes);
+    case "records-full":
+      return exceeds(plan.limits.maxAccountRecordBytes ?? null, current.maxAccountRecordBytes ?? null);
     case "book-too-large": {
       const needed = reason.bookBytes;
       // Without the file's size, any plan taking larger books answers it.
@@ -145,7 +183,19 @@ export function planOffer(
   if (rank === -1) return null;
   const plan = SYNC_PLANS.slice(rank + 1).find((candidate) => answers(reason, account.limits, candidate));
   if (!plan) return null;
-  const gains = planGains(account.limits, plan);
+  // Full reading data is answered by more room for reading data alone: the
+  // plan's book storage is not what that reader ran out of, so it is not
+  // what the offer sells.
+  const gains =
+    reason.kind === "records-full"
+      ? [
+          {
+            kind: "records" as const,
+            from: account.limits.maxAccountRecordBytes ?? null,
+            to: plan.limits.maxAccountRecordBytes ?? null,
+          },
+        ]
+      : planGains(account.limits, plan);
   // A plan that adds nothing over this account's limits is no offer (a
   // deployment may grant its free plan more than the catalog's next tier).
   if (gains.length === 0) return null;

@@ -763,6 +763,11 @@
         "near": "Casi lleno · {{used}} de {{limit}}",
         "full": "Lleno · {{used}} de {{limit}}"
       },
+      "records": {
+        "title": "Datos de lectura",
+        "near": "Cerca del límite de uso razonable · {{used}} de {{limit}}",
+        "full": "En el límite de uso razonable · {{used}} de {{limit}}"
+      },
       "ai": {
         "title": "IA integrada este mes",
         "ok": "{{used}} de {{limit}} créditos",
@@ -777,11 +782,14 @@
       "upgradeTo": "Pasar a {{plan}}",
       "changePlan": "Cambiar de plan",
       "storageFull": "El espacio de tu biblioteca está lleno. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que haya sitio.",
+      "recordsFull": "Tus datos de lectura sincronizados han alcanzado el límite de uso razonable de este plan. La lectura sigue funcionando; las notas nuevas y el progreso de lectura esperan en este dispositivo hasta que haya sitio.",
       "bookTooLarge": "Algunos libros superan lo que admite tu plan. Se quedan en este dispositivo y se abren aquí como siempre.",
       "builtInAi": "{{plan}} incluye IA integrada, sin necesidad de clave.",
       "gain": {
         "storage": "{{to}} para archivos de libros (ahora {{from}})",
         "storageUnlimited": "Espacio ilimitado para archivos de libros (ahora {{from}})",
+        "records": "{{to}} para datos de lectura (ahora {{from}})",
+        "recordsUnlimited": "Sin límite para datos de lectura (ahora {{from}})",
         "bookSize": "Libros de hasta {{to}} cada uno (ahora {{from}})",
         "bookSizeUnlimited": "Libros de cualquier tamaño (ahora hasta {{from}})",
         "aiNew": "IA integrada con {{to}} créditos al mes",
@@ -792,6 +800,8 @@
     "limitNotice": {
       "quotaTitle": "El espacio de tu biblioteca está lleno",
       "quotaBody": "La lectura y las descargas siguen funcionando. Los libros nuevos esperan en este dispositivo hasta que haya sitio.",
+      "recordsTitle": "Tus datos de lectura han alcanzado su límite",
+      "recordsBody": "La lectura sigue funcionando. Las notas nuevas y el progreso esperan en este dispositivo hasta que haya sitio.",
       "tooLargeTitle": "Un libro es demasiado grande para sincronizarse",
       "tooLargeBody": "Se queda en este dispositivo y se abre aquí como siempre.",
       "seePlan": "Ver plan",

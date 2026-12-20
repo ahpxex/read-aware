@@ -17,7 +17,10 @@ import { getSyncConnectionGeneration, getSyncStatusSnapshot, syncRelayClient } f
 
 export type SyncAccountInfo = {
   email: string;
+  /** Book files, covers and fonts: the plan's storage. */
   blobBytesUsed: number;
+  /** Synced reading data stored as blobs, against `limits.maxAccountRecordBytes`. */
+  recordBytesUsed: number;
   eventsUsed: number;
   /** Built-in AI credits consumed this UTC month. */
   aiCreditsUsed: number;
@@ -66,11 +69,15 @@ export function refreshSyncAccountInfo(): Promise<void> {
         info: {
           email: account.email,
           blobBytesUsed: account.blobBytesUsed,
+          // A relay that predates the reading-data ledger sends neither its
+          // usage nor its ceiling: its blobBytesUsed holds that data, under
+          // no separate ceiling.
+          recordBytesUsed: account.recordBytesUsed ?? 0,
           eventsUsed: account.eventsUsed,
           aiCreditsUsed: account.aiCreditsUsed,
           tier: account.tier,
           hasBilling: account.hasBilling ?? false,
-          limits: account.limits,
+          limits: { ...account.limits, maxAccountRecordBytes: account.limits.maxAccountRecordBytes ?? null },
         },
       });
     })

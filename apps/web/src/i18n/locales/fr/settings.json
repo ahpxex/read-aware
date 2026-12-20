@@ -763,6 +763,11 @@
         "near": "Presque plein · {{used}} sur {{limit}}",
         "full": "Plein · {{used}} sur {{limit}}"
       },
+      "records": {
+        "title": "Données de lecture",
+        "near": "Proche de la limite d’usage raisonnable · {{used}} sur {{limit}}",
+        "full": "À la limite d’usage raisonnable · {{used}} sur {{limit}}"
+      },
       "ai": {
         "title": "IA intégrée ce mois-ci",
         "ok": "{{used}} crédits sur {{limit}}",
@@ -777,11 +782,14 @@
       "upgradeTo": "Passer à {{plan}}",
       "changePlan": "Changer d’offre",
       "storageFull": "L’espace de votre bibliothèque est plein. La lecture, les notes et les téléchargements continuent ; les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
+      "recordsFull": "Vos données de lecture synchronisées ont atteint la limite d’usage raisonnable de cette formule. La lecture continue ; les nouvelles notes et la progression de lecture attendent sur cet appareil qu’il y ait de la place.",
       "bookTooLarge": "Certains livres dépassent ce que votre offre accepte. Ils restent sur cet appareil et s’y ouvrent comme d’habitude.",
       "builtInAi": "{{plan}} inclut une IA intégrée — aucune clé nécessaire.",
       "gain": {
         "storage": "{{to}} pour les fichiers de livres (actuellement {{from}})",
         "storageUnlimited": "Espace illimité pour les fichiers de livres (actuellement {{from}})",
+        "records": "{{to}} pour les données de lecture (actuellement {{from}})",
+        "recordsUnlimited": "Aucune limite pour les données de lecture (actuellement {{from}})",
         "bookSize": "Livres jusqu’à {{to}} chacun (actuellement {{from}})",
         "bookSizeUnlimited": "Livres de toute taille (actuellement jusqu’à {{from}})",
         "aiNew": "IA intégrée avec {{to}} crédits par mois",
@@ -792,6 +800,8 @@
     "limitNotice": {
       "quotaTitle": "L’espace de votre bibliothèque est plein",
       "quotaBody": "La lecture et les téléchargements continuent. Les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
+      "recordsTitle": "Vos données de lecture ont atteint leur limite",
+      "recordsBody": "La lecture continue. Les nouvelles notes et la progression attendent sur cet appareil qu’il y ait de la place.",
       "tooLargeTitle": "Un livre est trop volumineux pour être synchronisé",
       "tooLargeBody": "Il reste sur cet appareil et s’y ouvre comme d’habitude.",
       "seePlan": "Voir l’offre",

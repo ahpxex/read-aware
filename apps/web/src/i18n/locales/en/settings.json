@@ -763,6 +763,11 @@
         "near": "Almost full · {{used}} of {{limit}}",
         "full": "Full · {{used}} of {{limit}}"
       },
+      "records": {
+        "title": "Reading data",
+        "near": "Close to the fair-use limit · {{used}} of {{limit}}",
+        "full": "At the fair-use limit · {{used}} of {{limit}}"
+      },
       "ai": {
         "title": "Built-in AI this month",
         "ok": "{{used}} of {{limit}} credits",
@@ -777,11 +782,14 @@
       "upgradeTo": "Upgrade to {{plan}}",
       "changePlan": "Change plan",
       "storageFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
+      "recordsFull": "Your synced reading data has reached this plan's fair-use limit. Reading keeps working; new notes and reading progress wait on this device until there's room.",
       "bookTooLarge": "Some books are larger than your plan carries. They stay on this device and open here as usual.",
       "builtInAi": "{{plan}} includes built-in AI — no key needed.",
       "gain": {
         "storage": "{{to}} for book files (now {{from}})",
         "storageUnlimited": "Unlimited room for book files (now {{from}})",
+        "records": "{{to}} for reading data (now {{from}})",
+        "recordsUnlimited": "No limit on reading data (now {{from}})",
         "bookSize": "Books up to {{to}} each (now {{from}})",
         "bookSizeUnlimited": "Books of any size (now up to {{from}})",
         "aiNew": "Built-in AI with {{to}} credits a month",
@@ -792,6 +800,8 @@
     "limitNotice": {
       "quotaTitle": "Your library space is full",
       "quotaBody": "Reading and downloads keep working. New books wait on this device until there's room.",
+      "recordsTitle": "Your reading data has reached its limit",
+      "recordsBody": "Reading keeps working. New notes and progress wait on this device until there's room.",
       "tooLargeTitle": "A book is too large to sync",
       "tooLargeBody": "It stays on this device and opens here as usual.",
       "seePlan": "See plan",

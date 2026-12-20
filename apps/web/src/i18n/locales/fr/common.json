@@ -189,6 +189,7 @@
     "syncMisdirected": "L'adresse du serveur de synchronisation a répondu comme un autre service. Vérifiez l'adresse du serveur.",
     "syncPassphrase": "La phrase secrète de chiffrement de bout en bout ne correspond pas.",
     "syncQuota": "L’espace de votre bibliothèque est plein. La lecture et les téléchargements continuent ; les nouvelles modifications attendent sur cet appareil qu’il y ait de la place.",
+    "syncRecordQuota": "Vos données de lecture synchronisées ont atteint leur limite d’usage raisonnable. La lecture continue ; les nouvelles notes et la progression attendent sur cet appareil qu’il y ait de la place.",
     "syncFileTooLarge": "Un livre est trop volumineux pour être synchronisé avec votre offre. Il reste sur cet appareil.",
     "syncRejected": "Le serveur de synchronisation a refusé ces données. Les détails sont dans le journal de l'application.",
     "syncNoLocalBytes": "Le fichier de ce livre n'est pas sur cet appareil et ne peut donc pas être envoyé.",

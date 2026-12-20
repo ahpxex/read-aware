@@ -7,9 +7,11 @@
  *
  * A full library replaces the comparison with the offer that answers it,
  * worded as a state rather than an error: reading, notes and downloads keep
- * working and new books wait on this device. Staff accounts are never offered
- * a plan; without purchase links on this device the facts stay and the price
- * and buttons go.
+ * working and new books wait on this device. Synced reading data has a
+ * fair-use ceiling of its own, which the page mentions only once it is close;
+ * full, its offer is more room for reading data, never book storage. Staff
+ * accounts are never offered a plan; without purchase links on this device
+ * the facts stay and the price and buttons go.
  */
 import type { BillingPlanId } from "@read-aware/core";
 import { Alert, Button, Progress, SettingsRow } from "@read-aware/ui";
@@ -17,12 +19,20 @@ import { formatBytes, formatNumber, useTranslation } from "../../../i18n";
 import { PlanOffer } from "../components/PlanOffer";
 import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
-import { aiCreditsMeter, planOffer, purchaseRoute, usageMeter, type UsageMeter } from "../lib/plan-value";
+import {
+  aiCreditsMeter,
+  planOffer,
+  purchaseRoute,
+  recordsMeter,
+  usageMeter,
+  type QuotaBlock,
+  type UsageMeter,
+} from "../lib/plan-value";
 
 type AccountPlanGroupProps = {
   account: SyncAccountInfo;
-  /** The relay refused uploads for lack of space, whatever the numbers say yet. */
-  quotaBlocked: boolean;
+  /** The ceiling the relay is refusing uploads against, whatever the numbers say yet. */
+  quotaBlock: QuotaBlock;
   /** Whether purchase links may be shown (platform/purchase-gate). */
   purchaseAllowed: boolean;
   /** A billing hand-off is running. */
@@ -33,7 +43,7 @@ type AccountPlanGroupProps = {
 
 export function AccountPlanGroup({
   account,
-  quotaBlocked,
+  quotaBlock,
   purchaseAllowed,
   purchaseBusy,
   onCheckout,
@@ -42,10 +52,19 @@ export function AccountPlanGroup({
   const { t } = useTranslation("settings");
   const planName = t(`dataSync.tier.${account.tier}`);
   const storage = usageMeter(account.blobBytesUsed, account.limits.maxAccountBlobBytes);
-  const storageFull = quotaBlocked || storage.level === "full";
+  const storageFull = quotaBlock === "files" || storage.level === "full";
+  const records = recordsMeter(account.limits, account.recordBytesUsed, quotaBlock === "records");
+  const recordsFull = records?.level === "full";
   const ai = aiCreditsMeter(account.limits, account.aiCreditsUsed);
   const manage = purchaseRoute(account, purchaseAllowed) === "portal";
-  const offer = planOffer({ kind: storageFull ? "storage-full" : "next-plan" }, account, purchaseAllowed);
+  // One offer at a time, for the limit the reader actually hit.
+  const offerKind = storageFull ? "storage-full" : recordsFull ? "records-full" : "next-plan";
+  const offer = planOffer({ kind: offerKind }, account, purchaseAllowed);
+  const fullNote = storageFull
+    ? t("dataSync.offer.storageFull")
+    : recordsFull
+      ? t("dataSync.offer.recordsFull")
+      : undefined;
 
   const planDescription =
     account.tier === "staff"
@@ -83,6 +102,19 @@ export function AccountPlanGroup({
               })
         }
       />
+      {records && (
+        <MeterRow
+          title={t("dataSync.plan.records.title")}
+          meter={records}
+          full={recordsFull}
+          describe={(used, limit) =>
+            t(`dataSync.plan.records.${recordsFull ? "full" : "near"}`, {
+              used: formatBytes(used),
+              limit: formatBytes(limit ?? 0),
+            })
+          }
+        />
+      )}
       {ai && (
         <MeterRow
           title={t("dataSync.plan.ai.title")}
@@ -99,17 +131,17 @@ export function AccountPlanGroup({
         <PlanOffer
           className="mt-2"
           offer={offer}
-          lead={storageFull ? t("dataSync.offer.storageFull") : undefined}
+          lead={fullNote}
           busy={purchaseBusy}
           onCheckout={onCheckout}
           onOpenPortal={onOpenPortal}
         />
       ) : (
         // The top of the ladder, or staff: no plan to offer, but a full
-        // library still says what keeps working.
-        storageFull && (
+        // ceiling still says what keeps working.
+        fullNote && (
           <Alert role="note" className="mt-2">
-            <p className="text-fg">{t("dataSync.offer.storageFull")}</p>
+            <p className="text-fg">{fullNote}</p>
           </Alert>
         )
       )}

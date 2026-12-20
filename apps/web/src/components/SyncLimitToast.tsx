@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useSetAtom } from "jotai";
-import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
+import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA, ERR_SYNC_RECORD_QUOTA } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { describeErrorCode, useTranslation } from "../i18n";
 import { getRelayUploadLimit, subscribeSyncStatus } from "../platform/sync/sync-scheduler";
@@ -11,10 +11,11 @@ import { settingsOpenAtom, settingsSectionRequestAtom } from "../state/ui";
  * stops uploads is announced once, app-wide. Subscribe only to the limit so a
  * batch of refusals or the next automatic retry cannot stack notices.
  *
- * A full library and a book too large for the plan are states, not failures:
- * the notice says what keeps working and leads to the page that shows the
- * reason (the plan on Account, the waiting books in Data & Sync). An upload
- * too large for one request is an actual failure and keeps the error tone.
+ * A full library, full synced reading data and a book too large for the plan
+ * are states, not failures: the notice says what keeps working and leads to
+ * the page that shows the reason (the plan on Account, the waiting books in
+ * Data & Sync). An upload too large for one request is an actual failure and
+ * keeps the error tone.
  */
 export function SyncLimitToast() {
   const limit = useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit);
@@ -29,17 +30,29 @@ export function SyncLimitToast() {
       setSettingsSection(section);
       setSettingsOpen(true);
     };
-    if (limit === ERR_SYNC_QUOTA || limit === ERR_SYNC_FILE_TOO_LARGE) {
-      const quota = limit === ERR_SYNC_QUOTA;
+    const seePlan = { label: t("settings:dataSync.limitNotice.seePlan"), onClick: () => open("account") };
+    if (limit === ERR_SYNC_QUOTA) {
       return toast({
         duration: 0,
-        title: quota ? t("settings:dataSync.limitNotice.quotaTitle") : t("settings:dataSync.limitNotice.tooLargeTitle"),
-        description: quota
-          ? t("settings:dataSync.limitNotice.quotaBody")
-          : t("settings:dataSync.limitNotice.tooLargeBody"),
-        action: quota
-          ? { label: t("settings:dataSync.limitNotice.seePlan"), onClick: () => open("account") }
-          : { label: t("settings:dataSync.limitNotice.seeBooks"), onClick: () => open("dataSync") },
+        title: t("settings:dataSync.limitNotice.quotaTitle"),
+        description: t("settings:dataSync.limitNotice.quotaBody"),
+        action: seePlan,
+      }).dismiss;
+    }
+    if (limit === ERR_SYNC_RECORD_QUOTA) {
+      return toast({
+        duration: 0,
+        title: t("settings:dataSync.limitNotice.recordsTitle"),
+        description: t("settings:dataSync.limitNotice.recordsBody"),
+        action: seePlan,
+      }).dismiss;
+    }
+    if (limit === ERR_SYNC_FILE_TOO_LARGE) {
+      return toast({
+        duration: 0,
+        title: t("settings:dataSync.limitNotice.tooLargeTitle"),
+        description: t("settings:dataSync.limitNotice.tooLargeBody"),
+        action: { label: t("settings:dataSync.limitNotice.seeBooks"), onClick: () => open("dataSync") },
       }).dismiss;
     }
     return toast({

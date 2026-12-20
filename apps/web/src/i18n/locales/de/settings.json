@@ -763,6 +763,11 @@
         "near": "Fast voll · {{used}} von {{limit}}",
         "full": "Voll · {{used}} von {{limit}}"
       },
+      "records": {
+        "title": "Lesedaten",
+        "near": "Nahe an der Fair-Use-Grenze · {{used}} von {{limit}}",
+        "full": "An der Fair-Use-Grenze · {{used}} von {{limit}}"
+      },
       "ai": {
         "title": "Integrierte KI in diesem Monat",
         "ok": "{{used}} von {{limit}} Credits",
@@ -777,11 +782,14 @@
       "upgradeTo": "Auf {{plan}} upgraden",
       "changePlan": "Tarif ändern",
       "storageFull": "Der Platz für deine Bibliothek ist voll. Lesen, Notizen und Downloads funktionieren weiter; neue Bücher warten auf diesem Gerät, bis wieder Platz ist.",
+      "recordsFull": "Deine synchronisierten Lesedaten haben die Fair-Use-Grenze dieses Tarifs erreicht. Lesen funktioniert weiter; neue Notizen und Lesefortschritt warten auf diesem Gerät, bis wieder Platz ist.",
       "bookTooLarge": "Einige Bücher sind größer, als dein Tarif erlaubt. Sie bleiben auf diesem Gerät und öffnen sich hier wie gewohnt.",
       "builtInAi": "{{plan}} enthält integrierte KI – ganz ohne eigenen Schlüssel.",
       "gain": {
         "storage": "{{to}} für Buchdateien (jetzt {{from}})",
         "storageUnlimited": "Unbegrenzt Platz für Buchdateien (jetzt {{from}})",
+        "records": "{{to}} für Lesedaten (jetzt {{from}})",
+        "recordsUnlimited": "Keine Grenze für Lesedaten (jetzt {{from}})",
         "bookSize": "Bücher bis {{to}} pro Datei (jetzt {{from}})",
         "bookSizeUnlimited": "Bücher jeder Größe (jetzt bis {{from}})",
         "aiNew": "Integrierte KI mit {{to}} Credits im Monat",
@@ -792,6 +800,8 @@
     "limitNotice": {
       "quotaTitle": "Der Platz für deine Bibliothek ist voll",
       "quotaBody": "Lesen und Downloads funktionieren weiter. Neue Bücher warten auf diesem Gerät, bis wieder Platz ist.",
+      "recordsTitle": "Deine Lesedaten haben ihre Grenze erreicht",
+      "recordsBody": "Lesen funktioniert weiter. Neue Notizen und Fortschritt warten auf diesem Gerät, bis wieder Platz ist.",
       "tooLargeTitle": "Ein Buch ist zu groß zum Synchronisieren",
       "tooLargeBody": "Es bleibt auf diesem Gerät und öffnet sich hier wie gewohnt.",
       "seePlan": "Tarif ansehen",

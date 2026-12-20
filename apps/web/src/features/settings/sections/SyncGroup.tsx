@@ -6,7 +6,6 @@
  */
 import { useSetAtom } from "jotai";
 import { useSyncExternalStore } from "react";
-import { ERR_SYNC_QUOTA } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { describeSyncNowFailure } from "../lib/sync-failure-copy";
@@ -19,6 +18,7 @@ import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed"
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
+import { quotaBlockOf } from "../lib/plan-value";
 import { SyncGroupView } from "./SyncGroupView";
 
 const log = createLogger("sync");
@@ -33,10 +33,7 @@ export function SyncGroup() {
   const bookBacklog = useSyncBookBacklog(sync.connected);
   const uploadLimit = useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit);
   // Account numbers are the relay's — a transport connection has no account.
-  const accountInfo = useSyncAccountInfo(
-    sync.connected && sync.connectedTransport === null,
-    uploadLimit === ERR_SYNC_QUOTA,
-  );
+  const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlockOf(uploadLimit));
   const purchaseAllowed = useExternalPurchaseAllowed();
   const purchase = usePlanPurchase(purchaseAllowed);
   const movingBookTitle = useBlobBookTitle(

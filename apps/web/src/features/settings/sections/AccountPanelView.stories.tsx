@@ -33,7 +33,7 @@ const meta = {
     status: idle,
     profile: relayProfile,
     accountInfo: accountInfo("free"),
-    quotaBlocked: false,
+    quotaBlock: null,
     connectOpen: false,
     onConnectOpenChange: () => {},
     disconnectOpen: false,
@@ -71,7 +71,23 @@ export const NearQuota: Story = {
  * works. Informational, not an error — no red anywhere.
  */
 export const OverQuota: Story = {
-  args: { accountInfo: accountInfo("free", { blobBytesUsed: 50 * MB }), quotaBlocked: true },
+  args: { accountInfo: accountInfo("free", { blobBytesUsed: 50 * MB }), quotaBlock: "files" },
+};
+
+/**
+ * Synced reading data close to its fair-use ceiling: only now does the page
+ * mention it, as a quiet meter; the comparison is still the usual one.
+ */
+export const ReadingDataNearCeiling: Story = {
+  args: { accountInfo: accountInfo("free", { recordBytesUsed: 900 * MB }) },
+};
+
+/**
+ * Reading data at its ceiling: the offer is more room for reading data
+ * alone — never book storage, which is not what ran out.
+ */
+export const ReadingDataFull: Story = {
+  args: { accountInfo: accountInfo("free", { recordBytesUsed: 1024 * MB }), quotaBlock: "records" },
 };
 
 /**

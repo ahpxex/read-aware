@@ -189,6 +189,7 @@
     "syncMisdirected": "The sync server address answered as a different service. Check the server address.",
     "syncPassphrase": "The end-to-end encryption passphrase doesn't match.",
     "syncQuota": "Your library space is full. Reading and downloads keep working; new changes wait on this device until there's room.",
+    "syncRecordQuota": "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
     "syncFileTooLarge": "A book is too large to sync on your plan. It stays on this device.",
     "syncRejected": "The sync server refused this data. Details are in the app log.",
     "syncNoLocalBytes": "This book's file isn't on this device, so it can't be uploaded.",

@@ -189,6 +189,7 @@
     "syncMisdirected": "La dirección del servidor de sincronización respondió como otro servicio. Revisa la dirección del servidor.",
     "syncPassphrase": "La frase de cifrado de extremo a extremo no coincide.",
     "syncQuota": "El espacio de tu biblioteca está lleno. La lectura y las descargas siguen funcionando; los cambios nuevos esperan en este dispositivo hasta que haya sitio.",
+    "syncRecordQuota": "Tus datos de lectura sincronizados han alcanzado su límite de uso razonable. La lectura sigue funcionando; las notas nuevas y el progreso esperan en este dispositivo hasta que haya sitio.",
     "syncFileTooLarge": "Un libro es demasiado grande para sincronizarse con tu plan. Se queda en este dispositivo.",
     "syncRejected": "El servidor de sincronización rechazó estos datos. Los detalles están en el registro de la aplicación.",
     "syncNoLocalBytes": "El archivo de este libro no está en este dispositivo, así que no se puede subir.",

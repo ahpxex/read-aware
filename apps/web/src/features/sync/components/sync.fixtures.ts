@@ -154,6 +154,7 @@ export function accountInfo(tier: SyncTier, patch: Partial<SyncAccountInfo> = {}
   return {
     email: "reader@example.com",
     blobBytesUsed: 31 * MiB,
+    recordBytesUsed: 3 * MiB,
     eventsUsed: 18_402,
     aiCreditsUsed: tier === "pro" || tier === "max" ? 1_240 : 0,
     tier,

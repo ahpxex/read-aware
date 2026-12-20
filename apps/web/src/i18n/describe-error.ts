@@ -314,9 +314,9 @@ const CODE_COPY: Record<string, CopyEntry> = {
   [ERR_SYNC_MISDIRECTED]: { key: "syncMisdirected", retryable: false },
   [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false },
   [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false },
-  // Its own code so surfaces can tell the two apart; the quota line already
-  // says what happened ("sync quota is too low").
-  [ERR_SYNC_RECORD_QUOTA]: { key: "syncQuota", retryable: false },
+  // Its own words: the file-storage line speaks of library space, which is
+  // not what a full reading-data ceiling ran out of.
+  [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false },
   [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false },
   [ERR_SYNC_REJECTED]: { key: "syncRejected", retryable: false },
   [ERR_SYNC_NO_LOCAL_BYTES]: { key: "syncNoLocalBytes", retryable: false },

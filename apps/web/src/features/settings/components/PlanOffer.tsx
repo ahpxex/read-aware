@@ -80,6 +80,10 @@ function gainText(gain: PlanGain, t: TFunction<"settings">): string {
       return gain.to === null
         ? t("dataSync.offer.gain.bookSizeUnlimited", { from: formatBytes(gain.from ?? 0) })
         : t("dataSync.offer.gain.bookSize", { to: formatBytes(gain.to), from: formatBytes(gain.from ?? 0) });
+    case "records":
+      return gain.to === null
+        ? t("dataSync.offer.gain.recordsUnlimited", { from: formatBytes(gain.from ?? 0) })
+        : t("dataSync.offer.gain.records", { to: formatBytes(gain.to), from: formatBytes(gain.from ?? 0) });
     case "aiCredits":
       if (gain.to === null) return t("dataSync.offer.gain.aiUnlimited");
       return gain.from

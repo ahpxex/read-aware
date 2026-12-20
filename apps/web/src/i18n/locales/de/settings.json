@@ -728,7 +728,7 @@
         "free": "Kostenlos starten. Deine Bibliothek hängt nie von einem Konto ab – sie bleibt so oder so auf diesem Gerät."
       },
       "identity": {
-        "signedIn": "Auf diesem Gerät angemeldet · Ende-zu-Ende-verschlüsselt",
+        "signedIn": "Auf diesem Gerät angemeldet",
         "offline": "Tarif und Nutzung erscheinen, sobald du wieder online bist.",
         "sessionEnded": "Dieses Gerät wurde abgemeldet, die Synchronisierung pausiert. Melde dich erneut an, um dort weiterzumachen – hier bleibt alles erhalten.",
         "signOut": "Abmelden"

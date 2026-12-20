@@ -728,7 +728,7 @@
         "free": "Free to start. Your library never depends on an account — it stays on this device either way."
       },
       "identity": {
-        "signedIn": "Signed in on this device · end-to-end encrypted",
+        "signedIn": "Signed in on this device",
         "offline": "Your plan and usage will show when you're back online.",
         "sessionEnded": "This device was signed out, so syncing is paused. Sign in again to pick up where it stopped — everything here is safe.",
         "signOut": "Sign out"

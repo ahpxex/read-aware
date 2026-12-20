@@ -728,7 +728,7 @@
         "free": "Gratis para empezar. Tu biblioteca nunca depende de una cuenta: se queda en este dispositivo pase lo que pase."
       },
       "identity": {
-        "signedIn": "Sesión iniciada en este dispositivo · cifrado de extremo a extremo",
+        "signedIn": "Sesión iniciada en este dispositivo",
         "offline": "Tu plan y su uso aparecerán cuando vuelvas a estar en línea.",
         "sessionEnded": "Este dispositivo cerró sesión, así que la sincronización está en pausa. Vuelve a iniciar sesión para continuar donde se quedó: todo lo de aquí está a salvo.",
         "signOut": "Cerrar sesión"

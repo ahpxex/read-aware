@@ -728,7 +728,7 @@
         "free": "Gratuit pour commencer. Votre bibliothèque ne dépend jamais d’un compte : elle reste sur cet appareil quoi qu’il arrive."
       },
       "identity": {
-        "signedIn": "Connecté sur cet appareil · chiffré de bout en bout",
+        "signedIn": "Connecté sur cet appareil",
         "offline": "Votre offre et votre utilisation s’afficheront dès que vous serez de nouveau en ligne.",
         "sessionEnded": "Cet appareil a été déconnecté, la synchronisation est en pause. Reconnectez-vous pour reprendre là où elle s’est arrêtée — tout ce qui est ici est en sécurité.",
         "signOut": "Se déconnecter"

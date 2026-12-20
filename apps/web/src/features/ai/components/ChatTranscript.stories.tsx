@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
+import { Button } from "@read-aware/ui";
+import { appendStreamChunk, finalizeParts, partsText } from "../lib/chat-stream";
+import type { ChatAssistantPart, ChatMessage, ChatStreamChunk } from "../lib/chat-types";
 import { ChatTranscript } from "./ChatTranscript";
 
 const askedAt = "2026-07-06T09:00:00.000Z";
@@ -124,7 +127,7 @@ export const WaitingForFirstToken: Story = {
   },
 };
 
-/** Mid-turn: the thought's tail streams live under the pulsing label
+/** Mid-turn: the thought's tail streams live under the activity header
     (bottom-anchored, fading out at the top once it overflows). */
 export const StreamingThinking: Story = {
   args: {
@@ -224,4 +227,114 @@ export const LegacyContentOnly: Story = {
       },
     ],
   },
+};
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A real agent's rhythm, recorded from a Gemini turn: a paragraph of reasoning,
+ * three calls that each finish in tens of milliseconds, another round, one slow
+ * call, then the answer arriving in large bursts.
+ */
+async function* replayTurn(): AsyncGenerator<ChatStreamChunk> {
+  async function* words(type: "thinking" | "text", text: string, gap: number) {
+    for (const word of text.match(/\s+|\S+/g) ?? []) {
+      yield { type, text: word } as ChatStreamChunk;
+      await wait(gap);
+    }
+  }
+  async function* call(id: string, tool: string, detail: string | undefined, ms: number) {
+    const input = JSON.stringify({ queries: [detail ?? "chapter"] }, null, 2);
+    yield { type: "tool", phase: "start", id, tool, detail, input } as ChatStreamChunk;
+    await wait(ms);
+    yield { type: "tool", phase: "end", id, isError: false, output: '{\n  "ok": true\n}' } as ChatStreamChunk;
+  }
+  await wait(900);
+  yield* words(
+    "thinking",
+    "**Investigating the connection**\n\nI am diving straight into the text now, querying the book to pinpoint the exact moment of the first encounter and tracing it back to its roots in the narrative.",
+    22,
+  );
+  yield* call("t1", "search_book_text", "first meeting", 40);
+  yield* call("t2", "read_chapter", undefined, 60);
+  yield* call("t3", "search_book_text", "kissed her hand", 30);
+  await wait(1100);
+  yield* words(
+    "thinking",
+    "**Uncovering crucial evidence**\n\nI just spotted the exact reference in chapter 27. Now I am cross-referencing it with chapter 47 to assemble a precise picture.",
+    22,
+  );
+  yield* call("t4", "read_chapter", "#27", 50);
+  yield* call("t5", "search_book_text", "Rakitin", 1900);
+  await wait(800);
+  yield* words("thinking", "**Synthesizing**\n\nDistilling the analysis into a concise summary.", 22);
+  await wait(400);
+  const answer = [
+    "They met properly only once, earlier in the book, at **Katerina Ivanovna's house**.",
+    "",
+    "1. **How it happened:** Alyosha carried his brother's message and found her hidden behind the curtain.",
+    "2. **The scene:** she kissed Katerina's hand, then refused at the last moment.",
+    "3. **On the way out** she teased Alyosha directly.",
+    "",
+    "Add to that her long acquaintance with the family, and it is no surprise she recognised him at once.",
+  ].join("\n");
+  for (let index = 0; index < answer.length; index += 70) {
+    yield { type: "text", text: answer.slice(index, index + 70) };
+    await wait(index % 210 === 0 ? 320 : 90);
+  }
+}
+
+function LiveReplayDemo() {
+  const [run, setRun] = useState(0);
+  const [parts, setParts] = useState<ChatAssistantPart[]>([]);
+  const [streaming, setStreaming] = useState(true);
+  const question: ChatMessage = { ...userTurn, id: `u-${run}`, content: "So how did she know Alyosha?" };
+
+  useEffect(() => {
+    let cancelled = false;
+    setParts([]);
+    setStreaming(true);
+    void (async () => {
+      for await (const chunk of replayTurn()) {
+        if (cancelled) return;
+        setParts((current) => appendStreamChunk(current, chunk));
+      }
+      if (!cancelled) setStreaming(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [run]);
+
+  const settled = finalizeParts(parts);
+  const messages: ChatMessage[] = streaming
+    ? [question]
+    : [
+        question,
+        { id: `a-${run}`, role: "assistant", content: partsText(settled), createdAt: askedAt, parts: settled },
+      ];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 justify-end border-b border-border px-4 py-2">
+        <Button variant="outline" size="sm" onClick={() => setRun((value) => value + 1)}>
+          Replay
+        </Button>
+      </div>
+      <ChatTranscript
+        messages={messages}
+        isLoading={false}
+        isStreaming={streaming}
+        streamingParts={streaming ? parts : []}
+        status={null}
+      />
+    </div>
+  );
+}
+
+/** The whole turn, live: watch the activity group grow in place, fast calls
+    tick past without flashing their traces, and the group glide shut when the
+    answer begins. Replay restarts it. */
+export const LiveReplay: Story = {
+  render: () => <LiveReplayDemo />,
 };

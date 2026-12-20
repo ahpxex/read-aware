@@ -139,6 +139,16 @@ export class AccountMailbox {
     if (req.method === "GET" && url.pathname === "/max-seq") {
       return Response.json({ seq: this.core.maxSeq() });
     }
+    if (req.method === "POST" && url.pathname === "/blob-deletions") {
+      const { key } = (await req.json()) as { key: string };
+      this.core.recordBlobDeletion(key, new Date().toISOString());
+      return new Response(null, { status: 204 });
+    }
+    if (req.method === "GET" && url.pathname === "/blob-deletions") {
+      const after = Number(url.searchParams.get("after") ?? "0");
+      const limit = Number(url.searchParams.get("limit") ?? "500");
+      return Response.json(this.core.blobDeletionsAfter(after, limit));
+    }
     if (req.method === "POST" && url.pathname === "/wipe") {
       this.core.wipe();
       return new Response(null, { status: 204 });
@@ -181,6 +191,18 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
     async maxSeq() {
       const res = await stub.fetch("https://mailbox/max-seq");
       return ((await res.json()) as { seq: number }).seq;
+    },
+    async recordBlobDeletion(key) {
+      const res = await stub.fetch("https://mailbox/blob-deletions", {
+        method: "POST",
+        body: JSON.stringify({ key }),
+        headers: { "content-type": "application/json" },
+      });
+      if (!res.ok) throw new Error(`mailbox could not record a blob deletion (${res.status})`);
+    },
+    async blobDeletionsAfter(after, limit) {
+      const res = await stub.fetch(`https://mailbox/blob-deletions?after=${after}&limit=${limit}`);
+      return (await res.json()) as { keys: string[]; next: number };
     },
     async wipe() {
       await stub.fetch("https://mailbox/wipe", { method: "POST" });

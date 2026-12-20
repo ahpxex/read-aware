@@ -52,6 +52,16 @@ const SCHEMA = [
      id           INTEGER PRIMARY KEY CHECK (id = 1),
      event_count  INTEGER NOT NULL
    )`,
+  // The deletion feed (DELETE /v1/blobs): one row per deleted key, its seq
+  // renumbered by every later delete of the key, so a reader past the old
+  // row still sees the new one. Bounded by the account's distinct keys and
+  // kept in the account's own shard: nothing one account does here costs
+  // another account's storage.
+  `CREATE TABLE IF NOT EXISTS blob_deletions (
+     seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+     blob_key     TEXT NOT NULL UNIQUE,
+     deleted_at   TEXT NOT NULL
+   )`,
 ];
 
 export class MailboxCore {
@@ -161,10 +171,32 @@ export class MailboxCore {
     return Number(this.sql.exec(`SELECT COALESCE(MAX(seq), 0) AS s FROM events`).toArray()[0]?.s ?? 0);
   }
 
+  /** Enter a deleted key into the feed (again, with a fresh seq). */
+  recordBlobDeletion(key: string, deletedAt: string): number {
+    return this.transact(() => {
+      this.sql.exec(`DELETE FROM blob_deletions WHERE blob_key = ?1`, key);
+      const row = this.sql
+        .exec(`INSERT INTO blob_deletions (blob_key, deleted_at) VALUES (?1, ?2) RETURNING seq`, key, deletedAt)
+        .toArray()[0];
+      return Number(row?.seq);
+    });
+  }
+
+  /** A page of the deletion feed in seq order — a primary-key range read. */
+  blobDeletionsAfter(after: number, limit: number): { keys: string[]; next: number } {
+    const rows = this.sql
+      .exec(`SELECT seq, blob_key FROM blob_deletions WHERE seq > ?1 ORDER BY seq LIMIT ?2`, after, limit)
+      .toArray();
+    const keys = rows.map((row) => String(row.blob_key));
+    const next = rows.length > 0 ? Number(rows[rows.length - 1].seq) : after;
+    return { keys, next };
+  }
+
   wipe(): void {
     this.transact(() => {
       this.sql.exec(`DELETE FROM events`);
       this.sql.exec(`UPDATE mailbox_meta SET event_count = 0 WHERE id = 1`);
+      this.sql.exec(`DELETE FROM blob_deletions`);
     });
   }
 }

@@ -822,11 +822,45 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
 
     if (req.method === "DELETE") {
+      // The relay cannot read which keys the library still names; the client
+      // decides from its projections. `frontier` is the pull cursor that
+      // decision saw: an event appended since may name the key again, so the
+      // delete waits until the client has pulled it.
+      const frontierParam = url.searchParams.get("frontier");
+      if (frontierParam !== null) {
+        const frontier = Number(frontierParam);
+        if (!Number.isInteger(frontier) || frontier < 0) {
+          return failure(400, "frontier must be a non-negative integer");
+        }
+        if ((await ports.mailboxFor(account.id).maxSeq()) > frontier) {
+          return failure(409, "the mailbox has events this deletion has not seen");
+        }
+      }
       const freed = (await blobs.delete(account.id, key)) + (await sweepParts(account.id, key, 0));
       if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
+      // Announced only after the bytes are gone, so a device that reads the
+      // feed and then asks (HEAD) sees the deletion, never the old object. A
+      // crash before this line leaves the caller without its 204: its retry
+      // frees nothing more but records the deletion then.
+      await ports.mailboxFor(account.id).recordBlobDeletion(key);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     return failure(405, "method not allowed");
+  }
+
+  /**
+   * The deletion feed: which keys were deleted after `after`, in delete
+   * order. A device that still names a deleted key — a re-import that raced
+   * the delete on another device — verifies it and uploads its bytes again.
+   */
+  async function handleBlobDeletions(account: Account, url: URL): Promise<Response> {
+    const after = Number(url.searchParams.get("after") ?? "0");
+    if (!Number.isInteger(after) || after < 0) return failure(400, "after must be a non-negative integer");
+    const requested = Number(url.searchParams.get("limit") ?? config.maxPullLimit);
+    const limit = Number.isInteger(requested)
+      ? Math.max(1, Math.min(requested, config.maxPullLimit))
+      : config.maxPullLimit;
+    return json(200, await ports.mailboxFor(account.id).blobDeletionsAfter(after, limit));
   }
 
   // ── Billing ───────────────────────────────────────────────────────────────
@@ -1190,6 +1224,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     if (path === "/v1/snapshots") {
       if (req.method === "GET") return handleGetSnapshot(account, url);
       if (req.method === "PUT") return handlePublishSnapshot(account, req);
+      return failure(405, "method not allowed");
+    }
+    if (path === "/v1/blob-deletions") {
+      if (req.method === "GET") return handleBlobDeletions(account, url);
       return failure(405, "method not allowed");
     }
     if (path.startsWith("/v1/blobs/")) {

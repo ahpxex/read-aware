@@ -90,6 +90,10 @@ function coreMailbox(core: MailboxCore, nowIso: () => string, onWatch: () => voi
     listAfter: async (after, limit) => core.listAfter(after, limit),
     lookup: async (ids) => core.lookup(ids),
     maxSeq: async () => core.maxSeq(),
+    recordBlobDeletion: async (key) => {
+      core.recordBlobDeletion(key, nowIso());
+    },
+    blobDeletionsAfter: async (after, limit) => core.blobDeletionsAfter(after, limit),
     wipe: async () => core.wipe(),
   };
 }

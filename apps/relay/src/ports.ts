@@ -37,7 +37,9 @@ export type Account = {
 /**
  * The stored tier, downgraded to `free` once its expiry passes. Enforcement
  * is write-time only: an over-quota downgraded account keeps pulling and
- * reading forever — data is never deleted, new pushes are refused.
+ * reading forever — the relay never deletes data on its own, new pushes are
+ * refused. Room comes back as the account's devices delete blobs no book,
+ * cover or font names any more (DELETE /v1/blobs; apps/web blob-reclaim.ts).
  */
 export function resolveTier(account: Pick<Account, "tier" | "tierExpiresAtMs">, nowMs: number): SyncTier {
   if (account.tier === "free") return "free";
@@ -185,6 +187,11 @@ export interface Mailbox {
   lookup(ids: string[]): Promise<Record<string, number>>;
   /** The highest seq assigned so far (0 on an empty mailbox). */
   maxSeq(): Promise<number>;
+  /** Enter a deleted blob key into the account's deletion feed. */
+  recordBlobDeletion(key: string): Promise<void>;
+  /** A page of the deletion feed after `after`, in delete order. */
+  blobDeletionsAfter(after: number, limit: number): Promise<{ keys: string[]; next: number }>;
+  /** Events and the deletion feed alike. */
   wipe(): Promise<void>;
   /**
    * Accept a WebSocket Upgrade — the change doorbell (`{type:"changed",seq}`

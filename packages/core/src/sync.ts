@@ -186,6 +186,26 @@ export type HaveEventsResponse = { seqs: Record<string, number> };
 export const BLOB_HEAD_BYTES_HEADER = "x-ra-blob-bytes";
 export const BLOB_HEAD_PARTS_HEADER = "x-ra-blob-parts";
 
+// ── DELETE /v1/blobs, /v1/blob-deletions ─────────────────────────────────────
+
+/**
+ * `DELETE /v1/blobs/<key>?frontier=<seq>` deletes only while the mailbox holds
+ * no event past `seq` (409 otherwise): the client decided the key is
+ * unreferenced from a projection that has seen every event up to its pull
+ * cursor, and an event appended since may name the key again. Without
+ * `frontier` the delete is unconditional (superseded snapshot uploads).
+ *
+ * Every delete enters the account's deletion feed, one row per key that is
+ * renumbered when the key is deleted again. `GET /v1/blob-deletions?after=
+ * <seq>&limit=<n>` pages it in delete order, so a device that still names a
+ * deleted key (a concurrent re-import) can verify it and upload it again.
+ */
+export type BlobDeletionsResponse = {
+  keys: string[];
+  /** Feed cursor for the next request; drained when `keys` is short. */
+  next: number;
+};
+
 // ── /v1/snapshots ────────────────────────────────────────────────────────────
 
 /**

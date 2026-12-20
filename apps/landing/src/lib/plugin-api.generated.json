@@ -2440,7 +2440,7 @@
       ],
       "doc": "Registered backend references and display labels, never endpoint credentials.",
       "source": "packages/core/src/host-sync.ts",
-      "line": 63
+      "line": 67
     },
     {
       "path": "ctx.services.sync.observe",
@@ -2485,7 +2485,7 @@
       ],
       "doc": "Current sync state: backend, connection, progress, last cycle and last error code.",
       "source": "packages/core/src/host-sync.ts",
-      "line": 44
+      "line": 48
     }
   ],
   "services:network": [

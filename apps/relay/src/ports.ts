@@ -79,6 +79,18 @@ export function resolveTier(account: Pick<Account, "tier" | "tierExpiresAtMs">, 
  * file quota's size on paid) so a library that fills its files never stops
  * notes or chats from syncing. Both at the ceiling, sync's worst case is
  * ≈ $0.30/month.
+ * The relay cannot read reading data any more than files, so the reading-data
+ * ceiling is priced as if a modified client filled it with anything: on free,
+ * 1 GiB ≈ $0.015/month per account at the ceiling, 1000 such accounts ≈
+ * $15/month. What the relay can check narrows what fits under it (router.ts
+ * "Reading-data provenance"): an event body is named by its event id's hash
+ * and holds at most SYNC_MAX_EVENT_BODY_BYTES; checkpoints live only in an
+ * account's few published slots, and an upload no publish claims is swept.
+ * The event ceiling's worst case is DO storage: 2.5M records of at most
+ * SYNC_MAX_EVENT_BYTES (64 KiB) is ≈ 160 GB ≈ $32/month (DO SQLite ≈
+ * $0.20/GB-month), the same exposure the data plans carry; typical records
+ * are well under 1 KiB, and the per-account request budget (1,200
+ * requests/minute) paces any fill.
  * Per-file stays 100 MB on every paid tier: the Worker buffers uploads and
  * Cloudflare caps request bodies at 100 MB on non-enterprise plans anyway —
  * raising it needs multipart upload work, not a bigger constant.
@@ -201,6 +213,11 @@ export interface AccountStore {
   getSnapshot(accountId: string, schemaVersion: number): Promise<SnapshotMeta | null>;
   /** Replace the (account, schemaVersion) row; returns the row it displaced. */
   putSnapshot(accountId: string, meta: SnapshotMeta): Promise<SnapshotMeta | null>;
+  /** Every published checkpoint of the account, one per schema version. */
+  listSnapshots(accountId: string): Promise<SnapshotMeta[]>;
+  /** Drop a schema version's row if it still names `blobKey`; false when a
+   *  publish replaced it meanwhile (and its blob is no longer ours to drop). */
+  deleteSnapshot(accountId: string, schemaVersion: number, blobKey: string): Promise<boolean>;
   /** Drop expired magic tokens, OAuth states, and watch tickets. Rows past
    *  their expiry were already unusable — the relay's hourly Cron Trigger
    *  calls this only to reclaim space. */
@@ -258,8 +275,9 @@ export interface BlobStore {
   head(accountId: string, key: string): Promise<number | null>;
   /** Size and tag without fetching the bytes; null when absent. */
   stat(accountId: string, key: string): Promise<{ size: number; upload: string | null } | null>;
-  /** Every object whose key starts with `prefix`, with its size. */
-  list(accountId: string, prefix: string): Promise<Array<{ key: string; size: number }>>;
+  /** Every object whose key starts with `prefix`, with its size and when it
+   *  was last written (ms epoch). */
+  list(accountId: string, prefix: string): Promise<Array<{ key: string; size: number; uploadedMs: number }>>;
   /** Returns the byte size freed (0 when the key was absent). */
   delete(accountId: string, key: string): Promise<number>;
   wipe(accountId: string): Promise<void>;

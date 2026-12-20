@@ -397,6 +397,28 @@ export class SqlAccountStore implements AccountStore {
     return previous;
   }
 
+  async listSnapshots(accountId: string): Promise<SnapshotMeta[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT blob_key, frontier_seq, schema_version, byte_size, device_id, created_at
+           FROM account_snapshots WHERE account_id = ?1 ORDER BY schema_version DESC`,
+      )
+      .bind(accountId)
+      .all<SnapshotRow>();
+    return results.map(rowToSnapshot);
+  }
+
+  async deleteSnapshot(accountId: string, schemaVersion: number, blobKey: string): Promise<boolean> {
+    const row = await this.db
+      .prepare(
+        `DELETE FROM account_snapshots WHERE account_id = ?1 AND schema_version = ?2 AND blob_key = ?3
+         RETURNING schema_version`,
+      )
+      .bind(accountId, schemaVersion, blobKey)
+      .first();
+    return row !== null;
+  }
+
   async cleanupExpired(nowMs: number): Promise<void> {
     await this.db.prepare(`DELETE FROM magic_tokens WHERE expires_at_ms <= ?1`).bind(nowMs).run();
     await this.db.prepare(`DELETE FROM oauth_states WHERE expires_at_ms <= ?1`).bind(nowMs).run();

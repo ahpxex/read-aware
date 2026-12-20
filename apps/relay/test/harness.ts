@@ -109,13 +109,13 @@ function coreMailbox(
 /** Injected shelf outages: a matching put rejects without storing anything. */
 type BlobFaults = { failPut: ((key: string) => boolean) | null };
 
-function memoryBlobStore(faults: BlobFaults): BlobStore {
-  const objects = new Map<string, { bytes: Uint8Array; upload: string | null }>();
+function memoryBlobStore(faults: BlobFaults, now: () => number): BlobStore {
+  const objects = new Map<string, { bytes: Uint8Array; upload: string | null; uploadedMs: number }>();
   const path = (accountId: string, key: string) => `${accountId}/${key}`;
   return {
     async put(accountId, key, bytes, upload) {
       if (faults.failPut?.(key)) throw new Error(`injected blob put failure for ${key}`);
-      objects.set(path(accountId, key), { bytes, upload: upload ?? null });
+      objects.set(path(accountId, key), { bytes, upload: upload ?? null, uploadedMs: now() });
     },
     async get(accountId, key) {
       const object = objects.get(path(accountId, key));
@@ -132,7 +132,11 @@ function memoryBlobStore(faults: BlobFaults): BlobStore {
       const root = `${accountId}/`;
       return [...objects.entries()]
         .filter(([name]) => name.startsWith(`${root}${prefix}`))
-        .map(([name, object]) => ({ key: name.slice(root.length), size: object.bytes.length }));
+        .map(([name, object]) => ({
+          key: name.slice(root.length),
+          size: object.bytes.length,
+          uploadedMs: object.uploadedMs,
+        }));
     },
     async delete(accountId, key) {
       const existing = objects.get(path(accountId, key));
@@ -210,7 +214,7 @@ export function makeRelay(
       }
       return mailbox;
     },
-    blobs: memoryBlobStore(blobFaults),
+    blobs: memoryBlobStore(blobFaults, () => nowMs),
     aiUsage: new SqlAiUsageStore(d1Over(db)),
     aiModels: ai.models ?? [],
     aiFetch: ai.fetch,

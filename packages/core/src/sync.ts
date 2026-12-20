@@ -339,6 +339,27 @@ export function syncBlobLedger(key: string): SyncBlobLedger {
   return SYNC_RECORD_BLOB_PREFIXES.some((prefix) => key.startsWith(prefix)) ? "records" : "files";
 }
 
+/** An event body's key: `eventbody:` + the lowercase hex SHA-256 of its event
+ *  id (sync-envelope `eventBodyBlobKey`). The relay refuses any other shape
+ *  under the prefix, so the reading-data ledger holds no free-form names. */
+export const SYNC_EVENT_BODY_KEY_PATTERN = /^eventbody:[0-9a-f]{64}$/;
+
+/**
+ * The largest event body — the event's JSON, before sealing — a client sends.
+ * The domain writes nothing near it: bulk data never travels as one event
+ * (files are blobs, a backup restore is 16 KiB facts), and the largest single
+ * events — an assistant turn with its tool results, a long note — are bounded
+ * by what a model's context holds, a few MiB of text. A body past this stays
+ * in the sender's outbox instead of reaching the relay, which refuses it as
+ * too large (relay/blob-too-large).
+ */
+export const SYNC_MAX_EVENT_BODY_BYTES = 16 * 1024 * 1024;
+
+/** What sealing may add on top of a body: 41 bytes per sealed part, so 64 KiB
+ *  covers any part layout. The relay admits sealed bodies up to
+ *  SYNC_MAX_EVENT_BODY_BYTES plus this. */
+export const SYNC_EVENT_BODY_SEAL_ALLOWANCE = 64 * 1024;
+
 // ── DELETE /v1/blobs, /v1/blob-deletions ─────────────────────────────────────
 
 /**

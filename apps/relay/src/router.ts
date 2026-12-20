@@ -20,6 +20,9 @@ import {
   normalizeDeviceName,
   type AccountDevice,
   type DeviceLabel,
+  SYNC_EVENT_BODY_KEY_PATTERN,
+  SYNC_EVENT_BODY_SEAL_ALLOWANCE,
+  SYNC_MAX_EVENT_BODY_BYTES,
   SYNC_RECORD_BLOB_PREFIXES,
   syncBlobLedger,
   type HlcStamp,
@@ -718,14 +721,82 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // caller's upload is redundant and its blob should go.
       return failure(409, "a snapshot at least as recent already exists");
     }
+    const others = (await accounts.listSnapshots(account.id)).filter(
+      (slot) => slot.schemaVersion !== body.schemaVersion,
+    );
+    if (others.length >= MAX_SNAPSHOT_SLOTS && others.every((slot) => slot.schemaVersion > body.schemaVersion)) {
+      // Every slot belongs to a newer client schema: this checkpoint is for an
+      // app version older than all of them, and would be retired at once.
+      return failure(409, "newer schema versions' snapshots fill the account's slots");
+    }
     const meta: SnapshotMeta = { ...body, createdAt: nowIso() };
     const previous = await accounts.putSnapshot(account.id, meta);
     if (previous && previous.blobKey !== meta.blobKey) {
       // Reclaim the superseded file's quota; the row already points at the new one.
-      const freed = await deleteStored(account.id, previous.blobKey);
-      if (freed > 0) await accounts.adjustStoredBytes(account.id, syncBlobLedger(previous.blobKey), -freed);
+      await releaseStored(account.id, previous.blobKey);
     }
+    // Keep the newest schema versions' slots; older app versions' go.
+    const retired = [...others, meta].sort((a, b) => b.schemaVersion - a.schemaVersion).slice(MAX_SNAPSHOT_SLOTS);
+    for (const slot of retired) {
+      if (await accounts.deleteSnapshot(account.id, slot.schemaVersion, slot.blobKey)) {
+        await releaseStored(account.id, slot.blobKey);
+      }
+    }
+    await sweepUnclaimedSnapshots(account.id);
     return json(200, { snapshot: meta });
+  }
+
+  // ── Reading-data provenance ────────────────────────────────────────────────
+  //
+  // The reading-data ledger is generous because honest reading data is small
+  // next to a library's files; a key prefix alone would make it free storage
+  // for anything. The relay cannot read the bytes, but it can hold every
+  // reading-data key to the protocol that writes it:
+  //
+  //  - An event body's key is `eventbody:` + the SHA-256 of its event id
+  //    (SYNC_EVENT_BODY_KEY_PATTERN), and its sealed size is at most
+  //    SYNC_MAX_EVENT_BODY_BYTES plus sealing — whole, staged part by part, or
+  //    committed. A retry rewrites the same key, so an honest client leaves no
+  //    pile of bodies behind. The body is uploaded BEFORE its reference
+  //    record is pushed, so admission cannot wait for the record; and since
+  //    the relay cannot tell a real reference record from a fabricated one,
+  //    sweeping unreferenced bodies would not bound a modified client (one
+  //    record per body suffices) while it would race honest late pushes.
+  //  - A checkpoint lives in the account's published slots, at most
+  //    MAX_SNAPSHOT_SLOTS client schema versions (newest kept, older app
+  //    versions retired as newer ones publish). Its upload precedes its
+  //    publish, so an upload no publish claims is swept once nothing has been
+  //    written to it for SNAPSHOT_CLAIM_GRACE_MS — at the next checkpoint
+  //    upload or publish. A checkpoint is the account's own projections, as
+  //    large as its reading data, so it has no size cap of its own: the
+  //    ledger's ceiling bounds it.
+  const MAX_SNAPSHOT_SLOTS = 3;
+  const SNAPSHOT_CLAIM_GRACE_MS = 60 * 60 * 1000;
+  const MAX_EVENT_BODY_SEALED_BYTES = SYNC_MAX_EVENT_BODY_BYTES + SYNC_EVENT_BODY_SEAL_ALLOWANCE;
+
+  /** The sealed size one object under `key` may total, all parts together;
+   *  null when only the ledger bounds it. */
+  const sealedSizeCap = (key: string): number | null =>
+    key.startsWith("eventbody:") ? MAX_EVENT_BODY_SEALED_BYTES : null;
+
+  /** Delete `key` with every part and refund its ledger. */
+  async function releaseStored(accountId: string, key: string): Promise<void> {
+    const freed = await deleteStored(accountId, key);
+    if (freed > 0) await accounts.adjustStoredBytes(accountId, syncBlobLedger(key), -freed);
+  }
+
+  /** Sweep checkpoint uploads no published slot names, once nothing has been
+   *  written to them (main object or any part) for the grace period. */
+  async function sweepUnclaimedSnapshots(accountId: string): Promise<void> {
+    const claimed = new Set((await accounts.listSnapshots(accountId)).map((slot) => slot.blobKey));
+    const lastWrite = new Map<string, number>();
+    for (const object of await blobs.list(accountId, "snapshot:")) {
+      const main = object.key.split("#", 1)[0];
+      lastWrite.set(main, Math.max(lastWrite.get(main) ?? 0, object.uploadedMs));
+    }
+    for (const [key, writtenAt] of lastWrite) {
+      if (!claimed.has(key) && ports.now() - writtenAt > SNAPSHOT_CLAIM_GRACE_MS) await releaseStored(accountId, key);
+    }
   }
 
   // ── Chunked blobs ──────────────────────────────────────────────────────────
@@ -941,6 +1012,11 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
   async function handleBlob(account: Account, req: Request, key: string, url: URL): Promise<Response> {
     if (!BLOB_KEY_SHAPE.test(key)) return failure(400, "malformed blob key");
+    if (key.startsWith("eventbody:") && !SYNC_EVENT_BODY_KEY_PATTERN.test(key)) {
+      return failure(400, "malformed event body key");
+    }
+    const sizeCap = sealedSizeCap(key);
+    const tooLarge = () => failure(413, `blob exceeds ${sizeCap} bytes`, "relay/blob-too-large");
     const partParam = url.searchParams.get("part");
     const part = partParam === null ? null : Number(partParam);
     if (part !== null && (!Number.isInteger(part) || part < 0 || part >= MAX_BLOB_PARTS)) {
@@ -1032,6 +1108,17 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       if (bytes.length > MAX_PART_BYTES) {
         return failure(413, `blob part exceeds ${MAX_PART_BYTES} bytes`, "relay/blob-part-too-large");
       }
+      if (sizeCap !== null) {
+        // The upload's other parts (within the count it declares) plus this
+        // one: a capped object can never be staged past its cap.
+        const declared = partCount();
+        let total = bytes.length;
+        for (const stored of await partObjects(account.id, key)) {
+          const sameRun = stored.upload === upload && stored.index >= 0 && stored.index !== part;
+          if (sameRun && (declared === null || stored.index < declared)) total += stored.size;
+        }
+        if (total > sizeCap) return tooLarge();
+      }
       const quota = ledgerQuota(account, key);
       const written = await putAccounted(account.id, partKey(key, part, upload), bytes, quota.limit);
       if (!written.admitted) return quota.refused();
@@ -1049,7 +1136,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         }
       }
       const committing: Version = { upload, parts };
-      const superseded = (await partObjects(account.id, key)).filter((stored) => !belongsTo(stored, committing));
+      const stored = await partObjects(account.id, key);
+      if (sizeCap !== null) {
+        const total = stored.filter((object) => belongsTo(object, committing)).reduce((sum, o) => sum + o.size, 0);
+        if (total > sizeCap) return tooLarge();
+      }
+      const superseded = stored.filter((object) => !belongsTo(object, committing));
       const descriptor = new Uint8Array(DESCRIPTOR_BYTES);
       descriptor[0] = 2;
       new DataView(descriptor.buffer).setUint32(1, parts, false);
@@ -1060,6 +1152,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         upload: upload ?? undefined,
       });
       if (!written.admitted) throw new Error("relay: an unmetered blob write was refused");
+      if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
       return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 
@@ -1072,11 +1165,13 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       if (quotas.maxBlobBytes !== null && bytes.length > quotas.maxBlobBytes) {
         return failure(413, `blob exceeds ${quotas.maxBlobBytes} bytes`, "relay/blob-too-large");
       }
+      if (sizeCap !== null && bytes.length > sizeCap) return tooLarge();
       const quota = ledgerQuota(account, key);
       const written = await putAccounted(account.id, key, bytes, quota.limit, {
         supersedes: { key, parts: await partObjects(account.id, key) },
       });
       if (!written.admitted) return quota.refused();
+      if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
       return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 

@@ -6,8 +6,8 @@
  * note or chat from syncing, and every write path keeps each ledger exact.
  */
 import { describe, expect, test } from "bun:test";
-import type { AccountResponse } from "@read-aware/core";
-import { del, get, login, makeRelay, post, putBytes } from "./harness";
+import { SYNC_EVENT_BODY_SEAL_ALLOWANCE, SYNC_MAX_EVENT_BODY_BYTES, type AccountResponse } from "@read-aware/core";
+import { del, get, head, login, makeRelay, post, put, putBytes, sealed } from "./harness";
 
 type Handle = (req: Request) => Promise<Response>;
 
@@ -186,5 +186,151 @@ describe("accounts from before the split", () => {
     // Deleting reading data now refunds the ledger that holds it.
     expect((await handle(del(blobPath(BODY), session))).status).toBe(204);
     expect(await usage(handle, session)).toEqual({ files: 50, records: 39 });
+  });
+});
+
+describe("reading-data provenance", () => {
+  const MiB = 1024 * 1024;
+  const BODY_CAP = SYNC_MAX_EVENT_BODY_BYTES + SYNC_EVENT_BODY_SEAL_ALLOWANCE;
+
+  test("an event body's key must be the hash an event id gives", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    for (const key of ["eventbody:notes.txt", `eventbody:${"AB".repeat(32)}`, `eventbody:${"ab".repeat(31)}`]) {
+      const refused = await handle(putBytes(blobPath(key), new Uint8Array(8), session));
+      expect(refused.status).toBe(400);
+      const staged = await handle(
+        putBytes(blobPath(key, `part=0&parts=1&upload=${UPLOAD}`), new Uint8Array(8), session),
+      );
+      expect(staged.status).toBe(400);
+    }
+    expect(await usage(handle, session)).toEqual({ files: 0, records: 0 });
+  });
+
+  test("an event body holds at most the largest body a client sends, whole, staged or committed", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    // Whole: at the cap fits, one byte more is refused as too large.
+    expect((await handle(putBytes(blobPath(BODY), new Uint8Array(BODY_CAP), session))).status).toBe(200);
+    const whole = await handle(putBytes(blobPath(OTHER_BODY), new Uint8Array(BODY_CAP + 1), session));
+    expect(whole.status).toBe(413);
+    expect(((await whole.json()) as { code: string }).code).toBe("relay/blob-too-large");
+
+    // Staged: the parts of one upload may not add up past it…
+    const stage = (index: number, parts: number, size: number, upload = UPLOAD) =>
+      handle(
+        putBytes(blobPath(OTHER_BODY, `part=${index}&parts=${parts}&upload=${upload}`), new Uint8Array(size), session),
+      );
+    expect((await stage(0, 2, 12 * MiB)).status).toBe(200);
+    const over = await stage(1, 2, 5 * MiB);
+    expect(over.status).toBe(413);
+    expect(((await over.json()) as { code: string }).code).toBe("relay/blob-too-large");
+    // …while re-staging a part replaces it rather than adding to it, and
+    // another upload's parts never count toward this one.
+    expect((await stage(0, 2, 11 * MiB)).status).toBe(200);
+    expect((await stage(0, 1, 9 * MiB, NEXT_UPLOAD)).status).toBe(200);
+    expect((await stage(1, 2, 4 * MiB)).status).toBe(200);
+    expect(
+      (await handle(putBytes(blobPath(OTHER_BODY, `commit=1&parts=2&upload=${UPLOAD}`), new Uint8Array(0), session)))
+        .status,
+    ).toBe(200);
+
+    // Committed: a run staged in place (older clients), where the count a
+    // part declares can differ from the commit's, is checked again at commit.
+    const THIRD = `eventbody:${"ef".repeat(32)}`;
+    for (let index = 0; index < 2; index += 1) {
+      const res = await handle(putBytes(blobPath(THIRD, `part=${index}&parts=2`), new Uint8Array(8 * MiB), session));
+      expect(res.status).toBe(200);
+    }
+    // Part 2 declares a run of 1 and so passes staging on its own…
+    expect((await handle(putBytes(blobPath(THIRD, "part=2&parts=1"), new Uint8Array(MiB), session))).status).toBe(200);
+    // …but a commit of all three parts totals past the cap.
+    const commit = await handle(putBytes(blobPath(THIRD, "commit=1&parts=3"), new Uint8Array(0), session));
+    expect(commit.status).toBe(413);
+    expect((await handle(get(blobPath(THIRD), session))).status).toBe(404);
+  });
+
+  test("a book file or a checkpoint has no per-object cap of this kind", async () => {
+    const { handle } = makeRelay({ maxAccountBlobBytes: null });
+    const { session } = await login(handle, "reader@example.com");
+    for (const key of ["bookfile:b1", "snapshot:v72:device-a:9"]) {
+      for (let index = 0; index < 2; index += 1) {
+        const res = await handle(
+          putBytes(blobPath(key, `part=${index}&parts=2&upload=${UPLOAD}`), new Uint8Array(12 * MiB), session),
+        );
+        expect(res.status).toBe(200);
+      }
+    }
+  });
+
+  describe("checkpoints", () => {
+    const meta = (blobKey: string, schemaVersion: number, frontierSeq = 1) => ({
+      blobKey,
+      frontierSeq,
+      schemaVersion,
+      byteSize: 10,
+      deviceId: "device-a",
+    });
+    async function publisher() {
+      const relay = makeRelay();
+      const { session } = await login(relay.handle, "reader@example.com");
+      await relay.handle(post("/v1/events", { events: [sealed(), sealed()] }, session));
+      const publish = async (schemaVersion: number, size = 10) => {
+        const key = `snapshot:v${schemaVersion}:device-a:1`;
+        await relay.handle(putBytes(blobPath(key), new Uint8Array(size), session));
+        return relay.handle(put("/v1/snapshots", meta(key, schemaVersion), session));
+      };
+      const slot = async (schemaVersion: number) =>
+        (
+          (await (await relay.handle(get(`/v1/snapshots?schema=${schemaVersion}`, session))).json()) as {
+            snapshot: { blobKey: string } | null;
+          }
+        ).snapshot;
+      return { ...relay, session, publish, slot };
+    }
+
+    test("an account keeps the newest schema versions' slots; older app versions' are retired", async () => {
+      const { handle, session, publish, slot } = await publisher();
+      for (const schema of [70, 71, 72]) expect((await publish(schema)).status).toBe(200);
+      expect(await usage(handle, session)).toEqual({ files: 0, records: 30 });
+
+      expect((await publish(73)).status).toBe(200);
+      expect(await slot(70)).toBeNull();
+      expect((await handle(head(blobPath("snapshot:v70:device-a:1"), session))).status).toBe(404);
+      expect(await slot(73)).not.toBeNull();
+      expect(await usage(handle, session)).toEqual({ files: 0, records: 30 });
+
+      // An app version older than every slot cannot claim one: its upload is
+      // refused as stale (the client deletes it, as for any stale publish).
+      const stale = await publish(69);
+      expect(stale.status).toBe(409);
+      expect(await slot(69)).toBeNull();
+      expect(await slot(71)).not.toBeNull();
+    });
+
+    test("a checkpoint upload no publish claims is swept once it has sat past the grace period", async () => {
+      const { handle, session, publish, advance } = await publisher();
+      const orphan = "snapshot:v72:device-b:1";
+      await handle(putBytes(blobPath(orphan), new Uint8Array(40), session));
+      // A device mid-upload: staged parts of another key, still being written.
+      const pending = "snapshot:v72:device-c:1";
+      await handle(putBytes(blobPath(pending, `part=0&parts=2&upload=${UPLOAD}`), new Uint8Array(7), session));
+      expect(await usage(handle, session)).toEqual({ files: 0, records: 47 });
+
+      // Within the grace period nothing unclaimed is touched.
+      expect((await publish(72)).status).toBe(200);
+      expect((await handle(head(blobPath(orphan), session))).status).toBe(200);
+
+      advance(30 * 60 * 1000);
+      await handle(putBytes(blobPath(pending, `part=1&parts=2&upload=${UPLOAD}`), new Uint8Array(7), session));
+      advance(40 * 60 * 1000);
+      // 70 minutes on: the orphan is swept by the next checkpoint write, the
+      // upload whose last part landed 40 minutes ago is not.
+      await handle(putBytes(blobPath(pending, `commit=1&parts=2&upload=${UPLOAD}`), new Uint8Array(0), session));
+      expect((await handle(head(blobPath(orphan), session))).status).toBe(404);
+      expect((await handle(head(blobPath(pending), session))).status).toBe(200);
+      expect((await handle(head(blobPath("snapshot:v72:device-a:1"), session))).status).toBe(200);
+      expect(await usage(handle, session)).toEqual({ files: 0, records: 10 + 7 + 7 + 5 });
+    });
   });
 });

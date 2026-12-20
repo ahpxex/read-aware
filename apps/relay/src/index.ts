@@ -30,7 +30,7 @@ type R2Like = {
   list(options: {
     prefix: string;
     cursor?: string;
-  }): Promise<{ objects: { key: string; size: number }[]; truncated: boolean; cursor?: string }>;
+  }): Promise<{ objects: { key: string; size: number; uploaded: Date }[]; truncated: boolean; cursor?: string }>;
 };
 
 type Env = {
@@ -94,12 +94,18 @@ function r2BlobStore(bucket: R2Like): BlobStore {
       return object ? { size: object.size, upload: object.customMetadata?.upload ?? null } : null;
     },
     async list(accountId, prefix) {
-      const objects: Array<{ key: string; size: number }> = [];
+      const objects: Array<{ key: string; size: number; uploadedMs: number }> = [];
       const root = `${accountId}/`;
       let cursor: string | undefined;
       do {
         const page = await bucket.list({ prefix: `${root}${prefix}`, cursor });
-        for (const object of page.objects) objects.push({ key: object.key.slice(root.length), size: object.size });
+        for (const object of page.objects) {
+          objects.push({
+            key: object.key.slice(root.length),
+            size: object.size,
+            uploadedMs: object.uploaded.getTime(),
+          });
+        }
         cursor = page.truncated ? page.cursor : undefined;
       } while (cursor);
       return objects;

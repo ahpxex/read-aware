@@ -240,6 +240,8 @@ describe("blobs", () => {
     await handle(putBytes("/v1/blobs/bookfile%3Abig?part=2&parts=3", new Uint8Array(8), session));
     const commit = await handle(putBytes("/v1/blobs/bookfile%3Abig?commit=1&parts=3", new Uint8Array(0), session));
     expect(commit.status).toBe(400);
+    // The code tells the client to upload again rather than give up on the file.
+    expect(await commit.json()).toMatchObject({ code: "relay/blob-parts-missing" });
     expect((await handle(get("/v1/blobs/bookfile%3Abig", session))).status).toBe(404);
   });
 

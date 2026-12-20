@@ -30,7 +30,9 @@ import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NO_LOCAL_BYTES,
   ERR_SYNC_QUOTA,
+  ERR_SYNC_RATE_LIMITED,
   ERR_SYNC_REJECTED,
+  ERR_SYNC_UNAUTHORIZED,
   errorCode,
   type HlcStamp,
   type PublishSnapshotBody,
@@ -108,10 +110,37 @@ const log = createLogger("sync");
 
 /**
  * Codes a backend may throw to say "this blob will never be accepted" — the
- * transport-side (coded) counterpart of the relay's 4xx statuses. Anything
- * else coded or uncoded is treated as transient and retried.
+ * transport-side (coded) counterpart of the relay's refusals of the file
+ * itself. Anything else coded or uncoded is treated as transient and retried.
  */
 const PERMANENT_BLOB_CODES: ReadonlySet<string> = new Set([ERR_SYNC_QUOTA, ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_REJECTED]);
+
+/**
+ * HTTP statuses that refuse the REQUEST as such: the bytes are too large
+ * (413) or the request is malformed (400, 415, 422). Sending the same blob
+ * again cannot change the answer. Every other 4xx is about the moment or the
+ * account — 401/403 the session, 408 a timeout, 409/425 a race, 429 the
+ * account's request budget — and the blob stays queued.
+ */
+const PERMANENT_BLOB_STATUSES: ReadonlySet<number> = new Set([400, 413, 415, 422]);
+
+/** Relay codes under a permanent status that still describe a passing state. */
+const TRANSIENT_RELAY_CODES: ReadonlySet<string> = new Set(["relay/blob-parts-missing"]);
+
+/**
+ * The relay is refusing the ACCOUNT or the session, not this object: a 401
+ * (the session is gone), 403, or 429 (the per-account request budget, with
+ * its Retry-After). Every later request this pass would get the same answer,
+ * so the pass stops and the cycle fails with it — the scheduler turns a 401
+ * into the signed-out state and a 429 into a retry at the relay's time. The
+ * object in hand stays queued.
+ */
+function isAccountRefusal(error: unknown): boolean {
+  const status = (error as { status?: number }).status;
+  if (status === 401 || status === 403 || status === 429) return true;
+  const code = errorCode(error);
+  return code === ERR_SYNC_UNAUTHORIZED || code === ERR_SYNC_RATE_LIMITED;
+}
 
 /**
  * The relay predates an endpoint: `/v1/events/have` and `/v1/snapshots`
@@ -125,13 +154,16 @@ function isUnsupportedByRelay(error: unknown, expected: 404 | 405): boolean {
   return status === expected;
 }
 
-/** A refusal the outbox must not retry: an HTTP 4xx from the relay, or a
- *  permanent `sync/*` code from a plugin transport. */
+/** A refusal the outbox must not retry: the relay refusing the blob itself
+ *  (too large, malformed, out of room), or a permanent `sync/*` code from a
+ *  plugin transport. Quota refusals are re-queued once the account has room. */
 function isPermanentBlobRefusal(error: unknown): boolean {
-  const status = (error as { status?: number }).status;
-  if (typeof status === "number" && status >= 400 && status < 500) return true;
   const code = errorCode(error);
-  return code !== undefined && PERMANENT_BLOB_CODES.has(code);
+  if (code !== undefined && PERMANENT_BLOB_CODES.has(code)) return true;
+  const relayCode = (error as { relayCode?: string }).relayCode;
+  if (relayCode !== undefined && TRANSIENT_RELAY_CODES.has(relayCode)) return false;
+  const status = (error as { status?: number }).status;
+  return typeof status === "number" && PERMANENT_BLOB_STATUSES.has(status);
 }
 
 /**
@@ -197,7 +229,7 @@ export type SyncLocalStore = {
   markBlobsPushed(keys: string[]): Promise<void>;
   /** Transient failure (network, 5xx): stays in the outbox for retry. */
   markBlobsFailed(keys: string[], error: string): Promise<void>;
-  /** Permanent refusal (4xx: size cap, quota, missing bytes): leaves the outbox. */
+  /** Permanent refusal (size cap, malformed, quota, missing bytes): leaves the outbox. */
   markBlobsRejected(keys: string[], error: string): Promise<void>;
   /** Blobs refused for lack of ROOM (`rejected` + `sync/quota`), outbox
    *  order, local bytes only — candidates for another try once the account
@@ -815,10 +847,16 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         uploaded += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        // A permanent refusal (the relay's 4xx, a transport's coded
-        // rejection: quota, malformed) — retrying re-uploads the whole file
-        // into a guaranteed refusal every cycle. Only transient failures stay
-        // queued. One stuck blob never dams the queue behind it.
+        if (isAccountRefusal(error)) {
+          // Signed out or throttled: the blob stays queued, and the cycle
+          // fails with the relay's answer so the scheduler can act on it.
+          await store.markBlobsFailed([task.key], message);
+          throw error;
+        }
+        // A permanent refusal (too large, malformed, a transport's coded
+        // rejection) — retrying re-uploads the whole file into a guaranteed
+        // refusal every cycle. Only transient failures stay queued. One stuck
+        // blob never dams the queue behind it.
         if (isPermanentBlobRefusal(error)) {
           log.warn("blob upload rejected", error);
           const code = classifyBlobRejection(error);

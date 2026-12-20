@@ -327,30 +327,105 @@ describe("two devices through one relay", () => {
     expect(a.blobStates.get("bookfile:b1")).toBe("rejected: sync/quota");
   });
 
-  test("a 4xx refusal is terminal, a 5xx stays queued, and neither dams the queue", async () => {
+  test("only a refusal of the blob itself is terminal; 408 and 5xx stay queued, and none dams the queue", async () => {
     const relay = fakeRelay();
     const refusing: SyncRelayApi = {
       ...relay,
       async putBlob(key, bytes) {
         if (key === "bookfile:huge") throw new RelayError(413, "blob exceeds the size cap");
+        if (key === "bookfile:malformed") throw new RelayError(400, "malformed blob key");
         if (key === "bookfile:flaky") throw new RelayError(503, "relay hiccup");
+        if (key === "bookfile:slow") throw new RelayError(408, "request timeout");
         return relay.putBlob(key, bytes);
       },
     };
     const a = fakeDevice();
-    a.putLocalBlob("bookfile:huge", new Uint8Array(10));
-    a.putLocalBlob("bookfile:flaky", new Uint8Array(10));
-    a.putLocalBlob("bookfile:ok", new Uint8Array(10));
+    for (const name of ["huge", "malformed", "flaky", "slow", "ok"])
+      a.putLocalBlob(`bookfile:${name}`, new Uint8Array(10));
 
     const outcome = await engineFor(a, refusing).syncOnce();
     expect(outcome).toMatchObject({ blobs: 1, uploadErrorCode: "sync/file-too-large" });
-    // The relay's final word: out of the outbox, never re-uploaded.
-    expect(a.blobStates.get("bookfile:huge")).toContain("rejected");
-    expect(a.blobOutbox.has("bookfile:huge")).toBe(false);
+    // The relay's final word about this file: out of the outbox, never re-uploaded.
+    for (const name of ["huge", "malformed"]) {
+      expect(a.blobStates.get(`bookfile:${name}`)).toContain("rejected");
+      expect(a.blobOutbox.has(`bookfile:${name}`)).toBe(false);
+    }
     // Transient: stays queued for the next cycle.
-    expect(a.blobStates.get("bookfile:flaky")).toContain("failed");
-    expect(a.blobOutbox.has("bookfile:flaky")).toBe(true);
+    for (const name of ["flaky", "slow"]) {
+      expect(a.blobStates.get(`bookfile:${name}`)).toContain("failed");
+      expect(a.blobOutbox.has(`bookfile:${name}`)).toBe(true);
+    }
     expect(a.blobStates.get("bookfile:ok")).toBe("synced");
+  });
+
+  test("a rate-limited blob upload stays queued and the cycle fails with the relay's Retry-After", async () => {
+    const relay = fakeRelay();
+    let limited = true;
+    const throttled: SyncRelayApi = {
+      ...relay,
+      async putBlob(key, bytes) {
+        if (limited) throw new RelayError(429, "too many requests for this account; slow down", undefined, 60_000);
+        return relay.putBlob(key, bytes);
+      },
+    };
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:b1", new Uint8Array(10));
+    a.putLocalBlob("bookfile:b2", new Uint8Array(10));
+    const engine = engineFor(a, throttled);
+
+    // The scheduler paces the next cycle from the error the cycle fails with.
+    const refused = await engine.syncOnce().catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(RelayError);
+    expect(refused).toMatchObject({ status: 429, retryAfterMs: 60_000 });
+    // The account is throttled, not the file: nothing is rejected, and the
+    // pass stops instead of spending the window on refusals.
+    expect(a.blobStates.get("bookfile:b1")).toContain("failed");
+    expect(a.blobStates.get("bookfile:b2")).toBeUndefined();
+    expect([...a.blobOutbox]).toEqual(["bookfile:b1", "bookfile:b2"]);
+
+    limited = false;
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 2 });
+    expect(a.blobStates.get("bookfile:b1")).toBe("synced");
+  });
+
+  test("an expired session during a blob upload keeps the blob queued and surfaces the 401", async () => {
+    const relay = fakeRelay();
+    const signedOut: SyncRelayApi = {
+      ...relay,
+      async putBlobPart() {
+        throw new RelayError(401, "authentication required");
+      },
+    };
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(40));
+    const engine = engineFor(a, signedOut, key, { blobChunkBytes: 16 });
+    // The scheduler turns a 401 into the unauthenticated state; the outbox
+    // keeps the file for after the re-login.
+    await expect(engine.syncOnce()).rejects.toMatchObject({ status: 401 });
+    expect(a.blobOutbox.has("bookfile:big")).toBe(true);
+    expect(a.blobStates.get("bookfile:big")).not.toContain("rejected");
+  });
+
+  test("a commit that finds staged parts gone uploads the file again instead of rejecting it", async () => {
+    const relay = fakeRelay();
+    let swept = true;
+    const sweeping: SyncRelayApi = {
+      ...relay,
+      async commitBlob(key, parts) {
+        if (swept) {
+          swept = false;
+          throw new RelayError(400, "missing staged part 1", "relay/blob-parts-missing");
+        }
+        return relay.commitBlob(key, parts);
+      },
+    };
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(40));
+    const engine = engineFor(a, sweeping, key, { blobChunkBytes: 16 });
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(a.blobStates.get("bookfile:big")).toContain("failed");
+    expect(await engine.syncBlobsOnce()).toBe(1);
+    expect(a.blobStates.get("bookfile:big")).toBe("synced");
   });
 
   test("a relay's stable 413 code decides quota versus size, whatever the wording", async () => {

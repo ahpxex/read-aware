@@ -225,6 +225,9 @@ export const RELAY_ERROR_CODES = [
   "relay/event-quota-exceeded",
   "relay/report-too-large",
   "relay/ai-request-too-large",
+  // A chunked commit found a staged part missing (an interrupted or swept
+  // upload): the upload starts again; nothing is wrong with the file.
+  "relay/blob-parts-missing",
 ] as const;
 export type RelayErrorCode = (typeof RELAY_ERROR_CODES)[number];
 

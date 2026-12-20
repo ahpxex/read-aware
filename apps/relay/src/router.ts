@@ -789,7 +789,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       }
       for (let index = 0; index < parts; index += 1) {
         const size = await blobs.head(account.id, partKey(key, index));
-        if (size === null) return failure(400, `missing staged part ${index}`);
+        if (size === null) return failure(400, `missing staged part ${index}`, "relay/blob-parts-missing");
       }
       const descriptor = new Uint8Array(5);
       descriptor[0] = 2;

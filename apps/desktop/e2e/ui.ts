@@ -72,18 +72,30 @@ export async function showReaderControls(app: App): Promise<void> {
 }
 
 /**
- * Opens a reader side panel (contents or notes) from the top bar unless it is
- * open. A closed panel stays mounted beside the page, so "open" is its
- * toggle's pressed state and the panel on screen.
+ * Opens a reader side panel (contents or notes) from the reader's controls
+ * unless it is open, and returns it. On a desktop a closed panel stays mounted
+ * beside the page, so "open" is its toggle's pressed state and the panel on
+ * screen. On a phone the panel is a sheet: a dialog named after it, which
+ * hides the controls behind it while it is open.
  */
 export async function openReaderPanel(app: App, panel: "Table of contents" | "Notes"): Promise<Locator> {
   const region = app.getByRole("region", { name: panel });
+  const sheet = app.getByRole("dialog", { name: panel });
+  if ((await sheet.count()) > 0) return sheet;
   await showReaderControls(app);
   const toggle = app.getByRole("button", { name: panel, exact: true });
   if ((await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(region).toBeInViewport();
-  return region;
+  let opened = region;
+  await expect(async () => {
+    if ((await sheet.count()) > 0) {
+      opened = sheet;
+      return;
+    }
+    await expect(toggle).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+    await expect(region).toBeInViewport({ timeout: 1_000 });
+  }).toPass();
+  await expect(opened).toBeVisible();
+  return opened;
 }
 
 /** Closes a reader side panel with its close button. */
@@ -109,11 +121,21 @@ export async function backToShelf(app: App): Promise<void> {
   await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
 }
 
-/** Closes the open book, if one is open, and any dialog over the shelf. */
+/**
+ * Closes the open book, if one is open, and any dialog over the shelf. A
+ * dialog over the book (a phone's contents or notes sheet) closes first: it
+ * hides the reader's controls.
+ */
 export async function leaveReader(app: App): Promise<void> {
   const shelf = app.getByRole("navigation", { name: "Primary navigation" });
-  if ((await shelf.count()) === 0) await backToShelf(app);
-  while ((await app.getByRole("dialog").count()) > 0) await app.keyboard.press("Escape");
+  const closeDialogs = async () => {
+    while ((await app.getByRole("dialog").count()) > 0) await app.keyboard.press("Escape");
+  };
+  if ((await shelf.count()) === 0) {
+    await closeDialogs();
+    await backToShelf(app);
+  }
+  await closeDialogs();
   await expect(shelf).toBeVisible();
 }
 
@@ -187,9 +209,12 @@ export async function openPhoneSettings(app: App, section: string): Promise<Loca
   return settings;
 }
 
-/** Closes Settings with its close button. */
+/**
+ * Closes Settings with its close button, on a desktop or a phone (where the
+ * dialog is named after the page it shows, see `phoneSettings`).
+ */
 export async function closeSettings(app: App): Promise<void> {
-  const settings = app.getByRole("dialog", { name: "Settings" });
+  const settings = phoneSettings(app);
   await settings.getByRole("button", { name: "Close settings" }).click();
   await expect(settings).toHaveCount(0);
 }
@@ -209,3 +234,87 @@ export async function closeDetails(app: App): Promise<void> {
   await details.getByRole("button", { name: "Close" }).click();
   await expect(details).toHaveCount(0);
 }
+
+/** Chapter 1's entry in the table of contents, and its heading on the page. */
+export const CHAPTER_1 = "Chapter 1 Refactoring: A First Example";
+export const CHAPTER_1_HEADING = /^Chapter 1\s*Refactoring: A First Example$/;
+export const CHAPTER_3_HEADING = /^Chapter 3\s*Bad Smells in Code$/;
+
+/**
+ * The library's Notes section lists the highlight in Refactoring that begins
+ * with `text`: under "All books" on a desktop, under the book on a phone.
+ */
+export function highlightListed(app: App, text: string): Locator {
+  return app
+    .getByRole("region", { name: new RegExp(`^(All books|${escapeRegExp(BOOKS.refactoring.title)})$`) })
+    .getByRole("button", { name: new RegExp(`^“${escapeRegExp(text)}”`) });
+}
+
+/** Page turns a passage on the first pages of a chapter may need at a phone's width. */
+const PHONE_PAGE_TURNS = 6;
+
+/**
+ * Highlights `text` in the paragraph matching `passage` on the first page of
+ * Refactoring's chapter 3, with a note when one is given, and leaves the book.
+ */
+export async function highlight(app: App, passage: RegExp, text: string, note?: string): Promise<void> {
+  await goTo(app, "Library");
+  await openBook(app, BOOKS.refactoring.title);
+  await goToChapter3(app);
+  // At a phone's width the passage may lie a page or two further on: turn
+  // until its words can be selected, one turn at a time (a phone animates
+  // each turn and drops a key pressed during it).
+  const paragraph = bookPage(app).getByText(passage);
+  for (let turn = 0; ; turn += 1) {
+    try {
+      await paragraph.selectText({ text, timeout: 2_000 });
+      break;
+    } catch (error) {
+      if (turn >= PHONE_PAGE_TURNS) throw error;
+    }
+    await app.keyboard.press("ArrowRight");
+  }
+  if (note === undefined) {
+    await app.getByRole("button", { name: "Highlight", exact: true }).click();
+  } else {
+    await app.getByRole("button", { name: "Add a note" }).click();
+    const editor = app.getByRole("group", { name: "Notes on this passage" });
+    await editor.getByRole("textbox", { name: "Your note" }).fill(note);
+    await editor.getByRole("textbox", { name: "Your note" }).press("ControlOrMeta+Enter");
+    await expect(editor).toHaveCount(0);
+  }
+  await backToShelf(app);
+}
+
+/**
+ * Stars and unstars Refactoring `count` times through the domain command, as a
+ * long reading session's worth of changes (an odd count leaves it starred).
+ */
+export async function starRepeatedly(app: App, count: number): Promise<void> {
+  const books = await app.invoke<Array<{ id: string; title: string }>>("library_load");
+  const book = books.find(({ title }) => title === BOOKS.refactoring.title);
+  if (!book) throw new Error("Refactoring is not on the shelf");
+  await app.evaluate(
+    async ({ module, bookId, count }) => {
+      type Events = {
+        commitDomainEvents(draft: { type: string; payload: Record<string, unknown> }): Promise<unknown>;
+      };
+      const { commitDomainEvents } = (await import(module)) as Events;
+      for (let index = 0; index < count; index++)
+        await commitDomainEvents({ type: "book.starred", payload: { bookId, starred: index % 2 === 0 } });
+    },
+    { module: "/src/platform/domain-events.ts", bookId: book.id, count },
+    { timeout: 180_000 },
+  );
+}
+
+/** Whether Refactoring is starred in the app's store. */
+export async function starred(app: App): Promise<boolean> {
+  const books = await app.invoke<Array<{ title: string; starred?: boolean }>>("library_load");
+  return books.find(({ title }) => title === BOOKS.refactoring.title)?.starred === true;
+}
+
+/** Paragraphs on the first page of chapter 3, and words in them to highlight. */
+export const DILEMMA = /^Now comes the dilemma/;
+export const FIRST_EDITION = /^When I was writing the first edition/;
+export const BY_NOW = /^By now you have a good idea/;

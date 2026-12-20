@@ -1,74 +1,36 @@
 import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
 import { statSync } from "node:fs";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
-import { storedInTheClear, SYNCED, syncNow, syncStatus } from "./sync";
+import { ACCOUNT_EMAIL as EMAIL, connectRelayAccount, storedInTheClear, syncNow } from "./sync";
 import {
   BOOKS,
+  BY_NOW,
   backToShelf,
   bookPage,
+  CHAPTER_1,
+  CHAPTER_1_HEADING,
+  CHAPTER_3_HEADING,
   closeSettings,
   coverOf,
-  escapeRegExp,
+  DILEMMA,
+  FIRST_EDITION,
   goTo,
   goToChapter3,
+  highlight,
+  highlightListed,
   leaveReader,
   openBook,
   openReaderPanel,
   openSettings,
+  starRepeatedly,
+  starred,
 } from "./ui";
-
-const EMAIL = "reader@example.com";
-const PASSPHRASE = "correct horse battery staple";
-
-/** Chapter 1's entry in the table of contents, and its heading on the page. */
-const CHAPTER_1 = "Chapter 1 Refactoring: A First Example";
-const CHAPTER_1_HEADING = /^Chapter 1\s*Refactoring: A First Example$/;
-const CHAPTER_3_HEADING = /^Chapter 3\s*Bad Smells in Code$/;
 
 const dataAndSync = (app: App) => openSettings(app, "Data & Sync");
 
-/**
- * Signs in to the account by email and connects, the way a reader does:
- * Connect account, the sign-in link (the local relay hands its token back,
- * and the dialog fills it in), a look at which account it opened, then the
- * passphrase. The first device of an account sets the passphrase; a later
- * one must enter the same.
- */
-async function connectAccount(app: App, account: "new" | "existing"): Promise<void> {
-  const settings = await dataAndSync(app);
-  await settings.getByRole("button", { name: "Connect account" }).click();
-  const connect = app.getByRole("dialog", { name: "Connect account" });
-  await connect.getByRole("textbox", { name: "Email" }).fill(EMAIL);
-  await connect.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(connect.getByRole("textbox", { name: "Sign-in link or token" })).toHaveValue(/^\S{20,}$/);
-  await connect.getByRole("button", { name: "Continue" }).click();
-
-  await expect(connect.getByText(EMAIL, { exact: true })).toBeVisible();
-  const fresh = connect.getByText(/^This account has no encryption passphrase yet/);
-  if (account === "new") await expect(fresh).toBeVisible();
-  else await expect(fresh).toHaveCount(0);
-  await connect.getByRole("button", { name: "Continue" }).click();
-
-  const passphrase = connect.getByLabel("Encryption passphrase");
-  const submit = connect.getByRole("button", { name: "Connect", exact: true });
-  if (account === "new") {
-    await passphrase.fill("short");
-    await submit.click();
-    await expect(connect.getByText("Use at least 8 characters.")).toBeVisible();
-  } else {
-    await passphrase.fill("not the passphrase");
-    await submit.click();
-    await expect(connect.getByText("That passphrase doesn't match this account.")).toBeVisible();
-  }
-  await passphrase.fill(PASSPHRASE);
-  await submit.click();
-  await expect(connect).toHaveCount(0, { timeout: 30_000 });
-  // The first sync starts by itself.
-  await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
-  await closeSettings(app);
-}
+const connectAccount = (app: App, account: "new" | "existing") => connectRelayAccount(app, account, dataAndSync);
 
 describe("two devices syncing through a ReadAware account", () => {
   let relay: LocalRelay;
@@ -196,67 +158,6 @@ describe("two devices syncing through a ReadAware account", () => {
     await goTo(second, "Library");
   });
 });
-
-/** The library's Notes section lists the highlight that begins with `text`. */
-function highlightListed(app: App, text: string): Locator {
-  return app
-    .getByRole("region", { name: "All books" })
-    .getByRole("button", { name: new RegExp(`^“${escapeRegExp(text)}”`) });
-}
-
-/**
- * Highlights `text` in the paragraph matching `passage` on the first page of
- * Refactoring's chapter 3, with a note when one is given, and leaves the book.
- */
-async function highlight(app: App, passage: RegExp, text: string, note?: string): Promise<void> {
-  await goTo(app, "Library");
-  await openBook(app, BOOKS.refactoring.title);
-  await goToChapter3(app);
-  await bookPage(app).getByText(passage).selectText({ text });
-  if (note === undefined) {
-    await app.getByRole("button", { name: "Highlight", exact: true }).click();
-  } else {
-    await app.getByRole("button", { name: "Add a note" }).click();
-    const editor = app.getByRole("group", { name: "Notes on this passage" });
-    await editor.getByRole("textbox", { name: "Your note" }).fill(note);
-    await editor.getByRole("textbox", { name: "Your note" }).press("ControlOrMeta+Enter");
-    await expect(editor).toHaveCount(0);
-  }
-  await backToShelf(app);
-}
-
-/**
- * Stars and unstars Refactoring `count` times through the domain command, as a
- * long reading session's worth of changes (an odd count leaves it starred).
- */
-async function starRepeatedly(app: App, count: number): Promise<void> {
-  const books = await app.invoke<Array<{ id: string; title: string }>>("library_load");
-  const book = books.find(({ title }) => title === BOOKS.refactoring.title);
-  if (!book) throw new Error("Refactoring is not on the shelf");
-  await app.evaluate(
-    async ({ module, bookId, count }) => {
-      type Events = {
-        commitDomainEvents(draft: { type: string; payload: Record<string, unknown> }): Promise<unknown>;
-      };
-      const { commitDomainEvents } = (await import(module)) as Events;
-      for (let index = 0; index < count; index++)
-        await commitDomainEvents({ type: "book.starred", payload: { bookId, starred: index % 2 === 0 } });
-    },
-    { module: "/src/platform/domain-events.ts", bookId: book.id, count },
-    { timeout: 180_000 },
-  );
-}
-
-/** Whether Refactoring is starred in the app's store. */
-async function starred(app: App): Promise<boolean> {
-  const books = await app.invoke<Array<{ title: string; starred?: boolean }>>("library_load");
-  return books.find(({ title }) => title === BOOKS.refactoring.title)?.starred === true;
-}
-
-/** Paragraphs on the first page of chapter 3, and words in them to highlight. */
-const DILEMMA = /^Now comes the dilemma/;
-const FIRST_EDITION = /^When I was writing the first edition/;
-const BY_NOW = /^By now you have a good idea/;
 
 describe("three devices on one account, apart for a while", () => {
   let relay: LocalRelay;

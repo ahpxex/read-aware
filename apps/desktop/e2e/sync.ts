@@ -42,6 +42,55 @@ export async function syncNow(app: App, open: OpenSyncSettings): Promise<void> {
   await closeSettings(app);
 }
 
+/** The account the relay suites sign in to, and its encryption passphrase. */
+export const ACCOUNT_EMAIL = "reader@example.com";
+export const PASSPHRASE = "correct horse battery staple";
+
+/**
+ * Signs in to the account by email and connects, the way a reader does:
+ * Connect account, the sign-in link (the local relay hands its token back,
+ * and the dialog fills it in), a look at which account it opened, then the
+ * passphrase. The first device of an account sets the passphrase; a later
+ * one must enter the same.
+ */
+export async function connectRelayAccount(
+  app: App,
+  account: "new" | "existing",
+  open: OpenSyncSettings,
+): Promise<void> {
+  const settings = await open(app);
+  await settings.getByRole("button", { name: "Connect account" }).click();
+  const connect = app.getByRole("dialog", { name: "Connect account" });
+  await connect.getByRole("textbox", { name: "Email" }).fill(ACCOUNT_EMAIL);
+  await connect.getByRole("button", { name: "Send sign-in link" }).click();
+  await expect(connect.getByRole("textbox", { name: "Sign-in link or token" })).toHaveValue(/^\S{20,}$/);
+  await connect.getByRole("button", { name: "Continue" }).click();
+
+  await expect(connect.getByText(ACCOUNT_EMAIL, { exact: true })).toBeVisible();
+  const fresh = connect.getByText(/^This account has no encryption passphrase yet/);
+  if (account === "new") await expect(fresh).toBeVisible();
+  else await expect(fresh).toHaveCount(0);
+  await connect.getByRole("button", { name: "Continue" }).click();
+
+  const passphrase = connect.getByLabel("Encryption passphrase");
+  const submit = connect.getByRole("button", { name: "Connect", exact: true });
+  if (account === "new") {
+    await passphrase.fill("short");
+    await submit.click();
+    await expect(connect.getByText("Use at least 8 characters.")).toBeVisible();
+  } else {
+    await passphrase.fill("not the passphrase");
+    await submit.click();
+    await expect(connect.getByText("That passphrase doesn't match this account.")).toBeVisible();
+  }
+  await passphrase.fill(PASSPHRASE);
+  await submit.click();
+  await expect(connect).toHaveCount(0, { timeout: 30_000 });
+  // The first sync starts by itself.
+  await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+  await closeSettings(app);
+}
+
 /** Every stored file that holds one of `needles` as UTF-8 text, with the needle found. */
 export function storedInTheClear(files: Map<string, Uint8Array>, needles: string[]): string[] {
   const hits: string[] = [];

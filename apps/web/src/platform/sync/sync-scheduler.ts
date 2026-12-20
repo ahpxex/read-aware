@@ -200,8 +200,10 @@ const transportJournalStore = {
       return null;
     }
   },
-  save(journal: TransportFeedJournal): void {
-    localKV.setItem(TRANSPORT_JOURNAL_KV_KEY, JSON.stringify(journal));
+  // Durable before the feed hands out positions that rely on it (a batch it
+  // could not read stays owed only through this record).
+  save(journal: TransportFeedJournal): Promise<void> {
+    return localKV.setItemAsync(TRANSPORT_JOURNAL_KV_KEY, JSON.stringify(journal));
   },
 };
 

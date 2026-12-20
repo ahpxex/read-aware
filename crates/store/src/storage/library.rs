@@ -58,6 +58,18 @@ pub struct LibraryBook {
     pub reading_status: String,
     #[serde(default)]
     pub progress: Value,
+    /// The clock `progress` was observed at (`progress.observedAt` of
+    /// `book.sessionRecorded`): the wall part of a hybrid logical clock
+    /// reading, None for a position never observed. The projection keeps the
+    /// last observed position across devices by this clock, and an open
+    /// reader compares it with its own to tell a newer place synced from
+    /// another device from its own position coming back. Read-only.
+    #[serde(default)]
+    pub progress_observed_at: Option<i64>,
+    /// That reading's counter (`progress.observedCounter`); None when the
+    /// observation carried none. Read-only.
+    #[serde(default)]
+    pub progress_observed_counter: Option<i64>,
     #[serde(default)]
     pub starred: Option<bool>,
     #[serde(default)]
@@ -155,6 +167,8 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
         progress_percent: row.get("progress_percent")?,
         reading_status: row.get("reading_status")?,
         progress,
+        progress_observed_at: row.get("progress_observed_at")?,
+        progress_observed_counter: row.get("progress_observed_counter")?,
         starred: Some(row.get::<_, i64>("starred")? != 0),
         collection_id: row.get("collection_id")?,
         narrativity: row.get("narrativity")?,
@@ -206,7 +220,7 @@ pub static BOOK_SELECT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|
         (bf.storage_uri IS NOT NULL) AS file_local,
         (SELECT COUNT(*) FROM annotations a WHERE a.book_id = b.id) AS annotation_count,
         b.created_at, b.updated_at, b.last_opened_at, b.progress_percent,
-        b.reading_status, b.progress_json, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
+        b.reading_status, b.progress_json, b.progress_observed_at, b.progress_observed_counter, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
         b.source_path, b.metadata_status, b.rating,
         {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json,
         {author_sort} AS author_sort_json, {authors} AS authors_json,

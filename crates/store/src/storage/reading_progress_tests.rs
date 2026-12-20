@@ -662,3 +662,57 @@ fn a_device_whose_clock_fell_back_to_1970_still_records_the_page_it_turns() {
     reading_session_flush_inner(&mut conn, &[flush]).unwrap();
     assert_eq!(saved(&conn)["currentLocation"], 310);
 }
+
+#[test]
+fn the_shelf_row_carries_the_clock_its_position_was_observed_at() {
+    // An open reader tells a newer place synced from another device from its
+    // own position coming back by this clock, so the row states it as the
+    // projection compared it: the peer's reading first, then this device's
+    // turn noted after it, counter included.
+    let (mut conn, dir) = conn_with_dir();
+    commit_events_inner(&mut conn, &[imported("import", 1_000, "b1", "Latest")]).unwrap();
+    let book = get_book_inner(&conn, "b1").unwrap().unwrap();
+    assert_eq!(
+        (book.progress_observed_at, book.progress_observed_counter),
+        (None, None),
+        "a book never read has no observation"
+    );
+
+    let mut phone = session_event(
+        "phone",
+        10_000,
+        "b1",
+        60_000,
+        (5_000, 10_000),
+        10,
+        Some(observed(at(300), 10_000)),
+    );
+    phone.hlc.device_id = "phone".into();
+    super::super::events::apply_remote_events_inner(&mut conn, &dir, &[phone], None).unwrap();
+    let book = get_book_inner(&conn, "b1").unwrap().unwrap();
+    assert_eq!(
+        (book.progress_observed_at, book.progress_observed_counter),
+        (Some(10_000), None)
+    );
+
+    let bucket =
+        reading_session_position_inner(&conn, "b1", "2026-09-07", 10, 6_000, &at(200)).unwrap();
+    let flush = flushed(
+        "desktop",
+        &bucket,
+        Hlc {
+            wall_ms: 10_000,
+            counter: 1,
+            device_id: "device-a".into(),
+        },
+    );
+    reading_session_flush_inner(&mut conn, &[flush]).unwrap();
+    let book = get_book_inner(&conn, "b1").unwrap().unwrap();
+    assert_eq!(book.progress["currentLocation"], 200);
+    assert_eq!(
+        (book.progress_observed_at, book.progress_observed_counter),
+        (bucket.position_at, bucket.position_counter)
+    );
+    let listed = list_books_inner(&conn).unwrap();
+    assert_eq!(listed[0].progress_observed_at, bucket.position_at);
+}

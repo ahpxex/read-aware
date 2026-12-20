@@ -104,6 +104,17 @@ export interface LibraryBookRow {
   progressPercent: number;
   readingStatus: ReadingStatus;
   progress: BookProgress;
+  /**
+   * The clock `progress` was observed at (`progress.observedAt` of
+   * `book.sessionRecorded`): the wall part of a hybrid logical clock reading,
+   * null for a position never observed. The projection keeps the last
+   * observed position across devices by this clock; an open reader compares
+   * it with its own to tell a newer place from another device from its own
+   * position coming back. Absent on fixtures.
+   */
+  progressObservedAt?: number | null;
+  /** That reading's counter (`progress.observedCounter`); null when it carried none. */
+  progressObservedCounter?: number | null;
   /** Pinned to the front of the shelf. Absent on legacy records (treated false). */
   starred?: boolean;
   /** The collection this book belongs to, or null/absent when ungrouped. */

@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "Próximamente"
   },
+  "syncConnect": {
+    "continue": "Continuar",
+    "back": "Volver",
+    "connect": "Conectar",
+    "connecting": "Conectando…",
+    "connected": "La sincronización está activada.",
+    "failed": "No se pudo conectar. Comprueba tu conexión a internet e inténtalo de nuevo.",
+    "intro": {
+      "heading": "Tu biblioteca, en todos tus dispositivos",
+      "everywhere": "Tus libros, subrayados, notas y el punto donde vas te acompañan a cada dispositivo en el que lees.",
+      "resume": "Deja un libro en un dispositivo y retómalo en otro justo donde lo dejaste.",
+      "private": "Cifrado de extremo a extremo: solo tú puedes leerlo, ni siquiera ReadAware."
+    },
+    "signIn": {
+      "lead": "Inicia sesión con la cuenta donde quieres guardar tu biblioteca.",
+      "google": "Continuar con Google",
+      "github": "Continuar con GitHub",
+      "orEmail": "o con correo",
+      "emailLabel": "Correo",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "send": "Enviar enlace de acceso",
+      "sending": "Enviando…",
+      "sendFailed": "No se pudo enviar el enlace de acceso. Revisa la dirección e inténtalo de nuevo.",
+      "sent": "Revisa tu correo y pega abajo el enlace o el token de acceso.",
+      "oauthStarted": "Termina el acceso en el navegador y pega abajo el token que muestra.",
+      "tokenLabel": "Enlace o token de acceso",
+      "verifying": "Verificando…",
+      "tokenInvalid": "Ese enlace o token de inicio de sesión no funcionó: puede haber expirado o ya haberse usado. Solicita uno nuevo.",
+      "tokenRetry": "No pudimos verificar este token ahora. Comprueba tu conexión e inténtalo de nuevo; el token se conserva abajo."
+    },
+    "confirm": {
+      "signedInAs": "Conectando como",
+      "freshAccount": "Esta cuenta aún no tiene frase de cifrado: la elegirás en el siguiente paso, en este dispositivo. Asegúrate de que es tu cuenta: al conectarte, la biblioteca de este dispositivo se sincronizará con ella."
+    },
+    "secret": {
+      "passphraseLabel": "Frase de cifrado",
+      "createHint": "Elige una que puedas recordar. Tu biblioteca se cifra con ella antes de salir de este dispositivo, y tus otros dispositivos te la pedirán. Nadie puede restablecerla por ti: a continuación guardarás un kit de recuperación por si la olvidas.",
+      "enterHint": "La frase que elegiste la primera vez que activaste la sincronización.",
+      "tooShort": "Al menos 8 caracteres.",
+      "wrongPassphrase": "La frase no coincide con esta cuenta.",
+      "useRecoveryKey": "Usar la clave de recuperación en su lugar",
+      "usePassphrase": "Usar la frase de cifrado en su lugar",
+      "recoveryKeyLabel": "Clave de recuperación",
+      "recoveryKeyHint": "La de tu kit de recuperación: 55 letras y cifras en grupos. Los espacios, guiones y mayúsculas no importan.",
+      "recoveryKeyIncomplete": "Esa no es una clave de recuperación completa. Comprueba que no falte ni se repita ningún grupo.",
+      "recoveryKeyTypo": "Hay una errata en esta clave de recuperación. Compárala con tu kit, grupo por grupo.",
+      "recoveryKeyNewer": "Esta clave de recuperación la creó una versión más reciente de ReadAware. Actualiza la app e inténtalo de nuevo.",
+      "wrongRecoveryKey": "Esa clave de recuperación pertenece a otra cuenta.",
+      "wrongRecoveryKeyTransport": "Esa clave de recuperación no corresponde a los datos sincronizados de este servidor.",
+      "recoveryKeyNoKeys": "Esta cuenta aún no tiene frase de cifrado, así que tampoco tiene clave de recuperación. Elige una frase en este dispositivo."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Guarda tu kit de recuperación",
+      "body": "Si alguna vez olvidas tu frase de cifrado, el kit de recuperación te devuelve el acceso a tu biblioteca sincronizada. Guárdalo en un lugar seguro, como un gestor de contraseñas o una copia impresa: quien lo tenga podrá leer tu biblioteca sincronizada.",
+      "save": "Guardar kit de recuperación…",
+      "copy": "Copiar clave de recuperación",
+      "later": "Más tarde",
+      "done": "Listo",
+      "laterHint": "También puedes guardarlo más tarde desde los ajustes de tu cuenta."
+    },
+    "file": {
+      "title": "Kit de recuperación de ReadAware",
+      "account": "Cuenta: {{account}}",
+      "key": "Clave de recuperación: {{recoveryKey}}",
+      "date": "Guardado el: {{date}}",
+      "use": "Úsalo si olvidas tu frase de cifrado: cuando ReadAware te la pida en un dispositivo, elige «Usar la clave de recuperación en su lugar» y escribe la clave de arriba.",
+      "keepSafe": "Guárdalo en un lugar seguro. Cualquiera con esta clave puede leer tu biblioteca sincronizada, y ReadAware no puede recuperar por ti ni tu frase ni esta clave."
+    },
+    "saved": "Kit de recuperación guardado.",
+    "copied": "Clave de recuperación copiada.",
+    "saveFailed": "No se pudo guardar el kit de recuperación.",
+    "copyFailed": "No se pudo copiar la clave de recuperación.",
+    "recordFailed": "Tu clave de recuperación está a salvo, pero este dispositivo no pudo anotarlo. Te lo recordará de nuevo."
+  },
   "dataSync": {
     "title": "Datos y sincronización",
     "description": "ReadAware es local-first: tus datos residen en este dispositivo. La sincronización es un relé cifrado, no una fuente de verdad.",
@@ -484,31 +560,7 @@
       "action": "Iniciar sesión de nuevo"
     },
     "connect": {
-      "emailLabel": "Correo",
-      "emailPlaceholder": "tu@ejemplo.com",
-      "send": "Enviar enlace de acceso",
-      "sending": "Enviando…",
-      "sent": "Revisa tu correo y pega abajo el enlace o el token de acceso.",
-      "tokenLabel": "Enlace o token de acceso",
-      "passphraseLabel": "Frase de cifrado",
-      "passphraseHint": "Cifra tus datos antes de que salgan de este dispositivo. El primer dispositivo la define; los demás deben introducir la misma. No se puede recuperar: si la olvidas, los datos sincronizados quedan ilegibles.",
-      "passphraseTooShort": "Al menos 8 caracteres.",
-      "connect": "Conectar",
-      "connecting": "Conectando…",
-      "wrongPassphrase": "La frase no coincide con esta cuenta.",
-      "failed": "No se pudo conectar. Comprueba el enlace e inténtalo de nuevo.",
-      "connected": "La sincronización está activada.",
-      "google": "Continuar con Google",
-      "github": "Continuar con GitHub",
-      "orEmail": "o con correo",
-      "oauthStarted": "Termina el acceso en el navegador y pega abajo el token que muestra.",
-      "back": "Volver",
-      "tokenContinue": "Continuar",
-      "verifying": "Verificando…",
-      "tokenInvalid": "Ese enlace o token de inicio de sesión no funcionó: puede haber expirado o ya haberse usado. Solicita uno nuevo.",
-      "tokenRetry": "No pudimos verificar este token ahora. Comprueba tu conexión e inténtalo de nuevo; el token se conserva abajo.",
-      "signedInAs": "Conectando como",
-      "freshAccount": "Esta cuenta aún no tiene frase de contraseña de cifrado; este dispositivo la establecerá. Asegúrate de que es tu cuenta: al conectarte, la biblioteca de este dispositivo se sincronizará con ella."
+      "failed": "No se pudo conectar. Comprueba el enlace e inténtalo de nuevo."
     },
     "connected": {
       "statusTitle": "Estado",

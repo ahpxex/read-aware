@@ -5,7 +5,10 @@
  * token, only "can we reach the server the plugin is configured for" and the
  * E2E passphrase ritual. The probe runs first and also answers whether the
  * remote already holds key material, so the passphrase step can say honestly
- * whether this device SETS the passphrase or must MATCH an existing one.
+ * whether this device SETS the passphrase or must MATCH an existing one — and
+ * only in the second case offer the recovery key in its place. The device
+ * that sets the passphrase ends on the recovery kit, as the relay's does; the
+ * dialog stays mounted across the connect for that (`TransportSyncGroupView`).
  * Server address and credentials live in the plugin's own settings (this
  * dialog opens from that same page) and it deliberately never asks for them.
  *
@@ -14,17 +17,16 @@
  * "Sync now" next would be a second ask for the same intent.
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button, Caption, Dialog, Spinner, TextField, useToast } from "@read-aware/ui";
+import { Button, Caption, Dialog, Spinner, useToast } from "@read-aware/ui";
 import { describeSyncError, useTranslation } from "../../../i18n";
 import { createLogger } from "../../../platform/logger";
 import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
 import { contributionText } from "../../../i18n/plugin-text";
-import {
-  MIN_PASSPHRASE_LENGTH,
-  SyncConnectionBusyError,
-  WrongPassphraseError,
-  type useSyncConnection,
-} from "../hooks/useSyncConnection";
+import { useConnectSecret } from "../hooks/useConnectSecret";
+import { useRecoveryKit } from "../hooks/useRecoveryKit";
+import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
+import { ConnectSecretField } from "./ConnectSecretField";
+import { RecoveryKitStep } from "./RecoveryKitStep";
 
 const log = createLogger("sync");
 
@@ -39,14 +41,24 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
   const { t } = useTranslation("settings");
   const { toast } = useToast();
 
-  type Step = { name: "probing" } | { name: "unreachable"; message: string } | { name: "passphrase"; hasKeys: boolean };
+  type Step =
+    | { name: "probing" }
+    | { name: "unreachable"; message: string }
+    | { name: "passphrase"; hasKeys: boolean }
+    | { name: "kit" };
   const [step, setStep] = useState<Step>({ name: "probing" });
-  const [passphrase, setPassphrase] = useState("");
-  const [passphraseError, setPassphraseError] = useState<string | null>(null);
+  const secret = useConnectSecret({
+    wrongPassphrase: t("dataSync.transport.wrongPassphrase"),
+    wrongRecoveryKey: t("syncConnect.secret.wrongRecoveryKeyTransport"),
+  });
   const probeAttempt = useRef(0);
 
   const { probeTransport } = sync;
   const ref = transport?.ref ?? null;
+  const label = transport ? contributionText(transport.label) : "";
+  // What the kit opens: the server, as the backend row names it.
+  const endpointId = sync.connectedTransport?.ref === ref ? sync.connectedTransport?.endpointId : null;
+  const kit = useRecoveryKit(endpointId ? `${label} · ${endpointId}` : label || null);
 
   const probe = async (targetRef: string) => {
     const attempt = ++probeAttempt.current;
@@ -69,52 +81,46 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
     }
   };
 
-  // Fresh ritual per opening: no passphrase and no probe verdict survives
-  // from a previous attempt or a different transport.
+  // Fresh ritual per opening: no secret and no probe verdict survives from a
+  // previous attempt or a different transport.
   // The ritual is keyed by the transport; `probe` reads the current sync ports.
   const startRitual = useEffectEvent((targetRef: string | null) => {
+    secret.reset();
     if (targetRef) void probe(targetRef);
     else probeAttempt.current += 1;
   });
   useEffect(() => {
-    setPassphrase("");
-    setPassphraseError(null);
     startRitual(ref);
   }, [ref]);
 
   const handleClose = () => {
-    if (sync.busy) return;
-    // Password fields never linger in mounted dialog state.
-    setPassphrase("");
-    setPassphraseError(null);
+    if (sync.busy || kit.saving) return;
+    // Secret fields never linger in mounted dialog state.
+    secret.reset();
     onClose();
   };
 
   const handleConnect = async () => {
     if (!transport) return;
-    if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
-      setPassphraseError(t("dataSync.connect.passphraseTooShort"));
-      return;
-    }
-    setPassphraseError(null);
+    const typed = secret.read();
+    if (!typed) return;
     try {
-      await sync.connectTransport(transport.ref, { kind: "passphrase", passphrase });
-      setPassphrase("");
-      onClose();
+      const { createdKeys } = await sync.connectTransport(transport.ref, typed);
+      secret.reset();
       toast({
         variant: "success",
         title: t("dataSync.noticeDone"),
-        description: t("dataSync.connect.connected"),
+        description: t("syncConnect.connected"),
       });
       // Outcome lands in the status row (error state, last sync time); the
       // scheduler already logged the failure with its cause.
       void sync.requestSyncNow().catch(() => {});
+      // This device chose the passphrase: offer the kit that stands in for it.
+      if (createdKeys) setStep({ name: "kit" });
+      else onClose();
     } catch (error) {
       if (error instanceof SyncConnectionBusyError) return;
-      if (error instanceof WrongPassphraseError) {
-        setPassphraseError(t("dataSync.transport.wrongPassphrase"));
-        return;
-      }
+      if (secret.refuse(error)) return;
       log.error("transport connect failed", error);
       toast({
         variant: "destructive",
@@ -125,8 +131,6 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       });
     }
   };
-
-  const label = transport ? contributionText(transport.label) : "";
 
   return (
     <Dialog
@@ -156,29 +160,33 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
             </Button>
           </div>
         </div>
-      ) : (
+      ) : step.name === "passphrase" ? (
         <div className="mt-4 space-y-4">
           <p className="text-caption leading-relaxed text-fg-muted">
             {step.hasKeys ? t("dataSync.transport.existingRemote") : t("dataSync.transport.freshRemote")}
           </p>
-          <TextField
-            label={t("dataSync.connect.passphraseLabel")}
-            type="password"
-            value={passphrase}
-            onChange={(event) => setPassphrase(event.target.value)}
-            helperText={t("dataSync.connect.passphraseHint")}
-            error={passphraseError ?? undefined}
-            autoComplete="new-password"
-          />
+          <ConnectSecretField secret={secret} creating={!step.hasKeys} />
           <div className="flex items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={handleClose}>
-              {t("dataSync.connect.back")}
+              {t("syncConnect.back")}
             </Button>
             <Button size="sm" disabled={sync.busy} onClick={() => void handleConnect()}>
-              {sync.busy ? t("dataSync.connect.connecting") : t("dataSync.connect.connect")}
+              {sync.busy ? t("syncConnect.connecting") : t("syncConnect.connect")}
             </Button>
           </div>
         </div>
+      ) : (
+        <RecoveryKitStep
+          kept={kit.kept !== null}
+          saving={kit.saving}
+          onSave={() => {
+            void kit.save().then((saved) => {
+              if (saved) onClose();
+            });
+          }}
+          onCopy={() => void kit.copy()}
+          onDone={onClose}
+        />
       )}
     </Dialog>
   );

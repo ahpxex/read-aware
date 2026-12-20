@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "Coming soon"
   },
+  "syncConnect": {
+    "continue": "Continue",
+    "back": "Back",
+    "connect": "Connect",
+    "connecting": "Connecting…",
+    "connected": "Sync is on.",
+    "failed": "Couldn't connect. Check your internet connection and try again.",
+    "intro": {
+      "heading": "Your library, on every device",
+      "everywhere": "Your books, highlights, notes and reading place come with you to every device you read on.",
+      "resume": "Put a book down on one device and pick it up on another, right where you left off.",
+      "private": "End-to-end encrypted: only you can read it — not even ReadAware."
+    },
+    "signIn": {
+      "lead": "Sign in with the account you want to keep your library in.",
+      "google": "Continue with Google",
+      "github": "Continue with GitHub",
+      "orEmail": "or use email",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "send": "Send sign-in link",
+      "sending": "Sending…",
+      "sendFailed": "Couldn't send the sign-in link. Check the address and try again.",
+      "sent": "Check your inbox — then paste the sign-in link or token below.",
+      "oauthStarted": "Finish signing in in the browser, then paste the token it shows below.",
+      "tokenLabel": "Sign-in link or token",
+      "verifying": "Verifying…",
+      "tokenInvalid": "That sign-in link or token didn't work — it may have expired or already have been used. Request a new one.",
+      "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below."
+    },
+    "confirm": {
+      "signedInAs": "Signing in as",
+      "freshAccount": "This account has no encryption passphrase yet — you'll choose it next, on this device. Make sure this is your account: once you connect, this device's library syncs to it."
+    },
+    "secret": {
+      "passphraseLabel": "Encryption passphrase",
+      "createHint": "Choose one you'll remember. Your library is encrypted with it before it leaves this device, and your other devices will ask for it. No one can reset it for you — next, you'll save a recovery kit in case you forget it.",
+      "enterHint": "The passphrase you chose when you first turned on sync.",
+      "tooShort": "Use at least 8 characters.",
+      "wrongPassphrase": "That passphrase doesn't match this account.",
+      "useRecoveryKey": "Use recovery key instead",
+      "usePassphrase": "Use passphrase instead",
+      "recoveryKeyLabel": "Recovery key",
+      "recoveryKeyHint": "From your recovery kit: 55 letters and digits in groups. Spaces, dashes and capitals don't matter.",
+      "recoveryKeyIncomplete": "That isn't a whole recovery key. Check that no group is missing or typed twice.",
+      "recoveryKeyTypo": "There's a typo in this recovery key. Compare it with your kit, group by group.",
+      "recoveryKeyNewer": "This recovery key was made by a newer version of ReadAware. Update the app, then try again.",
+      "wrongRecoveryKey": "That recovery key belongs to a different account.",
+      "wrongRecoveryKeyTransport": "That recovery key doesn't belong to the synced data on this server.",
+      "recoveryKeyNoKeys": "This account has no passphrase yet, so it has no recovery key either. Choose a passphrase on this device instead."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Save your recovery kit",
+      "body": "If you ever forget your passphrase, your recovery kit gets you back into your synced library. Keep it somewhere safe, like a password manager or a printed copy: anyone who has it can read your synced library.",
+      "save": "Save recovery kit…",
+      "copy": "Copy recovery key",
+      "later": "Later",
+      "done": "Done",
+      "laterHint": "You can also save it later from your account settings."
+    },
+    "file": {
+      "title": "ReadAware recovery kit",
+      "account": "Account: {{account}}",
+      "key": "Recovery key: {{recoveryKey}}",
+      "date": "Saved on: {{date}}",
+      "use": "Use this if you forget your passphrase. When ReadAware asks for your passphrase on a device, choose “Use recovery key instead” and type the recovery key above.",
+      "keepSafe": "Keep it somewhere safe. Anyone with this key can read your synced library, and ReadAware can't recover your passphrase or this key for you."
+    },
+    "saved": "Recovery kit saved.",
+    "copied": "Recovery key copied.",
+    "saveFailed": "Couldn't save the recovery kit.",
+    "copyFailed": "Couldn't copy the recovery key.",
+    "recordFailed": "Your recovery key is kept, but this device couldn't note that down. It will remind you again."
+  },
   "dataSync": {
     "title": "Data & Sync",
     "description": "ReadAware is local-first: your data lives on this device. Sync is an encrypted relay, not a source of truth.",
@@ -484,31 +560,7 @@
       "action": "Sign in again"
     },
     "connect": {
-      "emailLabel": "Email",
-      "emailPlaceholder": "you@example.com",
-      "send": "Send sign-in link",
-      "sending": "Sending…",
-      "sent": "Check your inbox — then paste the sign-in link or token below.",
-      "tokenLabel": "Sign-in link or token",
-      "passphraseLabel": "Encryption passphrase",
-      "passphraseHint": "Encrypts your data before it leaves this device. The first device sets it; every other device must enter the same one. It cannot be recovered — if you forget it, synced data is unreadable.",
-      "passphraseTooShort": "Use at least 8 characters.",
-      "connect": "Connect",
-      "connecting": "Connecting…",
-      "wrongPassphrase": "That passphrase doesn't match this account.",
-      "failed": "Could not connect. Check the link and try again.",
-      "connected": "Sync is on.",
-      "google": "Continue with Google",
-      "github": "Continue with GitHub",
-      "orEmail": "or use email",
-      "oauthStarted": "Finish signing in in the browser, then paste the token it shows below.",
-      "back": "Back",
-      "tokenContinue": "Continue",
-      "verifying": "Verifying…",
-      "tokenInvalid": "That sign-in link or token didn't work — it may have expired or already have been used. Request a new one.",
-      "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below.",
-      "signedInAs": "Signing in as",
-      "freshAccount": "This account has no encryption passphrase yet — this device will set it. Make sure this is your account: once you connect, this device's library syncs to it."
+      "failed": "Could not connect. Check the link and try again."
     },
     "connected": {
       "statusTitle": "Status",

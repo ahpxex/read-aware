@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "即將推出"
   },
+  "syncConnect": {
+    "continue": "繼續",
+    "back": "返回",
+    "connect": "連線",
+    "connecting": "連線中…",
+    "connected": "同步已開啟。",
+    "failed": "無法連線。請檢查網路後重試。",
+    "intro": {
+      "heading": "你的書庫，在每台裝置上",
+      "everywhere": "書、劃線、筆記和讀到的位置，跟著你到每一台讀書的裝置。",
+      "resume": "在一台裝置上放下書，換一台接著讀，從停下的地方繼續。",
+      "private": "端對端加密：只有你能讀——ReadAware 也不能。"
+    },
+    "signIn": {
+      "lead": "登入你想用來保存書庫的帳號。",
+      "google": "使用 Google 登入",
+      "github": "使用 GitHub 登入",
+      "orEmail": "或使用電子郵件",
+      "emailLabel": "電子郵件",
+      "emailPlaceholder": "you@example.com",
+      "send": "傳送登入連結",
+      "sending": "傳送中…",
+      "sendFailed": "登入連結沒能送出。請檢查電子郵件地址後重試。",
+      "sent": "請至信箱收信，然後把登入連結或權杖貼到下方。",
+      "oauthStarted": "在瀏覽器完成登入，然後把頁面顯示的權杖貼到下方。",
+      "tokenLabel": "登入連結或權杖",
+      "verifying": "驗證中…",
+      "tokenInvalid": "登入連結或權杖無效——可能已過期或已被使用，請重新申請。",
+      "tokenRetry": "暫時無法驗證該權杖。請檢查網路後重試，權杖已保留在下方。"
+    },
+    "confirm": {
+      "signedInAs": "即將連結的帳號",
+      "freshAccount": "該帳號還沒有加密密語——下一步由你在本裝置設定。請確認這是你本人的帳號：連結後，本裝置的書庫會同步到該帳號。"
+    },
+    "secret": {
+      "passphraseLabel": "加密密語",
+      "createHint": "設定一個你記得住的密語。書庫離開本裝置前會用它加密，你的其他裝置也會要求輸入它。沒有人能替你重設它——下一步你會儲存一份復原包，以防忘記。",
+      "enterHint": "你第一次開啟同步時設定的密語。",
+      "tooShort": "至少 8 個字元。",
+      "wrongPassphrase": "密語與該帳號不符。",
+      "useRecoveryKey": "改用復原金鑰",
+      "usePassphrase": "改用密語",
+      "recoveryKeyLabel": "復原金鑰",
+      "recoveryKeyHint": "復原包裡那串分組的字母和數字，共 55 個字元。空格、連字號和大小寫都不影響。",
+      "recoveryKeyIncomplete": "這不是一串完整的復原金鑰。請檢查有沒有漏掉或重複的分組。",
+      "recoveryKeyTypo": "復原金鑰裡有輸入錯誤的字元。請對照復原包逐組檢查。",
+      "recoveryKeyNewer": "這串復原金鑰由較新版本的 ReadAware 產生。請更新 App 後重試。",
+      "wrongRecoveryKey": "這串復原金鑰屬於另一個帳號。",
+      "wrongRecoveryKeyTransport": "這串復原金鑰不屬於這台伺服器上的同步資料。",
+      "recoveryKeyNoKeys": "該帳號還沒有密語，所以也還沒有復原金鑰。請在本裝置設定密語。"
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "儲存你的復原包",
+      "body": "萬一忘了密語，復原包能讓你重新開啟同步的書庫。請把它放在安全的地方，例如密碼管理器，或印出來收好：任何拿到它的人都能讀取你同步的書庫。",
+      "save": "儲存復原包…",
+      "copy": "複製復原金鑰",
+      "later": "稍後再說",
+      "done": "完成",
+      "laterHint": "之後也可以在帳號設定裡儲存。"
+    },
+    "file": {
+      "title": "ReadAware 復原包",
+      "account": "帳號：{{account}}",
+      "key": "復原金鑰：{{recoveryKey}}",
+      "date": "儲存日期：{{date}}",
+      "use": "忘記密語時使用：當 ReadAware 在某台裝置上要求輸入密語時，選擇「改用復原金鑰」，然後輸入上面的復原金鑰。",
+      "keepSafe": "請妥善保管。任何拿到這串金鑰的人都能讀取你同步的書庫，ReadAware 也無法替你找回密語或這串金鑰。"
+    },
+    "saved": "復原包已儲存。",
+    "copied": "復原金鑰已複製。",
+    "saveFailed": "無法儲存復原包。",
+    "copyFailed": "無法複製復原金鑰。",
+    "recordFailed": "復原金鑰已經保存好，但本裝置沒能記下這一點，之後還會再提醒你。"
+  },
   "dataSync": {
     "title": "資料與同步",
     "description": "ReadAware 以本機優先：你的資料存放於此裝置。同步僅是加密的中繼，並非真實資料來源。",
@@ -483,31 +559,7 @@
       "action": "重新登入"
     },
     "connect": {
-      "emailLabel": "電子郵件",
-      "emailPlaceholder": "you@example.com",
-      "send": "傳送登入連結",
-      "sending": "傳送中…",
-      "sent": "請至信箱收信，然後把登入連結或權杖貼到下方。",
-      "tokenLabel": "登入連結或權杖",
-      "passphraseLabel": "加密密語",
-      "passphraseHint": "資料離開裝置前以它加密。第一台裝置設定密語，其他裝置必須輸入同一個。密語無法找回——忘記即無法解讀雲端資料。",
-      "passphraseTooShort": "至少 8 個字元。",
-      "connect": "連線",
-      "connecting": "連線中…",
-      "wrongPassphrase": "密語與該帳號不符。",
-      "failed": "連線失敗，請檢查連結後重試。",
-      "connected": "同步已開啟。",
-      "google": "使用 Google 登入",
-      "github": "使用 GitHub 登入",
-      "orEmail": "或使用電子郵件",
-      "oauthStarted": "在瀏覽器完成登入，然後把頁面顯示的權杖貼到下方。",
-      "back": "返回",
-      "tokenContinue": "繼續",
-      "verifying": "驗證中…",
-      "tokenInvalid": "登入連結或權杖無效——可能已過期或已被使用，請重新申請。",
-      "tokenRetry": "暫時無法驗證該權杖。請檢查網路後重試，權杖已保留在下方。",
-      "signedInAs": "即將連結的帳號",
-      "freshAccount": "該帳號尚未設定加密口令，將由本裝置設定。請確認這是你本人的帳號：連結後，本裝置的書庫會同步到該帳號。"
+      "failed": "連線失敗，請檢查連結後重試。"
     },
     "connected": {
       "statusTitle": "狀態",

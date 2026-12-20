@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "即将推出"
   },
+  "syncConnect": {
+    "continue": "继续",
+    "back": "返回",
+    "connect": "连接",
+    "connecting": "连接中…",
+    "connected": "同步已开启。",
+    "failed": "无法连接。请检查网络后重试。",
+    "intro": {
+      "heading": "你的书库，在每台设备上",
+      "everywhere": "书、划线、笔记和读到的位置，跟着你到每一台读书的设备。",
+      "resume": "在一台设备上放下书，换一台接着读，从停下的地方继续。",
+      "private": "端到端加密：只有你能读——ReadAware 也不能。"
+    },
+    "signIn": {
+      "lead": "登录你想用来保存书库的账号。",
+      "google": "使用 Google 登录",
+      "github": "使用 GitHub 登录",
+      "orEmail": "或使用邮箱",
+      "emailLabel": "邮箱",
+      "emailPlaceholder": "you@example.com",
+      "send": "发送登录链接",
+      "sending": "发送中…",
+      "sendFailed": "登录链接没能发出。请检查邮箱地址后重试。",
+      "sent": "去邮箱查收，然后把登录链接或令牌粘贴到下面。",
+      "oauthStarted": "在浏览器里完成登录，然后把页面显示的令牌粘贴到下面。",
+      "tokenLabel": "登录链接或令牌",
+      "verifying": "验证中…",
+      "tokenInvalid": "登录链接或令牌无效——可能已过期或已被使用，请重新申请。",
+      "tokenRetry": "暂时无法验证该令牌。请检查网络后重试，令牌已保留在下方。"
+    },
+    "confirm": {
+      "signedInAs": "即将连接的账号",
+      "freshAccount": "该账号还没有加密口令——下一步由你在本设备设定。请确认这是你本人的账号：连接后，本设备的书库会同步到该账号。"
+    },
+    "secret": {
+      "passphraseLabel": "加密口令",
+      "createHint": "设定一个你记得住的口令。书库离开本设备前会用它加密，你的其他设备也会要求输入它。没有人能替你重置它——下一步你会保存一份恢复包，以防忘记。",
+      "enterHint": "你第一次开启同步时设定的口令。",
+      "tooShort": "至少 8 个字符。",
+      "wrongPassphrase": "口令与该账号不匹配。",
+      "useRecoveryKey": "改用恢复密钥",
+      "usePassphrase": "改用口令",
+      "recoveryKeyLabel": "恢复密钥",
+      "recoveryKeyHint": "恢复包里那串分组的字母和数字，共 55 个字符。空格、连字符和大小写都不影响。",
+      "recoveryKeyIncomplete": "这不是一串完整的恢复密钥。请检查有没有漏掉或重复的分组。",
+      "recoveryKeyTypo": "恢复密钥里有输错的字符。请对照恢复包逐组检查。",
+      "recoveryKeyNewer": "这串恢复密钥由更新版本的 ReadAware 生成。请更新应用后重试。",
+      "wrongRecoveryKey": "这串恢复密钥属于另一个账号。",
+      "wrongRecoveryKeyTransport": "这串恢复密钥不属于这个服务器上的同步数据。",
+      "recoveryKeyNoKeys": "该账号还没有口令，所以也还没有恢复密钥。请在本设备设定口令。"
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "保存你的恢复包",
+      "body": "万一忘了口令，恢复包能让你重新打开同步的书库。请把它放在安全的地方，比如密码管理器，或打印出来收好：任何拿到它的人都能读取你同步的书库。",
+      "save": "保存恢复包…",
+      "copy": "复制恢复密钥",
+      "later": "以后再说",
+      "done": "完成",
+      "laterHint": "之后也可以在账号设置里保存。"
+    },
+    "file": {
+      "title": "ReadAware 恢复包",
+      "account": "账号：{{account}}",
+      "key": "恢复密钥：{{recoveryKey}}",
+      "date": "保存日期：{{date}}",
+      "use": "忘记口令时使用：当 ReadAware 在某台设备上要求输入口令时，选择“改用恢复密钥”，然后输入上面的恢复密钥。",
+      "keepSafe": "请妥善保管。任何拿到这串密钥的人都能读取你同步的书库，ReadAware 也无法替你找回口令或这串密钥。"
+    },
+    "saved": "恢复包已保存。",
+    "copied": "恢复密钥已复制。",
+    "saveFailed": "无法保存恢复包。",
+    "copyFailed": "无法复制恢复密钥。",
+    "recordFailed": "恢复密钥已经保存好，但本设备没能记下这一点，之后还会再提醒你。"
+  },
   "dataSync": {
     "title": "数据与同步",
     "description": "ReadAware 采用本地优先：你的数据保存在本设备上。同步只是加密中继，而非事实来源。",
@@ -483,31 +559,7 @@
       "action": "重新登录"
     },
     "connect": {
-      "emailLabel": "邮箱",
-      "emailPlaceholder": "you@example.com",
-      "send": "发送登录链接",
-      "sending": "发送中…",
-      "sent": "去邮箱查收，然后把登录链接或令牌粘贴到下面。",
-      "tokenLabel": "登录链接或令牌",
-      "passphraseLabel": "加密口令",
-      "passphraseHint": "数据离开设备前用它加密。第一台设备设定口令，其余设备必须输入同一个。口令无法找回——忘记即无法解读云端数据。",
-      "passphraseTooShort": "至少 8 个字符。",
-      "connect": "连接",
-      "connecting": "连接中…",
-      "wrongPassphrase": "口令与该账号不匹配。",
-      "failed": "连接失败，请检查链接后重试。",
-      "connected": "同步已开启。",
-      "google": "使用 Google 登录",
-      "github": "使用 GitHub 登录",
-      "orEmail": "或使用邮箱",
-      "oauthStarted": "在浏览器里完成登录，然后把页面显示的令牌粘贴到下面。",
-      "back": "返回",
-      "tokenContinue": "继续",
-      "verifying": "验证中…",
-      "tokenInvalid": "登录链接或令牌无效——可能已过期或已被使用，请重新申请。",
-      "tokenRetry": "暂时无法验证该令牌。请检查网络后重试，令牌已保留在下方。",
-      "signedInAs": "即将连接的账号",
-      "freshAccount": "该账号尚未设定加密口令，将由本设备设定。请确认这是你本人的账号：连接后，本设备的书库会同步到该账号。"
+      "failed": "连接失败，请检查链接后重试。"
     },
     "connected": {
       "statusTitle": "状态",

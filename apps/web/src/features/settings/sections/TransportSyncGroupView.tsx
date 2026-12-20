@@ -50,14 +50,30 @@ type TransportSyncGroupViewProps = {
   sync: ReturnType<typeof useSyncConnection>;
 };
 
-export function TransportSyncGroupView({
+export function TransportSyncGroupView(props: TransportSyncGroupViewProps) {
+  // The connect dialog sits beside the rows rather than inside the
+  // disconnected group: connecting flips the rows, and the dialog's last step
+  // — a first device's recovery kit — comes after that flip.
+  const dialogTransport = props.transports.find((entry) => entry.ref === props.connectRef) ?? null;
+  return (
+    <>
+      <TransportSyncRows {...props} />
+      <TransportConnectDialog
+        transport={dialogTransport}
+        onClose={() => props.onConnectRefChange(null)}
+        sync={props.sync}
+      />
+    </>
+  );
+}
+
+function TransportSyncRows({
   transports,
   status,
   backlog,
   bookBacklog,
   movingBookTitle,
   connectDisabled = false,
-  connectRef,
   onConnectRefChange,
   disconnectOpen,
   onDisconnectOpenChange,
@@ -90,7 +106,6 @@ export function TransportSyncGroupView({
   }
 
   if (!connectedHere) {
-    const dialogTransport = transports.find((entry) => entry.ref === connectRef) ?? null;
     return (
       <SettingsGroup title={t("dataSync.sync")}>
         {transports.map((transport, index) => (
@@ -106,7 +121,6 @@ export function TransportSyncGroupView({
             }
           />
         ))}
-        <TransportConnectDialog transport={dialogTransport} onClose={() => onConnectRefChange(null)} sync={sync} />
       </SettingsGroup>
     );
   }

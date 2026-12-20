@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "Demnächst"
   },
+  "syncConnect": {
+    "continue": "Weiter",
+    "back": "Zurück",
+    "connect": "Verbinden",
+    "connecting": "Verbinde…",
+    "connected": "Synchronisierung ist aktiv.",
+    "failed": "Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+    "intro": {
+      "heading": "Deine Bibliothek auf jedem Gerät",
+      "everywhere": "Deine Bücher, Markierungen, Notizen und deine Leseposition begleiten dich auf jedes Gerät, auf dem du liest.",
+      "resume": "Leg ein Buch auf einem Gerät weg und lies auf einem anderen genau dort weiter, wo du aufgehört hast.",
+      "private": "Ende-zu-Ende-verschlüsselt: Nur du kannst es lesen – nicht einmal ReadAware."
+    },
+    "signIn": {
+      "lead": "Melde dich mit dem Konto an, in dem deine Bibliothek liegen soll.",
+      "google": "Mit Google fortfahren",
+      "github": "Mit GitHub fortfahren",
+      "orEmail": "oder per E-Mail",
+      "emailLabel": "E-Mail",
+      "emailPlaceholder": "du@beispiel.de",
+      "send": "Anmeldelink senden",
+      "sending": "Wird gesendet…",
+      "sendFailed": "Der Anmeldelink konnte nicht gesendet werden. Prüfe die Adresse und versuche es erneut.",
+      "sent": "Prüfe dein Postfach und füge den Anmeldelink oder das Token unten ein.",
+      "oauthStarted": "Schließe die Anmeldung im Browser ab und füge das angezeigte Token unten ein.",
+      "tokenLabel": "Anmeldelink oder Token",
+      "verifying": "Wird geprüft…",
+      "tokenInvalid": "Dieser Anmelde-Link oder Token hat nicht funktioniert — er ist möglicherweise abgelaufen oder bereits verwendet. Fordere einen neuen an.",
+      "tokenRetry": "Dieser Token konnte gerade nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut — der Token bleibt unten erhalten."
+    },
+    "confirm": {
+      "signedInAs": "Verbindung als",
+      "freshAccount": "Für dieses Konto ist noch keine Verschlüsselungspassphrase festgelegt — du wählst sie im nächsten Schritt auf diesem Gerät. Stelle sicher, dass es dein Konto ist: Nach dem Verbinden wird die Bibliothek dieses Geräts dorthin synchronisiert."
+    },
+    "secret": {
+      "passphraseLabel": "Verschlüsselungspassphrase",
+      "createHint": "Wähle eine, die du dir merken kannst. Deine Bibliothek wird damit verschlüsselt, bevor sie dieses Gerät verlässt, und deine anderen Geräte fragen danach. Niemand kann sie für dich zurücksetzen – als Nächstes speicherst du ein Wiederherstellungskit, falls du sie vergisst.",
+      "enterHint": "Die Passphrase, die du beim ersten Einschalten der Synchronisierung gewählt hast.",
+      "tooShort": "Mindestens 8 Zeichen.",
+      "wrongPassphrase": "Die Passphrase passt nicht zu diesem Konto.",
+      "useRecoveryKey": "Stattdessen Wiederherstellungsschlüssel verwenden",
+      "usePassphrase": "Stattdessen Passphrase verwenden",
+      "recoveryKeyLabel": "Wiederherstellungsschlüssel",
+      "recoveryKeyHint": "Aus deinem Wiederherstellungskit: 55 Buchstaben und Ziffern in Gruppen. Leerzeichen, Bindestriche und Groß-/Kleinschreibung spielen keine Rolle.",
+      "recoveryKeyIncomplete": "Das ist kein vollständiger Wiederherstellungsschlüssel. Prüfe, ob eine Gruppe fehlt oder doppelt eingegeben ist.",
+      "recoveryKeyTypo": "In diesem Wiederherstellungsschlüssel steckt ein Tippfehler. Vergleiche ihn Gruppe für Gruppe mit deinem Kit.",
+      "recoveryKeyNewer": "Dieser Wiederherstellungsschlüssel stammt aus einer neueren Version von ReadAware. Aktualisiere die App und versuche es erneut.",
+      "wrongRecoveryKey": "Dieser Wiederherstellungsschlüssel gehört zu einem anderen Konto.",
+      "wrongRecoveryKeyTransport": "Dieser Wiederherstellungsschlüssel gehört nicht zu den Sync-Daten auf diesem Server.",
+      "recoveryKeyNoKeys": "Dieses Konto hat noch keine Passphrase und daher auch keinen Wiederherstellungsschlüssel. Lege stattdessen auf diesem Gerät eine Passphrase fest."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Speichere dein Wiederherstellungskit",
+      "body": "Falls du deine Passphrase einmal vergisst, bringt dich das Wiederherstellungskit zurück in deine synchronisierte Bibliothek. Bewahre es sicher auf, etwa in einem Passwortmanager oder ausgedruckt: Wer es hat, kann deine synchronisierte Bibliothek lesen.",
+      "save": "Wiederherstellungskit speichern…",
+      "copy": "Wiederherstellungsschlüssel kopieren",
+      "later": "Später",
+      "done": "Fertig",
+      "laterHint": "Du kannst es auch später in deinen Kontoeinstellungen speichern."
+    },
+    "file": {
+      "title": "ReadAware-Wiederherstellungskit",
+      "account": "Konto: {{account}}",
+      "key": "Wiederherstellungsschlüssel: {{recoveryKey}}",
+      "date": "Gespeichert am: {{date}}",
+      "use": "Verwende es, wenn du deine Passphrase vergisst: Wenn ReadAware auf einem Gerät nach deiner Passphrase fragt, wähle „Stattdessen Wiederherstellungsschlüssel verwenden“ und gib den Schlüssel oben ein.",
+      "keepSafe": "Bewahre es sicher auf. Wer diesen Schlüssel hat, kann deine synchronisierte Bibliothek lesen, und ReadAware kann weder deine Passphrase noch diesen Schlüssel für dich wiederherstellen."
+    },
+    "saved": "Wiederherstellungskit gespeichert.",
+    "copied": "Wiederherstellungsschlüssel kopiert.",
+    "saveFailed": "Das Wiederherstellungskit konnte nicht gespeichert werden.",
+    "copyFailed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden.",
+    "recordFailed": "Dein Wiederherstellungsschlüssel ist gesichert, aber dieses Gerät konnte das nicht vermerken. Es erinnert dich später erneut."
+  },
   "dataSync": {
     "title": "Daten & Sync",
     "description": "ReadAware ist lokal-first: Deine Daten liegen auf diesem Gerät. Sync ist ein verschlüsseltes Relay, keine Quelle der Wahrheit.",
@@ -484,31 +560,7 @@
       "action": "Erneut anmelden"
     },
     "connect": {
-      "emailLabel": "E-Mail",
-      "emailPlaceholder": "du@beispiel.de",
-      "send": "Anmeldelink senden",
-      "sending": "Wird gesendet…",
-      "sent": "Prüfe dein Postfach und füge den Anmeldelink oder das Token unten ein.",
-      "tokenLabel": "Anmeldelink oder Token",
-      "passphraseLabel": "Verschlüsselungspassphrase",
-      "passphraseHint": "Sie verschlüsselt deine Daten, bevor sie dieses Gerät verlassen. Das erste Gerät legt sie fest; jedes weitere muss dieselbe eingeben. Sie ist nicht wiederherstellbar — vergisst du sie, bleiben synchronisierte Daten unlesbar.",
-      "passphraseTooShort": "Mindestens 8 Zeichen.",
-      "connect": "Verbinden",
-      "connecting": "Verbinde…",
-      "wrongPassphrase": "Die Passphrase passt nicht zu diesem Konto.",
-      "failed": "Verbindung fehlgeschlagen. Prüfe den Link und versuche es erneut.",
-      "connected": "Synchronisierung ist aktiv.",
-      "google": "Mit Google fortfahren",
-      "github": "Mit GitHub fortfahren",
-      "orEmail": "oder per E-Mail",
-      "oauthStarted": "Schließe die Anmeldung im Browser ab und füge das angezeigte Token unten ein.",
-      "back": "Zurück",
-      "tokenContinue": "Weiter",
-      "verifying": "Wird geprüft…",
-      "tokenInvalid": "Dieser Anmelde-Link oder Token hat nicht funktioniert — er ist möglicherweise abgelaufen oder bereits verwendet. Fordere einen neuen an.",
-      "tokenRetry": "Dieser Token konnte gerade nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut — der Token bleibt unten erhalten.",
-      "signedInAs": "Verbindung als",
-      "freshAccount": "Für dieses Konto ist noch keine Verschlüsselungspassphrase festgelegt — dieses Gerät legt sie fest. Stelle sicher, dass es dein Konto ist: Nach dem Verbinden wird die Bibliothek dieses Geräts dorthin synchronisiert."
+      "failed": "Verbindung fehlgeschlagen. Prüfe den Link und versuche es erneut."
     },
     "connected": {
       "statusTitle": "Status",

@@ -389,6 +389,82 @@
   "pendingBadge": {
     "comingSoon": "Bientôt disponible"
   },
+  "syncConnect": {
+    "continue": "Continuer",
+    "back": "Retour",
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "connected": "La synchronisation est activée.",
+    "failed": "Connexion impossible. Vérifiez votre connexion Internet et réessayez.",
+    "intro": {
+      "heading": "Votre bibliothèque, sur tous vos appareils",
+      "everywhere": "Vos livres, surlignages, notes et l'endroit où vous en êtes vous suivent sur chaque appareil où vous lisez.",
+      "resume": "Posez un livre sur un appareil et reprenez-le sur un autre, là où vous vous étiez arrêté.",
+      "private": "Chiffré de bout en bout : vous seul pouvez le lire, pas même ReadAware."
+    },
+    "signIn": {
+      "lead": "Connectez-vous avec le compte où conserver votre bibliothèque.",
+      "google": "Continuer avec Google",
+      "github": "Continuer avec GitHub",
+      "orEmail": "ou par e-mail",
+      "emailLabel": "E-mail",
+      "emailPlaceholder": "vous@exemple.com",
+      "send": "Envoyer le lien de connexion",
+      "sending": "Envoi…",
+      "sendFailed": "Impossible d'envoyer le lien de connexion. Vérifiez l'adresse et réessayez.",
+      "sent": "Consultez votre boîte mail, puis collez le lien ou le jeton ci-dessous.",
+      "oauthStarted": "Terminez la connexion dans le navigateur, puis collez le jeton affiché ci-dessous.",
+      "tokenLabel": "Lien ou jeton de connexion",
+      "verifying": "Vérification…",
+      "tokenInvalid": "Ce lien ou jeton de connexion n'a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
+      "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous."
+    },
+    "confirm": {
+      "signedInAs": "Connexion en tant que",
+      "freshAccount": "Ce compte n'a pas encore de phrase secrète de chiffrement — vous la choisirez à l'étape suivante, sur cet appareil. Assurez-vous que c'est votre compte : une fois connecté, la bibliothèque de cet appareil y sera synchronisée."
+    },
+    "secret": {
+      "passphraseLabel": "Phrase secrète de chiffrement",
+      "createHint": "Choisissez-en une dont vous vous souviendrez. Votre bibliothèque est chiffrée avec elle avant de quitter cet appareil, et vos autres appareils vous la demanderont. Personne ne peut la réinitialiser pour vous : vous enregistrerez ensuite un kit de récupération, au cas où vous l'oublieriez.",
+      "enterHint": "La phrase secrète choisie la première fois que vous avez activé la synchronisation.",
+      "tooShort": "Au moins 8 caractères.",
+      "wrongPassphrase": "Cette phrase secrète ne correspond pas à ce compte.",
+      "useRecoveryKey": "Utiliser plutôt la clé de récupération",
+      "usePassphrase": "Utiliser plutôt la phrase secrète",
+      "recoveryKeyLabel": "Clé de récupération",
+      "recoveryKeyHint": "Celle de votre kit de récupération : 55 lettres et chiffres en groupes. Les espaces, tirets et majuscules n'ont pas d'importance.",
+      "recoveryKeyIncomplete": "Ce n'est pas une clé de récupération complète. Vérifiez qu'aucun groupe ne manque ni n'est en double.",
+      "recoveryKeyTypo": "Il y a une faute de frappe dans cette clé de récupération. Comparez-la avec votre kit, groupe par groupe.",
+      "recoveryKeyNewer": "Cette clé de récupération a été créée par une version plus récente de ReadAware. Mettez l'app à jour, puis réessayez.",
+      "wrongRecoveryKey": "Cette clé de récupération appartient à un autre compte.",
+      "wrongRecoveryKeyTransport": "Cette clé de récupération ne correspond pas aux données synchronisées de ce serveur.",
+      "recoveryKeyNoKeys": "Ce compte n'a pas encore de phrase secrète, donc pas encore de clé de récupération. Choisissez plutôt une phrase secrète sur cet appareil."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Enregistrez votre kit de récupération",
+      "body": "Si vous oubliez un jour votre phrase secrète, le kit de récupération vous rend l'accès à votre bibliothèque synchronisée. Conservez-le en lieu sûr, par exemple dans un gestionnaire de mots de passe ou imprimé : quiconque le possède peut lire votre bibliothèque synchronisée.",
+      "save": "Enregistrer le kit de récupération…",
+      "copy": "Copier la clé de récupération",
+      "later": "Plus tard",
+      "done": "Terminé",
+      "laterHint": "Vous pourrez aussi l'enregistrer plus tard depuis les réglages de votre compte."
+    },
+    "file": {
+      "title": "Kit de récupération ReadAware",
+      "account": "Compte : {{account}}",
+      "key": "Clé de récupération : {{recoveryKey}}",
+      "date": "Enregistré le : {{date}}",
+      "use": "Utilisez-le si vous oubliez votre phrase secrète : quand ReadAware vous la demande sur un appareil, choisissez « Utiliser plutôt la clé de récupération » et saisissez la clé ci-dessus.",
+      "keepSafe": "Conservez-le en lieu sûr. Quiconque possède cette clé peut lire votre bibliothèque synchronisée, et ReadAware ne peut récupérer pour vous ni votre phrase secrète ni cette clé."
+    },
+    "saved": "Kit de récupération enregistré.",
+    "copied": "Clé de récupération copiée.",
+    "saveFailed": "Impossible d'enregistrer le kit de récupération.",
+    "copyFailed": "Impossible de copier la clé de récupération.",
+    "recordFailed": "Votre clé de récupération est conservée, mais cet appareil n'a pas pu le noter. Il vous le rappellera."
+  },
   "dataSync": {
     "title": "Données et synchronisation",
     "description": "ReadAware est local d’abord : vos données résident sur cet appareil. La synchronisation est un relais chiffré, pas une source de vérité.",
@@ -484,31 +560,7 @@
       "action": "Se reconnecter"
     },
     "connect": {
-      "emailLabel": "E-mail",
-      "emailPlaceholder": "vous@exemple.com",
-      "send": "Envoyer le lien de connexion",
-      "sending": "Envoi…",
-      "sent": "Consultez votre boîte mail, puis collez le lien ou le jeton ci-dessous.",
-      "tokenLabel": "Lien ou jeton de connexion",
-      "passphraseLabel": "Phrase secrète de chiffrement",
-      "passphraseHint": "Elle chiffre vos données avant qu'elles ne quittent cet appareil. Le premier appareil la définit ; chaque autre doit saisir la même. Elle est irrécupérable — si vous l'oubliez, les données synchronisées deviennent illisibles.",
-      "passphraseTooShort": "Au moins 8 caractères.",
-      "connect": "Connecter",
-      "connecting": "Connexion…",
-      "wrongPassphrase": "Cette phrase secrète ne correspond pas à ce compte.",
-      "failed": "Connexion impossible. Vérifiez le lien et réessayez.",
-      "connected": "La synchronisation est activée.",
-      "google": "Continuer avec Google",
-      "github": "Continuer avec GitHub",
-      "orEmail": "ou par e-mail",
-      "oauthStarted": "Terminez la connexion dans le navigateur, puis collez le jeton affiché ci-dessous.",
-      "back": "Retour",
-      "tokenContinue": "Continuer",
-      "verifying": "Vérification…",
-      "tokenInvalid": "Ce lien ou jeton de connexion n'a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
-      "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous.",
-      "signedInAs": "Connexion en tant que",
-      "freshAccount": "Ce compte n'a pas encore de phrase secrète de chiffrement — cet appareil la définira. Assurez-vous que c'est votre compte : une fois connecté, la bibliothèque de cet appareil y sera synchronisée."
+      "failed": "Connexion impossible. Vérifiez le lien et réessayez."
     },
     "connected": {
       "statusTitle": "État",

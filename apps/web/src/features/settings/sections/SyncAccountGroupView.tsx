@@ -78,7 +78,21 @@ type SyncAccountGroupViewProps = {
   sync: ReturnType<typeof useSyncConnection>;
 };
 
-export function SyncAccountGroupView({
+export function SyncAccountGroupView(props: SyncAccountGroupViewProps) {
+  // The connect dialog sits beside the rows rather than inside one state's
+  // group: connecting flips the rows from disconnected to connected, and the
+  // dialog's last step — a first device's recovery kit — comes after that
+  // flip. Here it keeps its place, and its state, across it. Connected, it is
+  // the re-login for a rejected session (or a deep-linked token).
+  return (
+    <>
+      <SyncAccountRows {...props} />
+      <SyncConnectDialog open={props.connectOpen} onClose={() => props.onConnectOpenChange(false)} sync={props.sync} />
+    </>
+  );
+}
+
+function SyncAccountRows({
   supported,
   connected,
   status,
@@ -87,7 +101,6 @@ export function SyncAccountGroupView({
   backlog,
   bookBacklog,
   movingBookTitle,
-  connectOpen,
   onConnectOpenChange,
   disconnectOpen,
   onDisconnectOpenChange,
@@ -127,7 +140,6 @@ export function SyncAccountGroupView({
             </Button>
           }
         />
-        <SyncConnectDialog open={connectOpen} onClose={() => onConnectOpenChange(false)} sync={sync} />
       </SettingsGroup>
     );
   }
@@ -271,9 +283,6 @@ export function SyncAccountGroupView({
       )}
       <SyncBookBacklogRows bookBacklog={bookBacklog} overLimit={overLimit} />
       <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
-      {/* Re-login for a rejected session: the same connect flow, reached from
-          the "sign in again" control above (or a deep-linked token). */}
-      <SyncConnectDialog open={connectOpen} onClose={() => onConnectOpenChange(false)} sync={sync} />
       <SyncDisconnectDialog
         open={disconnectOpen}
         busy={sync.busy || deletingAccount}

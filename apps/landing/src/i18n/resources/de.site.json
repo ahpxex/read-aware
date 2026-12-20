@@ -57,7 +57,7 @@
     "pluginAlt": "Das Plugin-Panel von ReadAware — Wörterbuch, Themes und RSS-Reader, jedes in seiner Sandbox, manche geben dem Assistenten neue Werkzeuge.",
     "pluginCaption": "Stimmen, Wörterbücher, Themes, Feeds — und Werkzeuge für den Assistenten.",
     "syncTitle": "Dein Lesen folgt dir",
-    "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten — über das ReadAware-Relay (50 MB kostenlos, bezahlte Tarife erweitern den Speicher) oder über deinen eigenen WebDAV-Server (z. B. Nextcloud) per WebDAV-Sync-Plugin ohne ReadAware-Konto. Der Server speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
+    "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten — über das ReadAware-Relay (kostenlos: Notizen und Fortschritt unbegrenzt, dazu 50 MB Buchdateien; bezahlte Tarife fassen ganze Bibliotheken) oder über deinen eigenen WebDAV-Server (z. B. Nextcloud) per WebDAV-Sync-Plugin ohne ReadAware-Konto. Der Server speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
     "inShortTitle": "Kurz gesagt",
     "notes": [
       {
@@ -93,9 +93,9 @@
   },
   "pricing": {
     "metaTitle": "Preise: Kostenloser Reader, E2E-Sync & KI — ReadAware",
-    "metaDescription": "Der Reader ist kostenlos – inklusive lokaler Bücher, Notizen und BYOK-KI. 50 MB verschlüsselter Sync gratis; Tarife erweitern Speicher und integrierte KI.",
+    "metaDescription": "Kostenloser Reader mit lokalen Büchern, Notizen und BYOK-KI. Fortschritt, Markierungen und Notizen synchronisieren gratis, dazu 50 MB Buchdateien.",
     "title": "Preise",
-    "lead": "Der Reader ist kostenlos, einschließlich lokaler Bibliothek, Anmerkungen und KI mit eigenem Schlüssel. Kostenlose Konten enthalten 50 MB verschlüsselten Sync. Bezahlte Tarife erweitern den Speicher; Pro und Max bieten auch integrierte KI.",
+    "lead": "Der Reader ist kostenlos, einschließlich lokaler Bibliothek, Anmerkungen und KI mit eigenem Schlüssel. Kostenlose Konten synchronisieren Fortschritt, Markierungen, Notizen und Gedächtnis ohne praktische Grenze, dazu 50 MB Buchdateien. Bezahlte Tarife fassen ganze Bibliotheken; Pro und Max bieten auch integrierte KI.",
     "perMonth": "/Monat",
     "recommended": "Empfohlen",
     "ctaFree": "Herunterladen",
@@ -111,6 +111,7 @@
       "Mit deinem eigenen Schlüssel brauchst du in keinem Tarif ein ReadAware-KI-Abo. Dein Modellanbieter kann API-Nutzung berechnen.",
       "Synchronisierte Daten sind Ende-zu-Ende-verschlüsselt. Der Server speichert nur unlesbaren Geheimtext; die Passphrase verlässt deine Geräte nie. Mit dem WebDAV-Sync-Plugin kannst du dieselbe verschlüsselte Bibliothek kostenlos und ohne ReadAware-Konto über deinen eigenen WebDAV-Server (z. B. Nextcloud) synchronisieren.",
       "Anfragen der integrierten KI laufen über unser Relay per TLS zum Modellanbieter und werden nie protokolliert oder gespeichert — gemessen werden nur Token-Zahlen. Wenn dir dieser Kompromiss nicht passt, nimm deinen eigenen Schlüssel.",
+      "Fortschritt, Markierungen, Notizen und Gedächtnis synchronisieren in jedem Tarif ohne praktische Grenze. Fair-Use-Obergrenzen verhindern nur Missbrauch: im Free-Tarif 2,5 Millionen synchronisierte Änderungen und 1 GB für größere Einträge wie lange KI-Gespräche und Sync-Checkpoints — weit mehr, als normales Lesen braucht. Der Speicher eines Tarifs gilt für Buchdateien.",
       "Ein Downgrade löscht niemals etwas. Konten über dem Kontingent lesen und laden weiter; nur neue Uploads pausieren."
     ],
     "plans": [
@@ -123,7 +124,8 @@
           "Alle Lesefunktionen — EPUB, PDF, MOBI und mehr",
           "KI-Chat und Gedächtnis mit eigenem API-Schlüssel",
           "Alle Daten lokal, auf deiner Festplatte",
-          "50 MB verschlüsselte Synchronisation zum Ausprobieren"
+          "Unbegrenzter Sync von Fortschritt, Markierungen und Notizen",
+          "50 MB synchronisierte Buchdateien"
         ]
       },
       {
@@ -132,7 +134,7 @@
         "price": "5 $",
         "tagline": "Deine Bibliothek auf jedem Gerät. Den KI-Schlüssel bringst du mit.",
         "features": [
-          "10 GB Ende-zu-Ende-verschlüsselte Synchronisation",
+          "10 GB Ende-zu-Ende-verschlüsselte Buchdateien",
           "Ganze Bibliothek, Anmerkungen, Fortschritt, Gedächtnis",
           "Unbegrenzt viele Geräte",
           "KI mit eigenem Schlüssel"
@@ -159,7 +161,7 @@
         "features": [
           "Alles aus Pro",
           "30.000 KI-Credits im Monat",
-          "100 GB verschlüsselte Synchronisation",
+          "100 GB verschlüsselte Buchdateien",
           "Neue Modelle zuerst"
         ]
       }

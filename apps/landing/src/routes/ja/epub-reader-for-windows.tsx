@@ -52,8 +52,8 @@ export const Route = createFileRoute("/ja/epub-reader-for-windows")({
       <p>
         アカウント不要で読書と注釈を始められます。エンドツーエンド暗号化同期を使えば
         <Link to="/ja/epub-reader-for-android/">Android 版</Link>や macOS・Linux・iOS ベータ版と同期可能。ReadAware
-        リレー（無料 50 MB）に加え、WebDAV 同期プラグインで Nextcloud などの独自 WebDAV
-        サーバーもアカウント不要で使えます。詳細は<Link to="/ja/pricing/">料金プラン</Link>と
+        リレー（無料でもメモと進捗は無制限、本のファイルは 50 MB まで）に加え、WebDAV 同期プラグインで Nextcloud
+        などの独自 WebDAV サーバーもアカウント不要で使えます。詳細は<Link to="/ja/pricing/">料金プラン</Link>と
         <Link to="/ja/privacy/">プライバシーポリシー</Link>をご確認ください。
       </p>
     </TopicPage>

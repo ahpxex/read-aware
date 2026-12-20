@@ -51,8 +51,9 @@ export const Route = createFileRoute("/zh-hant/epub-reader-for-windows")({
       <p>
         無需帳號即可匯入、閱讀與作筆記。可選端對端加密同步讓你在
         <Link to="/zh-hant/epub-reader-for-android/">Android 手機</Link>
-        接著讀：可使用 ReadAware 中繼（免費含 50 MB，付費擴充）或透過 WebDAV 同步外掛連接 Nextcloud 等自架伺服器，無需
-        ReadAware 帳號。詳見<Link to="/zh-hant/pricing/">定價方案</Link>與<Link to="/zh-hant/privacy/">隱私政策</Link>。
+        接著讀：可使用 ReadAware 中繼（免費帳號筆記與進度不限量，書籍檔案 50 MB，付費擴充）或透過 WebDAV 同步外掛連接
+        Nextcloud 等自架伺服器，無需 ReadAware 帳號。詳見<Link to="/zh-hant/pricing/">定價方案</Link>與
+        <Link to="/zh-hant/privacy/">隱私政策</Link>。
       </p>
     </TopicPage>
   ),

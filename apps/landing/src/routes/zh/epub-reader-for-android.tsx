@@ -41,9 +41,10 @@ export const Route = createFileRoute("/zh/epub-reader-for-android")({
       </p>
       <h2>手机与电脑，接着读同一段</h2>
       <p>
-        可选同步使用端到端加密，传输书籍、批注、笔记和阅读进度。既可以用 ReadAware 中继（免费账户有 50 MB 同步额度，Sync
-        付费方案扩容，Pro 和 Max 还包含内置 AI），也可以通过 WebDAV 同步插件连接 Nextcloud、坚果云等自己的 WebDAV
-        服务器，无需 ReadAware 账号。请妥善保管加密口令，服务端无法代你恢复。桌面端支持
+        可选同步使用端到端加密，传输书籍、批注、笔记和阅读进度。既可以用 ReadAware
+        中继（免费账户的笔记与进度同步不限量，另有 50 MB 书籍文件额度；Sync 付费方案扩容，Pro 和 Max 还包含内置
+        AI），也可以通过 WebDAV 同步插件连接 Nextcloud、坚果云等自己的 WebDAV 服务器，无需 ReadAware
+        账号。请妥善保管加密口令，服务端无法代你恢复。桌面端支持
         <Link to="/zh/epub-reader-for-windows/">Windows</Link>、macOS 和 Linux。
       </p>
       <h2>本地阅读与远程 AI 分开选择</h2>
@@ -71,7 +72,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "离线阅读和同步都免费吗？",
     answer:
-      "离线阅读、划线和笔记免费，不需要账号。免费账户提供 50 MB 加密同步额度；更大同步空间和内置 AI 由可选付费方案提供。",
+      "离线阅读、划线和笔记免费，不需要账号。免费账户可不限量加密同步笔记与进度，另含 50 MB 书籍文件额度；更大的书籍同步空间和内置 AI 由可选付费方案提供。",
   },
   {
     question: "截图是真实 Android 界面吗？",

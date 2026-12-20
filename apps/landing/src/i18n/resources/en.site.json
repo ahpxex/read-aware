@@ -57,7 +57,7 @@
     "pluginAlt": "The ReadAware plugin panel — dictionary, themes, and RSS reader installed, each in its own sandbox, some handing the assistant new tools.",
     "pluginCaption": "Voices, dictionaries, themes, feeds — and tools the assistant picks up.",
     "syncTitle": "Your reading follows you",
-    "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Sync through the ReadAware relay (50 MB free; paid plans expand storage) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Remote storage only ever holds ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
+    "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Sync through the ReadAware relay (free accounts: unlimited notes and progress plus 50 MB of book files; paid plans hold whole libraries) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Remote storage only ever holds ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
     "inShortTitle": "In short",
     "notes": [
       {
@@ -93,9 +93,9 @@
   },
   "pricing": {
     "metaTitle": "Pricing: Free Reader, Encrypted Sync & Built-In AI — ReadAware",
-    "metaDescription": "ReadAware is free for local books, annotations, and BYOK AI. Free accounts include 50 MB of encrypted sync; paid plans add storage and optional built-in AI.",
+    "metaDescription": "Free reader with local books, annotations, and BYOK AI. Free sync of progress, highlights, and notes, plus 50 MB of book files; paid plans add storage and AI.",
     "title": "Pricing",
-    "lead": "The reader is free, including local books, annotations, and BYOK AI. Free accounts include 50 MB of encrypted sync. Paid plans expand storage; Pro and Max also include built-in AI.",
+    "lead": "The reader is free, including local books, annotations, and BYOK AI. Free accounts sync progress, highlights, notes, and memory with no practical limit, plus 50 MB of book files. Paid plans hold whole libraries; Pro and Max also include built-in AI.",
     "perMonth": "/month",
     "recommended": "Recommended",
     "ctaFree": "Download",
@@ -111,6 +111,7 @@
       "ReadAware charges no AI subscription fee for using your own key on any plan. Your model provider may charge for API usage.",
       "Synced data is end-to-end encrypted. The server stores ciphertext it cannot read; the passphrase never leaves your devices. Prefer self-hosting? The WebDAV Sync plugin syncs the same encrypted library through your own WebDAV server (Nextcloud, Jianguoyun, etc.) for free, with no ReadAware account needed.",
       "Built-in AI requests pass through our relay to the model provider over TLS and are never logged or stored — only token counts are metered. If that trade-off isn't for you, use your own key.",
+      "Syncing progress, highlights, notes, and memory has no practical limit on any plan. Fair-use ceilings exist only to stop abuse: on Free, 2.5 million synced changes and 1 GB of larger items such as long AI conversations and sync checkpoints — well beyond everyday reading. A plan's listed storage is for book files.",
       "Downgrading never deletes anything. Over-quota accounts keep reading and downloading their data; only new uploads pause."
     ],
     "plans": [
@@ -123,7 +124,8 @@
           "Every reader feature — EPUB, PDF, MOBI and more",
           "AI chat and memory with your own API key",
           "All data local, on your disk",
-          "50 MB encrypted sync to try multi-device"
+          "Unlimited encrypted sync of progress, highlights, and notes",
+          "50 MB of synced book files"
         ]
       },
       {
@@ -132,7 +134,7 @@
         "price": "$5",
         "tagline": "Your library on every device. You bring the AI key.",
         "features": [
-          "10 GB end-to-end-encrypted sync",
+          "10 GB of end-to-end-encrypted book files",
           "Whole library, annotations, progress, memory",
           "Unlimited devices",
           "Bring your own AI key"
@@ -159,7 +161,7 @@
         "features": [
           "Everything in Pro",
           "30,000 AI credits a month",
-          "100 GB encrypted sync",
+          "100 GB of encrypted book files",
           "First in line for new AI models"
         ]
       }

@@ -55,9 +55,10 @@ export const Route = createFileRoute("/epub-reader-for-windows")({
       <h2>Your desktop reading, on your phone too</h2>
       <p>
         ReadAware also runs on macOS, Linux, <Link to="/epub-reader-for-android/">Android</Link>, and iOS (public
-        TestFlight beta). With optional end-to-end encrypted sync — through the ReadAware relay (50 MB free) or your own
-        WebDAV server via the WebDAV Sync plugin — your books, highlights, and place in each of them follow you between
-        machines, while the remote server only ever stores ciphertext.
+        TestFlight beta). With optional end-to-end encrypted sync — through the ReadAware relay (free: unlimited notes
+        and progress, 50 MB of book files) or your own WebDAV server via the WebDAV Sync plugin — your books,
+        highlights, and place in each of them follow you between machines, while the remote server only ever stores
+        ciphertext.
       </p>
     </TopicPage>
   ),
@@ -67,7 +68,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is the Windows version free?",
     answer:
-      "Yes. Reading, highlights, notes, plugins, and the assistant with your own API key are free and complete. Free accounts include 50 MB of encrypted sync. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
+      "Yes. Reading, highlights, notes, plugins, and the assistant with your own API key are free and complete. Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
   },
   {
     question: "Windows warned me about an unrecognized app — is that expected?",

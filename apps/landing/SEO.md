@@ -13,7 +13,7 @@ translations belong in `availableLocales`. Unknown production URLs return 404;
 the standalone `/sync/login/` document remains separate and has no analytics.
 
 Facts must match the shipping app and relay: AGPL-3.0, local offline reading,
-50 MB free encrypted relay sync, free self-hosted WebDAV E2E sync via the
+free encrypted relay sync of notes and progress plus 50 MB of book files, free self-hosted WebDAV E2E sync via the
 WebDAV Sync plugin, paid storage expansion, optional remote AI (BYOK provider
 fees or Pro/Max bundled usage), signed/notarized macOS, unsigned Windows,
 signed ARM64 Android APK, public iOS TestFlight beta. Local storage and sync

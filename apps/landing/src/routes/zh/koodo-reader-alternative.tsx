@@ -64,7 +64,7 @@ export const Route = createFileRoute("/zh/koodo-reader-alternative")({
             <tr>
               <td>官方云同步</td>
               <td>Koodo Cloud</td>
-              <td>ReadAware 端到端加密中继（免费含 50 MB，付费扩容）</td>
+              <td>ReadAware 端到端加密中继（免费账户笔记与进度不限量，书籍文件 50 MB，付费扩容）</td>
             </tr>
             <tr>
               <td>支持格式（无 DRM）</td>
@@ -89,8 +89,8 @@ export const Route = createFileRoute("/zh/koodo-reader-alternative")({
       <p>
         如果你已经在用坚果云、Nextcloud 或自建 NAS 的 WebDAV，在 ReadAware 插件市场启用官方 <strong>WebDAV 同步</strong>
         插件即可使用。书籍、划线、笔记、阅读进度与 AI 记忆在离开设备前会先用你的口令完成端到端加密，WebDAV
-        服务器只存密文；整个过程完全免费，不需要注册 ReadAware 账号。如果不想自己折腾服务器，也可以使用免费的 50 MB
-        ReadAware 加密中继额度。
+        服务器只存密文；整个过程完全免费，不需要注册 ReadAware 账号。如果不想自己折腾服务器，也可以使用 ReadAware
+        加密中继：免费账户的笔记与进度同步不限量，另含 50 MB 书籍文件额度。
       </p>
 
       <h2>不止于看书：书库管理、AI 记忆与迁移</h2>

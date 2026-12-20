@@ -105,9 +105,9 @@ export const Route = createFileRoute("/zh/ai-ebook-reader")({
 
       <h2>把隐私边界说清楚：本地存储不等于 AI 离线推理</h2>
       <p>
-        你的书库、划线、笔记和阅读记忆保存在本机；跨设备同步通过 ReadAware 中继（免费含 50 MB）或 WebDAV
-        同步插件（Nextcloud、坚果云等，免费且无需 ReadAware 账号）进行端到端加密。但调用 AI 需要联网：ReadAware
-        会把与当前问题相关的段落、记忆和提示词通过 HTTPS 发送给你选择的远程模型服务商。自带 API Key
+        你的书库、划线、笔记和阅读记忆保存在本机；跨设备同步通过 ReadAware 中继（免费账户笔记与进度不限量，书籍文件 50
+        MB）或 WebDAV 同步插件（Nextcloud、坚果云等，免费且无需 ReadAware 账号）进行端到端加密。但调用 AI
+        需要联网：ReadAware 会把与当前问题相关的段落、记忆和提示词通过 HTTPS 发送给你选择的远程模型服务商。自带 API Key
         直接连向你的服务商，不经 ReadAware 计费；Pro 和 Max 的内置 AI 经中继转发，不记录也不存储请求内容，仅计量
         token。详见
         <Link to="/zh/pricing/">方案与价格</Link>和<Link to="/zh/privacy/">隐私政策</Link>。

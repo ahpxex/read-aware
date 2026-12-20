@@ -190,6 +190,6 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is ReadAware free?",
     answer:
-      "Yes. The library, the reader, highlights, notes, and plugins are free and open source under AGPL-3.0. Free accounts include 50 MB of encrypted sync; paid plans expand storage and can include built-in AI.",
+      "Yes. The library, the reader, highlights, notes, and plugins are free and open source under AGPL-3.0. Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files; paid plans expand storage and can include built-in AI.",
   },
 ];

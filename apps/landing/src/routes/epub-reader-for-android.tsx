@@ -42,9 +42,10 @@ export const Route = createFileRoute("/epub-reader-for-android")({
       <p>
         With optional sync, the book you were reading at your desk is open at the same paragraph on your phone — books,
         highlights, notes, reading position, and the memory the assistant builds from all of it. Sync is end-to-end
-        encrypted through either the ReadAware relay (50 MB free) or your own WebDAV server via the WebDAV Sync plugin:
-        the remote server only stores ciphertext, so nobody in the middle can read what you read. ReadAware also runs on{" "}
-        <Link to="/epub-reader-for-windows/">Windows</Link>, macOS, Linux, and iOS (TestFlight beta).
+        encrypted through either the ReadAware relay (free: unlimited notes and progress, 50 MB of book files) or your
+        own WebDAV server via the WebDAV Sync plugin: the remote server only stores ciphertext, so nobody in the middle
+        can read what you read. ReadAware also runs on <Link to="/epub-reader-for-windows/">Windows</Link>, macOS,
+        Linux, and iOS (TestFlight beta).
       </p>
 
       <h2>Installing the APK</h2>
@@ -76,12 +77,12 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is the Android app free?",
     answer:
-      "Yes. Reading, highlights, notes, and the assistant with your own API key are free and complete on Android, just like on desktop. Free accounts include 50 MB of encrypted sync. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
+      "Yes. Reading, highlights, notes, and the assistant with your own API key are free and complete on Android, just like on desktop. Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
   },
   {
     question: "Does sync cost anything?",
     answer:
-      "Free accounts include 50 MB of encrypted sync. The paid Sync plan increases storage, while Pro and Max also include built-in AI. The reader itself stays free; BYOK provider charges are separate.",
+      "Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files. The paid Sync plan increases storage, while Pro and Max also include built-in AI. The reader itself stays free; BYOK provider charges are separate.",
   },
   {
     question: "Which devices does the APK support?",

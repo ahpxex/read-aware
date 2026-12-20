@@ -38,8 +38,8 @@ export const Route = createFileRoute("/zh-hant/epub-reader-for-android")({
       <h2>手機與電腦，無縫接續同一段落</h2>
       <p>
         端對端加密同步可在手機與<Link to="/zh-hant/epub-reader-for-windows/">Windows</Link>、macOS、Linux
-        之間同步書籍、劃線、筆記、進度與閱讀記憶。可使用 ReadAware 中繼（免費含 50 MB，付費方案擴充）或透過 WebDAV
-        同步外掛連接你自己的 WebDAV 伺服器，伺服器端僅保存密文。
+        之間同步書籍、劃線、筆記、進度與閱讀記憶。可使用 ReadAware 中繼（免費帳號的筆記與進度不限量，書籍檔案 50
+        MB；付費方案擴充）或透過 WebDAV 同步外掛連接你自己的 WebDAV 伺服器，伺服器端僅保存密文。
       </p>
       <h2>本機閱讀與遠端 AI 各自獨立</h2>
       <p>
@@ -59,7 +59,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "離線閱讀與跨裝置同步都免費嗎？",
     answer:
-      "離線閱讀、劃線與筆記完全免費且無需帳號。自架 WebDAV 同步免費；ReadAware 加密中繼免費帳號提供 50 MB 額度，更大空間與內建 AI 由付費方案提供。",
+      "離線閱讀、劃線與筆記完全免費且無需帳號。自架 WebDAV 同步免費；ReadAware 加密中繼的免費帳號可不限量同步筆記與進度，並含 50 MB 書籍檔案空間；更大空間與內建 AI 由付費方案提供。",
   },
   {
     question: "支援哪些 Android 裝置？",

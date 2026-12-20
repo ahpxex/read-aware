@@ -98,10 +98,11 @@ export const Route = createFileRoute("/zh-hant/ai-ebook-reader")({
 
       <h2>清楚說明隱私邊界：本機儲存不等於 AI 離線推論</h2>
       <p>
-        你的書庫、劃線、筆記與閱讀記憶都儲存在本機；跨裝置同步可透過 ReadAware 中繼（免費含 50 MB）或 WebDAV
-        同步外掛（Nextcloud 等，免費且無需 ReadAware 帳號）進行端對端加密。呼叫 AI 時需要連線，ReadAware
-        只會將與問題相關的段落、記憶與提示詞經由 HTTPS 傳送給你選擇的遠端模型服務商。自備 Key 直接連向服務商，不收
-        ReadAware 訂閱費；Pro 與 Max 的內建 AI 經中繼轉發，不記錄也不儲存請求內容，僅計量 token。詳見
+        你的書庫、劃線、筆記與閱讀記憶都儲存在本機；跨裝置同步可透過 ReadAware 中繼（免費帳號筆記與進度不限量，書籍檔案
+        50 MB）或 WebDAV 同步外掛（Nextcloud 等，免費且無需 ReadAware 帳號）進行端對端加密。呼叫 AI
+        時需要連線，ReadAware 只會將與問題相關的段落、記憶與提示詞經由 HTTPS 傳送給你選擇的遠端模型服務商。自備 Key
+        直接連向服務商，不收 ReadAware 訂閱費；Pro 與 Max 的內建 AI 經中繼轉發，不記錄也不儲存請求內容，僅計量
+        token。詳見
         <Link to="/zh-hant/pricing/">方案定價</Link>與<Link to="/zh-hant/privacy/">隱私政策</Link>。
       </p>
     </TopicPage>

@@ -46,11 +46,11 @@ export const Route = createFileRoute("/cbz-cbr-reader")({
       <h2>Your place follows you</h2>
       <p>
         On its own, everything is local-first: your comics and your progress live on your device and reading works fully
-        offline. With optional end-to-end encrypted sync — through the ReadAware relay (50 MB free) or your own WebDAV
-        server via the WebDAV Sync plugin — the issue you stopped reading on your desktop is open at the same page on
-        your phone, and the server only ever stores ciphertext. ReadAware is open source (AGPL-3.0) and free on{" "}
-        <Link to="/epub-reader-for-windows/">Windows</Link>, macOS, Linux, and{" "}
-        <Link to="/epub-reader-for-android/">Android</Link>.
+        offline. With optional end-to-end encrypted sync — through the ReadAware relay (free: unlimited notes and
+        progress, 50 MB of book files) or your own WebDAV server via the WebDAV Sync plugin — the issue you stopped
+        reading on your desktop is open at the same page on your phone, and the server only ever stores ciphertext.
+        ReadAware is open source (AGPL-3.0) and free on <Link to="/epub-reader-for-windows/">Windows</Link>, macOS,
+        Linux, and <Link to="/epub-reader-for-android/">Android</Link>.
       </p>
     </TopicPage>
   ),
@@ -70,7 +70,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is it free?",
     answer:
-      "Yes. Reading comics — and everything else ReadAware does with your library — is free, and the code is open source under AGPL-3.0. Free accounts include 50 MB of encrypted sync. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
+      "Yes. Reading comics — and everything else ReadAware does with your library — is free, and the code is open source under AGPL-3.0. Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate.",
   },
   {
     question: "Does my reading progress sync between devices?",

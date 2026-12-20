@@ -47,9 +47,9 @@ export const Route = createFileRoute("/open-source-ebook-reader")({
       <p>
         Everything — your books, highlights, notes, and the memory the app builds from them — lives in a local SQLite
         database on your device. Import, read, annotate, and search all work offline with no sign-up. When you want your
-        library on multiple devices, end-to-end encrypted sync works through either the ReadAware relay (50 MB free;
-        paid plans expand storage) or your own WebDAV server (Nextcloud, Jianguoyun, or any standard WebDAV host) using
-        the WebDAV Sync plugin, with no ReadAware account required.
+        library on multiple devices, end-to-end encrypted sync works through either the ReadAware relay (free: unlimited
+        notes and progress plus 50 MB of book files; paid plans expand storage) or your own WebDAV server (Nextcloud,
+        Jianguoyun, or any standard WebDAV host) using the WebDAV Sync plugin, with no ReadAware account required.
       </p>
 
       <h2>How ReadAware compares with other open-source readers</h2>
@@ -137,7 +137,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is ReadAware really free?",
     answer:
-      "Yes. The app is free and complete — reading, highlights, notes, plugins, and the assistant with your own API key. Free accounts include 50 MB of encrypted sync. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate, but nothing about reading is behind them.",
+      "Yes. The app is free and complete — reading, highlights, notes, plugins, and the assistant with your own API key. Free accounts sync notes, highlights, and progress with no practical limit, plus 50 MB of book files. Paid plans expand storage and can include built-in AI; BYOK provider charges are separate, but nothing about reading is behind them.",
   },
   {
     question: "What license is the code under?",

@@ -246,7 +246,7 @@ const TOPIC_SOFTWARE_TARGETS = {
 const SOFTWARE_FEATURE_LIST = [
   "Direct offline reading for DRM-free EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics",
   "Persistent cross-book AI reading memory with Bring Your Own API Key (BYOK) or optional built-in plans",
-  "End-to-end encrypted sync via ReadAware relay (50 MB free) or self-hosted WebDAV Sync plugin",
+  "End-to-end encrypted sync via ReadAware relay (free: unlimited notes and progress, 50 MB of book files) or self-hosted WebDAV Sync plugin",
   "Sandboxed plugin marketplace for dictionaries, TTS voices, editorial themes, RSS feeds, and assistant tools",
   "Direct Calibre library import (metadata.db) and Kindle, KOReader, and Kobo highlight import",
 ];

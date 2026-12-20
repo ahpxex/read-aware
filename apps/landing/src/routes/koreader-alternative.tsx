@@ -94,8 +94,8 @@ export const Route = createFileRoute("/koreader-alternative")({
       <p>
         Syncing only reading percentages is rarely enough when you move between a phone and a laptop. ReadAware syncs
         your books, highlights, notes, reading position, and AI memory with end-to-end encryption — through either the
-        ReadAware relay (50 MB free) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin
-        with no ReadAware account required.
+        ReadAware relay (free: unlimited notes and progress, 50 MB of book files) or your own WebDAV server (Nextcloud,
+        Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required.
       </p>
 
       <h2>Where KOReader still wins</h2>

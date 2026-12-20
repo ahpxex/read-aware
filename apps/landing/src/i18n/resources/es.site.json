@@ -57,7 +57,7 @@
     "pluginAlt": "El panel de plugins de ReadAware: diccionario, temas y lector RSS, cada uno en su sandbox; algunos ponen nuevas herramientas en manos del asistente.",
     "pluginCaption": "Voces, diccionarios, temas, fuentes — y herramientas que el asistente adopta.",
     "syncTitle": "Tu lectura te sigue",
-    "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos, a través del relé de ReadAware (50 MB gratis; los planes de pago amplían el almacenamiento) o de tu propio servidor WebDAV (Nextcloud, etc.) mediante el plugin de sincronización WebDAV, sin cuenta de ReadAware. El servidor solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
+    "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos, a través del relé de ReadAware (gratis: notas y progreso sin límite, más 50 MB de archivos de libros; los planes de pago abarcan bibliotecas enteras) o de tu propio servidor WebDAV (Nextcloud, etc.) mediante el plugin de sincronización WebDAV, sin cuenta de ReadAware. El servidor solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
     "inShortTitle": "En resumen",
     "notes": [
       {
@@ -93,9 +93,9 @@
   },
   "pricing": {
     "metaTitle": "Precios: lector gratuito, sync cifrada e IA — ReadAware",
-    "metaDescription": "El lector es gratuito con biblioteca local, notas e IA con tu clave. 50 MB de sync cifrada gratis; los planes de pago amplían espacio e IA integrada.",
+    "metaDescription": "Lector gratuito con biblioteca local, notas e IA con tu clave. Sincroniza gratis progreso, subrayados y notas, más 50 MB de libros; el pago añade espacio e IA.",
     "title": "Precios",
-    "lead": "El lector es gratuito e incluye biblioteca local, anotaciones e IA con tu clave. Las cuentas gratuitas tienen 50 MB de sincronización cifrada. Los planes de pago amplían el almacenamiento; Pro y Max también incluyen IA integrada.",
+    "lead": "El lector es gratuito e incluye biblioteca local, anotaciones e IA con tu clave. Las cuentas gratuitas sincronizan progreso, subrayados, notas y memoria sin límite práctico, más 50 MB de archivos de libros. Los planes de pago abarcan bibliotecas enteras; Pro y Max también incluyen IA integrada.",
     "perMonth": "/mes",
     "recommended": "Recomendado",
     "ctaFree": "Descargar",
@@ -111,6 +111,7 @@
       "Usar tu propia clave no requiere una suscripción de IA de ReadAware en ningún plan. El proveedor del modelo puede cobrar por las llamadas API.",
       "Los datos sincronizados van cifrados de extremo a extremo. El servidor solo guarda texto cifrado que no puede leer; la frase de contraseña nunca sale de tus dispositivos. Si prefieres alojarlos tú mismo, el plugin de sincronización WebDAV sincroniza la misma biblioteca cifrada gratis mediante tu propio servidor WebDAV (como Nextcloud), sin cuenta de ReadAware.",
       "Las peticiones de la IA integrada pasan por nuestro relé hacia el proveedor del modelo por TLS y nunca se registran ni se almacenan: solo se miden los recuentos de tokens. Si ese equilibrio no te convence, usa tu propia clave.",
+      "Sincronizar progreso, subrayados, notas y memoria no tiene un límite práctico en ningún plan. Los límites de uso razonable solo evitan abusos: en Free, 2,5 millones de cambios sincronizados y 1 GB para elementos grandes como conversaciones largas con la IA y puntos de control de sincronización, muy por encima de la lectura habitual. El almacenamiento de cada plan es para archivos de libros.",
       "Bajar de plan nunca borra nada. Las cuentas por encima de la cuota siguen leyendo y descargando sus datos; solo se pausan las subidas nuevas."
     ],
     "plans": [
@@ -123,7 +124,8 @@
           "Todas las funciones de lectura — EPUB, PDF, MOBI y más",
           "Chat y memoria de IA con tu propia clave API",
           "Todos los datos en local, en tu disco",
-          "50 MB de sincronización cifrada para probar el multidispositivo"
+          "Sincronización cifrada ilimitada de progreso, subrayados y notas",
+          "50 MB de archivos de libros sincronizados"
         ]
       },
       {
@@ -132,7 +134,7 @@
         "price": "$5",
         "tagline": "Tu biblioteca en todos tus dispositivos. La clave de IA la pones tú.",
         "features": [
-          "10 GB de sincronización cifrada de extremo a extremo",
+          "10 GB de archivos de libros cifrados de extremo a extremo",
           "Biblioteca completa, anotaciones, progreso, memoria",
           "Dispositivos ilimitados",
           "IA con tu propia clave"
@@ -159,7 +161,7 @@
         "features": [
           "Todo lo de Pro",
           "30.000 créditos de IA al mes",
-          "100 GB de sincronización cifrada",
+          "100 GB de archivos de libros cifrados",
           "Acceso prioritario a los nuevos modelos"
         ]
       }

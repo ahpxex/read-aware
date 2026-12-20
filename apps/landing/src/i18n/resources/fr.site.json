@@ -57,7 +57,7 @@
     "pluginAlt": "Le panneau de plugins de ReadAware — dictionnaire, thèmes et lecteur RSS, chacun dans son bac à sable, certains confiant de nouveaux outils à l'assistant.",
     "pluginCaption": "Voix, dictionnaires, thèmes, flux — et des outils que l'assistant adopte.",
     "syncTitle": "Votre lecture vous suit",
-    "syncBody": "La synchronisation optionnelle, chiffrée de bout en bout, transporte livres, surlignages, notes, position de lecture et mémoire entre appareils — via le relais ReadAware (50 Mo gratuits ; les formules payantes augmentent la capacité) ou votre propre serveur WebDAV (Nextcloud, etc.) grâce au plugin WebDAV Sync, sans compte ReadAware. Le serveur ne stocke que du contenu chiffré. Disponible sur ordinateur et Android, et en bêta publique TestFlight sur iOS.",
+    "syncBody": "La synchronisation optionnelle, chiffrée de bout en bout, transporte livres, surlignages, notes, position de lecture et mémoire entre appareils — via le relais ReadAware (gratuit : notes et progression sans limite, plus 50 Mo de fichiers de livres ; les formules payantes accueillent des bibliothèques entières) ou votre propre serveur WebDAV (Nextcloud, etc.) grâce au plugin WebDAV Sync, sans compte ReadAware. Le serveur ne stocke que du contenu chiffré. Disponible sur ordinateur et Android, et en bêta publique TestFlight sur iOS.",
     "inShortTitle": "En bref",
     "notes": [
       {
@@ -93,9 +93,9 @@
   },
   "pricing": {
     "metaTitle": "Tarifs : lecteur gratuit, sync chiffrée et IA — ReadAware",
-    "metaDescription": "Le lecteur est gratuit avec bibliothèque locale, notes et IA via votre clé. 50 Mo de sync chiffrée inclus ; les offres payantes ajoutent stockage et IA.",
+    "metaDescription": "Lecteur gratuit avec bibliothèque locale, notes et IA via votre clé. Progression, surlignages et notes synchronisés gratuitement, plus 50 Mo de livres.",
     "title": "Tarifs",
-    "lead": "Le lecteur est gratuit : bibliothèque locale, annotations et IA avec votre clé. Les comptes gratuits incluent 50 Mo de synchronisation chiffrée. Les formules payantes augmentent le stockage ; Pro et Max incluent aussi une IA intégrée.",
+    "lead": "Le lecteur est gratuit : bibliothèque locale, annotations et IA avec votre clé. Les comptes gratuits synchronisent progression, surlignages, notes et mémoire sans limite pratique, plus 50 Mo de fichiers de livres. Les formules payantes accueillent des bibliothèques entières ; Pro et Max incluent aussi une IA intégrée.",
     "perMonth": "/mois",
     "recommended": "Recommandée",
     "ctaFree": "Télécharger",
@@ -111,6 +111,7 @@
       "Aucun abonnement IA ReadAware n'est requis pour utiliser votre propre clé, quel que soit le plan. Le fournisseur du modèle peut facturer les appels API.",
       "Les données synchronisées sont chiffrées de bout en bout. Le serveur ne stocke qu'un chiffrement illisible ; la phrase secrète ne quitte jamais vos appareils. Si vous préférez l'auto-hébergement, le plugin WebDAV Sync synchronise gratuitement la même bibliothèque chiffrée via votre propre serveur WebDAV (Nextcloud, etc.), sans compte ReadAware.",
       "Les requêtes de l'IA intégrée transitent par notre relais vers le fournisseur du modèle en TLS et ne sont jamais journalisées ni stockées — seuls les décomptes de tokens sont mesurés. Si ce compromis ne vous convient pas, utilisez votre propre clé.",
+      "Synchroniser progression, surlignages, notes et mémoire n'a pas de limite pratique, quelle que soit la formule. Des plafonds d'usage raisonnable ne servent qu'à empêcher les abus : en Free, 2,5 millions de modifications synchronisées et 1 Go pour les éléments volumineux comme les longues conversations avec l'IA et les points de reprise de synchronisation — bien au-delà d'une lecture courante. Le stockage indiqué pour une formule concerne les fichiers de livres.",
       "Rétrograder ne supprime jamais rien. Un compte au-dessus du quota continue de lire et de télécharger ses données ; seuls les nouveaux envois sont suspendus."
     ],
     "plans": [
@@ -123,7 +124,8 @@
           "Toutes les fonctions de lecture — EPUB, PDF, MOBI et plus",
           "Dialogue et mémoire IA avec votre propre clé API",
           "Toutes les données en local, sur votre disque",
-          "50 Mo de synchronisation chiffrée pour essayer le multi-appareils"
+          "Synchronisation illimitée de la progression, des surlignages et des notes",
+          "50 Mo de fichiers de livres synchronisés"
         ]
       },
       {
@@ -132,7 +134,7 @@
         "price": "5 $",
         "tagline": "Votre bibliothèque sur chaque appareil. La clé d'IA est la vôtre.",
         "features": [
-          "10 Go de synchronisation chiffrée de bout en bout",
+          "10 Go de fichiers de livres chiffrés de bout en bout",
           "Bibliothèque, annotations, progression, mémoire",
           "Appareils illimités",
           "IA avec votre propre clé"
@@ -159,7 +161,7 @@
         "features": [
           "Tout ce que contient Pro",
           "30 000 crédits IA par mois",
-          "100 Go de synchronisation chiffrée",
+          "100 Go de fichiers de livres chiffrés",
           "Accès prioritaire aux nouveaux modèles"
         ]
       }

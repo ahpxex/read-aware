@@ -64,7 +64,10 @@ export const Route = createFileRoute("/koodo-reader-alternative")({
             <tr>
               <td>Managed sync</td>
               <td>Koodo Cloud</td>
-              <td>ReadAware E2E encrypted relay (50 MB free, paid storage expansion)</td>
+              <td>
+                ReadAware E2E encrypted relay (free: unlimited notes and progress, 50 MB of book files; paid storage
+                expansion)
+              </td>
             </tr>
             <tr>
               <td>Formats (DRM-free)</td>
@@ -91,7 +94,8 @@ export const Route = createFileRoute("/koodo-reader-alternative")({
         <strong>WebDAV Sync</strong> plugin from ReadAware's marketplace. Your books, highlights, notes, reading
         progress, and AI memory are encrypted on your device with your passphrase before upload — the WebDAV server only
         stores ciphertext, and you do not need a ReadAware account or subscription. Prefer managed sync? Free ReadAware
-        accounts also include 50 MB of encrypted relay storage.
+        accounts also sync notes and progress through the encrypted relay with no practical limit, plus 50 MB of book
+        files.
       </p>
 
       <h2>More than a viewer: memory, plugins, and library tools</h2>

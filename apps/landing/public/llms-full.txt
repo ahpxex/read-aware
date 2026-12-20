@@ -51,7 +51,7 @@ All formats share the same library, metadata, tags, ratings, highlights, notes, 
 ReadAware uses an end-to-end encrypted event-log sync engine (`crates/store`). All books, highlights, notes, reading positions, conversations, and memory are encrypted on-device with your passphrase before upload; remote storage holds ciphertext only, and the passphrase never leaves your devices.
 
 Two sync backends use the same engine:
-1. **ReadAware relay**: Free accounts include 50 MB of encrypted sync; paid plans expand storage (Sync $5/mo for 10 GB; Pro $20/mo for 10 GB + 5,000 AI credits; Max $50/mo for 100 GB + 30,000 AI credits).
+1. **ReadAware relay**: Free accounts sync progress, highlights, notes, and memory with no practical limit (fair-use ceilings: 2.5 million synced changes and 1 GB of larger items such as long AI conversations and sync checkpoints) plus 50 MB of book files; plan storage counts book files only, and paid plans expand it (Sync $5/mo for 10 GB; Pro $20/mo for 10 GB + 5,000 AI credits; Max $50/mo for 100 GB + 30,000 AI credits).
 2. **Self-hosted WebDAV**: Install/enable the first-party **WebDAV Sync** plugin to sync through Nextcloud, Jianguoyun (坚果云), or any standard WebDAV server. Free and requires no ReadAware account.
 
 ## Honest comparison with related tools
@@ -64,10 +64,10 @@ Two sync backends use the same engine:
 
 ## Pricing summary
 
-- **Free ($0)**: Full reading app, all formats, library management, plugins, BYOK AI (no ReadAware fee), self-hosted WebDAV E2E sync, and 50 MB free ReadAware relay sync.
-- **Sync ($5/month)**: 10 GB E2E-encrypted relay sync across unlimited devices, BYOK AI.
-- **Pro ($20/month)**: 10 GB E2E-encrypted relay sync + 5,000 built-in AI credits/month (~1,000 conversations, DeepSeek V4 Flash / V4 Pro).
-- **Max ($50/month)**: 100 GB E2E-encrypted relay sync + 30,000 built-in AI credits/month.
+- **Free ($0)**: Full reading app, all formats, library management, plugins, BYOK AI (no ReadAware fee), self-hosted WebDAV E2E sync, and free ReadAware relay sync of progress, highlights, notes, and memory with no practical limit, plus 50 MB of book files.
+- **Sync ($5/month)**: 10 GB of E2E-encrypted book files on the relay across unlimited devices, BYOK AI.
+- **Pro ($20/month)**: 10 GB of E2E-encrypted book files on the relay + 5,000 built-in AI credits/month (~1,000 conversations, DeepSeek V4 Flash / V4 Pro).
+- **Max ($50/month)**: 100 GB of E2E-encrypted book files on the relay + 30,000 built-in AI credits/month.
 - Downgrading never deletes user data; over-quota accounts keep reading and downloading.
 
 ## Key URLs

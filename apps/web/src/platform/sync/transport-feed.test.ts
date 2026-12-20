@@ -8,7 +8,13 @@ import { describe, expect, test } from "bun:test";
 import type { PluginSyncTransportSession, SealedEventWire } from "@read-aware/plugin-types";
 import { deriveMasterKey } from "../sync-envelope";
 import { establishEncryptionWithStore, transportKeyMaterialStore, WrongPassphraseError } from "./connect";
-import { createTransportFeedRelay, type TransportFeedJournal, type TransportFeedStore } from "./transport-feed";
+import {
+  createTransportFeedRelay,
+  UNREADABLE_GRACE_MS,
+  UNREADABLE_MIN_ATTEMPTS,
+  type TransportFeedJournal,
+  type TransportFeedStore,
+} from "./transport-feed";
 import { engineFor, fakeDevice, plain, TEST_KDF } from "./sync-test-kit";
 
 const sealedStub = (id: string, deviceId = "dev-a"): SealedEventWire => ({
@@ -25,6 +31,10 @@ function fakeSession(endpointId = "reader@dav.test/base") {
   const metas = new Map<string, Uint8Array>();
   const shelf = new Map<string, Uint8Array>();
   const calls = { list: 0, getBatch: 0 };
+  /** `deviceId/index` of listed batches whose reads fail as absent or torn —
+   *  a server whose listing runs ahead of its reads, or an upload still in
+   *  flight on a server without atomic PUT. */
+  const unreadable = new Set<string>();
 
   const session: PluginSyncTransportSession = {
     endpointId,
@@ -46,7 +56,8 @@ function fakeSession(endpointId = "reader@dav.test/base") {
     },
     async getEventBatch(deviceId, index) {
       calls.getBatch += 1;
-      return batches.get(deviceId)?.[index] ?? [];
+      if (unreadable.has(`${deviceId}/${index}`)) return null;
+      return batches.get(deviceId)?.[index] ?? null;
     },
     async putEventBatch(deviceId, index, events) {
       const list = batches.get(deviceId) ?? [];
@@ -80,7 +91,7 @@ function fakeSession(endpointId = "reader@dav.test/base") {
       return part;
     },
   };
-  return { session, batches, metas, shelf, calls };
+  return { session, batches, metas, shelf, calls, unreadable };
 }
 
 function memoryStore(): TransportFeedStore & { journal: TransportFeedJournal | null } {
@@ -100,13 +111,48 @@ function memoryStore(): TransportFeedStore & { journal: TransportFeedJournal | n
   };
 }
 
-function feedFor(remote: ReturnType<typeof fakeSession>, deviceId: string, store: TransportFeedStore = memoryStore()) {
+function feedFor(
+  remote: ReturnType<typeof fakeSession>,
+  deviceId: string,
+  store: TransportFeedStore = memoryStore(),
+  now?: () => number,
+) {
   return createTransportFeedRelay({
     session: async () => remote.session,
     deviceId,
     endpointId: remote.session.endpointId,
     store,
+    now,
   });
+}
+
+/** A reader that keeps its cursor the way the engine does and restarts (a
+ *  fresh feed over the same journal store) before every pull. */
+function reader(remote: ReturnType<typeof fakeSession>, store = memoryStore(), clock = { now: 0 }) {
+  let cursor = 0;
+  const seen: string[] = [];
+  return {
+    store,
+    clock,
+    seen,
+    get cursor() {
+      return cursor;
+    },
+    set cursor(value: number) {
+      cursor = value;
+    },
+    async pull(limit = 100) {
+      const feed = feedFor(remote, "dev-a", store, () => clock.now);
+      for (;;) {
+        const page = await feed.pullEvents(cursor, limit);
+        seen.push(...page.events.map((event) => event.id));
+        // Like the engine: the cursor is committed only for a page that
+        // carried events, and a short page ends the pull.
+        if (page.events.length > 0) cursor = page.next;
+        if (page.events.length < limit) return;
+      }
+    },
+  };
 }
 
 describe("transport feed: push", () => {
@@ -209,6 +255,136 @@ describe("transport feed: pull", () => {
     // A crash-replay of an already-journaled position needs no listing.
     await feed.pullEvents(0, 2);
     expect(remote.calls.list).toBe(listingsBefore);
+  });
+});
+
+describe("transport feed: listed batches that cannot be read", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  test("a batch that is not readable yet is read on a later pull instead of being skipped", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen).toEqual([]);
+    // The upload finishes (or the server's reads catch up with its listing).
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toEqual(["b1"]);
+    // Read once, owed no longer: later pulls neither re-serve nor re-read it.
+    const reads = remote.calls.getBatch;
+    await device.pull();
+    expect(device.seen).toEqual(["b1"]);
+    expect(remote.calls.getBatch).toBe(reads);
+  });
+
+  test("an unreadable batch holds back no other batch", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.batches.set("dev-c", [[sealedStub("c1", "dev-c")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen.sort()).toEqual(["b2", "c1"]);
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen.sort()).toEqual(["b1", "b2", "c1"]);
+  });
+
+  test("the debt survives a pull whose page carried nothing", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    // Several empty pulls: the engine never commits their cursor.
+    await device.pull();
+    await device.pull();
+    await device.pull();
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toEqual(["b1"]);
+  });
+
+  test("a batch unreadable past the grace period is given up as a torn write", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("torn", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen).toEqual(["b2"]);
+    // Many reads inside the grace period never give it up…
+    for (let i = 0; i < 5; i += 1) {
+      device.clock.now += HOUR;
+      await device.pull();
+    }
+    expect(device.store.journal?.unread).toMatchObject([{ attempts: 6 }]);
+    expect(device.store.journal?.unread?.[0].givenUp).toBeUndefined();
+    // …a read after it does, and from then on the batch costs nothing.
+    device.clock.now += UNREADABLE_GRACE_MS;
+    await device.pull();
+    expect(device.store.journal?.unread).toMatchObject([{ givenUp: true }]);
+    const reads = remote.calls.getBatch;
+    const length = device.store.journal?.order.length;
+    await device.pull();
+    await device.pull();
+    expect(remote.calls.getBatch).toBe(reads);
+    expect(device.store.journal?.order.length).toBe(length);
+    expect(device.seen).toEqual(["b2"]);
+  });
+
+  test("a given-up batch stays given up when its position is served again", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("torn", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    // Nothing else arrives, so no page carries events and the engine never
+    // commits a cursor: every pull re-serves the journal from the start.
+    const device = reader(remote);
+    for (let i = 0; i < UNREADABLE_MIN_ATTEMPTS; i += 1) {
+      await device.pull();
+      device.clock.now += UNREADABLE_GRACE_MS;
+    }
+    expect(device.store.journal?.unread).toMatchObject([{ givenUp: true }]);
+    const reads = remote.calls.getBatch;
+    device.clock.now += 10 * UNREADABLE_GRACE_MS;
+    await device.pull();
+    await device.pull();
+    expect(remote.calls.getBatch).toBe(reads);
+    expect(device.store.journal?.unread).toMatchObject([{ givenUp: true }]);
+  });
+
+  test("the grace period alone does not give up a batch read too few times", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    // A device that syncs once every few days.
+    device.clock.now += 3 * UNREADABLE_GRACE_MS;
+    await device.pull();
+    expect(UNREADABLE_MIN_ATTEMPTS).toBeGreaterThan(2);
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toEqual(["b1"]);
+  });
+
+  test("a pull whose journal cannot be saved hands out nothing", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    const store: TransportFeedStore = {
+      load: () => null,
+      save: () => Promise.reject(new Error("disk full")),
+    };
+    await expect(feedFor(remote, "dev-a", store).pullEvents(0, 10)).rejects.toThrow("disk full");
+  });
+
+  test("a batch that really holds no events is consumed once", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[], [sealedStub("b2", "dev-b")]]);
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen).toEqual(["b2"]);
+    expect(device.store.journal?.unread ?? []).toEqual([]);
   });
 });
 

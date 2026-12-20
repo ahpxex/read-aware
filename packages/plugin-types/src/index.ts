@@ -2612,6 +2612,14 @@ export type PluginMemoryCandidateProvider = {
 //    batch N-1 exists. `listEventBatches` reports each device's batch count;
 //    `getEventBatch` returns one batch verbatim. Batches are immutable once
 //    written.
+//  - **A listed batch is not always readable yet.** Storage that lists an
+//    object before its upload finished, or whose listing and reads disagree
+//    for a while, must not turn that batch into "no events": `getEventBatch`
+//    answers `null` when the object is absent or incomplete, and the host
+//    reads it again on later pulls. Only after it has stayed unreadable for a
+//    long grace period does the host give it up as a torn write — the device
+//    that wrote it never got an ack, so its events return in that device's
+//    next batch.
 //  - **Blobs mirror the relay's envelope formats** (v1 whole / v2 descriptor
 //    + parts): `putBlob`/`getBlob` move the main object, `putBlobPart` stages
 //    one sealed part, `commitBlob` must verify all parts exist and then write
@@ -2655,7 +2663,10 @@ export type PluginSyncTransportSession = {
    *  object is already there — first writer wins. */
   putMetaIfAbsent(name: string, bytes: Uint8Array): Promise<"stored" | "exists">;
   listEventBatches(): Promise<PluginSyncBatchListing>;
-  getEventBatch(deviceId: string, index: number): Promise<SealedEventWire[]>;
+  /** One batch's envelopes; `null` when the listed batch cannot be read as a
+   *  whole right now (absent, or only partly written). `[]` means the batch
+   *  really holds no events, and the host moves past it for good. */
+  getEventBatch(deviceId: string, index: number): Promise<SealedEventWire[] | null>;
   /** Append one immutable batch; must fail rather than overwrite an existing
    *  index. */
   putEventBatch(deviceId: string, index: number, events: SealedEventWire[]): Promise<void>;

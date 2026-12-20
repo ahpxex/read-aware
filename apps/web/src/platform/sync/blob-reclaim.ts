@@ -24,7 +24,46 @@
  * never the cycle's error.
  */
 import { createLogger } from "../logger";
-import type { SyncLocalStore, SyncRelayApi } from "./sync-engine";
+
+// The ports reclamation needs, declared here rather than borrowed from the
+// engine: the engine runs reclamation, so its store and relay types extend
+// these, and nothing here depends back on it.
+
+/** The device's reclamation ledger (crates/store blob_reclaim.rs). */
+export type BlobReclaimLedger = {
+  /** Keys this device released that no projection names any more (keys named
+   *  again, or live here again, leave the queue as a side effect). */
+  releasedBlobs(limit: number): Promise<string[]>;
+  markBlobsReleased(keys: string[]): Promise<void>;
+  /** The relay deleted these keys: rows this device still names and holds
+   *  go back to verification; others forget the relay copy. Returns how many
+   *  were put back to verification. */
+  blobsDeletedRemotely(keys: string[]): Promise<number>;
+  /** The feed dropped deletions this device had not read: the same, for every
+   *  key it believes the relay holds. */
+  reverifyRelayBlobs(): Promise<number>;
+  blobDeletionsCursor(): Promise<number>;
+  setBlobDeletionsCursor(cursor: number): Promise<void>;
+};
+
+/** What a delete decision reads from the rest of the local store. */
+export type BlobReclaimStore = BlobReclaimLedger & {
+  /** Pushable events; any at all means the relay has not seen everything. */
+  outboxEvents(limit: number): Promise<readonly unknown[]>;
+  /** Non-null while older log entries are still being backfilled. */
+  backfillStatus(): Promise<unknown>;
+  /** The pull cursor: the mailbox position this device's view includes. */
+  eventsCursor(): Promise<number>;
+};
+
+/** The relay's deletion endpoints; a relay without them is never asked to
+ *  delete. */
+export type BlobReclaimRelay = {
+  /** With `frontierSeq`, refused (409) while the mailbox holds events past it. */
+  deleteBlob?(key: string, options?: { frontierSeq?: number }): Promise<void>;
+  /** The relay's deletion feed: keys deleted after `after`, in delete order. */
+  blobDeletionsAfter?(after: number, limit: number): Promise<{ keys: string[]; next: number; prunedThrough?: number }>;
+};
 
 const log = createLogger("sync");
 
@@ -51,8 +90,8 @@ function statusOf(error: unknown): number | undefined {
  * so such a relay is never asked to delete.
  */
 async function followDeletionFeed(
-  store: SyncLocalStore,
-  relay: SyncRelayApi,
+  store: BlobReclaimStore,
+  relay: BlobReclaimRelay,
   outcome: BlobReclaimOutcome,
 ): Promise<boolean> {
   if (!relay.blobDeletionsAfter) return false;
@@ -82,14 +121,14 @@ async function followDeletionFeed(
 
 /** Whether every event this device can push is out and its log is whole —
  *  with this cycle's pull, the only view a delete may be decided from. */
-async function viewIsSettled(store: SyncLocalStore): Promise<boolean> {
+async function viewIsSettled(store: BlobReclaimStore): Promise<boolean> {
   if ((await store.outboxEvents(1)).length > 0) return false;
   return (await store.backfillStatus()) === null;
 }
 
 export async function reclaimRelayBlobs(
-  store: SyncLocalStore,
-  relay: SyncRelayApi,
+  store: BlobReclaimStore,
+  relay: BlobReclaimRelay,
   options: { pushedThisCycle: number },
 ): Promise<BlobReclaimOutcome> {
   const outcome: BlobReclaimOutcome = { deleted: 0, reverified: 0 };

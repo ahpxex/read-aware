@@ -42,7 +42,7 @@ import {
   type SnapshotMeta,
 } from "@read-aware/core";
 import { createLogger } from "../logger";
-import { reclaimRelayBlobs } from "./blob-reclaim";
+import { type BlobReclaimLedger, type BlobReclaimRelay, reclaimRelayBlobs } from "./blob-reclaim";
 import {
   BLOB_CHUNK_BYTES,
   decodeBlobHead,
@@ -220,8 +220,9 @@ function classifyBlobRejection(error: unknown): string {
   return ERR_SYNC_REJECTED;
 }
 
-/** The local (SQLite-over-IPC) side the engine drives. */
-export type SyncLocalStore = {
+/** The local (SQLite-over-IPC) side the engine drives, including the
+ *  relay-space reclamation ledger (blob-reclaim.ts). */
+export type SyncLocalStore = BlobReclaimLedger & {
   /** Pushable events in HLC order; with `after`, only those stamped after
    *  it — the push pass pages with it, so an event that stays queued (the
    *  relay refused it) never hides the ones behind it. */
@@ -280,20 +281,6 @@ export type SyncLocalStore = {
   /** `length` bytes of a local blob from `offset` — uploads read one part at
    *  a time, so a large book never has to fit in memory. */
   readBlobRange(key: string, offset: number, length: number): Promise<Uint8Array>;
-  // ── Relay-space reclamation (blob-reclaim.ts) ──
-  /** Keys this device released that no projection names any more (keys named
-   *  again, or live here again, leave the queue as a side effect). */
-  releasedBlobs(limit: number): Promise<string[]>;
-  markBlobsReleased(keys: string[]): Promise<void>;
-  /** The relay deleted these keys: rows this device still names and holds
-   *  go back to verification; others forget the relay copy. Returns how many
-   *  were put back to verification. */
-  blobsDeletedRemotely(keys: string[]): Promise<number>;
-  /** The feed dropped deletions this device had not read: the same, for every
-   *  key it believes the relay holds. */
-  reverifyRelayBlobs(): Promise<number>;
-  blobDeletionsCursor(): Promise<number>;
-  setBlobDeletionsCursor(cursor: number): Promise<void>;
   writeBlob(key: string, bytes: Uint8Array): Promise<void>;
   /** Resumable landing for a chunked download. Opened parts go to disk as
    *  they arrive; `nextPart` is how many an earlier attempt already landed
@@ -319,8 +306,9 @@ const memorySource = (bytes: Uint8Array): UploadSource => ({
   read: async (offset, length) => bytes.subarray(offset, offset + length),
 });
 
-/** The remote side — the relay's mailbox and shelf. */
-export type SyncRelayApi = {
+/** The remote side — the relay's mailbox and shelf, with its optional
+ *  deletion endpoints (blob-reclaim.ts). */
+export type SyncRelayApi = BlobReclaimRelay & {
   pushEvents(events: SealedEvent[]): Promise<Record<string, number>>;
   /** `seqs` (parallel to `events`) when the backend numbers events — the
    *  first-party relay does; a plugin transport's journal positions are not
@@ -343,10 +331,6 @@ export type SyncRelayApi = {
   /** Blob bytes used against the account's cap (null = unmetered). Without
    *  it a quota refusal stays final until the next account adoption. */
   blobQuota?(): Promise<{ usedBytes: number; maxBytes: number | null }>;
-  /** With `frontierSeq`, refused (409) while the mailbox holds events past it. */
-  deleteBlob?(key: string, options?: { frontierSeq?: number }): Promise<void>;
-  /** The relay's deletion feed: keys deleted after `after`, in delete order. */
-  blobDeletionsAfter?(after: number, limit: number): Promise<{ keys: string[]; next: number; prunedThrough?: number }>;
 };
 
 /**

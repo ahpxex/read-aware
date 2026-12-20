@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware } from "./readaware";
-import { storedInTheClear, SYNCED, syncNow as syncThrough, syncStatus } from "./sync";
+import { storedInTheClear, SYNCED, syncIndicator, syncNow as syncThrough, syncStatus } from "./sync";
 import {
   BOOKS,
   backToShelf,
@@ -204,6 +204,33 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
       await expect(allMarks(app).getByRole("button", { name: /^“Martin Fowler”/ })).toHaveCount(0);
       await goTo(app, "Library");
     }
+  });
+
+  test("a sync that runs for a while shows in the header until it is over, and leads to the plugin's page", async () => {
+    await expect(syncIndicator(first)).toHaveCount(0);
+    // The server holds every request, so the sync started now keeps running.
+    let settings = await openWebdavSettings(first);
+    const release = dav.hold();
+    const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
+    try {
+      await settings.getByRole("button", { name: "Sync now" }).click();
+      await closeSettings(first);
+      await expect(syncIndicator(first)).toBeVisible({ timeout: 10_000 });
+      await syncIndicator(first).click();
+      await expect(detail).toBeVisible();
+    } finally {
+      release();
+    }
+
+    // The open detail stays through the end of the sync, then leads to the
+    // page where this transport's sync lives.
+    await expect(detail.getByText(/^Last synced /)).toBeVisible({ timeout: 30_000 });
+    await detail.getByRole("button", { name: "Sync settings" }).click();
+    settings = first.getByRole("dialog", { name: "Settings" });
+    await expect(settings.getByRole("heading", { name: "WebDAV Sync", level: 1 })).toBeVisible();
+    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    await closeSettings(first);
+    await expect(syncIndicator(first)).toHaveCount(0);
   });
 
   test("a sync while the server is down says so, and the next sync catches up", async () => {

@@ -14,6 +14,8 @@ export class FakeWebdav {
   readonly methods: string[] = [];
   /** While set, every request is answered 503, as by a server that is down. */
   unavailable = false;
+  /** Requests wait on this while the server is held (see `hold`). */
+  private held: Promise<void> | null = null;
 
   private constructor(
     private readonly server: ReturnType<typeof Bun.serve>,
@@ -26,10 +28,31 @@ export class FakeWebdav {
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
+      // A held request (see `hold`) is silent until released; Bun's default
+      // 10-second idle cut must not end it first.
+      idleTimeout: 60,
       fetch: (request) => (dav ? dav.handle(request) : new Response("Starting", { status: 503 })),
     });
     dav = new FakeWebdav(server, username, basic(username, password));
     return dav;
+  }
+
+  /**
+   * Holds every request until the returned release is called, as a slow
+   * server would: a sync started meanwhile keeps running instead of failing,
+   * for as long as the test needs to watch it. Keep a hold well under the
+   * client's 30-second request timeout.
+   */
+  hold(): () => void {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.held = held;
+    return () => {
+      if (this.held === held) this.held = null;
+      release();
+    };
   }
 
   /** Accepts only `password` from now on, as after the reader changes it on the server. */
@@ -57,6 +80,7 @@ export class FakeWebdav {
 
   private async handle(request: Request): Promise<Response> {
     this.methods.push(request.method);
+    if (this.held) await this.held;
     if (this.unavailable) return status(503);
     if (request.headers.get("authorization") !== this.authorization) {
       return new Response("Unauthorized", { status: 401, headers: { "www-authenticate": 'Basic realm="dav"' } });

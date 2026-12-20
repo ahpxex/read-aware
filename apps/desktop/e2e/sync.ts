@@ -26,6 +26,15 @@ export function syncStatus(app: App, settings: Locator): Locator {
 }
 
 /**
+ * The header's sync chip, named by what the running sync does. It shows only
+ * once a sync has run for a moment, and goes when the sync is over; with
+ * Settings closed nothing else in the window has these names.
+ */
+export function syncIndicator(app: App): Locator {
+  return app.getByRole("button", { name: /^(?:Syncing…|Uploading \d+ of \d+|Downloading…)$/ });
+}
+
+/**
  * Presses Sync now until a sync finishes with nothing left to send, as a
  * reader does: a change committed while a sync runs (leaving a book records
  * the reading session a moment later) waits for the next sync.

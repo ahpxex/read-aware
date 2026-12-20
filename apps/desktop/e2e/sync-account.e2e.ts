@@ -3,7 +3,15 @@ import { statSync } from "node:fs";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
-import { ACCOUNT_EMAIL as EMAIL, connectRelayAccount, storedInTheClear, syncNow } from "./sync";
+import {
+  ACCOUNT_EMAIL as EMAIL,
+  connectRelayAccount,
+  storedInTheClear,
+  SYNCED,
+  syncIndicator,
+  syncNow,
+  syncStatus,
+} from "./sync";
 import {
   BOOKS,
   BY_NOW,
@@ -139,6 +147,40 @@ describe("two devices syncing through a ReadAware account", () => {
     }
     assert(used).toBeLessThan(both);
     assert(used).toBeGreaterThan(statSync(BOOKS.refactoring.file).size);
+  });
+
+  test("a sync that runs for a while shows in the header until it is over, and leads to Data & Sync", async () => {
+    // Settled: the header says nothing about sync.
+    let settings = await dataAndSync(first);
+    const syncButton = settings.getByRole("button", { name: "Sync now" });
+    await expect(syncButton).toBeEnabled({ timeout: 30_000 });
+    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    await closeSettings(first);
+    await expect(syncIndicator(first)).toHaveCount(0);
+
+    // The relay stops answering, so the sync started now keeps running.
+    settings = await dataAndSync(first);
+    await relay.stall();
+    const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
+    try {
+      await settings.getByRole("button", { name: "Sync now" }).click();
+      await closeSettings(first);
+      await expect(syncIndicator(first)).toBeVisible({ timeout: 10_000 });
+      await syncIndicator(first).click();
+      await expect(detail).toBeVisible();
+    } finally {
+      relay.unstall();
+    }
+
+    // The detail the reader opened stays through the end of the sync, and
+    // then says when it finished.
+    await expect(detail.getByText(/^Last synced /)).toBeVisible({ timeout: 30_000 });
+    await detail.getByRole("button", { name: "Sync settings" }).click();
+    settings = first.getByRole("dialog", { name: "Settings" });
+    await expect(settings.getByRole("heading", { name: "Data & Sync", level: 1 })).toBeVisible();
+    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    await closeSettings(first);
+    await expect(syncIndicator(first)).toHaveCount(0);
   });
 
   test("a device that disconnects keeps its library", async () => {

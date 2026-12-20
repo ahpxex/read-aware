@@ -26,6 +26,8 @@ const WRANGLER_ENV = { WRANGLER_SEND_METRICS: "false", CI: "1" };
 
 export class LocalRelay {
   private child: ReturnType<typeof Bun.spawn> | null = null;
+  /** Processes frozen by `stall`, resumed by `unstall`. */
+  private stalled: number[] = [];
   private constructor(private readonly root: string) {}
 
   /** Applies the relay's migrations to a fresh state directory and starts the Worker on it. */
@@ -54,6 +56,7 @@ export class LocalRelay {
    * a lost connection looks to the apps: requests to it fail until `resume`.
    */
   async halt(): Promise<void> {
+    this.unstall();
     const child = this.child;
     this.child = null;
     if (!child) return;
@@ -64,6 +67,35 @@ export class LocalRelay {
       if (Date.now() > deadline) throw new Error(`The e2e relay still answers on ${E2E_RELAY_ORIGIN} after halting.`);
       await Bun.sleep(100);
     }
+  }
+
+  /**
+   * Freezes the relay without closing its address, as a server that stops
+   * answering: connections still open, and every request waits until
+   * `unstall`. Unlike `halt`, where requests fail at once, a sync started
+   * meanwhile keeps running for as long as the test needs to watch it. Keep a
+   * stall well under the app's 30-second request deadline.
+   *
+   * What is frozen is the process listening on the relay's address (the
+   * Worker runtime wrangler starts), and only after checking it descends from
+   * this relay's own wrangler.
+   */
+  async stall(): Promise<void> {
+    if (this.stalled.length > 0) return;
+    const root = this.child?.pid;
+    if (root === undefined) throw new Error("The e2e relay is not running; there is nothing to stall.");
+    const listeners = await listeningPids(Number(new URL(E2E_RELAY_ORIGIN).port));
+    const own = [];
+    for (const pid of listeners) if (await descendsFrom(pid, root)) own.push(pid);
+    if (own.length === 0) throw new Error(`No process of the e2e relay listens on ${E2E_RELAY_ORIGIN}.`);
+    for (const pid of own) process.kill(pid, "SIGSTOP");
+    this.stalled = own;
+  }
+
+  /** Lets a stalled relay answer again; the requests that waited go through. */
+  unstall(): void {
+    for (const pid of this.stalled) process.kill(pid, "SIGCONT");
+    this.stalled = [];
   }
 
   /** Brings a halted relay back with what it stored. */
@@ -169,6 +201,26 @@ export class LocalRelay {
     await this.halt();
     rmSync(this.root, { recursive: true, force: true });
   }
+}
+
+/** The processes listening on a local TCP port, as `lsof` reports them. */
+async function listeningPids(port: number): Promise<number[]> {
+  const child = Bun.spawn(["lsof", "-nP", "-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { stdout: "pipe", stderr: "pipe" });
+  const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+  return [...new Set(stdout.split(/\s+/).filter(Boolean).map(Number))];
+}
+
+/** Whether `pid` is `root` or one of its descendants. */
+async function descendsFrom(pid: number, root: number): Promise<boolean> {
+  for (let current = pid; current > 1; ) {
+    if (current === root) return true;
+    const child = Bun.spawn(["ps", "-o", "ppid=", "-p", String(current)], { stdout: "pipe", stderr: "pipe" });
+    const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+    const parent = Number(stdout.trim());
+    if (!Number.isInteger(parent) || parent === current) return false;
+    current = parent;
+  }
+  return false;
 }
 
 /** The relay answers (any HTTP status) on its address. */

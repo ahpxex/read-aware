@@ -67,9 +67,13 @@ export type AccountPanelViewProps = {
   onOpenPortal: () => void;
   /** Handed straight to the connect dialog, which drives the sign-in flow. */
   sync: ReturnType<typeof useSyncConnection>;
-  /** The account's devices group, under Plan & usage. Signed-in accounts only. */
+  /** The account's devices group, under Plan & usage. ReadAware accounts only. */
   devices?: ReactNode;
-  /** The account's security group, under Devices. Signed-in accounts only. */
+  /**
+   * The account's security group (its recovery kit), under Devices — or,
+   * synced through a plugin, under the pointer to the plugin's page: that
+   * connection has an account key to keep too.
+   */
   security?: ReactNode;
 };
 
@@ -163,33 +167,36 @@ function AccountPanelBody({
     const transportEntry = sync.transports.find((entry) => entry.ref === viaTransport.ref) ?? null;
     const pluginId = viaTransport.ref.split(":")[1] ?? viaTransport.ref;
     return (
-      <SettingsGroup>
-        <SettingsRow
-          borderless
-          title={
-            transportEntry
-              ? t("dataSync.accountPage.transport.title", { label: contributionText(transportEntry.label) })
-              : t("dataSync.accountPage.transport.titleUnavailable")
-          }
-          description={
-            transportEntry
-              ? t("dataSync.accountPage.transport.description", { plugin: pluginId })
-              : t("dataSync.accountPage.transport.unavailable", { plugin: pluginId })
-          }
-          control={
-            transportEntry ? (
-              <Button size="sm" variant="outline" onClick={() => onOpenTransportSettings(pluginId)}>
-                {t("dataSync.transport.openPluginSettings")}
-              </Button>
-            ) : (
-              <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
-                {t("dataSync.connected.disconnect")}
-              </Button>
-            )
-          }
-        />
-        {signOutDialog}
-      </SettingsGroup>
+      <>
+        <SettingsGroup>
+          <SettingsRow
+            borderless
+            title={
+              transportEntry
+                ? t("dataSync.accountPage.transport.title", { label: contributionText(transportEntry.label) })
+                : t("dataSync.accountPage.transport.titleUnavailable")
+            }
+            description={
+              transportEntry
+                ? t("dataSync.accountPage.transport.description", { plugin: pluginId })
+                : t("dataSync.accountPage.transport.unavailable", { plugin: pluginId })
+            }
+            control={
+              transportEntry ? (
+                <Button size="sm" variant="outline" onClick={() => onOpenTransportSettings(pluginId)}>
+                  {t("dataSync.transport.openPluginSettings")}
+                </Button>
+              ) : (
+                <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
+                  {t("dataSync.connected.disconnect")}
+                </Button>
+              )
+            }
+          />
+          {signOutDialog}
+        </SettingsGroup>
+        {security}
+      </>
     );
   }
 

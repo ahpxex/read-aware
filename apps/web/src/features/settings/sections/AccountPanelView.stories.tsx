@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SettingsRow } from "@read-aware/ui";
-import { SettingsGroup } from "../components/SettingsGroup";
+import type { AccountDevice } from "@read-aware/core";
 import {
   accountInfo,
   disabled,
@@ -11,7 +10,9 @@ import {
   webdavTransport,
 } from "../../sync/components/sync.fixtures";
 import { inertSync } from "../../../story-support/sync-connection";
+import { AccountDevicesGroupView } from "./AccountDevicesGroupView";
 import { AccountPanelView } from "./AccountPanelView";
+import { AccountSecurityGroupView } from "./AccountSecurityGroupView";
 
 const MB = 1024 * 1024;
 
@@ -163,22 +164,73 @@ export const DeleteAccountDialog: Story = {
   args: { deleteAccountOpen: true, accountInfo: accountInfo("pro") },
 };
 
+const NOW = Date.parse("2026-12-20T12:00:00.000Z");
+
+function device(id: string, patch: Partial<AccountDevice>): AccountDevice {
+  return {
+    id,
+    name: null,
+    platform: null,
+    createdAt: "2026-09-20T12:00:00.000Z",
+    lastSeenAt: new Date(NOW).toISOString(),
+    current: false,
+    ...patch,
+  };
+}
+
+/** The account's devices as the Devices group lists them, this Mac first. */
+const devicesGroup = (
+  <AccountDevicesGroupView
+    devices={{
+      status: "ready",
+      devices: [
+        device("0f3a", { name: "Ada's MacBook Pro", platform: "macos", current: true }),
+        device("51c2", { name: "iPhone", platform: "ios", lastSeenAt: new Date(NOW - 12 * 60_000).toISOString() }),
+        device("a4e0", {
+          name: "Pixel 9",
+          platform: "android",
+          lastSeenAt: new Date(NOW - 3 * 86_400_000).toISOString(),
+        }),
+      ],
+    }}
+    now={NOW}
+    onRetry={() => {}}
+    confirming={null}
+    signingOut={false}
+    onRequestSignOut={() => {}}
+    onCancelSignOut={() => {}}
+    onConfirmSignOut={() => {}}
+  />
+);
+
+/** The Security group with the recovery kit not saved yet. */
+const securityGroup = (
+  <AccountSecurityGroupView
+    kept={null}
+    saving={false}
+    revealedKey={null}
+    onSave={() => {}}
+    onCopy={() => {}}
+    onReveal={() => {}}
+    onHide={() => {}}
+  />
+);
+
 /**
- * Where the account's Devices and Security groups go: the page renders the
- * groups passed as `devices` and `security` between Plan & usage and Delete
- * account. These stand-ins only mark the slots.
+ * The whole page for a free account, with the Devices and Security groups
+ * the container drops into the `devices` and `security` slots, between Plan
+ * & usage and Delete account.
  */
-export const WithDeviceAndSecuritySlots: Story = {
+export const WithDevicesAndSecurity: Story = {
+  args: { devices: devicesGroup, security: securityGroup },
+};
+
+/** Synced through a plugin: the pointer to its page, and the account key's recovery kit under it. */
+export const ViaTransportWithSecurity: Story = {
   args: {
-    devices: (
-      <SettingsGroup title="Devices">
-        <SettingsRow borderless title="Devices group" description="AccountDevicesGroup renders here." />
-      </SettingsGroup>
-    ),
-    security: (
-      <SettingsGroup title="Security">
-        <SettingsRow borderless title="Security group" description="AccountSecurityGroup renders here." />
-      </SettingsGroup>
-    ),
+    profile: viaWebdav.profile,
+    accountInfo: null,
+    sync: inertSync({ ...viaWebdav, transports: [webdavTransport] }),
+    security: securityGroup,
   },
 };

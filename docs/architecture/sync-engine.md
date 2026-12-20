@@ -170,7 +170,7 @@ iOS 和 Android 可能在请求完成前挂起应用，未发出的事件留待�
 ReadAware 账号（中继）在设置里分两页，同一个控件只出现在一页：“账号”页
 （[AccountPanel](../../apps/web/src/features/settings/sections/AccountPanel.tsx)）管登录、
 本机登出、方案与用量（书文件空间、当月内置 AI 额度，读自中继的账号信息）、升级与订阅
-管理、设备列表和删除账号；“数据与同步”页
+管理、设备列表、恢复包（经插件传输同步时也在此显示）和删除账号；“数据与同步”页
 （[SyncGroup](../../apps/web/src/features/settings/sections/SyncGroup.tsx)）管同步状态、
 立即同步和逐本书的上传积压，以及备份与数据位置。中继流程（`hostSyncFlows` 的连接、
 断开、删除账号、升级、账单）都导向“账号”页。空间已满或书超过方案的单本上限时，

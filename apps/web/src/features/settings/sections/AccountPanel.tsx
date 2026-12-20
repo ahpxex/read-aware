@@ -6,8 +6,9 @@
  * `AccountPanelView`.
  *
  * Devices and Security are separate groups dropped into the view's `devices`
- * and `security` props here; the view shows them for a signed-in ReadAware
- * account only (and each group also hides itself when it has nothing to show).
+ * and `security` props here. The view shows Devices for a ReadAware account
+ * and Security for any connection with an account key (a plugin backend
+ * too); each group also hides itself when it has nothing to show.
  */
 import { useSyncExternalStore } from "react";
 import { useSetAtom } from "jotai";
@@ -21,6 +22,7 @@ import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
 import { AccountDevicesGroup } from "./AccountDevicesGroup";
 import { AccountPanelView } from "./AccountPanelView";
+import { AccountSecurityGroup } from "./AccountSecurityGroup";
 
 export function AccountPanel() {
   const sync = useSyncConnection();
@@ -57,6 +59,7 @@ export function AccountPanel() {
       onOpenPortal={() => void flows.purchase.openPortal()}
       sync={flows.sync}
       devices={<AccountDevicesGroup />}
+      security={<AccountSecurityGroup />}
     />
   );
 }

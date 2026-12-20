@@ -20,6 +20,7 @@
 use super::*;
 use crate::covers::is_image_cover_key;
 use crate::error::CommandError;
+use rusqlite::OptionalExtension;
 
 /// Whether the current projections name `key` (see the module docs).
 fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandError> {
@@ -123,35 +124,28 @@ pub fn sync_mark_blobs_released_inner(
     Ok(())
 }
 
-/// The relay's deletion feed reached this device. A key this device holds
-/// bytes for and believed the relay held (`synced`, `unverified`, or refused
-/// for a reason that may not apply now) goes back to `unverified` while a
-/// projection still names it — another device deleted it while this one
-/// named it again, and the verify phase re-uploads it if it is really gone.
-/// A key nothing names here forgets its relay bookkeeping instead: its bytes
-/// await this device's own release, and a later re-put of the same content
-/// asks the relay before trusting it. Returns how many went back to
-/// verification.
-pub fn sync_blobs_deleted_remotely_inner(
-    conn: &mut Connection,
-    keys: &[String],
-) -> Result<i64, CommandError> {
+/// Rows whose bytes this device holds and believed the relay held: `synced`,
+/// `unverified`, or refused for a reason that may not apply now (a size
+/// refusal still does). `?1` narrows to one key; NULL selects them all.
+const HELD_ON_RELAY_SQL: &str = "SELECT bo.key FROM blob_objects bo
+       JOIN blob_sync_state bs ON bs.blob_key = bo.key
+      WHERE (?1 IS NULL OR bo.key = ?1) AND bo.deleted_at IS NULL
+        AND bo.storage_uri IS NOT NULL AND bo.sync_required = 1
+        AND (bs.push_state IN ('synced','unverified')
+             OR (bs.push_state = 'rejected' AND bs.last_error IS NOT 'sync/file-too-large'))";
+
+/// Settle the relay bookkeeping of `keys` (rows outside [`HELD_ON_RELAY_SQL`]
+/// are left alone) after the relay deleted, or may have deleted, them.
+fn settle_relay_deletions(conn: &mut Connection, keys: &[String]) -> Result<i64, CommandError> {
     // A pending rebuild cannot say what is unreferenced: verify everything.
     let stale = events::projections_stale_conn(conn)?;
     let tx = conn.transaction()?;
     let mut reverified = 0;
     for key in keys {
-        let held: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM blob_objects bo
-                            JOIN blob_sync_state bs ON bs.blob_key = bo.key
-                           WHERE bo.key = ?1 AND bo.deleted_at IS NULL
-                             AND bo.storage_uri IS NOT NULL AND bo.sync_required = 1
-                             AND (bs.push_state IN ('synced','unverified')
-                                  OR (bs.push_state = 'rejected'
-                                      AND bs.last_error IS NOT 'sync/file-too-large')))",
-            params![key],
-            |row| row.get(0),
-        )?;
+        let held = tx
+            .query_row(HELD_ON_RELAY_SQL, params![key], |_| Ok(()))
+            .optional()?
+            .is_some();
         if !held {
             continue;
         }
@@ -173,6 +167,32 @@ pub fn sync_blobs_deleted_remotely_inner(
     }
     tx.commit()?;
     Ok(reverified)
+}
+
+/// The relay's deletion feed reached this device. A key this device holds
+/// bytes for and believed the relay held goes back to `unverified` while a
+/// projection still names it — another device deleted it while this one
+/// named it again, and the verify phase re-uploads it if it is really gone.
+/// A key nothing names here forgets its relay bookkeeping instead: its bytes
+/// await this device's own release, and a later re-put of the same content
+/// asks the relay before trusting it. Returns how many went back to
+/// verification.
+pub fn sync_blobs_deleted_remotely_inner(
+    conn: &mut Connection,
+    keys: &[String],
+) -> Result<i64, CommandError> {
+    settle_relay_deletions(conn, keys)
+}
+
+/// The relay pruned deletions this device had not read (its feed is capped):
+/// treat every key it believed the relay held as possibly deleted.
+pub fn sync_reverify_relay_blobs_inner(conn: &mut Connection) -> Result<i64, CommandError> {
+    let keys: Vec<String> = {
+        let mut stmt = conn.prepare(HELD_ON_RELAY_SQL)?;
+        let rows = stmt.query_map(params![Option::<String>::None], |row| row.get(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    settle_relay_deletions(conn, &keys)
 }
 
 #[cfg(test)]

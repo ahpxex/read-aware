@@ -237,3 +237,17 @@ fn the_upgrade_queues_files_released_before_the_queue_existed() {
         ["bookfile:old"]
     );
 }
+
+#[test]
+fn a_pruned_feed_reverifies_everything_believed_on_the_relay() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = conn();
+    book(&conn, "live");
+    synced(&mut conn, dir.path(), "bookfile:live");
+    synced(&mut conn, dir.path(), "bookfile:gone");
+    put_blob_inner(&conn, dir.path(), "bookfile:pending", None, b"bytes").unwrap();
+    assert_eq!(sync_reverify_relay_blobs_inner(&mut conn).unwrap(), 1);
+    assert_eq!(state(&conn, "bookfile:live").as_deref(), Some("unverified"));
+    assert_eq!(state(&conn, "bookfile:gone"), None);
+    assert_eq!(state(&conn, "bookfile:pending").as_deref(), Some("pending"));
+}

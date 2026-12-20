@@ -84,6 +84,10 @@ const ROAMING_POLICIES: Record<string, RoamingPolicy> = {
   // The Context page's active thread: cross-device continuation — pick up on
   // the phone in the conversation the desktop was in.
   "read-aware-active-global-thread": { deviceLocalFields: [] },
+  // Whether the recovery kit was kept, for which key (sync/recovery-kit.ts):
+  // a kit kept on one device is kept for the account, so the others stop
+  // asking. Holds a one-way key id, never anything that opens the account.
+  "read-aware-recovery-kit": { deviceLocalFields: [] },
 };
 
 /**

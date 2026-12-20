@@ -14,6 +14,7 @@ mod covers;
 mod desktop_preferences;
 mod desktop_startup;
 mod desktop_update;
+mod device_identity;
 mod diagnostics;
 mod display_profile;
 mod exit_coordination;
@@ -1521,6 +1522,7 @@ pub fn run() {
             diagnostics::diagnostics_read_logs,
             diagnostics::diagnostics_environment,
             diagnostics::diagnostics_log_dir,
+            device_identity::device_identity,
             book_file_size,
             read_book_head,
             export_file::export_choose_target,

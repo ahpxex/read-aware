@@ -58,7 +58,7 @@ pub fn read() -> OsFacts {
     }
 }
 
-fn non_empty(value: String) -> Option<String> {
+pub(crate) fn non_empty(value: String) -> Option<String> {
     let value = value.trim();
     (!value.is_empty()).then(|| value.to_owned())
 }
@@ -73,7 +73,7 @@ fn platform_version() -> (Option<String>, Option<String>) {
 
 /// A string-valued `sysctl`, read in two calls: size, then value.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-fn apple_sysctl(name: &str) -> Option<String> {
+pub(crate) fn apple_sysctl(name: &str) -> Option<String> {
     let name = std::ffi::CString::new(name).ok()?;
     let mut size = 0usize;
     // SAFETY: a null buffer asks for the value's size; `name` is NUL-terminated.
@@ -175,7 +175,7 @@ fn platform_version() -> (Option<String>, Option<String>) {
 }
 
 #[cfg(target_os = "android")]
-fn with_build_env<T>(read: impl FnOnce(&mut jni::JNIEnv) -> T) -> Option<T> {
+pub(crate) fn with_build_env<T>(read: impl FnOnce(&mut jni::JNIEnv) -> T) -> Option<T> {
     use tao::platform::android::prelude::main_android_context;
     let ctx = main_android_context()?;
     let vm = unsafe { jni::JavaVM::from_raw(ctx.java_vm.cast()) }.ok()?;

@@ -11,7 +11,7 @@ import { createLogger } from "../logger";
 import { emitAppEvent } from "../app-events";
 import { localDeviceId } from "../domain-events";
 import type { HlcStamp } from "@read-aware/core";
-import { getDesktopBlob, openDesktopBlobWriter, putDesktopBlob } from "../blob-store";
+import { getDesktopBlobInfo, openDesktopBlobDownload, putDesktopBlob, readDesktopBlobRange } from "../blob-store";
 import type { PlainEvent } from "../sync-envelope";
 import type {
   BackfillReport,
@@ -85,18 +85,22 @@ export function createIpcSyncStore(): SyncLocalStore {
     markBlobsRejected: (keys, error) => invoke("sync_mark_blobs_rejected", { keys, error }),
     quotaRejectedBlobs: () => invoke<Array<{ key: string; byteSize: number | null }>>("sync_quota_rejected_blobs"),
     requeueBlobs: (keys) => invoke("sync_requeue_blobs", { keys }),
-    readBlob: (key) => getDesktopBlob(key),
+    async blobInfo(key) {
+      const info = await getDesktopBlobInfo(key);
+      return info ? { byteSize: info.byteSize, sha256: info.sha256 } : null;
+    },
+    readBlobRange: (key, offset, length) => readDesktopBlobRange(key, offset, length),
     async writeBlob(key, bytes) {
       await putDesktopBlob(key, bytes);
     },
-    async openBlobWriter(key) {
-      const writer = await openDesktopBlobWriter(key);
+    async openBlobDownload(key, partCount) {
+      const download = await openDesktopBlobDownload(key, partCount);
       return {
-        append: (bytes) => writer.append(bytes),
+        nextPart: download.nextPart,
+        appendPart: (index, bytes) => download.appendPart(index, bytes),
         commit: async () => {
-          await writer.commit();
+          await download.commit();
         },
-        abort: () => writer.abort(),
       };
     },
     touch: (kind) => invoke("sync_profile_touch", { field: kind }),

@@ -271,17 +271,36 @@ export type SyncLocalStore = {
   quotaRejectedBlobs(): Promise<Array<{ key: string; byteSize: number | null }>>;
   /** Back into the outbox as `pending` (a refusal that no longer applies). */
   requeueBlobs(keys: string[]): Promise<void>;
-  readBlob(key: string): Promise<Uint8Array | null>;
+  /** Size and content digest of a local blob; null without local bytes. The
+   *  digest lets an upload notice the file changing under it. */
+  blobInfo(key: string): Promise<{ byteSize: number; sha256: string | null } | null>;
+  /** `length` bytes of a local blob from `offset` — uploads read one part at
+   *  a time, so a large book never has to fit in memory. */
+  readBlobRange(key: string, offset: number, length: number): Promise<Uint8Array>;
   writeBlob(key: string, bytes: Uint8Array): Promise<void>;
-  /** Incremental local write for chunked downloads: decrypted parts land as
-   *  they arrive, so a large book never has to assemble in engine memory. */
-  openBlobWriter(key: string): Promise<{
-    append(bytes: Uint8Array): Promise<void>;
-    commit(): Promise<void>;
-    abort(): Promise<void>;
-  }>;
+  /** Resumable landing for a chunked download. Opened parts go to disk as
+   *  they arrive; `nextPart` is how many an earlier attempt already landed
+   *  for the same part count, so a failure part-way resumes there. Nothing is
+   *  visible as a local blob until `commit`. */
+  openBlobDownload(key: string, partCount: number): Promise<BlobDownload>;
   touch(kind: "push" | "pull"): Promise<void>;
 };
+
+export type BlobDownload = {
+  nextPart: number;
+  /** Land part `index` (already opened and verified); parts arrive in order. */
+  appendPart(index: number, bytes: Uint8Array): Promise<void>;
+  /** Register the complete file like any local write. */
+  commit(): Promise<void>;
+};
+
+/** Where an upload reads its plaintext from. */
+type UploadSource = { size: number; read(offset: number, length: number): Promise<Uint8Array> };
+
+const memorySource = (bytes: Uint8Array): UploadSource => ({
+  size: bytes.length,
+  read: async (offset, length) => bytes.subarray(offset, offset + length),
+});
 
 /** The remote side — the relay's mailbox and shelf. */
 export type SyncRelayApi = {
@@ -477,7 +496,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     if (JSON.stringify(sealed).length <= maxEventBytes) return sealed;
     const blobKey = eventBodyBlobKey(event.id);
     const body = encodeEventBody(event);
-    await uploadBlob(key, blobKey, body);
+    await uploadBlob(key, blobKey, memorySource(body));
     return sealEventReference(key, event, { blobKey, byteSize: body.length });
   }
 
@@ -868,13 +887,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     // throttle paces.
     lastPublishAttemptAt = Date.now();
     if (info.remoteSeq === null) return false;
-    const bytes = await store.readBlob(info.blobKey);
-    if (!bytes) {
-      log.warn(`checkpoint ${info.blobKey} has no local bytes; not published`);
-      return false;
-    }
     try {
-      await uploadBlob(key, info.blobKey, bytes);
+      if (!(await uploadLocalBlob(key, info.blobKey))) {
+        log.warn(`checkpoint ${info.blobKey} has no local bytes; not published`);
+        return false;
+      }
     } catch (error) {
       // A checkpoint is an optimisation for the NEXT device, never a
       // condition of this one's sync: an account out of room (413) keeps
@@ -905,20 +922,57 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
 
   /** Upload one blob: whole (v1) at or under a chunk, sealed parts + commit
-   *  (v2) above it. Part progress lands in the cycle counters as it moves. */
-  async function uploadBlob(key: Uint8Array, blobKey: string, bytes: Uint8Array): Promise<void> {
-    if (bytes.length <= blobChunkBytes) {
+   *  (v2) above it, reading one part at a time. Part progress lands in the
+   *  cycle counters as it moves. `beforeCommit` may refuse the commit. */
+  async function uploadBlob(
+    key: Uint8Array,
+    blobKey: string,
+    source: UploadSource,
+    beforeCommit?: () => Promise<void>,
+  ): Promise<void> {
+    if (source.size <= blobChunkBytes) {
+      const bytes = await source.read(0, source.size);
+      await beforeCommit?.();
       await relay.putBlob(blobKey, sealBlob(key, blobKey, bytes));
       return;
     }
-    const parts = Math.ceil(bytes.length / blobChunkBytes);
+    const parts = Math.ceil(source.size / blobChunkBytes);
     report({ blobPartsDone: 0, blobPartsTotal: parts });
     for (let index = 0; index < parts; index += 1) {
-      const chunk = bytes.subarray(index * blobChunkBytes, (index + 1) * blobChunkBytes);
+      const offset = index * blobChunkBytes;
+      const chunk = await source.read(offset, Math.min(blobChunkBytes, source.size - offset));
       await relay.putBlobPart(blobKey, index, parts, sealBlobPart(key, blobKey, index, parts, chunk));
       report({ blobPartsDone: index + 1 });
     }
+    await beforeCommit?.();
     await relay.commitBlob(blobKey, parts);
+  }
+
+  /**
+   * Upload a local blob part by part. Its digest is read before the first
+   * part and checked again before the commit: a file replaced while its parts
+   * were moving (a cover re-extracted, a book file swapped) must not be
+   * published as a mix of both — the new content is queued again anyway.
+   * False when there are no local bytes to send.
+   */
+  async function uploadLocalBlob(key: Uint8Array, blobKey: string): Promise<boolean> {
+    const info = await store.blobInfo(blobKey);
+    if (!info || info.byteSize <= 0) return false;
+    const source: UploadSource = {
+      size: info.byteSize,
+      read: async (offset, length) => {
+        const bytes = await store.readBlobRange(blobKey, offset, length);
+        if (bytes.length !== length) throw new Error(`sync: ${blobKey} changed size while it was uploading`);
+        return bytes;
+      },
+    };
+    await uploadBlob(key, blobKey, source, async () => {
+      const now = await store.blobInfo(blobKey);
+      if (!now || now.byteSize !== info.byteSize || now.sha256 !== info.sha256) {
+        throw new Error(`sync: ${blobKey} changed while it was uploading; it will upload again`);
+      }
+    });
+    return true;
   }
 
   /**
@@ -961,13 +1015,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     for (const task of tasks) {
       report({ blobKey: task.key, blobDirection: "up", blobPartsDone: 0, blobPartsTotal: 0 });
       try {
-        const bytes = await store.readBlob(task.key);
-        if (!bytes) {
+        if (!(await uploadLocalBlob(key, task.key))) {
           // Manifest-only or vanished bytes: nothing to push, ever.
           await store.markBlobsRejected([task.key], ERR_SYNC_NO_LOCAL_BYTES);
           continue;
         }
-        await uploadBlob(key, task.key, bytes);
         await store.markBlobsPushed([task.key]);
         uploaded += 1;
       } catch (error) {
@@ -1040,21 +1092,18 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       if (head.format === "v1") {
         await store.writeBlob(key, openBlob(masterKey, key, wire));
       } else {
-        // Chunked: decrypted parts stream straight into the local store, so a
-        // large book never assembles in engine memory.
-        report({ blobPartsDone: 0, blobPartsTotal: head.partCount });
-        const writer = await store.openBlobWriter(key);
-        try {
-          for (let index = 0; index < head.partCount; index += 1) {
-            const partWire = await relay.getBlobPart(key, index);
-            await writer.append(openBlobPart(masterKey, key, index, head.partCount, partWire));
-            report({ blobPartsDone: index + 1 });
-          }
-          await writer.commit();
-        } catch (error) {
-          await writer.abort();
-          throw error;
+        // Chunked: each part is opened (its AEAD verified) and lands on disk
+        // before the next is fetched, so a large book never assembles in
+        // memory, and a failure at part k leaves parts 0..k-1 for the next
+        // attempt to resume after. Only verified plaintext is ever staged.
+        const download = await store.openBlobDownload(key, head.partCount);
+        report({ blobPartsDone: download.nextPart, blobPartsTotal: head.partCount });
+        for (let index = download.nextPart; index < head.partCount; index += 1) {
+          const partWire = await relay.getBlobPart(key, index);
+          await download.appendPart(index, openBlobPart(masterKey, key, index, head.partCount, partWire));
+          report({ blobPartsDone: index + 1 });
         }
+        await download.commit();
       }
     } finally {
       report({ blobKey: null, blobDirection: null, blobPartsDone: 0, blobPartsTotal: 0 });

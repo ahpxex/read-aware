@@ -109,6 +109,8 @@ pub mod schema;
 pub use schema::*;
 pub mod blobs;
 pub use blobs::*;
+pub mod blob_downloads;
+pub use blob_downloads::*;
 pub mod events;
 pub use events::*;
 pub mod sync;

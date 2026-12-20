@@ -222,50 +222,85 @@ async function putBlobChunkedRaw(key: string, data: Uint8Array, mimeType?: strin
 }
 
 /**
- * Incremental writer over the native staged-write session — for callers that
- * produce a large blob piece by piece (the sync engine's chunked download
- * decrypts one part at a time) and must not assemble it in webview memory.
- * Same wire mechanics as the putBlobChunked* one-shots: base64 slices on
- * mobile, raw-body slices on desktop, commit lands through `put_blob_inner`
- * (registers the blob and enqueues it for push like any local write).
+ * A resumable download over the native staging (storage/blob_downloads.rs)
+ * — for the sync engine's chunked download, which opens one part at a time
+ * and must neither assemble a large book in memory nor start it over after a
+ * failure part-way. Each part crosses in slices (raw bodies on desktop, base64
+ * on mobile, like the uploads above) and is then sealed, which is what a later
+ * attempt resumes from. `nextPart` is where an earlier attempt left off.
+ * Commit lands through `register_blob_inner` (registers the blob and queues
+ * it like any local write); the staging itself lives outside the library.
  */
-export type DesktopBlobWriter = {
-  append(bytes: Uint8Array): Promise<void>;
+export type DesktopBlobDownload = {
+  readonly nextPart: number;
+  appendPart(index: number, bytes: Uint8Array): Promise<void>;
   commit(mimeType?: string): Promise<BlobPutResult>;
-  abort(): Promise<void>;
 };
 
-export async function openDesktopBlobWriter(key: string): Promise<DesktopBlobWriter> {
-  // Native open/append only fill an in-memory buffer. Disk and SQLite change
-  // at commit, which acquires fresh admission; sync owns the network lifetime.
-  await runDomainWrite(() => invoke("blob_write_open", { key }));
+/** Must match `BLOB_DOWNLOAD_TOKEN_HEADER` in commands/blobs.rs. */
+const BLOB_DOWNLOAD_TOKEN_HEADER = "x-blob-download-token";
+
+export async function openDesktopBlobDownload(key: string, partCount: number): Promise<DesktopBlobDownload> {
+  // Opening may take over the staging of an earlier attempt; it touches no
+  // library state, but it is admitted like the writes it leads to.
+  const { token, nextPart } = await runDomainWrite(() =>
+    invoke<{ token: string; nextPart: number }>("blob_download_open", { key, partCount }),
+  );
   const mobile = isMobileOS();
   return {
-    async append(bytes) {
+    nextPart,
+    async appendPart(index, bytes) {
       if (mobile) {
         for (let offset = 0; offset < bytes.length; offset += BLOB_CHUNK_BYTES) {
-          await invoke("blob_write_chunk", {
+          await invoke("blob_download_append", {
             key,
+            token,
             chunkBase64: toBase64(bytes.subarray(offset, offset + BLOB_CHUNK_BYTES)),
           });
         }
-        return;
+      } else {
+        for (let offset = 0; offset < bytes.length; offset += DESKTOP_RAW_CHUNK_BYTES) {
+          await invoke("blob_download_append_raw", bytes.subarray(offset, offset + DESKTOP_RAW_CHUNK_BYTES), {
+            headers: { [BLOB_KEY_HEADER]: key, [BLOB_DOWNLOAD_TOKEN_HEADER]: token },
+          });
+        }
       }
-      for (let offset = 0; offset < bytes.length; offset += DESKTOP_RAW_CHUNK_BYTES) {
-        await invoke("blob_write_chunk_raw", bytes.subarray(offset, offset + DESKTOP_RAW_CHUNK_BYTES), {
-          headers: { [BLOB_KEY_HEADER]: key },
-        });
-      }
+      await invoke("blob_download_seal_part", { key, token, index });
     },
     commit(mimeType) {
-      return runDomainWrite(() => invoke<BlobPutResult>("blob_write_commit", { key, mimeType: mimeType ?? null }));
-    },
-    async abort() {
-      await invoke("blob_write_abort", { key }).catch((abortError: unknown) => {
-        log.warn("blob_write_abort failed; native write session may leak", abortError);
-      });
+      return runDomainWrite(() =>
+        invoke<BlobPutResult>("blob_download_commit", { key, token, mimeType: mimeType ?? null }),
+      );
     },
   };
+}
+
+/**
+ * `length` bytes of a managed blob from `offset`. Desktop takes one raw
+ * response; mobile assembles it from small slices, since a multi-megabyte
+ * response chokes `evaluateJavascript` there. The sync engine uploads one
+ * part at a time through this, so a book never has to sit whole in memory.
+ */
+export async function readDesktopBlobRange(key: string, offset: number, length: number): Promise<Uint8Array> {
+  if (!isMobileOS()) {
+    return new Uint8Array(await invoke<ArrayBuffer>("get_blob_range", { key, offset, length }));
+  }
+  const bytes = new Uint8Array(length);
+  let filled = 0;
+  while (filled < length) {
+    const slice = new Uint8Array(
+      await invoke<ArrayBuffer>("get_blob_range", {
+        key,
+        offset: offset + filled,
+        length: Math.min(BLOB_CHUNK_BYTES, length - filled),
+      }),
+    );
+    // A short slice means the file ended (or went away) under us.
+    if (slice.length === 0) break;
+    bytes.set(slice, filled);
+    filled += slice.length;
+  }
+  return filled === length ? bytes : bytes.subarray(0, filled);
 }
 
 /** Store a blob's bytes under `key`, transferred as a raw binary body. */

@@ -1,0 +1,286 @@
+//! Resumable downloads of chunked sync blobs.
+//!
+//! The sync engine downloads a large blob (a book file) as sealed parts and
+//! opens each one before it hands the plaintext over. This module lands those
+//! verified parts in a staging file on disk as they arrive, so a book never
+//! has to fit in memory, and records after every part how far the file got.
+//! A download that fails part-way (network, a phone sent to the background, a
+//! killed process) resumes at the first part it does not have. Only a commit
+//! moves the file into the blob store and registers it, through the same
+//! registry path as every other local write.
+//!
+//! Layout under `<data_dir>/blob-downloads/`, per blob key:
+//!   `<file name>.part`  the plaintext of the sealed parts so far
+//!   `<file name>.json`  `{partCount, partsDone, byteLen}`, written after the
+//!                       part's bytes are flushed
+//! Bytes past `byteLen` are an unsealed tail (a part interrupted mid-transfer)
+//! and are cut off when the download is opened again. The staging directory is
+//! device-local scratch: neither the library database nor a backup knows it.
+use super::*;
+use crate::error::CommandError;
+use std::collections::HashMap;
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::time::{Duration, SystemTime};
+
+const DOWNLOADS_DIR: &str = "blob-downloads";
+/// A staged download nobody resumed for this long is dropped at startup.
+pub const STALE_BLOB_DOWNLOAD_AGE: Duration = Duration::from_secs(14 * 24 * 60 * 60);
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    part_count: u32,
+    parts_done: u32,
+    byte_len: u64,
+}
+
+/// Where a download starts: `next_part` parts are already on disk, and
+/// `token` names this session — a later open of the same key supersedes it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlobDownloadStart {
+    pub token: String,
+    pub next_part: u32,
+}
+
+/// The open download sessions, one per blob key. A second open of a key
+/// (another caller fetching the same book) takes the staging file over, and
+/// the first session's calls fail instead of interleaving bytes into it.
+#[derive(Default)]
+pub struct BlobDownloads(Mutex<HashMap<String, String>>);
+
+fn staging_paths(data_dir: &Path, key: &str) -> (PathBuf, PathBuf) {
+    let dir = data_dir.join(DOWNLOADS_DIR);
+    let name = blob_file_name(key);
+    (
+        dir.join(format!("{name}.part")),
+        dir.join(format!("{name}.json")),
+    )
+}
+
+fn read_progress(path: &Path) -> Option<Progress> {
+    let raw = std::fs::read(path).ok()?;
+    serde_json::from_slice(&raw).ok()
+}
+
+fn write_progress(path: &Path, progress: &Progress) -> Result<(), CommandError> {
+    let tmp = path.with_extension("json.tmp");
+    let raw = serde_json::to_vec(progress)
+        .map_err(|e| CommandError::internal(format!("blob download progress: {e}")))?;
+    {
+        let mut file = File::create(&tmp)?;
+        file.write_all(&raw)?;
+        file.sync_all()?;
+    }
+    std::fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+fn remove_if_present(path: &Path) -> Result<(), CommandError> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+impl BlobDownloads {
+    fn sessions(&self) -> Result<std::sync::MutexGuard<'_, HashMap<String, String>>, CommandError> {
+        self.0
+            .lock()
+            .map_err(|_| CommandError::internal("blob download sessions lock poisoned"))
+    }
+
+    fn require<'a>(
+        sessions: &'a HashMap<String, String>,
+        key: &str,
+        token: &str,
+    ) -> Result<&'a String, CommandError> {
+        match sessions.get(key) {
+            Some(current) if current == token => Ok(current),
+            Some(_) => Err(CommandError::internal(format!(
+                "blob download for {key} was taken over by a newer one"
+            ))),
+            None => Err(CommandError::internal(format!(
+                "no open blob download for {key}"
+            ))),
+        }
+    }
+
+    /// Open (or resume) the download of `key` as `part_count` parts. Staged
+    /// parts of the same shape are kept and the unsealed tail is cut; a
+    /// different part count is a different upload, so it starts over.
+    pub fn open(
+        &self,
+        data_dir: &Path,
+        key: &str,
+        part_count: u32,
+    ) -> Result<BlobDownloadStart, CommandError> {
+        if part_count == 0 {
+            return Err(CommandError::internal(
+                "a chunked blob has at least one part",
+            ));
+        }
+        let mut sessions = self.sessions()?;
+        let (part_path, progress_path) = staging_paths(data_dir, key);
+        std::fs::create_dir_all(part_path.parent().expect("staging path has a parent"))?;
+        let resumable = read_progress(&progress_path).filter(|progress| {
+            progress.part_count == part_count
+                && progress.parts_done <= part_count
+                && std::fs::metadata(&part_path).is_ok_and(|meta| meta.len() >= progress.byte_len)
+        });
+        let progress = match resumable {
+            Some(progress) => {
+                OpenOptions::new()
+                    .write(true)
+                    .open(&part_path)?
+                    .set_len(progress.byte_len)?;
+                progress
+            }
+            None => {
+                File::create(&part_path)?;
+                let fresh = Progress {
+                    part_count,
+                    parts_done: 0,
+                    byte_len: 0,
+                };
+                write_progress(&progress_path, &fresh)?;
+                fresh
+            }
+        };
+        let token = uuid::Uuid::new_v4().to_string();
+        sessions.insert(key.to_string(), token.clone());
+        Ok(BlobDownloadStart {
+            token,
+            next_part: progress.parts_done,
+        })
+    }
+
+    /// Append verified plaintext of the part in progress. It counts once the
+    /// part is sealed; until then it is a tail a reopen discards.
+    pub fn append(
+        &self,
+        data_dir: &Path,
+        key: &str,
+        token: &str,
+        bytes: &[u8],
+    ) -> Result<(), CommandError> {
+        let sessions = self.sessions()?;
+        Self::require(&sessions, key, token)?;
+        let (part_path, _) = staging_paths(data_dir, key);
+        let mut file = OpenOptions::new().append(true).open(&part_path)?;
+        file.write_all(bytes)?;
+        Ok(())
+    }
+
+    /// Record part `index` as complete: its bytes reach the disk first, then
+    /// the progress that a resume trusts.
+    pub fn seal_part(
+        &self,
+        data_dir: &Path,
+        key: &str,
+        token: &str,
+        index: u32,
+    ) -> Result<(), CommandError> {
+        let sessions = self.sessions()?;
+        Self::require(&sessions, key, token)?;
+        let (part_path, progress_path) = staging_paths(data_dir, key);
+        let progress = read_progress(&progress_path).ok_or_else(|| {
+            CommandError::internal(format!("blob download for {key} lost its progress"))
+        })?;
+        if index != progress.parts_done || index >= progress.part_count {
+            return Err(CommandError::internal(format!(
+                "blob download for {key}: part {index} sealed out of order (next is {})",
+                progress.parts_done
+            )));
+        }
+        let file = OpenOptions::new().write(true).open(&part_path)?;
+        file.sync_all()?;
+        let byte_len = file.metadata()?.len();
+        write_progress(
+            &progress_path,
+            &Progress {
+                part_count: progress.part_count,
+                parts_done: index + 1,
+                byte_len,
+            },
+        )
+    }
+
+    /// Move a complete download into the blob store and register it like any
+    /// local write. A staging file that disagrees with its progress is
+    /// discarded and refused, so the next attempt starts clean.
+    pub fn commit(
+        &self,
+        conn: &Connection,
+        data_dir: &Path,
+        key: &str,
+        token: &str,
+        mime_type: Option<&str>,
+    ) -> Result<BlobPutResult, CommandError> {
+        let mut sessions = self.sessions()?;
+        Self::require(&sessions, key, token)?;
+        let (part_path, progress_path) = staging_paths(data_dir, key);
+        let progress = read_progress(&progress_path);
+        let complete = progress.as_ref().is_some_and(|progress| {
+            progress.parts_done == progress.part_count
+                && std::fs::metadata(&part_path).is_ok_and(|meta| meta.len() == progress.byte_len)
+        });
+        if !complete {
+            sessions.remove(key);
+            remove_if_present(&part_path)?;
+            remove_if_present(&progress_path)?;
+            return Err(CommandError::internal(format!(
+                "blob download for {key} is incomplete; it will start over"
+            )));
+        }
+        let (sha256, byte_size) = crate::import::hash_file(&part_path)?;
+        let blobs_dir = data_dir.join("blobs");
+        std::fs::create_dir_all(&blobs_dir)?;
+        let file_name = blob_file_name(key);
+        std::fs::rename(&part_path, blobs_dir.join(&file_name))?;
+        remove_if_present(&progress_path)?;
+        sessions.remove(key);
+        register_blob_inner(conn, key, mime_type, byte_size, sha256, file_name)
+    }
+
+    /// Drop the staged download of `key`, whoever holds it.
+    pub fn discard(&self, data_dir: &Path, key: &str) -> Result<(), CommandError> {
+        let mut sessions = self.sessions()?;
+        sessions.remove(key);
+        remove_staged_download(data_dir, key)
+    }
+}
+
+/// Remove `key`'s staging files. An open session then fails on its next call.
+pub fn remove_staged_download(data_dir: &Path, key: &str) -> Result<(), CommandError> {
+    let (part_path, progress_path) = staging_paths(data_dir, key);
+    remove_if_present(&part_path)?;
+    remove_if_present(&progress_path)
+}
+
+/// Remove staged downloads untouched for `max_age` — a book deleted or a
+/// device disconnected half-way leaves one behind. Best effort: a file that
+/// cannot be inspected or removed stays for the next startup.
+pub fn prune_stale_blob_downloads(data_dir: &Path, max_age: Duration) {
+    let Ok(entries) = std::fs::read_dir(data_dir.join(DOWNLOADS_DIR)) else {
+        return;
+    };
+    let now = SystemTime::now();
+    for entry in entries.flatten() {
+        let stale = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .is_ok_and(|modified| now.duration_since(modified).unwrap_or_default() >= max_age);
+        if stale {
+            if let Err(error) = std::fs::remove_file(entry.path()) {
+                log::warn!("could not remove a stale blob download: {error}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "blob_downloads_tests.rs"]
+mod tests;

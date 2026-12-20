@@ -1031,6 +1031,7 @@ pub fn run() {
         .manage(book_text::Searches::default())
         .manage(palm_book::PalmBooks::default())
         .manage(storage::BlobWriteSessions::default())
+        .manage(storage::BlobDownloads::default())
         .manage(resources::ResourceFiles::default())
         .manage(resources::directories::DirectoryGrants::default())
         .manage(resources::external::ExternalPreviews::default())
@@ -1373,6 +1374,12 @@ pub fn run() {
             storage::blob_write_chunk_raw,
             storage::blob_write_commit,
             storage::blob_write_abort,
+            storage::blob_download_open,
+            storage::blob_download_append,
+            storage::blob_download_append_raw,
+            storage::blob_download_seal_part,
+            storage::blob_download_commit,
+            storage::blob_download_discard,
             secrets::secret_get,
             local_api::local_api_attach,
             local_api::local_api_status,

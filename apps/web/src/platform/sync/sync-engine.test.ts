@@ -227,6 +227,104 @@ describe("two devices through one relay", () => {
     expect(b.blobStates.get("bookfile:big")).toBeUndefined();
   });
 
+  test("a download that fails part-way resumes at the first part it lacks", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    const file = new Uint8Array(64).map((_, i) => i);
+    a.putLocalBlob("bookfile:big", file);
+    await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce();
+
+    const fetched: number[] = [];
+    let dropAt: number | null = 2;
+    const flaky: SyncRelayApi = {
+      ...relay,
+      async getBlobPart(blobKey, index) {
+        if (index === dropAt) {
+          dropAt = null;
+          throw new TypeError("network connection was lost");
+        }
+        fetched.push(index);
+        return relay.getBlobPart(blobKey, index);
+      },
+    };
+    const engineB = engineFor(b, flaky);
+    await expect(engineB.fetchBlob("bookfile:big")).rejects.toThrow("network connection was lost");
+    expect(b.blobs.has("bookfile:big")).toBe(false);
+    expect(fetched).toEqual([0, 1]);
+    // The retry fetches parts 2 and 3 only; 0 and 1 are already on disk.
+    expect(await engineB.fetchBlob("bookfile:big")).toBe("fetched");
+    expect(fetched).toEqual([0, 1, 2, 3]);
+    expect(b.blobs.get("bookfile:big")).toEqual(file);
+    expect(b.downloads.size).toBe(0);
+  });
+
+  test("a corrupted part is refetched on the next attempt, after the parts already verified", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    const file = new Uint8Array(40).fill(7);
+    a.putLocalBlob("bookfile:big", file);
+    await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce();
+    let corrupt = true;
+    const corrupting: SyncRelayApi = {
+      ...relay,
+      async getBlobPart(blobKey, index) {
+        const part = (await relay.getBlobPart(blobKey, index)).slice();
+        if (index === 1 && corrupt) {
+          corrupt = false;
+          part[part.length - 1] ^= 0x01;
+        }
+        return part;
+      },
+    };
+    const engineB = engineFor(b, corrupting);
+    await expect(engineB.fetchBlob("bookfile:big")).rejects.toThrow();
+    // Only the verified part 0 was staged; nothing is visible as a blob.
+    expect(b.downloads.get("bookfile:big")?.parts).toHaveLength(1);
+    expect(b.blobs.has("bookfile:big")).toBe(false);
+    expect(await engineB.fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(file);
+  });
+
+  test("an upload reads the file one part at a time", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(41).fill(3));
+    expect(await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce()).toBe(1);
+    expect(a.controls.rangeReads).toEqual([
+      { key: "bookfile:big", offset: 0, length: 16 },
+      { key: "bookfile:big", offset: 16, length: 16 },
+      { key: "bookfile:big", offset: 32, length: 9 },
+    ]);
+  });
+
+  test("a file replaced while its parts upload is not committed; its new content goes next", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(1));
+    let swapped = false;
+    const swapping: SyncRelayApi = {
+      ...relay,
+      async putBlobPart(blobKey, index, parts, bytes) {
+        await relay.putBlobPart(blobKey, index, parts, bytes);
+        if (index === 1 && !swapped) {
+          swapped = true;
+          a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(2));
+        }
+      },
+    };
+    const engine = engineFor(a, swapping, key, { blobChunkBytes: 16 });
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(relay.shelf.has("bookfile:big")).toBe(false);
+    expect(a.blobStates.get("bookfile:big")).toContain("failed");
+    expect(await engine.syncBlobsOnce()).toBe(1);
+
+    const b = fakeDevice();
+    expect(await engineFor(b, relay).fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(new Uint8Array(40).fill(2));
+  });
+
   test("a quota refusal is retried once the account has room, covers first", async () => {
     const relay = fakeRelay();
     // A relay with a 100-byte cap that meters what it holds, like the real one.

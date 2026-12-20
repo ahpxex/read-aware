@@ -39,6 +39,13 @@ export function plain(id: string, wallMs: number, deviceId: string, text: string
   };
 }
 
+/** A content digest stand-in: FNV-1a over the bytes. */
+function digest(bytes: Uint8Array): string {
+  let hash = 0x811c9dc5;
+  for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  return `${bytes.length}:${hash.toString(16)}`;
+}
+
 function compareStamps(a: HlcStamp, b: HlcStamp): number {
   if (a.wallMs !== b.wallMs) return a.wallMs - b.wallMs;
   if (a.counter !== b.counter) return a.counter - b.counter;
@@ -91,7 +98,11 @@ export function fakeDevice() {
     schemaVersion: 1,
     deviceId: "device-fake",
     checkpointDue: false,
+    /** Every ranged read an upload made. */
+    rangeReads: [] as Array<{ key: string; offset: number; length: number }>,
   };
+  /** Staged chunked downloads, kept across attempts like the native ones. */
+  const downloads = new Map<string, { partCount: number; parts: Uint8Array[] }>();
 
   const store: SyncLocalStore = {
     async outboxEvents(limit, after) {
@@ -327,34 +338,46 @@ export function fakeDevice() {
         blobStates.set(k, "pending");
       }
     },
-    async readBlob(k) {
-      return blobs.get(k) ?? null;
+    async blobInfo(k) {
+      const bytes = blobs.get(k);
+      return bytes ? { byteSize: bytes.length, sha256: digest(bytes) } : null;
+    },
+    async readBlobRange(k, offset, length) {
+      controls.rangeReads.push({ key: k, offset, length });
+      return (blobs.get(k) ?? new Uint8Array(0)).slice(offset, offset + length);
     },
     async writeBlob(k, bytes) {
       blobs.set(k, bytes);
       blobOutbox.add(k); // a local write enqueues, exactly like put_blob
     },
-    async openBlobWriter(k) {
-      // Mirrors the native staged-write session: chunks accumulate, commit
-      // lands through the same enqueue as writeBlob, abort drops the buffer.
-      const chunks: Uint8Array[] = [];
+    async openBlobDownload(k, partCount) {
+      // Mirrors the native staging (storage/blob_downloads.rs): verified
+      // parts persist across attempts for the same part count, commit lands
+      // through the same enqueue as writeBlob.
+      let staged = downloads.get(k);
+      if (!staged || staged.partCount !== partCount) {
+        staged = { partCount, parts: [] };
+        downloads.set(k, staged);
+      }
+      const session = staged;
       return {
-        async append(bytes: Uint8Array) {
-          chunks.push(bytes);
+        nextPart: session.parts.length,
+        async appendPart(index: number, bytes: Uint8Array) {
+          if (index !== session.parts.length) throw new Error(`part ${index} out of order`);
+          session.parts.push(bytes);
         },
         async commit() {
-          const total = chunks.reduce((sum, c) => sum + c.length, 0);
+          if (session.parts.length !== session.partCount) throw new Error("incomplete download");
+          const total = session.parts.reduce((sum, c) => sum + c.length, 0);
           const joined = new Uint8Array(total);
           let offset = 0;
-          for (const c of chunks) {
+          for (const c of session.parts) {
             joined.set(c, offset);
             offset += c.length;
           }
+          downloads.delete(k);
           blobs.set(k, joined);
           blobOutbox.add(k);
-        },
-        async abort() {
-          chunks.length = 0;
         },
       };
     },
@@ -398,6 +421,7 @@ export function fakeDevice() {
     cursorValue: () => cursor,
     staged,
     controls,
+    downloads,
   };
 }
 

@@ -19,7 +19,8 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
             return new Promise((resolve, reject) => pending.push({ command, args, options, resolve, reject }));
           if (failChunk && ["blob_write_chunk", "blob_write_chunk_raw"].includes(command))
             throw { code: "db/locked", message: "synthetic chunk failure" };
-          if (["put_blob", "blob_write_commit"].includes(command)) return receipt;
+          if (["put_blob", "blob_write_commit", "blob_download_commit"].includes(command)) return receipt;
+          if (command === "blob_download_open") return { token: "download-token", nextPart: 0 };
           if (command === "local_device_get")
             return { deviceId: "files-proof", lastHlcWallMs: null, lastHlcCounter: null };
           if (command === "commit_events") return { appended: args.events.length, applied: args.events.length };
@@ -94,21 +95,25 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
   );
 
   test.each([false, true])(
-    "an incremental writer commits through the same physical boundary (mobile=%s)",
+    "a resumable download commits through the same physical boundary (mobile=%s)",
     async (mobileMode) => {
       const mobile = spyOn(environment, "isMobileOS").mockReturnValue(mobileMode);
-      const writer = await blobs.openDesktopBlobWriter("bookfile:incremental");
-      await writer.append(new Uint8Array([1, 2, 3]));
-      expect(calls.at(-1)?.command).toBe(mobileMode ? "blob_write_chunk" : "blob_write_chunk_raw");
-      holds.add("blob_write_commit");
-      const work = writer.commit("application/epub+zip");
+      const download = await blobs.openDesktopBlobDownload("bookfile:incremental", 1);
+      await download.appendPart(0, new Uint8Array([1, 2, 3]));
+      expect(calls.at(-2)?.command).toBe(mobileMode ? "blob_download_append" : "blob_download_append_raw");
+      expect(calls.at(-1)).toMatchObject({
+        command: "blob_download_seal_part",
+        args: { key: "bookfile:incremental", token: "download-token", index: 0 },
+      });
+      holds.add("blob_download_commit");
+      const work = download.commit("application/epub+zip");
       let captured = false;
       const backup = withDomainBackup(async () => {
         captured = true;
       });
       await tick();
       expect(captured).toBe(false);
-      take("blob_write_commit").resolve(receipt);
+      take("blob_download_commit").resolve(receipt);
       expect(await work).toEqual(receipt);
       await backup;
       holds.clear();
@@ -116,22 +121,23 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
     },
   );
 
-  test("capture rejects fresh blob mutations and a prepared stream's commit, but permits buffer cleanup", async () => {
-    const writer = await blobs.openDesktopBlobWriter("bookfile:stream");
-    await writer.append(new Uint8Array([1, 2]));
+  test("capture rejects fresh blob mutations and a staged download's commit, while its staging may continue", async () => {
+    const download = await blobs.openDesktopBlobDownload("bookfile:stream", 2);
+    await download.appendPart(0, new Uint8Array([1, 2]));
     await withDomainBackup(async () => {
       const before = calls.length;
       for (const run of [
         () => blobs.putDesktopBlob("booktext:new", new Uint8Array([1])),
         () => blobs.deleteDesktopBlob("bookfile:old"),
-        () => blobs.openDesktopBlobWriter("bookfile:new"),
-        () => writer.commit(),
+        () => blobs.openDesktopBlobDownload("bookfile:new", 1),
+        () => download.commit(),
       ]) {
         await expect(run()).rejects.toMatchObject({ code: "backup/busy" });
       }
       expect(calls).toHaveLength(before);
-      await writer.abort();
-      expect(calls.at(-1)?.command).toBe("blob_write_abort");
+      // Staged parts live outside the library, so a capture does not stop them.
+      await download.appendPart(1, new Uint8Array([3]));
+      expect(calls.at(-1)?.command).toBe("blob_download_seal_part");
     });
     await blobs.deleteDesktopBlob("bookfile:old");
     expect(calls.at(-1)?.command).toBe("delete_blob");

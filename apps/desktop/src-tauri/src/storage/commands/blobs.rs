@@ -254,3 +254,121 @@ pub async fn blob_write_abort(key: String, app: tauri::AppHandle) -> Result<(), 
     })
     .await
 }
+
+// --- Resumable sync downloads (storage::blob_downloads) ---
+//
+// The sync engine's chunked download lands each opened part in a staging
+// file on disk, so a large book never sits whole in memory and a failed
+// download resumes at the first part it lacks. Appends follow the transfer
+// split above: raw-body slices on desktop, base64 slices on mobile.
+
+/// Header carrying the download session token on raw-body appends.
+const BLOB_DOWNLOAD_TOKEN_HEADER: &str = "x-blob-download-token";
+
+#[tauri::command]
+pub async fn blob_download_open(
+    key: String,
+    part_count: u32,
+    app: tauri::AppHandle,
+) -> Result<BlobDownloadStart, CommandError> {
+    crate::storage::blocking("blob_download_open", move || {
+        let downloads = app.state::<BlobDownloads>();
+        let data_dir = app.state::<DataDir>();
+        downloads.open(&data_dir.0, &key, part_count)
+    })
+    .await
+}
+
+/// Append one base64-encoded slice of the part in progress (mobile).
+#[tauri::command]
+pub async fn blob_download_append(
+    key: String,
+    token: String,
+    chunk_base64: String,
+    app: tauri::AppHandle,
+) -> Result<(), CommandError> {
+    crate::storage::blocking("blob_download_append", move || {
+        use base64::Engine;
+        let chunk = base64::engine::general_purpose::STANDARD
+            .decode(chunk_base64.as_bytes())
+            .map_err(|e| format!("blob_download_append: invalid base64: {e}"))?;
+        let downloads = app.state::<BlobDownloads>();
+        let data_dir = app.state::<DataDir>();
+        downloads.append(&data_dir.0, &key, &token, &chunk)
+    })
+    .await
+}
+
+/// Append one raw-body slice of the part in progress (desktop).
+#[tauri::command]
+pub async fn blob_download_append_raw(
+    request: tauri::ipc::Request<'_>,
+    app: AppHandle,
+) -> Result<(), CommandError> {
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_string)
+            .ok_or_else(|| format!("blob_download_append_raw: missing {name} header"))
+    };
+    let key = header(BLOB_KEY_HEADER)?;
+    let token = header(BLOB_DOWNLOAD_TOKEN_HEADER)?;
+    let chunk: Vec<u8> = match request.body() {
+        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
+        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
+            .map_err(|e| format!("blob_download_append_raw: unsupported JSON body: {e}"))?,
+    };
+    crate::storage::blocking("blob_download_append_raw", move || {
+        let downloads = app.state::<BlobDownloads>();
+        let data_dir = app.state::<DataDir>();
+        downloads.append(&data_dir.0, &key, &token, &chunk)
+    })
+    .await
+}
+
+/// Record a part as complete once all of its slices have arrived.
+#[tauri::command]
+pub async fn blob_download_seal_part(
+    key: String,
+    token: String,
+    index: u32,
+    app: tauri::AppHandle,
+) -> Result<(), CommandError> {
+    crate::storage::blocking("blob_download_seal_part", move || {
+        let downloads = app.state::<BlobDownloads>();
+        let data_dir = app.state::<DataDir>();
+        downloads.seal_part(&data_dir.0, &key, &token, index)
+    })
+    .await
+}
+
+/// Move a complete download into the blob store through the registry.
+#[tauri::command]
+pub async fn blob_download_commit(
+    key: String,
+    token: String,
+    mime_type: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<BlobPutResult, CommandError> {
+    crate::storage::blocking("blob_download_commit", move || {
+        let downloads = app.state::<BlobDownloads>();
+        let db = app.state::<Db>();
+        let data_dir = app.state::<DataDir>();
+        let conn = db.0.lock()?;
+        downloads.commit(&conn, &data_dir.0, &key, &token, mime_type.as_deref())
+    })
+    .await
+}
+
+/// Drop a staged download that will not be resumed.
+#[tauri::command]
+pub async fn blob_download_discard(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+    crate::storage::blocking("blob_download_discard", move || {
+        let downloads = app.state::<BlobDownloads>();
+        let data_dir = app.state::<DataDir>();
+        downloads.discard(&data_dir.0, &key)
+    })
+    .await
+}

@@ -346,6 +346,8 @@ pub fn delete_blob_inner(
         "DELETE FROM blob_sync_state WHERE blob_key = ?1",
         params![key],
     )?;
+    // A half-finished download of the deleted file has nothing left to finish.
+    remove_staged_download(data_dir, key)?;
     Ok(())
 }
 
@@ -473,6 +475,7 @@ pub fn init_db(
     // dropped at every opening, not only on upgrade: restoring an archive
     // written before v69 brings them back, and nothing reads them any more.
     purge_legacy_book_text(&conn, dir)?;
+    prune_stale_blob_downloads(dir, STALE_BLOB_DOWNLOAD_AGE);
     ensure_local_device(&conn)?;
     Ok(conn)
 }

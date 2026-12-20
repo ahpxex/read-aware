@@ -5965,7 +5965,9 @@ their routing fields (event id, HLC stamp).
 The transport contract is dumb storage, not a protocol peer:
 
 - per-device, dense, immutable event batches (`listEventBatches` /
-  `getEventBatch` / create-only `putEventBatch`);
+  `getEventBatch` / create-only `putEventBatch`). `getEventBatch` answers
+  `null` for a listed batch it cannot read whole yet (absent, or only partly
+  written) and `[]` only for a batch that really holds no events;
 - blobs in the engine's v1/v2 envelope formats (main object, sealed parts,
   and a commit that must verify completeness before writing the descriptor);
 - small named meta objects with create-only `putMetaIfAbsent` — the
@@ -5973,9 +5975,15 @@ The transport contract is dumb storage, not a protocol peer:
 
 Everything order-sensitive stays host-side: `platform/sync/transport-feed.ts`
 folds the per-device batches into the engine's single monotonic pull cursor
-through a locally persisted append-only journal (loss of which costs a
-re-download, never data), and `platform/sync/transport-registry.ts` is where
-registrations land. Connecting runs the same passphrase ritual as the relay
+through a locally persisted append-only journal, and
+`platform/sync/transport-registry.ts` is where registrations land. The cursor
+carries a digest of the journal prefix it covers, so a journal that was lost
+or rolled back while the remote grew is read again from the start rather than
+resumed at a position that now names other batches: losing it costs a
+re-download, never data. A batch the transport reports unreadable stays owed in
+the journal and is read again on later pulls while every other batch keeps
+flowing; only after a day and three failed reads is it given up as a torn write,
+whose events return in the writer's next batch. Connecting runs the same passphrase ritual as the relay
 (`establishEncryptionWithStore`), binds the profile to the session's
 `endpointId`, and is mutually exclusive with a relay account — one outbox, one
 mailbox. Transports classify failures by throwing errors with stable `sync/*`

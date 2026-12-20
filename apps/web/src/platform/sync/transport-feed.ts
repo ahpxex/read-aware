@@ -13,10 +13,15 @@
  *
  *  - crash after journal save, before apply → same batches re-served, same
  *    positions (the journal is append-only, so positions never move);
- *  - journal lost entirely (KV wiped) → the cursor points past the rebuilt
- *    journal's end; the feed clamps to 0 and re-serves everything, and
- *    `apply_remote_events` drops the duplicates (INSERT OR IGNORE by event
- *    id). Losing bookkeeping costs a re-download, never data.
+ *  - journal lost, reset or rolled back (it lives in KV, the cursor in the
+ *    engine's sync tables) → a position means nothing in another journal: a
+ *    journal rebuilt from a remote that has grown since lists the batches in
+ *    a different order, and a position from the old order would skip some.
+ *    So the cursor carries, next to the position, a digest of the journal
+ *    prefix it covers (by device id and batch index). When the journal at
+ *    hand does not reproduce that prefix, the feed re-serves from the start
+ *    and `apply_remote_events` drops the duplicates (INSERT OR IGNORE by
+ *    event id). Losing bookkeeping costs a re-download, never data.
  *
  * A listed batch the transport cannot read yet (`getEventBatch` → null: the
  * upload has not finished, or the server's listing runs ahead of its reads)
@@ -134,6 +139,94 @@ function usableJournal(stored: TransportFeedJournal | null, endpointId: string):
 }
 
 const pairKey = (device: number, batch: number) => `${device}:${batch}`;
+
+/**
+ * Cursor layout: the journal position in the low 28 bits, and above it a
+ * 25-bit digest (never 0) of the journal prefix the position covers — 53
+ * bits, exactly a safe integer, opaque to the engine (a transport feed has no
+ * mailbox seqs, so nothing reads the cursor as one). Position 0 covers
+ * nothing and is plain 0; a positive cursor below 2^28 comes from a build
+ * that did not tag cursors and is not trusted.
+ */
+const POSITION_SPAN = 2 ** 28;
+const TAG_SPAN = 2 ** 25 - 1;
+
+const rotl = (value: number, by: number) => (value << by) | (value >>> (32 - by));
+
+/** One 32-bit word into a murmur3-style running hash. */
+function mixWord(hash: number, word: number): number {
+  let k = Math.imul(word, 0xcc9e2d51);
+  k = Math.imul(rotl(k, 15), 0x1b873593);
+  return (Math.imul(rotl(hash ^ k, 13), 5) + 0xe6546b64) | 0;
+}
+
+function hashText(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
+  }
+  return hash;
+}
+
+const DIGEST_SEED = 0x5241_4a46;
+
+/**
+ * Digests of the journal's prefixes, extended incrementally (the journal is
+ * append-only). Pairs hash by device ID, not the interned index, so a rebuild
+ * that interns devices in another order but lists the same batches matches.
+ */
+function prefixDigest(journal: TransportFeedJournal): (length: number) => number {
+  const deviceHashes = new Map<string, number>();
+  let hash = DIGEST_SEED;
+  let covered = 0;
+  return (length) => {
+    if (length < covered) {
+      hash = DIGEST_SEED;
+      covered = 0;
+    }
+    for (; covered < length; covered += 1) {
+      const [device, batch] = journal.order[covered];
+      const id = journal.devices[device];
+      let idHash = deviceHashes.get(id);
+      if (idHash === undefined) {
+        idHash = hashText(id);
+        deviceHashes.set(id, idHash);
+      }
+      hash = mixWord(mixWord(mixWord(hash, idHash), batch >>> 0), Math.floor(batch / 2 ** 32));
+    }
+    // Finalize (murmur3 fmix32) with the length mixed in.
+    let tag = hash ^ length;
+    tag = Math.imul(tag ^ (tag >>> 16), 0x85ebca6b);
+    tag = Math.imul(tag ^ (tag >>> 13), 0xc2b2ae35);
+    tag ^= tag >>> 16;
+    return ((tag >>> 0) % TAG_SPAN) + 1;
+  };
+}
+
+/** The journal position a cursor names, before it is checked. */
+const cursorPosition = (cursor: number): number =>
+  Number.isSafeInteger(cursor) && cursor > 0 ? cursor % POSITION_SPAN : 0;
+
+/**
+ * The journal position a cursor resumes from: its own, when the journal at
+ * hand reproduces the prefix the cursor covers; otherwise 0 — re-serving
+ * everything is idempotent, while resuming in a journal the cursor was not
+ * computed against could skip batches for good.
+ */
+function resumePosition(after: number, journal: TransportFeedJournal, digest: (length: number) => number): number {
+  if (!Number.isSafeInteger(after) || after <= 0) return 0;
+  const position = cursorPosition(after);
+  const tag = Math.floor(after / POSITION_SPAN);
+  if (tag === 0) {
+    log.info("pull cursor predates journal digests; reading the mailbox again from the start");
+    return 0;
+  }
+  if (position === 0 || position > journal.order.length || digest(position) !== tag) {
+    log.warn("transport journal does not match the pull cursor (lost or rolled back); reading the mailbox again");
+    return 0;
+  }
+  return position;
+}
 
 export function createTransportFeedRelay(options: TransportFeedOptions): SyncRelayApi {
   const { deviceId, endpointId, store } = options;
@@ -255,7 +348,7 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
     async pullEvents(after: number, limit: number): Promise<{ events: SealedEventWire[]; next: number }> {
       const session = await options.session();
       const journal = loadJournal();
-      let position = after < 0 ? 0 : after;
+      const digest = prefixDigest(journal);
       const events: SealedEventWire[] = [];
       let changed = false;
       // First occurrence of every pair. A later occurrence is a re-queued
@@ -269,14 +362,6 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
         }
       };
       noteFirst(0);
-      // A queued copy behind the resume point would never be read: park it
-      // so the next listing re-queues it.
-      for (const record of journal.unread) {
-        if (record.at !== undefined && record.at < position) {
-          delete record.at;
-          changed = true;
-        }
-      }
       // Whole batches only — the cursor is batch-granular. A page must reach
       // `limit` whenever more data exists: the engine reads a short page as
       // the end of the feed. So serve from the journal first, and before ever
@@ -288,6 +373,27 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       let end = journal.order.length;
       let listed = false;
       const failedNow = new Set<string>();
+      const extend = async () => {
+        const before = journal.order.length;
+        const extension = await extendJournal(session, journal, failedNow);
+        noteFirst(before);
+        changed ||= extension.grew;
+        end = extension.servable;
+        listed = true;
+      };
+      // A cursor past the journal's end: the journal was lost or rolled back.
+      // List first — rebuilt from a remote that has not changed since, the
+      // journal reproduces the prefix and the cursor still holds.
+      if (cursorPosition(after) > journal.order.length) await extend();
+      let position = resumePosition(after, journal, digest);
+      // A queued copy behind the resume point would never be read: park it
+      // so the next listing re-queues it.
+      for (const record of journal.unread) {
+        if (record.at !== undefined && record.at < position) {
+          delete record.at;
+          changed = true;
+        }
+      }
       for (;;) {
         while (position < end && events.length < limit) {
           const [device, batch] = journal.order[position];
@@ -310,20 +416,16 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
           position += 1;
         }
         if (events.length >= limit || listed) break;
-        const before = journal.order.length;
-        const extension = await extendJournal(session, journal, failedNow);
-        noteFirst(before);
-        changed ||= extension.grew;
-        end = extension.servable;
-        listed = true;
-        // Past the end even after a fresh listing: the journal was lost and
-        // rebuilt shorter. Re-serve from the start; apply is idempotent.
-        if (position > journal.order.length) position = 0;
+        await extend();
       }
       // The positions handed out below rely on this journal — including the
       // unread records that keep a skipped batch owed. Durable first.
       if (changed) await store.save(journal);
-      return { events, next: position };
+      if (position >= POSITION_SPAN) {
+        // 2^28 journal entries: far beyond any real mailbox, but never wrap.
+        throw new Error("transport feed: the journal outgrew the pull cursor");
+      }
+      return { events, next: position === 0 ? 0 : digest(position) * POSITION_SPAN + position };
     },
 
     async putBlob(key, bytes) {

@@ -190,10 +190,9 @@ describe("transport feed: pull", () => {
     const page = await feed.pullEvents(0, 10);
     expect(page.events.map((event) => event.id).sort()).toEqual(["b1", "b2", "c1"]);
     // The cursor is batch-granular: all three journal entries are consumed.
-    expect(page.next).toBe(3);
     const done = await feed.pullEvents(page.next, 10);
     expect(done.events).toEqual([]);
-    expect(done.next).toBe(3);
+    expect(done.next).toBe(page.next);
   });
 
   test("re-serving the same cursor yields the same events (crash replay)", async () => {
@@ -217,7 +216,8 @@ describe("transport feed: pull", () => {
     const feed = feedFor(remote, "dev-a");
     const page = await feed.pullEvents(0, 2);
     expect(page.events).toHaveLength(2);
-    expect(page.next).toBe(2);
+    const rest = await feed.pullEvents(page.next, 2);
+    expect(rest.events.map((event) => event.id)).toEqual(["b3"]);
   });
 
   test("refreshes the listing before ever declaring a short page", async () => {
@@ -225,24 +225,73 @@ describe("transport feed: pull", () => {
     remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
     const store = memoryStore();
     const feed = feedFor(remote, "dev-a", store);
-    await feed.pullEvents(0, 10);
+    const first = await feed.pullEvents(0, 10);
     // New remote data lands between cycles; the journal is stale.
     remote.batches.get("dev-b")!.push([sealedStub("b2", "dev-b")]);
-    const page = await feed.pullEvents(1, 10);
+    const page = await feed.pullEvents(first.next, 10);
     expect(page.events.map((e) => e.id)).toEqual(["b2"]);
   });
 
-  test("a lost journal clamps the cursor and re-serves idempotently", async () => {
+  test("a journal lost while the remote grew misses no batch, whatever order the rebuild lists them in", async () => {
+    const remote = fakeSession();
+    const device = reader(remote);
+    remote.batches.set("dev-c", [[sealedStub("c1", "dev-c")]]);
+    await device.pull();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    remote.batches.get("dev-c")!.push([sealedStub("c2", "dev-c")]);
+    await device.pull();
+    // Discovery order was c1, b1, c2; a rebuild lists device by device.
+    device.store.journal = null;
+    remote.batches.get("dev-b")!.push([sealedStub("b2", "dev-b")]);
+    await device.pull();
+    expect(new Set(device.seen)).toEqual(new Set(["c1", "b1", "c2", "b2"]));
+  });
+
+  test("a journal rolled back to an older save misses no batch", async () => {
+    const remote = fakeSession();
+    const device = reader(remote);
+    remote.batches.set("dev-c", [[sealedStub("c1", "dev-c")]]);
+    await device.pull();
+    const older = structuredClone(device.store.journal);
+    remote.batches.get("dev-c")!.push([sealedStub("c2", "dev-c")]);
+    remote.batches.set("dev-d", [[sealedStub("d1", "dev-d")]]);
+    await device.pull();
+    // The KV write behind the newer journal is lost; the cursor (SQLite)
+    // kept its position. Meanwhile a device that sorts first appears.
+    device.store.journal = older;
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
+    remote.batches.get("dev-d")!.push([sealedStub("d2", "dev-d")]);
+    await device.pull();
+    expect(new Set(device.seen)).toEqual(new Set(["c1", "c2", "d1", "b1", "d2"]));
+  });
+
+  test("a lost journal rebuilt to the same prefix resumes without reading anything again", async () => {
     const remote = fakeSession();
     remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")]]);
-    const store = memoryStore();
-    const feed = feedFor(remote, "dev-a", store);
-    const page = await feed.pullEvents(0, 10);
-    expect(page.next).toBe(1);
-    // Bookkeeping wiped (KV cleared); the engine's cursor survives at 1.
-    (store as { journal: TransportFeedJournal | null }).journal = null;
-    const replayed = await feedFor(remote, "dev-a", store).pullEvents(5, 10);
-    expect(replayed.events.map((e) => e.id)).toEqual(["b1"]);
+    remote.batches.set("dev-c", [[sealedStub("c1", "dev-c")]]);
+    const device = reader(remote);
+    await device.pull();
+    // Rebuilt from an unchanged remote: the same prefix, so the same digest.
+    device.store.journal = null;
+    const reads = remote.calls.getBatch;
+    await device.pull();
+    expect(remote.calls.getBatch).toBe(reads);
+    remote.batches.get("dev-b")!.push([sealedStub("b2", "dev-b")]);
+    await device.pull();
+    expect(device.seen).toEqual(["b1", "c1", "b2"]);
+  });
+
+  test("a cursor from a build without journal digests reads the mailbox again once", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    const device = reader(remote);
+    await device.pull();
+    // An older build stored the bare journal position.
+    device.cursor = 2;
+    await device.pull();
+    expect(device.seen).toEqual(["b1", "b2", "b1", "b2"]);
+    await device.pull();
+    expect(device.seen).toEqual(["b1", "b2", "b1", "b2"]);
   });
 
   test("serves known journal entries without touching the remote listing", async () => {

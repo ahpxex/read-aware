@@ -268,6 +268,9 @@ export const RELAY_ERROR_CODES = [
   // A chunked commit found a staged part missing (an interrupted or swept
   // upload): the upload starts again; nothing is wrong with the file.
   "relay/blob-parts-missing",
+  // Too many deletions were begun and not finished: the bytes stay and the
+  // delete is retried later.
+  "relay/blob-deletion-backlog",
 ] as const;
 export type RelayErrorCode = (typeof RELAY_ERROR_CODES)[number];
 

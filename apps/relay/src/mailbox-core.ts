@@ -64,6 +64,9 @@ const SCHEMA = [
      announced    INTEGER NOT NULL,
      deleted_at   TEXT NOT NULL
    )`,
+  // The cap prunes the oldest announced row and readers page announced rows:
+  // both are seeks on this index, however many deletions are pending.
+  `CREATE INDEX IF NOT EXISTS blob_deletions_announced_seq ON blob_deletions (announced, seq)`,
   // Its row count (the cap is checked without a scan) and the highest seq
   // pruned to honour the cap: a reader whose cursor is below it missed
   // deletions and must re-verify what it believes the relay holds.
@@ -77,8 +80,11 @@ const SCHEMA = [
 /**
  * Deletion-feed rows one account keeps. A row exists only for a key the
  * account stored, so a library reaches this by removing a hundred thousand
- * books, covers and fonts; past it the oldest rows go (readers behind them
- * re-verify instead), which keeps the table bounded whatever a client does.
+ * books, covers and fonts; past it the oldest announced rows go (readers
+ * behind them re-verify instead), which keeps the table bounded whatever a
+ * client does. A pending row is never pruned — its deletion has not been
+ * announced yet, and dropping it would hide the deletion from every reader —
+ * so a table full of pending rows refuses new deletions instead.
  */
 export const MAX_BLOB_DELETIONS = 100_000;
 
@@ -201,7 +207,14 @@ export class MailboxCore {
     return Number(this.sql.exec(`SELECT COALESCE(MAX(seq), 0) AS s FROM events`).toArray()[0]?.s ?? 0);
   }
 
-  /** (Re)write `key`'s feed row with a fresh seq, pruning past the cap. */
+  /** `key`'s feed row, if it has one: whether it is announced. */
+  private blobDeletionRow(key: string): { announced: boolean } | null {
+    const row = this.sql.exec(`SELECT announced FROM blob_deletions WHERE blob_key = ?1`, key).toArray()[0];
+    return row ? { announced: Number(row.announced) === 1 } : null;
+  }
+
+  /** (Re)write `key`'s feed row with a fresh seq. Room for a new row is the
+   *  caller's to make ([`makeRoomForBlobDeletion`]). */
   private writeBlobDeletion(key: string, announced: boolean, deletedAt: string): void {
     const removed = this.sql.exec(`DELETE FROM blob_deletions WHERE blob_key = ?1 RETURNING seq`, key).toArray();
     this.sql.exec(
@@ -210,43 +223,57 @@ export class MailboxCore {
       announced ? 1 : 0,
       deletedAt,
     );
-    const meta = this.sql
-      .exec(
-        `UPDATE blob_deletions_meta SET row_count = row_count + ?1 WHERE id = 1
-         RETURNING row_count, pruned_through`,
-        1 - removed.length,
-      )
-      .toArray()[0];
-    if (Number(meta?.row_count) <= this.maxBlobDeletions) return;
-    // The oldest row is one index seek away (seq is the primary key).
-    const oldest = this.sql
-      .exec(`DELETE FROM blob_deletions WHERE seq = (SELECT MIN(seq) FROM blob_deletions) RETURNING seq`)
-      .toArray()[0];
-    this.sql.exec(
-      `UPDATE blob_deletions_meta SET row_count = row_count - 1, pruned_through = MAX(pruned_through, ?1) WHERE id = 1`,
-      Number(oldest?.seq ?? 0),
-    );
+    if (removed.length === 0) {
+      this.sql.exec(`UPDATE blob_deletions_meta SET row_count = row_count + 1 WHERE id = 1`);
+    }
   }
 
-  /** The relay holds `key` and is about to delete it: note it, unannounced. */
-  beginBlobDeletion(key: string, deletedAt: string): void {
-    this.transact(() => this.writeBlobDeletion(key, false, deletedAt));
+  /**
+   * Make room for one more row under the cap by pruning the oldest ANNOUNCED
+   * row (an index seek); `false` when every row is a pending deletion, which
+   * is never dropped.
+   */
+  private makeRoomForBlobDeletion(): boolean {
+    if (this.blobDeletionCount() < this.maxBlobDeletions) return true;
+    const oldest = this.sql
+      .exec(
+        `DELETE FROM blob_deletions
+          WHERE seq = (SELECT MIN(seq) FROM blob_deletions WHERE announced = 1)
+         RETURNING seq`,
+      )
+      .toArray()[0];
+    if (!oldest) return false;
+    this.sql.exec(
+      `UPDATE blob_deletions_meta SET row_count = row_count - 1, pruned_through = MAX(pruned_through, ?1) WHERE id = 1`,
+      Number(oldest.seq),
+    );
+    return true;
+  }
+
+  /**
+   * The relay holds `key` and is about to delete it: note it, unannounced.
+   * `false` when the feed is full of pending deletions — the caller must not
+   * delete the bytes, since the deletion could not be announced.
+   */
+  beginBlobDeletion(key: string, deletedAt: string): boolean {
+    return this.transact(() => {
+      if (!this.blobDeletionRow(key) && !this.makeRoomForBlobDeletion()) return false;
+      this.writeBlobDeletion(key, false, deletedAt);
+      return true;
+    });
   }
 
   /**
    * The bytes are gone: announce the deletion with a fresh seq. `begun` says
-   * this request found and deleted the key; otherwise only a deletion an
+   * this request noted the key and deleted it; otherwise only a deletion an
    * interrupted request began is announced — deleting a key the relay never
-   * held writes nothing.
+   * held writes nothing. Either way it renumbers an existing row, never adds
+   * one, so it needs no room under the cap.
    */
   finishBlobDeletion(key: string, begun: boolean, deletedAt: string): void {
     this.transact(() => {
-      if (!begun) {
-        const pending = this.sql
-          .exec(`SELECT 1 FROM blob_deletions WHERE blob_key = ?1 AND announced = 0`, key)
-          .toArray()[0];
-        if (!pending) return;
-      }
+      const row = this.blobDeletionRow(key);
+      if (!row || (!begun && row.announced)) return;
       this.writeBlobDeletion(key, true, deletedAt);
     });
   }

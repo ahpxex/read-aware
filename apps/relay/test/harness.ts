@@ -140,6 +140,8 @@ export function makeRelay(
   const nowIso = () => new Date(nowMs).toISOString();
   const mailboxes = new Map<string, Mailbox>();
   const mailboxCores = new Map<string, MailboxCore>();
+  /** The deletion-feed cap of mailboxes created from now on. */
+  let blobDeletionCap: number | undefined;
   /** Account ids whose doorbell socket the router opened, in order. */
   const watchOpens: string[] = [];
   const reportPayloads = new Map<string, Uint8Array>();
@@ -169,7 +171,7 @@ export function makeRelay(
     mailboxFor(accountId) {
       let mailbox = mailboxes.get(accountId);
       if (!mailbox) {
-        const core = newMailboxCore();
+        const core = newMailboxCore(blobDeletionCap);
         mailboxCores.set(accountId, core);
         mailbox = coreMailbox(core, nowIso, () => watchOpens.push(accountId));
         mailboxes.set(accountId, mailbox);
@@ -210,6 +212,10 @@ export function makeRelay(
     },
     reportPayloads,
     watchOpens,
+    /** Cap the deletion feed of every mailbox created after this call. */
+    capBlobDeletions(rows: number) {
+      blobDeletionCap = rows;
+    },
     /** Rows in an account's deletion feed, announced or not. */
     blobDeletionRows(accountId: string): number {
       return mailboxCores.get(accountId)?.blobDeletionCount() ?? 0;

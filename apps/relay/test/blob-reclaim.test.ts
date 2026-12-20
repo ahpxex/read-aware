@@ -121,6 +121,42 @@ describe("the deletion feed", () => {
     expect(page.prunedThrough).toBeLessThan(core.blobDeletionsAfter(0, 1).next);
   });
 
+  test("the cap prunes only announced rows and never drops a deletion still pending", () => {
+    const core = newMailboxCore(3);
+    const at = new Date(0).toISOString();
+    core.beginBlobDeletion("bookfile:b1", at);
+    core.finishBlobDeletion("bookfile:b1", true, at);
+    const announcedSeq = core.blobDeletionsAfter(0, 10).next;
+    // Two deletions cut off before their announcement, then a third begins.
+    expect(core.beginBlobDeletion("bookfile:b2", at)).toBe(true);
+    expect(core.beginBlobDeletion("bookfile:b3", at)).toBe(true);
+    expect(core.beginBlobDeletion("bookfile:b4", at)).toBe(true);
+    // Room came from the announced row, though the pending ones are older.
+    expect(core.blobDeletionCount()).toBe(3);
+    expect(core.blobDeletionsAfter(0, 10)).toEqual({ keys: [], next: 0, prunedThrough: announcedSeq });
+    // The table is now all pending: a new key is refused rather than any
+    // pending row dropped, while a key already noted can still be re-noted.
+    expect(core.beginBlobDeletion("bookfile:b5", at)).toBe(false);
+    expect(core.beginBlobDeletion("bookfile:b3", at)).toBe(true);
+    expect(core.blobDeletionCount()).toBe(3);
+    // Every pending deletion survives to be announced by its retry.
+    for (const id of ["2", "3", "4"]) core.finishBlobDeletion(`bookfile:b${id}`, false, at);
+    expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b2", "bookfile:b3", "bookfile:b4"]);
+    expect(core.beginBlobDeletion("bookfile:b5", at)).toBe(true);
+  });
+
+  test("a feed full of pending deletions refuses the next delete and keeps its bytes", async () => {
+    const relay = makeRelay();
+    relay.capBlobDeletions(0);
+    const { session } = await login(relay.handle, "reader@example.com");
+    await relay.handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(12), session));
+    const refused = await relay.handle(del("/v1/blobs/bookfile%3Ab1", session));
+    expect(refused.status).toBe(503);
+    expect(((await refused.json()) as { code: string }).code).toBe("relay/blob-deletion-backlog");
+    expect((await relay.handle(get("/v1/blobs/bookfile%3Ab1", session))).status).toBe(200);
+    expect(await usedBytes(relay.handle, session)).toBe(12);
+  });
+
   test("pages with the pull's bounds and stays per account", async () => {
     const { handle } = makeRelay({ maxPullLimit: 2 });
     const a = await login(handle, "a@example.com");

@@ -141,8 +141,7 @@ export class AccountMailbox {
     }
     if (req.method === "POST" && url.pathname === "/blob-deletions/begin") {
       const { key } = (await req.json()) as { key: string };
-      this.core.beginBlobDeletion(key, new Date().toISOString());
-      return new Response(null, { status: 204 });
+      return Response.json({ noted: this.core.beginBlobDeletion(key, new Date().toISOString()) });
     }
     if (req.method === "POST" && url.pathname === "/blob-deletions/finish") {
       const { key, begun } = (await req.json()) as { key: string; begun: boolean };
@@ -204,6 +203,7 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
         headers: { "content-type": "application/json" },
       });
       if (!res.ok) throw new Error(`mailbox could not note a blob deletion (${res.status})`);
+      return ((await res.json()) as { noted: boolean }).noted;
     },
     async finishBlobDeletion(key, begun) {
       const res = await stub.fetch("https://mailbox/blob-deletions/finish", {

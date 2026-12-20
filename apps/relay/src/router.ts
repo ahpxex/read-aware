@@ -840,11 +840,15 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // existed writes nothing. Noted before the bytes go, announced after,
       // so a device that reads the feed and then asks (HEAD) sees the
       // deletion, never the old object; a request cut off in between leaves
-      // the caller without its 204, and its retry announces it.
+      // the caller without its 204, and its retry announces it. A feed full
+      // of such unannounced deletions takes no more until retries announce
+      // them: the bytes stay rather than go unannounced.
       const mailbox = ports.mailboxFor(account.id);
       const held =
         (await blobs.head(account.id, key)) !== null || (await blobs.head(account.id, partKey(key, 0))) !== null;
-      if (held) await mailbox.beginBlobDeletion(key);
+      if (held && !(await mailbox.beginBlobDeletion(key))) {
+        return failure(503, "too many unfinished blob deletions", "relay/blob-deletion-backlog");
+      }
       const freed = (await blobs.delete(account.id, key)) + (await sweepParts(account.id, key, 0));
       if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
       await mailbox.finishBlobDeletion(key, held);

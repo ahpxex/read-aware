@@ -188,8 +188,10 @@ export interface Mailbox {
   lookup(ids: string[]): Promise<Record<string, number>>;
   /** The highest seq assigned so far (0 on an empty mailbox). */
   maxSeq(): Promise<number>;
-  /** The relay holds `key` and is about to delete it (not yet announced). */
-  beginBlobDeletion(key: string): Promise<void>;
+  /** The relay holds `key` and is about to delete it (not yet announced).
+   *  `false`: the feed is full of pending deletions, so it was not noted and
+   *  the bytes must stay. */
+  beginBlobDeletion(key: string): Promise<boolean>;
   /** The bytes are gone: announce the deletion this request began (`begun`),
    *  or one an interrupted request began; otherwise nothing is written. */
   finishBlobDeletion(key: string, begun: boolean): Promise<void>;

@@ -491,7 +491,9 @@ export function fakeRelay(): SyncRelayApi & {
   failNextPush?: boolean;
   shelf: Map<string, Uint8Array>;
   snapshots: Map<number, SnapshotMeta>;
-  calls: { have: number; head: number; pull: number };
+  calls: { have: number; head: number; pull: number; staged: number };
+  /** The upload id each staged part was tagged with (absent: untagged). */
+  partUploads: Map<string, string | undefined>;
   deletions: Array<{ seq: number; key: string }>;
   /** Drop the feed's oldest rows, as the relay's cap does. */
   pruneDeletions(count: number): void;
@@ -500,7 +502,8 @@ export function fakeRelay(): SyncRelayApi & {
   const byId = new Map<string, number>();
   const shelf = new Map<string, Uint8Array>();
   const snapshots = new Map<number, SnapshotMeta>();
-  const calls = { have: 0, head: 0, pull: 0 };
+  const calls = { have: 0, head: 0, pull: 0, staged: 0 };
+  const partUploads = new Map<string, string | undefined>();
   // The relay's deletion feed: one row per key, renumbered on every delete.
   const deletions: Array<{ seq: number; key: string }> = [];
   let deletionSeq = 0;
@@ -510,6 +513,7 @@ export function fakeRelay(): SyncRelayApi & {
     shelf,
     snapshots,
     calls,
+    partUploads,
     deletions,
     pruneDeletions(count: number) {
       for (const pruned of deletions.splice(0, count)) prunedThrough = Math.max(prunedThrough, pruned.seq);
@@ -608,14 +612,26 @@ export function fakeRelay(): SyncRelayApi & {
       return shelf.get(key) ?? null;
     },
     // Chunked transport, faked the way the relay implements it: parts stage
-    // at `key#i`, commit publishes the [2][partCount u32be] descriptor.
-    async putBlobPart(key: string, index: number, _parts: number, bytes: Uint8Array) {
+    // at `key#i` tagged with their upload, the staging status counts the
+    // upload's parts from 0, commit publishes the [2][partCount u32be]
+    // descriptor and, naming an upload, refuses a part of another.
+    async putBlobPart(key: string, index: number, _parts: number, bytes: Uint8Array, upload?: string) {
       shelf.set(`${key}#${index}`, bytes);
+      partUploads.set(`${key}#${index}`, upload);
     },
-    async commitBlob(key: string, parts: number) {
+    async stagedBlobParts(key: string, parts: number, upload: string) {
+      calls.staged += 1;
+      let staged = 0;
+      while (staged < parts && shelf.has(`${key}#${staged}`) && partUploads.get(`${key}#${staged}`) === upload) {
+        staged += 1;
+      }
+      return staged;
+    },
+    async commitBlob(key: string, parts: number, upload?: string) {
       for (let i = 0; i < parts; i += 1) {
-        if (!shelf.has(`${key}#${i}`))
-          throw Object.assign(new Error(`relay 400: missing staged part ${i}`), { status: 400 });
+        if (!shelf.has(`${key}#${i}`) || (upload !== undefined && partUploads.get(`${key}#${i}`) !== upload)) {
+          throw new RelayError(400, `missing staged part ${i}`, "relay/blob-parts-missing");
+        }
       }
       const descriptor = new Uint8Array(5);
       descriptor[0] = 2;

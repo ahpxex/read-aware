@@ -299,6 +299,121 @@ describe("two devices through one relay", () => {
     ]);
   });
 
+  /** A relay whose part upload fails once at `dropAt`; `sent` records the parts that landed. */
+  function droppingPart(relay: SyncRelayApi, dropAt: number) {
+    const sent: number[] = [];
+    let drop: number | null = dropAt;
+    const flaky: SyncRelayApi = {
+      ...relay,
+      async putBlobPart(blobKey, index, parts, bytes, upload) {
+        if (index === drop) {
+          drop = null;
+          throw new TypeError("network connection was lost");
+        }
+        sent.push(index);
+        await relay.putBlobPart(blobKey, index, parts, bytes, upload);
+      },
+    };
+    return { flaky, sent };
+  }
+
+  test("an upload cut off part-way resumes at the first part the relay lacks", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const file = new Uint8Array(64).map((_, i) => i);
+    a.putLocalBlob("bookfile:big", file);
+    const { flaky, sent } = droppingPart(relay, 2);
+    const seen: SyncCycleProgress[] = [];
+    const engine = createSyncEngine({
+      store: a.store,
+      relay: flaky,
+      masterKey: () => key,
+      observe: () => {},
+      blobChunkBytes: 16,
+      onProgress: (p) => seen.push({ ...p }),
+    });
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(a.blobStates.get("bookfile:big")).toContain("failed");
+    expect(sent).toEqual([0, 1]);
+
+    seen.length = 0;
+    expect(await engine.syncBlobsOnce()).toBe(1);
+    // Parts 0 and 1 are neither sent nor read again.
+    expect(sent).toEqual([0, 1, 2, 3]);
+    expect(a.controls.rangeReads.map((r) => r.offset)).toEqual([0, 16, 32, 32, 48]);
+    // The parts already on the relay count as done from the start.
+    expect(seen.find((p) => p.blobPartsTotal === 4)?.blobPartsDone).toBe(2);
+    expect(a.blobStates.get("bookfile:big")).toBe("synced");
+
+    const b = fakeDevice();
+    expect(await engineFor(b, relay).fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(file);
+  });
+
+  test("parts that all landed before a lost commit are not sent again", async () => {
+    const relay = fakeRelay();
+    let lose = true;
+    const losing: SyncRelayApi = {
+      ...relay,
+      async commitBlob(blobKey, parts, upload) {
+        if (lose) {
+          lose = false;
+          throw new TypeError("network connection was lost");
+        }
+        return relay.commitBlob(blobKey, parts, upload);
+      },
+    };
+    const { flaky, sent } = droppingPart(losing, -1);
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(4));
+    const engine = engineFor(a, flaky, key, { blobChunkBytes: 16 });
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(await engine.syncBlobsOnce()).toBe(1);
+    expect(sent).toEqual([0, 1, 2]);
+    expect(relay.shelf.has("bookfile:big")).toBe(true);
+  });
+
+  test("content replaced under the same key between attempts uploads again from part 0", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(64).fill(1));
+    const { flaky, sent } = droppingPart(relay, 2);
+    const engine = engineFor(a, flaky, key, { blobChunkBytes: 16 });
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    // Same size, so the same part count and the same per-part AAD: only the
+    // upload id tells the staged parts 0 and 1 apart from the new content's.
+    const replaced = new Uint8Array(64).fill(2);
+    a.putLocalBlob("bookfile:big", replaced);
+    expect(await engine.syncBlobsOnce()).toBe(1);
+    expect(sent).toEqual([0, 1, 0, 1, 2, 3]);
+
+    const b = fakeDevice();
+    expect(await engineFor(b, relay).fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(replaced);
+  });
+
+  test("a relay that cannot report staged parts gets the whole upload again", async () => {
+    const withoutStatus = () => {
+      const { stagedBlobParts: _staged, ...old } = fakeRelay();
+      return old;
+    };
+    // An older relay answers the status query as a plain HEAD: no count.
+    const answeringPlainHead = () => ({ ...fakeRelay(), stagedBlobParts: async () => null });
+    for (const relay of [withoutStatus(), answeringPlainHead()]) {
+      const a = fakeDevice();
+      const file = new Uint8Array(64).map((_, i) => 255 - i);
+      a.putLocalBlob("bookfile:big", file);
+      const { flaky, sent } = droppingPart(relay, 2);
+      const engine = engineFor(a, flaky, key, { blobChunkBytes: 16 });
+      expect(await engine.syncBlobsOnce()).toBe(0);
+      expect(await engine.syncBlobsOnce()).toBe(1);
+      expect(sent).toEqual([0, 1, 0, 1, 2, 3]);
+      const b = fakeDevice();
+      expect(await engineFor(b, relay).fetchBlob("bookfile:big")).toBe("fetched");
+      expect(b.blobs.get("bookfile:big")).toEqual(file);
+    }
+  });
+
   test("a file replaced while its parts upload is not committed; its new content goes next", async () => {
     const relay = fakeRelay();
     const a = fakeDevice();
@@ -306,8 +421,8 @@ describe("two devices through one relay", () => {
     let swapped = false;
     const swapping: SyncRelayApi = {
       ...relay,
-      async putBlobPart(blobKey, index, parts, bytes) {
-        await relay.putBlobPart(blobKey, index, parts, bytes);
+      async putBlobPart(blobKey, index, parts, bytes, upload) {
+        await relay.putBlobPart(blobKey, index, parts, bytes, upload);
         if (index === 1 && !swapped) {
           swapped = true;
           a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(2));
@@ -368,9 +483,9 @@ describe("two devices through one relay", () => {
     const source = new Uint8Array([1, 2, 3, 4, 5]);
     const metered: SyncRelayApi = {
       ...relay,
-      async putBlobPart(key, index, parts, bytes) {
+      async putBlobPart(key, index, parts, bytes, upload) {
         if (full && index === 1) throw new RelayError(413, "full", "relay/blob-quota-exceeded");
-        await relay.putBlobPart(key, index, parts, bytes);
+        await relay.putBlobPart(key, index, parts, bytes, upload);
       },
       async blobQuota() {
         return { usedBytes: 0, maxBytes: full ? 1 : 1024 };
@@ -509,12 +624,12 @@ describe("two devices through one relay", () => {
     let swept = true;
     const sweeping: SyncRelayApi = {
       ...relay,
-      async commitBlob(key, parts) {
+      async commitBlob(key, parts, upload) {
         if (swept) {
           swept = false;
           throw new RelayError(400, "missing staged part 1", "relay/blob-parts-missing");
         }
-        return relay.commitBlob(key, parts);
+        return relay.commitBlob(key, parts, upload);
       },
     };
     const a = fakeDevice();

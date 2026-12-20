@@ -9,6 +9,7 @@ import {
   AppError,
   BLOB_HEAD_BYTES_HEADER,
   BLOB_HEAD_PARTS_HEADER,
+  BLOB_HEAD_STAGED_HEADER,
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
@@ -153,6 +154,10 @@ export type RelayClientOptions = {
 type RelayReply = { status: number; statusText: string; headers: Headers; body: Uint8Array };
 
 const parseJson = <T>(reply: RelayReply): T => JSON.parse(new TextDecoder().decode(reply.body)) as T;
+
+/** The `upload` query parameter of a chunked upload's part or commit. */
+const uploadParam = (upload: string | undefined): string =>
+  upload === undefined ? "" : `&upload=${encodeURIComponent(upload)}`;
 
 function requestBytes(body: BodyInit | undefined): number {
   if (typeof body === "string") return new TextEncoder().encode(body).byteLength;
@@ -361,6 +366,30 @@ export function createRelayClient(options: RelayClientOptions) {
         throw error;
       }
     },
+    /**
+     * How many of upload `upload`'s `parts` parts the relay holds, counting
+     * from part 0 — where an interrupted upload resumes. Null when the relay
+     * cannot tell: one that predates resumable uploads ignores `upload` and
+     * answers an ordinary HEAD (404, or 200 without the staged header).
+     */
+    async stagedBlobParts(key: string, parts: number, upload: string): Promise<number | null> {
+      let res: RelayReply;
+      try {
+        res = await request(
+          "HEAD",
+          `/v1/blobs/${encodeURIComponent(key)}?upload=${encodeURIComponent(upload)}&parts=${parts}`,
+          undefined,
+          undefined,
+          "none",
+        );
+      } catch (error) {
+        if (error instanceof RelayError && error.status === 404) return null;
+        throw error;
+      }
+      const raw = res.headers.get(BLOB_HEAD_STAGED_HEADER);
+      if (raw === null || !/^\d+$/.test(raw)) return null;
+      return Math.min(Number(raw), parts);
+    },
     /** The account's blob usage against its tier's cap (null = unmetered) —
      *  what decides whether a quota-refused upload is worth another try. */
     async blobQuota(): Promise<{ usedBytes: number; maxBytes: number | null }> {
@@ -385,17 +414,19 @@ export function createRelayClient(options: RelayClientOptions) {
     async putBlob(key: string, bytes: Uint8Array): Promise<void> {
       await request("PUT", `/v1/blobs/${encodeURIComponent(key)}`, bytes as unknown as BodyInit);
     },
-    /** Stage one sealed part of a chunked blob (see sync-envelope.ts v2). */
-    async putBlobPart(key: string, index: number, parts: number, bytes: Uint8Array): Promise<void> {
+    /** Stage one sealed part of a chunked blob (see sync-envelope.ts v2),
+     *  tagged with its upload when there is one (`blobUploadId`). */
+    async putBlobPart(key: string, index: number, parts: number, bytes: Uint8Array, upload?: string): Promise<void> {
       await request(
         "PUT",
-        `/v1/blobs/${encodeURIComponent(key)}?part=${index}&parts=${parts}`,
+        `/v1/blobs/${encodeURIComponent(key)}?part=${index}&parts=${parts}${uploadParam(upload)}`,
         bytes as unknown as BodyInit,
       );
     },
-    /** Commit a chunked upload: all `parts` staged parts become the blob. */
-    async commitBlob(key: string, parts: number): Promise<void> {
-      await request("PUT", `/v1/blobs/${encodeURIComponent(key)}?commit=1&parts=${parts}`);
+    /** Commit a chunked upload: all `parts` staged parts become the blob.
+     *  With `upload`, the relay refuses unless every part is that upload's. */
+    async commitBlob(key: string, parts: number, upload?: string): Promise<void> {
+      await request("PUT", `/v1/blobs/${encodeURIComponent(key)}?commit=1&parts=${parts}${uploadParam(upload)}`);
     },
     async getBlob(key: string): Promise<Uint8Array | null> {
       try {

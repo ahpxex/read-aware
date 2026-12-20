@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { BLOB_UPLOAD_ID_PATTERN } from "@read-aware/core";
 import {
   BLOB_CHUNK_BYTES,
   DEFAULT_KDF_PARAMS,
+  blobContentDigest,
   blobPartCount,
+  blobUploadId,
   decodeBlobHead,
   decodeEventBody,
   deriveMasterKey,
@@ -218,6 +221,29 @@ describe("chunked blob envelope (v2)", () => {
     expect(() => decodeBlobHead(encodeBlobDescriptor(0))).toThrow(/unrecognized/);
     expect(() => decodeBlobHead(encodeBlobDescriptor(1_000_000))).toThrow(/unrecognized/);
     expect(() => decodeBlobHead(new Uint8Array([7, 7, 7]))).toThrow(/unrecognized/);
+  });
+});
+
+describe("chunked upload id", () => {
+  const digest = blobContentDigest(new Uint8Array([1, 2, 3]));
+  const id = blobUploadId(key, "bookfile:big", 3, BLOB_CHUNK_BYTES, digest);
+
+  test("the same content in the same layout gets the same id, in the shape the relay accepts", () => {
+    expect(blobUploadId(key, "bookfile:big", 3, BLOB_CHUNK_BYTES, digest)).toBe(id);
+    expect(id).toMatch(/^[0-9a-f]{32}$/);
+    expect(BLOB_UPLOAD_ID_PATTERN.test(id)).toBe(true);
+  });
+
+  test("other content, another layout, another key or another account each get another id", () => {
+    const other = deriveMasterKey("另一个口令", "c2FsdHNhbHRzYWx0c2FsdA==", TEST_KDF);
+    const ids = [
+      blobUploadId(key, "bookfile:big", 3, BLOB_CHUNK_BYTES, blobContentDigest(new Uint8Array([1, 2, 4]))),
+      blobUploadId(key, "bookfile:big", 4, BLOB_CHUNK_BYTES, digest),
+      blobUploadId(key, "bookfile:big", 3, BLOB_CHUNK_BYTES / 2, digest),
+      blobUploadId(key, "bookfile:other", 3, BLOB_CHUNK_BYTES, digest),
+      blobUploadId(other, "bookfile:big", 3, BLOB_CHUNK_BYTES, digest),
+    ];
+    expect(new Set([id, ...ids]).size).toBe(ids.length + 1);
   });
 });
 

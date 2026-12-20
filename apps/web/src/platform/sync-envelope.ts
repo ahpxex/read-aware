@@ -18,6 +18,8 @@
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { randomBytes } from "@noble/ciphers/utils.js";
 import { argon2id } from "@noble/hashes/argon2.js";
+import { hkdf } from "@noble/hashes/hkdf.js";
+import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { HlcStamp, SealedEventWire, SyncKdfParams } from "@read-aware/core";
@@ -317,6 +319,40 @@ export function decodeBlobHead(wire: Uint8Array): { format: "v1" } | { format: "
     if (partCount >= 1 && partCount <= MAX_BLOB_PARTS) return { format: "v2", partCount };
   }
   throw new Error("sync envelope: unrecognized blob envelope");
+}
+
+/** A plaintext's content digest in the form the native blob registry keeps
+ *  (lowercase hex sha256) — what names an upload of bytes held in memory. */
+export function blobContentDigest(bytes: Uint8Array): string {
+  return bytesToHex(sha256(bytes));
+}
+
+/**
+ * The id of one chunked upload (core `BLOB_HEAD_STAGED_HEADER`): the relay
+ * tags every part staged under it, so an interrupted upload resumes after the
+ * leading parts that already carry it, and a commit refuses a run another
+ * upload broke into.
+ *
+ * Sealing draws a fresh nonce per part, so parts of different plaintexts are
+ * indistinguishable to the relay, and their AAD (key, index, count) matches
+ * whenever the part count does: the id is what keeps a resumed upload from
+ * mixing in parts of other content. It names exactly what makes two runs of
+ * parts interchangeable — the blob key, the part layout (count and plaintext
+ * bytes per part), the plaintext's digest and the account key — so the same
+ * file uploaded again gets the same id and any change gets another. It is a
+ * MAC under a key derived from the master key: the relay sees equal ids for
+ * equal uploads and learns nothing about the content, not even its digest.
+ */
+export function blobUploadId(
+  key: Uint8Array,
+  blobKey: string,
+  partCount: number,
+  chunkBytes: number,
+  contentDigest: string,
+): string {
+  const macKey = hkdf(sha256, key, undefined, utf8("ra-blob-upload:v1"), 32);
+  const mac = hmac(sha256, macKey, utf8(`${blobKey}\n${partCount}\n${chunkBytes}\n${contentDigest}`));
+  return bytesToHex(mac.subarray(0, 16));
 }
 
 // ─── Roaming secrets ─────────────────────────────────────────────────────────

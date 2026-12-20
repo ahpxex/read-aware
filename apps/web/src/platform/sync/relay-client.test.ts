@@ -205,3 +205,69 @@ describe("relay request deadlines", () => {
     expect(await client.pushEvents([])).toEqual({ e1: 4 });
   });
 });
+
+describe("resumable chunked uploads", () => {
+  const UPLOAD = "0123456789abcdef0123456789abcdef";
+
+  /** A client whose relay answers with `reply`, recording each request's method and URL. */
+  function recording(reply: () => Response) {
+    const requests: string[] = [];
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "session",
+      fetchFn: (async (url: string, init: RequestInit) => {
+        requests.push(`${init.method} ${url}`);
+        return reply();
+      }) as unknown as typeof fetch,
+    });
+    return { client, requests };
+  }
+
+  test("parts and the commit name their upload; without one the requests are as before", async () => {
+    const { client, requests } = recording(
+      () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    await client.putBlobPart("bookfile:b1", 1, 3, new Uint8Array(4), UPLOAD);
+    await client.commitBlob("bookfile:b1", 3, UPLOAD);
+    await client.putBlobPart("bookfile:b1", 1, 3, new Uint8Array(4));
+    await client.commitBlob("bookfile:b1", 3);
+    expect(requests).toEqual([
+      `PUT https://relay.test/v1/blobs/bookfile%3Ab1?part=1&parts=3&upload=${UPLOAD}`,
+      `PUT https://relay.test/v1/blobs/bookfile%3Ab1?commit=1&parts=3&upload=${UPLOAD}`,
+      "PUT https://relay.test/v1/blobs/bookfile%3Ab1?part=1&parts=3",
+      "PUT https://relay.test/v1/blobs/bookfile%3Ab1?commit=1&parts=3",
+    ]);
+  });
+
+  test("the staging status reads the relay's count of the upload's parts", async () => {
+    const { client, requests } = recording(
+      () => new Response(null, { status: 200, headers: { "x-ra-blob-staged": "2" } }),
+    );
+    expect(await client.stagedBlobParts("bookfile:b1", 3, UPLOAD)).toBe(2);
+    expect(requests).toEqual([`HEAD https://relay.test/v1/blobs/bookfile%3Ab1?upload=${UPLOAD}&parts=3`]);
+    // Never more than the parts the upload has.
+    expect(
+      await recording(
+        () => new Response(null, { status: 200, headers: { "x-ra-blob-staged": "9" } }),
+      ).client.stagedBlobParts("bookfile:b1", 3, UPLOAD),
+    ).toBe(3);
+  });
+
+  test("an older relay's plain HEAD answer means it cannot tell", async () => {
+    // The key is absent: an older relay ignores the query and answers 404.
+    expect(
+      await recording(() => new Response(null, { status: 404 })).client.stagedBlobParts("bookfile:b1", 3, UPLOAD),
+    ).toBeNull();
+    // A committed key: 200 with the size headers but no staged count.
+    const plainHead = () =>
+      new Response(null, { status: 200, headers: { "x-ra-blob-bytes": "123", "x-ra-blob-parts": "3" } });
+    expect(await recording(plainHead).client.stagedBlobParts("bookfile:b1", 3, UPLOAD)).toBeNull();
+  });
+
+  test("a refused status query is the relay's answer, not a fresh start", async () => {
+    const { client } = recording(() => new Response(null, { status: 401 }));
+    const error = await outcome(client.stagedBlobParts("bookfile:b1", 3, UPLOAD));
+    expect(error).toBeInstanceOf(RelayError);
+    expect((error as RelayError).status).toBe(401);
+  });
+});

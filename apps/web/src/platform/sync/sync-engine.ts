@@ -45,6 +45,8 @@ import { createLogger } from "../logger";
 import { type BlobReclaimLedger, type BlobReclaimRelay, reclaimRelayBlobs } from "./blob-reclaim";
 import {
   BLOB_CHUNK_BYTES,
+  blobContentDigest,
+  blobUploadId,
   decodeBlobHead,
   decodeEventBody,
   encodeEventBody,
@@ -299,10 +301,20 @@ export type BlobDownload = {
 };
 
 /** Where an upload reads its plaintext from. */
-type UploadSource = { size: number; read(offset: number, length: number): Promise<Uint8Array> };
+type UploadSource = {
+  size: number;
+  /** The plaintext's content digest. It names a chunked upload
+   *  (`blobUploadId`), so an interrupted one can resume; null: it cannot. */
+  digest: string | null;
+  read(offset: number, length: number): Promise<Uint8Array>;
+  /** Throws when the content no longer has `size` and `digest`. Checked
+   *  before each part is staged and before the commit. */
+  unchanged?(): Promise<void>;
+};
 
 const memorySource = (bytes: Uint8Array): UploadSource => ({
   size: bytes.length,
+  digest: blobContentDigest(bytes),
   read: async (offset, length) => bytes.subarray(offset, offset + length),
 });
 
@@ -316,10 +328,17 @@ export type SyncRelayApi = BlobReclaimRelay & {
   pullEvents(after: number, limit: number): Promise<{ events: SealedEvent[]; next: number; seqs?: number[] }>;
   putBlob(key: string, bytes: Uint8Array): Promise<void>;
   getBlob(key: string): Promise<Uint8Array | null>;
-  /** Chunked transport (sync-envelope v2) for blobs over one request's worth. */
-  putBlobPart(key: string, index: number, parts: number, bytes: Uint8Array): Promise<void>;
-  commitBlob(key: string, parts: number): Promise<void>;
+  /** Chunked transport (sync-envelope v2) for blobs over one request's worth.
+   *  `upload` (`blobUploadId`) tags the parts of one upload and makes the
+   *  commit refuse a run with a part of another; a backend that cannot
+   *  resume ignores it. */
+  putBlobPart(key: string, index: number, parts: number, bytes: Uint8Array, upload?: string): Promise<void>;
+  commitBlob(key: string, parts: number, upload?: string): Promise<void>;
   getBlobPart(key: string, index: number): Promise<Uint8Array>;
+  /** How many of `upload`'s parts, from part 0, the backend already holds —
+   *  where an interrupted upload resumes. Absent, or null from a relay that
+   *  cannot tell, means the upload starts from part 0. */
+  stagedBlobParts?(key: string, parts: number, upload: string): Promise<number | null>;
   // ── Optional: verification and checkpoints. A backend without them gets
   //    the pessimistic path (unverified → pending; no bootstrap/publish). ──
   /** Which of `ids` the mailbox holds, with their seqs. */
@@ -926,57 +945,86 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     return true;
   }
 
+  /**
+   * The first part an upload still has to send: the parts the relay already
+   * holds for this very upload (an earlier attempt cut off by a quit, a lost
+   * connection or a timeout) are not sent again. Parts of other content under
+   * the same key carry another upload id and never count. A backend that
+   * cannot say starts from part 0.
+   */
+  async function resumePoint(blobKey: string, parts: number, upload: string): Promise<number> {
+    if (!relay.stagedBlobParts) return 0;
+    let staged: number | null;
+    try {
+      staged = await relay.stagedBlobParts(blobKey, parts, upload);
+    } catch (error) {
+      // A relay without blob HEAD at all: the old path, from part 0.
+      if (isUnsupportedByRelay(error, 405)) return 0;
+      throw error;
+    }
+    if (staged === null || !Number.isInteger(staged) || staged <= 0) return 0;
+    const start = Math.min(staged, parts);
+    log.info(`${blobKey}: the relay holds ${start} of ${parts} parts from an earlier attempt; resuming`);
+    return start;
+  }
+
   /** Upload one blob: whole (v1) at or under a chunk, sealed parts + commit
-   *  (v2) above it, reading one part at a time. Part progress lands in the
-   *  cycle counters as it moves. `beforeCommit` may refuse the commit. */
-  async function uploadBlob(
-    key: Uint8Array,
-    blobKey: string,
-    source: UploadSource,
-    beforeCommit?: () => Promise<void>,
-  ): Promise<void> {
+   *  (v2) above it, reading one part at a time and resuming after the parts
+   *  an earlier attempt left on the relay. Part progress lands in the cycle
+   *  counters as it moves. `source.unchanged` may stop the upload. */
+  async function uploadBlob(key: Uint8Array, blobKey: string, source: UploadSource): Promise<void> {
     if (source.size <= blobChunkBytes) {
       const bytes = await source.read(0, source.size);
-      await beforeCommit?.();
+      await source.unchanged?.();
       await relay.putBlob(blobKey, sealBlob(key, blobKey, bytes));
       return;
     }
     const parts = Math.ceil(source.size / blobChunkBytes);
-    report({ blobPartsDone: 0, blobPartsTotal: parts });
-    for (let index = 0; index < parts; index += 1) {
+    const upload =
+      source.digest === null ? undefined : blobUploadId(key, blobKey, parts, blobChunkBytes, source.digest);
+    const start = upload === undefined ? 0 : await resumePoint(blobKey, parts, upload);
+    report({ blobPartsDone: start, blobPartsTotal: parts });
+    for (let index = start; index < parts; index += 1) {
       const offset = index * blobChunkBytes;
       const chunk = await source.read(offset, Math.min(blobChunkBytes, source.size - offset));
-      await relay.putBlobPart(blobKey, index, parts, sealBlobPart(key, blobKey, index, parts, chunk));
+      // A part staged under this upload's id must hold this content: a later
+      // attempt trusts it without reading it back. A file replaced since the
+      // upload began stops here, before the new bytes are tagged as the old.
+      await source.unchanged?.();
+      await relay.putBlobPart(blobKey, index, parts, sealBlobPart(key, blobKey, index, parts, chunk), upload);
       report({ blobPartsDone: index + 1 });
     }
-    await beforeCommit?.();
-    await relay.commitBlob(blobKey, parts);
+    await source.unchanged?.();
+    await relay.commitBlob(blobKey, parts, upload);
   }
 
   /**
    * Upload a local blob part by part. Its digest is read before the first
-   * part and checked again before the commit: a file replaced while its parts
-   * were moving (a cover re-extracted, a book file swapped) must not be
-   * published as a mix of both — the new content is queued again anyway.
-   * False when there are no local bytes to send.
+   * part, names the upload, and is checked again before every part and the
+   * commit: a file replaced while its parts were moving (a cover re-extracted,
+   * a book file swapped) must not be published as a mix of both — the new
+   * content is queued again anyway, as a new upload that resumes nothing of
+   * the old one. False when there are no local bytes to send.
    */
   async function uploadLocalBlob(key: Uint8Array, blobKey: string): Promise<boolean> {
     const info = await store.blobInfo(blobKey);
     if (!info || info.byteSize <= 0) return false;
     const source: UploadSource = {
       size: info.byteSize,
+      digest: info.sha256,
       read: async (offset, length) => {
         const bytes = await store.readBlobRange(blobKey, offset, length);
         if (bytes.length !== length) throw new Error(`sync: ${blobKey} changed size while it was uploading`);
         return bytes;
       },
+      unchanged: async () => {
+        const now = await store.blobInfo(blobKey);
+        if (!now || now.byteSize !== info.byteSize || now.sha256 !== info.sha256) {
+          throw new Error(`sync: ${blobKey} changed while it was uploading; it will upload again`);
+        }
+      },
     };
-    await uploadBlob(key, blobKey, source, async () => {
-      const now = await store.blobInfo(blobKey);
-      if (!now || now.byteSize !== info.byteSize || now.sha256 !== info.sha256) {
-        throw new Error(`sync: ${blobKey} changed while it was uploading; it will upload again`);
-      }
-    });
+    await uploadBlob(key, blobKey, source);
     return true;
   }
 

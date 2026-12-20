@@ -35,6 +35,9 @@ export type Account = {
   blobBytesUsed: number;
   /** The reading-data ledger: event bodies and published checkpoints. */
   recordBytesUsed: number;
+  /** False for an account that predates the reading-data ledger and still
+   *  counts that data in `blobBytesUsed` until `splitRecordLedger` runs. */
+  recordLedgerSplit: boolean;
   /** As stored — resolve through `resolveTier` before reading quotas off it. */
   tier: SyncTier;
   tierExpiresAtMs: number | null;
@@ -177,6 +180,12 @@ export interface AccountStore {
   /** Move one storage ledger (files or records) by `delta`; returns its new
    *  total. Clamped at zero (deletes never go negative). */
   adjustStoredBytes(id: string, ledger: SyncBlobLedger, delta: number): Promise<number>;
+  /**
+   * Move `recordBytes` — what the shelf holds under the reading-data
+   * prefixes — from the files ledger to the reading-data ledger, once: only
+   * an account not split yet is changed. False when it already was.
+   */
+  splitRecordLedger(id: string, recordBytes: number): Promise<boolean>;
   /**
    * The tier write seam, admin flavor — keyed by email, that is how an
    * operator identifies an account. Returns the updated account, or null

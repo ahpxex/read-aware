@@ -35,6 +35,7 @@ type AccountRow = {
   key_check: string | null;
   blob_bytes_used: number;
   record_bytes_used: number;
+  record_ledger_split: number;
   tier: string;
   tier_expires_at_ms: number | null;
   stripe_customer_id: string | null;
@@ -103,6 +104,7 @@ function rowToAccount(row: AccountRow): Account {
     keys,
     blobBytesUsed: Number(row.blob_bytes_used),
     recordBytesUsed: Number(row.record_bytes_used),
+    recordLedgerSplit: Number(row.record_ledger_split) === 1,
     // A row can only hold an unknown tier if someone hand-edited the column;
     // read it as free rather than granting quotas the code never defined.
     tier: isAccountTier(row.tier) ? row.tier : "free",
@@ -116,10 +118,11 @@ export class SqlAccountStore implements AccountStore {
   constructor(private db: D1Like) {}
 
   async findOrCreateByEmail(email: string, now: string): Promise<Account> {
+    // A new account has nothing stored in the old shared ledger to split.
     await this.db
       .prepare(
-        `INSERT OR IGNORE INTO accounts (id, email, blob_bytes_used, created_at)
-         VALUES (?1, ?2, 0, ?3)`,
+        `INSERT OR IGNORE INTO accounts (id, email, blob_bytes_used, record_ledger_split, created_at)
+         VALUES (?1, ?2, 0, 1, ?3)`,
       )
       .bind(crypto.randomUUID(), email, now)
       .run();
@@ -342,6 +345,20 @@ export class SqlAccountStore implements AccountStore {
       .first<{ used: number }>();
     if (!row) throw new Error("relay: unknown account in adjustStoredBytes");
     return Number(row.used);
+  }
+
+  async splitRecordLedger(id: string, recordBytes: number): Promise<boolean> {
+    const row = await this.db
+      .prepare(
+        `UPDATE accounts SET blob_bytes_used = MAX(0, blob_bytes_used - ?2),
+                             record_bytes_used = record_bytes_used + ?2,
+                             record_ledger_split = 1
+          WHERE id = ?1 AND record_ledger_split = 0
+          RETURNING id`,
+      )
+      .bind(id, recordBytes)
+      .first();
+    return row !== null;
   }
 
   async deleteAccount(id: string): Promise<void> {

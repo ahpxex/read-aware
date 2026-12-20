@@ -132,3 +132,59 @@ describe("reading data and book files count against separate ledgers", () => {
     expect(await usage(handle, session)).toEqual({ files: 0, records: 0 });
   });
 });
+
+describe("accounts from before the split", () => {
+  /** An account holding a book, a long note's body (chunked) and a
+   *  checkpoint, as a relay before the reading-data ledger counted it. */
+  async function legacyAccount(config: Parameters<typeof makeRelay>[0] = {}) {
+    const relay = makeRelay(config);
+    const { session, accountId } = await login(relay.handle, "reader@example.com");
+    await relay.handle(putBytes(blobPath("bookfile:b1"), new Uint8Array(20), session));
+    await relay.handle(putBytes(blobPath(BODY), new Uint8Array(30), session));
+    for (let index = 0; index < 2; index += 1) {
+      await relay.handle(
+        putBytes(blobPath(OTHER_BODY, `part=${index}&parts=2&upload=${UPLOAD}`), new Uint8Array(12), session),
+      );
+    }
+    await relay.handle(putBytes(blobPath(OTHER_BODY, `commit=1&parts=2&upload=${UPLOAD}`), new Uint8Array(0), session));
+    await relay.handle(putBytes(blobPath("snapshot:v72:device-a:9"), new Uint8Array(10), session));
+    relay.rewindToSharedLedger(accountId);
+    return { ...relay, session, accountId };
+  }
+
+  test("a new account starts split", async () => {
+    const { handle, ledgerSplit } = makeRelay();
+    const { accountId } = await login(handle, "reader@example.com");
+    expect(ledgerSplit(accountId)).toBe(true);
+  });
+
+  test("the first request moves what the shelf holds as reading data off the files ledger", async () => {
+    const { handle, session, accountId, ledgerSplit } = await legacyAccount();
+    expect(ledgerSplit(accountId)).toBe(false);
+    expect(await usage(handle, session)).toEqual({ files: 20, records: 30 + 24 + 5 + 10 });
+    expect(ledgerSplit(accountId)).toBe(true);
+    // Once only: later requests leave both ledgers where they are.
+    expect(await usage(handle, session)).toEqual({ files: 20, records: 30 + 24 + 5 + 10 });
+  });
+
+  test("concurrent first requests split the account exactly once", async () => {
+    const { handle, session } = await legacyAccount();
+    await Promise.all([
+      handle(get("/v1/account", session)),
+      handle(putBytes(blobPath("bookfile:b2"), new Uint8Array(4), session)),
+      handle(get("/v1/events?after=0", session)),
+    ]);
+    expect(await usage(handle, session)).toEqual({ files: 20 + 4, records: 30 + 24 + 5 + 10 });
+  });
+
+  test("a free account the shared counter held at its cap gets its book room back before its first upload", async () => {
+    // 20 of book plus 69 of reading data read as 89 against a 50-byte cap.
+    const { handle, session } = await legacyAccount({ maxAccountBlobBytes: 50 });
+    const book = await handle(putBytes(blobPath("bookfile:b2"), new Uint8Array(30), session));
+    expect(book.status).toBe(200);
+    expect(await usage(handle, session)).toEqual({ files: 50, records: 69 });
+    // Deleting reading data now refunds the ledger that holds it.
+    expect((await handle(del(blobPath(BODY), session))).status).toBe(204);
+    expect(await usage(handle, session)).toEqual({ files: 50, records: 39 });
+  });
+});

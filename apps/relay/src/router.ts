@@ -20,6 +20,7 @@ import {
   normalizeDeviceName,
   type AccountDevice,
   type DeviceLabel,
+  SYNC_RECORD_BLOB_PREFIXES,
   syncBlobLedger,
   type HlcStamp,
   type RelayErrorCode,
@@ -341,6 +342,28 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
   /** The account's quota numbers, expiry already applied. Enforcement is
    * write-time only — pulls and reads never consult this. */
   const quotasOf = (account: Account) => quotasForTier(resolveTier(account, ports.now()), config);
+
+  /**
+   * An account that predates the reading-data ledger (migrations 0012/0013)
+   * still counts its event bodies and checkpoints in the files ledger. Before
+   * any request of it is served, the bytes the shelf holds under the
+   * reading-data prefixes are summed — the stored truth, parts included — and
+   * moved across in one update guarded on the account not being split yet.
+   * Every request passes here before it writes, so no write can land between
+   * a winning split's listing and its update: a write that races the split
+   * comes from a request that already saw it done or lost its own guarded
+   * update to it. Once per account; a split account costs nothing here.
+   */
+  async function splitLedgers(account: Account): Promise<Account | null> {
+    if (account.recordLedgerSplit) return account;
+    let recordBytes = 0;
+    for (const prefix of SYNC_RECORD_BLOB_PREFIXES) {
+      for (const object of await blobs.list(account.id, prefix)) recordBytes += object.size;
+    }
+    await accounts.splitRecordLedger(account.id, recordBytes);
+    // This request's update or a concurrent one's: either way, split now.
+    return accounts.get(account.id);
+  }
 
   /**
    * The bearer session behind a request, with its account. Notes that the
@@ -1374,15 +1397,17 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     // Everything below requires a session.
     const authenticated = await authenticateSession(req);
     if (!authenticated) return failure(401, "authentication required");
-    const { account, session } = authenticated;
+    const { account: signedIn, session } = authenticated;
     // ...and spends from the account's request budget. One gate for the whole
     // authenticated surface: no route below is cheap enough to leave uncapped
     // when a client loops, and real sync traffic sits far under the ceiling.
-    if (!(await ports.accountLimiter.allow(account.id))) {
+    if (!(await ports.accountLimiter.allow(signedIn.id))) {
       const refused = failure(429, "too many requests for this account; slow down");
       refused.headers.set("retry-after", String(ports.accountLimiter.periodSeconds));
       return refused;
     }
+    const account = await splitLedgers(signedIn);
+    if (!account) return failure(401, "authentication required");
 
     if (req.method === "POST" && path === "/v1/auth/logout") {
       await revokeSession(account.id, session.id);

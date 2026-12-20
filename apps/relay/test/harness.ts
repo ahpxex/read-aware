@@ -273,6 +273,23 @@ export function makeRelay(
     blobDeletionRows(accountId: string): number {
       return mailboxCores.get(accountId)?.blobDeletionCount() ?? 0;
     },
+    /**
+     * Put an account back in the shape a relay before the reading-data
+     * ledger left it: one shared counter holding every stored byte, not split.
+     */
+    rewindToSharedLedger(accountId: string) {
+      db.query(
+        `UPDATE accounts SET blob_bytes_used = blob_bytes_used + record_bytes_used,
+                             record_bytes_used = 0, record_ledger_split = 0 WHERE id = ?1`,
+      ).run(accountId);
+    },
+    /** Whether an account's two storage ledgers have been split. */
+    ledgerSplit(accountId: string): boolean {
+      const row = db.query(`SELECT record_ledger_split AS split FROM accounts WHERE id = ?1`).get(accountId) as {
+        split: number;
+      };
+      return row.split === 1;
+    },
     /** Make blob puts whose key matches reject (null restores the shelf). */
     failBlobPuts(matches: ((key: string) => boolean) | null) {
       blobFaults.failPut = matches;

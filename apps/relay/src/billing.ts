@@ -17,6 +17,7 @@
  * The webhook writes through the SAME seam as /v1/admin/tier. Stripe is the
  * source of truth for who paid; the account row only mirrors it.
  */
+import { syncPlan } from "@read-aware/core";
 import type { AccountStore, StripePorts } from "./ports";
 
 const STRIPE_API = "https://api.stripe.com";
@@ -34,11 +35,8 @@ const PLAN_LOOKUP_KEY: Record<BillingPlan, string> = {
   max: "readaware_max_monthly",
 };
 
-const PLAN_PRICE_CENTS: Record<BillingPlan, number> = {
-  sync: 500,
-  pro: 2_000,
-  max: 5_000,
-};
+/** The catalog's price: Stripe's price must charge what the app advertises. */
+const planPriceCents = (plan: BillingPlan): number => syncPlan(plan).priceCentsMonthly;
 
 /**
  * This Stripe account hosts more than one product. Every mutable billing
@@ -63,7 +61,7 @@ function planOfCanonicalPrice(value: unknown, requireExpandedProduct: boolean): 
     !belongsToReadAware(price) ||
     asRecord(price.metadata)?.tier !== plan ||
     price.currency !== "usd" ||
-    price.unit_amount !== PLAN_PRICE_CENTS[plan] ||
+    price.unit_amount !== planPriceCents(plan) ||
     recurring?.interval !== "month" ||
     recurring.interval_count !== 1 ||
     (requireExpandedProduct && !belongsToReadAware(price.product))

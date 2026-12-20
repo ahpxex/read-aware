@@ -68,6 +68,7 @@ export * from "./settings";
 export * from "./settings-options";
 export * from "./book-content-state";
 export * from "./sync";
+export * from "./sync-plans";
 export * from "./user-profile";
 export * from "./onboarding";
 export * from "./entity-registry";

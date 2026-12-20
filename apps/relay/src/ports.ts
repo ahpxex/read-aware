@@ -5,7 +5,9 @@
  * exercises is the real storage logic, not a parallel in-memory fiction.
  */
 import {
+  STAFF_LIMITS,
   SYNC_MAX_EVENT_BYTES,
+  syncPlan,
   type SealedEventWire,
   type SnapshotMeta,
   type SyncKeyMaterial,
@@ -78,43 +80,18 @@ export function resolveTier(account: Pick<Account, "tier" | "tierExpiresAtMs">, 
  * its budget to the last credit is profitable.
  */
 export function quotasForTier(tier: SyncTier, config: RelayConfig): SyncTierLimits {
-  switch (tier) {
-    case "free":
-      return {
-        maxBlobBytes: config.maxBlobBytes,
-        maxAccountBlobBytes: config.maxAccountBlobBytes,
-        maxAccountEvents: config.maxAccountEvents,
-        aiMonthlyCredits: 0,
-      };
-    case "sync":
-      return {
-        maxBlobBytes: 100 * 1024 * 1024,
-        maxAccountBlobBytes: 10 * 1024 * 1024 * 1024,
-        maxAccountEvents: 2_500_000,
-        aiMonthlyCredits: 0,
-      };
-    case "pro":
-      return {
-        maxBlobBytes: 100 * 1024 * 1024,
-        maxAccountBlobBytes: 10 * 1024 * 1024 * 1024,
-        maxAccountEvents: 2_500_000,
-        aiMonthlyCredits: 5_000,
-      };
-    case "max":
-      return {
-        maxBlobBytes: 100 * 1024 * 1024,
-        maxAccountBlobBytes: 100 * 1024 * 1024 * 1024,
-        maxAccountEvents: 25_000_000,
-        aiMonthlyCredits: 30_000,
-      };
-    case "staff":
-      return {
-        maxBlobBytes: 100 * 1024 * 1024,
-        maxAccountBlobBytes: null,
-        maxAccountEvents: null,
-        aiMonthlyCredits: null,
-      };
+  // The free plan's caps are per-deployment (env overrides on RelayConfig);
+  // every paid plan reads the shared catalog the app compares plans from.
+  if (tier === "free") {
+    return {
+      ...syncPlan("free").limits,
+      maxBlobBytes: config.maxBlobBytes,
+      maxAccountBlobBytes: config.maxAccountBlobBytes,
+      maxAccountEvents: config.maxAccountEvents,
+    };
   }
+  if (tier === "staff") return STAFF_LIMITS;
+  return syncPlan(tier).limits;
 }
 
 export interface AccountStore {
@@ -308,13 +285,13 @@ export type RelayConfig = {
   maxHaveIds: number;
   /** Per single blob — the FREE-tier baseline (paid tiers: `quotasForTier`). */
   maxBlobBytes: number;
-  /** Per free-tier account, total. THE bill guard — an open-source client base
+  /** Per free-tier account, total; null = uncapped. THE bill guard — an open-source client base
    * must never be able to run the operator's R2 bill up (docs/architecture/sync-engine.md
    * §11). Paid tiers read their own numbers from `quotasForTier`. */
-  maxAccountBlobBytes: number;
-  /** Per free-tier account, total events in the mailbox. Same guard for DO
-   * storage. */
-  maxAccountEvents: number;
+  maxAccountBlobBytes: number | null;
+  /** Per free-tier account, total events in the mailbox; null = uncapped.
+   * Same guard for DO storage. */
+  maxAccountEvents: number | null;
   /** Bearer token for /v1/admin/* (wrangler secret); null disables the routes. */
   adminToken: string | null;
   /** Per AI proxy request body, JSON-encoded (reading contexts are big; books are not). */
@@ -356,14 +333,14 @@ export const DEFAULT_CONFIG: RelayConfig = {
   maxBatch: 500,
   maxPullLimit: 500,
   maxHaveIds: 2_000,
-  maxBlobBytes: 50 * 1024 * 1024,
+  maxBlobBytes: syncPlan("free").limits.maxBlobBytes ?? 50 * 1024 * 1024,
   // Free-tier defaults, deliberately tight: 50 MB of books and 50k events per
   // account. 1000 free accounts at the cap ≈ 50 GB R2 ≈ $0.60/month — the
   // worst case is bounded and known. Raise per deployment via env vars
   // (MAX_ACCOUNT_BLOB_BYTES / MAX_ACCOUNT_EVENTS). Paid tiers read their
   // quotas off the account row's tier through `quotasForTier` instead.
-  maxAccountBlobBytes: 50 * 1024 * 1024,
-  maxAccountEvents: 50_000,
+  maxAccountBlobBytes: syncPlan("free").limits.maxAccountBlobBytes,
+  maxAccountEvents: syncPlan("free").limits.maxAccountEvents,
   adminToken: null,
   maxAiRequestBytes: 2 * 1024 * 1024,
   maxAiOutputTokens: 32_768,

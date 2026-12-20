@@ -173,6 +173,95 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Tu cuenta estrena una página propia, la sincronización se convierte en algo que puedes ver y en lo que puedes confiar en el escritorio, el iPhone y Android, y llegan los recordatorios de lectura y la exportación de tus archivos originales.",
+        "notices": [
+          {
+            "title": "La cuenta tiene su propia página",
+            "body": "Tu plan, almacenamiento, dispositivos y kit de recuperación se han mudado de Datos y sincronización a Ajustes → Cuenta, la primera entrada de Ajustes. Datos y sincronización conserva el estado de la sincronización, Sincronizar ahora, los libros pendientes de subir, las copias de seguridad y la carpeta de datos."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Página de la cuenta",
+                "body": "Ves quién ha iniciado sesión, tu plan y cuánto usas de él, todos los dispositivos de tu cuenta y tu kit de recuperación en un mismo lugar, con el plan siguiente comparado justo ahí."
+              },
+              {
+                "title": "Dispositivos",
+                "body": "Cada dispositivo con la sesión iniciada aparece con su nombre y la última vez que estuvo activo. Cierra la sesión de un dispositivo desde otro: deja de sincronizar al instante y conserva sus libros."
+              },
+              {
+                "title": "Kit de recuperación",
+                "body": "Guarda un kit de recuperación al establecer tu contraseña, o más tarde desde Ajustes → Cuenta. Si olvidas la contraseña, conéctate con la clave de recuperación."
+              },
+              {
+                "title": "Un plan gratuito más generoso",
+                "body": "El punto de lectura, los destacados y las notas se sincronizan sin límite práctico en todos los planes; el plan gratuito solo limita los archivos de los libros, a 50 MB."
+              },
+              {
+                "title": "Una sincronización que se ve",
+                "body": "Mientras una sincronización está en marcha, la cabecera muestra qué se está subiendo o descargando, y desaparece cuando la sincronización termina."
+              },
+              {
+                "title": "Retomar en otro dispositivo",
+                "body": "Con un libro abierto, ReadAware te ofrece el punto al que llegaste en otro dispositivo, y solo se mueve allí cuando eliges Ir allí."
+              },
+              {
+                "title": "Recordatorios de lectura",
+                "body": "Configura recordatorios y alarmas de lectura en Ajustes → Recordatorios o pidiéndoselo al agente. Suenan como notificaciones del sistema en el escritorio, el iPhone y Android."
+              },
+              {
+                "title": "Exportar archivos originales",
+                "body": "Guarda el archivo original de un libro desde su menú, o varios desde la barra de selección, con un nombre legible."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Sincronización entre dispositivos",
+                "body": "Los archivos grandes de libros se mueven por partes y reanudan donde se detuvieron, las notas largas ya no frenan otros cambios, y la sincronización se reconecta al instante tras la suspensión."
+              },
+              {
+                "title": "Sincronización en palabras claras",
+                "body": "Los mensajes de la sincronización y de la cuenta hablan de libros, dispositivos y espacio, y una biblioteca llena es un aviso tranquilo de lo que sigue funcionando."
+              },
+              {
+                "title": "Estante y lector",
+                "body": "Arrastra un libro sobre otro para crear una colección, fija los paneles laterales del lector o deja que floten sobre la página, y busca en los libros largos mucho más rápido."
+              },
+              {
+                "title": "La actividad del agente",
+                "body": "Su actividad en directo se mantiene quieta mientras trabaja, y las respuestas fluyen al ritmo con que llegan."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Punto de lectura",
+                "body": "Cambiar el tamaño de la ventana o sincronizar ya no te quita una página que habías leído, ni siquiera en un dispositivo con el reloj desajustado."
+              },
+              {
+                "title": "Diálogos",
+                "body": "Escape cierra solo el último diálogo o menú abierto, y la página vuelve a desplazarse cuando se cierran los diálogos."
+              },
+              {
+                "title": "El mismo archivo dos veces",
+                "body": "Importar el mismo archivo dos veces a la vez crea un solo libro."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.7.0",
         "date": "2026-12-09",
         "codename": "Recalire",

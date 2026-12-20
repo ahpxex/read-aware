@@ -173,6 +173,95 @@
     "leadIn": " : ",
     "entries": [
       {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Votre compte gagne une page qui lui est propre, la synchronisation devient visible et fiable sur ordinateur, iPhone et Android, et les rappels de lecture ainsi que l'exportation de vos fichiers d'origine arrivent.",
+        "notices": [
+          {
+            "title": "Le compte a sa propre page",
+            "body": "Votre offre, votre stockage, vos appareils et votre kit de récupération ont déménagé de Données et synchronisation vers Paramètres → Compte, la première entrée des Paramètres. Données et synchronisation conserve l'état de la synchronisation, Synchroniser maintenant, les livres en attente d'envoi, les sauvegardes et le dossier de données."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Page du compte",
+                "body": "Voyez qui est connecté, votre offre et la part que vous en utilisez, tous les appareils de votre compte et votre kit de récupération au même endroit, avec l'offre supérieure comparée juste à côté."
+              },
+              {
+                "title": "Appareils",
+                "body": "Chaque appareil connecté figure par son nom, avec le moment de sa dernière activité. Déconnectez-en un depuis un autre appareil : il cesse aussitôt de se synchroniser et conserve ses livres."
+              },
+              {
+                "title": "Kit de récupération",
+                "body": "Enregistrez un kit de récupération lorsque vous définissez votre phrase secrète, ou plus tard depuis Paramètres → Compte. Si vous oubliez la phrase secrète, connectez-vous plutôt avec la clé de récupération."
+              },
+              {
+                "title": "Une offre gratuite plus généreuse",
+                "body": "La position de lecture, les surlignages et les notes se synchronisent sans limite pratique sur toutes les offres ; l'offre gratuite ne plafonne que les fichiers de livres, à 50 Mo."
+              },
+              {
+                "title": "Une synchronisation visible",
+                "body": "Pendant une synchronisation, l'en-tête affiche ce qui est envoyé ou téléchargé, et il disparaît une fois la synchronisation terminée."
+              },
+              {
+                "title": "Reprendre sur un autre appareil",
+                "body": "Avec un livre ouvert, ReadAware propose l'endroit que vous aviez atteint sur un autre appareil, et n'y va que si vous choisissez Y aller."
+              },
+              {
+                "title": "Rappels de lecture",
+                "body": "Définissez des rappels et des alarmes de lecture dans Paramètres → Rappels, ou en demandant à l'agent. Ils sonnent sous forme de notifications système sur ordinateur, iPhone et Android."
+              },
+              {
+                "title": "Exporter les fichiers d'origine",
+                "body": "Enregistrez le fichier d'origine d'un livre depuis son menu, ou plusieurs depuis la barre d'outils de sélection, sous un nom lisible."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Synchronisation entre appareils",
+                "body": "Les gros fichiers de livres se transfèrent morceau par morceau et reprennent là où ils s'étaient arrêtés, les notes longues ne retardent plus les autres changements, et la synchronisation se reconnecte aussitôt après la mise en veille."
+              },
+              {
+                "title": "La synchronisation en mots simples",
+                "body": "Les messages de synchronisation et de compte parlent de livres, d'appareils et d'espace, et une bibliothèque pleine affiche un avis calme sur ce qui fonctionne encore."
+              },
+              {
+                "title": "Étagère et lecteur",
+                "body": "Déposez un livre sur un autre pour créer une collection, épinglez les panneaux latéraux du lecteur ou laissez-les flotter au-dessus de la page, et cherchez dans les livres longs bien plus vite."
+              },
+              {
+                "title": "L'activité de l'agent",
+                "body": "Son activité en direct reste stable pendant qu'il travaille, et les réponses s'affichent au rythme de leur arrivée."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Position de lecture",
+                "body": "Redimensionner la fenêtre ou lancer une synchronisation ne ramène plus à une page déjà lue, même sur un appareil dont l'horloge est déréglée."
+              },
+              {
+                "title": "Dialogues",
+                "body": "Échap ferme uniquement le dialogue ou le menu ouvert en dernier, et la page défile de nouveau après la fermeture des dialogues."
+              },
+              {
+                "title": "Le même fichier deux fois",
+                "body": "Importer le même fichier deux fois en même temps crée un seul livre."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.7.0",
         "date": "2026-12-09",
         "codename": "Recalire",

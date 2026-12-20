@@ -173,6 +173,95 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Dein Konto bekommt eine eigene Seite, Synchronisation wird auf Desktop, iPhone und Android sichtbar und verlässlich, und Leseerinnerungen und der Export deiner Originaldateien kommen dazu.",
+        "notices": [
+          {
+            "title": "Das Konto bekommt eine eigene Seite",
+            "body": "Dein Plan, dein Speicher, deine Geräte und dein Wiederherstellungskit sind von Daten & Sync zu Einstellungen → Konto umgezogen, dem ersten Eintrag in den Einstellungen. Daten & Sync behält den Sync-Status, „Jetzt synchronisieren“, Bücher, die auf den Upload warten, Backups und den Datenordner."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Kontoseite",
+                "body": "Wer angemeldet ist, dein Plan und wie viel davon du nutzt, jedes Gerät auf deinem Konto und dein Wiederherstellungskit liegen an einem Ort, mit dem nächsten Plan zum Vergleich direkt daneben."
+              },
+              {
+                "title": "Geräte",
+                "body": "Jedes angemeldete Gerät wird namentlich aufgeführt, mit dem Zeitpunkt, an dem es zuletzt aktiv war. Melde ein Gerät von einem anderen aus ab: Es hört sofort auf zu synchronisieren und behält seine Bücher."
+              },
+              {
+                "title": "Wiederherstellungskit",
+                "body": "Speichere dein Wiederherstellungskit, wenn du deine Passphrase festlegst, oder später unter Einstellungen → Konto. Wenn du die Passphrase vergisst, verbinde dich stattdessen mit dem Wiederherstellungsschlüssel."
+              },
+              {
+                "title": "Ein großzügigerer kostenloser Plan",
+                "body": "Lesestand, Markierungen und Notizen synchronisieren auf jedem Plan ohne praktisches Limit; der kostenlose Plan begrenzt nur die Buchdateien, auf 50 MB."
+              },
+              {
+                "title": "Sichtbare Synchronisation",
+                "body": "Während eine Synchronisation läuft, zeigt die Kopfzeile, was gerade hoch- oder heruntergeladen wird, und verschwindet, wenn die Synchronisation fertig ist."
+              },
+              {
+                "title": "Auf einem anderen Gerät weiterlesen",
+                "body": "Bei einem geöffneten Buch bietet ReadAware den Lesestand an, den du auf einem anderen Gerät erreicht hast, und springt erst dorthin, wenn du „Dorthin gehen“ wählst."
+              },
+              {
+                "title": "Leseerinnerungen",
+                "body": "Lege Leseerinnerungen und Alarme unter Einstellungen → Erinnerungen fest oder bitte den Agenten danach. Sie erscheinen als Systembenachrichtigungen auf Desktop, iPhone und Android."
+              },
+              {
+                "title": "Originaldateien exportieren",
+                "body": "Speichere die Originaldatei eines Buchs aus seinem Menü oder mehrere über die Auswahlleiste, jeweils unter einem lesbaren Namen."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Synchronisation zwischen Geräten",
+                "body": "Große Buchdateien werden Stück für Stück übertragen und machen dort weiter, wo sie aufgehört haben, lange Notizen halten andere Änderungen nicht mehr auf, und die Synchronisation verbindet sich nach dem Ruhezustand sofort wieder."
+              },
+              {
+                "title": "Synchronisation in klaren Worten",
+                "body": "Sync- und Kontomeldungen sprechen von Büchern, Geräten und Speicherplatz, und eine volle Bibliothek wird zu einer ruhigen Meldung darüber, was weiterhin funktioniert."
+              },
+              {
+                "title": "Regal und Leseansicht",
+                "body": "Ziehe ein Buch auf ein anderes, um eine Sammlung zu beginnen, pinne die Seitenleisten der Leseansicht fest oder lasse sie über die Seite schweben, und durchsuche lange Bücher deutlich schneller."
+              },
+              {
+                "title": "Die Aktivität des Agenten",
+                "body": "Seine Live-Aktivität bleibt während der Arbeit ruhig stehen, und Antworten fließen in dem Tempo herein, in dem sie eintreffen."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Lesestand",
+                "body": "Das Ändern der Fenstergröße oder eine Synchronisation nimmt eine gelesene Seite nicht mehr zurück, auch nicht auf einem Gerät mit falscher Uhrzeit."
+              },
+              {
+                "title": "Dialoge",
+                "body": "Escape schließt nur den zuletzt geöffneten Dialog oder das zuletzt geöffnete Menü, und die Seite scrollt wieder, nachdem Dialoge geschlossen wurden."
+              },
+              {
+                "title": "Dieselbe Datei zweimal",
+                "body": "Wird dieselbe Datei zweimal gleichzeitig importiert, entsteht ein Buch."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.7.0",
         "date": "2026-12-09",
         "codename": "Recalire",

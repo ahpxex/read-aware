@@ -173,6 +173,95 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Your account gets a page of its own, sync becomes something you can see and trust across desktop, iPhone and Android, and reading reminders and exporting your original files arrive.",
+        "notices": [
+          {
+            "title": "Account has its own page",
+            "body": "Your plan, storage, devices and recovery kit moved from Data & Sync to Settings → Account, the first entry in Settings. Data & Sync keeps the sync status, Sync now, books waiting to upload, backups and the data folder."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Account page",
+                "body": "See who is signed in, your plan and how much of it you use, every device on your account, and your recovery kit in one place, with the next plan compared right there."
+              },
+              {
+                "title": "Devices",
+                "body": "Every signed-in device is listed by name with when it was last active. Sign one out from another device: it stops syncing at once and keeps its books."
+              },
+              {
+                "title": "Recovery kit",
+                "body": "Save a recovery kit when you set your passphrase, or later from Settings → Account. If you forget the passphrase, connect with the recovery key instead."
+              },
+              {
+                "title": "A more generous free plan",
+                "body": "Reading place, highlights and notes sync without a practical limit on every plan; the free plan caps only book files, at 50 MB."
+              },
+              {
+                "title": "Sync you can see",
+                "body": "While a sync runs, the header shows what is uploading or downloading, and it disappears when the sync is done."
+              },
+              {
+                "title": "Pick up on another device",
+                "body": "With a book open, ReadAware offers the place you reached on another device, and moves there only when you choose Go there."
+              },
+              {
+                "title": "Reading reminders",
+                "body": "Set reading reminders and alarms in Settings → Reminders or by asking the agent. They ring as system notifications on desktop, iPhone and Android."
+              },
+              {
+                "title": "Export original files",
+                "body": "Save a book's original file from its menu, or several from the selection toolbar, under a readable name."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Sync across devices",
+                "body": "Large book files move part by part and resume where they stopped, long notes no longer hold up other changes, and sync reconnects at once after sleep."
+              },
+              {
+                "title": "Sync in plain words",
+                "body": "Sync and account messages speak of books, devices and space, and a full library is a calm notice of what still works."
+              },
+              {
+                "title": "Shelf and reader",
+                "body": "Drop a book on another to start a collection, pin the reader's side panels or let them float over the page, and search long books much faster."
+              },
+              {
+                "title": "The agent's activity",
+                "body": "Its live activity holds still while it works, and replies flow in at the pace they arrive."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Reading place",
+                "body": "Resizing the window or a sync no longer takes back a page you read, even on a device with a wrong clock."
+              },
+              {
+                "title": "Dialogs",
+                "body": "Escape closes only the dialog or menu opened last, and the page scrolls again after dialogs close."
+              },
+              {
+                "title": "Same file twice",
+                "body": "Importing the same file twice at once makes one book."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "version": "0.7.0",
         "date": "2026-12-09",
         "codename": "Recalire",

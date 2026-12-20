@@ -490,7 +490,7 @@
   },
   "dataSync": {
     "title": "数据与同步",
-    "description": "ReadAware 采用本地优先：你的数据保存在本设备上。同步只是加密中继，而非事实来源。",
+    "description": "你的书库保存在本设备上。同步会让其他设备保持一致，并且全程加密，只有你的设备能读取。",
     "noticeDone": "完成",
     "noticeError": "错误",
     "exportError": "无法导出你的数据。",
@@ -498,7 +498,7 @@
     "sync": "同步",
     "account": {
       "title": "账户",
-      "description": "连接账户，以在多台设备间同步你的加密事件日志。"
+      "description": "登录后，你的书、划线、笔记和阅读位置会出现在每台设备上。"
     },
     "connectAccount": "连接账户",
     "e2e": {
@@ -522,7 +522,7 @@
     },
     "contextBundles": {
       "title": "上下文包",
-      "description": "面向外部智能体的可版本化、可复现上下文产物：读者画像、已声明的阅读意图、某本书在当前剧透边界内的记忆，或某个对话的已存摘要。每次捕获都会向已同步的事件日志发布一个不可变版本；保存时会写出你选定的 JSON 文件。",
+      "description": "面向外部智能体的可版本化、可复现上下文产物：读者画像、已声明的阅读意图、某本书在当前剧透边界内的记忆，或某个对话的已存摘要。每次捕获都会随书库保存一个新版本，并像其他内容一样同步；保存时会写出你选定的 JSON 文件。",
       "descWeb": "上下文包仅在桌面应用中可用。",
       "recipe": "配方",
       "recipes": {
@@ -563,7 +563,7 @@
     "deleteAccount": {
       "action": "删除账号…",
       "title": "删除此账号？",
-      "body": "将永久删除你的同步账号以及服务器上的全部同步数据——加密事件日志和所有已上传的书籍文件。登录此账号的其他设备将停止同步。",
+      "body": "将永久清除你的账号及其同步的全部内容——划线、笔记、阅读记录和所有已上传的书籍文件。登录此账号的其他设备将停止同步。",
       "billingNote": "订阅会随账号一并取消，不再产生任何扣费。",
       "localNote": "本设备上的书籍、笔记和阅读记录不受影响。",
       "confirm": "删除账号",
@@ -576,7 +576,7 @@
       "error": "同步出错",
       "lastSync": "上次同步 {{time}}",
       "never": "尚未同步",
-      "signedOut": "登录已失效——重新登录后继续同步"
+      "signedOut": "已暂停——本设备需要重新登录。本设备上的内容都在。"
     },
     "reauth": {
       "action": "重新登录"
@@ -594,7 +594,7 @@
       "plan": "方案：{{tier}}"
     },
     "transport": {
-      "backendTitle": "同步后端",
+      "backendTitle": "同步方式",
       "description": "通过你自己的服务器同步——由 {{plugin}} 插件提供。",
       "connect": "连接",
       "connectTitle": "连接{{label}}",
@@ -608,8 +608,8 @@
       "connectedVia": "{{label}} · 由 {{plugin}} 插件提供",
       "manualHint": "仅在点击“立即同步”时同步",
       "openPluginSettings": "打开插件设置",
-      "pluginUnavailable": "通过 {{plugin}} 插件连接，但该插件已停用或缺失。断开连接后可改用其他方式同步。",
-      "otherBackend": "同步已连接到其他后端。请先在“数据与同步”中断开连接。"
+      "pluginUnavailable": "通过 {{plugin}} 插件同步，但该插件已停用或移除。可以在「插件」中重新启用，或在「账号」页断开。",
+      "otherBackend": "本设备已经通过其他方式同步。请先在「账号」页退出登录或断开。"
     },
     "tier": {
       "free": "免费",
@@ -658,13 +658,13 @@
     "books": {
       "title": "书籍文件",
       "pending": "等待上传",
-      "unverified": "正在与服务器核对",
-      "failed": "上传失败，稍后重试",
-      "rejectedQuota": "云端空间已满——升级方案可获得更多空间，或删除一些书。",
-      "rejected": "同步服务器拒绝了这个文件，详情已写入应用日志。",
-      "awaitingOtherDevice": "等待持有文件的设备上传",
-      "quotaFull": "云端容量已满——腾出空间或升级方案之前，之后的书只保留在本设备。",
-      "rejectedTooLarge": "这本书超过了当前方案的单文件大小上限——升级后可同步更大的文件。"
+      "unverified": "正在核对已同步的内容",
+      "failed": "上传未完成，稍后会重试",
+      "rejectedQuota": "等待书库腾出空间",
+      "rejected": "无法同步，详情已写入应用日志",
+      "awaitingOtherDevice": "等待持有文件的设备",
+      "quotaFull": "书库空间已满。阅读、笔记和下载照常可用；新加入的书会先留在本设备，等有空间再上传。",
+      "rejectedTooLarge": "超出当前方案的大小，留在本设备"
     },
     "exportDialog": {
       "title": "导出备份",

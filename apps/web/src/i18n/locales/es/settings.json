@@ -490,7 +490,7 @@
   },
   "dataSync": {
     "title": "Datos y sincronización",
-    "description": "ReadAware es local-first: tus datos residen en este dispositivo. La sincronización es un relé cifrado, no una fuente de verdad.",
+    "description": "Tu biblioteca vive en este dispositivo. La sincronización la mantiene al día en tus otros dispositivos, cifrada para que solo ellos puedan leerla.",
     "noticeDone": "Listo",
     "noticeError": "Error",
     "exportError": "No se pudieron exportar tus datos.",
@@ -498,7 +498,7 @@
     "sync": "Sincronización",
     "account": {
       "title": "Cuenta",
-      "description": "Conecta una cuenta para sincronizar tu registro de eventos cifrado entre dispositivos."
+      "description": "Inicia sesión para tener tus libros, subrayados, notas y el punto de lectura en todos tus dispositivos."
     },
     "connectAccount": "Conectar cuenta",
     "e2e": {
@@ -522,7 +522,7 @@
     },
     "contextBundles": {
       "title": "Paquetes de contexto",
-      "description": "Artefactos de contexto versionados y reproducibles para agentes externos: el perfil del lector, las intenciones de lectura declaradas, la memoria de un libro dentro del límite de spoilers actual o el resumen guardado de una conversación. Cada captura publica una versión inmutable en tu registro de eventos sincronizado; al guardar se escribe un archivo JSON que tú eliges.",
+      "description": "Artefactos de contexto versionados y reproducibles para agentes externos: el perfil del lector, las intenciones de lectura declaradas, la memoria de un libro dentro del límite de spoilers actual o el resumen guardado de una conversación. Cada captura guarda una nueva versión con tu biblioteca, que se sincroniza como el resto; al guardar se escribe un archivo JSON que tú eliges.",
       "descWeb": "Los paquetes de contexto están disponibles en la aplicación de escritorio.",
       "recipe": "Receta",
       "recipes": {
@@ -564,7 +564,7 @@
     "deleteAccount": {
       "action": "Eliminar cuenta…",
       "title": "¿Eliminar esta cuenta?",
-      "body": "Esto elimina de forma permanente tu cuenta de sincronización y todos los datos sincronizados en el servidor: el registro de eventos cifrado y todos los archivos de libros subidos. Los demás dispositivos con esta cuenta dejarán de sincronizarse.",
+      "body": "Se borrarán para siempre tu cuenta y todo lo sincronizado con ella: subrayados, notas, historial de lectura y todos los archivos de libros subidos. Los demás dispositivos conectados a ella dejarán de sincronizar.",
       "billingNote": "Tu suscripción se cancela junto con la cuenta; no habrá más cargos.",
       "localNote": "Los libros, las notas y el historial de lectura de este dispositivo no se ven afectados.",
       "confirm": "Eliminar cuenta",
@@ -577,7 +577,7 @@
       "error": "Error de sincronización",
       "lastSync": "Última sincronización {{time}}",
       "never": "Aún sin sincronizar",
-      "signedOut": "Sesión cerrada: inicia sesión de nuevo para reanudar la sincronización"
+      "signedOut": "En pausa: este dispositivo debe volver a iniciar sesión. Todo lo de aquí está a salvo."
     },
     "reauth": {
       "action": "Iniciar sesión de nuevo"
@@ -595,7 +595,7 @@
       "plan": "Plan: {{tier}}"
     },
     "transport": {
-      "backendTitle": "Backend de sincronización",
+      "backendTitle": "Sincronizando con",
       "description": "Sincroniza a través de tu propio servidor — proporcionado por el plugin {{plugin}}.",
       "connect": "Conectar",
       "connectTitle": "Conectar {{label}}",
@@ -609,8 +609,8 @@
       "connectedVia": "{{label}} · a través del plugin {{plugin}}",
       "manualHint": "Solo sincroniza cuando pulsas Sincronizar ahora",
       "openPluginSettings": "Abrir ajustes del plugin",
-      "pluginUnavailable": "Conectado mediante el plugin {{plugin}}, que está desactivado o falta. Desconéctate para sincronizar de otra forma.",
-      "otherBackend": "La sincronización ya está conectada a otro servicio. Desconéctalo primero en Datos y sincronización."
+      "pluginUnavailable": "Sincronizado mediante el plugin {{plugin}}, que está desactivado o eliminado. Vuelve a activarlo en Plugins o desconéctalo en la página Cuenta.",
+      "otherBackend": "Este dispositivo ya se sincroniza de otra forma. Cierra sesión o desconéctalo primero en la página Cuenta."
     },
     "tier": {
       "free": "Gratis",
@@ -659,13 +659,13 @@
     "books": {
       "title": "Archivos de libros",
       "pending": "Pendiente de subir",
-      "unverified": "Comprobando con el servidor",
-      "failed": "Error al subir — se reintentará",
-      "rejectedQuota": "El almacenamiento en la nube está lleno: mejora tu plan para más espacio o elimina algunos libros.",
-      "rejected": "El servidor de sincronización rechazó este archivo. Los detalles están en el registro.",
+      "unverified": "Comprobando lo que ya está sincronizado",
+      "failed": "La subida no terminó; se volverá a intentar",
+      "rejectedQuota": "Espera a que haya sitio en tu biblioteca",
+      "rejected": "No se pudo sincronizar; los detalles están en el registro de la app",
       "awaitingOtherDevice": "Esperando al dispositivo que tiene el archivo",
-      "quotaFull": "El almacenamiento en la nube está lleno: los próximos libros permanecen en este dispositivo hasta liberar espacio o ampliar el plan.",
-      "rejectedTooLarge": "Este archivo supera el límite de tamaño por libro de tu plan; mejorarlo lo aumenta."
+      "quotaFull": "El espacio de tu biblioteca está lleno. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que haya sitio.",
+      "rejectedTooLarge": "Demasiado grande para tu plan; se queda en este dispositivo"
     },
     "exportDialog": {
       "title": "Exportar una copia de seguridad",

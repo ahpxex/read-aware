@@ -490,7 +490,7 @@
   },
   "dataSync": {
     "title": "Data & Sync",
-    "description": "ReadAware is local-first: your data lives on this device. Sync is an encrypted relay, not a source of truth.",
+    "description": "Your library lives on this device. Sync keeps it in step on your other devices, encrypted so only they can read it.",
     "noticeDone": "Done",
     "noticeError": "Error",
     "exportError": "Could not export your data.",
@@ -498,7 +498,7 @@
     "sync": "Sync",
     "account": {
       "title": "Account",
-      "description": "Connect an account to sync your encrypted event log across devices."
+      "description": "Sign in to keep your books, highlights, notes and reading place on every device."
     },
     "connectAccount": "Connect account",
     "e2e": {
@@ -522,7 +522,7 @@
     },
     "contextBundles": {
       "title": "Context bundles",
-      "description": "Versioned, reproducible context artifacts for external agents: the reader profile, declared reading intentions, one book's memory behind the current spoiler boundary, or one conversation's stored summary. Each capture publishes an immutable version to your synced event log; saving writes a JSON file you choose.",
+      "description": "Versioned, reproducible context artifacts for external agents: the reader profile, declared reading intentions, one book's memory behind the current spoiler boundary, or one conversation's stored summary. Each capture saves a new version with your library, which syncs like the rest of it; saving writes a JSON file you choose.",
       "descWeb": "Context bundles are available in the desktop app.",
       "recipe": "Recipe",
       "recipes": {
@@ -564,7 +564,7 @@
     "deleteAccount": {
       "action": "Delete account…",
       "title": "Delete this account?",
-      "body": "This permanently deletes your sync account and every synced copy of your data on the server — the encrypted event log and all uploaded book files. Other devices signed in to this account stop syncing.",
+      "body": "This permanently erases your account and everything synced to it — highlights, notes, reading history and every uploaded book file. Other devices signed in to it stop syncing.",
       "billingNote": "Your subscription is canceled along with the account; there are no further charges.",
       "localNote": "Books, notes, and reading history on this device are not affected.",
       "confirm": "Delete account",
@@ -577,7 +577,7 @@
       "error": "Sync error",
       "lastSync": "Last synced {{time}}",
       "never": "Not synced yet",
-      "signedOut": "Signed out — sign in again to resume syncing"
+      "signedOut": "Paused — this device needs to sign in again. Everything here is safe."
     },
     "reauth": {
       "action": "Sign in again"
@@ -595,7 +595,7 @@
       "plan": "Plan: {{tier}}"
     },
     "transport": {
-      "backendTitle": "Sync backend",
+      "backendTitle": "Syncing through",
       "description": "Sync through your own server — provided by the {{plugin}} plugin.",
       "connect": "Connect",
       "connectTitle": "Connect {{label}}",
@@ -609,8 +609,8 @@
       "connectedVia": "{{label}} · via the {{plugin}} plugin",
       "manualHint": "Syncs only when you press Sync now",
       "openPluginSettings": "Open plugin settings",
-      "pluginUnavailable": "Connected through the {{plugin}} plugin, which is disabled or missing. Disconnect to sync another way.",
-      "otherBackend": "Sync is already connected to another backend. Disconnect it in Data & Sync first."
+      "pluginUnavailable": "Synced through the {{plugin}} plugin, which is turned off or removed. Turn it back on in Plugins, or disconnect on the Account page.",
+      "otherBackend": "This device already syncs another way. Sign out or disconnect on the Account page first."
     },
     "tier": {
       "free": "Free",
@@ -659,13 +659,13 @@
     "books": {
       "title": "Book files",
       "pending": "Waiting to upload",
-      "unverified": "Checking with the server",
-      "failed": "Upload failed — will retry",
-      "rejectedQuota": "Cloud storage is full — upgrade your plan for more space, or remove some books.",
-      "rejected": "The sync server declined this file. Details are in the app log.",
-      "awaitingOtherDevice": "Waiting for the device that holds the file",
-      "quotaFull": "Cloud storage is full — further books stay on this device until space frees up or the plan grows.",
-      "rejectedTooLarge": "This file is over your plan's per-book size limit — upgrading raises it."
+      "unverified": "Checking what's already synced",
+      "failed": "Didn't finish uploading — will try again",
+      "rejectedQuota": "Waits for room in your library space",
+      "rejected": "Couldn't be synced — details are in the app log",
+      "awaitingOtherDevice": "Waiting for the device that has the file",
+      "quotaFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
+      "rejectedTooLarge": "Too large for your plan — stays on this device"
     },
     "exportDialog": {
       "title": "Export a backup",

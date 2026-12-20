@@ -490,7 +490,7 @@
   },
   "dataSync": {
     "title": "Données et synchronisation",
-    "description": "ReadAware est local d’abord : vos données résident sur cet appareil. La synchronisation est un relais chiffré, pas une source de vérité.",
+    "description": "Votre bibliothèque vit sur cet appareil. La synchronisation la tient à jour sur vos autres appareils, chiffrée pour qu’eux seuls puissent la lire.",
     "noticeDone": "Terminé",
     "noticeError": "Erreur",
     "exportError": "Impossible d’exporter vos données.",
@@ -498,7 +498,7 @@
     "sync": "Synchronisation",
     "account": {
       "title": "Compte",
-      "description": "Connectez un compte pour synchroniser votre journal d’événements chiffré entre vos appareils."
+      "description": "Connectez-vous pour retrouver vos livres, surlignages, notes et votre page sur chacun de vos appareils."
     },
     "connectAccount": "Connecter un compte",
     "e2e": {
@@ -522,7 +522,7 @@
     },
     "contextBundles": {
       "title": "Lots de contexte",
-      "description": "Artefacts de contexte versionnés et reproductibles pour des agents externes : le profil du lecteur, les intentions de lecture déclarées, la mémoire d’un livre derrière la limite de divulgation actuelle, ou le résumé enregistré d’une conversation. Chaque capture publie une version immuable dans votre journal d’événements synchronisé ; l’enregistrement écrit un fichier JSON que vous choisissez.",
+      "description": "Artefacts de contexte versionnés et reproductibles pour des agents externes : le profil du lecteur, les intentions de lecture déclarées, la mémoire d’un livre derrière la limite de divulgation actuelle, ou le résumé enregistré d’une conversation. Chaque capture enregistre une nouvelle version avec votre bibliothèque, synchronisée comme le reste ; l’enregistrement écrit un fichier JSON que vous choisissez.",
       "descWeb": "Les lots de contexte sont disponibles dans l’application de bureau.",
       "recipe": "Recette",
       "recipes": {
@@ -564,7 +564,7 @@
     "deleteAccount": {
       "action": "Supprimer le compte…",
       "title": "Supprimer ce compte ?",
-      "body": "Cette action supprime définitivement votre compte de synchronisation et toutes les données synchronisées sur le serveur — le journal d'événements chiffré et tous les fichiers de livres téléversés. Les autres appareils connectés à ce compte cesseront de se synchroniser.",
+      "body": "Votre compte et tout ce qui y est synchronisé — surlignages, notes, historique de lecture et tous les fichiers de livres envoyés — seront définitivement effacés. Les autres appareils connectés à ce compte cesseront de se synchroniser.",
       "billingNote": "Votre abonnement est résilié avec le compte ; aucun prélèvement ultérieur.",
       "localNote": "Les livres, notes et l'historique de lecture sur cet appareil ne sont pas affectés.",
       "confirm": "Supprimer le compte",
@@ -577,7 +577,7 @@
       "error": "Erreur de synchronisation",
       "lastSync": "Dernière synchro {{time}}",
       "never": "Pas encore synchronisé",
-      "signedOut": "Déconnecté — reconnectez-vous pour reprendre la synchronisation"
+      "signedOut": "En pause — cet appareil doit se reconnecter. Tout ce qui est ici est en sécurité."
     },
     "reauth": {
       "action": "Se reconnecter"
@@ -595,7 +595,7 @@
       "plan": "Offre : {{tier}}"
     },
     "transport": {
-      "backendTitle": "Backend de synchronisation",
+      "backendTitle": "Synchronisé via",
       "description": "Synchronisez via votre propre serveur — fourni par le plugin {{plugin}}.",
       "connect": "Connecter",
       "connectTitle": "Connecter {{label}}",
@@ -609,8 +609,8 @@
       "connectedVia": "{{label}} · via le plugin {{plugin}}",
       "manualHint": "Ne synchronise que lorsque vous appuyez sur Synchroniser",
       "openPluginSettings": "Ouvrir les réglages du plugin",
-      "pluginUnavailable": "Connecté via le plugin {{plugin}}, qui est désactivé ou introuvable. Déconnectez-vous pour synchroniser autrement.",
-      "otherBackend": "La synchronisation est déjà connectée à un autre service. Déconnectez-le d'abord dans Données et synchronisation."
+      "pluginUnavailable": "Synchronisé via le plugin {{plugin}}, désactivé ou supprimé. Réactivez-le dans Extensions, ou déconnectez-le depuis la page Compte.",
+      "otherBackend": "Cet appareil se synchronise déjà autrement. Déconnectez-le d’abord depuis la page Compte."
     },
     "tier": {
       "free": "Gratuite",
@@ -659,13 +659,13 @@
     "books": {
       "title": "Fichiers de livres",
       "pending": "En attente d'envoi",
-      "unverified": "Vérification auprès du serveur",
-      "failed": "Échec de l'envoi — nouvelle tentative à venir",
-      "rejectedQuota": "Le stockage cloud est plein — passez à un forfait supérieur pour plus d'espace, ou supprimez des livres.",
-      "rejected": "Le serveur de synchronisation a refusé ce fichier. Les détails sont dans le journal.",
-      "awaitingOtherDevice": "En attente de l'appareil qui détient le fichier",
-      "quotaFull": "Stockage cloud plein — les prochains livres restent sur cet appareil jusqu'à libérer de l'espace ou changer de forfait.",
-      "rejectedTooLarge": "Ce fichier dépasse la taille maximale par livre de votre forfait — la mise à niveau l'augmente."
+      "unverified": "Vérification de ce qui est déjà synchronisé",
+      "failed": "Envoi inachevé — nouvel essai à venir",
+      "rejectedQuota": "Attend de la place dans l’espace de votre bibliothèque",
+      "rejected": "Impossible à synchroniser — détails dans le journal de l’application",
+      "awaitingOtherDevice": "En attente de l’appareil qui possède le fichier",
+      "quotaFull": "L’espace de votre bibliothèque est plein. La lecture, les notes et les téléchargements continuent ; les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
+      "rejectedTooLarge": "Trop volumineux pour votre offre — reste sur cet appareil"
     },
     "exportDialog": {
       "title": "Exporter une sauvegarde",

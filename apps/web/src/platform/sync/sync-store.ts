@@ -126,8 +126,8 @@ export function createIpcSyncStore(): SyncLocalStore {
     async writeBlob(key, bytes) {
       await putDesktopBlob(key, bytes);
     },
-    async openBlobDownload(key, partCount) {
-      const download = await openDesktopBlobDownload(key, partCount);
+    async openBlobDownload(key, partCount, version) {
+      const download = await openDesktopBlobDownload(key, partCount, version);
       return {
         nextPart: download.nextPart,
         appendPart: (index, bytes) => download.appendPart(index, bytes),

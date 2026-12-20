@@ -99,6 +99,9 @@ export type BackfillReport = {
   replayed: boolean;
 };
 
+/** How many times one download follows a blob to a newer version committed
+ *  while it read (each follow restarts on the version the relay names). */
+const MAX_VERSION_FOLLOWS = 3;
 /** Sealed-envelope overhead per object: version byte + 24-byte nonce + 16-byte tag. */
 const SEAL_OVERHEAD = 41;
 /** Ids per `/v1/events/have` request (the relay caps at 2,000). */
@@ -286,9 +289,11 @@ export type SyncLocalStore = BlobReclaimLedger & {
   writeBlob(key: string, bytes: Uint8Array): Promise<void>;
   /** Resumable landing for a chunked download. Opened parts go to disk as
    *  they arrive; `nextPart` is how many an earlier attempt already landed
-   *  for the same part count, so a failure part-way resumes there. Nothing is
-   *  visible as a local blob until `commit`. */
-  openBlobDownload(key: string, partCount: number): Promise<BlobDownload>;
+   *  for the same part count and `version` (the relay's name for the version
+   *  the parts come from; null when it names none), so a failure part-way
+   *  resumes there and never continues another version. Nothing is visible
+   *  as a local blob until `commit`. */
+  openBlobDownload(key: string, partCount: number, version: string | null): Promise<BlobDownload>;
   touch(kind: "push" | "pull"): Promise<void>;
 };
 
@@ -328,13 +333,18 @@ export type SyncRelayApi = BlobReclaimRelay & {
   pullEvents(after: number, limit: number): Promise<{ events: SealedEvent[]; next: number; seqs?: number[] }>;
   putBlob(key: string, bytes: Uint8Array): Promise<void>;
   getBlob(key: string): Promise<Uint8Array | null>;
+  /** The main object with the version a chunked blob's descriptor names
+   *  (null: the backend names none). Part reads pinned to that version get
+   *  its parts or a 404, never a newer version's. Absent: reads are unpinned. */
+  getBlobVersioned?(key: string): Promise<{ bytes: Uint8Array; version: string | null } | null>;
   /** Chunked transport (sync-envelope v2) for blobs over one request's worth.
    *  `upload` (`blobUploadId`) tags the parts of one upload and makes the
    *  commit refuse a run with a part of another; a backend that cannot
    *  resume ignores it. */
   putBlobPart(key: string, index: number, parts: number, bytes: Uint8Array, upload?: string): Promise<void>;
   commitBlob(key: string, parts: number, upload?: string): Promise<void>;
-  getBlobPart(key: string, index: number): Promise<Uint8Array>;
+  /** `version` pins the read to what `getBlobVersioned` reported. */
+  getBlobPart(key: string, index: number, version?: string): Promise<Uint8Array>;
   /** How many of `upload`'s parts, from part 0, the backend already holds —
    *  where an interrupted upload resumes. Absent, or null from a relay that
    *  cannot tell, means the upload starts from part 0. */
@@ -1110,27 +1120,65 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     return uploaded;
   }
 
+  /** The main object and the version it names; null version from a backend
+   *  that names none (an older relay, a plugin transport). */
+  async function readMain(key: string): Promise<{ bytes: Uint8Array; version: string | null } | null> {
+    if (relay.getBlobVersioned) return relay.getBlobVersioned(key);
+    const bytes = await relay.getBlob(key);
+    return bytes ? { bytes, version: null } : null;
+  }
+
+  /**
+   * Read `key` with `read`, its part reads pinned to the version the main
+   * object names. A commit of newer content sweeps the old version's parts
+   * once its descriptor is in place, so a pinned part read that finds its
+   * version gone (404) reads the main object again and starts over on the
+   * version it names now: a reader gets one whole version, never a mix. A
+   * 404 under the same version again is a part the relay lost, and stands.
+   * Null when the key is absent.
+   */
+  async function readPinned<T>(
+    key: string,
+    read: (wire: Uint8Array, version: string | null) => Promise<T>,
+  ): Promise<T | null> {
+    let gone: { version: string; error: unknown } | null = null;
+    for (let follows = 0; ; follows += 1) {
+      const main = await readMain(key);
+      if (!main) return null;
+      if (gone && main.version === gone.version) throw gone.error;
+      try {
+        return await read(main.bytes, main.version);
+      } catch (error) {
+        const versionGone = main.version !== null && (error as { status?: number }).status === 404;
+        if (!versionGone || follows >= MAX_VERSION_FOLLOWS) throw error;
+        log.info(`${key}: version ${main.version} was replaced during the download; reading the current one`);
+        gone = { version: main.version as string, error };
+      }
+    }
+  }
+
   /** A whole remote blob opened in memory — for event bodies, which are
    *  applied as events and so are held in memory anyway. */
   async function readRemoteBlob(masterKey: Uint8Array, key: string): Promise<Uint8Array | null> {
-    const wire = await relay.getBlob(key);
-    if (!wire) return null;
-    const head = decodeBlobHead(wire);
-    if (head.format === "v1") return openBlob(masterKey, key, wire);
-    const parts: Uint8Array[] = [];
-    let total = 0;
-    for (let index = 0; index < head.partCount; index += 1) {
-      const part = openBlobPart(masterKey, key, index, head.partCount, await relay.getBlobPart(key, index));
-      parts.push(part);
-      total += part.length;
-    }
-    const whole = new Uint8Array(total);
-    let offset = 0;
-    for (const part of parts) {
-      whole.set(part, offset);
-      offset += part.length;
-    }
-    return whole;
+    return readPinned(key, async (wire, version) => {
+      const head = decodeBlobHead(wire);
+      if (head.format === "v1") return openBlob(masterKey, key, wire);
+      const parts: Uint8Array[] = [];
+      let total = 0;
+      for (let index = 0; index < head.partCount; index += 1) {
+        const sealed = await relay.getBlobPart(key, index, version ?? undefined);
+        const part = openBlobPart(masterKey, key, index, head.partCount, sealed);
+        parts.push(part);
+        total += part.length;
+      }
+      const whole = new Uint8Array(total);
+      let offset = 0;
+      for (const part of parts) {
+        whole.set(part, offset);
+        offset += part.length;
+      }
+      return whole;
+    });
   }
 
   async function fetchBlob(key: string): Promise<"fetched" | "absent"> {
@@ -1138,29 +1186,35 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
 
   async function fetchBlobWith(masterKey: Uint8Array, key: string): Promise<"fetched" | "absent"> {
-    const wire = await relay.getBlob(key);
-    if (!wire) return "absent";
-    const head = decodeBlobHead(wire);
-    report({ phase: "blobs", blobKey: key, blobDirection: "down" });
+    let reported = false;
     try {
-      if (head.format === "v1") {
-        await store.writeBlob(key, openBlob(masterKey, key, wire));
-      } else {
+      const fetched = await readPinned(key, async (wire, version) => {
+        const head = decodeBlobHead(wire);
+        report({ phase: "blobs", blobKey: key, blobDirection: "down" });
+        reported = true;
+        if (head.format === "v1") {
+          await store.writeBlob(key, openBlob(masterKey, key, wire));
+          return true;
+        }
         // Chunked: each part is opened (its AEAD verified) and lands on disk
         // before the next is fetched, so a large book never assembles in
         // memory, and a failure at part k leaves parts 0..k-1 for the next
-        // attempt to resume after. Only verified plaintext is ever staged.
-        const download = await store.openBlobDownload(key, head.partCount);
+        // attempt to resume after — of the same version only: the staging is
+        // keyed by it, so parts of a newer version never follow an older
+        // one's. Only verified plaintext is ever staged.
+        const download = await store.openBlobDownload(key, head.partCount, version);
         report({ blobPartsDone: download.nextPart, blobPartsTotal: head.partCount });
         for (let index = download.nextPart; index < head.partCount; index += 1) {
-          const partWire = await relay.getBlobPart(key, index);
+          const partWire = await relay.getBlobPart(key, index, version ?? undefined);
           await download.appendPart(index, openBlobPart(masterKey, key, index, head.partCount, partWire));
           report({ blobPartsDone: index + 1 });
         }
         await download.commit();
-      }
+        return true;
+      });
+      if (fetched === null) return "absent";
     } finally {
-      report({ blobKey: null, blobDirection: null, blobPartsDone: 0, blobPartsTotal: 0 });
+      if (reported) report({ blobKey: null, blobDirection: null, blobPartsDone: 0, blobPartsTotal: 0 });
     }
     // The local write enqueued it for push; the relay already has it.
     await store.markBlobsPushed([key]);

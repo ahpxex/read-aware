@@ -10,6 +10,7 @@ import {
   BLOB_HEAD_BYTES_HEADER,
   BLOB_HEAD_PARTS_HEADER,
   BLOB_HEAD_STAGED_HEADER,
+  BLOB_UPLOAD_HEADER,
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
@@ -278,6 +279,22 @@ export function createRelayClient(options: RelayClientOptions) {
     return res;
   }
 
+  /**
+   * A blob's main object, and for a chunked blob the version its descriptor
+   * names (core BLOB_UPLOAD_HEADER) — read in one response, so part reads
+   * pinned to it get that version or a 404, never another's parts. Null
+   * version from a relay that names none. Null when the key is absent.
+   */
+  async function getBlobVersioned(key: string): Promise<{ bytes: Uint8Array; version: string | null } | null> {
+    try {
+      const res = await request("GET", `/v1/blobs/${encodeURIComponent(key)}`, undefined, undefined, "binary");
+      return { bytes: res.body, version: res.headers.get(BLOB_UPLOAD_HEADER) };
+    } catch (error) {
+      if (error instanceof RelayError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
   const json = (method: string, path: string, body?: unknown) =>
     request(method, path, body === undefined ? undefined : JSON.stringify(body), "application/json");
 
@@ -429,19 +446,15 @@ export function createRelayClient(options: RelayClientOptions) {
       await request("PUT", `/v1/blobs/${encodeURIComponent(key)}?commit=1&parts=${parts}${uploadParam(upload)}`);
     },
     async getBlob(key: string): Promise<Uint8Array | null> {
-      try {
-        const res = await request("GET", `/v1/blobs/${encodeURIComponent(key)}`, undefined, undefined, "binary");
-        return res.body;
-      } catch (error) {
-        if (error instanceof RelayError && error.status === 404) return null;
-        throw error;
-      }
+      return (await getBlobVersioned(key))?.bytes ?? null;
     },
-    /** Fetch one sealed part of a chunked blob. */
-    async getBlobPart(key: string, index: number): Promise<Uint8Array> {
+    getBlobVersioned,
+    /** Fetch one sealed part of a chunked blob — of `version` when given
+     *  (what `getBlobVersioned` reported), else of the version committed now. */
+    async getBlobPart(key: string, index: number, version?: string): Promise<Uint8Array> {
       const res = await request(
         "GET",
-        `/v1/blobs/${encodeURIComponent(key)}?part=${index}`,
+        `/v1/blobs/${encodeURIComponent(key)}?part=${index}${uploadParam(version)}`,
         undefined,
         undefined,
         "binary",

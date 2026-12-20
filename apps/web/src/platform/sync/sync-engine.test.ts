@@ -216,8 +216,8 @@ describe("two devices through one relay", () => {
 
     const corrupting: SyncRelayApi = {
       ...relay,
-      async getBlobPart(key, index) {
-        const part = await relay.getBlobPart(key, index);
+      async getBlobPart(key, index, version) {
+        const part = await relay.getBlobPart(key, index, version);
         if (index === 1) part[part.length - 1] ^= 0x01;
         return part;
       },
@@ -239,13 +239,13 @@ describe("two devices through one relay", () => {
     let dropAt: number | null = 2;
     const flaky: SyncRelayApi = {
       ...relay,
-      async getBlobPart(blobKey, index) {
+      async getBlobPart(blobKey, index, version) {
         if (index === dropAt) {
           dropAt = null;
           throw new TypeError("network connection was lost");
         }
         fetched.push(index);
-        return relay.getBlobPart(blobKey, index);
+        return relay.getBlobPart(blobKey, index, version);
       },
     };
     const engineB = engineFor(b, flaky);
@@ -269,8 +269,8 @@ describe("two devices through one relay", () => {
     let corrupt = true;
     const corrupting: SyncRelayApi = {
       ...relay,
-      async getBlobPart(blobKey, index) {
-        const part = (await relay.getBlobPart(blobKey, index)).slice();
+      async getBlobPart(blobKey, index, version) {
+        const part = (await relay.getBlobPart(blobKey, index, version)).slice();
         if (index === 1 && corrupt) {
           corrupt = false;
           part[part.length - 1] ^= 0x01;
@@ -285,6 +285,87 @@ describe("two devices through one relay", () => {
     expect(b.blobs.has("bookfile:big")).toBe(false);
     expect(await engineB.fetchBlob("bookfile:big")).toBe("fetched");
     expect(b.blobs.get("bookfile:big")).toEqual(file);
+  });
+
+  test("a download racing a re-upload gets the whole new file, never a mix", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    const before = new Uint8Array(64).fill(1);
+    const after = new Uint8Array(64).fill(2);
+    a.putLocalBlob("bookfile:big", before);
+    const uploader = engineFor(a, relay, key, { blobChunkBytes: 16 });
+    await uploader.syncBlobsOnce();
+
+    // Same size, so the same part count and per-part AAD: a mix would open.
+    const fetched: Array<[number, string | undefined]> = [];
+    let replaced = false;
+    const racing: SyncRelayApi = {
+      ...relay,
+      async getBlobPart(blobKey, index, version) {
+        if (index === 2 && !replaced) {
+          // Device A replaces the file and commits it between B's parts 1 and 2.
+          replaced = true;
+          a.putLocalBlob("bookfile:big", after);
+          expect(await uploader.syncBlobsOnce()).toBe(1);
+        }
+        // Recorded once served: the old version's part 2 is gone (404).
+        const part = await relay.getBlobPart(blobKey, index, version);
+        fetched.push([index, version]);
+        return part;
+      },
+    };
+    expect(await engineFor(b, racing).fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(after);
+    // Parts 0 and 1 of the old version, then all four of the new one.
+    const versions = [...new Set(fetched.map(([, version]) => version))];
+    expect(versions).toHaveLength(2);
+    expect(fetched.map(([index]) => index)).toEqual([0, 1, 0, 1, 2, 3]);
+    expect(b.downloads.size).toBe(0);
+  });
+
+  test("a download cut off under one version never resumes into the next", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    const before = new Uint8Array(64).fill(1);
+    const after = new Uint8Array(64).fill(2);
+    a.putLocalBlob("bookfile:big", before);
+    const uploader = engineFor(a, relay, key, { blobChunkBytes: 16 });
+    await uploader.syncBlobsOnce();
+    let drop = true;
+    const fetched: number[] = [];
+    const flaky: SyncRelayApi = {
+      ...relay,
+      async getBlobPart(blobKey, index, version) {
+        if (index === 2 && drop) {
+          drop = false;
+          throw new TypeError("network connection was lost");
+        }
+        fetched.push(index);
+        return relay.getBlobPart(blobKey, index, version);
+      },
+    };
+    const engineB = engineFor(b, flaky);
+    await expect(engineB.fetchBlob("bookfile:big")).rejects.toThrow("network connection was lost");
+    // Parts 0 and 1 of the old version wait on B's disk; then the file changes.
+    a.putLocalBlob("bookfile:big", after);
+    await uploader.syncBlobsOnce();
+    expect(await engineB.fetchBlob("bookfile:big")).toBe("fetched");
+    expect(b.blobs.get("bookfile:big")).toEqual(after);
+    expect(fetched).toEqual([0, 1, 0, 1, 2, 3]);
+  });
+
+  test("a part lost under the version still committed fails the download instead of looping", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(3));
+    await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce();
+    const [lost] = [...relay.shelf.keys()].filter((name) => name.endsWith("#1"));
+    relay.shelf.delete(lost);
+    const b = fakeDevice();
+    await expect(engineFor(b, relay).fetchBlob("bookfile:big")).rejects.toMatchObject({ status: 404 });
+    expect(b.blobs.has("bookfile:big")).toBe(false);
   });
 
   test("an upload reads the file one part at a time", async () => {

@@ -108,7 +108,7 @@ export function fakeDevice() {
     rangeReads: [] as Array<{ key: string; offset: number; length: number }>,
   };
   /** Staged chunked downloads, kept across attempts like the native ones. */
-  const downloads = new Map<string, { partCount: number; parts: Uint8Array[] }>();
+  const downloads = new Map<string, { partCount: number; version: string | null; parts: Uint8Array[] }>();
 
   const store: SyncLocalStore = {
     async outboxEvents(limit, after) {
@@ -356,13 +356,13 @@ export function fakeDevice() {
       blobs.set(k, bytes);
       blobOutbox.add(k); // a local write enqueues, exactly like put_blob
     },
-    async openBlobDownload(k, partCount) {
+    async openBlobDownload(k, partCount, version) {
       // Mirrors the native staging (storage/blob_downloads.rs): verified
-      // parts persist across attempts for the same part count, commit lands
-      // through the same enqueue as writeBlob.
+      // parts persist across attempts for the same part count and version,
+      // commit lands through the same enqueue as writeBlob.
       let staged = downloads.get(k);
-      if (!staged || staged.partCount !== partCount) {
-        staged = { partCount, parts: [] };
+      if (!staged || staged.partCount !== partCount || staged.version !== version) {
+        staged = { partCount, version, parts: [] };
         downloads.set(k, staged);
       }
       const session = staged;
@@ -492,8 +492,8 @@ export function fakeRelay(): SyncRelayApi & {
   shelf: Map<string, Uint8Array>;
   snapshots: Map<number, SnapshotMeta>;
   calls: { have: number; head: number; pull: number; staged: number };
-  /** The upload id each staged part was tagged with (absent: untagged). */
-  partUploads: Map<string, string | undefined>;
+  /** The version each chunked blob's descriptor names (null: in place). */
+  versions: Map<string, string | null>;
   deletions: Array<{ seq: number; key: string }>;
   /** Drop the feed's oldest rows, as the relay's cap does. */
   pruneDeletions(count: number): void;
@@ -503,7 +503,20 @@ export function fakeRelay(): SyncRelayApi & {
   const shelf = new Map<string, Uint8Array>();
   const snapshots = new Map<number, SnapshotMeta>();
   const calls = { have: 0, head: 0, pull: 0, staged: 0 };
-  const partUploads = new Map<string, string | undefined>();
+  // Versions, as the relay stores them: an upload's parts at
+  // `key#upload#i`, untagged parts in place at `key#i`, and the version each
+  // descriptor names.
+  const versions = new Map<string, string | null>();
+  const partKey = (key: string, index: number, upload: string | null | undefined) =>
+    upload == null ? `${key}#${index}` : `${key}#${upload}#${index}`;
+  const committedPartKey = (key: string, index: number) => partKey(key, index, versions.get(key) ?? null);
+  /** Remove every part of `key` but those of `keep` (the in-place layout when null). */
+  const sweepParts = (key: string, keep?: { upload: string | null; parts: number }) => {
+    const kept = new Set(keep ? Array.from({ length: keep.parts }, (_, i) => partKey(key, i, keep.upload)) : []);
+    for (const name of [...shelf.keys()]) {
+      if (name.startsWith(`${key}#`) && !kept.has(name)) shelf.delete(name);
+    }
+  };
   // The relay's deletion feed: one row per key, renumbered on every delete.
   const deletions: Array<{ seq: number; key: string }> = [];
   let deletionSeq = 0;
@@ -513,7 +526,7 @@ export function fakeRelay(): SyncRelayApi & {
     shelf,
     snapshots,
     calls,
-    partUploads,
+    versions,
     deletions,
     pruneDeletions(count: number) {
       for (const pruned of deletions.splice(0, count)) prunedThrough = Math.max(prunedThrough, pruned.seq);
@@ -566,7 +579,7 @@ export function fakeRelay(): SyncRelayApi & {
         const parts = new DataView(main.buffer, main.byteOffset).getUint32(1, false);
         let bytes = 0;
         for (let i = 0; i < parts; i += 1) {
-          const part = shelf.get(`${key}#${i}`);
+          const part = shelf.get(committedPartKey(key, i));
           if (!part) return null;
           bytes += part.length;
         }
@@ -582,7 +595,11 @@ export function fakeRelay(): SyncRelayApi & {
       if (existing && existing.frontierSeq >= meta.frontierSeq && existing.blobKey !== meta.blobKey) {
         return "conflict" as const;
       }
-      if (existing && existing.blobKey !== meta.blobKey) shelf.delete(existing.blobKey);
+      if (existing && existing.blobKey !== meta.blobKey) {
+        shelf.delete(existing.blobKey);
+        sweepParts(existing.blobKey);
+        versions.delete(existing.blobKey);
+      }
       snapshots.set(meta.schemaVersion, { ...meta, createdAt: new Date(0).toISOString() });
       return "published" as const;
     },
@@ -593,8 +610,9 @@ export function fakeRelay(): SyncRelayApi & {
         });
       }
       // Only a key the relay held enters the feed.
-      let held = shelf.delete(key);
-      for (let i = 0; shelf.delete(`${key}#${i}`); i += 1) held = true;
+      const held = shelf.delete(key) || [...shelf.keys()].some((name) => name.startsWith(`${key}#`));
+      sweepParts(key);
+      versions.delete(key);
       if (!held) return;
       const at = deletions.findIndex((d) => d.key === key);
       if (at >= 0) deletions.splice(at, 1);
@@ -607,29 +625,35 @@ export function fakeRelay(): SyncRelayApi & {
     },
     async putBlob(key: string, bytes: Uint8Array) {
       shelf.set(key, bytes);
+      versions.delete(key);
+      sweepParts(key);
     },
     async getBlob(key: string) {
       return shelf.get(key) ?? null;
     },
+    async getBlobVersioned(key: string) {
+      const bytes = shelf.get(key);
+      if (!bytes) return null;
+      const chunked = bytes.length === 5 && bytes[0] === 2;
+      return { bytes, version: chunked ? (versions.get(key) ?? "untagged") : null };
+    },
     // Chunked transport, faked the way the relay implements it: parts stage
-    // at `key#i` tagged with their upload, the staging status counts the
-    // upload's parts from 0, commit publishes the [2][partCount u32be]
-    // descriptor and, naming an upload, refuses a part of another.
+    // in their upload's own run (in place without one), the staging status
+    // counts the upload's parts from 0, and a commit verifies the run, swaps
+    // in the [2][partCount u32be] descriptor naming it, then sweeps every
+    // other version's parts.
     async putBlobPart(key: string, index: number, _parts: number, bytes: Uint8Array, upload?: string) {
-      shelf.set(`${key}#${index}`, bytes);
-      partUploads.set(`${key}#${index}`, upload);
+      shelf.set(partKey(key, index, upload), bytes);
     },
     async stagedBlobParts(key: string, parts: number, upload: string) {
       calls.staged += 1;
       let staged = 0;
-      while (staged < parts && shelf.has(`${key}#${staged}`) && partUploads.get(`${key}#${staged}`) === upload) {
-        staged += 1;
-      }
+      while (staged < parts && shelf.has(partKey(key, staged, upload))) staged += 1;
       return staged;
     },
     async commitBlob(key: string, parts: number, upload?: string) {
       for (let i = 0; i < parts; i += 1) {
-        if (!shelf.has(`${key}#${i}`) || (upload !== undefined && partUploads.get(`${key}#${i}`) !== upload)) {
+        if (!shelf.has(partKey(key, i, upload))) {
           throw new RelayError(400, `missing staged part ${i}`, "relay/blob-parts-missing");
         }
       }
@@ -637,10 +661,18 @@ export function fakeRelay(): SyncRelayApi & {
       descriptor[0] = 2;
       new DataView(descriptor.buffer).setUint32(1, parts, false);
       shelf.set(key, descriptor);
+      versions.set(key, upload ?? null);
+      sweepParts(key, { upload: upload ?? null, parts });
     },
-    async getBlobPart(key: string, index: number) {
-      const part = shelf.get(`${key}#${index}`);
-      if (!part) throw Object.assign(new Error("relay 404: no such blob"), { status: 404 });
+    /** `version` pins a read ("untagged": the in-place layout); without
+     *  it, the version committed now. */
+    async getBlobPart(key: string, index: number, version?: string) {
+      const name =
+        version === undefined
+          ? committedPartKey(key, index)
+          : partKey(key, index, version === "untagged" ? null : version);
+      const part = shelf.get(name);
+      if (!part) throw new RelayError(404, "no such blob");
       return part;
     },
   };

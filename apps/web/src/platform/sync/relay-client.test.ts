@@ -264,6 +264,32 @@ describe("resumable chunked uploads", () => {
     expect(await recording(plainHead).client.stagedBlobParts("bookfile:b1", 3, UPLOAD)).toBeNull();
   });
 
+  test("a read names the version it got, and part reads pin to it", async () => {
+    const binary = (headers: Record<string, string>) => () =>
+      new Response(new Uint8Array([2, 0, 0, 0, 2]), {
+        status: 200,
+        headers: { "content-type": "application/octet-stream", ...headers },
+      });
+    const { client, requests } = recording(binary({ "x-ra-blob-upload": UPLOAD }));
+    expect(await client.getBlobVersioned("bookfile:b1")).toEqual({
+      bytes: new Uint8Array([2, 0, 0, 0, 2]),
+      version: UPLOAD,
+    });
+    await client.getBlobPart("bookfile:b1", 1, UPLOAD);
+    await client.getBlobPart("bookfile:b1", 1, "untagged");
+    await client.getBlobPart("bookfile:b1", 1);
+    expect(requests.slice(1)).toEqual([
+      `GET https://relay.test/v1/blobs/bookfile%3Ab1?part=1&upload=${UPLOAD}`,
+      "GET https://relay.test/v1/blobs/bookfile%3Ab1?part=1&upload=untagged",
+      "GET https://relay.test/v1/blobs/bookfile%3Ab1?part=1",
+    ]);
+    // A relay that names no versions: reads stay unpinned.
+    expect((await recording(binary({})).client.getBlobVersioned("bookfile:b1"))?.version).toBeNull();
+    expect(
+      await recording(() => new Response(null, { status: 404 })).client.getBlobVersioned("bookfile:b1"),
+    ).toBeNull();
+  });
+
   test("a refused status query is the relay's answer, not a fresh start", async () => {
     const { client } = recording(() => new Response(null, { status: 401 }));
     const error = await outcome(client.stagedBlobParts("bookfile:b1", 3, UPLOAD));

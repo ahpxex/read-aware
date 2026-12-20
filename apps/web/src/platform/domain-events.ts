@@ -390,9 +390,26 @@ export async function commitDomainEventBatch<R = CommitReport>(
  * sort before events it has already merged, putting later local writes in the
  * causal past. (Across restarts the same guarantee comes from
  * `local_device_get` seeding from the whole log.)
+ *
+ * A stamp more than a day past every clock this device trusts is not adopted
+ * (`MAX_CLOCK_DRIFT_MS` in ./hlc); the store holds its event back until its
+ * time comes, and the clock follows the store's frontier after each apply.
  */
 export function observeRemoteHlcStamps(stamps: HlcStamp[]): void {
-  for (const stamp of stamps) clock.observe(stamp);
+  let ignored: HlcStamp | null = null;
+  let ignoredCount = 0;
+  for (const stamp of stamps) {
+    if (clock.observe(stamp)) continue;
+    ignoredCount += 1;
+    if (!ignored || stamp.wallMs > ignored.wallMs) ignored = stamp;
+  }
+  if (ignored) {
+    log.warn("Not following remote stamps far past this device's clock; their events wait for their time", {
+      count: ignoredCount,
+      wallMs: ignored.wallMs,
+      deviceId: ignored.deviceId,
+    });
+  }
 }
 
 /**

@@ -4,12 +4,18 @@
  * command here lands in `storage/sync.rs` / `storage/events.rs`, which the
  * Rust suite covers. Successful projection changes emit reload hints here,
  * before later network work can fail and hide an already-committed merge.
+ *
+ * Every entry point that merges into the log also moves the HLC past the
+ * store's frontier afterwards. The clock observes each pulled stamp first,
+ * but it declines one far past every clock it trusts (platform/hlc), while
+ * the store may still apply that event when this device has no better
+ * evidence (a clock reading 1970); local writes must then still sort after it.
  */
 import { invoke } from "../ipc";
 import { isTauri } from "../environment";
 import { createLogger } from "../logger";
 import { emitAppEvent } from "../app-events";
-import { localDeviceId } from "../domain-events";
+import { localDeviceId, reseedClockFromFrontier } from "../domain-events";
 import type { HlcStamp } from "@read-aware/core";
 import { getDesktopBlobInfo, openDesktopBlobDownload, putDesktopBlob, readDesktopBlobRange } from "../blob-store";
 import type { PlainEvent } from "../sync-envelope";
@@ -39,13 +45,25 @@ export function createIpcSyncStore(): SyncLocalStore {
     markEventsPushed: (assigned) => invoke("sync_mark_events_pushed", { assigned }),
     markEventsFailed: (eventIds, error) => invoke("sync_mark_events_failed", { eventIds, error }),
     applyRemote: async (events, seqs) => {
-      const result = await invoke<MergeReport>("apply_remote_events", { events, seqs: seqs ?? null });
+      // `dormant`: events logged without taking effect yet (crates/store
+      // storage/dormant.rs) — a newer app version's data, or a stamp far ahead.
+      const result = await invoke<MergeReport & { dormant?: number }>("apply_remote_events", {
+        events,
+        seqs: seqs ?? null,
+      });
+      if (result.dormant) {
+        log.warn("Pulled events wait in the log until this app can apply them or their time comes", {
+          dormant: result.dormant,
+        });
+      }
+      await reseedClockFromFrontier();
       if (result.applied > 0 || result.replayed) emitAppEvent("projections-invalidated", { source: "remote" });
       return result;
     },
     stageRemote: (events, seqs) => invoke<number>("stage_remote_events", { events, seqs: seqs ?? null }),
     finalizeStaged: async () => {
       await invoke("finalize_staged_events");
+      await reseedClockFromFrontier();
       emitAppEvent("projections-invalidated", { source: "remote" });
     },
     outboxCounts: () => invoke<SyncOutboxCounts>("sync_outbox_counts"),
@@ -62,17 +80,20 @@ export function createIpcSyncStore(): SyncLocalStore {
     markCheckpointPublished: (id) => invoke("checkpoint_mark_published", { id }),
     restoreBootstrapCheckpoint: async (blobKey) => {
       const result = await invoke<CheckpointInfo>("checkpoint_restore_bootstrap", { blobKey });
+      await reseedClockFromFrontier();
       emitAppEvent("projections-invalidated", { source: "remote" });
       return result;
     },
     backfillStatus: () => invoke<BackfillStatus | null>("sync_backfill_status"),
     backfillEvents: async (events, seqs) => {
       const result = await invoke<BackfillReport>("sync_backfill_events", { events, seqs });
+      await reseedClockFromFrontier();
       if (result.replayed) emitAppEvent("projections-invalidated", { source: "remote" });
       return result;
     },
     settleBackfill: async () => {
       const result = await invoke<BackfillStatus | null>("sync_backfill_settle");
+      await reseedClockFromFrontier();
       if (result?.complete) emitAppEvent("projections-invalidated", { source: "remote" });
       return result;
     },

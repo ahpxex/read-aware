@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createHlcClock } from "./hlc";
+import { createHlcClock, MAX_CLOCK_DRIFT_MS } from "./hlc";
 
 /** A wall clock the test drives by hand. */
 function fakeNow(readings: number[]) {
@@ -104,5 +104,33 @@ describe("hybrid logical clock", () => {
     }
     // The merged (2000, 7) sits between the first and second local stamps.
     expect(order[1].counter).toBeGreaterThan(7);
+  });
+
+  test("a stamp from more than a day past this clock and the log is not adopted", () => {
+    // A tablet whose date was set ten years ahead: following it would stamp
+    // every later write of every device a decade ahead, for good.
+    const now = 1_760_000_000_000;
+    const clock = createHlcClock(() => now);
+    expect(MAX_CLOCK_DRIFT_MS).toBe(24 * 60 * 60 * 1000);
+    expect(clock.observe({ wallMs: now + 10 * 365 * 86_400_000, counter: 0, deviceId: "tablet" })).toBe(false);
+    expect(clock.next("d")).toEqual({ wallMs: now, counter: 0, deviceId: "d" });
+  });
+
+  test("a peer within the drift bound is followed as before", () => {
+    const now = 1_760_000_000_000;
+    const clock = createHlcClock(() => now);
+    const ahead = now + MAX_CLOCK_DRIFT_MS;
+    expect(clock.observe({ wallMs: ahead, counter: 4, deviceId: "phone" })).toBe(true);
+    expect(clock.next("d")).toEqual({ wallMs: ahead, counter: 5, deviceId: "d" });
+  });
+
+  test("a clock reading 1970 measures the bound from the log it was seeded with", () => {
+    // Booted without network time: its own reading is useless, the log is not.
+    const logged = 1_760_000_000_000;
+    const clock = createHlcClock(() => 0);
+    clock.seed(logged, 0);
+    const peer = logged + 3 * 3_600_000;
+    expect(clock.observe({ wallMs: peer, counter: 0, deviceId: "phone" })).toBe(true);
+    expect(clock.next("d").wallMs).toBe(peer);
   });
 });

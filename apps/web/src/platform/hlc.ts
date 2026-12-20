@@ -14,10 +14,27 @@
  *     next session could re-mint stamps this device already persisted. It
  *     reseeds past the highest stored stamp at boot (`seed`).
  *
+ * A clock that follows every stamp it sees can also be dragged: one device
+ * whose date is set years ahead would pull every peer's later writes along
+ * with it, for good. So a remote stamp more than `MAX_CLOCK_DRIFT_MS` past
+ * both this device's wall clock and the clock's own logical time is not
+ * adopted (`observe` returns false). The store applies the same bound to the
+ * event itself: it waits in the log until its time comes (crates/store
+ * `storage/dormant.rs`, docs/architecture/sync-engine.md).
+ *
  * Pure and dependency-free so it can be tested directly, which is the point:
  * this is the kind of logic that looks obviously correct and is not.
  */
 import type { HlcStamp } from "@read-aware/core";
+
+/**
+ * How far past every clock this device trusts a remote stamp may be and still
+ * be adopted: a day, far beyond honest clock skew or a long offline stretch
+ * on a peer whose clock is right, and short enough that a wrongly set clock
+ * cannot carry the library far into the future. Mirrors `MAX_CLOCK_DRIFT_MS`
+ * in crates/store `storage/dormant.rs`.
+ */
+export const MAX_CLOCK_DRIFT_MS = 24 * 60 * 60 * 1000;
 
 export type HlcClock = {
   /**
@@ -30,9 +47,11 @@ export type HlcClock = {
    * every event pulled during sync, BEFORE it is appended locally: a device
    * whose wall clock lags a peer would otherwise keep minting stamps that sort
    * before events it has already merged, putting its next writes in the causal
-   * past. Same monotonic contract as `seed`; never rewinds.
+   * past. Same monotonic contract as `seed`; never rewinds. Returns false,
+   * leaving the clock unchanged, for a stamp more than `MAX_CLOCK_DRIFT_MS`
+   * past both the wall clock and the logical time already reached.
    */
-  observe(stamp: HlcStamp): void;
+  observe(stamp: HlcStamp): boolean;
   /** The next stamp, strictly greater than every stamp handed out before it. */
   next(deviceId: string): HlcStamp;
 };
@@ -57,7 +76,11 @@ export function createHlcClock(now: () => number = Date.now): HlcClock {
       advance(seedWall ?? 0, seedCounter ?? -1);
     },
     observe(stamp) {
+      // Measured from the later of the two: a wall clock reading 1970 still
+      // follows peers near the log it was seeded with.
+      if (stamp.wallMs > wallMs + MAX_CLOCK_DRIFT_MS && stamp.wallMs > now() + MAX_CLOCK_DRIFT_MS) return false;
       advance(stamp.wallMs, stamp.counter);
+      return true;
     },
     next(deviceId) {
       const reading = now();

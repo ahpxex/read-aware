@@ -195,6 +195,48 @@ pub async fn sync_requeue_blobs(
     .await
 }
 
+/// Keys this device released that no projection names any more — what the
+/// engine may delete from the relay (blob_reclaim.rs).
+#[tauri::command]
+pub async fn sync_released_blobs(
+    limit: i64,
+    app: tauri::AppHandle,
+) -> Result<Vec<String>, CommandError> {
+    crate::storage::blocking("sync_released_blobs", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        sync_released_blobs_inner(&mut conn, limit)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn sync_mark_blobs_released(
+    keys: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<(), CommandError> {
+    crate::storage::blocking("sync_mark_blobs_released", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        sync_mark_blobs_released_inner(&mut conn, &keys)
+    })
+    .await
+}
+
+/// The relay's deletion feed: keys still named here go back to verification.
+#[tauri::command]
+pub async fn sync_blobs_deleted_remotely(
+    keys: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<i64, CommandError> {
+    crate::storage::blocking("sync_blobs_deleted_remotely", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        sync_blobs_deleted_remotely_inner(&mut conn, &keys)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn sync_mark_blobs_failed(
     keys: Vec<String>,

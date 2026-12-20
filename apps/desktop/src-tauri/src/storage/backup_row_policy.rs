@@ -42,6 +42,8 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         | "sync_cursors"
         | "event_sync_state"
         | "blob_sync_state"
+        // Keys this device released and owes the relay a delete for.
+        | "blob_remote_release"
         // Execution receipts, jobs and capability cursors belong to this device.
         // A backup must not import another device's pending actions or authority.
         | "atomic_receipts"

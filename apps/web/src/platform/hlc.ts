@@ -54,7 +54,21 @@ export type HlcClock = {
   observe(stamp: HlcStamp): boolean;
   /** The next stamp, strictly greater than every stamp handed out before it. */
   next(deviceId: string): HlcStamp;
+  /** The wall part of the logical time reached so far (0 before any). */
+  logicalWall(): number;
 };
+
+/**
+ * The best estimate of the current time for a wall-clock reading: the reading
+ * itself, unless it is more than `MAX_CLOCK_DRIFT_MS` behind logical time the
+ * log has already reached — a clock reset to 1970, say. Logical time only
+ * advances to stamps this device accepted as plausible, so it is a lower
+ * bound on the real time; reading statistics filed under a day then land on
+ * the latest day the log knows instead of in 1970.
+ */
+export function plausibleWallTime(reading: number, logicalWall: number): number {
+  return reading < logicalWall - MAX_CLOCK_DRIFT_MS ? logicalWall : reading;
+}
 
 export function createHlcClock(now: () => number = Date.now): HlcClock {
   let wallMs = 0;
@@ -93,6 +107,9 @@ export function createHlcClock(now: () => number = Date.now): HlcClock {
         counter += 1;
       }
       return { wallMs, counter, deviceId };
+    },
+    logicalWall() {
+      return wallMs;
     },
   };
 }

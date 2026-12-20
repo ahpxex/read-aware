@@ -16,12 +16,15 @@
  * Buckets are keyed by the day/hour the time was READ in, in this device's
  * timezone — the event contract (`book.sessionRecorded` in @read-aware/core).
  */
-import { errorCode, type ReadingModeResume, type ReadingStatus } from "@read-aware/core";
+import { errorCode, type HlcStamp, type ReadingModeResume, type ReadingStatus } from "@read-aware/core";
 import type { CommitReport } from "./domain-events";
 import {
   broadcastDomainEventDrafts,
   dispatchMinted,
+  localDeviceId,
   mintEventRowsAfterCurrentFrontier,
+  observeCommittedStamps,
+  plausibleNow,
   type DomainEventDraft,
 } from "./domain-events";
 import { isTauri } from "./environment";
@@ -35,6 +38,8 @@ const log = createLogger("reading-session");
 export type SessionPosition = {
   /** When the position was observed; filled in by the flush from the bucket. */
   observedAt?: number;
+  /** The counter of that observation's clock reading (see `book.sessionRecorded`). */
+  observedCounter?: number;
   locator: string;
   chapterHref?: string;
   currentLocation?: number;
@@ -56,8 +61,11 @@ export type ReadingSessionBucket = {
   /** The latest position seen, or null when only time accrued. */
   progress: SessionPosition | null;
   /** When that position was observed (page turns only, never ticks); the
-   * clock the projection's last-observed rule compares. */
+   * clock the projection's last-observed rule compares. A hybrid logical
+   * clock reading noted by the store: never behind anything the log holds. */
   positionAt: number | null;
+  /** That reading's counter; null on a bucket noted before it was kept. */
+  positionCounter?: number | null;
 };
 
 /** Local calendar day key (`YYYY-MM-DD`) for an epoch timestamp. */
@@ -84,12 +92,13 @@ export async function accrueReadingSession(
   atEpochMs: number,
 ): Promise<ReadingSessionBucket | null> {
   if (!isTauri() || deltaMs <= 0) return null;
+  const at = await plausibleNow(atEpochMs);
   return invoke<ReadingSessionBucket>("reading_session_accrue", {
     bookId,
-    localDay: localDayKey(atEpochMs),
-    localHour: localHour(atEpochMs),
+    localDay: localDayKey(at),
+    localHour: localHour(at),
     deltaMs,
-    atEpochMs,
+    atEpochMs: at,
   });
 }
 
@@ -105,11 +114,12 @@ export async function noteReadingPosition(
   atEpochMs: number,
 ): Promise<ReadingSessionBucket | null> {
   if (!isTauri()) return null;
+  const at = await plausibleNow(atEpochMs);
   return invoke<ReadingSessionBucket>("reading_session_position", {
     bookId,
-    localDay: localDayKey(atEpochMs),
-    localHour: localHour(atEpochMs),
-    atEpochMs,
+    localDay: localDayKey(at),
+    localHour: localHour(at),
+    atEpochMs: at,
     progress,
   });
 }
@@ -120,7 +130,8 @@ export async function listPendingReadingSessions(): Promise<ReadingSessionBucket
   return invoke<ReadingSessionBucket[]>("reading_sessions_pending");
 }
 
-function draftFor(bucket: ReadingSessionBucket): DomainEventDraft {
+/** The `book.sessionRecorded` a bucket closes into. Exported for tests. */
+export function sessionDraft(bucket: ReadingSessionBucket): DomainEventDraft {
   return {
     type: "book.sessionRecorded",
     payload: {
@@ -130,9 +141,30 @@ function draftFor(bucket: ReadingSessionBucket): DomainEventDraft {
       endedAt: bucket.lastAt,
       localDay: bucket.localDay,
       localHour: bucket.localHour,
-      ...(bucket.progress ? { progress: { ...bucket.progress, observedAt: bucket.positionAt ?? bucket.lastAt } } : {}),
+      ...(bucket.progress ? { progress: { ...bucket.progress, ...observation(bucket) } } : {}),
     },
   };
+}
+
+function observation(bucket: ReadingSessionBucket): Pick<SessionPosition, "observedAt" | "observedCounter"> {
+  if (bucket.positionAt === null) return { observedAt: bucket.lastAt };
+  return bucket.positionCounter == null
+    ? { observedAt: bucket.positionAt }
+    : { observedAt: bucket.positionAt, observedCounter: bucket.positionCounter };
+}
+
+/**
+ * Let the clock pass the observations the buckets carry before their events
+ * are minted, so each event sorts after the page turn it reports.
+ */
+async function observePositions(buckets: ReadingSessionBucket[]): Promise<void> {
+  const deviceId = await localDeviceId();
+  const stamps: HlcStamp[] = [];
+  for (const bucket of buckets) {
+    if (bucket.positionAt !== null)
+      stamps.push({ wallMs: bucket.positionAt, counter: bucket.positionCounter ?? 0, deviceId });
+  }
+  observeCommittedStamps(stamps);
 }
 
 /**
@@ -145,7 +177,8 @@ export async function flushReadingSessions(buckets: ReadingSessionBucket[]): Pro
   const worth = buckets.filter((b) => b.ms > 0 || b.progress !== null);
   if (!isTauri() || worth.length === 0) return { appended: 0, applied: 0 };
   return durableWrites.run(async () => {
-    const drafts = worth.map(draftFor);
+    const drafts = worth.map(sessionDraft);
+    await observePositions(worth);
     const report = await dispatchMinted(drafts, (events) => invoke<CommitReport>("reading_session_flush", { events }));
     // In-app observers (plugins) see the events the store accepted.
     broadcastDomainEventDrafts(drafts);
@@ -180,9 +213,9 @@ export async function closeReadingSessionsForBackup(): Promise<number> {
     for (let attempt = 0; ; attempt++) {
       const buckets = await listPendingReadingSessions();
       if (buckets.length === 0) return 0;
-      const drafts: DomainEventDraft[] = buckets
-        .filter((b) => b.ms > 0 || b.progress !== null)
-        .map((bucket) => ({ ...draftFor(bucket), origin: "system" }));
+      const closing = buckets.filter((b) => b.ms > 0 || b.progress !== null);
+      const drafts: DomainEventDraft[] = closing.map((bucket) => ({ ...sessionDraft(bucket), origin: "system" }));
+      await observePositions(closing);
       const events = await mintEventRowsAfterCurrentFrontier(drafts);
       try {
         const closed = await invoke<DomainEventDraft[]>("backup_close_reading_sessions", { events });

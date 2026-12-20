@@ -359,8 +359,16 @@ export type DomainEvent =
         localHour: number;
         progress?: {
           /** When this position was observed — a page turn's time, never a
-           *  tick's. Defaults to `endedAt` when absent. */
+           *  tick's. Defaults to `endedAt` when absent. The wall part of a
+           *  hybrid logical clock reading, never behind anything the
+           *  observing device's log held at the time. */
           observedAt?: number;
+          /** That reading's counter: orders two observations of the same
+           *  `observedAt`, so a turn made after seeing a peer's page wins even
+           *  when this device's clock lags the peer's. Absent on events
+           *  recorded before it existed, which order below any counted
+           *  reading of the same millisecond. */
+          observedCounter?: number;
           locator: string;
           chapterHref?: string;
           currentLocation?: number;

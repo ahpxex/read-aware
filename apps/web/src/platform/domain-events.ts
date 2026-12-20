@@ -29,7 +29,7 @@ import {
   type HlcStamp,
 } from "@read-aware/core";
 import { isTauri } from "./environment";
-import { createHlcClock } from "./hlc";
+import { createHlcClock, plausibleWallTime } from "./hlc";
 import { createLogger } from "./logger";
 import { runDomainWrite } from "./domain-write-gate";
 import { actorCause, actorOrigin, stampEventCause, type DomainActor } from "./domain-actor";
@@ -410,6 +410,16 @@ export function observeRemoteHlcStamps(stamps: HlcStamp[]): void {
       deviceId: ignored.deviceId,
     });
   }
+}
+
+/**
+ * The current time as reading statistics should file it: `Date.now()`, unless
+ * this device's clock is far behind the time its log has already reached
+ * (`plausibleWallTime`). Seeds the clock from the log first.
+ */
+export async function plausibleNow(reading: number = Date.now()): Promise<number> {
+  await getDeviceInfo();
+  return plausibleWallTime(reading, clock.logicalWall());
 }
 
 /**

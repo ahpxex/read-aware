@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createHlcClock, MAX_CLOCK_DRIFT_MS } from "./hlc";
+import { createHlcClock, MAX_CLOCK_DRIFT_MS, plausibleWallTime } from "./hlc";
 
 /** A wall clock the test drives by hand. */
 function fakeNow(readings: number[]) {
@@ -132,5 +132,16 @@ describe("hybrid logical clock", () => {
     const peer = logged + 3 * 3_600_000;
     expect(clock.observe({ wallMs: peer, counter: 0, deviceId: "phone" })).toBe(true);
     expect(clock.next("d").wallMs).toBe(peer);
+  });
+
+  test("a wall reading far behind logical time is replaced by it; an honest one is kept", () => {
+    const logged = 1_760_000_000_000;
+    expect(plausibleWallTime(0, logged)).toBe(logged);
+    expect(plausibleWallTime(logged - MAX_CLOCK_DRIFT_MS - 1, logged)).toBe(logged);
+    // A clock a few minutes behind a peer is still this device's own time.
+    expect(plausibleWallTime(logged - 5 * 60_000, logged)).toBe(logged - 5 * 60_000);
+    expect(plausibleWallTime(logged + 1_000, logged)).toBe(logged + 1_000);
+    // Before anything was logged there is nothing better than the reading.
+    expect(plausibleWallTime(0, 0)).toBe(0);
   });
 });

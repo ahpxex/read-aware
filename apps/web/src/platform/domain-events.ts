@@ -418,7 +418,13 @@ export function observeRemoteHlcStamps(stamps: HlcStamp[]): void {
  * (`plausibleWallTime`). Seeds the clock from the log first.
  */
 export async function plausibleNow(reading: number = Date.now()): Promise<number> {
-  await getDeviceInfo();
+  try {
+    await getDeviceInfo();
+  } catch (error) {
+    // Without the log's frontier the reading is the best estimate there is;
+    // the write it times reports its own failure if the store is unreachable.
+    log.warn("Could not read the log frontier to check the wall clock against", error);
+  }
   return plausibleWallTime(reading, clock.logicalWall());
 }
 

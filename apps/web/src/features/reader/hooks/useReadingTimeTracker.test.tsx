@@ -12,6 +12,7 @@ test("reading time reaches the store in whole milliseconds, losing none of the c
   const stored: number[] = [];
   const invoke = async (command: string, args: { deltaMs?: number }) => {
     if (command === "reading_sessions_pending") return [];
+    if (command === "local_device_get") return { deviceId: "device", lastHlcWallMs: null, lastHlcCounter: null };
     if (command === "reading_session_accrue") {
       if (!Number.isSafeInteger(args.deltaMs)) throw new Error(`deltaMs ${args.deltaMs} is not an integer`);
       stored.push(args.deltaMs!);

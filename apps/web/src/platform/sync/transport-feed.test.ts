@@ -281,6 +281,34 @@ describe("transport feed: pull", () => {
     expect(device.seen).toEqual(["b1", "c1", "b2"]);
   });
 
+  test("a journal lost while it still owed a batch is not resumed, even when the rebuild lists the same order", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen).toEqual(["b2"]);
+    device.store.journal = null;
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toContain("b1");
+  });
+
+  test("a journal whose unread records are damaged is discarded, not trusted without them", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen).toEqual(["b2"]);
+    // The debt for b1 is unreadable bookkeeping now; dropping just the record
+    // would forget b1 for good.
+    device.store.journal = { ...device.store.journal!, unread: [{ device: "x" } as never] };
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toContain("b1");
+  });
+
   test("a cursor from a build without journal digests reads the mailbox again once", async () => {
     const remote = fakeSession();
     remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);

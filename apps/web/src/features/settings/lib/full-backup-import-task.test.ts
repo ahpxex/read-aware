@@ -1,5 +1,6 @@
 import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
 import type { applyFullBackup } from "./full-backup-apply";
+import { AppError } from "@read-aware/core";
 import { expect, test } from "bun:test";
 import { createFullBackupImport, type BackupPlanReceipt, type BackupSourceReceipt } from "./full-backup-import-task";
 import type { BackupReviewPage, BackupReviewQuery } from "./backup-review-types";
@@ -36,6 +37,14 @@ function fixture() {
       calls.push("open");
       return source;
     },
+    reserve: async () => {
+      calls.push("reserve");
+      return {
+        release: async () => {
+          calls.push("release");
+        },
+      };
+    },
     plan: async (): Promise<BackupPlanReceipt> => {
       calls.push("plan");
       return plan;
@@ -68,7 +77,7 @@ function fixture() {
 test("import preparation retains only a count review and native lifetime, then disposes once", async () => {
   const { run, calls } = fixture();
   const review = (await run("a test password"))!;
-  expect(calls).toEqual(["pick", "open", "plan"]);
+  expect(calls).toEqual(["pick", "open", "reserve", "plan"]);
   expect(Object.keys(review.source)).not.toContain("taskId");
   expect(Object.keys(review.plan)).not.toContain("taskId");
   expect(JSON.stringify(review)).not.toContain("/source.age");
@@ -76,8 +85,9 @@ test("import preparation retains only a count review and native lifetime, then d
   expect(review.disposed).toBe(false);
   await Promise.all([review.dispose(), review.dispose()]);
   expect(review.disposed).toBe(true);
-  expect(calls.at(-1)).toBe("cancel");
+  expect(calls.slice(-2)).toEqual(["cancel", "release"]);
   expect(calls.filter((value) => value === "cancel")).toHaveLength(1);
+  expect(calls.filter((value) => value === "release")).toHaveLength(1);
 });
 test("abort waits for physical decryption before retrying cancellation, never plans its source", async () => {
   const { deps, run, calls } = fixture();
@@ -129,7 +139,7 @@ test("abort during plan retains physical completion; abort during review dispose
   owner.abort();
   await review.dispose();
   expect(review.disposed).toBe(true);
-  expect(next.calls.at(-1)).toBe("cancel");
+  expect(next.calls.slice(-2)).toEqual(["cancel", "release"]);
 });
 test("cancelled file choice does not reserve; mismatched receipts and plan failures release preparation", async () => {
   const { deps, run, calls } = fixture();
@@ -147,7 +157,7 @@ test("cancelled file choice does not reserve; mismatched receipts and plan failu
     throw new Error("plan failed");
   };
   await expect(run("a test password")).rejects.toThrow("plan failed");
-  expect(calls).toEqual(["cancel", "cancel"]);
+  expect(calls).toEqual(["cancel", "reserve", "cancel", "release"]);
 });
 
 test("review reads serialize snapshots of page requests; an individual cancellation preserves the plan", async () => {
@@ -220,7 +230,7 @@ test("restore consumes review once and retains the committed receipt through lat
   const entered = Promise.withResolvers<void>();
   const decision = Promise.withResolvers<Awaited<ReturnType<typeof deps.apply>>>();
   const origin = causalActor("user");
-  deps.apply = async (_id, _request, _progress, _signal, accepted) => {
+  deps.apply = async (_id, _request, _progress, accepted) => {
     expect(actorCause(accepted)).toEqual(actorCause(origin));
     entered.resolve();
     return decision.promise;
@@ -252,4 +262,56 @@ test("restore consumes review once and retains the committed receipt through lat
   expect(JSON.stringify(await applied)).not.toContain("taskId");
   await disposing;
   expect(closed).toBe(true);
+});
+
+test("the target stays reserved through review and is released only when nothing was committed", async () => {
+  const request = { files: {}, programs: {}, programResults: {}, credentials: {} };
+  const outcomes = [
+    { name: "disposed review", apply: null, released: true },
+    { name: "committed restore", apply: "committed", released: false },
+    { name: "ordinary failure", apply: "backup/changed", released: true },
+    { name: "rollback awaiting recovery", apply: "backup/recovery-required", released: false },
+  ] as const;
+  for (const outcome of outcomes) {
+    const { deps, run, calls } = fixture();
+    if (outcome.apply && outcome.apply !== "committed") {
+      const code = outcome.apply;
+      deps.apply = async () => {
+        throw new AppError(code, "Synthetic restore failure");
+      };
+    }
+    const review = (await run("a test password"))!;
+    expect(calls).not.toContain("release");
+    if (outcome.apply)
+      await review.apply(request).catch(() => {
+        /* The failure scenarios fail on purpose; only the reservation is under test. */
+      });
+    expect(calls).not.toContain("release");
+    await review.dispose();
+    expect(calls.includes("release"), outcome.name).toBe(outcome.released);
+  }
+});
+test("a reservation that cannot be taken never plans, and an abort while reserving releases it", async () => {
+  const { deps, run, calls } = fixture();
+  deps.reserve = async () => {
+    throw new AppError("backup/busy", "Domain backup scope is already reserved");
+  };
+  await expect(run("a test password")).rejects.toMatchObject({ code: "backup/busy" });
+  expect(calls).toEqual(["pick", "open", "cancel"]);
+  const next = fixture(),
+    controller = new AbortController();
+  const reserving = Promise.withResolvers<void>();
+  const reserve = next.deps.reserve;
+  next.deps.reserve = async () => {
+    const reservation = await reserve();
+    await reserving.promise;
+    return reservation;
+  };
+  const pending = next.run("a test password", controller.signal).catch((error) => error);
+  await Bun.sleep(0);
+  controller.abort();
+  reserving.resolve();
+  expect((await pending).name).toBe("AbortError");
+  expect(next.calls).not.toContain("plan");
+  expect(next.calls.at(-1)).toBe("release");
 });

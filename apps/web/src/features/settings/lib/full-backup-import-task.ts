@@ -1,5 +1,6 @@
 import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { AppError } from "@read-aware/core";
+import { AppError, errorCode } from "@read-aware/core";
+import type { BackupTargetReservation } from "./backup-target-reservation";
 import { validBackupPassword } from "./backup-password";
 import type { BackupReviewPage, BackupReviewQuery } from "./backup-review-types";
 
@@ -59,7 +60,10 @@ type Dependencies = {
     password: string,
     progress: (update: FullBackupImportProgress) => void,
   ): Promise<BackupSourceReceipt>;
-  /** Holds the capture fences only around physical target planning. */
+  /** Reserves this device's data from planning until the review is disposed,
+   * so the planned target is the target the restore applies to. */
+  reserve(signal?: AbortSignal): Promise<BackupTargetReservation>;
+  /** Physical target planning; runs inside the reservation. */
   plan(
     taskId: string,
     progress: (update: FullBackupImportProgress) => void,
@@ -68,11 +72,11 @@ type Dependencies = {
   read(taskId: string, query: BackupReviewQuery): Promise<BackupReviewPage>;
   stageProgram(taskId: string, request: BackupProgramStageRequest): Promise<BackupProgramStageReceipt>;
   stageStorage<T>(taskId: string, token: string, query: BackupProgramStageQuery): Promise<T>;
+  /** Runs inside the reservation. */
   apply(
     taskId: string,
     request: FullBackupRestoreRequest,
     progress: (update: FullBackupImportProgress) => void,
-    signal?: AbortSignal,
     origin?: DomainActor,
   ): Promise<FullBackupApplyReceipt>;
   cancel(taskId: string): Promise<void>;
@@ -111,6 +115,20 @@ export function createFullBackupImport(deps: Dependencies) {
       disposal: Promise<void> | undefined;
     let operations = Promise.resolve(),
       pendingOperations = 0;
+    // Released on dispose, unless the restore committed or left a rollback for
+    // startup recovery: then the old stores stay paused until reload.
+    let reservation: BackupTargetReservation | undefined,
+      holdUntilReload = false;
+    const release = async () => {
+      const held = reservation;
+      reservation = undefined;
+      if (!held || holdUntilReload) return;
+      try {
+        await held.release();
+      } catch (error) {
+        deps.warn("Full backup import reservation ended with a failure", error);
+      }
+    };
     const cancel = (): Promise<void> =>
       (cancelling ??= Promise.resolve()
         .then(() => deps.cancel(taskId))
@@ -129,6 +147,7 @@ export function createFullBackupImport(deps: Dependencies) {
         // A cancel during a native review operation retires it on physical completion. Retry
         // after that receipt if an earlier cancellation IPC could not reach it.
         await cancel();
+        await release();
       })());
     const abort = () => {
       void (retained ? dispose() : cancel());
@@ -151,6 +170,8 @@ export function createFullBackupImport(deps: Dependencies) {
       signal?.throwIfAborted();
       if (source?.taskId !== taskId || source.format !== 2)
         throw new AppError("backup/changed", "Unexpected source preparation receipt");
+      reservation = await deps.reserve(signal);
+      signal?.throwIfAborted();
       const plan = await deps.plan(taskId, progress, signal);
       signal?.throwIfAborted();
       if (plan?.taskId !== taskId) throw new AppError("backup/changed", "Unexpected import planning receipt");
@@ -215,7 +236,14 @@ export function createFullBackupImport(deps: Dependencies) {
         const candidate = structuredClone(request);
         const pending = enqueue(
           async () => {
-            const receipt = await deps.apply(taskId, candidate, progress, signal, origin);
+            let receipt: FullBackupApplyReceipt;
+            try {
+              receipt = await deps.apply(taskId, candidate, progress, origin);
+            } catch (error) {
+              if (errorCode(error) === "backup/recovery-required") holdUntilReload = true;
+              throw error;
+            }
+            holdUntilReload = true;
             if (receipt.taskId !== taskId || receipt.format !== 2)
               throw new AppError("backup/recovery-required", "Unexpected restore decision receipt");
             const { taskId: _taskId, ...result } = receipt;

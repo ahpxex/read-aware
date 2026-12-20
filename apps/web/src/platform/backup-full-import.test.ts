@@ -68,7 +68,7 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
   });
   const { prepareFullBackupImport } = await import("../features/settings/lib/full-backup-import");
   const { localKV } = await import("./local-store");
-  test("production import decrypts before fences, closes reading only for planning, releases before review", async () => {
+  test("production import decrypts before fences, closes reading once, and holds them until the review is disposed", async () => {
     const pending = prepareFullBackupImport("synthetic import password");
     await opening.promise;
     await localKV.setItemAsync("import-proof", "before-plan");
@@ -79,7 +79,9 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
     await expect(localKV.setItemAsync("import-proof", "denied")).rejects.toMatchObject({ code: "backup/busy" });
     releasePlan.resolve();
     const review = (await pending)!;
-    await localKV.setItemAsync("import-proof", "after-plan");
+    // The restore applies to the target it planned against, so nothing may
+    // write to it while the reader reviews the plan.
+    await expect(localKV.setItemAsync("import-proof", "after-plan")).rejects.toMatchObject({ code: "backup/busy" });
     expect(calls).not.toContain("backup_import_cancel");
     expect(review.disposed).toBe(false);
     const before = calls.filter((command) => command === "backup_close_reading_sessions").length;
@@ -89,9 +91,12 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
       nextAfter: null,
     });
     expect(calls.filter((command) => command === "backup_close_reading_sessions")).toHaveLength(before);
-    await localKV.setItemAsync("import-proof", "during-review");
+    await expect(localKV.setItemAsync("import-proof", "during-review")).rejects.toMatchObject({
+      code: "backup/busy",
+    });
     await review.dispose();
     expect(calls.at(-1)).toBe("backup_import_cancel");
+    await localKV.setItemAsync("import-proof", "after-review");
   });
 } else {
   test("isolated production full import preparation", async () => {

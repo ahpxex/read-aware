@@ -63,15 +63,11 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
   const { withPluginDataUpdate } = await import("../../../platform/plugin-data-access");
   const { exportFullBackup } = await import("./full-backup-export");
   const { prepareFullBackupImport } = await import("./full-backup-import");
-  const { applyFullBackup } = await import("./full-backup-apply");
   const password = "a synthetic backup password";
   const gate = () => Promise.withResolvers<void>();
-  const request = { files: {}, programs: {}, programResults: {}, credentials: {} };
-  const entries = () => [
-    () => exportFullBackup(password),
-    () => prepareFullBackupImport(password),
-    () => applyFullBackup("task", request, () => {}),
-  ];
+  // A restore's apply runs inside the reservation its preparation took, so
+  // preparation is the import's only admission point.
+  const entries = () => [() => exportFullBackup(password), () => prepareFullBackupImport(password)];
   const physical = ["backup_export_capture", "backup_import_plan", "backup_import_apply"];
 
   test("production backup entries reject migration and quarantined namespaces before any captured data access", async () => {
@@ -138,6 +134,16 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
       holds.delete("backup_import_plan");
     }
   });
+
+  test("a reviewed import keeps plugin exclusion until the review is disposed", async () => {
+    const review = (await prepareFullBackupImport(password))!;
+    await expect(withPluginDataUpdate("backup-review-owner", async () => {})).rejects.toMatchObject({
+      code: "plugin/data-busy",
+    });
+    await review.dispose();
+    expect(calls.at(-1)).toBe("backup_import_cancel");
+    await withPluginDataUpdate("backup-review-owner", async () => {});
+  });
 } else {
   test("isolated production backup plugin-data admission", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
@@ -147,6 +153,6 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("3 pass");
+    expect(output).toContain("4 pass");
   }, 30_000);
 }

@@ -1,9 +1,7 @@
 import { open } from "../../../platform/native-dialog";
 import { Channel, invoke } from "../../../platform/ipc";
 import { createLogger } from "../../../platform/logger";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
-import { withSyncBackup } from "../../../platform/sync/sync-scheduler";
-import { withBackupCapture } from "./backup-capture";
+import { reserveBackupTarget } from "./backup-target-reservation";
 import {
   createFullBackupImport,
   type BackupSourceReceipt,
@@ -24,24 +22,14 @@ export const prepareFullBackupImport = createFullBackupImport({
     progress.onmessage = onProgress;
     return invoke<BackupSourceReceipt>("backup_import_open", { taskId, source, password, progress });
   },
-  plan: (taskId, onProgress, signal) =>
-    withSyncBackup(
-      () =>
-        withPluginDataBackup(
-          "export",
-          () =>
-            withBackupCapture(() => {
-              signal?.throwIfAborted();
-              const progress = new Channel<FullBackupImportProgress>();
-              progress.onmessage = onProgress;
-              return invoke<BackupPlanReceipt>("backup_import_plan", { taskId, progress });
-            }, signal),
-          signal,
-        ),
-      signal,
-    ),
-  // Planning only reads target data, so it uses the read/capture mode. Normal
-  // reading facts are closed first; source data is never applied to the target.
+  reserve: reserveBackupTarget,
+  // Planning reads the target while the reservation is held; reading facts were
+  // closed when it was taken, and no source data is applied to the target here.
+  plan: (taskId, onProgress) => {
+    const progress = new Channel<FullBackupImportProgress>();
+    progress.onmessage = onProgress;
+    return invoke<BackupPlanReceipt>("backup_import_plan", { taskId, progress });
+  },
   read: (taskId, query) => invoke("backup_import_review", { taskId, query }),
   stageProgram: (taskId, request) => invoke("backup_import_stage_program", { taskId, request }),
   stageStorage: (taskId, token, query) => invoke("backup_import_stage_storage", { taskId, token, query }),

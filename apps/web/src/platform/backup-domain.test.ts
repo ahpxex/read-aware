@@ -46,6 +46,28 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
     if (command === "backup_export_sources") return [];
     if (command === "backup_export_capture") return { taskId: args.taskId, format: 2 };
     if (command === "backup_export_write") return true;
+    if (command === "plugin:dialog|open") return "/synthetic/source.age";
+    if (command === "backup_import_open")
+      return {
+        taskId: args.taskId,
+        format: 2,
+        schemaVersion: 1,
+        tables: {},
+        events: 0,
+        blobs: 0,
+        credentials: 0,
+        pluginPrograms: 0,
+      };
+    if (command === "backup_import_plan")
+      return {
+        taskId: args.taskId,
+        newEvents: 0,
+        existingEvents: 0,
+        conflictingEvents: 0,
+        tables: {},
+        files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
+        pluginPrograms: 0,
+      };
     return undefined;
   };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
@@ -64,7 +86,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   const { saveBookDigest } = await import("../domain/book-digest");
   const { commitAnnotationMutations } = await import("../features/annotations/lib/annotation-mutations");
   const { exportFullBackup } = await import("../features/settings/lib/full-backup-export");
-  const { applyFullBackup } = await import("../features/settings/lib/full-backup-apply");
+  const { prepareFullBackupImport } = await import("../features/settings/lib/full-backup-import");
   const { durableWrites } = await import("./write-settlement");
   const { onAppEvent } = await import("./app-events");
   const tick = () => Bun.sleep(0);
@@ -243,8 +265,9 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   test("full restore keeps the domain fence after cancelling a dispatched apply", async () => {
     holds.add("backup_import_apply");
     const controller = new AbortController();
-    const request = { rowRevision: "rows", files: {}, programs: {}, programResults: {}, credentials: {} };
-    const restore = applyFullBackup("task", request, () => {}, controller.signal).catch((error) => error);
+    const request = { files: {}, programs: {}, programResults: {}, credentials: {} };
+    const review = (await prepareFullBackupImport("a synthetic backup password", controller.signal))!;
+    const restore = review.apply(request).catch((error) => error);
     while (!pending.some((item) => item.command === "backup_import_apply")) await tick();
     controller.abort();
     await tick();

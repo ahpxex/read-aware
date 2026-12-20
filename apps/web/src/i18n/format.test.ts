@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dateFormatter, formatDate, formatDuration, formatRelativeTime, numberFormatter } from "./format";
+import { dateFormatter, formatBytes, formatDate, formatDuration, formatRelativeTime, numberFormatter } from "./format";
 import { initI18n } from ".";
 import { i18n } from "./instance";
 
@@ -39,5 +39,19 @@ test("relative times read in the largest unit that fits, in the app language", a
   expect(formatRelativeTime(now - 400 * 24 * 3_600_000, now)).toBe("last year");
   await i18n.changeLanguage("zh-Hans");
   expect(formatRelativeTime(now - 5 * 60_000, now)).toBe("5分钟前");
+  await i18n.changeLanguage("en");
+});
+
+test("sizes read with one decimal at most, in the language's own units", async () => {
+  await initI18n("en");
+  await i18n.changeLanguage("en");
+  const MB = 1024 * 1024;
+  expect(formatBytes(512)).toBe("512B");
+  expect(formatBytes(12_345_678)).toBe("11.8 MB");
+  expect(formatBytes(50 * MB)).toBe("50 MB");
+  expect(formatBytes(1024 * MB)).toBe("1 GB");
+  expect(formatBytes(412.4 * MB)).toBe("412 MB");
+  await i18n.changeLanguage("fr");
+  expect(formatBytes(10 * 1024 * MB)).toMatch(/^10\sGo$/u); // a narrow no-break space
   await i18n.changeLanguage("en");
 });

@@ -1,0 +1,85 @@
+/**
+ * The relay's view of the connected account — email, plan, and usage against
+ * that plan's limits — as one snapshot every surface reads: the Account page,
+ * Data & Sync's upload backlog, and the AI settings' built-in models. The
+ * local store keeps only the opaque account id (identity lives on the relay),
+ * so the snapshot is fetched while one of those surfaces is showing, again
+ * when a quota block starts or clears, and when a paid checkout returns to
+ * the app — a buyer coming back can still have the same page open.
+ *
+ * The snapshot belongs to one connection: a sign-out, a new sign-in or a
+ * switch to a plugin transport (each bumps the scheduler's connection
+ * generation) leaves the previous account's numbers unread.
+ */
+import type { SyncTier, SyncTierLimits } from "@read-aware/core";
+import { createLogger } from "../logger";
+import { getSyncConnectionGeneration, getSyncStatusSnapshot, syncRelayClient } from "./sync-scheduler";
+
+export type SyncAccountInfo = {
+  email: string;
+  blobBytesUsed: number;
+  eventsUsed: number;
+  /** Built-in AI credits consumed this UTC month. */
+  aiCreditsUsed: number;
+  tier: SyncTier;
+  hasBilling: boolean;
+  limits: SyncTierLimits;
+};
+
+const log = createLogger("sync");
+
+let snapshot: { generation: number; info: SyncAccountInfo } | null = null;
+let inFlight: { generation: number; request: Promise<void> } | null = null;
+const listeners = new Set<() => void>();
+
+function publish(next: typeof snapshot) {
+  snapshot = next;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeSyncAccountInfo(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The current connection's account, or null before the relay first answers. */
+export function getSyncAccountInfoSnapshot(): SyncAccountInfo | null {
+  return snapshot && snapshot.generation === getSyncConnectionGeneration() ? snapshot.info : null;
+}
+
+/**
+ * Ask the relay for the account again. Concurrent callers on one connection
+ * share a request. A failure keeps the last answer (offline, an expired
+ * session) and leaves a trace, so "the plan never loads" stays diagnosable.
+ */
+export function refreshSyncAccountInfo(): Promise<void> {
+  const status = getSyncStatusSnapshot();
+  if (!status.accountConnected || status.backend !== "relay") return Promise.resolve();
+  const generation = getSyncConnectionGeneration();
+  if (inFlight?.generation === generation) return inFlight.request;
+  const request = syncRelayClient()
+    .account()
+    .then((account) => {
+      if (generation !== getSyncConnectionGeneration()) return;
+      publish({
+        generation,
+        info: {
+          email: account.email,
+          blobBytesUsed: account.blobBytesUsed,
+          eventsUsed: account.eventsUsed,
+          aiCreditsUsed: account.aiCreditsUsed,
+          tier: account.tier,
+          hasBilling: account.hasBilling ?? false,
+          limits: account.limits,
+        },
+      });
+    })
+    .catch((error: unknown) => {
+      log.warn("sync account info fetch failed", error);
+    })
+    .finally(() => {
+      if (inFlight?.request === request) inFlight = null;
+    });
+  inFlight = { generation, request };
+  return request;
+}

@@ -1,61 +1,27 @@
 /**
- * The relay's view of the connected account — email, tier, and usage against
- * that tier's quotas. The local store only keeps the opaque account id
- * (identity lives on the relay), so the human-readable line in Data & Sync is
- * fetched on mount and when a quota block starts or clears. A user returning
- * from an upgrade can still have the same settings panel open.
+ * React face of the relay account snapshot (platform/sync/account-info): the
+ * email, plan and usage the Account page, Data & Sync and AI settings show.
+ * While `active`, the snapshot is refreshed on mount and whenever a quota
+ * block starts or clears; every reader shares the one snapshot.
  */
-import { useEffect, useState } from "react";
-import { createLogger } from "../../../platform/logger";
-import type { SyncTier, SyncTierLimits } from "@read-aware/core";
-import { isTauri } from "../../../platform/environment";
-import { syncRelayClient } from "../../../platform/sync/sync-scheduler";
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  getSyncAccountInfoSnapshot,
+  refreshSyncAccountInfo,
+  subscribeSyncAccountInfo,
+  type SyncAccountInfo,
+} from "../../../platform/sync/account-info";
 
-export type SyncAccountInfo = {
-  email: string;
-  blobBytesUsed: number;
-  eventsUsed: number;
-  aiCreditsUsed: number;
-  tier: SyncTier;
-  hasBilling: boolean;
-  limits: SyncTierLimits;
-};
+export type { SyncAccountInfo };
 
-const log = createLogger("sync");
-
-export function useSyncAccountInfo(connected: boolean, quotaBlocked = false): SyncAccountInfo | null {
-  const [info, setInfo] = useState<SyncAccountInfo | null>(null);
+/** `active` = connected through the relay and a surface wants the numbers. */
+export function useSyncAccountInfo(active: boolean, quotaBlocked = false): SyncAccountInfo | null {
+  const info = useSyncExternalStore(subscribeSyncAccountInfo, getSyncAccountInfoSnapshot, getSyncAccountInfoSnapshot);
 
   useEffect(() => {
-    if (!connected || !isTauri()) {
-      setInfo(null);
-      return;
-    }
-    let cancelled = false;
-    void syncRelayClient()
-      .account()
-      .then((account) => {
-        if (!cancelled) {
-          setInfo({
-            email: account.email,
-            blobBytesUsed: account.blobBytesUsed,
-            eventsUsed: account.eventsUsed,
-            aiCreditsUsed: account.aiCreditsUsed,
-            tier: account.tier,
-            hasBilling: account.hasBilling ?? false,
-            limits: account.limits,
-          });
-        }
-      })
-      .catch((error) => {
-        // Offline or expired session: the panel falls back to the account id,
-        // but leave a trace so "quota numbers never load" is diagnosable.
-        log.warn("sync account info fetch failed", error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [connected, quotaBlocked]);
+    // Failures are logged by the store and leave the last answer in place.
+    if (active) void refreshSyncAccountInfo();
+  }, [active, quotaBlocked]);
 
-  return info;
+  return active ? info : null;
 }

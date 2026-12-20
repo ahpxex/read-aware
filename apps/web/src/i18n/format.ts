@@ -66,6 +66,33 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
   return numberFormatter(currentLocale(), options).format(value);
 }
 
+const BYTE_UNITS = ["kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
+
+/**
+ * A file or storage size with one decimal at most, in the language's own unit
+ * names: `11.8 MB`, `1 GB`, `50 Mo`, `10 ГБ`. Steps are 1024, as storage
+ * limits are counted.
+ */
+export function formatBytes(bytes: number): string {
+  const locale = currentLocale();
+  const size = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  if (size < 1024)
+    return numberFormatter(locale, { style: "unit", unit: "byte", unitDisplay: "narrow" }).format(Math.round(size));
+  let value = size;
+  let unit: (typeof BYTE_UNITS)[number] = BYTE_UNITS[0];
+  for (const next of BYTE_UNITS) {
+    value /= 1024;
+    unit = next;
+    if (value < 1024) break;
+  }
+  return numberFormatter(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "short",
+    maximumFractionDigits: value >= 100 ? 0 : 1,
+  }).format(value);
+}
+
 /** Wall-clock time, hour/minute in the locale's own cycle — like a status-bar clock. */
 export function formatTime(value: number | Date): string {
   return dateFormatter(currentLocale(), { hour: "2-digit", minute: "2-digit" }).format(toDate(value));

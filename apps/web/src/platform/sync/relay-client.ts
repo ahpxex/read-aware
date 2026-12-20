@@ -20,6 +20,7 @@ import {
   type AccountResponse,
   type AuthRequestResponse,
   type AuthVerifyResponse,
+  type BillingCheckoutBody,
   type BillingPlanId,
   type BillingSessionResponse,
   type BlobDeletionsResponse,
@@ -358,9 +359,16 @@ export function createRelayClient(options: RelayClientOptions) {
     async deleteAccount(): Promise<void> {
       await request("DELETE", "/v1/account");
     },
-    /** Hosted Stripe checkout for a plan — the URL opens in the system browser. */
-    async createCheckout(plan: BillingPlanId, locale?: string): Promise<string> {
-      const res = await json("POST", "/v1/billing/checkout", { plan, locale });
+    /**
+     * Hosted Stripe checkout for a plan — the URL opens in the system browser.
+     * With a billing ticket the relay binds the checkout to this account and
+     * sends the buyer back into the app (readaware://billing/success) once it
+     * is paid; without one it falls back to the session bearer, which returns
+     * to the pricing page instead.
+     */
+    async createCheckout(plan: BillingPlanId, options: { locale?: string; ticket?: string } = {}): Promise<string> {
+      const body: BillingCheckoutBody = { plan, ...options };
+      const res = await json("POST", "/v1/billing/checkout", body);
       return parseJson<BillingSessionResponse>(res).url;
     },
     /**

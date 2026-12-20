@@ -219,8 +219,12 @@ export type AccountResponse = {
 // ── /v1/billing ──────────────────────────────────────────────────────────────
 
 export type BillingPlanId = "sync" | "pro" | "max";
-/** POST /v1/billing/checkout — bearer optional (signed-out = web checkout). */
-export type BillingCheckoutBody = { plan: BillingPlanId; locale?: string };
+/**
+ * POST /v1/billing/checkout — bearer optional (signed-out = web checkout).
+ * `ticket` (from POST /v1/billing/ticket) binds the checkout to that account
+ * and returns the buyer to the app; `locale` is the landing's path prefix.
+ */
+export type BillingCheckoutBody = { plan: BillingPlanId; locale?: string; ticket?: string };
 /** Both checkout and portal answer with a hosted-page URL to open. */
 export type BillingSessionResponse = { url: string };
 

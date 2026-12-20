@@ -5159,7 +5159,7 @@ and disposes subscriptions. Captured methods cannot regain authority after stop.
 | --- | --- |
 | `shelf` | `collectionId?: string|null` (omitted means root), `selection?: { active: boolean, bookIds: string[] }`; omitted selection clears it |
 | `agent`, `stats`, `annotations` | Open the native Context, statistics, or highlights & notes surface (`annotations` since UI 1.18) |
-| `settings` | `section?`, default `general`; ten built-ins: general, appearance, reading, reminders, ai, plugins, menus, shortcuts, dataSync, about; `plugin:<id>` only for an enabled plugin declaring settings |
+| `settings` | `section?`, default `general`; eleven built-ins: account, general, appearance, reading, reminders, ai, plugins, menus, shortcuts, dataSync, about; `plugin:<id>` only for an enabled plugin declaring settings |
 | `search` | `query?`, default empty, at most 4096 UTF-16 code units; opens the existing command palette, not full-book search or a new filtered shelf |
 
 Shelf selection accepts at most 1000 IDs, each nonblank and at most 256 UTF-16
@@ -5997,11 +5997,13 @@ sync service). The relay keeps its automatic cadence. A transport's whole
 user-facing surface — connect ritual, status with the manual-cadence reminder,
 sync now, backlog, disconnect — lives on the providing plugin's own settings
 section (`TransportSyncGroup` under the plugin's declared settings), never in
-Data & Sync; that panel only shows a pointer row while a transport is bound,
-and offers the disconnect itself only when the providing plugin is gone. Host
-sync flows route accordingly: `hostSyncFlows.request({ action: "connect",
-transportRef })` and a disconnect while bound to a registered transport
-navigate to `plugin:<pluginId>`; relay flows navigate to `dataSync`.
+Account or Data & Sync; those pages only show a pointer while a transport is
+bound, and Account offers the disconnect itself only when the providing plugin
+is gone. Host sync flows route accordingly: `hostSyncFlows.request({ action:
+"connect", transportRef })` and a disconnect while bound to a registered
+transport navigate to `plugin:<pluginId>`; relay flows (sign-in, sign-out,
+account deletion, upgrade, billing) navigate to `account`, the settings page
+that owns the signed-in account, its plan and usage.
 
 First party: `plugins/webdav-sync` (marketplace-distributed, not bundled).
 
@@ -6469,7 +6471,8 @@ login, disconnect, deletion or purchase.
 entries, not configured endpoints or credentials. Relay sign-in needs no ref.
 `requestFlow({action,transportRef?}, {signal?})` accepts `connect`, `disconnect`,
 `delete-account`, `upgrade`, `billing`; only connect accepts a transport ref.
-It navigates to Data & Sync and invokes the mounted native owner. Login still
+It navigates to Account (a transport connect or disconnect to the providing
+plugin's section) and invokes the mounted native owner. Login still
 requires identity confirmation and the host-only passphrase; disconnect and
 remote account deletion still require their existing native confirmation.
 Deletion holds the shared connection gate across remote wipe and local disconnect;

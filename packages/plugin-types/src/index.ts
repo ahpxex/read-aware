@@ -2680,7 +2680,7 @@ export type PluginSyncTransportSession = {
 export type PluginSyncTransport = {
   /** Unique within the plugin. */
   id: string;
-  /** Backend name shown in Settings → Data & Sync (e.g. "WebDAV"). */
+  /** Backend name shown in Settings → Account and Data & Sync (e.g. "WebDAV"). */
   label: PluginText;
   /**
    * Build a session from the plugin's CURRENT settings. Must not touch the

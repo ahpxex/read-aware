@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
 import { statSync } from "node:fs";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import { storedInTheClear, SYNCED, syncNow, syncStatus } from "./sync";
@@ -10,8 +10,10 @@ import {
   bookPage,
   closeSettings,
   coverOf,
+  escapeRegExp,
   goTo,
   goToChapter3,
+  leaveReader,
   openBook,
   openReaderPanel,
   openSettings,
@@ -191,6 +193,194 @@ describe("two devices syncing through a ReadAware account", () => {
     await expect(
       second.getByRole("region", { name: "All books" }).getByRole("button", { name: /^“Kent Beck”/ }),
     ).toBeVisible();
+    await goTo(second, "Library");
+  });
+});
+
+/** The library's Notes section lists the highlight that begins with `text`. */
+function highlightListed(app: App, text: string): Locator {
+  return app
+    .getByRole("region", { name: "All books" })
+    .getByRole("button", { name: new RegExp(`^“${escapeRegExp(text)}”`) });
+}
+
+/**
+ * Highlights `text` in the paragraph matching `passage` on the first page of
+ * Refactoring's chapter 3, with a note when one is given, and leaves the book.
+ */
+async function highlight(app: App, passage: RegExp, text: string, note?: string): Promise<void> {
+  await goTo(app, "Library");
+  await openBook(app, BOOKS.refactoring.title);
+  await goToChapter3(app);
+  await bookPage(app).getByText(passage).selectText({ text });
+  if (note === undefined) {
+    await app.getByRole("button", { name: "Highlight", exact: true }).click();
+  } else {
+    await app.getByRole("button", { name: "Add a note" }).click();
+    const editor = app.getByRole("group", { name: "Notes on this passage" });
+    await editor.getByRole("textbox", { name: "Your note" }).fill(note);
+    await editor.getByRole("textbox", { name: "Your note" }).press("ControlOrMeta+Enter");
+    await expect(editor).toHaveCount(0);
+  }
+  await backToShelf(app);
+}
+
+/**
+ * Stars and unstars Refactoring `count` times through the domain command, as a
+ * long reading session's worth of changes (an odd count leaves it starred).
+ */
+async function starRepeatedly(app: App, count: number): Promise<void> {
+  const books = await app.invoke<Array<{ id: string; title: string }>>("library_load");
+  const book = books.find(({ title }) => title === BOOKS.refactoring.title);
+  if (!book) throw new Error("Refactoring is not on the shelf");
+  await app.evaluate(
+    async ({ module, bookId, count }) => {
+      type Events = {
+        commitDomainEvents(draft: { type: string; payload: Record<string, unknown> }): Promise<unknown>;
+      };
+      const { commitDomainEvents } = (await import(module)) as Events;
+      for (let index = 0; index < count; index++)
+        await commitDomainEvents({ type: "book.starred", payload: { bookId, starred: index % 2 === 0 } });
+    },
+    { module: "/src/platform/domain-events.ts", bookId: book.id, count },
+    { timeout: 180_000 },
+  );
+}
+
+/** Whether Refactoring is starred in the app's store. */
+async function starred(app: App): Promise<boolean> {
+  const books = await app.invoke<Array<{ title: string; starred?: boolean }>>("library_load");
+  return books.find(({ title }) => title === BOOKS.refactoring.title)?.starred === true;
+}
+
+/** Paragraphs on the first page of chapter 3, and words in them to highlight. */
+const DILEMMA = /^Now comes the dilemma/;
+const FIRST_EDITION = /^When I was writing the first edition/;
+const BY_NOW = /^By now you have a good idea/;
+
+describe("three devices on one account, apart for a while", () => {
+  let relay: LocalRelay;
+  let first: LaunchedApp;
+  let second: LaunchedApp;
+  let third: LaunchedApp;
+
+  beforeAll(async () => {
+    relay = await LocalRelay.start();
+    [first, second, third] = await Promise.all([
+      launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] }),
+      launchReadAware(),
+      launchReadAware(),
+    ]);
+  });
+  afterAll(async () => {
+    await Promise.all([first?.close(), second?.close(), third?.close()]);
+    await relay?.stop();
+  });
+  // Each scenario starts from the shelf, so one that fails in a book does not
+  // take the following ones down with it.
+  afterEach(async () => {
+    await Promise.all([first, second, third].map((app) => leaveReader(app)));
+  });
+
+  test("a third device joins and receives the shelf", async () => {
+    await connectAccount(first, "new");
+    await connectAccount(second, "existing");
+    await connectAccount(third, "existing");
+    for (const app of [second, third]) {
+      await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible({ timeout: 30_000 });
+      await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
+      // Opening the book brings its file down, so it opens later without the relay.
+      await openBook(app, BOOKS.refactoring.title);
+      await backToShelf(app);
+    }
+  });
+
+  test("a device that quit with a change unsent comes back to a long backlog and still sends its change", async () => {
+    await relay.halt();
+    try {
+      // Made while the relay is unreachable, then the app quits: the change
+      // has to leave on a later launch.
+      await highlight(second, BY_NOW, "mechanics");
+      second = await second.restart();
+      await starRepeatedly(first, 1001);
+    } finally {
+      await relay.resume();
+    }
+    assert(await starred(first)).toBe(true);
+
+    await syncNow(first, dataAndSync);
+    await syncNow(second, dataAndSync);
+    await syncNow(third, dataAndSync);
+    await syncNow(first, dataAndSync);
+    for (const app of [second, third])
+      await expect(app.getByRole("button", { name: `Unstar ${BOOKS.refactoring.title}`, exact: true })).toBeVisible();
+    for (const app of [first, third]) {
+      await goTo(app, "Notes");
+      await expect(highlightListed(app, "mechanics")).toBeVisible();
+      await goTo(app, "Library");
+    }
+  });
+
+  test("a book left open on one device does not take back the page read further on another", async () => {
+    // The first device opens the book at chapter 1 and leaves it open.
+    await openBook(first, BOOKS.refactoring.title);
+    const contents = await openReaderPanel(first, "Table of contents");
+    await contents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(contents).not.toBeInViewport();
+    await expect(bookPage(first).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
+
+    // Later the reader goes on to chapter 3 on another device.
+    await openBook(third, BOOKS.refactoring.title);
+    await goToChapter3(third);
+    await backToShelf(third);
+    await syncNow(third, dataAndSync);
+
+    // The open book lays itself out again (a resize, a font arriving) without
+    // the reader turning a page, and only then is closed.
+    await first.setViewport({ width: 1100, height: 760 });
+    await Bun.sleep(1_000);
+    await first.setViewport({ width: 1280, height: 800 });
+    await Bun.sleep(1_000);
+    await backToShelf(first);
+    await syncNow(first, dataAndSync);
+    await syncNow(third, dataAndSync);
+
+    for (const app of [third, first]) {
+      await openBook(app, BOOKS.refactoring.title);
+      await expect(bookPage(app).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport({
+        timeout: 20_000,
+      });
+      await backToShelf(app);
+    }
+  });
+
+  test("changes made on two devices while the relay is down meet once it is back, without pressing anything", async () => {
+    await relay.halt();
+    try {
+      // Each device tries, fails, and keeps its change.
+      await highlight(first, FIRST_EDITION, "Zurich");
+      await highlight(third, DILEMMA, "instance variable");
+    } finally {
+      await relay.resume();
+    }
+
+    await goTo(first, "Notes");
+    await goTo(third, "Notes");
+    await expect(highlightListed(first, "instance variable")).toBeVisible({ timeout: 60_000 });
+    await expect(highlightListed(third, "Zurich")).toBeVisible({ timeout: 60_000 });
+    await goTo(first, "Library");
+    await goTo(third, "Library");
+  });
+
+  test("a note too long for one message does not hold back what is written after it", async () => {
+    // About 60 KB of UTF-8, more once encrypted and encoded.
+    const note = "读书".repeat(10_000);
+    await highlight(first, DILEMMA, "programming aesthetics", note);
+    await highlight(first, FIRST_EDITION, "newborn daughter");
+    // Both leave by themselves shortly after they are made.
+    await goTo(second, "Notes");
+    await expect(highlightListed(second, "newborn daughter")).toBeVisible({ timeout: 60_000 });
+    await expect(highlightListed(second, "programming aesthetics")).toBeVisible();
     await goTo(second, "Library");
   });
 });

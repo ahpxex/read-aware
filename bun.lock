@@ -29,7 +29,7 @@
         "@read-aware/plugin-tts": "workspace:*",
       },
       "devDependencies": {
-        "@ahpx/understudy": "0.1.1",
+        "@ahpx/understudy": "0.2.0",
         "@tauri-apps/cli": "^2.12.4",
         "@types/bun": "1.4.4",
         "fflate": "0.8.3",
@@ -365,7 +365,7 @@
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.4.4", "", {}, "sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg=="],
 
-    "@ahpx/understudy": ["@ahpx/understudy@0.1.1", "", { "bin": { "understudy": "src/cli.ts" } }, "sha512-hR9wdj43LNBu9XV76tj7+w/HsW3rp3vXLa1LtCBi9SMBkwnOxxlL60wZC9U5eOaeXCSYk67vBBEbzA3BH7JOog=="],
+    "@ahpx/understudy": ["@ahpx/understudy@0.2.0", "", { "bin": { "understudy": "src/cli.ts" } }, "sha512-fofGw3T8eq6Zbo22VoZ+Xn4nmJkTW01BprsTzrOA2gUKieplS7Raccv1f35ZUxo3EK8JpAXLAbo4OYa5zm/5pw=="],
 
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@0.129.0", "", { "dependencies": { "json-schema-to-ts": "^3.1.1", "standardwebhooks": "^1.0.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-MH7LB20kNpGLUpPTe2OG5XvL/KhX8HUO9XyBaFjgFk6TLS4Xjt0VPIuMKywe7POKKPslX+QxSlVok9e+8kG5Nw=="],
 

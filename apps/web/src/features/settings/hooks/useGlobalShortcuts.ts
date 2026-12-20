@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { subscribeToAppKeyDown } from "../../../platform/app-keydown";
+import { subscribeToAppKeyDown } from "@/platform/app-keydown";
 import { appShortcutForEvent } from "../lib/shortcut-dispatch";
 
 type GlobalShortcutHandlers = {

@@ -6,8 +6,8 @@
  * holds — so importing the same file again adds nothing.
  */
 import { errorCode, type HighlightColor, type HighlightStyle } from "@read-aware/core";
-import type { DomainActor } from "../../../../platform/domain-actor";
-import type { BookQuoteLocations, BookQuoteResult } from "../../../library";
+import type { DomainActor } from "@/platform/domain-actor";
+import type { BookQuoteLocations, BookQuoteResult } from "@/features/library";
 import type { Annotation } from "../annotation-types";
 import type { ImportedAnnotationRecord } from "../annotation-db";
 import { placeAnnotations } from "./annotation-placement";

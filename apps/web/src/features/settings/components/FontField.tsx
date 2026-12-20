@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { CloudArrowDown, Plus, Trash } from "@phosphor-icons/react";
 import { Button, Caption, IconButton, InlineError, SearchSelect, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { fontMeta } from "../lib/font-meta";
 import { useFontChoices, type FontChoicesOptions } from "../hooks/useFontChoices";
 import { useUserFontManager } from "../hooks/useUserFontManager";

@@ -3,40 +3,40 @@
  * stay under /foliate-js/ so PDF workers and other relative assets remain static.
  */
 import type { StoredBookSource } from "./reader-types";
-import type { Book as FoliateBook, LanguageMap as FoliateLanguageMap } from "../../../../foliate-js/src/book";
-import type { View as FoliateView, Renderer as FoliateRenderer } from "../../../../foliate-js/src/view";
-import type { EngineAPI } from "../../../../foliate-js/src/engine-api";
-import type { DrawFunction } from "../../../../foliate-js/src/overlayer";
-import { buildChapterMap, type ChapterMap } from "../../../../foliate-js/src/chapter-map";
+import type { Book as FoliateBook, LanguageMap as FoliateLanguageMap } from "@foliate/book";
+import type { View as FoliateView, Renderer as FoliateRenderer } from "@foliate/view";
+import type { EngineAPI } from "@foliate/engine-api";
+import type { DrawFunction } from "@foliate/overlayer";
+import { buildChapterMap, type ChapterMap } from "@foliate/chapter-map";
 
 export type { FoliateBook, FoliateLanguageMap, FoliateView, FoliateRenderer };
 export type {
   BookMetadata as FoliateMetadata,
   TOCItem as FoliateTocItem,
   ResolvedNavigation as FoliateResolved,
-} from "../../../../foliate-js/src/book";
+} from "@foliate/book";
 export type {
   RelocateReason as FoliateRelocateReason,
   LoadDetail as FoliateLoadDetail,
   EnterLayoutDetail as FoliateEnterLayoutDetail,
   Content as FoliateContent,
   EdgeDetail as FoliateEdgeDetail,
-} from "../../../../foliate-js/src/renderer";
+} from "@foliate/renderer";
 export type {
   Annotation as FoliateAnnotation,
   DrawAnnotationDetail as FoliateDrawAnnotationDetail,
   ShowAnnotationDetail as FoliateShowAnnotationDetail,
   LinkDetail as FoliateLinkDetail,
   ViewRelocateDetail as FoliateRelocateDetail,
-} from "../../../../foliate-js/src/view";
+} from "@foliate/view";
 export type {
   FootnoteHandler as FoliateFootnoteHandler,
   FootnoteRenderDetail as FoliateFootnoteRenderDetail,
   FootnoteBeforeRenderDetail as FoliateFootnoteBeforeRenderDetail,
-} from "../../../../foliate-js/src/footnotes";
-import type { FootnoteHandler as FoliateFootnoteHandler } from "../../../../foliate-js/src/footnotes";
-export type { Overlayer as FoliateOverlayer } from "../../../../foliate-js/src/overlayer";
-export type { ChapterMap, ChapterMapEntry } from "../../../../foliate-js/src/chapter-map";
+} from "@foliate/footnotes";
+import type { FootnoteHandler as FoliateFootnoteHandler } from "@foliate/footnotes";
+export type { Overlayer as FoliateOverlayer } from "@foliate/overlayer";
+export type { ChapterMap, ChapterMapEntry } from "@foliate/chapter-map";
 export type FoliateHighlightFn = DrawFunction;
 export type FoliateDrawFns = Pick<EngineAPI["Overlayer"], "highlight" | "underline">;
 const FOLIATE_BASE = "/foliate-js";

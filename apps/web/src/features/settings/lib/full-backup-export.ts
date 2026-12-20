@@ -1,8 +1,8 @@
 import { AppError } from "@read-aware/core";
-import { Channel, invoke } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
-import { withSyncBackup } from "../../../platform/sync/sync-scheduler";
+import { Channel, invoke } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
+import { withSyncBackup } from "@/platform/sync/sync-scheduler";
 import { withBackupCapture } from "./backup-capture";
 import {
   createFullBackupExport,

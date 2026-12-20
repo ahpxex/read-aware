@@ -1,10 +1,10 @@
-import type { Book } from "../../foliate-js/src/book";
+import type { Book } from "@foliate/book";
 import { makeEPUBFixture } from "../fixtures/foliate-epub";
 import { anchorRangeOf, rendererOf } from "./runtime-assertions";
 
 type Modules = {
-  epub: typeof import("../../foliate-js/src/epub");
-  view: typeof import("../../foliate-js/src/view");
+  epub: typeof import("@foliate/epub");
+  view: typeof import("@foliate/view");
 };
 type Result = { name: string; passed: boolean; details?: string };
 

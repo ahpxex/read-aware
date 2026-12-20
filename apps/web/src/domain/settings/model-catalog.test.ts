@@ -1,9 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import type { CatalogState } from "@read-aware/agent";
-import { modelCatalog } from "../../features/ai/lib/model-catalog";
-import { buildPluginContext } from "../../features/plugins/runtime/plugin-context";
-import { createSettingsPort } from "../../features/ai/agent/ports/settings-port";
+import { modelCatalog } from "@/features/ai/lib/model-catalog";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { createSettingsPort } from "@/features/ai/agent/ports/settings-port";
 
 test("cached model metadata is paged and path-authorized without private selection or network", async () => {
   let state: CatalogState = {

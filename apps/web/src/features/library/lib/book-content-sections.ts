@@ -1,4 +1,4 @@
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 
 /** Chapter extraction may retain either a resolved href or a canonical spine id. */
 export async function contentSections(

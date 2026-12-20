@@ -4,10 +4,10 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { AppError, createContextBundle, type ContextBundle, type ContextBundleSelector } from "@read-aware/core";
-import { initI18n } from "../src/i18n";
-import { contextBundleSettingsHost, useContextBundles } from "../src/features/settings/hooks/useContextBundles";
-import { ContextBundlesGroup } from "../src/features/settings/sections/ContextBundlesGroup";
-import type { ResourceOwner } from "../src/services/resource-owner";
+import { initI18n } from "@/i18n";
+import { contextBundleSettingsHost, useContextBundles } from "@/features/settings/hooks/useContextBundles";
+import { ContextBundlesGroup } from "@/features/settings/sections/ContextBundlesGroup";
+import type { ResourceOwner } from "@/services/resource-owner";
 
 if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
   function environment() {

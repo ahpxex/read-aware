@@ -5,8 +5,8 @@
  */
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
-import { useTranslation } from "../../../i18n";
-import type { TopNav } from "../../../state/ui";
+import { useTranslation } from "@/i18n";
+import type { TopNav } from "@/state/ui";
 import {
   actionEnabled,
   actionVisible,
@@ -14,7 +14,7 @@ import {
   headerActionsAtom,
   renderPluginIcon,
   type RegisteredHeaderAction,
-} from "../../plugins";
+} from "@/features/plugins";
 import { isPluginPage } from "../lib/menu-catalog";
 import { coreDestination, type CoreDestinationMeta } from "../lib/menu-registry";
 import { pluginMenuId } from "../state/menu-config";

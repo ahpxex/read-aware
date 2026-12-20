@@ -8,9 +8,9 @@ import { DEFAULT_CUSTOM_OPENAI_API, type CustomOpenAIApi } from "@read-aware/age
 import { Accordion, Button, Caption, Divider, IconButton, Select, Stack, TextField, Toggle } from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { Trans, useTranslation } from "../../../i18n";
-import { useExternalLink } from "../../../hooks/useExternalLink";
-import { useReactiveSetting } from "../../../hooks/useReactiveSetting";
+import { Trans, useTranslation } from "@/i18n";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { useReactiveSetting } from "@/hooks/useReactiveSetting";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
@@ -34,7 +34,7 @@ import {
   type AIConfig,
   type AIProvider,
   type ThinkingLevel,
-} from "../../ai/lib/ai-config";
+} from "@/features/ai/lib/ai-config";
 import { ModelField } from "./ModelField";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 

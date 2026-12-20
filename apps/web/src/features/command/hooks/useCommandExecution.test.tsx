@@ -4,11 +4,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { AppError, type HostCommandReceipt } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import type { CommandItem } from "../lib/build-commands";
 import { useCommandExecution, type NativeCommandExecutor } from "./useCommandExecution";
-import { LocalWriteFailureToasts } from "../../../components/LocalWriteFailureToasts";
-import { emitAppEvent } from "../../../platform/app-events";
+import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
+import { emitAppEvent } from "@/platform/app-events";
 
 if (process.env.COMMAND_EXECUTION_CASE === "1") {
   test("palette waits, isolates frames, reports truthful failures and cancels explicit dismissal", async () => {

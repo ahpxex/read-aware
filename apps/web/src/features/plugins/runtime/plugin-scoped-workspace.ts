@@ -1,5 +1,5 @@
-import { observeSnapshot } from "../../../domain/snapshot-observation";
-import { stampEventCause, copyEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { observeSnapshot } from "@/domain/snapshot-observation";
+import { stampEventCause, copyEventCause, type DomainActor } from "@/platform/domain-actor";
 import {
   AppError,
   errorCode,
@@ -20,12 +20,12 @@ import {
   runFenced,
   type CurrentBookSnapshot,
   type PluginBookAccessPolicy,
-} from "../../../domain/plugin-object-access";
-import type { WorkspaceService, WorkspaceView } from "../../../services/workspace";
-import type { actorHostCommands } from "../../../services/host-command-runtime";
-import { createLogger } from "../../../platform/logger";
+} from "@/domain/plugin-object-access";
+import type { WorkspaceService, WorkspaceView } from "@/services/workspace";
+import type { actorHostCommands } from "@/services/host-command-runtime";
+import { createLogger } from "@/platform/logger";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
-import { settled } from "../../../platform/write-settlement";
+import { settled } from "@/platform/write-settlement";
 
 type Ui = PluginContext["services"]["ui"];
 type Reader = { current(): CurrentBookSnapshot; observe(handler: (source?: object) => void): () => void };

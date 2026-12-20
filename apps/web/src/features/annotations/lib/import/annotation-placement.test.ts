@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { BookQuoteMatch, BookQuoteResult } from "../../../library";
+import type { BookQuoteMatch, BookQuoteResult } from "@/features/library";
 import { hintedSection, placeAnnotations } from "./annotation-placement";
 import type { ImportedAnnotation } from "./imported-annotations";
 

@@ -16,7 +16,7 @@ import {
   type FixedLayoutFit,
   type FixedLayoutZoom,
   type PanAxis,
-} from "../../../../foliate-js/src/fixed-zoom";
+} from "@foliate/fixed-zoom";
 import type { TFunction } from "i18next";
 
 export {

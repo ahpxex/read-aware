@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { resourceAdapter } from "../../../services/resources";
+import { resourceAdapter } from "@/services/resources";
 import { buildPluginContext } from "./plugin-context";
 import { describeContext } from "./plugin-worker-host";
 

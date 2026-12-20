@@ -11,12 +11,12 @@ import {
   Toggle,
   iconButtonClassName,
 } from "@read-aware/ui";
-import { useLocale, useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { pluginDisplayName } from "../../../i18n/plugin-text";
-import { libraryBooksAtom } from "../../library";
-import { installedPluginsAtom } from "../../plugins";
-import { SettingsGroup, SettingsPage } from "../../settings";
+import { useLocale, useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { pluginDisplayName } from "@/i18n/plugin-text";
+import { libraryBooksAtom } from "@/features/library";
+import { installedPluginsAtom } from "@/features/plugins";
+import { SettingsGroup, SettingsPage } from "@/features/settings";
 import { useReminderActions } from "../hooks/useReminderActions";
 import { useReminderEditor } from "../hooks/useReminderEditor";
 import { useReminders } from "../hooks/useReminders";
@@ -24,7 +24,7 @@ import { useReceiveReminders } from "../hooks/useReceiveReminders";
 import { useReadingNotifications } from "../hooks/useReadingNotifications";
 import { refreshReminders } from "../lib/reminders-store";
 import { momentLabel, scheduleSummary } from "../lib/reminder-summary";
-import { REMINDERS_MAX, remindersFull } from "../../../domain/reminders";
+import { REMINDERS_MAX, remindersFull } from "@/domain/reminders";
 import { ReadingNotificationsGroup } from "./ReadingNotificationsGroup";
 import { ReminderDialog } from "./ReminderDialog";
 

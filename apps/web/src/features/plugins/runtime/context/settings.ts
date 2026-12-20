@@ -1,4 +1,4 @@
-import type { PluginContext } from "../../lib/plugin-types";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
 /** The settings domain as seen by one actor: queries, commands and tracked change events. */

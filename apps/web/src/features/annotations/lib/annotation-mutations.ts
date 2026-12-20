@@ -1,14 +1,14 @@
-import type { DomainActor } from "../../../platform/domain-actor";
-import { runDomainWrite } from "../../../platform/domain-write-gate";
+import type { DomainActor } from "@/platform/domain-actor";
+import { runDomainWrite } from "@/platform/domain-write-gate";
 import {
   AppError,
   validateAnnotationMutations,
   type AnnotationCommitResult,
   type AnnotationMutation,
 } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "../../../platform/domain-events";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "@/platform/domain-events";
 import type { Annotation } from "./annotation-types";
 
 export async function inspectAnnotation(

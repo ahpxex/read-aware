@@ -1,4 +1,4 @@
-import type { UserFontEntry } from "../../../domain/fonts";
+import type { UserFontEntry } from "@/domain/fonts";
 
 /** "TTF · 1.4 MB" — the file facts under an imported font's parsed name. */
 export function fontMeta(font: UserFontEntry, syncing: string): string {

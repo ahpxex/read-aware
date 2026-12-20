@@ -9,9 +9,9 @@
 import { useState, type ReactNode } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { Caption } from "@read-aware/ui";
-import { useTranslation } from "../../../../i18n";
-import { useReferenceBooks } from "../../hooks/useReferenceBooks";
-import type { ChatBookReference, ChatReferencePart, ChatWordReference } from "../../lib/chat-types";
+import { useTranslation } from "@/i18n";
+import { useReferenceBooks } from "@/features/ai/hooks/useReferenceBooks";
+import type { ChatBookReference, ChatReferencePart, ChatWordReference } from "@/features/ai/lib/chat-types";
 import { BookReferenceCard } from "./BookReferenceCard";
 import { WordReferenceCard } from "./WordReferenceCard";
 import { WebImageCard } from "./WebImageCard";

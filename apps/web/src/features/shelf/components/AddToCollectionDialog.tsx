@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Plus, Prohibit } from "@phosphor-icons/react";
 import { Button, Dialog, ScrollArea, TextField, surfaceBleedClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import type { Collection } from "../../library/lib/library-types";
+import { useTranslation } from "@/i18n";
+import type { Collection } from "@/features/library/lib/library-types";
 
 type AddToCollectionDialogProps = {
   open: boolean;

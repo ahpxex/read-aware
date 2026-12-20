@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Bookmark, BookLocationHit } from "@read-aware/core";
 import { ScrollArea } from "@read-aware/ui";
-import type { Annotation } from "../../annotations";
+import type { Annotation } from "@/features/annotations";
 import type { ContentsSearchState } from "../hooks/useContentsSearch";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderContentsResults } from "./ReaderContentsResults";

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BlogIndexPage } from "../../components/BlogIndexPage";
-import { blogIndexMeta } from "../../i18n";
+import { BlogIndexPage } from "@/components/BlogIndexPage";
+import { blogIndexMeta } from "@/i18n";
 
 export const Route = createFileRoute("/blog/")({
   head: ({ match }) => blogIndexMeta(match.context.i18n),

@@ -14,8 +14,8 @@ import { ArrowsClockwise, Check, Copy } from "@phosphor-icons/react";
 import { useSetAtom } from "jotai";
 import { Button, IconButton, InlineError, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeErrorCode, useTranslation } from "../../../i18n";
-import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
+import { describeErrorCode, useTranslation } from "@/i18n";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 
 export function ChatMessageActions({

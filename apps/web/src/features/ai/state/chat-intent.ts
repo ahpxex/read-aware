@@ -1,6 +1,6 @@
 import { atom } from "jotai";
 import type { ChatSelectionAttachment } from "../lib/chat-types";
-import { causalActor, eventCause, stampEventCause } from "../../../platform/domain-actor";
+import { causalActor, eventCause, stampEventCause } from "@/platform/domain-actor";
 
 /**
  * A pending dispatch into the book's conversation. The reader's selection and

@@ -1,7 +1,7 @@
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http";
-import { ResourceDownloadService } from "../../../../services/resource-download";
-import { agentResources } from "../../../../services/resources";
-import { createLogger } from "../../../../platform/logger";
+import { ResourceDownloadService } from "@/services/resource-download";
+import { agentResources } from "@/services/resources";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("agent-download");
 const service = new ResourceDownloadService(nativeFetch, agentResources, (error) =>

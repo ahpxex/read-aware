@@ -13,10 +13,10 @@
  * Outside Tauri the page installs an inert `__TAURI_INTERNALS__` marker; the suites only
  * use it to refuse running in environments without a real layout engine.
  */
-import type * as CFI from "../../foliate-js/src/epubcfi";
-import type * as ViewModule from "../../foliate-js/src/view";
-import type * as PaginatorModule from "../../foliate-js/src/paginator";
-import type * as GeometryModule from "../../foliate-js/src/paginator-geometry";
+import type * as CFI from "@foliate/epubcfi";
+import type * as ViewModule from "@foliate/view";
+import type * as PaginatorModule from "@foliate/paginator";
+import type * as GeometryModule from "@foliate/paginator-geometry";
 import { runAppHeaderLayoutRegressions } from "./app-header-layout-regressions";
 import { runChapterRegressions } from "./foliate-chapter-regressions";
 import { runEPUBRegressions } from "./foliate-epub-regressions";
@@ -83,18 +83,18 @@ async function run(report: RuntimeReport): Promise<void> {
     engine<typeof CFI>("epubcfi"),
     engine<typeof ViewModule>("view"),
     engine<typeof PaginatorModule>("paginator"),
-    engine<typeof import("../../foliate-js/src/epub")>("epub"),
-    engine<typeof import("../../foliate-js/src/fixed-layout")>("fixed-layout"),
-    engine<typeof import("../../foliate-js/src/fb2")>("fb2"),
-    engine<typeof import("../../foliate-js/src/pdf")>("pdf"),
-    engine<typeof import("../../foliate-js/src/footnotes")>("footnotes"),
-    engine<typeof import("../../foliate-js/src/media-overlay")>("media-overlay"),
-    engine<typeof import("../../foliate-js/src/search")>("search"),
-    engine<typeof import("../../foliate-js/src/text-walker")>("text-walker"),
-    engine<typeof import("../../foliate-js/src/tts")>("tts"),
-    engine<typeof import("../../foliate-js/src/quote-image")>("quote-image"),
+    engine<typeof import("@foliate/epub")>("epub"),
+    engine<typeof import("@foliate/fixed-layout")>("fixed-layout"),
+    engine<typeof import("@foliate/fb2")>("fb2"),
+    engine<typeof import("@foliate/pdf")>("pdf"),
+    engine<typeof import("@foliate/footnotes")>("footnotes"),
+    engine<typeof import("@foliate/media-overlay")>("media-overlay"),
+    engine<typeof import("@foliate/search")>("search"),
+    engine<typeof import("@foliate/text-walker")>("text-walker"),
+    engine<typeof import("@foliate/tts")>("tts"),
+    engine<typeof import("@foliate/quote-image")>("quote-image"),
     engine<typeof GeometryModule>("paginator-geometry"),
-    engine<typeof import("../../foliate-js/src/range-rects")>("range-rects"),
+    engine<typeof import("@foliate/range-rects")>("range-rects"),
   ]);
   const suites: [string, () => Promise<{ name: string; passed: boolean; details?: string }[]>][] = [
     ["foundation", () => runFoliateRegressions(cfi, { search, walker, tts, quote, rangeRects })],

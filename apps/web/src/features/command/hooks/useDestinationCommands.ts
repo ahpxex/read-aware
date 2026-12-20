@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { useTranslation } from "../../../i18n";
-import { hostCommandForPage } from "../../../services/host-commands";
-import type { TopNav } from "../../../state/ui";
-import { useDestinations } from "../../menus";
+import { useTranslation } from "@/i18n";
+import { hostCommandForPage } from "@/services/host-commands";
+import type { TopNav } from "@/state/ui";
+import { useDestinations } from "@/features/menus";
 import type { CommandDestination } from "../lib/build-commands";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 
 /**
  * The palette's "Go to" pages: every destination the app has — the same list

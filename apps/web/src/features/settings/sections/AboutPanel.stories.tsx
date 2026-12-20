@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { SoftwareUpdateState } from "../../update/state/software-update";
-import { softwareUpdateAtom } from "../../update/state/software-update";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { SoftwareUpdateState } from "@/features/update/state/software-update";
+import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { AboutPanel } from "./AboutPanel";
 
 const base: SoftwareUpdateState = {

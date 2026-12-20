@@ -8,13 +8,13 @@
  */
 // Leaf modules, not the plugins index: the settings domain imports this
 // catalog, and the index would pull the plugin runtime into its graph.
-import { contributionText } from "../../../i18n/plugin-text";
-import type { TextServices } from "../../../platform/text-services";
+import { contributionText } from "@/i18n/plugin-text";
+import type { TextServices } from "@/platform/text-services";
 import type {
   RegisteredHeaderAction,
   RegisteredReaderMode,
   RegisteredSelectionAction,
-} from "../../plugins/lib/plugin-types";
+} from "@/features/plugins/lib/plugin-types";
 import { CORE_DESTINATIONS, CORE_MENU_ITEMS } from "./menu-registry";
 import {
   CORE_DESTINATION_IDS,

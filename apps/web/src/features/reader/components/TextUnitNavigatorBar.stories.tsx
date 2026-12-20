@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import type { ComponentProps } from "react";
-import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
+import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { TextUnitNavigatorBar } from "./TextUnitNavigatorBar";
 
 const text = (value: string) => ({ default: value });

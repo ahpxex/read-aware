@@ -21,7 +21,7 @@ import {
   commitContributionReplacement,
   publishContributionChange,
   undoContributionReplacement,
-} from "../../features/plugins/state/contribution-activation";
+} from "@/features/plugins/state/contribution-activation";
 import { causalActor, mergeEventCauses, stampEventCause, type DomainActor } from "../domain-actor";
 
 const log = createLogger("sync-transports");

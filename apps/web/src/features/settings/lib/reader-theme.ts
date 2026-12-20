@@ -9,8 +9,8 @@
  * the completion screen, the settings preview — goes through
  * `resolveReaderPalette`, so plugin themes reach all of them at once.
  */
-import { findRegisteredByRef, isPluginRef } from "../../plugins/lib/plugin-theme";
-import type { RegisteredPluginTheme } from "../../plugins/lib/plugin-types";
+import { findRegisteredByRef, isPluginRef } from "@/features/plugins/lib/plugin-theme";
+import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 import type {
   BuiltinReaderTheme,
   ReaderFontFamily,

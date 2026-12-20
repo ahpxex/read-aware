@@ -1,4 +1,4 @@
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { releasePluginCallbacks } from "./plugin-callback-wire";
 
 const log = createLogger("plugin-results");

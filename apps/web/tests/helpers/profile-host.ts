@@ -1,7 +1,7 @@
-import { actorOrigin } from "../../src/platform/domain-actor";
+import { actorOrigin } from "@/platform/domain-actor";
 import { AppError, userProfileRevision, type UserProfileSnapshot } from "@read-aware/core";
-import { createUserProfileService } from "../../src/domain/user-profile";
-import type { DomainEventDraft } from "../../src/platform/domain-events";
+import { createUserProfileService } from "@/domain/user-profile";
+import type { DomainEventDraft } from "@/platform/domain-events";
 
 /** IPC orchestration fixture; atomic storage semantics are tested in native Rust. */
 export async function profileHost(summary: string | null = "Original") {

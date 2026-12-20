@@ -19,8 +19,8 @@ import {
 import { Caption, Progress } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import type { ReactNode } from "react";
-import { describeSyncErrorCode, useTranslation } from "../../../i18n";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
+import { describeSyncErrorCode, useTranslation } from "@/i18n";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { SyncBacklog } from "../hooks/useSyncStatus";
 import { syncCycleFraction } from "../lib/sync-progress";
 import { movingBookText, syncPhaseText } from "../lib/sync-progress-text";

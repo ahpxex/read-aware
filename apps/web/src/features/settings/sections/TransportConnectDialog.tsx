@@ -18,10 +18,10 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Caption, Dialog, Spinner, useToast } from "@read-aware/ui";
-import { describeSyncError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
-import { contributionText } from "../../../i18n/plugin-text";
+import { describeSyncError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
+import { contributionText } from "@/i18n/plugin-text";
 import { useConnectSecret } from "../hooks/useConnectSecret";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";

@@ -1,14 +1,14 @@
 import { prepareRuntimeTheme, readerThemeBases } from "../plugin-runtime-theme";
-import type { DomainActor } from "../../../../platform/domain-actor";
-import { pluginUriRegistry } from "../../lib/plugin-uri";
-import { normalizeActionState } from "../../lib/plugin-action-state";
-import { assertToolApproval } from "../../lib/plugin-tool-approval";
+import type { DomainActor } from "@/platform/domain-actor";
+import { pluginUriRegistry } from "@/features/plugins/lib/plugin-uri";
+import { normalizeActionState } from "@/features/plugins/lib/plugin-action-state";
+import { assertToolApproval } from "@/features/plugins/lib/plugin-tool-approval";
 import { resolvePluginBookCards } from "../plugin-book-cards";
 import { wrapReadingIntent } from "../plugin-reading-intents";
 import { AppError, canUseContribution } from "@read-aware/core";
-import { normalizeReaderMode } from "../../lib/reader-mode";
-import { contributionKey, type PluginContext } from "../../lib/plugin-types";
-import { registerSyncTransport } from "../../../../platform/sync/transport-registry";
+import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
+import { contributionKey, type PluginContext } from "@/features/plugins/lib/plugin-types";
+import { registerSyncTransport } from "@/platform/sync/transport-registry";
 import { releasePluginCallbacks } from "../plugin-callback-wire";
 import {
   registerThemeContribution,
@@ -23,11 +23,11 @@ import {
   registerSettingsOptionsContribution,
   registerToolContribution,
   registerMemoryCandidateProviderContribution,
-} from "../../state/plugin-store";
+} from "@/features/plugins/state/plugin-store";
 import { registerPluginVoiceProvider } from "../plugin-voice-provider";
 import { registerPluginContentProvider } from "../plugin-content-provider";
 import { registerPluginMetadataProvider } from "../plugin-metadata-provider";
-import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
+import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
 import { NAMESPACE_KEY, normalizeDefaultShortcut } from "./helpers";
 import type { PluginActorKit } from "./kit";
 

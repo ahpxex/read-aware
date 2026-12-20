@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import type { TOCItem } from "../../../../foliate-js/src/book";
+import type { TOCItem } from "@foliate/book";
 import { ensureUsableToc, navigationState } from "./toc-synthesis";
 
 const html = (body: string) => new JSDOM(`<html><body>${body}</body></html>`).window.document;

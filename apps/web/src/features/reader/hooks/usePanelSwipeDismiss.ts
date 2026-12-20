@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { prefersReducedMotion } from "../../settings";
+import { prefersReducedMotion } from "@/features/settings";
 import {
   EDGE_BACK_ZONE_PX,
   lockSwipe,

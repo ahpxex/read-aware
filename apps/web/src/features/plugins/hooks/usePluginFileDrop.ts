@@ -3,7 +3,7 @@ import { AppError } from "@read-aware/core";
 import type { PluginView } from "../lib/plugin-types";
 import type { PluginResultRunner } from "../components/plugin-view-types";
 import { deliverPluginFiles, pickPluginFiles, pluginFileDropOwner } from "../lib/plugin-file-drop";
-import { dragCarriesBooks } from "../../shelf/lib/book-drag";
+import { dragCarriesBooks } from "@/features/shelf/lib/book-drag";
 
 export function usePluginFileDrop(
   drop: NonNullable<PluginView["fileDrop"]>,

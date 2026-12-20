@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { PluginVoice, PluginVoiceProvider } from "@read-aware/plugin-types";
-import { emitAppEvent } from "../../../platform/app-events";
+import { emitAppEvent } from "@/platform/app-events";
 import { voiceProvidersAtom } from "../state/plugin-store";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { registerPluginVoiceProvider } from "./plugin-voice-provider";
@@ -14,7 +14,7 @@ import {
   causalActor,
   eventCause,
   reactionActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 const brand = { pluginId: "voice-lifecycle-test", pluginName: "Voice lifecycle test" };
 const changed = () => emitAppEvent("plugin-storage-changed", { pluginId: brand.pluginId });

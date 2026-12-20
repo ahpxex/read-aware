@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { readingVisibleAnchors, readingVisibleText } from "./reading-visible-text";
 import { attachReadingEngine } from "./reading-engine-adapter";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import type { FoliateView } from "./foliate-engine";
-import { buildPluginContext } from "../../plugins/runtime/plugin-context";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 const rect = (left: number, top: number, width: number, height: number) => ({
   left,

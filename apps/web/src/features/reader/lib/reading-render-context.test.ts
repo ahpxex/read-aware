@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { readingRenderActor, readingRenderContext } from "./reading-render-context";
-import { actorCause, actorOrigin, eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
+import { actorCause, actorOrigin, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
 import { attachReadingEngine } from "./reading-engine-adapter";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import type { FoliateView } from "./foliate-engine";
 import type { ReadingSessionSnapshot } from "@read-aware/core";
 

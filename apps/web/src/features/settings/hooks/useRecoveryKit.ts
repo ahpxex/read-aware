@@ -11,16 +11,16 @@
  */
 import { useState, useSyncExternalStore } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, formatDate, useTranslation } from "../../../i18n";
-import { exportTextFile } from "../../../platform/export-file";
-import { createLogger } from "../../../platform/logger";
+import { describeError, formatDate, useTranslation } from "@/i18n";
+import { exportTextFile } from "@/platform/export-file";
+import { createLogger } from "@/platform/logger";
 import {
   currentRecoveryKey,
   getRecoveryKitSnapshot,
   markRecoveryKitKept,
   subscribeRecoveryKit,
   type RecoveryKitKeptVia,
-} from "../../../platform/sync/recovery-kit";
+} from "@/platform/sync/recovery-kit";
 import { recoveryKitFilename, recoveryKitText } from "../lib/recovery-kit-file";
 
 const log = createLogger("sync");

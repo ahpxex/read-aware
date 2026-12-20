@@ -16,13 +16,13 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
-import { useLocale, useTranslation } from "../../../i18n";
-import { resolvePluginText, contributionText } from "../../../i18n/plugin-text";
-import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
-import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
-import type { RegisteredReaderMode, SelectionActionInput } from "../../plugins/lib/plugin-types";
-import { runPluginContribution } from "../../plugins/lib/run-result";
-import { selectionActionsAtom } from "../../plugins/state/plugin-store";
+import { useLocale, useTranslation } from "@/i18n";
+import { resolvePluginText, contributionText } from "@/i18n/plugin-text";
+import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
+import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
+import type { RegisteredReaderMode, SelectionActionInput } from "@/features/plugins/lib/plugin-types";
+import { runPluginContribution } from "@/features/plugins/lib/run-result";
+import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
 import { useSystemTextMenuItems, type SystemTextHandlers } from "./useSystemTextActions";

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
 import { AppError, READING_AI_ACTIONS, type ReadingAiAction } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { aiPreferencesAtom } from "../../../state/ui";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readingAiActions } from "../../../services/reading-ai-runtime";
-import { createLogger } from "../../../platform/logger";
-import { describeError } from "../../../i18n";
+import { aiPreferencesAtom } from "@/state/ui";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readingAiActions } from "@/services/reading-ai-runtime";
+import { createLogger } from "@/platform/logger";
+import { describeError } from "@/i18n";
 
 const log = createLogger("reading-ai-action");
 export function useReadingAiControls(active: boolean, selectionId?: string | null) {

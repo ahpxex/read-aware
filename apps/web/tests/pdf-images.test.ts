@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { pdfImageCandidates, readPDFImage, type PDFImagePage } from "../foliate-js/src/pdf-images";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { listImagesInBook, readImageInBook } from "../src/features/library/lib/book-images";
-import type { Book } from "../foliate-js/src/book";
+import { pdfImageCandidates, readPDFImage, type PDFImagePage } from "@foliate/pdf-images";
+import { contentCFI } from "@foliate/content-navigation";
+import { listImagesInBook, readImageInBook } from "@/features/library/lib/book-images";
+import type { Book } from "@foliate/book";
 
 const source = { bookId: "pdf", contentVersion: "v1", sectionIndex: 0 };
 function page(): PDFImagePage {

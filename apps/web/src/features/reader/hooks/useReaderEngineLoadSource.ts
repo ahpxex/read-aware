@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { actorFromEvent, causalActor, eventCause, type DomainActor } from "../../../platform/domain-actor";
-import type { ReaderSettings, ReadingMode } from "../../settings/lib/reader-settings";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { actorFromEvent, causalActor, eventCause, type DomainActor } from "@/platform/domain-actor";
+import type { ReaderSettings, ReadingMode } from "@/features/settings/lib/reader-settings";
 import type { LoadedBook } from "../lib/reader-types";
 
 /** A committed layout switch owns both teardown and the replacement load.

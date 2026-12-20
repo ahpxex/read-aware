@@ -1,11 +1,11 @@
-import { readerPanels } from "../../../../services/reader-panels";
-import { readerFocus } from "../../../../services/reader-focus";
-import { readerReferencePreview } from "../../../../services/reader-reference-preview";
-import { readerImage } from "../../../../services/reader-image";
-import { readerImageOpen } from "../../../../services/reader-image-open";
-import { readBookImage } from "../../../library";
-import type { PluginContext } from "../../lib/plugin-types";
-import { createLogger } from "../../../../platform/logger";
+import { readerPanels } from "@/services/reader-panels";
+import { readerFocus } from "@/services/reader-focus";
+import { readerReferencePreview } from "@/services/reader-reference-preview";
+import { readerImage } from "@/services/reader-image";
+import { readerImageOpen } from "@/services/reader-image-open";
+import { readBookImage } from "@/features/library";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
 const log = createLogger("plugins");

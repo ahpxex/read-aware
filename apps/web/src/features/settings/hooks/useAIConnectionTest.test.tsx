@@ -3,12 +3,12 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError, type ConnectionTestReceipt } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
-import { workspace } from "../../../services/workspace";
+import { initI18n } from "@/i18n";
+import { workspace } from "@/services/workspace";
 import { nativeConnectionTest } from "../lib/test-ai-connection";
 import { useAIConnectionTest } from "./useAIConnectionTest";
 import { useMaintenanceSurface } from "./useMaintenanceSurface";
-import { buildPluginContext } from "../../plugins/runtime/plugin-context";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 if (process.env.AI_TEST_FLOW_CASE === "1") {
   test("native click owns connection inference and actors receive only final statuses", async () => {

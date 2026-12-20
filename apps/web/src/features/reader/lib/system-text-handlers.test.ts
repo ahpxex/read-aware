@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { LookUpRequest } from "../../../platform/text-services";
+import type { LookUpRequest } from "@/platform/text-services";
 import { bindSystemTextHandlers, type SystemTextPassage, type SystemTextPorts } from "./system-text-handlers";
 
 function ports(calls: string[], requests: LookUpRequest[] = []): SystemTextPorts {

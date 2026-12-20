@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { bookmarkLocation, type Bookmark } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { removeBookmark, renameBookmark } from "../../../domain/bookmarks";
-import { createLogger } from "../../../platform/logger";
+import { describeError, useTranslation } from "@/i18n";
+import { removeBookmark, renameBookmark } from "@/domain/bookmarks";
+import { createLogger } from "@/platform/logger";
 import { bookmarkReadingPosition, goToReadingTarget } from "../lib/reader-bookmarks";
 
 const log = createLogger("reader-bookmarks");

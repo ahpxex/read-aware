@@ -7,9 +7,9 @@
  */
 import { type MemoryPort, type MemoryRecord } from "@read-aware/agent";
 import { normalizeMemoryPageQuery, normalizeMemoryQuery } from "@read-aware/core";
-import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "../../../../platform/domain-events";
-import { runDomainWrite } from "../../../../platform/domain-write-gate";
-import { invoke } from "../../../../platform/ipc";
+import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "@/platform/domain-events";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { invoke } from "@/platform/ipc";
 import { assertDesktop, pageMemoryRows } from "./memory-store";
 import { applyMemoryChanges, reinforceMemory, snapshotMemories } from "./memory-maintenance";
 

@@ -6,8 +6,8 @@
  * it), and macOS never goes frameless here — both render nothing. Hidden while
  * maximized, when there is nothing to resize.
  */
-import { isLinux, isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { isLinux, isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { useWindowMaximized } from "../hooks/useWindowMaximized";
 
 const log = createLogger("window-resize");

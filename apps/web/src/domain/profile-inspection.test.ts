@@ -4,8 +4,8 @@ import { buildMemoryTools } from "../../../../packages/agent/src/tools/memory-to
 import { createInMemoryDeps } from "@read-aware/agent/testing";
 import * as domain from "./identity-consolidation";
 import { createProfilePort } from "../features/ai/agent/ports/profile-port";
-import { identityHost } from "../../tests/helpers/identity-host";
-import { deferred } from "../../tests/helpers/entity-host";
+import { identityHost } from "@tests/helpers/identity-host";
+import { deferred } from "@tests/helpers/entity-host";
 import { MemoryObserver } from "./memory-observer";
 
 test("production profile port and Agent inspection read the existing atomic context command, with no writes or source text", async () => {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
-import { readingStatsAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { readingStatsAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
 import { StatsWorkspaceView } from "./StatsWorkspaceView";
 import { emptyAnnotations, freshStore, sampleAnnotations, sampleBooks, sampleStore } from "./stats.fixtures";
 

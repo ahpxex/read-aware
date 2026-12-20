@@ -12,7 +12,7 @@
 import { Devices, DeviceMobile, DeviceTablet, Globe, Laptop, type Icon } from "@phosphor-icons/react";
 import type { AccountDevice } from "@read-aware/core";
 import { Button, Dialog, InlineError, SettingsRow, Spinner } from "@read-aware/ui";
-import { formatRelativeTime, useTranslation } from "../../../i18n";
+import { formatRelativeTime, useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { deviceKind, type DeviceKind } from "../lib/account-devices";
 

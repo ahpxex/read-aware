@@ -1,7 +1,7 @@
 import type { KeyChord, ShortcutBindings, ShortcutId } from "./shortcuts";
 import { EDITABLE_SHORTCUTS } from "./shortcuts";
 
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const SHORTCUT_BINDINGS_KEY = "read-aware-shortcuts";
 const STORAGE_KEY = SHORTCUT_BINDINGS_KEY;

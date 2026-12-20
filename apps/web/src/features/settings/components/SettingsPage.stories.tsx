@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Trans } from "../../../i18n";
+import { Trans } from "@/i18n";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsPage } from "./SettingsPage";
 import { SettingsRow, Toggle } from "@read-aware/ui";

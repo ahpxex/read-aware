@@ -4,7 +4,7 @@
  * guard keys off this list too, and a phone header lists the ones it cannot
  * fit in its "More" menu (with their icons).
  */
-import { useDestination, useMenuLayouts, type Destination } from "../../menus";
+import { useDestination, useMenuLayouts, type Destination } from "@/features/menus";
 
 /** What the switcher itself needs of a destination. */
 export type PrimaryDestination = Pick<Destination, "id" | "topNav" | "label">;

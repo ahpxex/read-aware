@@ -46,7 +46,7 @@ export {
   resolvePluginText,
   modelChoiceLabel,
   scheduleLabelText,
-} from "../../i18n/plugin-text";
+} from "@/i18n/plugin-text";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
 export type { RegisteredHeaderAction } from "./lib/plugin-types";
 // The reader's system text actions take the same selection sources as plugin ones.

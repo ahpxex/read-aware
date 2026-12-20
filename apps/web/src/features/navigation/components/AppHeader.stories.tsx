@@ -5,7 +5,7 @@ import { ArrowsClockwise, Export, Trash } from "@phosphor-icons/react";
 import { Button, IconButton } from "@read-aware/ui";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { buildStore, seed, withAtoms } from "../../../story-support/atoms";
+import { buildStore, seed, withAtoms } from "@/story-support/atoms";
 import {
   CORE_MENU_DEFAULTS,
   CORE_OVERFLOW_DEFAULTS,
@@ -13,13 +13,13 @@ import {
   type MenuConfig,
   type MenuSurface,
   type SurfaceLayout,
-} from "../../menus/state/menu-config";
-import { headerActionsAtom } from "../../plugins/state/plugin-store";
-import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
-import { SyncIndicatorView } from "../../sync/components/SyncIndicatorView";
-import { uploadingBook } from "../../sync/components/sync.fixtures";
-import { UpdateIndicator } from "../../update/components/UpdateIndicator";
-import { softwareUpdateAtom } from "../../update/state/software-update";
+} from "@/features/menus/state/menu-config";
+import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
+import { SyncIndicatorView } from "@/features/sync/components/SyncIndicatorView";
+import { uploadingBook } from "@/features/sync/components/sync.fixtures";
+import { UpdateIndicator } from "@/features/update/components/UpdateIndicator";
+import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import type { HeaderActionEntry } from "../lib/header-actions";
 import { AppHeader } from "./AppHeader";
 import { shelfViewControl } from "./header.fixtures";

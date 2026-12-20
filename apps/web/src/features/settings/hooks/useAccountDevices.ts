@@ -6,9 +6,9 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import type { AccountDevice } from "@read-aware/core";
-import { createLogger } from "../../../platform/logger";
-import { RelayError } from "../../../platform/sync/relay-client";
-import { syncRelayClient } from "../../../platform/sync/sync-scheduler";
+import { createLogger } from "@/platform/logger";
+import { RelayError } from "@/platform/sync/relay-client";
+import { syncRelayClient } from "@/platform/sync/sync-scheduler";
 import { orderAccountDevices } from "../lib/account-devices";
 
 const log = createLogger("sync");

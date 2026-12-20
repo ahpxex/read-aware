@@ -1,6 +1,6 @@
 import { Devices, X } from "@phosphor-icons/react";
 import { Button, IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { SyncedPlace } from "../lib/synced-position";
 
 /**

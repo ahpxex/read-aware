@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { TopicPage, type TopicFaq } from "../../components/TopicPage";
-import { Plate } from "../../components/Plate";
-import { RELEASES_URL } from "../../lib/releases";
+import { TopicPage, type TopicFaq } from "@/components/TopicPage";
+import { Plate } from "@/components/Plate";
+import { RELEASES_URL } from "@/lib/releases";
 
 export const Route = createFileRoute("/zh/epub-reader-for-windows")({
   head: () => ({

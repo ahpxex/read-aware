@@ -7,11 +7,11 @@
  */
 import { useSetAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { describeSyncNowFailure } from "../lib/sync-failure-copy";
-import { createLogger } from "../../../platform/logger";
-import { settingsSectionRequestAtom } from "../../../state/ui";
-import { useBlobBookTitle, useSyncBacklog, useSyncBookBacklog } from "../../sync";
+import { createLogger } from "@/platform/logger";
+import { settingsSectionRequestAtom } from "@/state/ui";
+import { useBlobBookTitle, useSyncBacklog, useSyncBookBacklog } from "@/features/sync";
 import { useSyncConnection } from "../hooks/useSyncConnection";
 import { useTransportSyncFlows } from "../hooks/useTransportSyncFlows";
 import { TransportSyncGroupView } from "./TransportSyncGroupView";

@@ -1,7 +1,7 @@
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useMemo } from "react";
-import { useReadingAiControls } from "../../ai/hooks/useReadingAiControls";
-import { READING_AI_ICONS } from "../../ai/lib/reading-ai-icons";
+import { useReadingAiControls } from "@/features/ai/hooks/useReadingAiControls";
+import { READING_AI_ICONS } from "@/features/ai/lib/reading-ai-icons";
 import type { CommandItem } from "../lib/build-commands";
 
 export function useReadingAiCommands(active: boolean): CommandItem[] {

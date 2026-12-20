@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { actorFromEvent, causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 import { useAtomValue, useSetAtom } from "jotai";
-import { appSettingsAtom, resolvedAppThemeAtom } from "../../../state/ui";
-import { pluginThemesAtom, pluginsReadyAtom } from "../../plugins/state/plugin-store";
-import { isPluginRef } from "../../plugins/lib/plugin-theme";
-import { useRegisteredContribution } from "../../plugins/hooks/useRegisteredContribution";
-import type { RegisteredPluginTheme } from "../../plugins/lib/plugin-types";
+import { appSettingsAtom, resolvedAppThemeAtom } from "@/state/ui";
+import { pluginThemesAtom, pluginsReadyAtom } from "@/features/plugins/state/plugin-store";
+import { isPluginRef } from "@/features/plugins/lib/plugin-theme";
+import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
+import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 import { applyAppSkin, getAppSkinSnapshot, suspendAppSkin } from "../lib/app-skin";
 import { applyDisplayAttributes, isEinkActive, REDUCED_MOTION_QUERY } from "../lib/app-settings";
 

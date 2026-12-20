@@ -3,9 +3,9 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError } from "@read-aware/core";
-import * as mutations from "../../annotations/lib/native-annotation-mutations";
-import * as annotationDb from "../../annotations/lib/annotation-db";
-import type { Note } from "../../annotations/lib/annotation-types";
+import * as mutations from "@/features/annotations/lib/native-annotation-mutations";
+import * as annotationDb from "@/features/annotations/lib/annotation-db";
+import type { Note } from "@/features/annotations/lib/annotation-types";
 import { useReaderNoteEditor } from "./useReaderNoteEditor";
 
 type State = ReturnType<typeof useReaderNoteEditor>;

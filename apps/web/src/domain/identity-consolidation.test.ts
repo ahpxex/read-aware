@@ -1,8 +1,8 @@
 import { withDomainBackup } from "../platform/domain-write-gate";
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import { deferred } from "../../tests/helpers/entity-host";
-import { identityHost, identityPlan, identityRevision } from "../../tests/helpers/identity-host";
+import { deferred } from "@tests/helpers/entity-host";
+import { identityHost, identityPlan, identityRevision } from "@tests/helpers/identity-host";
 
 test("snapshot initializes first, preserves native evidence and rejects late reads or errors", async () => {
   const host = identityHost();

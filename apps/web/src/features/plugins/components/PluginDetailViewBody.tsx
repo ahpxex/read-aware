@@ -1,5 +1,5 @@
 import { Detail, Stack, surfaceBleedClassName } from "@read-aware/ui";
-import { DictionaryEntryBody, DictionaryEntryHeading } from "../../reader/components/DictionaryEntryBody";
+import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
 import type { PluginDetailView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginBlocks } from "./PluginBlockRenderer";

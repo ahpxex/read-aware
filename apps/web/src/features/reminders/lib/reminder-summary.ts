@@ -5,7 +5,7 @@
  */
 import type { TFunction } from "i18next";
 import { isDailySchedule, type ReminderSchedule, type ReminderWeekday } from "@read-aware/core";
-import { dateFormatter } from "../../../i18n/format";
+import { dateFormatter } from "@/i18n/format";
 
 /** A Monday-based reference week (2001-01-01 was a Monday). */
 const referenceDay = (weekday: ReminderWeekday) => new Date(Date.UTC(2001, 0, weekday, 12));

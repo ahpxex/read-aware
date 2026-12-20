@@ -11,8 +11,8 @@ import {
   type VirtualRowsHandle,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, formatNumber, useTranslation } from "../../../i18n";
-import type { Annotation } from "../../annotations";
+import { describeError, formatNumber, useTranslation } from "@/i18n";
+import type { Annotation } from "@/features/annotations";
 import type { ContentsSearchState } from "../hooks/useContentsSearch";
 import { TEXT_HIT_LIMIT } from "../hooks/useContentsSearch";
 import { groupHitsByChapter } from "../lib/contents-search";

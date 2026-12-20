@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
 import { AppError, BOOK_IMPORT_FORMATS } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { sniffBookFormat } from "./book-format-sniff";
 import type { BookFormat, BookImportSource } from "./library-types";
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ChatBookReference, ChatWordReference } from "../../lib/chat-types";
+import type { ChatBookReference, ChatWordReference } from "@/features/ai/lib/chat-types";
 import { ReferenceStack } from "./ReferenceStack";
 
 // In Storybook there is no shelf to hydrate from, so book cards render their

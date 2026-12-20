@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { LOCALES, localizePath } from "../src/lib/i18n";
-import { CAPABILITIES } from "../src/lib/plugin-capabilities";
+import { LOCALES, localizePath } from "@/lib/i18n";
+import { CAPABILITIES } from "@/lib/plugin-capabilities";
 
 const paths = [
   "/docs",

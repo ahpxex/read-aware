@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { initI18n } from "../../../i18n";
-import { RelayError } from "../../../platform/sync/relay-client";
+import { initI18n } from "@/i18n";
+import { RelayError } from "@/platform/sync/relay-client";
 import { describeSyncNowFailure } from "./sync-failure-copy";
 
 test("a failed manual sync names the classified cause and falls back only for unclassifiable failures", async () => {

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { reviewFullBackupPrograms } from "./full-backup-program-review";
 import type { BackupReviewPage, BackupReviewQuery } from "./backup-review-types";
-import type { BackupProgramChoice, BackupProgramFacts } from "../../plugins/runtime/backup-program-review";
+import type { BackupProgramChoice, BackupProgramFacts } from "@/features/plugins/runtime/backup-program-review";
 
 const data = { kvRows: 1, documents: 0, schema: null };
 const onlyData: BackupProgramFacts = {

@@ -1,10 +1,10 @@
-import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError, type DiagnosticsReportAction } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { hostDiagnosticsFlows } from "../../../services/diagnostics";
+import { useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { hostDiagnosticsFlows } from "@/services/diagnostics";
 import {
   assembleDiagnosticsBundle,
   exportDiagnosticsBundle,

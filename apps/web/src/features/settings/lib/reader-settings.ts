@@ -1,9 +1,9 @@
-import { hasCoarsePointer } from "../../../platform/environment";
-import { localKV } from "../../../platform/local-store";
-import { copyEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { isPluginRef } from "../../plugins/lib/plugin-theme";
+import { hasCoarsePointer } from "@/platform/environment";
+import { localKV } from "@/platform/local-store";
+import { copyEventCause, type DomainActor } from "@/platform/domain-actor";
+import { isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { getCuratedFont } from "./curated-font-catalog";
-import { normalizeBookLanguage } from "../../reader/lib/book-language";
+import { normalizeBookLanguage } from "@/features/reader/lib/book-language";
 
 export const READER_PREFERENCES_KEY = "read-aware-reader-settings";
 const STORAGE_KEY = READER_PREFERENCES_KEY;

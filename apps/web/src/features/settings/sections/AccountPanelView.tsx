@@ -19,10 +19,10 @@
 import type { ReactNode } from "react";
 import type { BillingPlanId } from "@read-aware/core";
 import { Button, Dialog, SettingsRow } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { contributionText } from "../../../i18n/plugin-text";
-import type { SyncProfile } from "../../../platform/sync/sync-store";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
+import { useTranslation } from "@/i18n";
+import { contributionText } from "@/i18n/plugin-text";
+import type { SyncProfile } from "@/platform/sync/sync-store";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { PendingBadge } from "../components/PendingBadge";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";

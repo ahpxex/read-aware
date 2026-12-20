@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { contributionText, type InstalledPlugin, pluginNameText, uninstallPlugin } from "../../plugins";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { contributionText, type InstalledPlugin, pluginNameText, uninstallPlugin } from "@/features/plugins";
 import type { PluginText } from "@read-aware/plugin-types";
 
 const log = createLogger("plugins");

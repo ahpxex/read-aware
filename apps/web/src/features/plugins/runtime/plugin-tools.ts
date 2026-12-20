@@ -23,16 +23,16 @@ import {
   getRegisteredMemoryCandidateProviders,
   getRegisteredPluginTools,
 } from "../state/plugin-store";
-import { contributionText, defaultPluginText } from "../../../i18n/plugin-text";
+import { contributionText, defaultPluginText } from "@/i18n/plugin-text";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { confirmPluginTool } from "./plugin-tool-confirmation";
 import { pluginBookCardResult } from "./plugin-book-cards";
 import { proposePluginMemories } from "./plugin-memory-candidates";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { consumePluginResult } from "./plugin-result";
 import { clonePluginJsonResult } from "../lib/plugin-json-result";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
-import { pluginObjectAccessDenied } from "../../../domain/plugin-object-access";
+import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";
 
 /**
  * A card-carrying tool result (PluginToolWordCards in the contract): the

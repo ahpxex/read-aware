@@ -1,14 +1,14 @@
 import type { ReaderPort } from "@read-aware/agent";
-import { createReadingDomain } from "../../../../domain/reading";
-import { readerPanels } from "../../../../services/reader-panels";
-import { readerFocus } from "../../../../services/reader-focus";
-import { readerImage } from "../../../../services/reader-image";
-import { readerImageOpen } from "../../../../services/reader-image-open";
-import { readBookImage } from "../../../library/lib/book-images";
-import { chapterHrefsThrough } from "../../../../domain";
-import { readerReferencePreview } from "../../../../services/reader-reference-preview";
+import { createReadingDomain } from "@/domain/reading";
+import { readerPanels } from "@/services/reader-panels";
+import { readerFocus } from "@/services/reader-focus";
+import { readerImage } from "@/services/reader-image";
+import { readerImageOpen } from "@/services/reader-image-open";
+import { readBookImage } from "@/features/library/lib/book-images";
+import { chapterHrefsThrough } from "@/domain";
+import { readerReferencePreview } from "@/services/reader-reference-preview";
 import { createBookTextPort } from "./book-text-port";
-import { readingRuntime } from "../../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 
 /** The model and plugins consume the same host-owned reading controller. */
 export function createReaderPort(): ReaderPort {

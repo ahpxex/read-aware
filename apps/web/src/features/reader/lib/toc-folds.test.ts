@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { parseTocPins, tocFoldsKey, tocFoldsStore, writeTocPins } from "./toc-folds";
 
 // localKV falls back to localStorage outside Tauri; give it a real one for

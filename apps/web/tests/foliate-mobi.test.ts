@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { isMOBI, MOBI } from "../foliate-js/src/mobi.js";
-import { MOBI6 } from "../foliate-js/src/mobi6.js";
-import { KF8 } from "../foliate-js/src/kf8.js";
-import { CDIC_HEADER, HUFF_HEADER, decompressPalmDOC, getVarLen, huffcdic } from "../foliate-js/src/mobi-binary.js";
+import { isMOBI, MOBI } from "@foliate/mobi.js";
+import { MOBI6 } from "@foliate/mobi6.js";
+import { KF8 } from "@foliate/kf8.js";
+import { CDIC_HEADER, HUFF_HEADER, decompressPalmDOC, getVarLen, huffcdic } from "@foliate/mobi-binary.js";
 import { unzlibSync } from "./helpers/fflate";
 import { makeKF8Fixture, makeMOBI6Fixture, joinBytes, writeStruct } from "./fixtures/foliate-mobi.js";
 import { withDom } from "./helpers/foliate-dom.js";

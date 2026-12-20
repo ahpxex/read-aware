@@ -1,5 +1,5 @@
 import type { ReaderFocusOutcome } from "@read-aware/core";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import { focusWithReadingSource } from "./reading-document-input";
 
 function visible(element: HTMLElement): boolean {

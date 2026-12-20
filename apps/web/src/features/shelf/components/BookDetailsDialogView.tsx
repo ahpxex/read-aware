@@ -14,11 +14,11 @@ import {
   iconButtonClassName,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatNumber, formatPercent, i18n, useTranslation } from "../../../i18n";
-import { describeErrorCode } from "../../../i18n/describe-error";
-import { readingStatsAtom } from "../../../state/ui";
-import type { BookMetadataPatch, LibraryBook } from "../../library";
-import { formatReadingDuration, getBookReadingStats } from "../../reader";
+import { formatNumber, formatPercent, i18n, useTranslation } from "@/i18n";
+import { describeErrorCode } from "@/i18n/describe-error";
+import { readingStatsAtom } from "@/state/ui";
+import type { BookMetadataPatch, LibraryBook } from "@/features/library";
+import { formatReadingDuration, getBookReadingStats } from "@/features/reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 import type { BookCoverControls } from "../hooks/useBookCover";

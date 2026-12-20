@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { SoftwareUpdateState } from "../state/software-update";
 import { softwareUpdateAtom } from "../state/software-update";
 import { UpdateIndicator } from "./UpdateIndicator";

@@ -3,9 +3,9 @@ import { Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { ChoiceGroup, Divider, Popover } from "@read-aware/ui";
 import { useAtom } from "jotai";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { menuOverflowRowClass } from "../../menus";
-import { shelfViewAtom } from "../../../state/ui";
+import { useTranslation } from "@/i18n";
+import { menuOverflowRowClass } from "@/features/menus";
+import { shelfViewAtom } from "@/state/ui";
 import type { ShelfGroup, ShelfLayout, ShelfSort } from "../lib/shelf-view";
 
 const LAYOUT_ICONS: { value: ShelfLayout; icon: ReactNode }[] = [

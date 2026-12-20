@@ -9,12 +9,12 @@ import {
   BatteryWarning,
   type Icon,
 } from "@phosphor-icons/react";
-import { formatPercent, formatTime, useLocale, useTranslation } from "../../../i18n";
-import type { ReaderPalette } from "../../settings";
-import type { HeaderFooterItem } from "../../../domain/settings/header-footer-settings";
+import { formatPercent, formatTime, useLocale, useTranslation } from "@/i18n";
+import type { ReaderPalette } from "@/features/settings";
+import type { HeaderFooterItem } from "@/domain/settings/header-footer-settings";
 import { READER_STRIP_HEIGHT_PX, type HeaderFooterBand, type HeaderFooterLayout } from "../lib/header-footer-layout";
 import { useReaderHeaderFooter } from "../hooks/useReaderHeaderFooter";
-import type { BatteryStatus } from "../../../platform/battery";
+import type { BatteryStatus } from "@/platform/battery";
 
 type ReaderHeaderFooterProps = {
   layout: HeaderFooterLayout;

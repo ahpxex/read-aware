@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n";
-import { IpcError } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
-import { causalActor } from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { describeError } from "@/i18n";
+import { IpcError } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
+import { causalActor } from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { readerPinsAtom, setReaderPinned, type ReaderPinTarget } from "../lib/reader-pins";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
 

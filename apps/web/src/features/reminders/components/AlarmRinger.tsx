@@ -1,6 +1,6 @@
 import { Alarm } from "@phosphor-icons/react";
 import { Button, Dialog } from "@read-aware/ui";
-import { useLocale, useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "@/i18n";
 import { SNOOZE_MINUTES, useAlarmRinger } from "../hooks/useAlarmRinger";
 import { momentLabel } from "../lib/reminder-summary";
 

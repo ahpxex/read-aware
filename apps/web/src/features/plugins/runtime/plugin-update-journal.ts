@@ -1,9 +1,9 @@
 import { AppError, errorCode } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import { flushLocalKV, restoreLocalKVTransaction } from "../../../platform/local-store";
-import { dispatchMinted, broadcastDomainEventDrafts, type DomainEventDraft } from "../../../platform/domain-events";
-import { createLogger } from "../../../platform/logger";
-import { PluginPreferencePublication } from "../../../platform/plugin-preference-publication";
+import { invoke } from "@/platform/ipc";
+import { flushLocalKV, restoreLocalKVTransaction } from "@/platform/local-store";
+import { dispatchMinted, broadcastDomainEventDrafts, type DomainEventDraft } from "@/platform/domain-events";
+import { createLogger } from "@/platform/logger";
+import { PluginPreferencePublication } from "@/platform/plugin-preference-publication";
 import { PLUGIN_SCHEMA_KEY_PREFIX, snapshotPluginData, type PluginDataSnapshot } from "./plugin-data-snapshot";
 
 export type PluginUpdateJournal = {

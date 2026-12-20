@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError, createContextBundle, validateContextBundle, type ContextBundleReadQuery } from "@read-aware/core";
 import { createContextBundleHistory } from "./context-bundle-history";
 import golden from "../../../../packages/core/src/context-bundle.golden.json";
-import { deferred } from "../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 
 const selector = () => ({ kind: "book_memory_context" as const, scope: { kind: "book" as const, id: "book:one" } });
 const query = (): ContextBundleReadQuery => ({ ...selector(), version: golden.version });

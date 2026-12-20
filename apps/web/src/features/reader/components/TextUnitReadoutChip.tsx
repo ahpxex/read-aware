@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { Button } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useLocale, useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "@/i18n";
 import { useDraggableFloat } from "../hooks/useDraggableFloat";
 import { useSessionTimer } from "../hooks/useSessionTimer";
 import type { TextUnitProgress } from "../hooks/useTextUnitNavigator";

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
-import { readingStatsAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { Annotation } from "../../annotations/lib/annotation-types";
-import type { LibraryBook } from "../../library/lib/library-types";
+import { readingStatsAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { Annotation } from "@/features/annotations/lib/annotation-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import { emptyHourBuckets } from "../lib/reading-stats";
 import { ReaderCompletionScreenView } from "./ReaderCompletionScreenView";
 

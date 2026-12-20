@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { RegisteredHeaderAction, RegisteredSelectionAction } from "../../plugins/lib/plugin-types";
-import { headerActionsAtom, selectionActionsAtom } from "../../plugins/state/plugin-store";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { RegisteredHeaderAction, RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
+import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import { CORE_MENU_DEFAULTS, CORE_OVERFLOW_DEFAULTS, menuConfigAtom, pluginMenuId } from "../state/menu-config";
 import type { MenuConfig, MenuSurface, SurfaceLayout } from "../state/menu-config";
 import { MenuSurfaceEditor } from "./MenuSurfaceEditor";

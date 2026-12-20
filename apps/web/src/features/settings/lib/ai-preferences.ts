@@ -1,4 +1,4 @@
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const AI_PREFERENCES_KEY = "read-aware-ai-preferences";
 const STORAGE_KEY = AI_PREFERENCES_KEY;

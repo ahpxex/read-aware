@@ -13,7 +13,7 @@ import {
   releasePluginCallbacks,
   retainPluginCallbacks,
 } from "../runtime/plugin-callback-wire";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { normalizePluginToast, showPluginFailureToast, showPluginToast } from "./plugin-toast";
 import { PluginLiveView } from "./plugin-live-view";
 import { PluginFormDrafts } from "./plugin-form-drafts";

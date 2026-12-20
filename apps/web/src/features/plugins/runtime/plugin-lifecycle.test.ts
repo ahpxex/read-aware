@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { PluginDisposable } from "@read-aware/plugin-types";
 import { PluginLifecycleController } from "./plugin-lifecycle";
-import { searchBookText } from "../../library/lib/book-text-search";
+import { searchBookText } from "@/features/library/lib/book-text-search";
 
 describe("plugin lifecycle barrier", () => {
   test("cancelled library search drains its late extraction without poisoning Worker shutdown", async () => {

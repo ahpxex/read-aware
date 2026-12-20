@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 /** The outer viewport drives the responsive text measure. Foliate re-lays its
  * own content in the same frame; this applies the host's measure and drops a

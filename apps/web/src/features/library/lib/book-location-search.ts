@@ -5,10 +5,10 @@ import {
   type BookNavigationToc,
   type BookTocEntry,
 } from "@read-aware/core";
-import type { FoliateBook, FoliateTocItem } from "../../reader/lib/foliate-engine";
-import type { searchContentSection } from "../../../../foliate-js/src/content-navigation";
-import { foldSearchQuery } from "../../../../foliate-js/src/search";
-import { createLogger } from "../../../platform/logger";
+import type { FoliateBook, FoliateTocItem } from "@/features/reader/lib/foliate-engine";
+import type { searchContentSection } from "@foliate/content-navigation";
+import { foldSearchQuery } from "@foliate/search";
+import { createLogger } from "@/platform/logger";
 import { digestContent } from "./content-version";
 import { contentSections } from "./book-content-sections";
 import type { StoredSearchIndexes } from "./book-text-repository";

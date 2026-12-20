@@ -6,14 +6,14 @@
  * earliest `nextAt` passes, so "next" never shows a moment already gone.
  */
 import type { Reminder } from "@read-aware/core";
-import { listReminders, observeReminderInvalidation } from "../../../domain/reminders";
+import { listReminders, observeReminderInvalidation } from "@/domain/reminders";
 import {
   reminderDelivery,
   type AlarmPermission,
   type MissedReminder,
   type NotificationPermission,
-} from "../../../platform/reminder-delivery";
-import { createLogger } from "../../../platform/logger";
+} from "@/platform/reminder-delivery";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reminders");
 

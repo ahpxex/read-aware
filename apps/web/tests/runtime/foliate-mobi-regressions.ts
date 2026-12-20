@@ -1,8 +1,8 @@
-import type { Book } from "../../foliate-js/src/book";
+import type { Book } from "@foliate/book";
 import { makeKF8Fixture, makeMOBI6Fixture } from "../fixtures/foliate-mobi";
 import { anchorRangeOf, rendererOf } from "./runtime-assertions";
 
-type Modules = { view: typeof import("../../foliate-js/src/view") };
+type Modules = { view: typeof import("@foliate/view") };
 type Result = { name: string; passed: boolean; details?: string };
 
 export async function runMOBIRegressions(modules: Modules, extraFiles: File[] = []): Promise<Result[]> {

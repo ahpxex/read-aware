@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import type { Collection, LibraryBook } from "../lib/library-types";
 
 /**

@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
-import { invoke } from "../../../platform/ipc";
-import { isMobileOS } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { invoke } from "@/platform/ipc";
+import { isMobileOS } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { folderListingSources, parseParkedFolderPick, type FolderListing } from "./folder-import";
 import type { BookImportSource } from "./library-types";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { makeComicBook } from "../foliate-js/src/comic-book.js";
+import { makeComicBook } from "@foliate/comic-book.js";
 
 test("comic pages sort numerically, share loads and release resources", async () => {
   let reads = 0;

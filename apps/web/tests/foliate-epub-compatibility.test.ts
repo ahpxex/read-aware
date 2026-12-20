@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { EPUB } from "../foliate-js/src/epub.js";
-import { getMetadata } from "../foliate-js/src/epub-metadata.js";
+import { EPUB } from "@foliate/epub.js";
+import { getMetadata } from "@foliate/epub-metadata.js";
 import { makeEPUBFixture } from "./fixtures/foliate-epub.js";
 import { withDom } from "./helpers/foliate-dom.js";
 

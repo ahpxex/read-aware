@@ -11,7 +11,7 @@ import { Caption, Heading, Stack } from "@read-aware/ui";
 import { showPluginFailureToast } from "../lib/plugin-toast";
 import { headerActionsAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";
 import { actionVisible } from "../lib/plugin-action-state";
 

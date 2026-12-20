@@ -20,28 +20,28 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { IconButton, ScrollArea, useBodyScrollLock, useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
-import { useBackInterceptor } from "../../hooks/useBackInterceptor";
-import { isIOS, isMobileOS } from "../../platform/environment";
+import { useBackInterceptor } from "@/hooks/useBackInterceptor";
+import { isIOS, isMobileOS } from "@/platform/environment";
 import { usePanelSwipeDismiss } from "../reader";
-import { useTranslation } from "../../i18n";
+import { useTranslation } from "@/i18n";
 import {
   activeSettingsSectionAtom,
   settingsSectionRequestAtom,
   workspaceSourcesAtom,
   type CoreSettingsSectionId,
   type SettingsSectionId,
-} from "../../state/ui";
+} from "@/state/ui";
 import {
   actorFromEvent,
   causalActor,
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../platform/domain-actor";
-import { workspace } from "../../services/workspace";
+} from "@/platform/domain-actor";
+import { workspace } from "@/services/workspace";
 import { installedPluginsAtom } from "../plugins/state/plugin-store";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
-import { pluginDisplayName } from "../../i18n/plugin-text";
+import { pluginDisplayName } from "@/i18n/plugin-text";
 import {
   PLUGIN_PAGES_PARENT,
   hasSettingsPage,

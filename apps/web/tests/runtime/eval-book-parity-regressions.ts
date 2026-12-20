@@ -8,10 +8,10 @@
  * chapters, titles, text and block tables, so that what the headless
  * host calls "the book as the app reads it" is what a webview reads too.
  */
-import type * as ViewModule from "../../foliate-js/src/view";
+import type * as ViewModule from "@foliate/view";
 import { extractWhole } from "../helpers/book-text";
-import type { FoliateBook } from "../../src/features/reader/lib/foliate-engine";
-import { ensureUsableToc } from "../../src/features/reader/lib/toc-synthesis";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { ensureUsableToc } from "@/features/reader/lib/toc-synthesis";
 
 type Result = { name: string; passed: boolean; details?: string };
 type SnapshotChapter = {

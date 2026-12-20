@@ -14,7 +14,7 @@ import { evalSuites, type AgentEvalScenario } from "@read-aware/agent/evals";
 import { realBookSlugs } from "@read-aware/agent/evals/books";
 import { createScriptedThread, type ScriptedRequest } from "@read-aware/agent/testing/scripted-thread";
 import { addressAt, blocksIn } from "@read-aware/core";
-import { getTextChapters, readTextChapter } from "../src/domain/library";
+import { getTextChapters, readTextChapter } from "@/domain/library";
 import { addEvalBooks, createAppEvalHost, extractEvalBook, readEvalBookSnapshot } from "./headless/eval-host";
 import { installHeadlessShell, type HeadlessShell } from "./headless/shell";
 
@@ -176,7 +176,7 @@ test("a native command the shell does not provide is the environment's fault, by
   const scenario = scenarioOf("karamazov", "karamazov-passage-role-in-chapter");
   const environment = await createAppEvalHost(shell).createEnvironment(scenario);
   expect(environment.faults?.()).toEqual([]);
-  const { invoke } = await import("../src/platform/ipc");
+  const { invoke } = await import("@/platform/ipc");
   await expect(invoke("library_delete_everything")).rejects.toThrow(
     'native command "library_delete_everything" is not provided',
   );

@@ -36,7 +36,7 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
   const { buildPluginContext } = await import("./plugin-context");
   const { pluginCommandsAtom } = await import("../state/plugin-store");
   const { getDefaultStore } = await import("jotai");
-  const { hostEnvironment } = await import("../../../platform/host-environment");
+  const { hostEnvironment } = await import("@/platform/host-environment");
   const { spyOn } = await import("bun:test");
   const { AppError } = await import("@read-aware/core");
   const moduleUrl = new URL("../../../../tests/fixtures/plugin-workers/plugin-service-probe.ts", import.meta.url).href;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { HeaderFooterItem, HeaderFooterPosition } from "../../../domain/settings/header-footer-settings";
+import type { HeaderFooterItem, HeaderFooterPosition } from "@/domain/settings/header-footer-settings";
 
 export type HfDragTarget = {
   zone: HeaderFooterPosition | "hidden";

@@ -1,4 +1,4 @@
-import { actorFromEvent, causalActor, saveActorSource } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, saveActorSource } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
 import { AppError, type BookImportReceipt, type BookImportTaskSnapshot } from "@read-aware/core";
 import { BookImportTaskOwner } from "./book-import-tasks";

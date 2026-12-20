@@ -12,9 +12,9 @@ import { FolderPlus, GearSix, MagnifyingGlass, Plus, type Icon } from "@phosphor
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useAtomValue } from "jotai";
-import { useTranslation } from "../../../i18n";
-import type { TopNav } from "../../../state/ui";
-import { isPluginPage, pluginMenuId, useDestination, useMenuLayouts, type Destination } from "../../menus";
+import { useTranslation } from "@/i18n";
+import type { TopNav } from "@/state/ui";
+import { isPluginPage, pluginMenuId, useDestination, useMenuLayouts, type Destination } from "@/features/menus";
 import {
   actionEnabled,
   actionVisible,
@@ -24,7 +24,7 @@ import {
   PluginHeaderItem,
   renderPluginIcon,
   type RegisteredHeaderAction,
-} from "../../plugins";
+} from "@/features/plugins";
 import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
 
 export const headerIconButtonClass =

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { CommandItem } from "../../command/lib/build-commands";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { CommandItem } from "@/features/command/lib/build-commands";
 import type { RegisteredCommand, RegisteredHeaderAction } from "../lib/plugin-types";
 import { headerActionsAtom, pluginCommandsAtom } from "../state/plugin-store";
 import { usePluginCommandItems } from "./usePluginCommandItems";

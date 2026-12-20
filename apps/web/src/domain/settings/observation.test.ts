@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { AppError, type SettingsObservation, type SettingsSnapshot } from "@read-aware/core";
 import { SettingsObservationHub } from "./observation";
-import { actorCause, causalActor, eventCause, reactionActor, stampEventCause } from "../../platform/domain-actor";
+import { actorCause, causalActor, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const snapshot = (value = "light", revision = 0): SettingsSnapshot => ({
@@ -160,7 +160,7 @@ test("settings catalog invalidation retains contribution and selected-mode cause
     setActiveReaderMode,
     releaseActiveReaderMode,
     activeReaderModeSourceAtom,
-  } = await import("../../features/plugins/state/plugin-store");
+  } = await import("@/features/plugins/state/plugin-store");
   const { getDefaultStore } = await import("jotai");
   const store = getDefaultStore(),
     owner = {};

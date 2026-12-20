@@ -5,7 +5,7 @@
  * What to say is decided in `sync-progress.ts`; this only phrases it.
  */
 import type { TFunction } from "i18next";
-import type { SyncCycleProgress } from "../../../platform/sync/sync-engine";
+import type { SyncCycleProgress } from "@/platform/sync/sync-engine";
 import type { SyncActivity } from "./sync-progress";
 
 type T = TFunction<"settings">;

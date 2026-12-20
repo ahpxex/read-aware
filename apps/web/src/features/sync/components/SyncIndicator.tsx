@@ -17,9 +17,9 @@
  */
 import { useState } from "react";
 import { useSetAtom } from "jotai";
-import { useTranslation } from "../../../i18n";
-import { findSyncTransport } from "../../../platform/sync/transport-registry";
-import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
+import { useTranslation } from "@/i18n";
+import { findSyncTransport } from "@/platform/sync/transport-registry";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useBlobBookTitle } from "../hooks/useBlobBookTitle";
 import { useSyncIndicatorVisible } from "../hooks/useSyncIndicatorVisible";
 import { useSyncBacklog, useSyncStatus } from "../hooks/useSyncStatus";

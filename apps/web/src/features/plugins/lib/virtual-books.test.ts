@@ -7,7 +7,7 @@ import {
   removeOwnedVirtualBook,
   unbindVirtualBook,
 } from "./virtual-books";
-import { assertContentNotInvalidated, contentInvalidationRevision } from "../../library/lib/content-invalidation";
+import { assertContentNotInvalidated, contentInvalidationRevision } from "@/features/library/lib/content-invalidation";
 import { registerContentProviderContribution } from "../state/plugin-store";
 
 const registryKey = "read-aware-virtual-books";

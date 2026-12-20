@@ -6,9 +6,9 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
   const { getDefaultStore } = await import("jotai");
   const worker = await import("./plugin-worker-host");
   const { installedPluginsAtom } = await import("../state/plugin-store");
-  const { localKV } = await import("../../../platform/local-store");
+  const { localKV } = await import("@/platform/local-store");
   const { setPluginToastHandler } = await import("../lib/plugin-toast");
-  const { initI18n } = await import("../../../i18n");
+  const { initI18n } = await import("@/i18n");
   const { ERR_PLUGIN_APP_UPDATE_REQUIRED, ERR_PLUGIN_UPDATE_REQUIRED, AppError } = await import("@read-aware/core");
   await initI18n("en");
 

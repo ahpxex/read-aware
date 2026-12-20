@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { atom, getDefaultStore, useAtomValue } from "jotai";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { fetchMarketplaceRegistry, type MarketplaceLoadState } from "../runtime/marketplace";
 
 const log = createLogger("plugins");

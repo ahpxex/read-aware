@@ -1,8 +1,8 @@
 import { AppError, type ResourceRef } from "@read-aware/core";
 import type { PluginText, PluginView, PluginViewResult } from "./plugin-types";
 import { pluginCallbackOwner } from "../runtime/plugin-callback-wire";
-import type { ResourceOwner } from "../../../services/resource-owner";
-import { createLogger } from "../../../platform/logger";
+import type { ResourceOwner } from "@/services/resource-owner";
+import { createLogger } from "@/platform/logger";
 const log = createLogger("plugin-file-drop");
 
 type Owner = { name: PluginText; resources: ResourceOwner; signal: AbortSignal };

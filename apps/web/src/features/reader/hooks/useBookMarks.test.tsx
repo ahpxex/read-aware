@@ -3,8 +3,8 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
-import * as db from "../../annotations/lib/annotation-db";
-import type { Annotation } from "../../annotations/lib/annotation-types";
+import * as db from "@/features/annotations/lib/annotation-db";
+import type { Annotation } from "@/features/annotations/lib/annotation-types";
 import { useBookMarks, type BookMarks } from "./useBookMarks";
 
 const base = { bookId: "book", cfiRange: null, chapterHref: null, createdAt: "2026-12-15", updatedAt: "2026-12-15" };

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FolderSimple, FolderSimplePlus, Prohibit, Trash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import type { Collection } from "../../library/lib/library-types";
+import { useTranslation } from "@/i18n";
+import type { Collection } from "@/features/library/lib/library-types";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
 
 type DockTargetProps = {

@@ -5,8 +5,8 @@
  * own native adapter (`createNativeBookTextStorage`) unchanged.
  */
 import type { ChapterLayout } from "@read-aware/core";
-import type { ChapterSource, TextPiece } from "../../src/features/library/lib/book-text-record";
-import { createMemoryBookTextStorage, textParts } from "../../src/features/library/lib/book-text-storage";
+import type { ChapterSource, TextPiece } from "@/features/library/lib/book-text-record";
+import { createMemoryBookTextStorage, textParts } from "@/features/library/lib/book-text-storage";
 
 export type BookTextIpc = ((command: string, args: Record<string, unknown>) => Promise<unknown>) & {
   /** The store behind the commands, for tests that look at what is kept. */

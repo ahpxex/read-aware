@@ -1,18 +1,18 @@
 import { bookServiceStorage, denyUnscopedServiceData } from "../plugin-service-storage";
 import { inferenceHistoryStorage } from "../plugin-inference-history-storage";
-import { resourceModelImage } from "../../../../services/model-image";
+import { resourceModelImage } from "@/services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { createPluginNetworkService } from "../plugin-network";
 import { createPluginNotifications } from "../plugin-notifications";
-import { pluginDisplayName } from "../../../../i18n/plugin-text";
+import { pluginDisplayName } from "@/i18n/plugin-text";
 import { pluginOperationSignal } from "../plugin-call-options";
 import { canUseHostService } from "@read-aware/core";
-import { hostIO } from "../../../../services/host-io";
-import { checkOperationAvailability } from "../../../../services/operation-availability";
-import { hostSync } from "../../../../services/sync";
-import { getAgentRuntime, getAIConfig, getPluginModel } from "../../../ai";
+import { hostIO } from "@/services/host-io";
+import { checkOperationAvailability } from "@/services/operation-availability";
+import { hostSync } from "@/services/sync";
+import { getAgentRuntime, getAIConfig, getPluginModel } from "@/features/ai";
 import { createPluginLlm } from "../plugin-llm";
-import type { PluginContext } from "../../lib/plugin-types";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
 /** Permission-gated host services, and the data limits of a book-scoped service invocation. */

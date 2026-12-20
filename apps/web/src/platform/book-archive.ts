@@ -9,7 +9,7 @@
  * a page — and refers to everything a page merely displays by URL, which the
  * webview fetches off the main thread, in parallel, as the page lays out.
  */
-import type { BookArchive } from "../../foliate-js/src/book-loader";
+import type { BookArchive } from "@foliate/book-loader";
 import { bookResourceBase, fetchBookResource, nativeBookResources, type BookResourcePort } from "./book-resource-url";
 import { invoke } from "./ipc";
 

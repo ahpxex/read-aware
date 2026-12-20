@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { pluginsReadyAtom, pluginDialogAtom } from "../state/plugin-store";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { runPluginContribution } from "../lib/run-result";

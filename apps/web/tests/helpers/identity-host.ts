@@ -1,11 +1,11 @@
-import { actorOrigin } from "../../src/platform/domain-actor";
+import { actorOrigin } from "@/platform/domain-actor";
 import type {
   IdentityConsolidationPlan,
   IdentityConsolidationReceipt,
   IdentityConsolidationSnapshot,
 } from "@read-aware/core";
-import { createIdentityConsolidationService } from "../../src/domain/identity-consolidation";
-import type { DomainEventDraft } from "../../src/platform/domain-events";
+import { createIdentityConsolidationService } from "@/domain/identity-consolidation";
+import type { DomainEventDraft } from "@/platform/domain-events";
 
 export const identityRevision = `icg1:${"a".repeat(64)}`,
   registryRevision = `entities1:${"a".repeat(64)}`;

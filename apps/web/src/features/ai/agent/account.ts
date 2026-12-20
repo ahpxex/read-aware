@@ -11,8 +11,8 @@ import {
   type RoleModels,
   type RoleThinking,
 } from "@read-aware/agent";
-import { getSecret } from "../../../platform/secret-store";
-import { relayBaseUrl } from "../../../platform/sync/sync-scheduler";
+import { getSecret } from "@/platform/secret-store";
+import { relayBaseUrl } from "@/platform/sync/sync-scheduler";
 import { DEFAULT_MODELS, DEFAULT_THINKING_LEVEL, type AIConfig } from "../lib/ai-config";
 
 export function accountFromConfig(config: AIConfig): {

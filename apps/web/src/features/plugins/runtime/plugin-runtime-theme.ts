@@ -2,10 +2,10 @@ import { AppError } from "@read-aware/core";
 import type { PluginManifest, PluginRuntimeTheme, PluginReaderThemeBase } from "@read-aware/plugin-types";
 import { getDefaultStore } from "jotai";
 import { pluginThemesAtom } from "../state/plugin-store";
-import { BUILTIN_READER_PALETTES } from "../../settings";
-import { invoke } from "../../../platform/ipc";
-import { i18n } from "../../../i18n";
-import type { NativeResource, ResourceOwner } from "../../../services/resource-owner";
+import { BUILTIN_READER_PALETTES } from "@/features/settings";
+import { invoke } from "@/platform/ipc";
+import { i18n } from "@/i18n";
+import type { NativeResource, ResourceOwner } from "@/services/resource-owner";
 import { validateThemeContributions, toPluginRef, isPluginRef } from "../lib/plugin-theme";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 

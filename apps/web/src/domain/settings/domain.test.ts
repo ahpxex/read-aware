@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { appSettingsAtom } from "../../state/ui";
-import { DEFAULT_APP_SETTINGS } from "../../features/settings/lib/app-settings";
+import { appSettingsAtom } from "@/state/ui";
+import { DEFAULT_APP_SETTINGS } from "@/features/settings/lib/app-settings";
 import { createSettingsDomain } from "./domain";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

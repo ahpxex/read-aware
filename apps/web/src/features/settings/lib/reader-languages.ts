@@ -1,6 +1,6 @@
-import { localKV } from "../../../platform/local-store";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { normalizeBookLanguage } from "../../reader/lib/book-language";
+import { localKV } from "@/platform/local-store";
+import type { DomainActor } from "@/platform/domain-actor";
+import { normalizeBookLanguage } from "@/features/reader/lib/book-language";
 
 /** Derived, device-local language hints; rechecked against the source on each open. */
 export const READER_LANGUAGES_KEY = "read-aware-reader-languages";

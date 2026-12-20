@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import type { BillingPlanId } from "@read-aware/core";
 import { Alert, Button } from "@read-aware/ui";
-import { formatBytes, formatNumber, useTranslation } from "../../../i18n";
+import { formatBytes, formatNumber, useTranslation } from "@/i18n";
 import { formatPlanPrice, type PlanGain, type PlanOffer as PlanOfferFacts } from "../lib/plan-value";
 
 type PlanOfferProps = {

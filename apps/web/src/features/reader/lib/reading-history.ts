@@ -5,8 +5,8 @@
  * shortcut, the command palette and the contents panel.
  */
 import type { ReadingSessionSnapshot } from "@read-aware/core";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import type { DomainActor } from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
 
 export type ReadingHistoryDirection = "back" | "forward";
 

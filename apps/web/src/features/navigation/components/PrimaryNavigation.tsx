@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import { NavItem } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import type { TopNav } from "../../../state/ui";
+import { useTranslation } from "@/i18n";
+import type { TopNav } from "@/state/ui";
 import type { PrimaryDestination } from "../hooks/usePrimaryDestinations";
 
 export function PrimaryNavigation({

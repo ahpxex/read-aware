@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { readingRuntime } from "../../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { createReaderPort } from "./reader-port";
 
 test("product reader port publishes ambient metadata from the current controller without content or locators", () => {

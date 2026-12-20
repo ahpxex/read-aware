@@ -1,5 +1,5 @@
 import type { PluginDisposable } from "@read-aware/plugin-types";
-import { pluginObjectAccessDenied } from "../../../domain/plugin-object-access";
+import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 /**

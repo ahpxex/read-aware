@@ -1,7 +1,7 @@
 import { ModelCatalogStore, setModelCatalogReader, type KnownProviderId } from "@read-aware/agent";
-import { appHttpFetch } from "../../../platform/http-client";
-import { localKV, replaceLocalKVPrefix } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
+import { appHttpFetch } from "@/platform/http-client";
+import { localKV, replaceLocalKVPrefix } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
 import { getAIConfig, getStoredProviderSettings, pluginModelIds, PROVIDER_LABELS } from "./ai-config";
 
 const CACHE_PREFIX = "read-aware-model-catalog-v1:";

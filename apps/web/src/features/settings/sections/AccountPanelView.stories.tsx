@@ -8,8 +8,8 @@ import {
   unauthenticated,
   viaWebdav,
   webdavTransport,
-} from "../../sync/components/sync.fixtures";
-import { inertSync } from "../../../story-support/sync-connection";
+} from "@/features/sync/components/sync.fixtures";
+import { inertSync } from "@/story-support/sync-connection";
 import { AccountDevicesGroupView } from "./AccountDevicesGroupView";
 import { AccountPanelView } from "./AccountPanelView";
 import { AccountSecurityGroupView } from "./AccountSecurityGroupView";

@@ -8,7 +8,7 @@
  * bundled, installing — be rendered and reviewed on its own.
  */
 import { Badge, Button, Caption, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { matchesPluginQuery } from "../lib/search";
 import {
   pluginDescriptionText,
@@ -16,7 +16,7 @@ import {
   pluginDisplayName,
   pluginNameText,
   pluginTextVariants,
-} from "../../../i18n/plugin-text";
+} from "@/i18n/plugin-text";
 import { MARKETPLACE_REPO, type MarketplaceEntry, type MarketplaceLoadState } from "../runtime/marketplace";
 import { permissionNameKey, type InstalledPlugin } from "../lib/plugin-types";
 import { PluginSearchInput } from "./PluginSearchInput";

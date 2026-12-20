@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { withDom } from "../../../../tests/helpers/foliate-dom";
+import { withDom } from "@tests/helpers/foliate-dom";
 import { fieldsFromEngineMetadata, publishedDate } from "./engine-metadata";
 
 test("the engine's metadata maps onto the standard fields, empties dropped", async () => {

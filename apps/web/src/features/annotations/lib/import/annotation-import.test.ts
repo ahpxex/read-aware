@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import type { BookQuoteLocations } from "../../../library";
+import type { BookQuoteLocations } from "@/features/library";
 import type { Annotation } from "../annotation-types";
 import type { ImportedAnnotationRecord } from "../annotation-db";
 import { importBookAnnotations, type ImportDeps } from "./annotation-import";

@@ -1,7 +1,7 @@
 import { AppError } from "@read-aware/core";
 import type { TurnImage, RuntimeDeps } from "@read-aware/agent";
-import { invoke } from "../../../platform/ipc";
-import { decodeModelImage, pngModelImage } from "../../../services/model-image";
+import { invoke } from "@/platform/ipc";
+import { decodeModelImage, pngModelImage } from "@/services/model-image";
 import { cachedWebImage } from "./web-image-cache";
 import type { ChatImageAttachment, ChatMessage } from "./chat-types";
 

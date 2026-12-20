@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Collection } from "../../library/lib/library-types";
+import type { Collection } from "@/features/library/lib/library-types";
 import { ShelfDragDock } from "./ShelfDragDock";
 
 const collections: Collection[] = [

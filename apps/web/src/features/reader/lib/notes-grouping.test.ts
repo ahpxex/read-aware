@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { BookTocEntry, Bookmark } from "@read-aware/core";
-import type { Annotation } from "../../annotations";
+import type { Annotation } from "@/features/annotations";
 import { chapterAnchorsFromToc, groupMarksByChapter, type Mark } from "./notes-grouping";
 import type { TocEntry } from "./reader-types";
 

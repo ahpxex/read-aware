@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { PDFDocument, PDFName, PDFString, StandardFonts } from "pdf-lib";
-import { readPDFReferences, readPDFPageText } from "../foliate-js/src/pdf-content";
-import { resolvePDFHref } from "../foliate-js/src/pdf-navigation";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { listReferencesInBook, readReferenceInBook } from "../src/features/library/lib/book-references";
-import type { Book } from "../foliate-js/src/book";
-import type { PDFDestination, PDFDocument as VendoredPDFDocument } from "../foliate-js/src/vendor/pdfjs/pdf.mjs";
+import { readPDFReferences, readPDFPageText } from "@foliate/pdf-content";
+import { resolvePDFHref } from "@foliate/pdf-navigation";
+import { contentCFI } from "@foliate/content-navigation";
+import { listReferencesInBook, readReferenceInBook } from "@/features/library/lib/book-references";
+import type { Book } from "@foliate/book";
+import type { PDFDestination, PDFDocument as VendoredPDFDocument } from "@foliate/vendor/pdfjs/pdf.mjs";
 
 test("real PDF.js parses PDF link destinations, notes and target text through the public query implementation", async () => {
   const source = await PDFDocument.create();
@@ -81,7 +81,7 @@ test("real PDF.js embedded image objects reach the bounded pixel encoder without
   );
   source.addPage().drawImage(png, { x: 20, y: 20, width: 100, height: 100 });
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const { pdfImageCandidates, readPDFImage } = await import("../foliate-js/src/pdf-images");
+  const { pdfImageCandidates, readPDFImage } = await import("@foliate/pdf-images");
   const pdf = await getDocument({ data: await source.save(), isEvalSupported: false }).promise;
   try {
     const page = await pdf.getPage(1);

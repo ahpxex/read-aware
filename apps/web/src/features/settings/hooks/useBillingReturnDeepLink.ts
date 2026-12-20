@@ -8,11 +8,11 @@
  */
 import { useEffect } from "react";
 import { useSetAtom } from "jotai";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { refreshSyncAccountInfo } from "../../../platform/sync/account-info";
-import { subscribeBillingReturns } from "../../../platform/sync/billing-return-link";
-import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { refreshSyncAccountInfo } from "@/platform/sync/account-info";
+import { subscribeBillingReturns } from "@/platform/sync/billing-return-link";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 
 const log = createLogger("sync");
 

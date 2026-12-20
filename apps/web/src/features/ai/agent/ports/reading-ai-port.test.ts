@@ -1,12 +1,12 @@
 import { expect, spyOn, test } from "bun:test";
 import { createInMemoryDeps } from "@read-aware/agent/testing";
 import { createScriptedThread } from "@read-aware/agent/testing/scripted-thread";
-import { ReadingSessionController } from "../../../../domain/reading-session-controller";
-import { readingRuntime } from "../../../../domain/reading-runtime";
-import { readerPanels } from "../../../../services/reader-panels";
-import { readingAiActions } from "../../../../services/reading-ai-runtime";
+import { ReadingSessionController } from "@/domain/reading-session-controller";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerPanels } from "@/services/reader-panels";
+import { readingAiActions } from "@/services/reading-ai-runtime";
 import { buildRuntimeDeps } from "./index";
-import { initI18n } from "../../../../i18n";
+import { initI18n } from "@/i18n";
 
 for (const kind of ["book", "global"] as const)
   test(`${kind}: read selection directly in-book, start grouped reading actions globally`, async () => {

@@ -1,5 +1,5 @@
-import { localKV } from "../../../platform/local-store";
-import type { AppLocale } from "../../../i18n/config";
+import { localKV } from "@/platform/local-store";
+import type { AppLocale } from "@/i18n/config";
 import { isTimeOfDay } from "@read-aware/core";
 
 export const GENERAL_SETTINGS_KEY = "read-aware-general-settings";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { pluginThemesAtom } from "../../plugins/state/plugin-store";
+import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import { resolveReaderPalette, type ReaderPalette } from "../lib/reader-theme";
 import type { ReaderTheme } from "../lib/reader-settings";
 import { useDisplayMode } from "./useDisplayMode";

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ScrollArea } from "@read-aware/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { PluginView, RegisteredHeaderAction } from "../lib/plugin-types";
 import { headerActionsAtom } from "../state/plugin-store";
 import { PLUGIN_NAV_PREFIX, PluginPageHost } from "./PluginPageHost";

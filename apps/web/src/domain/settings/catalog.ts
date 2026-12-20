@@ -7,52 +7,52 @@ import type {
   SettingsTarget,
 } from "@read-aware/core";
 import type { CustomOpenAIApi, ThinkingLevel } from "@read-aware/agent";
-import { LOCALES, LOCALE_LABELS } from "../../i18n/config";
-import { detectInitialLocale } from "../../i18n/detect";
+import { LOCALES, LOCALE_LABELS } from "@/i18n/config";
+import { detectInitialLocale } from "@/i18n/detect";
 import { numberSettingViolation } from "./plugin-setting-range";
-import type { AppSettings, AppThemePreference } from "../../features/settings/lib/app-settings";
-import type { AIPreferences } from "../../features/settings/lib/ai-preferences";
-import { AI_FEATURE_KEYS } from "../../features/settings/lib/ai-preferences";
-import type { GeneralSettings } from "../../features/settings/lib/general-settings";
-import type { ReaderOverrides } from "../../features/settings/lib/reader-overrides";
-import type { ReaderBookLanguages } from "../../features/settings/lib/reader-languages";
+import type { AppSettings, AppThemePreference } from "@/features/settings/lib/app-settings";
+import type { AIPreferences } from "@/features/settings/lib/ai-preferences";
+import { AI_FEATURE_KEYS } from "@/features/settings/lib/ai-preferences";
+import type { GeneralSettings } from "@/features/settings/lib/general-settings";
+import type { ReaderOverrides } from "@/features/settings/lib/reader-overrides";
+import type { ReaderBookLanguages } from "@/features/settings/lib/reader-languages";
 import {
   customTypographyFromPresets,
   READER_CUSTOM_TYPOGRAPHY_LIMITS,
   readerPreferencesForLanguage,
   snapCustomTypographyValue,
-} from "../../features/settings/lib/reader-settings";
+} from "@/features/settings/lib/reader-settings";
 import type {
   ReaderFontFamily,
   ReaderSettingsPreferences,
   ReaderThemePreference,
-} from "../../features/settings/lib/reader-settings";
-import { applyReaderThemeSelection } from "../../features/settings/lib/reader-theme";
-import { builtinThemesFor } from "../../features/settings/lib/appearance-control";
-import { contributionText } from "../../i18n/plugin-text";
+} from "@/features/settings/lib/reader-settings";
+import { applyReaderThemeSelection } from "@/features/settings/lib/reader-theme";
+import { builtinThemesFor } from "@/features/settings/lib/appearance-control";
+import { contributionText } from "@/i18n/plugin-text";
 import { isTimeOfDay } from "@read-aware/core";
-import { toPluginRef } from "../../features/plugins/lib/plugin-theme";
-import type { RegisteredPluginFont, RegisteredPluginTheme } from "../../features/plugins/lib/plugin-types";
-import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "../../features/ai/lib/ai-config";
+import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
+import type { RegisteredPluginFont, RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
+import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "@/features/ai/lib/ai-config";
 import {
   knownSurfaceItems,
   menuCatalog,
   resolvedSurfaceLayout,
   type MenuSources,
-} from "../../features/menus/lib/menu-catalog";
+} from "@/features/menus/lib/menu-catalog";
 import {
   arrangeSurface,
   SURFACE_RULES,
   type MenuArrangementError,
   type MenuConfig,
   type MenuSurface,
-} from "../../features/menus/state/menu-config";
-import type { AgentPluginSettings } from "../../features/plugins/lib/plugin-settings";
-import type { ContentTypographySettings } from "../../features/settings/lib/content-typography";
-import type { UpdateChannel } from "../../features/update/lib/update-channel";
-import type { Highlight } from "../../features/annotations/lib/annotation-types";
+} from "@/features/menus/state/menu-config";
+import type { AgentPluginSettings } from "@/features/plugins/lib/plugin-settings";
+import type { ContentTypographySettings } from "@/features/settings/lib/content-typography";
+import type { UpdateChannel } from "@/features/update/lib/update-channel";
+import type { Highlight } from "@/features/annotations/lib/annotation-types";
 import { contentPreferenceDefinitions } from "./content-preferences";
-import type { ShelfView } from "../../features/shelf/lib/shelf-view";
+import type { ShelfView } from "@/features/shelf/lib/shelf-view";
 import { shelfPreferenceDefinitions } from "./shelf-preferences";
 import {
   PAGE_TURN_TAP_ZONE_WIDTHS,
@@ -70,10 +70,10 @@ import {
 } from "./header-footer-settings";
 import type { SelectionSettings } from "./selection-settings";
 import { shortcutPreferenceDefinitions } from "./shortcut-preferences";
-import type { ShortcutEnvironment } from "../../features/settings/lib/shortcut-catalog";
-import type { ShortcutBindings } from "../../features/settings/lib/shortcuts";
+import type { ShortcutEnvironment } from "@/features/settings/lib/shortcut-catalog";
+import type { ShortcutBindings } from "@/features/settings/lib/shortcuts";
 import { cleanFontFamily, fontOptions } from "./font-options";
-import type { PluginFormField, PluginFormValues } from "../../features/plugins/lib/plugin-types";
+import type { PluginFormField, PluginFormValues } from "@/features/plugins/lib/plugin-types";
 
 export type SettingsDraft = {
   general: GeneralSettings;

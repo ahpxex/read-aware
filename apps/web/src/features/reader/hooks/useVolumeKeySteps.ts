@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent } from "react";
 import { useAtomValue } from "jotai";
-import { isEditableKeyTarget } from "../../../platform/app-keydown";
-import { claimVolumeKeys, type VolumeStepDirection } from "../../../platform/volume-keys";
-import { pageTurnSettingsAtom } from "../../../state/ui";
-import type { VolumeKeyDirection } from "../../../domain/settings/page-turn-settings";
+import { isEditableKeyTarget } from "@/platform/app-keydown";
+import { claimVolumeKeys, type VolumeStepDirection } from "@/platform/volume-keys";
+import { pageTurnSettingsAtom } from "@/state/ui";
+import type { VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
 
 /** A press's reading direction under the user's volume-key preference. */
 export function volumeStep(direction: VolumeStepDirection, preference: VolumeKeyDirection): -1 | 1 {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import type { ReadingSessionBucket, SessionPosition } from "../../../platform/reading-session";
+import type { ReadingSessionBucket, SessionPosition } from "@/platform/reading-session";
 import { bucketKeyAt } from "./reading-session-policy";
 import { ReadingTraceCoordinator } from "./reading-trace";
 

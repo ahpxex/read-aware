@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { describeError, useTranslation } from "../../../i18n";
+import { describeError, useTranslation } from "@/i18n";
 import {
   acquireBookContent,
   BookSourceMissingError,
   contentInvalidationRevision,
   observeContentInvalidation,
   type BookContentLease,
-} from "../../library";
-import { onAppEvent } from "../../../platform/app-events";
-import { markLibraryBookOpened, type BookFileMissingReason } from "../../library/lib/library-db";
+} from "@/features/library";
+import { onAppEvent } from "@/platform/app-events";
+import { markLibraryBookOpened, type BookFileMissingReason } from "@/features/library/lib/library-db";
 import { readingTraces } from "../lib/reading-trace-runtime";
 import type { ReadingTrace } from "../lib/reading-trace";
-import { createLogger } from "../../../platform/logger";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { createProgressPatch, getReadingStatus } from "../../library/lib/library-progress";
-import type { BookFormat, BookProgress, LibraryBook, ReaderProgress } from "../../library/lib/library-types";
+import { createLogger } from "@/platform/logger";
+import type { DomainActor } from "@/platform/domain-actor";
+import { createProgressPatch, getReadingStatus } from "@/features/library/lib/library-progress";
+import type { BookFormat, BookProgress, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
 import type { LoadedBook, TocEntry } from "../lib/reader-types";
-import { getVirtualBookBinding } from "../../plugins/lib/virtual-books";
+import { getVirtualBookBinding } from "@/features/plugins/lib/virtual-books";
 import { AppError } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { hostSync } from "../../../services/sync";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { hostSync } from "@/services/sync";
 import { useReaderControls } from "./useReaderControls";
 
 type ReaderSource = { format: BookFormat; data: LoadedBook } | null;

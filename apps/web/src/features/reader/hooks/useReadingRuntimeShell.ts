@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { AppError } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { listLibraryBooks } from "../../library/lib/library-db";
-import type { LibraryBook } from "../../library/lib/library-types";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { listLibraryBooks } from "@/features/library/lib/library-db";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 
 export function useReadingRuntimeShell(
   open: (book: LibraryBook, intent?: number, options?: { resetPosition: true }) => void,

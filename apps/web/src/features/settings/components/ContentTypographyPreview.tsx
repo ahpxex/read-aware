@@ -1,4 +1,4 @@
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /**
  * Live sample of the content typography — a two-turn exchange, because that

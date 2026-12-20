@@ -3,8 +3,8 @@ import { ListChecks } from "@phosphor-icons/react";
 import type { ReadingModeSnapshot } from "@read-aware/core";
 import { Popover, Select, Spinner, iconButtonClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { menuOverflowRowClass } from "../../menus";
+import { useTranslation } from "@/i18n";
+import { menuOverflowRowClass } from "@/features/menus";
 
 export function ReaderModePicker({
   mode,

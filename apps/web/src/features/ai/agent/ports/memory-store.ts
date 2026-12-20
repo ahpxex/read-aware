@@ -3,10 +3,10 @@
  * docs/architecture/data-model.md 的 v1）。无浏览器降级 —— agent 只在桌面壳里运行，
  * 浏览器构建是纯 UI（mock transport），真跑到这里就该炸出来而不是静默降级。
  */
-import { invoke } from "../../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import type { MemoryRecord } from "@read-aware/agent";
 import { normalizeMemoryPageQuery, type MemoryPageQuery, type MemoryPage } from "@read-aware/core";
-import { isTauri } from "../../../../platform/environment";
+import { isTauri } from "@/platform/environment";
 
 export function assertDesktop(): void {
   if (!isTauri()) {

@@ -19,12 +19,12 @@ import type { ReactNode, RefObject } from "react";
 import { DropdownMenu, IconButton, Tooltip } from "@read-aware/ui";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { cn } from "@read-aware/ui/cn";
-import { useLocale, useTranslation } from "../../../i18n";
-import { hasCoarsePointer } from "../../../platform/environment";
-import { resolvePluginText } from "../../../i18n/plugin-text";
-import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
-import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
-import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
+import { useLocale, useTranslation } from "@/i18n";
+import { hasCoarsePointer } from "@/platform/environment";
+import { resolvePluginText } from "@/i18n/plugin-text";
+import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
+import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
+import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import type { ReaderPanelKind } from "../state/panel-intent";
 import { useDraggableFloat } from "../hooks/useDraggableFloat";
 

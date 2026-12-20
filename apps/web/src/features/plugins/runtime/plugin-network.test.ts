@@ -11,8 +11,8 @@ import {
   NETWORK_TRANSFER_LIMITS,
   NetworkTransferBudget,
   networkTransferBudget,
-} from "../../../services/network-transfer-budget";
-import { NETWORK_RETRY_POLICY } from "../../../services/network-retry";
+} from "@/services/network-transfer-budget";
+import { NETWORK_RETRY_POLICY } from "@/services/network-retry";
 
 const lifecycles: PluginLifecycleController[] = [];
 afterEach(async () => {

@@ -1,11 +1,11 @@
 import { AppError, errorCode, type BookTextRange, type ReadingEmphasisStyle } from "@read-aware/core";
-import type { EmphasisPresentation, ReadingEmphasisAdapter } from "../../../domain/reading-emphasis-controller";
-import { readBookRange } from "../../library/lib/book-range";
+import type { EmphasisPresentation, ReadingEmphasisAdapter } from "@/domain/reading-emphasis-controller";
+import { readBookRange } from "@/features/library/lib/book-range";
 import { loadContentNavigation, loadDrawFns, type FoliateOverlayer, type FoliateView } from "./foliate-engine";
 import { renderedBookRange } from "./rendered-book-range";
 import { readingRenderActor } from "./reading-render-context";
-import { actorFromEvent, mergeEventCauses, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { createLogger } from "../../../platform/logger";
+import { actorFromEvent, mergeEventCauses, stampEventCause, type DomainActor } from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
 
 type Mark = {
   ranges: BookTextRange[];

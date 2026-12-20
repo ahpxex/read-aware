@@ -1,6 +1,6 @@
 import type { FoliateView } from "./foliate-engine";
 import type { TocEntry } from "./reader-types";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("toc-fractions");
 type NavigationView = Pick<FoliateView, "getSectionFractions" | "resolveNavigation">;

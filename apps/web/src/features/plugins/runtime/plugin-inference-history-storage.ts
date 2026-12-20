@@ -1,4 +1,4 @@
-import { withPluginRuntimeDataWrite } from "../../../platform/plugin-data-access";
+import { withPluginRuntimeDataWrite } from "@/platform/plugin-data-access";
 import { pluginDocsGet, pluginDocsPut } from "./plugin-backend";
 import type { InferenceHistoryStorage } from "./plugin-inference-history";
 

@@ -1,6 +1,6 @@
 import { curatedFacesFor } from "./curated-fonts";
 import type { CuratedFontFace } from "./curated-fonts-data.generated";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("curated-fonts");
 

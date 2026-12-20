@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import type { PluginListView } from "../lib/plugin-types";
 import { PluginListViewBody } from "./PluginListViewBody";
 

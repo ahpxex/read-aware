@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { readingStatsAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { emptyHourBuckets } from "../../reader/lib/reading-stats";
+import { readingStatsAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { emptyHourBuckets } from "@/features/reader/lib/reading-stats";
 import { BookDetailsDialogView, type BookDetailsDialogViewProps } from "./BookDetailsDialogView";
 import { book, marksState } from "./book-dialogs.fixtures";
-import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
+import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 import type { BookMetadataState } from "../hooks/useBookMetadata";
 
 /** A book whose file named its series and publisher, the user rated and tagged it, and a provider added its score. */

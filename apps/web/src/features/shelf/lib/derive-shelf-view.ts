@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { authorOrderKey } from "@read-aware/core";
-import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "../../library/lib/library-types";
+import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
 import type { ShelfGroup, ShelfSort, ShelfView } from "./shelf-view";
 
 /** A collection with its member books, as the shelf orders it among the books. */

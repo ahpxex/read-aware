@@ -1,13 +1,13 @@
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
-import type { PluginDataSnapshot } from "../../plugins/runtime/plugin-data-snapshot";
-import type { BackupProgramChoice, BackupProgramRef } from "../../plugins/runtime/backup-program-review";
-import { createBackupProgramStorage } from "../../plugins/runtime/backup-program-storage";
-import { planPluginDataMigration } from "../../plugins/runtime/plugin-data-migration";
-import { pluginCandidateModuleUrl } from "../../plugins/runtime/plugin-backend";
-import { startPluginWorker } from "../../plugins/runtime/plugin-worker-host";
-import { getPluginBookAccess } from "../../plugins/state/plugin-store";
+import type { PluginDataSnapshot } from "@/features/plugins/runtime/plugin-data-snapshot";
+import type { BackupProgramChoice, BackupProgramRef } from "@/features/plugins/runtime/backup-program-review";
+import { createBackupProgramStorage } from "@/features/plugins/runtime/backup-program-storage";
+import { planPluginDataMigration } from "@/features/plugins/runtime/plugin-data-migration";
+import { pluginCandidateModuleUrl } from "@/features/plugins/runtime/plugin-backend";
+import { startPluginWorker } from "@/features/plugins/runtime/plugin-worker-host";
+import { getPluginBookAccess } from "@/features/plugins/state/plugin-store";
 import { reviewFullBackupPrograms } from "./full-backup-program-review";
 import type { FullBackupReview } from "./full-backup-import-task";
 

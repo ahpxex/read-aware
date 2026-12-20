@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import type { PluginFormView } from "../lib/plugin-types";
 import { PluginFormViewBody } from "./PluginFormViewBody";
 

@@ -11,11 +11,11 @@
  *   (destructive variant); the raw error belongs in the log at the throw
  *   site, never in the toast.
  */
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { AppError, errorCode } from "@read-aware/core";
 import type { PluginText, PluginToast } from "./plugin-types";
-import { contributionText } from "../../../i18n/plugin-text";
-import { describeErrorCode } from "../../../i18n/describe-error";
+import { contributionText } from "@/i18n/plugin-text";
+import { describeErrorCode } from "@/i18n/describe-error";
 import { pluginCallbackOwner, releasePluginCallbacks, retainPluginCallbacks } from "../runtime/plugin-callback-wire";
 
 const log = createLogger("plugins");

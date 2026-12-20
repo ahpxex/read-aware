@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { buildPluginContext } from "./plugin-context";
-import { createAnnotationsDomain } from "../../../domain/annotations";
-import { actorCause } from "../../../platform/domain-actor";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
-import type { Note } from "../../annotations/lib/annotation-types";
+import { createAnnotationsDomain } from "@/domain/annotations";
+import { actorCause } from "@/platform/domain-actor";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import type { Note } from "@/features/annotations/lib/annotation-types";
 import type { PluginContext } from "@read-aware/plugin-types";
 
 const deferred = () => {

@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { EmptyState, Kbd } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { WelcomeGreetingKey, WelcomeSuggestionKey } from "../lib/welcome-suggestions";
 
 export type AgentWelcomeProps = {

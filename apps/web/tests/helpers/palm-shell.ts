@@ -1,5 +1,5 @@
-import { countBitsSet, decompressPalmDOC, getVarLenFromEnd } from "../../foliate-js/src/mobi-binary.js";
-import type { PalmRecordsPort } from "../../src/platform/palm-records";
+import { countBitsSet, decompressPalmDOC, getVarLenFromEnd } from "@foliate/mobi-binary.js";
+import type { PalmRecordsPort } from "@/platform/palm-records";
 
 /**
  * The native shell's side of a Palm database book (`palm_book.rs`), over a

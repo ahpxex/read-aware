@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { canStepReadingHistory } from "../lib/reading-history";
 
 /** Whether the open book's jump history can go back / forward, live. */

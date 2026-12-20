@@ -11,8 +11,11 @@ import {
 } from "@read-aware/agent";
 import type { Id } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
-import { appHttpFetch } from "../../../platform/http-client";
-import { pluginAgentContextProvidersAtom, pluginMemoryCandidateProvidersAtom } from "../../plugins/state/plugin-store";
+import { appHttpFetch } from "@/platform/http-client";
+import {
+  pluginAgentContextProvidersAtom,
+  pluginMemoryCandidateProvidersAtom,
+} from "@/features/plugins/state/plugin-store";
 import { getAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
 import { accountFromConfig } from "./account";
 import { buildRuntimeDeps } from "./ports";
@@ -71,7 +74,7 @@ export function getAgentRuntime(): AgentRuntime | null {
 export async function discardAgentThread(
   kind: "book" | "global",
   id: string,
-  origin: import("../../../platform/domain-actor").DomainActor = "agent",
+  origin: import("@/platform/domain-actor").DomainActor = "agent",
 ): Promise<void> {
   const scope: ThreadScope = kind === "book" ? { kind: "book", bookId: id as Id } : { kind: "global", threadId: id };
   if (cached) {

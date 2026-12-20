@@ -1,6 +1,6 @@
 import { tagKey } from "@read-aware/core";
-import type { BooksEdit } from "../../../domain/library-metadata";
-import type { LibraryBook } from "../../library";
+import type { BooksEdit } from "@/domain/library-metadata";
+import type { LibraryBook } from "@/features/library";
 
 /** The standard fields a batch edit offers: the ones books of a series or a publisher share. */
 export const BATCH_FIELDS = ["authors", "series", "publisher", "language"] as const;

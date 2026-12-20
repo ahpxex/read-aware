@@ -1,6 +1,6 @@
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Caption } from "@read-aware/ui";
-import { formatHour, useTranslation } from "../../../i18n";
+import { formatHour, useTranslation } from "@/i18n";
 import { useActiveBar } from "../hooks/useActiveBar";
 import type { WeekdayBucket } from "../lib/reading-insights";
 import { BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";

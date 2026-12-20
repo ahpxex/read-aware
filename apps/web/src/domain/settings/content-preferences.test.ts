@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 import { getDefaultStore } from "jotai";
 import { createSettingsDomain } from "./domain";
-import { contentTypographyAtom, generalSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "../../state/ui";
+import { contentTypographyAtom, generalSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import {
   DEFAULT_CONTENT_TYPOGRAPHY,
   getContentTypography,
   resolveContentTypography,
-} from "../../features/settings/lib/content-typography";
-import { DEFAULT_READER_PREFERENCES } from "../../features/settings/lib/reader-settings";
-import { DEFAULT_GENERAL_SETTINGS } from "../../features/settings/lib/general-settings";
-import { getDefaultMarkColor, setDefaultMarkColor } from "../../features/annotations/lib/annotation-prefs";
-import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "../../features/update/lib/update-channel";
+} from "@/features/settings/lib/content-typography";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
+import { getDefaultMarkColor, setDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
+import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/features/update/lib/update-channel";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

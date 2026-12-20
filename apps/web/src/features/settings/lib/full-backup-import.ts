@@ -1,6 +1,6 @@
-import { open } from "../../../platform/native-dialog";
-import { Channel, invoke } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
+import { open } from "@/platform/native-dialog";
+import { Channel, invoke } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
 import { reserveBackupTarget } from "./backup-target-reservation";
 import {
   createFullBackupImport,

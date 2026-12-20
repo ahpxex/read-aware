@@ -1,16 +1,16 @@
-import type { Book } from "../../foliate-js/src/book";
-import { buildChapterMap } from "../../foliate-js/src/chapter-map";
-import type { View } from "../../foliate-js/src/view";
-import type { EnterLayoutDetail, LoadDetail } from "../../foliate-js/src/renderer";
+import type { Book } from "@foliate/book";
+import { buildChapterMap } from "@foliate/chapter-map";
+import type { View } from "@foliate/view";
+import type { EnterLayoutDetail, LoadDetail } from "@foliate/renderer";
 import {
   markReaderChapterStarts,
   markReaderInlineMedia,
   normalizeReaderTextSizes,
   readerChapterStarts,
-} from "../../src/features/reader/lib/reader-document-layout";
-import { buildReaderContentCss, readerLayoutSpacing } from "../../src/features/settings/lib/reader-css";
-import { DEFAULT_READER_SETTINGS } from "../../src/features/settings/lib/reader-settings";
-import { BUILTIN_READER_PALETTES } from "../../src/features/settings/lib/reader-theme";
+} from "@/features/reader/lib/reader-document-layout";
+import { buildReaderContentCss, readerLayoutSpacing } from "@/features/settings/lib/reader-css";
+import { DEFAULT_READER_SETTINGS } from "@/features/settings/lib/reader-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 
 type Result = { name: string; passed: boolean; details?: string };
 

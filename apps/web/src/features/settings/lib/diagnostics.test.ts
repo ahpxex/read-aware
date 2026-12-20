@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { sendDiagnosticsReport, type DiagnosticsBundle } from "./diagnostics";
-import * as scheduler from "../../../platform/sync/sync-scheduler";
+import * as scheduler from "@/platform/sync/sync-scheduler";
 
 test("report submission requires an acknowledged, nonempty bounded receipt", async () => {
   const bundle: DiagnosticsBundle = {

@@ -6,7 +6,7 @@ import {
   resolveReaderPalette,
 } from "./reader-theme";
 import { DEFAULT_READER_PREFERENCES, normalizeReaderTheme } from "./reader-settings";
-import type { RegisteredPluginTheme } from "../../plugins/lib/plugin-types";
+import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 
 const NOCTURNE: RegisteredPluginTheme = {
   key: "editorial-themes:nocturne",

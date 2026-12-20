@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import { ReaderWorkspace } from "./ReaderWorkspace";
 
 const book: LibraryBook = {

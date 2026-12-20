@@ -5,10 +5,10 @@
  */
 import { useToast } from "@read-aware/ui";
 import type { Reminder, ReminderFields } from "@read-aware/core";
-import { createReminder, removeReminder, setReminderEnabled, updateReminder } from "../../../domain/reminders";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { reminderDelivery } from "../../../platform/reminder-delivery";
+import { createReminder, removeReminder, setReminderEnabled, updateReminder } from "@/domain/reminders";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { reminderDelivery } from "@/platform/reminder-delivery";
 import { askToNotify } from "../lib/ask-to-notify";
 import { refreshReminders } from "../lib/reminders-store";
 

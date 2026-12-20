@@ -1,6 +1,6 @@
 import { ERR_PLUGIN_INVALID_PACKAGE, errorCode } from "@read-aware/core";
-import { i18n } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
+import { i18n } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 
 /**
  * Toast copy for a failed install or update, from a folder, a zip or the

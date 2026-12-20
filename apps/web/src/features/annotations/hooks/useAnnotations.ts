@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { errorCode } from "@read-aware/core";
 import type { Annotation } from "../lib/annotation-types";
 import { changeObservedAnnotation } from "../lib/native-annotation-mutations";
-import { observeAllAnnotations, observeBookAnnotations } from "../../../domain/annotations";
-import { createLogger } from "../../../platform/logger";
+import { observeAllAnnotations, observeBookAnnotations } from "@/domain/annotations";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("annotations");
 type Scope = { kind: "all" } | { kind: "book"; bookId: string };

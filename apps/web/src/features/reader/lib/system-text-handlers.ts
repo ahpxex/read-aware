@@ -8,7 +8,7 @@
  * the passage is drawn is still measured when the handler runs, since the
  * page can have moved in between.
  */
-import type { LookUpRequest, TextApp } from "../../../platform/text-services";
+import type { LookUpRequest, TextApp } from "@/platform/text-services";
 import type { LookUpPlacement } from "./text-service-placement";
 import type { SelectionOverlayRect } from "./selection-overlay";
 

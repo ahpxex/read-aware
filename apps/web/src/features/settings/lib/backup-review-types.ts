@@ -1,4 +1,4 @@
-import type { BackupProgramFacts } from "../../plugins/runtime/backup-program-review";
+import type { BackupProgramFacts } from "@/features/plugins/runtime/backup-program-review";
 
 export type BackupReviewQuery = {
   kind: "events" | "files" | "programs" | "credentials";

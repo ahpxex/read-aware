@@ -18,7 +18,7 @@ import {
 } from "./plugin-backend";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PluginDocumentObserver } from "./plugin-document-observer";
-import { actorCause, type DomainActor } from "../../../platform/domain-actor";
+import { actorCause, type DomainActor } from "@/platform/domain-actor";
 
 const encoder = new TextEncoder();
 export const DOCUMENT_BYTES = 4 * 1024 * 1024;

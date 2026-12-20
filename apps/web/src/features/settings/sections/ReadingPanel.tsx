@@ -1,14 +1,14 @@
 import { useAtom, useAtomValue } from "jotai";
 import { ChoiceGroup, Select, SettingsRow, Stack, Toggle } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { pluginThemesAtom } from "../../plugins/state/plugin-store";
+import { useTranslation } from "@/i18n";
+import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import {
   effectiveReaderSettingsAtom,
   pageTurnSettingsAtom,
   readerPreferencesAtom,
   selectionSettingsAtom,
-} from "../../../state/ui";
-import { isAndroid } from "../../../platform/environment";
+} from "@/state/ui";
+import { isAndroid } from "@/platform/environment";
 import { FontField } from "../components/FontField";
 import { ReaderTypographyControls } from "../components/ReaderTypographyControls";
 import { ReaderBackgroundLayer } from "../components/ReaderBackgroundLayer";
@@ -17,11 +17,7 @@ import { SettingsPage } from "../components/SettingsPage";
 import { getReaderPreviewStyle } from "../lib/reader-css";
 import { applyReaderThemeSelection, type ReaderPalette } from "../lib/reader-theme";
 import type { ReaderThemePreference } from "../lib/reader-settings";
-import type {
-  PageTurnTapZoneWidth,
-  PageTurnTapZones,
-  VolumeKeyDirection,
-} from "../../../domain/settings/page-turn-settings";
+import type { PageTurnTapZoneWidth, PageTurnTapZones, VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
 import { useReaderPalette } from "../hooks/useReaderPalette";
 import { useRegisteredPluginFont } from "../hooks/usePluginFonts";
 import { usePluginReaderThemeOptions } from "../hooks/usePluginReaderThemeOptions";

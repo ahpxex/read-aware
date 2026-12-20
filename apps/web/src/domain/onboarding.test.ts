@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { AppError, type OnboardingReceipt } from "@read-aware/core";
 import { createOnboardingService } from "./onboarding";
 import type { DomainEventDraft } from "../platform/domain-events";
-import { deferred } from "../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 import { durableWrites } from "../platform/write-settlement";
 
 test.each(["committed", "replayed", "failed", "cancel-before", "disabled"])(

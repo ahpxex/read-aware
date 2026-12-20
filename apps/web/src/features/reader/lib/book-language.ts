@@ -1,5 +1,5 @@
 import type { FoliateBook } from "./foliate-engine";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("book-language");
 

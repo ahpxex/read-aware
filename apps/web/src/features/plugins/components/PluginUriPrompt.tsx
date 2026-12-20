@@ -1,7 +1,7 @@
 import { Button, Dialog } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { usePluginUriPrompt } from "../hooks/usePluginUriPrompt";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 
 export function PluginUriPrompt() {
   const { t } = useTranslation("plugins");

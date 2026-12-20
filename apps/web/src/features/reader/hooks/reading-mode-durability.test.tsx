@@ -3,11 +3,11 @@ import { JSDOM } from "jsdom";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { useReadingModeControl } from "./useReadingModeControl";
-import { registerReaderModeContribution } from "../../plugins/state/plugin-store";
+import { registerReaderModeContribution } from "@/features/plugins/state/plugin-store";
 import { sentenceReaderCopy, sentenceReaderUnits } from "../../../../../../plugins/sentence-reader/src/copy";
-import { flushLocalKV, localKV, onLocalKVCommit, type KVCommit } from "../../../platform/local-store";
+import { flushLocalKV, localKV, onLocalKVCommit, type KVCommit } from "@/platform/local-store";
 import { readTextUnitModeSettings } from "../lib/text-unit-mode-state";
-import { actorCause, eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
+import { actorCause, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
 
 const bookId = "mode-durability-test";
 const bookKey = `read-aware-navigator-state:${bookId}`;

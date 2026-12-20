@@ -2,9 +2,9 @@ import { useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChatCircle, ListBullets, Notebook, TextAa } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
-import { readerOverridesAtom, readerPreferencesAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "../../settings/lib/reader-settings";
+import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
 import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";
 import { ReaderBottomBar } from "./ReaderBottomBar";
 

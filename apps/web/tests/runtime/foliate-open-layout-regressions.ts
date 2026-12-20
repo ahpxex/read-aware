@@ -1,6 +1,6 @@
-import type { Book } from "../../foliate-js/src/book";
-import type { DrawAnnotationDetail, View } from "../../foliate-js/src/view";
-import type { LoadDetail } from "../../foliate-js/src/renderer";
+import type { Book } from "@foliate/book";
+import type { DrawAnnotationDetail, View } from "@foliate/view";
+import type { LoadDetail } from "@foliate/renderer";
 
 type Result = { name: string; passed: boolean; details?: string };
 

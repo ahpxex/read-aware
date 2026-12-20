@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { getVirtualTextSource } from "./virtual-text-source";
-import * as registry from "../../plugins/lib/virtual-books";
+import * as registry from "@/features/plugins/lib/virtual-books";
 import * as content from "./book-content-source";
 import { invalidateBookContent } from "./content-invalidation";
 

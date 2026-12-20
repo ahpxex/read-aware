@@ -1,11 +1,11 @@
 import type { ExternalMemoryCandidate, ExternalMemoryCandidateRequest } from "@read-aware/agent";
 import { AppError, type MemoryCandidateOutcome, type MemoryCandidateReceipt } from "@read-aware/core";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { RegisteredMemoryCandidateProvider } from "../lib/plugin-types";
 import { getRegisteredMemoryCandidateProviders } from "../state/plugin-store";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
 import { consumePluginResult } from "./plugin-result";
-import { pluginObjectAccessDenied } from "../../../domain/plugin-object-access";
+import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";
 
 const log = createLogger("plugin-memory-candidates");
 const MAX_CANDIDATES = 3;

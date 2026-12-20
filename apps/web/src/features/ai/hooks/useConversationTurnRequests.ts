@@ -1,9 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import { useToast } from "@read-aware/ui";
 import type { ConversationTarget } from "@read-aware/core";
-import { conversationRuntime, conversationTurnRequests } from "../../../domain/conversation-control";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { conversationRuntime, conversationTurnRequests } from "@/domain/conversation-control";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 import type { ChatComposerHandle } from "../components/ChatComposer";
 import type { BookConversation } from "./useBookConversation";
 

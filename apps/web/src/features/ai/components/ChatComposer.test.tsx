@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { ChatComposer } from "./ChatComposer";
 
 // The composer's Enter policy flipped twice in one day and then sent half-typed

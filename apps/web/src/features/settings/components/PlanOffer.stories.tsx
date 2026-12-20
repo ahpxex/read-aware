@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { syncPlan } from "@read-aware/core";
-import { accountInfo } from "../../sync/components/sync.fixtures";
+import { accountInfo } from "@/features/sync/components/sync.fixtures";
 import { planOffer, type PlanOffer as PlanOfferFacts } from "../lib/plan-value";
 import { PlanOffer } from "./PlanOffer";
 

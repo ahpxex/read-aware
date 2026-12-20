@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CheckSquareOffset, Tag } from "@phosphor-icons/react";
-import { useTranslation } from "../../../i18n";
-import type { MenuOverflowAction } from "../../menus";
+import { useTranslation } from "@/i18n";
+import type { MenuOverflowAction } from "@/features/menus";
 import { useEnterShelfSelection } from "./useShelfSelection";
 
 /**

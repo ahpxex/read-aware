@@ -15,7 +15,7 @@ import { Check, Trash } from "@phosphor-icons/react";
 import { IconButton, InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import type { ThreadSummary } from "@read-aware/core";
-import { formatDate, useTranslation, type ErrorDescription } from "../../../i18n";
+import { formatDate, useTranslation, type ErrorDescription } from "@/i18n";
 import { groupThreadsByDate, type ThreadGroup } from "../lib/thread-groups";
 
 export type ThreadsPaletteViewProps = {

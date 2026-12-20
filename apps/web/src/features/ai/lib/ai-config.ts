@@ -1,4 +1,4 @@
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 /**
  * AI Configuration storage and types for BYOK (Bring Your Own Key) model
  */
@@ -72,8 +72,8 @@ export interface AIConfig {
   openRouterRouting?: OpenRouterRoutingConfig;
 }
 
-import { localKV } from "../../../platform/local-store";
-import { deleteSecret, getSecret, setSecret, type SecretKey } from "../../../platform/secret-store";
+import { localKV } from "@/platform/local-store";
+import { deleteSecret, getSecret, setSecret, type SecretKey } from "@/platform/secret-store";
 
 /**
  * One credential slot PER provider — switching providers must never clobber

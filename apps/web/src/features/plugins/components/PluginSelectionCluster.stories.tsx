@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { menuConfigAtom, pluginMenuId } from "../../menus/state/menu-config";
-import type { MenuConfig } from "../../menus/state/menu-config";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { menuConfigAtom, pluginMenuId } from "@/features/menus/state/menu-config";
+import type { MenuConfig } from "@/features/menus/state/menu-config";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { RegisteredSelectionAction } from "../lib/plugin-types";
 import { selectionActionsAtom } from "../state/plugin-store";
 import { PluginSelectionCluster } from "./PluginSelectionCluster";

@@ -6,7 +6,7 @@
  * so a query that found a chapter there finds the same one here.
  */
 import type { Bookmark, BookLocationHit, BookTocEntry } from "@read-aware/core";
-import { isReaderMark, type Annotation } from "../../annotations";
+import { isReaderMark, type Annotation } from "@/features/annotations";
 import type { TocEntry } from "./reader-types";
 
 /** Unicode-normalized, case-folded text for substring matching. */

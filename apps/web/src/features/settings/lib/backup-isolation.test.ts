@@ -59,8 +59,8 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
       __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 },
     },
   });
-  const { PluginPreferencePublication } = await import("../../../platform/plugin-preference-publication");
-  const { withPluginDataUpdate } = await import("../../../platform/plugin-data-access");
+  const { PluginPreferencePublication } = await import("@/platform/plugin-preference-publication");
+  const { withPluginDataUpdate } = await import("@/platform/plugin-data-access");
   const { exportFullBackup } = await import("./full-backup-export");
   const { prepareFullBackupImport } = await import("./full-backup-import");
   const password = "a synthetic backup password";

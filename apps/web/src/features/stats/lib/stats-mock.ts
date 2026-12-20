@@ -7,14 +7,14 @@
  * line up. Not shipped behavior — gate every caller behind `import.meta.env.DEV`.
  */
 
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import {
   emptyHourBuckets,
   localDayKey,
   type BookReadingStats,
   type DailyReadingMap,
   type ReadingStatsStore,
-} from "../../reader/lib/reading-stats";
+} from "@/features/reader/lib/reading-stats";
 
 /**
  * Relative likelihood of reading in each local hour — quiet overnight, a small

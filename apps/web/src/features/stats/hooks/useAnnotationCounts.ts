@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { countAllAnnotations } from "../../../domain/annotations";
-import { createLogger } from "../../../platform/logger";
+import { countAllAnnotations } from "@/domain/annotations";
+import { createLogger } from "@/platform/logger";
 
 /** Note + highlight tallies for a single book. */
 export type BookAnnotationCounts = {

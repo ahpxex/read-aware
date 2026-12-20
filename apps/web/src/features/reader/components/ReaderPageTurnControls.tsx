@@ -1,6 +1,6 @@
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type ReaderPageTurnControlsProps = {
   /** Shown only in single-page mode; spreads keep the page edges clear. */

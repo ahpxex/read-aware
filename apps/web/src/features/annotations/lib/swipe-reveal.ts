@@ -1,4 +1,4 @@
-import { DISMISS_VELOCITY_PX_PER_MS } from "../../reader/lib/panel-swipe";
+import { DISMISS_VELOCITY_PX_PER_MS } from "@/features/reader/lib/panel-swipe";
 
 /**
  * Whether a released swipe leaves a row's action revealed. A flick decides by

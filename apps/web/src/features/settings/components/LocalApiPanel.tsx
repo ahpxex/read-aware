@@ -1,5 +1,5 @@
 import { Button, Caption, InlineError, SettingsRow, Stack, TextField, Toggle } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useLocalApi } from "../hooks/useLocalApi";
 import { SettingsGroup } from "./SettingsGroup";
 

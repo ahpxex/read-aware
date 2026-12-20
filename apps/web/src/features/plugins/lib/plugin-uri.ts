@@ -1,7 +1,7 @@
 import { atom, getDefaultStore } from "jotai";
 import type { PluginText, PluginUriHandler, PluginUriRequest } from "@read-aware/plugin-types";
 import { createInteractiveContributionRegistry } from "../state/interactive-contribution-registry";
-import { appLinkScheme } from "../../../platform/app-identity";
+import { appLinkScheme } from "@/platform/app-identity";
 
 export type PluginUri = { pluginId: string; handlerId: string; request: PluginUriRequest; url: string };
 export type RegisteredUriHandler = PluginUriHandler & { key: string; pluginId: string; pluginName: PluginText };

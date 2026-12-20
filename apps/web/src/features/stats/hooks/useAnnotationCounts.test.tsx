@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
-import * as domain from "../../../domain/annotations";
+import * as domain from "@/domain/annotations";
 import { useAnnotationCounts, type AnnotationCounts } from "./useAnnotationCounts";
 
 test("counts come from the per-book aggregate, past the 100-row public page, and a failed read says so until a refresh recovers", async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError, type EntityDecision } from "@read-aware/core";
-import { deferred, entityHost, entityRevision } from "../../tests/helpers/entity-host";
+import { deferred, entityHost, entityRevision } from "@tests/helpers/entity-host";
 
 const candidate = (): EntityDecision => ({
   op: "resolve",

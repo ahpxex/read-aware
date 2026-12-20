@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { MOBI } from "../foliate-js/src/mobi.js";
-import { MOBI6 } from "../foliate-js/src/mobi6.js";
-import { KF8 } from "../foliate-js/src/kf8.js";
-import { makeBook } from "../foliate-js/src/book-loader.js";
-import { openPalmRecords } from "../src/platform/palm-records";
+import { MOBI } from "@foliate/mobi.js";
+import { MOBI6 } from "@foliate/mobi6.js";
+import { KF8 } from "@foliate/kf8.js";
+import { makeBook } from "@foliate/book-loader.js";
+import { openPalmRecords } from "@/platform/palm-records";
 import { unzlibSync } from "./helpers/fflate";
 import { makeKF8Fixture, makeMOBI6Fixture } from "./fixtures/foliate-mobi.js";
 import { withDom } from "./helpers/foliate-dom.js";

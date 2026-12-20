@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
-import { initI18n, LOCALES } from "../../../i18n";
-import { i18n } from "../../../i18n/instance";
-import { numberFormatter } from "../../../i18n/format";
+import { initI18n, LOCALES } from "@/i18n";
+import { i18n } from "@/i18n/instance";
+import { numberFormatter } from "@/i18n/format";
 import { hoursMinutesTemplate, percentTemplate, readingStrings, unitTemplate } from "./reading-strings";
 
 afterAll(async () => {

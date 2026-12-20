@@ -8,7 +8,7 @@ import { ChatTranscript } from "./ChatTranscript";
 import { ChatTurnRequest } from "./ChatTurnRequest";
 import { useConversationTurnRequests } from "../hooks/useConversationTurnRequests";
 import { useReadingAiSurface } from "../hooks/useReadingAiSurface";
-import { actorFromEvent, causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 
 /**
  * The book's AI conversation, rendered as panel content (the note panel owns the

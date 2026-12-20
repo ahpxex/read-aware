@@ -1,10 +1,10 @@
 import { Button, Caption, InlineError, Skeleton } from "@read-aware/ui";
 import { createPortal } from "react-dom";
-import { ReaderImageLightbox } from "../../../reader/components/ReaderImageLightbox";
-import { useTranslation } from "../../../../i18n";
-import { useExternalLink } from "../../../../hooks/useExternalLink";
-import { useWebImage } from "../../hooks/useWebImage";
-import type { ChatWebImageReference } from "../../lib/chat-types";
+import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
+import { useTranslation } from "@/i18n";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { useWebImage } from "@/features/ai/hooks/useWebImage";
+import type { ChatWebImageReference } from "@/features/ai/lib/chat-types";
 
 /** One source-backed illustration in the existing persisted reference timeline. */
 export function WebImageCard({ image }: { image: ChatWebImageReference }) {

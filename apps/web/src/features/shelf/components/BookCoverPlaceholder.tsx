@@ -1,7 +1,7 @@
 import { cn } from "@read-aware/ui/cn";
 import { BookOpen } from "@phosphor-icons/react";
-import { useTranslation } from "../../../i18n";
-import type { BookFormat } from "../../library/lib/library-types";
+import { useTranslation } from "@/i18n";
+import type { BookFormat } from "@/features/library/lib/library-types";
 
 type BookCoverPlaceholderProps = {
   title: string;

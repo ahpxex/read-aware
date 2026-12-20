@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginDocumentChange } from "@read-aware/plugin-types";
-import * as ipc from "../../../platform/ipc";
+import * as ipc from "@/platform/ipc";
 import { createPluginDocuments, normalizeDocumentChanges } from "./plugin-documents";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { AppError } from "@read-aware/core";
-import { describeError } from "../../../i18n/describe-error";
-import { initI18n } from "../../../i18n";
+import { describeError } from "@/i18n/describe-error";
+import { initI18n } from "@/i18n";
 
 const revision = "a".repeat(32);
 const change: PluginDocumentChange = {

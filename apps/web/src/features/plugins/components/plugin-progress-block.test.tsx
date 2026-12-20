@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Progress } from "@read-aware/ui";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import type { PluginResultOptions, PluginResultRunner } from "./plugin-view-types";
 

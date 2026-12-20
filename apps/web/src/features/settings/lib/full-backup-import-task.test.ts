@@ -1,4 +1,4 @@
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import type { applyFullBackup } from "./full-backup-apply";
 import { AppError } from "@read-aware/core";
 import { expect, test } from "bun:test";

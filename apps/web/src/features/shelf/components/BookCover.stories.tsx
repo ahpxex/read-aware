@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookCover } from "./BookCover";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 
 const base: LibraryBook = {
   id: "1",

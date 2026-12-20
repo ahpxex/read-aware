@@ -3,7 +3,7 @@ import {
   defaultHeaderFooterSettings,
   normalizeHeaderFooterSettings,
   type HeaderFooterSettings,
-} from "../../../domain/settings/header-footer-settings";
+} from "@/domain/settings/header-footer-settings";
 import { resolveHeaderFooterLayout } from "./header-footer-layout";
 
 const settings = (overrides: Partial<HeaderFooterSettings> = {}): HeaderFooterSettings => ({

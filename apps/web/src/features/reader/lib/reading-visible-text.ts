@@ -1,5 +1,5 @@
 import type { ReadingVisibleTextState } from "@read-aware/core";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { pageTextLayer, pageTextReady } from "./fixed-page-text";
 import type { FoliateView } from "./foliate-engine";
 

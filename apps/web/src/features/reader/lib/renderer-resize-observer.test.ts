@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { RendererResizeObserver } from "../../../../foliate-js/src/resize-observer";
+import { RendererResizeObserver } from "@foliate/resize-observer";
 
 test("a size change re-renders in the observer callback, with the content's current context", () => {
   const saved = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");

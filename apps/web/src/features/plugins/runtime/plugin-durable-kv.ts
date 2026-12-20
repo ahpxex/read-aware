@@ -1,6 +1,6 @@
 import { AppError } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import { flushLocalKV } from "../../../platform/local-store";
+import { invoke } from "@/platform/ipc";
+import { flushLocalKV } from "@/platform/local-store";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 export function pluginDurableKV(

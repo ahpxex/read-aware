@@ -2,37 +2,39 @@ import { expect, mock, test } from "bun:test";
 import { act, StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
-import type { ReaderSettings } from "../../settings/lib/reader-settings";
+import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
-import { actorCause, causalActor, eventCause, stampEventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause, stampEventCause } from "@/platform/domain-actor";
 import { readingRenderActor } from "../lib/reading-render-context";
 
 if (process.env.READER_TYPOGRAPHY_CASE === "1") {
   // `waiting` stands in for a font's download, `stored` for faces already on this device.
   const waiting = new Map<string, Promise<string>>(),
     stored = new Map<string, string>();
-  mock.module("../../settings/lib/curated-font-loader", () => ({
+  mock.module("@/features/settings/lib/curated-font-loader", () => ({
     ensureCuratedFontFaceCss: (id: string) => waiting.get(id) ?? Promise.resolve(""),
     localCuratedFontFaceCss: (id: string) => Promise.resolve(stored.get(id) ?? null),
   }));
   const { useReaderTypography } = await import("./useReaderTypography");
   const { useReaderAppearance } = await import("./useReaderAppearance");
   const { useReaderEngineLoadSource } = await import("./useReaderEngineLoadSource");
-  const { readingRuntime } = await import("../../../domain/reading-runtime");
+  const { readingRuntime } = await import("@/domain/reading-runtime");
   const { attachReadingEngine } = await import("../lib/reading-engine-adapter");
-  const { useAppearance } = await import("../../settings/hooks/useAppearance");
-  const { DEFAULT_READER_PREFERENCES, READER_PREFERENCES_KEY } = await import("../../settings/lib/reader-settings");
-  const { READER_OVERRIDES_KEY } = await import("../../settings/lib/reader-overrides");
-  const { APP_SETTINGS_KEY } = await import("../../settings/lib/app-settings");
-  const { localKV, flushLocalKV, onLocalKVCommit } = await import("../../../platform/local-store");
-  const { buildPluginContext } = await import("../../plugins/runtime/plugin-context");
-  const { getDefaultStore } = await import("jotai");
-  const { appSettingsAtom } = await import("../../../state/ui");
-  const { emitAppEvent } = await import("../../../platform/app-events");
-  const { registerFontContribution, registerThemeContribution, markPluginsReady } = await import(
-    "../../plugins/state/plugin-store"
+  const { useAppearance } = await import("@/features/settings/hooks/useAppearance");
+  const { DEFAULT_READER_PREFERENCES, READER_PREFERENCES_KEY } = await import(
+    "@/features/settings/lib/reader-settings"
   );
-  const { BUILTIN_READER_PALETTES } = await import("../../settings/lib/reader-theme");
+  const { READER_OVERRIDES_KEY } = await import("@/features/settings/lib/reader-overrides");
+  const { APP_SETTINGS_KEY } = await import("@/features/settings/lib/app-settings");
+  const { localKV, flushLocalKV, onLocalKVCommit } = await import("@/platform/local-store");
+  const { buildPluginContext } = await import("@/features/plugins/runtime/plugin-context");
+  const { getDefaultStore } = await import("jotai");
+  const { appSettingsAtom } = await import("@/state/ui");
+  const { emitAppEvent } = await import("@/platform/app-events");
+  const { registerFontContribution, registerThemeContribution, markPluginsReady } = await import(
+    "@/features/plugins/state/plugin-store"
+  );
+  const { BUILTIN_READER_PALETTES } = await import("@/features/settings/lib/reader-theme");
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   test("public settings reactions reach CSS and layout through native KV and the committed appearance projection", async () => {

@@ -6,9 +6,9 @@
  */
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { localKV, onLocalKVCommit } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
+import { describeError, useTranslation } from "@/i18n";
+import { localKV, onLocalKVCommit } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
 import {
   AI_CONFIG_KEY,
   getAIConfig,
@@ -16,7 +16,7 @@ import {
   getStoredProviderSettings,
   savePluginModel,
   type AIProvider,
-} from "../../ai";
+} from "@/features/ai";
 
 const log = createLogger("plugin-model-choices");
 

@@ -2,7 +2,7 @@ import { CaretRight, Warning } from "@phosphor-icons/react";
 import { Body, Button, Caption, Card, ChoiceGroup, TextField } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { respondToUserInteraction } from "../agent/ports/user-interaction-port";
 import { ChatInteractionForm } from "./ChatInteractionForm";
 import { formatInteractionFormSummary } from "../lib/interaction-form-summary";

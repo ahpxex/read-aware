@@ -4,7 +4,7 @@ import { PluginLifecycleController } from "./plugin-lifecycle";
 import { buildPluginContext } from "./plugin-context";
 import { getRegisteredAgentContextProviders } from "../state/plugin-store";
 import type { PluginAgentContextProvider, RegisteredAgentContextProvider } from "../lib/plugin-types";
-import { deferred } from "../../../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 
 function fixture() {
   const lifecycle = new PluginLifecycleController([]);

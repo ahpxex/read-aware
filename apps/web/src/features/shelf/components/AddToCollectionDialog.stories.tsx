@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import type { Collection } from "../../library/lib/library-types";
-import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
+import type { Collection } from "@/features/library/lib/library-types";
+import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 
 const collections: Collection[] = [

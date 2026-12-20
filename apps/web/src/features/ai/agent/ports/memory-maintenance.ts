@@ -1,9 +1,9 @@
-import { runDomainWrite } from "../../../../platform/domain-write-gate";
+import { runDomainWrite } from "@/platform/domain-write-gate";
 import { planMemoryMaintenance, type MemoryChange } from "@read-aware/agent";
 import { AppError, type MemorySnapshot } from "@read-aware/core";
-import { invoke } from "../../../../platform/ipc";
-import { isTauri } from "../../../../platform/environment";
-import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "../../../../platform/domain-events";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { broadcastDomainEventDrafts, dispatchMinted, type DomainEventDraft } from "@/platform/domain-events";
 
 function assertAllowed(signal?: AbortSignal) {
   if (!isTauri()) throw new AppError("memory/unavailable", "Memory maintenance requires desktop storage");

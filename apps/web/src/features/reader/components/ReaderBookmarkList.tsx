@@ -3,7 +3,7 @@ import { BookmarkSimple, DotsThree } from "@phosphor-icons/react";
 import type { Bookmark } from "@read-aware/core";
 import { DropdownMenu, TextField, iconButtonClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatDate, useTranslation } from "../../../i18n";
+import { formatDate, useTranslation } from "@/i18n";
 
 export type ReaderBookmarks = {
   bookmarks: Bookmark[] | null;

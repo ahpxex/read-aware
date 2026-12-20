@@ -6,7 +6,7 @@
  * open, so the pins live here rather than in component state. Folds of the
  * current chapter's path are transient and never stored (see toc-outline).
  */
-import { localKV, onLocalKVChange } from "../../../platform/local-store";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
 
 export const tocFoldsKey = (bookId: string) => `read-aware-toc-folds:${bookId}`;
 

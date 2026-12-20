@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { actorCause, causalActor, eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
 import {
   acknowledgeReadingSelection,
   focusWithReadingSource,

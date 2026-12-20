@@ -24,7 +24,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BOOK_IMPORT_FORMATS } from "@read-aware/core";
 import { createServer, type Plugin } from "vite";
-import type { ChapterSummary, OpenResult, RenderSample, RenderSetup, TocSummary } from "../tests/corpus/probe-types";
+import type { ChapterSummary, OpenResult, RenderSample, RenderSetup, TocSummary } from "@tests/corpus/probe-types";
 import { classifyBook, renderCorpusReport, type ConsoleEntry, type CorpusBook } from "./corpus-report";
 import { launchHeadlessChrome, type DevTools, type HeadlessChrome } from "./headless-chrome";
 

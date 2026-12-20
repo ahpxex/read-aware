@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 /**
  * Sync-account state for the Data & Sync panel: the live scheduler status,
  * the persisted profile, and the connect / disconnect / sync-now actions.
@@ -6,7 +6,7 @@ import type { DomainActor } from "../../../platform/domain-actor";
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppError, ERR_SYNC_TRANSPORT_UNAVAILABLE } from "@read-aware/core";
-import { i18n } from "../../../i18n";
+import { i18n } from "@/i18n";
 import {
   establishEncryption,
   establishEncryptionWithStore,
@@ -17,16 +17,16 @@ import {
   WrongRecoveryKeyError,
   type EncryptionSecret,
   type SignInVerification,
-} from "../../../platform/sync/connect";
+} from "@/platform/sync/connect";
 import {
   getSyncConnectionBusy,
   runSyncConnectionOperation,
   subscribeSyncConnectionBusy,
   SyncConnectionBusyError,
-} from "../../../platform/sync/connection-operation";
-import { currentDeviceLabel } from "../../../platform/sync/device-identity";
-import { createRelayClient } from "../../../platform/sync/relay-client";
-import { withTransportSession } from "../../../platform/sync/transport-session-scope";
+} from "@/platform/sync/connection-operation";
+import { currentDeviceLabel } from "@/platform/sync/device-identity";
+import { createRelayClient } from "@/platform/sync/relay-client";
+import { withTransportSession } from "@/platform/sync/transport-session-scope";
 import {
   disconnectSync,
   getSyncStatusSnapshot,
@@ -36,15 +36,15 @@ import {
   subscribeSyncStatus,
   syncNow,
   syncRelayClient,
-} from "../../../platform/sync/sync-scheduler";
-import { getSyncProfileSnapshot, subscribeSyncProfile } from "../../../platform/sync/sync-store";
+} from "@/platform/sync/sync-scheduler";
+import { getSyncProfileSnapshot, subscribeSyncProfile } from "@/platform/sync/sync-store";
 import {
   findSyncTransport,
   listSyncTransports,
   onSyncTransportsChanged,
   parseTransportAccountId,
   type RegisteredSyncTransport,
-} from "../../../platform/sync/transport-registry";
+} from "@/platform/sync/transport-registry";
 
 export { NoAccountKeysError, SyncConnectionBusyError, WrongPassphraseError, WrongRecoveryKeyError };
 export type { EncryptionSecret };

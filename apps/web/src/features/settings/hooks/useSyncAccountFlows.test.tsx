@@ -4,12 +4,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import type { HostSyncFlowReceipt } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
-import * as scheduler from "../../../platform/sync/sync-scheduler";
-import * as external from "../../../platform/external-link";
-import { hostSyncFlows } from "../../../services/sync";
-import { workspace } from "../../../services/workspace";
-import { snapshot } from "../../sync/components/sync.fixtures";
+import { initI18n } from "@/i18n";
+import * as scheduler from "@/platform/sync/sync-scheduler";
+import * as external from "@/platform/external-link";
+import { hostSyncFlows } from "@/services/sync";
+import { workspace } from "@/services/workspace";
+import { snapshot } from "@/features/sync/components/sync.fixtures";
 import { useSyncAccountFlows } from "./useSyncAccountFlows";
 import type { useSyncConnection } from "./useSyncConnection";
 

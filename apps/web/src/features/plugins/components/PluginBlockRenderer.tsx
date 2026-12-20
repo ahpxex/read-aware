@@ -14,10 +14,10 @@ import {
   Stack,
   Tag,
 } from "@read-aware/ui";
-import { Markdown } from "../../ai/components/Markdown";
+import { Markdown } from "@/features/ai/components/Markdown";
 import { AppError } from "@read-aware/core";
-import { describeError } from "../../../i18n/describe-error";
-import { DictionaryEntryBody, DictionaryEntryHeading } from "../../reader/components/DictionaryEntryBody";
+import { describeError } from "@/i18n/describe-error";
+import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
 import type { PluginBlock, PluginLayoutGap } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginFormViewBody } from "./PluginFormViewBody";

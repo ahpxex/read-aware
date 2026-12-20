@@ -1,4 +1,4 @@
-import { actorCause, causalActor, eventCause, reactionActor } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause, reactionActor } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
 import { AppError, type PluginDeferredRequest, type PluginScheduleRun } from "@read-aware/core";
 import { PluginScheduleController, type ScheduleRecord } from "./plugin-schedule-controller";

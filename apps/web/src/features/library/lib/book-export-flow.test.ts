@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import * as platform from "../../../platform/book-export";
+import * as platform from "@/platform/book-export";
 import { exportBooksToFolder, exportOneBook } from "./book-export-flow";
 
 const spies: { mockRestore(): void }[] = [];

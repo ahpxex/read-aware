@@ -9,7 +9,7 @@
  * ends the offer.
  */
 import type { ReadingLocation } from "@read-aware/core";
-import type { ReadingHistoryMove } from "../../../domain/reading-session-controller";
+import type { ReadingHistoryMove } from "@/domain/reading-session-controller";
 import type { ReadingCursor } from "./reader-types";
 
 export type JumpReturn = {

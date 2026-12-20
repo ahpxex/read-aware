@@ -5,13 +5,13 @@
  */
 import type { BookOverview, LibraryPort } from "@read-aware/agent";
 import type { BookStats, BookSummary, Id } from "@read-aware/core";
-import { createDomainApi } from "../../../../domain";
-import { classifyBookIfUnclassified } from "../../../../domain/book-classification";
-import { checkBookFiles, exportBookOriginals } from "../../../library";
-import { agentBookImportTasks } from "../../../../domain/library-import-tasks";
-import { inspectResourceBook } from "../../../../domain/book-inspection";
-import { agentResources } from "../../../../services/resources";
-import { metadataProviders } from "../../../../domain/metadata-providers";
+import { createDomainApi } from "@/domain";
+import { classifyBookIfUnclassified } from "@/domain/book-classification";
+import { checkBookFiles, exportBookOriginals } from "@/features/library";
+import { agentBookImportTasks } from "@/domain/library-import-tasks";
+import { inspectResourceBook } from "@/domain/book-inspection";
+import { agentResources } from "@/services/resources";
+import { metadataProviders } from "@/domain/metadata-providers";
 
 function toOverview(book: BookSummary, state: BookStats | undefined): BookOverview {
   return {

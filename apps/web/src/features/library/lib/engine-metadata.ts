@@ -5,10 +5,7 @@
  * crates/store produce the same shapes for the formats they read.
  */
 import { normalizeIsbn, type MetadataFields } from "@read-aware/core";
-import type {
-  BookMetadata as EngineMetadata,
-  LanguageMap as FoliateLanguageMap,
-} from "../../../../foliate-js/src/book";
+import type { BookMetadata as EngineMetadata, LanguageMap as FoliateLanguageMap } from "@foliate/book";
 type Contributor =
   | string
   | { name?: string | FoliateLanguageMap; sortAs?: string | FoliateLanguageMap; role?: string | string[] };

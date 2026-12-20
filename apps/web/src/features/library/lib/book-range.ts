@@ -5,7 +5,7 @@ import {
   type BookRangeQuery,
   type ReadingTextQuote,
 } from "@read-aware/core";
-import { loadContentNavigation } from "../../reader/lib/foliate-engine";
+import { loadContentNavigation } from "@/features/reader/lib/foliate-engine";
 import { withBookContent } from "./book-content-source";
 import { contentSections } from "./book-content-sections";
 

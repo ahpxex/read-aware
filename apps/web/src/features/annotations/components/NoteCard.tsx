@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Kbd, TextArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatDate, useTranslation } from "../../../i18n";
+import { formatDate, useTranslation } from "@/i18n";
 import type { Note } from "../lib/annotation-types";
 
 export type NoteCardProps = {

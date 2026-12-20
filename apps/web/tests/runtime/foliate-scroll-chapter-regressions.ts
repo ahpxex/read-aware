@@ -1,9 +1,9 @@
-import type { Book } from "../../foliate-js/src/book";
-import { buildChapterMap } from "../../foliate-js/src/chapter-map";
-import type { View } from "../../foliate-js/src/view";
-import type { LoadDetail } from "../../foliate-js/src/renderer";
-import { readerChapterStarts, markReaderChapterStarts } from "../../src/features/reader/lib/reader-document-layout";
-import { readingVisibleText } from "../../src/features/reader/lib/reading-visible-text";
+import type { Book } from "@foliate/book";
+import { buildChapterMap } from "@foliate/chapter-map";
+import type { View } from "@foliate/view";
+import type { LoadDetail } from "@foliate/renderer";
+import { readerChapterStarts, markReaderChapterStarts } from "@/features/reader/lib/reader-document-layout";
+import { readingVisibleText } from "@/features/reader/lib/reading-visible-text";
 
 type Result = { name: string; passed: boolean; details?: string };
 

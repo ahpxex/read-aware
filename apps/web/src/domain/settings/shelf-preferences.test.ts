@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { shelfSelectionAtom, shelfViewAtom } from "../../state/ui";
-import { DEFAULT_SHELF_VIEW, SHELF_VIEW_KEY, getShelfView } from "../../features/shelf/lib/shelf-view";
-import { localKV } from "../../platform/local-store";
+import { shelfSelectionAtom, shelfViewAtom } from "@/state/ui";
+import { DEFAULT_SHELF_VIEW, SHELF_VIEW_KEY, getShelfView } from "@/features/shelf/lib/shelf-view";
+import { localKV } from "@/platform/local-store";
 import { createSettingsDomain } from "./domain";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const disk = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(disk) });

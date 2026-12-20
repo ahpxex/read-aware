@@ -1,6 +1,6 @@
 import { ArrowArcLeft, X } from "@phosphor-icons/react";
 import { Button, IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /**
  * The way back after a jump: a small floating control over the page, naming

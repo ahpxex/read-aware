@@ -1,6 +1,6 @@
 import { PLUGIN_ASSET_MAX_BYTES, PLUGIN_ASSET_TOTAL_BYTES, PLUGIN_ASSET_MAX_COUNT } from "@read-aware/core";
 import type { PluginStoragePolicy, PluginStorageUsage } from "@read-aware/plugin-types";
-import { invoke } from "../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { DOCUMENT_BYTES, BATCH_BYTES } from "./plugin-documents";
 

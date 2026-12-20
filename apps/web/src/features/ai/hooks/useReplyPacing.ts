@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useDisplayMode } from "../../settings";
+import { useDisplayMode } from "@/features/settings";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 import { arrivalRate, proseLength, revealProse, revealRate, type ArrivalSample } from "../lib/reply-pacing";
 

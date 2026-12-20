@@ -14,9 +14,9 @@ import {
 import type { ReactNode } from "react";
 import { HOST_SHELF_SORTS, HOST_SHELF_GROUPS, type HostCommandRequest } from "@read-aware/core";
 import type { TFunction } from "i18next";
-import type { Collection, LibraryBook } from "../../library/lib/library-types";
-import type { ShelfLayout, ShelfView } from "../../shelf/lib/shelf-view";
-import type { TopNav } from "../../../state/ui";
+import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
+import type { ShelfLayout, ShelfView } from "@/features/shelf/lib/shelf-view";
+import type { TopNav } from "@/state/ui";
 
 export type CommandKind = "action" | "collection" | "book";
 

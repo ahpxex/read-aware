@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { PluginBookAccess, PluginPermission } from "@read-aware/plugin-types";
-import * as domain from "../../../domain";
-import { PLUGIN_OBJECT_ACCESS_DENIED } from "../../../domain/plugin-object-access";
+import * as domain from "@/domain";
+import { PLUGIN_OBJECT_ACCESS_DENIED } from "@/domain/plugin-object-access";
 import { buildPluginContext, type PluginContextRuntime } from "./plugin-context";
 import { describeContext } from "./plugin-worker-host";
 import { restrictedPolicyOf } from "./plugin-restricted-surface";

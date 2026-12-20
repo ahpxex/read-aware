@@ -6,9 +6,9 @@ import {
   ObservationCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
-import { onAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
+} from "@/platform/domain-actor";
+import { onAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
 import { scheduleCatchUpEnrichment, scheduleMetadataBackfill } from "../lib/book-enrichment";
 import { getBookRecord, listCollections, listLibraryBooks } from "../lib/library-db";
 import { createProgressPatch } from "../lib/library-progress";

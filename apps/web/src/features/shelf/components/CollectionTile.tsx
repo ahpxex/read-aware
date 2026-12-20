@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { CaretRight, FolderSimple } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
 import { COLLECTION_STACK_DEPTH, type CollectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
-import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
+import { PluginContextMenu } from "@/features/plugins/components/PluginContextMenu";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 
 type CollectionTileProps = {

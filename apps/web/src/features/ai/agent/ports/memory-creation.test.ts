@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { AppError, type MemoryRecord } from "@read-aware/core";
-import * as events from "../../../../platform/domain-events";
-import * as ipc from "../../../../platform/ipc";
+import * as events from "@/platform/domain-events";
+import * as ipc from "@/platform/ipc";
 import { createMemoryPort } from "./memory-port";
 const restores: (() => void)[] = [];
 afterEach(() => {

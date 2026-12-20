@@ -7,8 +7,8 @@ import { useTextUnitNavigator, type TextUnitNavigator } from "./useTextUnitNavig
 import type { FoliateRelocateDetail, FoliateView } from "../lib/foliate-engine";
 import { readTextUnitModeState, writeTextUnitModeState } from "../lib/text-unit-mode-state";
 import type { ReadingModeResume } from "@read-aware/core";
-import { actorCause, actorOrigin, eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
-import { onLocalKVCommit, type KVCommit } from "../../../platform/local-store";
+import { actorCause, actorOrigin, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
+import { onLocalKVCommit, type KVCommit } from "@/platform/local-store";
 
 function installDom() {
   const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });

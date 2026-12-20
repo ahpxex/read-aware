@@ -9,28 +9,24 @@
 import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Caption, InlineError } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
-import { onAppEvent } from "../../../platform/app-events";
-import {
-  isPluginDataUpdating,
-  pluginDataRevision,
-  subscribePluginDataRevision,
-} from "../../../platform/plugin-data-access";
-import { isTauri } from "../../../platform/environment";
-import { settingsSectionRequestAtom } from "../../../state/ui";
-import { listSyncTransports, onSyncTransportsChanged } from "../../../platform/sync/transport-registry";
-import { PluginViewRenderer } from "../../plugins/components/PluginViewRenderer";
-import { buildPluginSettingsView } from "../../plugins/lib/plugin-settings";
-import { showsPluginBookAccess } from "../../../domain/plugin-book-access-offer";
-import { libraryBooksAtom } from "../../library";
+import { onAppEvent } from "@/platform/app-events";
+import { isPluginDataUpdating, pluginDataRevision, subscribePluginDataRevision } from "@/platform/plugin-data-access";
+import { isTauri } from "@/platform/environment";
+import { settingsSectionRequestAtom } from "@/state/ui";
+import { listSyncTransports, onSyncTransportsChanged } from "@/platform/sync/transport-registry";
+import { PluginViewRenderer } from "@/features/plugins/components/PluginViewRenderer";
+import { buildPluginSettingsView } from "@/features/plugins/lib/plugin-settings";
+import { showsPluginBookAccess } from "@/domain/plugin-book-access-offer";
+import { libraryBooksAtom } from "@/features/library";
 import {
   type InstalledPlugin,
   PluginActivationError,
   pluginDisplayDescription,
   pluginDisplayName,
   useOutdatedPluginUpdates,
-} from "../../plugins";
+} from "@/features/plugins";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";

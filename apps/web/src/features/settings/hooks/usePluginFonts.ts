@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { pluginFontsAtom } from "../../plugins/state/plugin-store";
-import { buildPluginFontFaceCss, findRegisteredByRef } from "../../plugins/lib/plugin-theme";
-import type { RegisteredPluginFont } from "../../plugins/lib/plugin-types";
-import { pluginAssetUrl } from "../../plugins/runtime/plugin-backend";
+import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
+import { buildPluginFontFaceCss, findRegisteredByRef } from "@/features/plugins/lib/plugin-theme";
+import type { RegisteredPluginFont } from "@/features/plugins/lib/plugin-types";
+import { pluginAssetUrl } from "@/features/plugins/runtime/plugin-backend";
 import { isPluginFont, type ReaderFontFamily } from "../lib/reader-settings";
 
 /** The registered contribution behind a `plugin:` font selection, or null. */

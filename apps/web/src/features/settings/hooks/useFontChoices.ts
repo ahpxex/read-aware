@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { describeError } from "../../../i18n";
+import { describeError } from "@/i18n";
 import {
   isPluginFont,
   isSystemFont,
@@ -17,8 +17,8 @@ import { useCuratedFontFace } from "./useCuratedFontFace";
 import { usePluginFontFace } from "./usePluginFonts";
 import { useUserFontFace } from "./useUserFontFace";
 import { userFontsAtom } from "../lib/user-fonts";
-import { toPluginRef, parsePluginRef } from "../../plugins/lib/plugin-theme";
-import { pluginFontsAtom } from "../../plugins/state/plugin-store";
+import { toPluginRef, parsePluginRef } from "@/features/plugins/lib/plugin-theme";
+import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
 
 const CURATED_OPTIONS: { value: string; label: string }[] = CURATED_FONTS.map((font) => ({
   value: toCuratedFont(font.id),

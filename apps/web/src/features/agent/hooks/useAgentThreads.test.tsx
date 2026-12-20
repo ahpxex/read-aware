@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
 import { AppError, type ThreadSummary } from "@read-aware/core";
 import { ToastProvider } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { activeGlobalThreadAtom } from "../../ai";
+import { userDomain } from "@/domain";
+import { activeGlobalThreadAtom } from "@/features/ai";
 import { useAgentThreads } from "./useAgentThreads";
 
 type State = ReturnType<typeof useAgentThreads>;

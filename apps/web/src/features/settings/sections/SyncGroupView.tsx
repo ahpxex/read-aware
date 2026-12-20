@@ -20,13 +20,13 @@
  */
 import type { BillingPlanId } from "@read-aware/core";
 import { Button, SettingsRow } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
+import { useTranslation } from "@/i18n";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { PendingBadge } from "../components/PendingBadge";
 import { PlanOffer } from "../components/PlanOffer";
 import { SettingsGroup } from "../components/SettingsGroup";
-import type { SyncBacklog, SyncBookBacklogRow } from "../../sync";
-import { contributionText } from "../../../i18n/plugin-text";
+import type { SyncBacklog, SyncBookBacklogRow } from "@/features/sync";
+import { contributionText } from "@/i18n/plugin-text";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { planOffer, usageMeter } from "../lib/plan-value";

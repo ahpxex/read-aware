@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import { stampEventCause, causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { stampEventCause, causalActor, type DomainActor } from "@/platform/domain-actor";
 import {
   assertReaderPanelWidth,
   MIN_READER_PANEL_WIDTH,
@@ -14,7 +14,7 @@ import {
  * carries across books and sessions.
  */
 
-import { afterLocalKVWrites, localKV, onLocalKVChange } from "../../../platform/local-store";
+import { afterLocalKVWrites, localKV, onLocalKVChange } from "@/platform/local-store";
 
 const STORAGE_KEY = "read-aware-reader-panel-sizes";
 

@@ -1,5 +1,5 @@
-import type { Book } from "../../foliate-js/src/book";
-import type { View } from "../../foliate-js/src/view";
+import type { Book } from "@foliate/book";
+import type { View } from "@foliate/view";
 import { rendererOf } from "./runtime-assertions";
 
 type Result = { name: string; passed: boolean; details?: string };

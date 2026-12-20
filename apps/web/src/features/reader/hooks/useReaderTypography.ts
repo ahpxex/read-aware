@@ -14,17 +14,17 @@ import {
   computeReaderMaxInlineSize,
   readerFontWeightsNeeded,
   readerLayoutSpacing,
-} from "../../settings/lib/reader-css";
-import { curatedFontId, isPluginFont, userFontId } from "../../settings/lib/reader-settings";
-import type { ReaderSettings, ReadingMode } from "../../settings/lib/reader-settings";
-import { ensureCuratedFontFaceCss, localCuratedFontFaceCss } from "../../settings/lib/curated-font-loader";
-import { findUserFont, userFontFaceCss, userFontsAtom } from "../../settings";
-import { resolveReaderPalette } from "../../settings/lib/reader-theme";
-import { useDisplayMode } from "../../settings";
-import { pluginFontFaceCss } from "../../settings/hooks/usePluginFonts";
-import { findRegisteredByRef, isPluginRef } from "../../plugins/lib/plugin-theme";
-import { useRegisteredContribution } from "../../plugins/hooks/useRegisteredContribution";
-import { pluginFontsAtom, pluginThemesAtom } from "../../plugins/state/plugin-store";
+} from "@/features/settings/lib/reader-css";
+import { curatedFontId, isPluginFont, userFontId } from "@/features/settings/lib/reader-settings";
+import type { ReaderSettings, ReadingMode } from "@/features/settings/lib/reader-settings";
+import { ensureCuratedFontFaceCss, localCuratedFontFaceCss } from "@/features/settings/lib/curated-font-loader";
+import { findUserFont, userFontFaceCss, userFontsAtom } from "@/features/settings";
+import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
+import { useDisplayMode } from "@/features/settings";
+import { pluginFontFaceCss } from "@/features/settings/hooks/usePluginFonts";
+import { findRegisteredByRef, isPluginRef } from "@/features/plugins/lib/plugin-theme";
+import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
+import { pluginFontsAtom, pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import { fixedLayoutPageColors } from "../lib/fixed-layout-colors";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
 import {
@@ -33,10 +33,10 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 import { readingRenderContext } from "../lib/reading-render-context";
 import { normalizeReaderTextSizes } from "../lib/reader-document-layout";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader-typography");
 

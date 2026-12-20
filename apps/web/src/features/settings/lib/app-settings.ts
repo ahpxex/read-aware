@@ -1,7 +1,7 @@
-import { localKV } from "../../../platform/local-store";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { einkPanelDetected } from "../../../platform/display-profile";
-import { isPluginRef } from "../../plugins/lib/plugin-theme";
+import { localKV } from "@/platform/local-store";
+import type { DomainActor } from "@/platform/domain-actor";
+import { einkPanelDetected } from "@/platform/display-profile";
+import { isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { getAppSkinSnapshot } from "./app-skin";
 
 export const APP_SETTINGS_KEY = "read-aware-app-settings";

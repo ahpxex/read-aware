@@ -2,11 +2,11 @@ import { ChatCircleDots, Check, Copy, NotePencil, Trash } from "@phosphor-icons/
 import { useEffect, useRef, useState } from "react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { useAskAiEnabled } from "../../ai/hooks/useAskAiEnabled";
-import type { Highlight } from "../../annotations/lib/annotation-types";
-import { PluginSelectionCluster } from "../../plugins/components/PluginSelectionCluster";
-import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
+import { useTranslation } from "@/i18n";
+import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
+import type { Highlight } from "@/features/annotations/lib/annotation-types";
+import { PluginSelectionCluster } from "@/features/plugins/components/PluginSelectionCluster";
+import type { SelectionActionInput } from "@/features/plugins/lib/plugin-types";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { SystemTextHandlers } from "../hooks/useSystemTextActions";
 import { HIGHLIGHT_COLORS } from "../lib/highlight-renderer";

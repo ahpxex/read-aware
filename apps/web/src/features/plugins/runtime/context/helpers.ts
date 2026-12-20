@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, i18n, isAppLocale } from "../../../../i18n";
+import { DEFAULT_LOCALE, i18n, isAppLocale } from "@/i18n";
 
 /** Names for collections and secret keys: short, flat, no surprises. */
 export const NAMESPACE_KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;

@@ -100,8 +100,8 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
   const { withPluginDataWrites, withPluginRuntimeDataWrite } = await import("../plugin-data-access");
   const { toBase64 } = await import("../sync-envelope");
   const scheduler = await import("./sync-scheduler");
-  const { exportFullBackup } = await import("../../features/settings/lib/full-backup-export");
-  const { prepareFullBackupImport } = await import("../../features/settings/lib/full-backup-import");
+  const { exportFullBackup } = await import("@/features/settings/lib/full-backup-export");
+  const { prepareFullBackupImport } = await import("@/features/settings/lib/full-backup-import");
   const password = "a synthetic backup password";
   const outcome = {
     pulled: 1,

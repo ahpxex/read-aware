@@ -1,6 +1,6 @@
-import { invoke } from "../../../platform/ipc";
-import { withSyncBackup } from "../../../platform/sync/sync-scheduler";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
+import { invoke } from "@/platform/ipc";
+import { withSyncBackup } from "@/platform/sync/sync-scheduler";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
 import { withBackupCapture } from "./backup-capture";
 
 /** Replay invalidates mounted stores just like a backup restore. Return the

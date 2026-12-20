@@ -8,8 +8,8 @@
  * secret store and a roaming record, which Storybook cannot reach.
  */
 import { Button, SettingsRow } from "@read-aware/ui";
-import { formatDate, useTranslation } from "../../../i18n";
-import type { RecoveryKitKeptVia } from "../../../platform/sync/recovery-kit";
+import { formatDate, useTranslation } from "@/i18n";
+import type { RecoveryKitKeptVia } from "@/platform/sync/recovery-kit";
 import { SettingsGroup } from "../components/SettingsGroup";
 
 export type AccountSecurityGroupViewProps = {

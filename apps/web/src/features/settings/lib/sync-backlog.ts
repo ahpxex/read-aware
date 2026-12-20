@@ -5,7 +5,7 @@
  * Sync can pick the one plan offer that answers what the reader sees.
  */
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import type { SyncBookBacklogRow } from "../../sync";
+import type { SyncBookBacklogRow } from "@/features/sync";
 
 /** The engine stores a stable code in `lastError` (classifyBlobRejection);
  *  rows written before that carry the relay's raw wording, mapped here once. */

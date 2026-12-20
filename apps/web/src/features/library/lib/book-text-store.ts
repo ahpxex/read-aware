@@ -1,5 +1,5 @@
 /** Native adapter for the shared, versioned derived-text repository. */
-import { provideCapturedText } from "../../../domain/book-context-sources";
+import { provideCapturedText } from "@/domain/book-context-sources";
 import {
   AppError,
   type BookTextLocation,
@@ -10,13 +10,13 @@ import {
   type ReadingTextQuote,
 } from "@read-aware/core";
 import { createTextTaskHistory } from "./book-text-history-storage";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { emitAppEvent, onAppEvent } from "../../../platform/app-events";
-import { actorFromEvent, type DomainActor } from "../../../platform/domain-actor";
-import { getDesktopBlobInfo } from "../../../platform/blob-store";
-import { localKV } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
-import { chapterMapFor, loadContentNavigation, type FoliateBook } from "../../reader/lib/foliate-engine";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { emitAppEvent, onAppEvent } from "@/platform/app-events";
+import { actorFromEvent, type DomainActor } from "@/platform/domain-actor";
+import { getDesktopBlobInfo } from "@/platform/blob-store";
+import { localKV } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
+import { chapterMapFor, loadContentNavigation, type FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { provideStoredNavigation, withBookContent } from "./book-content-source";
 import { getBookRecord, getStoredBookFile } from "./library-db";
 import { locateBookRange } from "./book-range";
@@ -25,8 +25,8 @@ import { BookTextRepository, type BookTextIndex, type CapturedGeneration } from 
 import { createNativeBookTextStorage, type BookTextSearchInput } from "./book-text-storage";
 import { getVirtualTextSource, forgetVirtualTextSource } from "./virtual-text-source";
 import { BookTextTaskOwner } from "./book-text-tasks";
-import { getRemoteBlobFetchConditions } from "../../../platform/sync/sync-scheduler";
-import { yieldTask } from "../../../../foliate-js/src/cooperative";
+import { getRemoteBlobFetchConditions } from "@/platform/sync/sync-scheduler";
+import { yieldTask } from "@foliate/cooperative";
 import type { ChapterMeta } from "./book-text-record";
 export type { ChapterMeta, ExtractedChapter, NavigationItem } from "./book-text-record";
 export type { BookTextIndex, CapturedGeneration, StoredSearchIndexes } from "./book-text-repository";
@@ -102,7 +102,7 @@ function retireNavigationCopies(): void {
 export const getBookTextSnapshot = (bookId: string): Promise<BookTextSnapshot> => repository.snapshot(bookId);
 export const createBookTextTaskOwner = (
   lifetime?: AbortSignal,
-  origin: import("../../../platform/domain-actor").DomainActor = "user",
+  origin: import("@/platform/domain-actor").DomainActor = "user",
   trackCleanup?: (work: Promise<void>) => void,
 ) =>
   new BookTextTaskOwner(

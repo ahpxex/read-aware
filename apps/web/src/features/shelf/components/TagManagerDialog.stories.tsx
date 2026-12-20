@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { TagManagerState } from "../hooks/useTagManager";
-import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
+import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 import { TagManagerDialogView } from "./TagManagerDialog";
 
 const manager = (patch: Partial<TagManagerState> = {}): TagManagerState => ({

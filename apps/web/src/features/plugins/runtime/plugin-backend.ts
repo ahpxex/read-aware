@@ -3,8 +3,8 @@
  * for the `raplugin://` protocol. Nothing here parses manifests — that's
  * lib/manifest.ts's job.
  */
-import { invoke } from "../../../platform/ipc";
-import { customSchemeUrl } from "../../../platform/custom-scheme";
+import { invoke } from "@/platform/ipc";
+import { customSchemeUrl } from "@/platform/custom-scheme";
 import type { PluginDocumentChange, PluginDocumentCommit } from "@read-aware/plugin-types";
 
 /** A plugin folder on disk: its id (folder name) and raw manifest text. */

@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { ReadingModeController } from "../lib/reading-mode-controller";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { useReaderModeSelection } from "./useReaderModeSelection";
 
 test("the reader owns selection until feedback, even when its last-choice picker disappears", async () => {

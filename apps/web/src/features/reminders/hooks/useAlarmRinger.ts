@@ -6,9 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { reminderDelivery, type RingingAlarm } from "../../../platform/reminder-delivery";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { reminderDelivery, type RingingAlarm } from "@/platform/reminder-delivery";
 import { startAlarmTone } from "../lib/alarm-tone";
 
 const log = createLogger("reminders");

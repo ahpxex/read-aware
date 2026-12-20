@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { Popover } from "@read-aware/ui";
 import { MenuOverflow, menuOverflowRowClass, type MenuOverflowAction, type MenuOverflowEntry } from "./MenuOverflow";
 

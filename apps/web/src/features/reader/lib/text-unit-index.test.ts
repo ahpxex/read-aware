@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { buildTextUnitRanges, textUnitText } from "./text-unit-index";
-import { decodePluginCallbacks, PluginCallbackRegistry } from "../../plugins/runtime/plugin-callback-wire";
+import { decodePluginCallbacks, PluginCallbackRegistry } from "@/features/plugins/runtime/plugin-callback-wire";
 
 const dom = new JSDOM();
 const saved = new Map(

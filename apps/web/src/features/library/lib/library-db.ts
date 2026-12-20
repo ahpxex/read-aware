@@ -1,6 +1,6 @@
-import { actorOrigin, type DomainActor } from "../../../platform/domain-actor";
-import { runDomainWrite } from "../../../platform/domain-write-gate";
-import { invoke } from "../../../platform/ipc";
+import { actorOrigin, type DomainActor } from "@/platform/domain-actor";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { invoke } from "@/platform/ipc";
 import {
   AppError,
   normalizeBookRemovalCleanupQuery,
@@ -8,19 +8,19 @@ import {
   type BookRemovalCleanupQuery,
 } from "@read-aware/core";
 import { removeBookBatch, releaseRemovedBookFiles } from "./book-removal";
-import { createLogger } from "../../../platform/logger";
-import { getDesktopBlob, getDesktopBlobInfo, openDesktopBlobFile } from "../../../platform/blob-store";
-import { openBookArchive } from "../../../platform/book-archive";
-import { openPalmRecords } from "../../../platform/palm-records";
-import { commitBoundVirtualBook, type VirtualBookBinding } from "../../plugins/lib/virtual-books";
-import { commitDomainEvents } from "../../../platform/domain-events";
-import { fetchRemoteBlob } from "../../../platform/sync/sync-scheduler";
+import { createLogger } from "@/platform/logger";
+import { getDesktopBlob, getDesktopBlobInfo, openDesktopBlobFile } from "@/platform/blob-store";
+import { openBookArchive } from "@/platform/book-archive";
+import { openPalmRecords } from "@/platform/palm-records";
+import { commitBoundVirtualBook, type VirtualBookBinding } from "@/features/plugins/lib/virtual-books";
+import { commitDomainEvents } from "@/platform/domain-events";
+import { fetchRemoteBlob } from "@/platform/sync/sync-scheduler";
 import type { Collection, LibraryBook, LibraryBookRow } from "./library-types";
 import { withCoverUrl } from "./book-cover-url";
 import { bookMetadataPatch } from "./book-metadata-patch";
-import { isTauri } from "../../../platform/environment";
-import type { StoredBookSource } from "../../reader/lib/reader-types";
-import { emitAppEvent } from "../../../platform/app-events";
+import { isTauri } from "@/platform/environment";
+import type { StoredBookSource } from "@/features/reader/lib/reader-types";
+import { emitAppEvent } from "@/platform/app-events";
 
 /** Blob-store key for a book's original file bytes. */
 export const bookFileKey = (bookId: string) => `bookfile:${bookId}`;

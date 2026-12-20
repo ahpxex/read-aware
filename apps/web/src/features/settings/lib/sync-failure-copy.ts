@@ -9,8 +9,8 @@
  * session by signing in again, while a plugin transport syncs only when asked
  * and keeps its credentials in the plugin's settings.
  */
-import { describeSyncErrorCode, type SyncBackend } from "../../../i18n/describe-error";
-import { classifySyncError } from "../../../platform/sync/classify-sync-error";
+import { describeSyncErrorCode, type SyncBackend } from "@/i18n/describe-error";
+import { classifySyncError } from "@/platform/sync/classify-sync-error";
 
 export function describeSyncNowFailure(error: unknown, backend: SyncBackend, fallback: string): string {
   return describeSyncErrorCode(classifySyncError(error) ?? undefined, backend)?.body ?? fallback;

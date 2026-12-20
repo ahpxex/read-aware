@@ -9,14 +9,14 @@ import {
 import { ArrowClockwise, Check, CopySimple, MagnifyingGlassMinus, MagnifyingGlassPlus, X } from "@phosphor-icons/react";
 import { writeImage } from "@tauri-apps/plugin-clipboard-manager";
 import { Caption, IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { isTauri, isMobileOS } from "../../../platform/environment";
-import { copyResourceImageBytes } from "../../../platform/resource-export";
-import { nativeResourceFiles } from "../../../platform/resource-files";
-import { createLogger } from "../../../platform/logger";
+import { useTranslation } from "@/i18n";
+import { isTauri, isMobileOS } from "@/platform/environment";
+import { copyResourceImageBytes } from "@/platform/resource-export";
+import { nativeResourceFiles } from "@/platform/resource-files";
+import { createLogger } from "@/platform/logger";
 import { useZoomPan } from "../hooks/useZoomPan";
 import { useImageControls } from "../hooks/useImageControls";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import type { ImageViewLifetime } from "../hooks/useImageViewer";
 import { focusWithReadingSource } from "../lib/reading-document-input";
 

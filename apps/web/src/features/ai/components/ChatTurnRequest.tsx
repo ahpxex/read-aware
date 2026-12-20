@@ -1,7 +1,7 @@
 import { ArrowUp, ArrowCounterClockwise, PencilSimple, X } from "@phosphor-icons/react";
 import { Body, Caption, IconButton } from "@read-aware/ui";
-import type { PendingConversationTurn } from "../../../domain/conversation-turn-requests";
-import { useTranslation } from "../../../i18n";
+import type { PendingConversationTurn } from "@/domain/conversation-turn-requests";
+import { useTranslation } from "@/i18n";
 
 export function ChatTurnRequest({
   request,

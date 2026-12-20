@@ -8,7 +8,7 @@ import {
   stampEventCause,
   type DomainActor,
   type DurableActorSource,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 import {
   AppError,
   errorCode,

@@ -4,7 +4,7 @@
  * so it needs the text's first line box in viewport coordinates and the font
  * the reader shows it in; iPad points its popover at the same box.
  */
-import type { LookUpRequest, ViewportRect } from "../../../platform/text-services";
+import type { LookUpRequest, ViewportRect } from "@/platform/text-services";
 import type { FoliateView } from "./foliate-engine";
 import { measureSectionToRoot, visibleFrameRectInRoot, type GeometryRect } from "./frame-geometry";
 import { getSelectionOverlayRects } from "./selection-overlay";

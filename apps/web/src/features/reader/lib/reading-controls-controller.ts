@@ -1,6 +1,6 @@
 import { AppError, type ReadingControlsSnapshot } from "@read-aware/core";
-import { causalActor, copyEventCause, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { PendingIntentSlot } from "../../../platform/pending-intent";
+import { causalActor, copyEventCause, stampEventCause, type DomainActor } from "@/platform/domain-actor";
+import { PendingIntentSlot } from "@/platform/pending-intent";
 
 type RenderState = { visible: boolean; revision: number; origin: DomainActor };
 

@@ -8,17 +8,17 @@
  * Plugin CODE runs in a Worker (plugin-sandbox.worker.ts), not here. This
  * module only decides what may start and holds the handle for tearing it down.
  */
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import { AppError, toError } from "@read-aware/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getDefaultStore } from "jotai";
 import { withContributionActivation } from "../state/contribution-activation";
-import { isTauri } from "../../../platform/environment";
-import { withPluginDataUpdate, type PluginDataUpdate } from "../../../platform/plugin-data-access";
-import { PluginPreferencePublication } from "../../../platform/plugin-preference-publication";
-import { acceptPluginPreferencePublication } from "../../../platform/roaming-preferences";
-import { localKV } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
+import { isTauri } from "@/platform/environment";
+import { withPluginDataUpdate, type PluginDataUpdate } from "@/platform/plugin-data-access";
+import { PluginPreferencePublication } from "@/platform/plugin-preference-publication";
+import { acceptPluginPreferencePublication } from "@/platform/roaming-preferences";
+import { localKV } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
 import { clearPluginScheduleState } from "./plugin-scheduler";
 import type {
@@ -46,7 +46,7 @@ import {
   updateInstalledPlugin,
 } from "../state/plugin-store";
 import { contributionKey } from "../lib/plugin-types";
-import { pluginNameText } from "../../../i18n/plugin-text";
+import { pluginNameText } from "@/i18n/plugin-text";
 import { toPluginRef } from "../lib/plugin-theme";
 import {
   commitPluginCandidate,
@@ -62,7 +62,7 @@ import {
   type PluginFilePayload,
 } from "./plugin-backend";
 import { startPluginWorker, type SandboxedPlugin, type StartPluginWorkerOptions } from "./plugin-worker-host";
-import { onAppEvent } from "../../../platform/app-events";
+import { onAppEvent } from "@/platform/app-events";
 import { recoverVirtualBookBindings, unbindVirtualBook } from "../lib/virtual-books";
 import { runPluginUpdateTransaction } from "./plugin-update-transaction";
 import { assertPluginManifestCanActivate } from "./plugin-manifest-readiness";
@@ -141,7 +141,7 @@ export async function initializePlugins(): Promise<void> {
   }
 
   try {
-    const { listLibraryBooks } = await import("../../library/lib/library-db");
+    const { listLibraryBooks } = await import("@/features/library/lib/library-db");
     await recoverVirtualBookBindings(listLibraryBooks);
   } catch (error) {
     log.error("virtual book binding recovery failed; registry preserved", error);

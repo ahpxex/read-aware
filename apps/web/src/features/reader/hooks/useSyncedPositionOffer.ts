@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { observeLibraryInvalidation } from "../../../domain/projection-invalidation";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { createLogger } from "../../../platform/logger";
-import { getBookRecord, type LibraryBook, type ReaderProgress } from "../../library";
+import { observeLibraryInvalidation } from "@/domain/projection-invalidation";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { createLogger } from "@/platform/logger";
+import { getBookRecord, type LibraryBook, type ReaderProgress } from "@/features/library";
 import type { ReadingCursor, TocEntry } from "../lib/reader-types";
 import { readingTraces } from "../lib/reading-trace-runtime";
 import {

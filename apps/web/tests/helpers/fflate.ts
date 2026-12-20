@@ -1,4 +1,4 @@
-import type * as Fflate from "../../foliate-js/src/vendor/fflate.js";
+import type * as Fflate from "@foliate/vendor/fflate.js";
 
 /**
  * The vendored fflate runtime ships untouched under public/foliate-js/vendor, while its

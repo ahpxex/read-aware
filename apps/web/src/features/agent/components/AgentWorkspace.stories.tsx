@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { activeGlobalThreadAtom } from "../../ai/state/global-thread";
-import { GLOBAL_CONVERSATION_ID } from "../../ai/lib/conversation-store";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { activeGlobalThreadAtom } from "@/features/ai/state/global-thread";
+import { GLOBAL_CONVERSATION_ID } from "@/features/ai/lib/conversation-store";
+import { seed, withAtoms } from "@/story-support/atoms";
 import { AgentWorkspace } from "./AgentWorkspace";
 
 /**

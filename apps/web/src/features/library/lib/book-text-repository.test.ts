@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { BookTextRepository, type BookTextIndex, type TextSource } from "./book-text-repository";
 import { createMemoryBookTextStorage, type BookTextStorage } from "./book-text-storage";
-import { actorCause, causalActor, reactionActor, type DomainActor } from "../../../platform/domain-actor";
-import { buildChapterMap } from "../../../../foliate-js/src/chapter-map";
+import { actorCause, causalActor, reactionActor, type DomainActor } from "@/platform/domain-actor";
+import { buildChapterMap } from "@foliate/chapter-map";
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;

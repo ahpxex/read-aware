@@ -1,8 +1,8 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
-import * as events from "../../../platform/domain-events";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import * as events from "@/platform/domain-events";
 import { createHighlight } from "./annotation-db";
 import type { Highlight } from "./annotation-types";
 

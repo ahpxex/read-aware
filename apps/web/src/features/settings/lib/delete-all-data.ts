@@ -1,9 +1,9 @@
 import { AppError, ERR_DATA_WIPE_INCOMPLETE, errorCode } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { syncRelayClient, withSyncBackup } from "../../../platform/sync/sync-scheduler";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
-import { clearWebviewStorage } from "../../../platform/clear-webview-storage";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { syncRelayClient, withSyncBackup } from "@/platform/sync/sync-scheduler";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
+import { clearWebviewStorage } from "@/platform/clear-webview-storage";
 import { withBackupCapture } from "./backup-capture";
 
 type WipeState = null | { phase: "working" } | { phase: "reload-required"; error?: unknown };

@@ -2,7 +2,7 @@ import {
   TAP_ZONE_WIDTH_RATIO,
   type PageTurnTapZoneWidth,
   type PageTurnTapZones,
-} from "../../../domain/settings/page-turn-settings";
+} from "@/domain/settings/page-turn-settings";
 
 /** A tap that turns the page. */
 export type PageTurnTap = {

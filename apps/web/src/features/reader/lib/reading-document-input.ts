@@ -1,5 +1,5 @@
-import type { NativeInputBridge } from "../../../../foliate-js/src/renderer";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import type { NativeInputBridge } from "@foliate/renderer";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import { readingRenderActor, readingRenderContext } from "./reading-render-context";
 
 type SelectionPosition = {

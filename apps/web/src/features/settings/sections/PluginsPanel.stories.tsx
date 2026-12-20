@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
 import { userEvent, within } from "storybook/test";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { InstalledPlugin, PluginPermission } from "../../plugins/lib/plugin-types";
-import { installedPluginsAtom } from "../../plugins/state/plugin-store";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { InstalledPlugin, PluginPermission } from "@/features/plugins/lib/plugin-types";
+import { installedPluginsAtom } from "@/features/plugins/state/plugin-store";
 import { PluginsPanel } from "./PluginsPanel";
 
 function plugin(

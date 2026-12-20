@@ -12,8 +12,8 @@ import {
   TextField,
   iconButtonClassName,
 } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { LibraryBook } from "../../library";
+import { useTranslation } from "@/i18n";
+import type { LibraryBook } from "@/features/library";
 import { useBooksEdit } from "../hooks/useBooksEdit";
 import {
   BATCH_FIELDS,

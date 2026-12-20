@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useAtomValue } from "jotai";
 import { DropdownMenu, IconButton, Popover, Tooltip, iconButtonClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { declaredPluginViewSize, PLUGIN_POPOVER_WIDTH } from "../lib/plugin-view-layout";
@@ -19,7 +19,7 @@ import { showPluginFailureToast } from "../lib/plugin-toast";
 import type { HeaderActionInput, PluginHeaderSurface, RegisteredHeaderAction } from "../lib/plugin-types";
 import { HEADER_PIN_LIMIT, headerActionsAtom, pluginPlacementAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 

@@ -1,8 +1,8 @@
 import { AppError, type AtomicOperation, type SettingsAccessPolicy } from "@read-aware/core";
 import type { PluginManifest } from "@read-aware/plugin-types";
-import { TransactionSession } from "../../../domain/transactions";
-import type { PluginBookAccessFence, PluginBookAccessPolicy } from "../../../domain/plugin-object-access";
-import { actorCause, type DomainActor } from "../../../platform/domain-actor";
+import { TransactionSession } from "@/domain/transactions";
+import type { PluginBookAccessFence, PluginBookAccessPolicy } from "@/domain/plugin-object-access";
+import { actorCause, type DomainActor } from "@/platform/domain-actor";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import type { PluginDocumentObserver } from "./plugin-document-observer";
 

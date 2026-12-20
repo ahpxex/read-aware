@@ -5,7 +5,7 @@
  * pagination, selection, CFI annotations, and progress model.
  */
 import { AppError } from "@read-aware/core";
-import { digestContent, virtualContentVersion } from "../../library/lib/content-version";
+import { digestContent, virtualContentVersion } from "@/features/library/lib/content-version";
 import { wrapSectionHtml } from "./section-document";
 import type { FoliateBook } from "./foliate-engine";
 

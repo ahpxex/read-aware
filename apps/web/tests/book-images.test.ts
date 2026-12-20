@@ -1,18 +1,18 @@
 import { expect, test } from "bun:test";
 import { normalizeBookImageQuery, normalizeBookImagesQuery, type BookImagesQuery } from "@read-aware/core";
-import type { Book } from "../foliate-js/src/book";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { EPUB } from "../foliate-js/src/epub";
-import { MOBI } from "../foliate-js/src/mobi";
+import type { Book } from "@foliate/book";
+import { contentCFI } from "@foliate/content-navigation";
+import { EPUB } from "@foliate/epub";
+import { MOBI } from "@foliate/mobi";
 import { unzlibSync } from "./helpers/fflate";
-import { makeFB2 } from "../foliate-js/src/fb2";
-import { makeComicBook } from "../foliate-js/src/comic-book";
-import { listImagesInBook, readImageInBook } from "../src/features/library/lib/book-images";
+import { makeFB2 } from "@foliate/fb2";
+import { makeComicBook } from "@foliate/comic-book";
+import { listImagesInBook, readImageInBook } from "@/features/library/lib/book-images";
 import { makeEPUBFixture } from "./fixtures/foliate-epub";
 import { makeMOBI6Fixture, makeKF8Fixture } from "./fixtures/foliate-mobi";
 import { fb2Fixture } from "./fixtures/foliate-books";
 import { withDom } from "./helpers/foliate-dom";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 const query = { bookId: "book", contentVersion: "v1", sectionIndex: 0 };
 const image = (index = 0) => ({ ...query, index });

@@ -3,8 +3,8 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { AccountDevice } from "@read-aware/core";
-import { i18n } from "../../../i18n/instance";
-import { initI18n } from "../../../i18n";
+import { i18n } from "@/i18n/instance";
+import { initI18n } from "@/i18n";
 import { deviceKind, orderAccountDevices } from "../lib/account-devices";
 import { AccountDevicesGroupView, type AccountDevicesView } from "./AccountDevicesGroupView";
 

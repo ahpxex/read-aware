@@ -1,7 +1,7 @@
 import { Body, Button, Stack } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { PluginView } from "../lib/plugin-types";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import type { PluginResultRunner } from "./plugin-view-types";
 import { usePluginFileDrop } from "../hooks/usePluginFileDrop";
 

@@ -4,10 +4,10 @@
  * the reader header/footer strips by dragging items between zones.
  * (docs/plugins/plugin-system.md §7).
  */
-import { useTranslation } from "../../../i18n";
-import { HeaderFooterEditor, HeaderFooterEnabledToggle, ReaderToolbarPlacementChoice } from "../../menus";
-import { MenuSurfaceEditor } from "../../menus/components/MenuSurfaceEditor";
-import type { MenuSurface } from "../../menus/state/menu-config";
+import { useTranslation } from "@/i18n";
+import { HeaderFooterEditor, HeaderFooterEnabledToggle, ReaderToolbarPlacementChoice } from "@/features/menus";
+import { MenuSurfaceEditor } from "@/features/menus/components/MenuSurfaceEditor";
+import type { MenuSurface } from "@/features/menus/state/menu-config";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 

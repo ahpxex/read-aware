@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { hostWindow } from "../../../services/window";
+import { hostWindow } from "@/services/window";
 
 /** Caption controls consume the same OS state as plugins and the Agent. */
 export function useWindowMaximized(enabled = true): boolean {

@@ -6,11 +6,11 @@
  */
 import { useSetAtom } from "jotai";
 import { Progress } from "@read-aware/ui";
-import { formatPercent, useTranslation } from "../../../../i18n";
-import type { LibraryBook } from "../../../library/lib/library-types";
-import { BookCoverPlaceholder } from "../../../shelf/components/BookCoverPlaceholder";
-import type { ChatBookReference } from "../../lib/chat-types";
-import { openBookRequestAtom } from "../../state/chat-intent";
+import { formatPercent, useTranslation } from "@/i18n";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import { BookCoverPlaceholder } from "@/features/shelf/components/BookCoverPlaceholder";
+import type { ChatBookReference } from "@/features/ai/lib/chat-types";
+import { openBookRequestAtom } from "@/features/ai/state/chat-intent";
 
 export function BookReferenceCard({
   reference,

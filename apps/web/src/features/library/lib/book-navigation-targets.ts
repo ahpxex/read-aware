@@ -5,8 +5,8 @@ import {
   type BookNavigationTargetsPage,
   type BookNavigationTargetEntry,
 } from "@read-aware/core";
-import { loadContentNavigation, type FoliateBook, type FoliateTocItem } from "../../reader/lib/foliate-engine";
-import type { contentCFI } from "../../../../foliate-js/src/content-navigation";
+import { loadContentNavigation, type FoliateBook, type FoliateTocItem } from "@/features/reader/lib/foliate-engine";
+import type { contentCFI } from "@foliate/content-navigation";
 import { withBookContent } from "./book-content-source";
 
 function* pageEntries(entries: FoliateTocItem[]) {

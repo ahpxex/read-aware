@@ -11,14 +11,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError, type HostSyncFlow, type HostSyncFlowRequest } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { createLogger } from "../../../platform/logger";
-import { getSyncConnectionBusy } from "../../../platform/sync/connection-operation";
-import { getSyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
-import { syncFlowConditions } from "../../../services/sync-flow-conditions";
-import { hostSyncFlows } from "../../../services/sync";
+import { describeError, useTranslation } from "@/i18n";
+import type { DomainActor } from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
+import { getSyncConnectionBusy } from "@/platform/sync/connection-operation";
+import { getSyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
+import { syncFlowConditions } from "@/services/sync-flow-conditions";
+import { hostSyncFlows } from "@/services/sync";
 import type { useSyncConnection } from "./useSyncConnection";
 
 const log = createLogger("sync");

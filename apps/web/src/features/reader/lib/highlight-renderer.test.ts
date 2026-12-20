@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { FoliateAnnotation, FoliateView } from "./foliate-engine";
-import type { Highlight, Note } from "../../annotations/lib/annotation-types";
+import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
 import {
   applyNavigatorHighlight,
   navigatorLineBox,

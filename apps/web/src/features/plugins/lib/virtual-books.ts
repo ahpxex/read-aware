@@ -1,4 +1,4 @@
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 /**
  * The virtual-book registry: which shelf entries are plugin-provided, and by
  * which content provider. Book records live in the normal library store
@@ -7,15 +7,15 @@ import { causalActor, type DomainActor } from "../../../platform/domain-actor";
  * the contribution store (disposed on disable, like every contribution).
  */
 import { AppError, type EventOrigin } from "@read-aware/core";
-import { afterLocalKVWrites, commitLocalKVTransaction, localKV } from "../../../platform/local-store";
-import type { VirtualBookRef } from "../../reader/lib/reader-types";
-import { invalidateBookContent } from "../../library/lib/content-invalidation";
+import { afterLocalKVWrites, commitLocalKVTransaction, localKV } from "@/platform/local-store";
+import type { VirtualBookRef } from "@/features/reader/lib/reader-types";
+import { invalidateBookContent } from "@/features/library/lib/content-invalidation";
 import { getContentProvider, type RegisteredContentProvider } from "../state/plugin-store";
 
-import { invoke } from "../../../platform/ipc";
-import { runDomainWrite } from "../../../platform/domain-write-gate";
-import { dispatchMinted, broadcastDomainEventDrafts, type DomainEventDraft } from "../../../platform/domain-events";
-import { settled } from "../../../platform/write-settlement";
+import { invoke } from "@/platform/ipc";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { dispatchMinted, broadcastDomainEventDrafts, type DomainEventDraft } from "@/platform/domain-events";
+import { settled } from "@/platform/write-settlement";
 
 const REGISTRY_KEY = "read-aware-virtual-books";
 

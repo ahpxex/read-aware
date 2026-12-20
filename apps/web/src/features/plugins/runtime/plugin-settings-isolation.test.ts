@@ -6,12 +6,12 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   const { getDefaultStore } = await import("jotai");
   const worker = await import("./plugin-worker-host");
   const { installedPluginsAtom } = await import("../state/plugin-store");
-  const { localKV } = await import("../../../platform/local-store");
+  const { localKV } = await import("@/platform/local-store");
   const { buildPluginSettingsView } = await import("../lib/plugin-settings");
-  const { createSettingsDomain } = await import("../../../domain/settings/domain");
-  const { withPluginDataBackup, withPluginDataUpdate } = await import("../../../platform/plugin-data-access");
-  const { describeError } = await import("../../../i18n/describe-error");
-  const { initI18n } = await import("../../../i18n");
+  const { createSettingsDomain } = await import("@/domain/settings/domain");
+  const { withPluginDataBackup, withPluginDataUpdate } = await import("@/platform/plugin-data-access");
+  const { describeError } = await import("@/i18n/describe-error");
+  const { initI18n } = await import("@/i18n");
   const { AppError } = await import("@read-aware/core");
   const tick = () => Bun.sleep(0);
   const gate = () => {
@@ -280,7 +280,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     const install = host.installPluginFiles(id, []);
     await tick();
     expect(publications).toEqual([]);
-    const roaming = await import("../../../platform/roaming-preferences");
+    const roaming = await import("@/platform/roaming-preferences");
     roaming.backfillRoamingPreference(prefix + "settings", JSON.stringify({ backfill: "must not escape" }));
     await tick();
     expect(publications).toEqual([]);
@@ -386,7 +386,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
       { key: settingsKey, valueJson: '{"unsafeRemote":true}' },
       { key: "read-aware-plugin.healthy-recovery.settings", valueJson: '{"healthy":true}' },
     ];
-    const roaming = await import("../../../platform/roaming-preferences");
+    const roaming = await import("@/platform/roaming-preferences");
     const before = publications.length;
     await roaming.refreshRoamingPreferences();
     expect(disk.get(settingsKey)).toBe(current);
@@ -400,7 +400,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   });
 
   test("roaming waits for updates, reloads current projections and retains admission until physical KV completion", async () => {
-    const roaming = await import("../../../platform/roaming-preferences");
+    const roaming = await import("@/platform/roaming-preferences");
     const migrating = gate();
     const owner = "roaming-update-proof",
       key = `read-aware-plugin.${owner}.settings`;
@@ -430,7 +430,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   });
 
   test("a failed remote namespace does not release another namespace with native writes still pending", async () => {
-    const roaming = await import("../../../platform/roaming-preferences");
+    const roaming = await import("@/platform/roaming-preferences");
     rows = ["remote-first", "remote-second"].map((owner) => ({
       key: `read-aware-plugin.${owner}.settings`,
       valueJson: '{"enabled":true}',

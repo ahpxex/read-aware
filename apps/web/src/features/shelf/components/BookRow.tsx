@@ -2,16 +2,16 @@ import { memo, useState } from "react";
 import { Check, Export, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatPercent, useTranslation } from "../../../i18n";
-import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
-import { canExportBook } from "../../library";
+import { formatPercent, useTranslation } from "@/i18n";
+import type { BookMetadataPatch, LibraryBook } from "@/features/library/lib/library-types";
+import { canExportBook } from "@/features/library";
 import { useBookDropTarget } from "../hooks/useBookDropTarget";
 import { useBookMenuItems } from "../hooks/useBookMenuItems";
 import { useLongPress } from "../hooks/useLongPress";
 import { mergeDropMembers, setBookDragPayload } from "../lib/book-drag";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookDetailsDialog, BookRemoveDialog } from "./BookDialogs";
-import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
+import { PluginContextMenu } from "@/features/plugins/components/PluginContextMenu";
 
 type BookRowProps = {
   book: LibraryBook;

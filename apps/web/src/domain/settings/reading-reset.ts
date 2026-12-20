@@ -1,5 +1,5 @@
 import { AppError, type ReadingSettingsReset, type SettingChange } from "@read-aware/core";
-import { DEFAULT_READER_PREFERENCES } from "../../features/settings/lib/reader-settings";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
 import { buildSettingDefinitions, type SettingsDraft } from "./catalog";
 
 function samePreferences(a: SettingsDraft["reading"], b: SettingsDraft["reading"]): boolean {

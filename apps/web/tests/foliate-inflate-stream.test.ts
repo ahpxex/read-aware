@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { deflateRawSync } from "node:zlib";
 import { zipSync } from "fflate";
-import type { RawInflateStream as RawInflateStreamType } from "../foliate-js/src/inflate-stream";
-import type { makeBook as makeBookType } from "../foliate-js/src/book-loader";
+import type { RawInflateStream as RawInflateStreamType } from "@foliate/inflate-stream";
+import type { makeBook as makeBookType } from "@foliate/book-loader";
 import { makeEPUBFixture } from "./fixtures/foliate-epub";
 import { withDom } from "./helpers/foliate-dom";
 

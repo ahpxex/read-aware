@@ -1,11 +1,11 @@
-import { runDomainWrite } from "../../../platform/domain-write-gate";
-import { invoke } from "../../../platform/ipc";
-import { emitAppEvent } from "../../../platform/app-events";
-import { commitDomainEvents } from "../../../platform/domain-events";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { foliateAuthor, foliateTitle, type FoliateBook } from "../../reader/lib/foliate-engine";
-import { parseBookFile } from "../../reader/lib/parse-book";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { invoke } from "@/platform/ipc";
+import { emitAppEvent } from "@/platform/app-events";
+import { commitDomainEvents } from "@/platform/domain-events";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { foliateAuthor, foliateTitle, type FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { parseBookFile } from "@/features/reader/lib/parse-book";
 import { parseFileName } from "./book-file-name";
 import { getBookRecord, openLocalBookFile } from "./library-db";
 import type { BookFormat, LibraryBook } from "./library-types";
@@ -17,7 +17,7 @@ import {
   extractFileMetadata,
   getBookMetadata,
   recordExtractedMetadata,
-} from "../../../domain/library-metadata";
+} from "@/domain/library-metadata";
 export type { EnrichmentRequest } from "./enrichment-queue";
 
 const log = createLogger("book-enrichment");

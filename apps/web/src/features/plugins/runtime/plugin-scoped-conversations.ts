@@ -1,4 +1,4 @@
-import { observeSnapshot } from "../../../domain/snapshot-observation";
+import { observeSnapshot } from "@/domain/snapshot-observation";
 import {
   actorOrigin,
   copyEventCause,
@@ -6,7 +6,7 @@ import {
   ObservationCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 import {
   AppError,
   normalizeConversationTarget,
@@ -21,17 +21,17 @@ import type {
   ConversationDomainEventType,
   PluginDomainEvent,
 } from "@read-aware/plugin-types";
-import type { ActorDomainView } from "../../../domain/registry";
+import type { ActorDomainView } from "@/domain/registry";
 import {
   pluginObjectAccessDenied,
   runFenced,
   type CurrentBookSnapshot,
   type PluginBookAccessPolicy,
-} from "../../../domain/plugin-object-access";
-import { createLogger } from "../../../platform/logger";
+} from "@/domain/plugin-object-access";
+import { createLogger } from "@/platform/logger";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { restricted, restrictSurface, type RestrictedPolicy } from "./plugin-restricted-surface";
-import { settled } from "../../../platform/write-settlement";
+import { settled } from "@/platform/write-settlement";
 
 type Reader = {
   current(): CurrentBookSnapshot;

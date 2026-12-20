@@ -18,7 +18,7 @@ import {
   type PluginManifestTranslation,
   type PluginPermission,
 } from "../lib/plugin-types";
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
 import { installPluginFiles } from "./plugin-host";
 import type { PluginFilePayload } from "./plugin-backend";

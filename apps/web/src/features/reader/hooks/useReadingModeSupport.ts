@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { BookTextSnapshot } from "@read-aware/core";
-import { createLibraryDomain } from "../../../domain/library";
-import { onAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
+import { createLibraryDomain } from "@/domain/library";
+import { onAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reading-mode-support");
 

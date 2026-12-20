@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useAtomValue } from "jotai";
-import { aiPreferencesAtom } from "../../../state/ui";
-import { preferredScrollBehavior } from "../../settings";
+import { aiPreferencesAtom } from "@/state/ui";
+import { preferredScrollBehavior } from "@/features/settings";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 
 /** Breathing room between the viewport top and the pinned user message. */

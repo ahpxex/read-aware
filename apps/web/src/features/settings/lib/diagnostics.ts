@@ -1,4 +1,4 @@
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 /**
  * The diagnostics bundle: everything a "the app broke" conversation needs,
  * assembled on demand — app/platform facts, the tail of the file log
@@ -11,15 +11,15 @@ import { causalActor, stampEventCause, type DomainActor } from "../../../platfor
  * this explicitly previewed bundle; the plugin/Agent diagnostics service
  * exposes only aggregate counts, never the raw report.
  */
-import { invoke } from "../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import { AppError } from "@read-aware/core";
-import { verifyProjectionReport, type ProjectionReport } from "../../../platform/projection-verification";
-import { readCurrentAppVersion } from "../../update/lib/software-update";
-import { isAndroid, isIOS, isMacOS, isTauri, isWindows } from "../../../platform/environment";
-import { exportTextFile } from "../../../platform/export-file";
-import { appHttpFetch } from "../../../platform/http-client";
-import { relayBaseUrl } from "../../../platform/sync/sync-scheduler";
-import { pluginInventory, type PluginInventoryEntry } from "../../plugins";
+import { verifyProjectionReport, type ProjectionReport } from "@/platform/projection-verification";
+import { readCurrentAppVersion } from "@/features/update/lib/software-update";
+import { isAndroid, isIOS, isMacOS, isTauri, isWindows } from "@/platform/environment";
+import { exportTextFile } from "@/platform/export-file";
+import { appHttpFetch } from "@/platform/http-client";
+import { relayBaseUrl } from "@/platform/sync/sync-scheduler";
+import { pluginInventory, type PluginInventoryEntry } from "@/features/plugins";
 
 type LogFileTail = {
   name: string;

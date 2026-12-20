@@ -1,4 +1,4 @@
-import type { Collection, LibraryBook } from "../../library/lib/library-types";
+import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
 
 /** A member shown on the collection's stack: its cover, or the placeholder a coverless book gets. */
 export type CollectionCover = Pick<LibraryBook, "id" | "title" | "author" | "format" | "coverUrl">;

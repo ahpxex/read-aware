@@ -24,12 +24,12 @@ import {
 import { createInMemoryEnvironment, type EvalEnvironment, type EvalHost } from "@read-aware/agent/evals/host";
 import { createInMemoryDeps } from "@read-aware/agent/testing";
 import type { BookTextRange, ChapterLayout } from "@read-aware/core";
-import { getTextChapters, readTextChapter } from "../../src/domain/library";
-import { createBookTextPort } from "../../src/features/ai/agent/ports/book-text-port";
-import { fileContentVersion, withBookContent } from "../../src/features/library/lib/book-content-source";
-import { rangesOfBookText } from "../../src/features/library/lib/book-text-store";
-import { foliateAuthor, foliateTitle } from "../../src/features/reader/lib/foliate-engine";
-import { normalizeReadingCursorText } from "../../src/features/reader/lib/reading-cursor";
+import { getTextChapters, readTextChapter } from "@/domain/library";
+import { createBookTextPort } from "@/features/ai/agent/ports/book-text-port";
+import { fileContentVersion, withBookContent } from "@/features/library/lib/book-content-source";
+import { rangesOfBookText } from "@/features/library/lib/book-text-store";
+import { foliateAuthor, foliateTitle } from "@/features/reader/lib/foliate-engine";
+import { normalizeReadingCursorText } from "@/features/reader/lib/reading-cursor";
 import type { HeadlessShell } from "./shell";
 
 export const APP_HEADLESS_ENVIRONMENT = "app-headless";

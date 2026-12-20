@@ -1,5 +1,5 @@
-import { isMacOS } from "../../../platform/environment";
-import type { VolumeKeyDirection } from "../../../domain/settings/page-turn-settings";
+import { isMacOS } from "@/platform/environment";
+import type { VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
 
 /**
  * A normalized keyboard chord. `mod` abstracts the platform command key — ⌘ on

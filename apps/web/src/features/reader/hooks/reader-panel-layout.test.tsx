@@ -4,11 +4,11 @@ import { getDefaultStore } from "jotai";
 import { act, StrictMode, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
-import { LocalWriteFailureToasts } from "../../../components/LocalWriteFailureToasts";
-import { initI18n } from "../../../i18n";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerPanels } from "../../../services/reader-panels";
-import { flushLocalKV, localKV, onLocalKVChange, onLocalKVCommit } from "../../../platform/local-store";
+import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
+import { initI18n } from "@/i18n";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerPanels } from "@/services/reader-panels";
+import { flushLocalKV, localKV, onLocalKVChange, onLocalKVCommit } from "@/platform/local-store";
 import {
   actorCause,
   causalActor,
@@ -16,14 +16,14 @@ import {
   reactionActor,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
-import { buildPluginContext } from "../../plugins/runtime/plugin-context";
+} from "@/platform/domain-actor";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { useReaderControls } from "./useReaderControls";
 import { useReaderPanels, type ReservedDocks } from "./useReaderPanels";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
 import { readerPanelAcknowledgementsAtom, readerPanelIntentAtom } from "../state/panel-intent";
-import { askAiRequestAtom } from "../../ai/state/chat-intent";
+import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 
 const key = "read-aware-reader-panels";
 const sizesKey = "read-aware-reader-panel-sizes";

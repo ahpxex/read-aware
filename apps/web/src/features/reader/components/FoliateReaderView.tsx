@@ -5,15 +5,15 @@ import { Spinner, useToast } from "@read-aware/ui";
 import type { ReadingModeResume } from "@read-aware/core";
 import { cn } from "@read-aware/ui/cn";
 import { ReaderFailureView } from "./ReaderFailureView";
-import { ReaderBackgroundLayer } from "../../settings";
-import { describeError, useTranslation } from "../../../i18n";
-import { pageTurnSettingsAtom, selectionSettingsAtom, textUnitModeSettingsAtom } from "../../../state/ui";
-import { appShortcutForEvent, isAppSurfaceShortcut } from "../../settings/lib/shortcut-dispatch";
-import type { LibraryBook, ReaderProgress } from "../../library/lib/library-types";
-import { emitAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { resolveReaderModeUnit } from "../../plugins/lib/reader-mode";
+import { ReaderBackgroundLayer } from "@/features/settings";
+import { describeError, useTranslation } from "@/i18n";
+import { pageTurnSettingsAtom, selectionSettingsAtom, textUnitModeSettingsAtom } from "@/state/ui";
+import { appShortcutForEvent, isAppSurfaceShortcut } from "@/features/settings/lib/shortcut-dispatch";
+import type { LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
+import { emitAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
+import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
 import {
   getNormalizedSelectionText,
   getSelectionContext,
@@ -77,11 +77,11 @@ import { ReaderZoomIndicator } from "./ReaderZoomIndicator";
 import { ReaderSelectionHighlight } from "./ReaderSelectionHighlight";
 import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
-import { useAskAiEnabled } from "../../ai/hooks/useAskAiEnabled";
-import type { Note, Highlight } from "../../annotations/lib/annotation-types";
+import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
+import type { Note, Highlight } from "@/features/annotations/lib/annotation-types";
 import { observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
-import { hasCoarsePointer, isIOS, suppressNativeContextMenu } from "../../../platform/environment";
-import { localKV } from "../../../platform/local-store";
+import { hasCoarsePointer, isIOS, suppressNativeContextMenu } from "@/platform/environment";
+import { localKV } from "@/platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
 import { useReaderHoldMenu } from "../hooks/useReaderHoldMenu";
 import { useTextUnitHoldActions } from "../hooks/useTextUnitHoldActions";
@@ -89,25 +89,29 @@ import { useTextUnitMenu } from "../hooks/useTextUnitMenu";
 import { useSystemTextActions } from "../hooks/useSystemTextActions";
 import { resolveDrawnRangeTap } from "../lib/content-tap";
 import { createShellTap, type ShellTap } from "../lib/shell-tap";
-import { forwardKeyDownToApp, isEditableKeyTarget } from "../../../platform/app-keydown";
-import { subscribeWheelPhaseEdges } from "../../../platform/wheel-phase";
-import { useDelayedFlag } from "../../../hooks/useDelayedFlag";
+import { forwardKeyDownToApp, isEditableKeyTarget } from "@/platform/app-keydown";
+import { subscribeWheelPhaseEdges } from "@/platform/wheel-phase";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
 import { useReaderTypography } from "../hooks/useReaderTypography";
 import { useFixedLayoutZoom } from "../hooks/useFixedLayoutZoom";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
 import { ReaderNoteCard } from "./ReaderNoteCard";
-import { getDefaultMarkColor } from "../../annotations";
+import { getDefaultMarkColor } from "@/features/annotations";
 import { useReaderEngineLoadSource } from "../hooks/useReaderEngineLoadSource";
 import { useReaderPagination } from "../hooks/useReaderPagination";
 import { useReaderTextActions } from "../hooks/useReaderTextActions";
-import { computeReaderMaxInlineSize, layoutForReadingMode, readerLayoutSpacing } from "../../settings/lib/reader-css";
-import { useReaderPalette } from "../../settings/hooks/useReaderPalette";
-import { chordToTokens, isEinkActive, prefersReducedMotion } from "../../settings";
-import type { ReaderSettings } from "../../settings/lib/reader-settings";
-import { DEFAULT_READER_SETTINGS, readingModeForBook } from "../../settings/lib/reader-settings";
+import {
+  computeReaderMaxInlineSize,
+  layoutForReadingMode,
+  readerLayoutSpacing,
+} from "@/features/settings/lib/reader-css";
+import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
+import { chordToTokens, isEinkActive, prefersReducedMotion } from "@/features/settings";
+import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
+import { DEFAULT_READER_SETTINGS, readingModeForBook } from "@/features/settings/lib/reader-settings";
 import { restoreReadingPosition } from "../lib/restore-reading-position";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
 import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-adapter";
 import { readingRenderActor, readingRenderContext } from "../lib/reading-render-context";
@@ -118,17 +122,17 @@ import { useSelectionRender } from "../hooks/useSelectionRender";
 import { useReaderViewportResize } from "../hooks/useReaderViewportResize";
 import { createReadingSelectionAdapter } from "../lib/reading-selection-adapter";
 import { createReadingEmphasisAdapter } from "../lib/reading-emphasis-adapter";
-import { readingEmphasis } from "../../../domain/reading-emphasis";
+import { readingEmphasis } from "@/domain/reading-emphasis";
 import {
   assertContentNotInvalidated,
   contentInvalidationRevision,
   virtualSourceRevision,
-} from "../../library/lib/content-invalidation";
-import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
+} from "@/features/library/lib/content-invalidation";
+import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { bookLanguage } from "../lib/book-language";
-import { rememberReaderBookLanguage } from "../../settings/lib/reader-languages";
-import { getReaderPreferences, readerPreferencesForLanguage } from "../../settings/lib/reader-settings";
-import { getReaderOverrides } from "../../settings/lib/reader-overrides";
+import { rememberReaderBookLanguage } from "@/features/settings/lib/reader-languages";
+import { getReaderPreferences, readerPreferencesForLanguage } from "@/features/settings/lib/reader-settings";
+import { getReaderOverrides } from "@/features/settings/lib/reader-overrides";
 import {
   readerChapterStarts,
   markReaderChapterStarts,
@@ -148,7 +152,7 @@ import type { ReadingModeSupport } from "../hooks/useReadingModeSupport";
 import type { ReaderEngineSession } from "../lib/reader-engine-session";
 import type { ActiveReadingClock } from "../lib/reading-session-policy";
 import { useReaderEngineSession } from "../hooks/useReaderEngineSession";
-import { INLINE_FOOTNOTE_SELECTOR, inlineFootnoteText } from "../../../services/inline-footnote";
+import { INLINE_FOOTNOTE_SELECTOR, inlineFootnoteText } from "@/services/inline-footnote";
 
 type FoliateReaderViewProps = {
   selectedBook?: LibraryBook | null;

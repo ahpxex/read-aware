@@ -1,15 +1,15 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { PluginManifest, PluginRuntimeTheme } from "@read-aware/plugin-types";
-import { ResourceOwner } from "../../../services/resource-owner";
-import * as ipc from "../../../platform/ipc";
+import { ResourceOwner } from "@/services/resource-owner";
+import * as ipc from "@/platform/ipc";
 import { pluginThemesAtom, pluginSettingsPagesAtom, registerThemeContribution } from "../state/plugin-store";
 import { buildPluginContext } from "./plugin-context";
-import { resolveReaderPalette } from "../../settings/lib/reader-theme";
+import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
 import { describeContext } from "./plugin-worker-host";
 import { readerThemeBases } from "./plugin-runtime-theme";
 import { isPluginRef } from "../lib/plugin-theme";
-import { i18n, initI18n } from "../../../i18n";
+import { i18n, initI18n } from "@/i18n";
 
 const manifest: PluginManifest = {
   id: "background-test",

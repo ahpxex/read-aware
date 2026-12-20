@@ -3,8 +3,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/components/ChatComposer.tsx",
-    "unresolvedTo": "../../ai/components/ChatComposer",
+    "unresolvedTo": "@/features/ai/components/ChatComposer",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -17,8 +20,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/components/ChatTranscript.tsx",
-    "unresolvedTo": "../../ai/components/ChatTranscript",
+    "unresolvedTo": "@/features/ai/components/ChatTranscript",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -31,8 +37,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/components/ChatTurnRequest.tsx",
-    "unresolvedTo": "../../ai/components/ChatTurnRequest",
+    "unresolvedTo": "@/features/ai/components/ChatTurnRequest",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -45,8 +54,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/hooks/useConversationTurnRequests.ts",
-    "unresolvedTo": "../../ai/hooks/useConversationTurnRequests",
+    "unresolvedTo": "@/features/ai/hooks/useConversationTurnRequests",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -59,8 +71,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/hooks/useGlobalConversation.ts",
-    "unresolvedTo": "../../ai/hooks/useGlobalConversation",
+    "unresolvedTo": "@/features/ai/hooks/useGlobalConversation",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -73,8 +88,11 @@
     "type": "dependency",
     "from": "src/features/agent/components/AgentWorkspace.tsx",
     "to": "src/features/ai/state/global-thread.ts",
-    "unresolvedTo": "../../ai/state/global-thread",
+    "unresolvedTo": "@/features/ai/state/global-thread",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -87,8 +105,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/agent-runtime.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -101,8 +122,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/maintenance.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -115,8 +139,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/memory-policy.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "../../settings/lib/ai-preferences",
+    "unresolvedTo": "@/features/settings/lib/ai-preferences",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -129,8 +156,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/ports/book-text-port.ts",
     "to": "src/features/library/lib/book-text-store.ts",
-    "unresolvedTo": "../../../library/lib/book-text-store",
+    "unresolvedTo": "@/features/library/lib/book-text-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -143,8 +173,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/features/plugins/runtime/plugin-scheduler.ts",
-    "unresolvedTo": "../../../plugins/runtime/plugin-scheduler",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-scheduler",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -157,8 +190,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/features/plugins/runtime/plugin-services.ts",
-    "unresolvedTo": "../../../plugins/runtime/plugin-services",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-services",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -171,8 +207,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/features/plugins/runtime/plugin-tools.ts",
-    "unresolvedTo": "../../../plugins/runtime/plugin-tools",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-tools",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -185,8 +224,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/ports/reader-port.ts",
     "to": "src/features/library/lib/book-images.ts",
-    "unresolvedTo": "../../../library/lib/book-images",
+    "unresolvedTo": "@/features/library/lib/book-images",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -199,8 +241,11 @@
     "type": "dependency",
     "from": "src/features/ai/agent/reading-context-policy.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "../../settings/lib/ai-preferences",
+    "unresolvedTo": "@/features/settings/lib/ai-preferences",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -213,8 +258,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/ChatComposer.tsx",
     "to": "src/features/reader/hooks/useReaderFocusTarget.ts",
-    "unresolvedTo": "../../reader/hooks/useReaderFocusTarget",
+    "unresolvedTo": "@/features/reader/hooks/useReaderFocusTarget",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -227,8 +275,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/ChatComposer.tsx",
     "to": "src/features/reader/lib/reading-document-input.ts",
-    "unresolvedTo": "../../reader/lib/reading-document-input",
+    "unresolvedTo": "@/features/reader/lib/reading-document-input",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -241,8 +292,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/ChatImageAttachment.tsx",
     "to": "src/features/reader/components/ReaderImageLightbox.tsx",
-    "unresolvedTo": "../../reader/components/ReaderImageLightbox",
+    "unresolvedTo": "@/features/reader/components/ReaderImageLightbox",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -255,8 +309,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/references/BookReferenceCard.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -270,8 +327,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/references/BookReferenceCard.tsx",
     "to": "src/features/shelf/components/BookCoverPlaceholder.tsx",
-    "unresolvedTo": "../../../shelf/components/BookCoverPlaceholder",
+    "unresolvedTo": "@/features/shelf/components/BookCoverPlaceholder",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -284,8 +344,11 @@
     "type": "dependency",
     "from": "src/features/ai/components/references/WebImageCard.tsx",
     "to": "src/features/reader/components/ReaderImageLightbox.tsx",
-    "unresolvedTo": "../../../reader/components/ReaderImageLightbox",
+    "unresolvedTo": "@/features/reader/components/ReaderImageLightbox",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -298,8 +361,11 @@
     "type": "dependency",
     "from": "src/features/ai/hooks/useChatToolLabel.ts",
     "to": "src/features/plugins/runtime/plugin-tools.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-tools",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-tools",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -312,8 +378,11 @@
     "type": "dependency",
     "from": "src/features/ai/hooks/useChatToolLabel.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -326,8 +395,11 @@
     "type": "dependency",
     "from": "src/features/ai/hooks/useOpenBookRequest.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -341,8 +413,11 @@
     "type": "dependency",
     "from": "src/features/ai/hooks/useReferenceBooks.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -356,8 +431,11 @@
     "type": "dependency",
     "from": "src/features/ai/hooks/useReferenceBooks.ts",
     "to": "src/features/library/state/library-store.ts",
-    "unresolvedTo": "../../library/state/library-store",
+    "unresolvedTo": "@/features/library/state/library-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -370,8 +448,11 @@
     "type": "dependency",
     "from": "src/features/annotations/components/AnnotationRow.tsx",
     "to": "src/features/reader/lib/highlight-renderer.ts",
-    "unresolvedTo": "../../reader/lib/highlight-renderer",
+    "unresolvedTo": "@/features/reader/lib/highlight-renderer",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -384,8 +465,11 @@
     "type": "dependency",
     "from": "src/features/annotations/hooks/useSwipeReveal.ts",
     "to": "src/features/reader/lib/panel-swipe.ts",
-    "unresolvedTo": "../../reader/lib/panel-swipe",
+    "unresolvedTo": "@/features/reader/lib/panel-swipe",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -398,8 +482,11 @@
     "type": "dependency",
     "from": "src/features/annotations/lib/swipe-reveal.ts",
     "to": "src/features/reader/lib/panel-swipe.ts",
-    "unresolvedTo": "../../reader/lib/panel-swipe",
+    "unresolvedTo": "@/features/reader/lib/panel-swipe",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -412,8 +499,11 @@
     "type": "dependency",
     "from": "src/features/command/hooks/useReadingAiCommands.tsx",
     "to": "src/features/ai/hooks/useReadingAiControls.ts",
-    "unresolvedTo": "../../ai/hooks/useReadingAiControls",
+    "unresolvedTo": "@/features/ai/hooks/useReadingAiControls",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -426,8 +516,11 @@
     "type": "dependency",
     "from": "src/features/command/hooks/useReadingAiCommands.tsx",
     "to": "src/features/ai/lib/reading-ai-icons.ts",
-    "unresolvedTo": "../../ai/lib/reading-ai-icons",
+    "unresolvedTo": "@/features/ai/lib/reading-ai-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -440,8 +533,11 @@
     "type": "dependency",
     "from": "src/features/command/lib/build-commands.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -455,8 +551,11 @@
     "type": "dependency",
     "from": "src/features/command/lib/build-commands.tsx",
     "to": "src/features/shelf/lib/shelf-view.ts",
-    "unresolvedTo": "../../shelf/lib/shelf-view",
+    "unresolvedTo": "@/features/shelf/lib/shelf-view",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -470,8 +569,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/BookDialogs.tsx",
-    "unresolvedTo": "../../shelf/components/BookDialogs",
+    "unresolvedTo": "@/features/shelf/components/BookDialogs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -484,8 +586,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/CollectionHeader.tsx",
-    "unresolvedTo": "../../shelf/components/CollectionHeader",
+    "unresolvedTo": "@/features/shelf/components/CollectionHeader",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -498,8 +603,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/NewCollectionDialog.tsx",
-    "unresolvedTo": "../../shelf/components/NewCollectionDialog",
+    "unresolvedTo": "@/features/shelf/components/NewCollectionDialog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -512,8 +620,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/Shelf.tsx",
-    "unresolvedTo": "../../shelf/components/Shelf",
+    "unresolvedTo": "@/features/shelf/components/Shelf",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -526,8 +637,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/ShelfDragDock.tsx",
-    "unresolvedTo": "../../shelf/components/ShelfDragDock",
+    "unresolvedTo": "@/features/shelf/components/ShelfDragDock",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -540,8 +654,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/components/ShelfSelectionToolbar.tsx",
-    "unresolvedTo": "../../shelf/components/ShelfSelectionToolbar",
+    "unresolvedTo": "@/features/shelf/components/ShelfSelectionToolbar",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -554,8 +671,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/hooks/useShelfBookDrag.ts",
-    "unresolvedTo": "../../shelf/hooks/useShelfBookDrag",
+    "unresolvedTo": "@/features/shelf/hooks/useShelfBookDrag",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -568,8 +688,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/hooks/useShelfSelection.ts",
-    "unresolvedTo": "../../shelf/hooks/useShelfSelection",
+    "unresolvedTo": "@/features/shelf/hooks/useShelfSelection",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -582,8 +705,11 @@
     "type": "dependency",
     "from": "src/features/library/components/LibraryWorkspace.tsx",
     "to": "src/features/shelf/lib/derive-shelf-view.ts",
-    "unresolvedTo": "../../shelf/lib/derive-shelf-view",
+    "unresolvedTo": "@/features/shelf/lib/derive-shelf-view",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -596,8 +722,11 @@
     "type": "dependency",
     "from": "src/features/library/hooks/useDropBookImport.ts",
     "to": "src/features/shelf/lib/book-drag.ts",
-    "unresolvedTo": "../../shelf/lib/book-drag",
+    "unresolvedTo": "@/features/shelf/lib/book-drag",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -610,8 +739,11 @@
     "type": "dependency",
     "from": "src/features/library/hooks/useLibraryController.ts",
     "to": "src/features/ai/agent/maintenance.ts",
-    "unresolvedTo": "../../ai/agent/maintenance",
+    "unresolvedTo": "@/features/ai/agent/maintenance",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -624,8 +756,11 @@
     "type": "dependency",
     "from": "src/features/library/hooks/useLibraryController.ts",
     "to": "src/features/reader/lib/book-lifetime.ts",
-    "unresolvedTo": "../../reader/lib/book-lifetime",
+    "unresolvedTo": "@/features/reader/lib/book-lifetime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -638,8 +773,11 @@
     "type": "dependency",
     "from": "src/features/library/hooks/useLibraryController.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -653,8 +791,11 @@
     "type": "dependency",
     "from": "src/features/library/hooks/useStartupBook.ts",
     "to": "src/features/settings/lib/general-settings.ts",
-    "unresolvedTo": "../../settings/lib/general-settings",
+    "unresolvedTo": "@/features/settings/lib/general-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -668,8 +809,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-navigation.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -682,8 +826,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-sections.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -697,8 +844,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/plugins/lib/virtual-books.ts",
-    "unresolvedTo": "../../plugins/lib/virtual-books",
+    "unresolvedTo": "@/features/plugins/lib/virtual-books",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -711,8 +861,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/reader/lib/book-lifetime.ts",
-    "unresolvedTo": "../../reader/lib/book-lifetime",
+    "unresolvedTo": "@/features/reader/lib/book-lifetime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -725,8 +878,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -740,8 +896,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/reader/lib/parse-book.ts",
-    "unresolvedTo": "../../reader/lib/parse-book",
+    "unresolvedTo": "@/features/reader/lib/parse-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -754,8 +913,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/reader/lib/toc-synthesis.ts",
-    "unresolvedTo": "../../reader/lib/toc-synthesis",
+    "unresolvedTo": "@/features/reader/lib/toc-synthesis",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -768,8 +930,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-content-source.ts",
     "to": "src/features/reader/lib/virtual-book.ts",
-    "unresolvedTo": "../../reader/lib/virtual-book",
+    "unresolvedTo": "@/features/reader/lib/virtual-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -782,8 +947,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-enrichment.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -796,8 +964,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-enrichment.ts",
     "to": "src/features/reader/lib/parse-book.ts",
-    "unresolvedTo": "../../reader/lib/parse-book",
+    "unresolvedTo": "@/features/reader/lib/parse-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -810,8 +981,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-image-candidates.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -825,8 +999,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-images.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -839,8 +1016,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-location-search.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -854,8 +1034,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-navigation-targets.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -868,8 +1051,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-range.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -882,8 +1068,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-references.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -896,8 +1085,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-text-extraction.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -911,8 +1103,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-text-extraction.ts",
     "to": "src/features/reader/lib/reader-document-layout.ts",
-    "unresolvedTo": "../../reader/lib/reader-document-layout",
+    "unresolvedTo": "@/features/reader/lib/reader-document-layout",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -925,8 +1120,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-text-history-storage.ts",
     "to": "src/features/plugins/runtime/plugin-backend.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-backend",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-backend",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -939,8 +1137,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-text-repository.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -954,8 +1155,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/book-text-store.ts",
     "to": "src/features/reader/lib/foliate-engine.ts",
-    "unresolvedTo": "../../reader/lib/foliate-engine",
+    "unresolvedTo": "@/features/reader/lib/foliate-engine",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -968,8 +1172,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/content-version.ts",
     "to": "src/features/reader/lib/virtual-book.ts",
-    "unresolvedTo": "../../reader/lib/virtual-book",
+    "unresolvedTo": "@/features/reader/lib/virtual-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -983,8 +1190,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/library-db.ts",
     "to": "src/features/plugins/lib/virtual-books.ts",
-    "unresolvedTo": "../../plugins/lib/virtual-books",
+    "unresolvedTo": "@/features/plugins/lib/virtual-books",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -997,8 +1207,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/library-db.ts",
     "to": "src/features/reader/lib/reader-types.ts",
-    "unresolvedTo": "../../reader/lib/reader-types",
+    "unresolvedTo": "@/features/reader/lib/reader-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1012,8 +1225,11 @@
     "type": "dependency",
     "from": "src/features/library/lib/virtual-text-source.ts",
     "to": "src/features/plugins/lib/virtual-books.ts",
-    "unresolvedTo": "../../plugins/lib/virtual-books",
+    "unresolvedTo": "@/features/plugins/lib/virtual-books",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1026,8 +1242,11 @@
     "type": "dependency",
     "from": "src/features/menus/lib/menu-catalog.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1041,8 +1260,11 @@
     "type": "dependency",
     "from": "src/features/navigation/lib/header-actions.ts",
     "to": "src/features/menus/components/MenuOverflow.tsx",
-    "unresolvedTo": "../../menus/components/MenuOverflow",
+    "unresolvedTo": "@/features/menus/components/MenuOverflow",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1056,8 +1278,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginBlockRenderer.tsx",
     "to": "src/features/ai/components/Markdown.tsx",
-    "unresolvedTo": "../../ai/components/Markdown",
+    "unresolvedTo": "@/features/ai/components/Markdown",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1070,8 +1295,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginBlockRenderer.tsx",
     "to": "src/features/reader/components/DictionaryEntryBody.tsx",
-    "unresolvedTo": "../../reader/components/DictionaryEntryBody",
+    "unresolvedTo": "@/features/reader/components/DictionaryEntryBody",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1084,8 +1312,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginDetailViewBody.tsx",
     "to": "src/features/reader/components/DictionaryEntryBody.tsx",
-    "unresolvedTo": "../../reader/components/DictionaryEntryBody",
+    "unresolvedTo": "@/features/reader/components/DictionaryEntryBody",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1098,8 +1329,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginMarketplace.tsx",
     "to": "src/features/library/state/library-store.ts",
-    "unresolvedTo": "../../library/state/library-store",
+    "unresolvedTo": "@/features/library/state/library-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1112,8 +1346,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginSelectionCluster.tsx",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1126,8 +1363,11 @@
     "type": "dependency",
     "from": "src/features/plugins/components/PluginViewRenderer.tsx",
     "to": "src/features/ai/components/Markdown.tsx",
-    "unresolvedTo": "../../ai/components/Markdown",
+    "unresolvedTo": "@/features/ai/components/Markdown",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1140,8 +1380,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginAgentHeaderEntries.tsx",
     "to": "src/features/ai/state/global-thread.ts",
-    "unresolvedTo": "../../ai/state/global-thread",
+    "unresolvedTo": "@/features/ai/state/global-thread",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1154,8 +1397,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginAgentHeaderEntries.tsx",
     "to": "src/features/navigation/lib/header-actions.ts",
-    "unresolvedTo": "../../navigation/lib/header-actions",
+    "unresolvedTo": "@/features/navigation/lib/header-actions",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1169,8 +1415,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginCommandItems.tsx",
     "to": "src/features/command/lib/build-commands.tsx",
-    "unresolvedTo": "../../command/lib/build-commands",
+    "unresolvedTo": "@/features/command/lib/build-commands",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1184,8 +1433,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginCommandShortcuts.ts",
     "to": "src/features/settings/lib/shortcut-dispatch.ts",
-    "unresolvedTo": "../../settings/lib/shortcut-dispatch",
+    "unresolvedTo": "@/features/settings/lib/shortcut-dispatch",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1198,8 +1450,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginCommandShortcuts.ts",
     "to": "src/features/settings/lib/shortcuts.ts",
-    "unresolvedTo": "../../settings/lib/shortcuts",
+    "unresolvedTo": "@/features/settings/lib/shortcuts",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1212,8 +1467,11 @@
     "type": "dependency",
     "from": "src/features/plugins/hooks/usePluginFileDrop.ts",
     "to": "src/features/shelf/lib/book-drag.ts",
-    "unresolvedTo": "../../shelf/lib/book-drag",
+    "unresolvedTo": "@/features/shelf/lib/book-drag",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1226,8 +1484,11 @@
     "type": "dependency",
     "from": "src/features/plugins/lib/virtual-books.ts",
     "to": "src/features/library/lib/content-invalidation.ts",
-    "unresolvedTo": "../../library/lib/content-invalidation",
+    "unresolvedTo": "@/features/library/lib/content-invalidation",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1240,8 +1501,11 @@
     "type": "dependency",
     "from": "src/features/plugins/lib/virtual-books.ts",
     "to": "src/features/reader/lib/reader-types.ts",
-    "unresolvedTo": "../../reader/lib/reader-types",
+    "unresolvedTo": "@/features/reader/lib/reader-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1255,8 +1519,11 @@
     "type": "dependency",
     "from": "src/features/plugins/runtime/plugin-host.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "dynamic-import"
     ],
@@ -1269,8 +1536,11 @@
     "type": "dependency",
     "from": "src/features/plugins/runtime/plugin-llm.ts",
     "to": "src/features/ai/lib/ai-errors.ts",
-    "unresolvedTo": "../../ai/lib/ai-errors",
+    "unresolvedTo": "@/features/ai/lib/ai-errors",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1283,8 +1553,11 @@
     "type": "dependency",
     "from": "src/features/plugins/runtime/plugin-reading-intents.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1297,8 +1570,11 @@
     "type": "dependency",
     "from": "src/features/plugins/state/plugin-store.ts",
     "to": "src/features/reader/lib/virtual-book.ts",
-    "unresolvedTo": "../../reader/lib/virtual-book",
+    "unresolvedTo": "@/features/reader/lib/virtual-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1312,8 +1588,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "../../ai/hooks/useAskAiEnabled",
+    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1326,8 +1605,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1341,8 +1623,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/library/lib/content-invalidation.ts",
-    "unresolvedTo": "../../library/lib/content-invalidation",
+    "unresolvedTo": "@/features/library/lib/content-invalidation",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1355,8 +1640,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1370,8 +1658,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1385,8 +1676,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
-    "unresolvedTo": "../../plugins/lib/reader-mode",
+    "unresolvedTo": "@/features/plugins/lib/reader-mode",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1399,8 +1693,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/hooks/useReaderPalette.ts",
-    "unresolvedTo": "../../settings/hooks/useReaderPalette",
+    "unresolvedTo": "@/features/settings/hooks/useReaderPalette",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1413,8 +1710,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/lib/reader-css.ts",
-    "unresolvedTo": "../../settings/lib/reader-css",
+    "unresolvedTo": "@/features/settings/lib/reader-css",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1427,8 +1727,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/lib/reader-languages.ts",
-    "unresolvedTo": "../../settings/lib/reader-languages",
+    "unresolvedTo": "@/features/settings/lib/reader-languages",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1441,8 +1744,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/lib/reader-overrides.ts",
-    "unresolvedTo": "../../settings/lib/reader-overrides",
+    "unresolvedTo": "@/features/settings/lib/reader-overrides",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1455,8 +1761,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1469,8 +1778,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/settings/lib/shortcut-dispatch.ts",
-    "unresolvedTo": "../../settings/lib/shortcut-dispatch",
+    "unresolvedTo": "@/features/settings/lib/shortcut-dispatch",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1483,8 +1795,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
     "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "../../ai/hooks/useAskAiEnabled",
+    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1497,8 +1812,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1512,8 +1830,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
     "to": "src/features/plugins/components/PluginSelectionCluster.tsx",
-    "unresolvedTo": "../../plugins/components/PluginSelectionCluster",
+    "unresolvedTo": "@/features/plugins/components/PluginSelectionCluster",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1526,8 +1847,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1541,8 +1865,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1555,8 +1882,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/components/FontList.tsx",
-    "unresolvedTo": "../../settings/components/FontList",
+    "unresolvedTo": "@/features/settings/components/FontList",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1569,8 +1899,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
-    "unresolvedTo": "../../settings/hooks/usePluginReaderThemeOptions",
+    "unresolvedTo": "@/features/settings/hooks/usePluginReaderThemeOptions",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1583,8 +1916,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/lib/reader-font-label.ts",
-    "unresolvedTo": "../../settings/lib/reader-font-label",
+    "unresolvedTo": "@/features/settings/lib/reader-font-label",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1597,8 +1933,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/lib/reader-setting-options.ts",
-    "unresolvedTo": "../../settings/lib/reader-setting-options",
+    "unresolvedTo": "@/features/settings/lib/reader-setting-options",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1611,8 +1950,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1625,8 +1967,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "../../settings/lib/reader-theme",
+    "unresolvedTo": "@/features/settings/lib/reader-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1639,8 +1984,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1653,8 +2001,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/settings/components/FontField.tsx",
-    "unresolvedTo": "../../settings/components/FontField",
+    "unresolvedTo": "@/features/settings/components/FontField",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1667,8 +2018,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
-    "unresolvedTo": "../../settings/hooks/usePluginReaderThemeOptions",
+    "unresolvedTo": "@/features/settings/hooks/usePluginReaderThemeOptions",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1681,8 +2035,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/settings/lib/reader-setting-options.ts",
-    "unresolvedTo": "../../settings/lib/reader-setting-options",
+    "unresolvedTo": "@/features/settings/lib/reader-setting-options",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1695,8 +2052,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1710,8 +2070,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceMenu.tsx",
     "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "../../settings/lib/reader-theme",
+    "unresolvedTo": "@/features/settings/lib/reader-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1724,8 +2087,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/ai/state/chat-intent.ts",
-    "unresolvedTo": "../../ai/state/chat-intent",
+    "unresolvedTo": "@/features/ai/state/chat-intent",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1738,8 +2104,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1753,8 +2122,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1768,8 +2140,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/settings/hooks/useReaderPalette.ts",
-    "unresolvedTo": "../../settings/hooks/useReaderPalette",
+    "unresolvedTo": "@/features/settings/hooks/useReaderPalette",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1782,8 +2157,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1797,8 +2175,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderCompletionScreenView.tsx",
     "to": "src/features/stats/lib/reading-insights.ts",
-    "unresolvedTo": "../../stats/lib/reading-insights",
+    "unresolvedTo": "@/features/stats/lib/reading-insights",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1811,8 +2192,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "../../ai/hooks/useAskAiEnabled",
+    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1825,8 +2209,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/ai/hooks/useReadingAiControls.ts",
-    "unresolvedTo": "../../ai/hooks/useReadingAiControls",
+    "unresolvedTo": "@/features/ai/hooks/useReadingAiControls",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1839,8 +2226,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/ai/lib/reading-ai-icons.ts",
-    "unresolvedTo": "../../ai/lib/reading-ai-icons",
+    "unresolvedTo": "@/features/ai/lib/reading-ai-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1853,8 +2243,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/menus/components/MenuOverflow.tsx",
-    "unresolvedTo": "../../menus/components/MenuOverflow",
+    "unresolvedTo": "@/features/menus/components/MenuOverflow",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1867,8 +2260,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/menus/lib/menu-registry.tsx",
-    "unresolvedTo": "../../menus/lib/menu-registry",
+    "unresolvedTo": "@/features/menus/lib/menu-registry",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1881,8 +2277,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1895,8 +2294,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
-    "unresolvedTo": "../../plugins/lib/plugin-icons",
+    "unresolvedTo": "@/features/plugins/lib/plugin-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1909,8 +2311,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1924,8 +2329,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "../../plugins/lib/run-result",
+    "unresolvedTo": "@/features/plugins/lib/run-result",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1938,8 +2346,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1952,8 +2363,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/ai/components/ChatPanel.tsx",
-    "unresolvedTo": "../../ai/components/ChatPanel",
+    "unresolvedTo": "@/features/ai/components/ChatPanel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1966,8 +2380,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/annotations/hooks/useBookAnnotations.ts",
-    "unresolvedTo": "../../annotations/hooks/useBookAnnotations",
+    "unresolvedTo": "@/features/annotations/hooks/useBookAnnotations",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -1980,8 +2397,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -1995,8 +2415,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/menus/components/MenuOverflow.tsx",
-    "unresolvedTo": "../../menus/components/MenuOverflow",
+    "unresolvedTo": "@/features/menus/components/MenuOverflow",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2009,8 +2432,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/menus/lib/menu-registry.tsx",
-    "unresolvedTo": "../../menus/lib/menu-registry",
+    "unresolvedTo": "@/features/menus/lib/menu-registry",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2023,8 +2449,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2037,8 +2466,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/components/PluginHeaderCluster.tsx",
-    "unresolvedTo": "../../plugins/components/PluginHeaderCluster",
+    "unresolvedTo": "@/features/plugins/components/PluginHeaderCluster",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2051,8 +2483,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/lib/open-header-action.ts",
-    "unresolvedTo": "../../plugins/lib/open-header-action",
+    "unresolvedTo": "@/features/plugins/lib/open-header-action",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2065,8 +2500,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
-    "unresolvedTo": "../../plugins/lib/plugin-icons",
+    "unresolvedTo": "@/features/plugins/lib/plugin-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2079,8 +2517,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2094,8 +2535,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2108,8 +2552,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderWorkspace.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2123,8 +2570,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/ReaderWorkspace.tsx",
     "to": "src/features/settings/hooks/useReaderPalette.ts",
-    "unresolvedTo": "../../settings/hooks/useReaderPalette",
+    "unresolvedTo": "@/features/settings/hooks/useReaderPalette",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2137,8 +2587,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/TextUnitNavigatorBar.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
-    "unresolvedTo": "../../plugins/lib/plugin-icons",
+    "unresolvedTo": "@/features/plugins/lib/plugin-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2151,8 +2604,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/TextUnitNavigatorBar.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2166,8 +2622,11 @@
     "type": "dependency",
     "from": "src/features/reader/components/TextUnitNavigatorBar.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
-    "unresolvedTo": "../../plugins/lib/reader-mode",
+    "unresolvedTo": "@/features/plugins/lib/reader-mode",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2180,8 +2639,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useBookMarks.ts",
     "to": "src/features/annotations/lib/annotation-db.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-db",
+    "unresolvedTo": "@/features/annotations/lib/annotation-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2194,8 +2656,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useBookMarks.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2208,8 +2673,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadAloud.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2222,8 +2690,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderAppearance.ts",
     "to": "src/features/settings/lib/reader-overrides.ts",
-    "unresolvedTo": "../../settings/lib/reader-overrides",
+    "unresolvedTo": "@/features/settings/lib/reader-overrides",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2237,8 +2708,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderAppearance.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2251,8 +2725,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderEngineLoadSource.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2266,8 +2743,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderEngineSession.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2281,8 +2761,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderNoteEditor.ts",
     "to": "src/features/annotations/lib/annotation-db.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-db",
+    "unresolvedTo": "@/features/annotations/lib/annotation-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2295,8 +2778,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderNoteEditor.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2310,8 +2796,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderNoteEditor.ts",
     "to": "src/features/annotations/lib/native-annotation-mutations.ts",
-    "unresolvedTo": "../../annotations/lib/native-annotation-mutations",
+    "unresolvedTo": "@/features/annotations/lib/native-annotation-mutations",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2324,8 +2813,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderPagination.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2339,8 +2831,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderPanels.ts",
     "to": "src/features/ai/state/chat-intent.ts",
-    "unresolvedTo": "../../ai/state/chat-intent",
+    "unresolvedTo": "@/features/ai/state/chat-intent",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2353,8 +2848,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderSession.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2367,8 +2865,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderSession.ts",
     "to": "src/features/library/lib/library-progress.ts",
-    "unresolvedTo": "../../library/lib/library-progress",
+    "unresolvedTo": "@/features/library/lib/library-progress",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2381,8 +2882,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderSession.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2396,8 +2900,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderSession.ts",
     "to": "src/features/plugins/lib/virtual-books.ts",
-    "unresolvedTo": "../../plugins/lib/virtual-books",
+    "unresolvedTo": "@/features/plugins/lib/virtual-books",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2410,8 +2917,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/ai/state/chat-intent.ts",
-    "unresolvedTo": "../../ai/state/chat-intent",
+    "unresolvedTo": "@/features/ai/state/chat-intent",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2424,8 +2934,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/annotations/lib/annotation-db.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-db",
+    "unresolvedTo": "@/features/annotations/lib/annotation-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2438,8 +2951,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-prefs",
+    "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2452,8 +2968,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2467,8 +2986,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/annotations/lib/native-annotation-mutations.ts",
-    "unresolvedTo": "../../annotations/lib/native-annotation-mutations",
+    "unresolvedTo": "@/features/annotations/lib/native-annotation-mutations",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2481,8 +3003,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2496,8 +3021,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2511,8 +3039,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "../../plugins/lib/run-result",
+    "unresolvedTo": "@/features/plugins/lib/run-result",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2525,8 +3056,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2539,8 +3073,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/plugins/hooks/useRegisteredContribution.ts",
-    "unresolvedTo": "../../plugins/hooks/useRegisteredContribution",
+    "unresolvedTo": "@/features/plugins/hooks/useRegisteredContribution",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2553,8 +3090,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2567,8 +3107,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2581,8 +3124,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/settings/hooks/usePluginFonts.ts",
-    "unresolvedTo": "../../settings/hooks/usePluginFonts",
+    "unresolvedTo": "@/features/settings/hooks/usePluginFonts",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2595,8 +3141,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/settings/lib/curated-font-loader.ts",
-    "unresolvedTo": "../../settings/lib/curated-font-loader",
+    "unresolvedTo": "@/features/settings/lib/curated-font-loader",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2609,8 +3158,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/settings/lib/reader-css.ts",
-    "unresolvedTo": "../../settings/lib/reader-css",
+    "unresolvedTo": "@/features/settings/lib/reader-css",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2623,8 +3175,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2637,8 +3192,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "../../settings/lib/reader-theme",
+    "unresolvedTo": "@/features/settings/lib/reader-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2651,8 +3209,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingModeControl.ts",
     "to": "src/features/plugins/hooks/useRegisteredContribution.ts",
-    "unresolvedTo": "../../plugins/hooks/useRegisteredContribution",
+    "unresolvedTo": "@/features/plugins/hooks/useRegisteredContribution",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2665,8 +3226,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingModeControl.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2679,8 +3243,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingModeControl.ts",
     "to": "src/features/plugins/state/contribution-registry.ts",
-    "unresolvedTo": "../../plugins/state/contribution-registry",
+    "unresolvedTo": "@/features/plugins/state/contribution-registry",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2693,8 +3260,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingModeControl.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2707,8 +3277,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingRuntimeShell.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2721,8 +3294,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useReadingRuntimeShell.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2736,8 +3312,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/plugin-icons.tsx",
-    "unresolvedTo": "../../plugins/lib/plugin-icons",
+    "unresolvedTo": "@/features/plugins/lib/plugin-icons",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2750,8 +3329,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2765,8 +3347,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
-    "unresolvedTo": "../../plugins/lib/reader-mode",
+    "unresolvedTo": "@/features/plugins/lib/reader-mode",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2779,8 +3364,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "../../plugins/lib/run-result",
+    "unresolvedTo": "@/features/plugins/lib/run-result",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2793,8 +3381,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2807,8 +3398,11 @@
     "type": "dependency",
     "from": "src/features/reader/hooks/useTextUnitNavigator.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2822,8 +3416,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/fixed-layout-colors.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2837,8 +3434,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/fixed-layout-colors.ts",
     "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "../../settings/lib/reader-theme",
+    "unresolvedTo": "@/features/settings/lib/reader-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2852,8 +3452,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/highlight-renderer.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2867,8 +3470,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/observe-reader-annotations.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2882,8 +3488,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/read-aloud-voice.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2897,8 +3506,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/reader-appearance-source.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2911,8 +3523,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/reader-engine-session.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2926,8 +3541,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/reader-types.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2941,8 +3559,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/reading-emphasis-adapter.ts",
     "to": "src/features/library/lib/book-range.ts",
-    "unresolvedTo": "../../library/lib/book-range",
+    "unresolvedTo": "@/features/library/lib/book-range",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2955,8 +3576,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/reading-selection-adapter.ts",
     "to": "src/features/library/lib/book-range.ts",
-    "unresolvedTo": "../../library/lib/book-range",
+    "unresolvedTo": "@/features/library/lib/book-range",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2969,8 +3593,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/text-unit-index.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -2984,8 +3611,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/text-unit-index.ts",
     "to": "src/features/plugins/lib/reader-mode.ts",
-    "unresolvedTo": "../../plugins/lib/reader-mode",
+    "unresolvedTo": "@/features/plugins/lib/reader-mode",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -2998,8 +3628,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/text-unit-index.ts",
     "to": "src/features/plugins/runtime/plugin-result.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-result",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-result",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3012,8 +3645,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/text-unit-mode-state.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3026,8 +3662,11 @@
     "type": "dependency",
     "from": "src/features/reader/lib/virtual-book.ts",
     "to": "src/features/library/lib/content-version.ts",
-    "unresolvedTo": "../../library/lib/content-version",
+    "unresolvedTo": "@/features/library/lib/content-version",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3040,8 +3679,11 @@
     "type": "dependency",
     "from": "src/features/settings/components/AIConfigPanel.tsx",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3054,8 +3696,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useAIConnectionTest.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3069,8 +3714,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useAppearance.ts",
     "to": "src/features/plugins/hooks/useRegisteredContribution.ts",
-    "unresolvedTo": "../../plugins/hooks/useRegisteredContribution",
+    "unresolvedTo": "@/features/plugins/hooks/useRegisteredContribution",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3083,8 +3731,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useAppearance.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3097,8 +3748,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useAppearance.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3112,8 +3766,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useAppearance.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3126,8 +3783,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useBackupImport.ts",
     "to": "src/features/library/state/library-store.ts",
-    "unresolvedTo": "../../library/state/library-store",
+    "unresolvedTo": "@/features/library/state/library-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3140,8 +3800,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useBackupImport.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3154,8 +3817,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useContentTypography.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3168,8 +3834,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useContentTypography.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3182,8 +3851,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useContextBundles.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3196,8 +3868,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useFontChoices.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3210,8 +3885,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useFontChoices.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3224,8 +3902,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useModelCatalog.ts",
     "to": "src/features/ai/lib/model-catalog.ts",
-    "unresolvedTo": "../../ai/lib/model-catalog",
+    "unresolvedTo": "@/features/ai/lib/model-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3238,8 +3919,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginFonts.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3252,8 +3936,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginFonts.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3267,8 +3954,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginFonts.ts",
     "to": "src/features/plugins/runtime/plugin-backend.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-backend",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-backend",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3281,8 +3971,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginFonts.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3295,8 +3988,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3309,8 +4005,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3323,8 +4022,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useReaderPalette.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3337,8 +4039,11 @@
     "type": "dependency",
     "from": "src/features/settings/hooks/useSearchConfig.ts",
     "to": "src/features/ai/lib/search-config.ts",
-    "unresolvedTo": "../../ai/lib/search-config",
+    "unresolvedTo": "@/features/ai/lib/search-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3351,8 +4056,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/app-settings.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3365,8 +4073,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/app-skin.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3379,8 +4090,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/app-skin.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3394,8 +4108,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/backup-capture.ts",
     "to": "src/features/plugins/runtime/plugin-scheduler.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-scheduler",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-scheduler",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3408,8 +4125,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/backup-capture.ts",
     "to": "src/features/reader/lib/reading-trace-runtime.ts",
-    "unresolvedTo": "../../reader/lib/reading-trace-runtime",
+    "unresolvedTo": "@/features/reader/lib/reading-trace-runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3422,8 +4142,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/backup-review-types.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3437,8 +4160,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/diagnostics.ts",
     "to": "src/features/update/lib/software-update.ts",
-    "unresolvedTo": "../../update/lib/software-update",
+    "unresolvedTo": "@/features/update/lib/software-update",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3451,8 +4177,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-apply.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3466,8 +4195,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-apply.ts",
     "to": "src/features/plugins/runtime/plugin-host.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-host",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-host",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "dynamic-import"
     ],
@@ -3480,8 +4212,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-import-task.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3495,8 +4230,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-import-task.ts",
     "to": "src/features/plugins/runtime/backup-program-storage.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-storage",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-storage",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3510,8 +4248,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3525,8 +4266,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/backup-program-storage.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-storage",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-storage",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3539,8 +4283,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/plugin-backend.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-backend",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-backend",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3553,8 +4300,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/plugin-data-migration.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-data-migration",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-data-migration",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3567,8 +4317,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/plugin-data-snapshot.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-data-snapshot",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-data-snapshot",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3582,8 +4335,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/runtime/plugin-worker-host.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-worker-host",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-worker-host",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3596,8 +4352,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-migration.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3610,8 +4369,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-review.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3624,8 +4386,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/full-backup-review-model.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
-    "unresolvedTo": "../../plugins/runtime/backup-program-review",
+    "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3639,8 +4404,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-font-label.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3653,8 +4421,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-font-label.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3668,8 +4439,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-languages.ts",
     "to": "src/features/reader/lib/book-language.ts",
-    "unresolvedTo": "../../reader/lib/book-language",
+    "unresolvedTo": "@/features/reader/lib/book-language",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3682,8 +4456,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-settings.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3696,8 +4473,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-settings.ts",
     "to": "src/features/reader/lib/book-language.ts",
-    "unresolvedTo": "../../reader/lib/book-language",
+    "unresolvedTo": "@/features/reader/lib/book-language",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3710,8 +4490,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-theme.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3724,8 +4507,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/reader-theme.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3739,8 +4525,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/test-ai-connection.ts",
     "to": "src/features/ai/agent/account.ts",
-    "unresolvedTo": "../../ai/agent/account",
+    "unresolvedTo": "@/features/ai/agent/account",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3753,8 +4542,11 @@
     "type": "dependency",
     "from": "src/features/settings/lib/test-ai-connection.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3768,8 +4560,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/AboutPanel.tsx",
     "to": "src/features/update/hooks/useSoftwareUpdate.ts",
-    "unresolvedTo": "../../update/hooks/useSoftwareUpdate",
+    "unresolvedTo": "@/features/update/hooks/useSoftwareUpdate",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3782,8 +4577,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/AboutPanel.tsx",
     "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../../update/lib/update-channel",
+    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3796,8 +4594,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/AboutPanel.tsx",
     "to": "src/features/update/lib/version-codename.ts",
-    "unresolvedTo": "../../update/lib/version-codename",
+    "unresolvedTo": "@/features/update/lib/version-codename",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3810,8 +4611,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/AppearancePanel.tsx",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3824,8 +4628,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/AppearancePanel.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3838,8 +4645,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/MenusPanel.tsx",
     "to": "src/features/menus/components/MenuSurfaceEditor.tsx",
-    "unresolvedTo": "../../menus/components/MenuSurfaceEditor",
+    "unresolvedTo": "@/features/menus/components/MenuSurfaceEditor",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3852,8 +4662,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/MenusPanel.tsx",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -3867,8 +4680,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginSettingsSectionPanel.tsx",
     "to": "src/features/plugins/components/PluginViewRenderer.tsx",
-    "unresolvedTo": "../../plugins/components/PluginViewRenderer",
+    "unresolvedTo": "@/features/plugins/components/PluginViewRenderer",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3881,8 +4697,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginSettingsSectionPanel.tsx",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3895,8 +4714,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/library/state/library-store.ts",
-    "unresolvedTo": "../../library/state/library-store",
+    "unresolvedTo": "@/features/library/state/library-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3909,8 +4731,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/components/PluginMarketplace.tsx",
-    "unresolvedTo": "../../plugins/components/PluginMarketplace",
+    "unresolvedTo": "@/features/plugins/components/PluginMarketplace",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3923,8 +4748,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/components/PluginSearchInput.tsx",
-    "unresolvedTo": "../../plugins/components/PluginSearchInput",
+    "unresolvedTo": "@/features/plugins/components/PluginSearchInput",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3937,8 +4765,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3951,8 +4782,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/lib/search.ts",
-    "unresolvedTo": "../../plugins/lib/search",
+    "unresolvedTo": "@/features/plugins/lib/search",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3965,8 +4799,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/runtime/plugin-host.ts",
-    "unresolvedTo": "../../plugins/runtime/plugin-host",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-host",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3979,8 +4816,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -3993,8 +4833,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/ReadingPanel.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4007,8 +4850,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/ShortcutsPanel.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
-    "unresolvedTo": "../../plugins/lib/reader-mode",
+    "unresolvedTo": "@/features/plugins/lib/reader-mode",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4021,8 +4867,11 @@
     "type": "dependency",
     "from": "src/features/settings/sections/ShortcutsPanel.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4064,8 +4913,11 @@
     "type": "dependency",
     "from": "src/features/settings/state/shortcut-state.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4078,8 +4930,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/AddToCollectionDialog.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4093,8 +4948,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookCover.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4108,8 +4966,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookCoverPlaceholder.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4123,8 +4984,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookDialogs.tsx",
     "to": "src/features/annotations/hooks/useBookAnnotations.ts",
-    "unresolvedTo": "../../annotations/hooks/useBookAnnotations",
+    "unresolvedTo": "@/features/annotations/hooks/useBookAnnotations",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4137,8 +5001,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookDialogs.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4152,8 +5019,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookRow.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4167,8 +5037,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/BookRow.tsx",
     "to": "src/features/plugins/components/PluginContextMenu.tsx",
-    "unresolvedTo": "../../plugins/components/PluginContextMenu",
+    "unresolvedTo": "@/features/plugins/components/PluginContextMenu",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4181,8 +5054,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/CollectionHeader.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4196,8 +5072,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/CollectionHeader.tsx",
     "to": "src/features/plugins/components/PluginContextMenu.tsx",
-    "unresolvedTo": "../../plugins/components/PluginContextMenu",
+    "unresolvedTo": "@/features/plugins/components/PluginContextMenu",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4210,8 +5089,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/CollectionTile.tsx",
     "to": "src/features/plugins/components/PluginContextMenu.tsx",
-    "unresolvedTo": "../../plugins/components/PluginContextMenu",
+    "unresolvedTo": "@/features/plugins/components/PluginContextMenu",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4224,8 +5106,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/Shelf.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4239,8 +5124,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/ShelfDragDock.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4254,8 +5142,11 @@
     "type": "dependency",
     "from": "src/features/shelf/components/ShelfSelectionToolbar.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4269,8 +5160,11 @@
     "type": "dependency",
     "from": "src/features/shelf/lib/collection-tile-data.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4284,8 +5178,11 @@
     "type": "dependency",
     "from": "src/features/shelf/lib/derive-shelf-view.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4299,8 +5196,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/Achievements.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4314,8 +5214,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/Achievements.tsx",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4328,8 +5231,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/BookBreakdown.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4343,8 +5249,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/BookBreakdown.tsx",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4357,8 +5266,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/ChartKit.tsx",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4371,8 +5283,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/PeriodOverview.tsx",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4386,8 +5301,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/PeriodOverview.tsx",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4400,8 +5318,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/ReadingHeatmap.tsx",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4414,8 +5335,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/stats.fixtures.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4429,8 +5353,11 @@
     "type": "dependency",
     "from": "src/features/stats/components/stats.fixtures.ts",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4443,8 +5370,11 @@
     "type": "dependency",
     "from": "src/features/stats/lib/reading-insights.ts",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4457,8 +5387,11 @@
     "type": "dependency",
     "from": "src/features/stats/lib/stats-mock.ts",
     "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "../../library/lib/library-types",
+    "unresolvedTo": "@/features/library/lib/library-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -4472,8 +5405,11 @@
     "type": "dependency",
     "from": "src/features/stats/lib/stats-mock.ts",
     "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "../../reader/lib/reading-stats",
+    "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4486,8 +5422,11 @@
     "type": "dependency",
     "from": "src/features/sync/hooks/useBlobBookTitle.ts",
     "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "../../library/lib/library-db",
+    "unresolvedTo": "@/features/library/lib/library-db",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -4500,8 +5439,11 @@
     "type": "dependency",
     "from": "src/features/update/hooks/useWhatsNewDialog.ts",
     "to": "src/features/settings/lib/general-settings.ts",
-    "unresolvedTo": "../../settings/lib/general-settings",
+    "unresolvedTo": "@/features/settings/lib/general-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5345,8 +6287,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog-runtime.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5359,8 +6304,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog-runtime.ts",
     "to": "src/features/settings/lib/shortcut-catalog.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcut-catalog",
+    "unresolvedTo": "@/features/settings/lib/shortcut-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5373,8 +6321,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../features/ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5387,8 +6338,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "../../features/annotations/lib/annotation-types",
+    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5402,8 +6356,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/menus/lib/menu-catalog.ts",
-    "unresolvedTo": "../../features/menus/lib/menu-catalog",
+    "unresolvedTo": "@/features/menus/lib/menu-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5416,8 +6373,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../features/menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5430,8 +6390,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5445,8 +6408,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5459,8 +6425,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-types",
+    "unresolvedTo": "@/features/plugins/lib/plugin-types",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5474,8 +6443,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "../../features/settings/lib/ai-preferences",
+    "unresolvedTo": "@/features/settings/lib/ai-preferences",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5488,8 +6460,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/app-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/app-settings",
+    "unresolvedTo": "@/features/settings/lib/app-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5503,8 +6478,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/appearance-control.ts",
-    "unresolvedTo": "../../features/settings/lib/appearance-control",
+    "unresolvedTo": "@/features/settings/lib/appearance-control",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5517,8 +6495,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/content-typography.ts",
-    "unresolvedTo": "../../features/settings/lib/content-typography",
+    "unresolvedTo": "@/features/settings/lib/content-typography",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5532,8 +6513,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/general-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/general-settings",
+    "unresolvedTo": "@/features/settings/lib/general-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5547,8 +6531,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/reader-languages.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-languages",
+    "unresolvedTo": "@/features/settings/lib/reader-languages",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5562,8 +6549,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/reader-overrides.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-overrides",
+    "unresolvedTo": "@/features/settings/lib/reader-overrides",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5577,8 +6567,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5591,8 +6584,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/reader-theme.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-theme",
+    "unresolvedTo": "@/features/settings/lib/reader-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5605,8 +6601,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/shortcut-catalog.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcut-catalog",
+    "unresolvedTo": "@/features/settings/lib/shortcut-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5620,8 +6619,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/settings/lib/shortcuts.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcuts",
+    "unresolvedTo": "@/features/settings/lib/shortcuts",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5635,8 +6637,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/shelf/lib/shelf-view.ts",
-    "unresolvedTo": "../../features/shelf/lib/shelf-view",
+    "unresolvedTo": "@/features/shelf/lib/shelf-view",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5650,8 +6655,11 @@
     "type": "dependency",
     "from": "src/domain/settings/catalog.ts",
     "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../../features/update/lib/update-channel",
+    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5665,8 +6673,11 @@
     "type": "dependency",
     "from": "src/domain/settings/content-preferences.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
-    "unresolvedTo": "../../features/annotations/lib/annotation-prefs",
+    "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5679,8 +6690,11 @@
     "type": "dependency",
     "from": "src/domain/settings/content-preferences.ts",
     "to": "src/features/settings/lib/content-typography.ts",
-    "unresolvedTo": "../../features/settings/lib/content-typography",
+    "unresolvedTo": "@/features/settings/lib/content-typography",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5693,8 +6707,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../features/ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5707,8 +6724,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
-    "unresolvedTo": "../../features/annotations/lib/annotation-prefs",
+    "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5721,8 +6741,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../features/menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5735,8 +6758,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5749,8 +6775,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../features/plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5763,8 +6792,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5777,8 +6809,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/settings/lib/system-fonts.ts",
-    "unresolvedTo": "../../features/settings/lib/system-fonts",
+    "unresolvedTo": "@/features/settings/lib/system-fonts",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5791,8 +6826,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/settings/state/shortcut-state.ts",
-    "unresolvedTo": "../../features/settings/state/shortcut-state",
+    "unresolvedTo": "@/features/settings/state/shortcut-state",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5805,8 +6843,11 @@
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../../features/update/lib/update-channel",
+    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5819,8 +6860,11 @@
     "type": "dependency",
     "from": "src/domain/settings/dynamic-options.ts",
     "to": "src/features/plugins/runtime/plugin-result.ts",
-    "unresolvedTo": "../../features/plugins/runtime/plugin-result",
+    "unresolvedTo": "@/features/plugins/runtime/plugin-result",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5833,8 +6877,11 @@
     "type": "dependency",
     "from": "src/domain/settings/font-options.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-theme",
+    "unresolvedTo": "@/features/plugins/lib/plugin-theme",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5847,8 +6894,11 @@
     "type": "dependency",
     "from": "src/domain/settings/font-options.ts",
     "to": "src/features/settings/lib/curated-font-catalog.ts",
-    "unresolvedTo": "../../features/settings/lib/curated-font-catalog",
+    "unresolvedTo": "@/features/settings/lib/curated-font-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5861,8 +6911,11 @@
     "type": "dependency",
     "from": "src/domain/settings/font-options.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -5876,8 +6929,11 @@
     "type": "dependency",
     "from": "src/domain/settings/model-catalog.ts",
     "to": "src/features/ai/lib/model-catalog.ts",
-    "unresolvedTo": "../../features/ai/lib/model-catalog",
+    "unresolvedTo": "@/features/ai/lib/model-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5890,8 +6946,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../features/ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5904,8 +6963,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
-    "unresolvedTo": "../../features/annotations/lib/annotation-prefs",
+    "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5918,8 +6980,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../features/menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5932,8 +6997,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../features/plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5946,8 +7014,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "../../features/settings/lib/ai-preferences",
+    "unresolvedTo": "@/features/settings/lib/ai-preferences",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5960,8 +7031,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/app-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/app-settings",
+    "unresolvedTo": "@/features/settings/lib/app-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5974,8 +7048,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/content-typography.ts",
-    "unresolvedTo": "../../features/settings/lib/content-typography",
+    "unresolvedTo": "@/features/settings/lib/content-typography",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5988,8 +7065,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/general-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/general-settings",
+    "unresolvedTo": "@/features/settings/lib/general-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6002,8 +7082,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/reader-languages.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-languages",
+    "unresolvedTo": "@/features/settings/lib/reader-languages",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6016,8 +7099,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/reader-overrides.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-overrides",
+    "unresolvedTo": "@/features/settings/lib/reader-overrides",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6030,8 +7116,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6044,8 +7133,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/settings/lib/shortcut-bindings.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcut-bindings",
+    "unresolvedTo": "@/features/settings/lib/shortcut-bindings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6058,8 +7150,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/shelf/lib/shelf-view.ts",
-    "unresolvedTo": "../../features/shelf/lib/shelf-view",
+    "unresolvedTo": "@/features/shelf/lib/shelf-view",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6072,8 +7167,11 @@
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
     "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../../features/update/lib/update-channel",
+    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6086,8 +7184,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/ai/lib/ai-config.ts",
-    "unresolvedTo": "../../features/ai/lib/ai-config",
+    "unresolvedTo": "@/features/ai/lib/ai-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6100,8 +7201,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
-    "unresolvedTo": "../../features/annotations/lib/annotation-prefs",
+    "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6114,8 +7218,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "../../features/menus/state/menu-config",
+    "unresolvedTo": "@/features/menus/state/menu-config",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6128,8 +7235,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6142,8 +7252,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "../../features/settings/lib/ai-preferences",
+    "unresolvedTo": "@/features/settings/lib/ai-preferences",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6156,8 +7269,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/app-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/app-settings",
+    "unresolvedTo": "@/features/settings/lib/app-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6170,8 +7286,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/content-typography.ts",
-    "unresolvedTo": "../../features/settings/lib/content-typography",
+    "unresolvedTo": "@/features/settings/lib/content-typography",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6184,8 +7303,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/general-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/general-settings",
+    "unresolvedTo": "@/features/settings/lib/general-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6198,8 +7320,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/reader-languages.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-languages",
+    "unresolvedTo": "@/features/settings/lib/reader-languages",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6212,8 +7337,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/reader-overrides.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-overrides",
+    "unresolvedTo": "@/features/settings/lib/reader-overrides",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6226,8 +7354,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6240,8 +7371,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/settings/lib/shortcut-bindings.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcut-bindings",
+    "unresolvedTo": "@/features/settings/lib/shortcut-bindings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6254,8 +7388,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/shelf/lib/shelf-view.ts",
-    "unresolvedTo": "../../features/shelf/lib/shelf-view",
+    "unresolvedTo": "@/features/shelf/lib/shelf-view",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6268,8 +7405,11 @@
     "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../../features/update/lib/update-channel",
+    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6282,8 +7422,11 @@
     "type": "dependency",
     "from": "src/domain/settings/plugin-option-source.ts",
     "to": "src/features/plugins/lib/plugin-settings.ts",
-    "unresolvedTo": "../../features/plugins/lib/plugin-settings",
+    "unresolvedTo": "@/features/plugins/lib/plugin-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6296,8 +7439,11 @@
     "type": "dependency",
     "from": "src/domain/settings/plugin-option-source.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../../features/plugins/state/plugin-store",
+    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6310,8 +7456,11 @@
     "type": "dependency",
     "from": "src/domain/settings/reading-reset.ts",
     "to": "src/features/settings/lib/reader-settings.ts",
-    "unresolvedTo": "../../features/settings/lib/reader-settings",
+    "unresolvedTo": "@/features/settings/lib/reader-settings",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6324,8 +7473,11 @@
     "type": "dependency",
     "from": "src/domain/settings/shortcut-preferences.ts",
     "to": "src/features/settings/lib/shortcut-catalog.ts",
-    "unresolvedTo": "../../features/settings/lib/shortcut-catalog",
+    "unresolvedTo": "@/features/settings/lib/shortcut-catalog",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6451,8 +7603,11 @@
     "type": "dependency",
     "from": "src/platform/sync/transport-registry.ts",
     "to": "src/features/plugins/state/contribution-activation.ts",
-    "unresolvedTo": "../../features/plugins/state/contribution-activation",
+    "unresolvedTo": "@/features/plugins/state/contribution-activation",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6985,6 +8140,77 @@
   },
   {
     "type": "cycle",
+    "from": "src/domain/actor-owners.ts",
+    "to": "src/domain/book-graph-tasks.ts",
+    "unresolvedTo": "./book-graph-tasks",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/domain/book-graph-tasks.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/features/ai/agent/agent-runtime.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "src/features/ai/agent/ports/index.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/features/ai/agent/ports/annotations-port.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/domain/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/domain/library.ts",
+        "dependencyTypes": [
+          "local",
+          "export"
+        ]
+      },
+      {
+        "name": "src/domain/actor-owners.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
     "from": "src/domain/book-graph-tasks.ts",
     "to": "src/features/ai/agent/agent-runtime.ts",
     "unresolvedTo": "../features/ai/agent/agent-runtime",
@@ -7014,6 +8240,9 @@
       {
         "name": "src/domain/book-graph-tasks.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7044,6 +8273,9 @@
       {
         "name": "src/domain/library.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7125,15 +8357,79 @@
         ]
       },
       {
-        "name": "src/domain/conversations.ts",
+        "name": "src/features/ai/agent/ports/annotations-port.ts",
         "dependencyTypes": [
           "local",
           "import"
         ]
       },
       {
+        "name": "src/domain/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/domain/conversations.ts",
+        "dependencyTypes": [
+          "local",
+          "export"
+        ]
+      },
+      {
         "name": "src/domain/conversation-control.ts",
         "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/domain/conversations.ts",
+    "to": "src/domain/conversation-control.ts",
+    "unresolvedTo": "./conversation-control",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/domain/conversation-control.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/features/ai/agent/agent-runtime.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "src/features/ai/agent/ports/index.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/domain/conversations.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7185,137 +8481,15 @@
       {
         "name": "src/domain/durable-job-executor.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
       },
       {
         "name": "src/domain/durable-book-steps.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/domain/index.ts",
-    "to": "src/domain/conversations.ts",
-    "unresolvedTo": "./conversations",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/domain/conversations.ts",
-        "dependencyTypes": [
-          "local",
-          "export"
-        ]
-      },
-      {
-        "name": "src/domain/conversation-control.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/agent-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/index.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/annotations-port.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/index.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/domain/index.ts",
-    "to": "src/domain/library.ts",
-    "unresolvedTo": "./library",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/domain/library.ts",
-        "dependencyTypes": [
-          "local",
-          "export"
-        ]
-      },
-      {
-        "name": "src/domain/actor-owners.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/book-graph-tasks.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/agent-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "dynamic-import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/index.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/ai/agent/ports/annotations-port.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/index.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -7384,6 +8558,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7451,6 +8628,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7525,6 +8705,9 @@
       {
         "name": "src/domain/library-import-tasks.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7592,6 +8775,9 @@
       {
         "name": "src/domain/library-import-tasks.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7646,6 +8832,9 @@
       {
         "name": "src/domain/library.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7707,6 +8896,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7772,6 +8964,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7844,6 +9039,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7918,6 +9116,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -7992,6 +9193,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8222,6 +9426,9 @@
       {
         "name": "src/domain/library.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8282,6 +9489,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8338,23 +9548,35 @@
         ]
       },
       {
-        "name": "src/domain/index.ts",
+        "name": "src/features/ai/agent/ports/book-text-port.ts",
         "dependencyTypes": [
           "local",
           "import"
         ]
       },
       {
-        "name": "src/domain/conversations.ts",
+        "name": "src/domain/library.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
-          "export"
+          "import"
         ]
       },
       {
-        "name": "src/domain/conversation-control.ts",
+        "name": "src/domain/actor-owners.ts",
         "dependencyTypes": [
           "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/domain/book-graph-tasks.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
           "import"
         ]
       },
@@ -8398,6 +9620,9 @@
       {
         "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8436,8 +9661,11 @@
     "type": "cycle",
     "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/services/operation-availability.ts",
-    "unresolvedTo": "../../../../services/operation-availability",
+    "unresolvedTo": "@/services/operation-availability",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -8449,6 +9677,9 @@
       {
         "name": "src/services/operation-availability.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8480,8 +9711,11 @@
     "type": "cycle",
     "from": "src/features/ai/agent/ports/index.ts",
     "to": "src/services/reading-ai-runtime.ts",
-    "unresolvedTo": "../../../../services/reading-ai-runtime",
+    "unresolvedTo": "@/services/reading-ai-runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -8493,6 +9727,9 @@
       {
         "name": "src/services/reading-ai-runtime.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8539,9 +9776,12 @@
   {
     "type": "cycle",
     "from": "src/features/ai/agent/ports/reader-port.ts",
-    "to": "src/domain/reading.ts",
-    "unresolvedTo": "../../../../domain/reading",
+    "to": "src/domain/index.ts",
+    "unresolvedTo": "@/domain",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -8551,25 +9791,26 @@
     },
     "cycle": [
       {
-        "name": "src/domain/reading.ts",
+        "name": "src/domain/index.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
       },
       {
-        "name": "src/domain/actor-owners.ts",
+        "name": "src/domain/conversations.ts",
         "dependencyTypes": [
           "local",
-          "type-only",
-          "import"
+          "export"
         ]
       },
       {
-        "name": "src/domain/book-graph-tasks.ts",
+        "name": "src/domain/conversation-control.ts",
         "dependencyTypes": [
           "local",
-          "type-only",
           "import"
         ]
       },
@@ -8599,9 +9840,12 @@
   {
     "type": "cycle",
     "from": "src/features/ai/agent/ports/reader-port.ts",
-    "to": "src/features/ai/agent/ports/book-text-port.ts",
-    "unresolvedTo": "./book-text-port",
+    "to": "src/domain/reading.ts",
+    "unresolvedTo": "@/domain/reading",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -8611,15 +9855,11 @@
     },
     "cycle": [
       {
-        "name": "src/features/ai/agent/ports/book-text-port.ts",
+        "name": "src/domain/reading.ts",
         "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/domain/library.ts",
-        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]
@@ -8667,8 +9907,11 @@
     "type": "cycle",
     "from": "src/features/library/lib/content-version.ts",
     "to": "src/features/reader/lib/virtual-book.ts",
-    "unresolvedTo": "../../reader/lib/virtual-book",
+    "unresolvedTo": "@/features/reader/lib/virtual-book",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "type-only",
       "import"
@@ -8681,6 +9924,9 @@
       {
         "name": "src/features/reader/lib/virtual-book.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "type-only",
           "import"
@@ -8689,6 +9935,9 @@
       {
         "name": "src/features/library/lib/content-version.ts",
         "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
           "local",
           "import"
         ]

@@ -1,9 +1,9 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import type { Book } from "../foliate-js/src/book";
-import { captureContentRange, readContentRange } from "../foliate-js/src/content-range";
-import * as ranges from "../src/features/library/lib/book-range";
-import * as states from "../src/domain/book-content-state";
-import { prepareAnnotationSource } from "../src/domain/annotation-source";
+import type { Book } from "@foliate/book";
+import { captureContentRange, readContentRange } from "@foliate/content-range";
+import * as ranges from "@/features/library/lib/book-range";
+import * as states from "@/domain/book-content-state";
+import { prepareAnnotationSource } from "@/domain/annotation-source";
 import { withDom } from "./helpers/foliate-dom";
 
 const cleanups: (() => void)[] = [];

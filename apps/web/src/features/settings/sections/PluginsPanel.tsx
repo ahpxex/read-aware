@@ -10,29 +10,33 @@
  * access, a failure and its fix, and uninstalling.
  */
 import { useState } from "react";
-import { open as openFileDialog } from "../../../platform/native-dialog";
+import { open as openFileDialog } from "@/platform/native-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
 import { CaretDown } from "@phosphor-icons/react";
 import { Button, buttonClassName, Caption, DropdownMenu, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { isMobileOS, isTauri } from "../../../platform/environment";
-import { settingsSectionRequestAtom } from "../../../state/ui";
-import { libraryBooksAtom } from "../../library/state/library-store";
-import { PluginMarketplace } from "../../plugins/components/PluginMarketplace";
-import { PluginSearchInput } from "../../plugins/components/PluginSearchInput";
-import { matchesPluginQuery } from "../../plugins/lib/search";
+import { useTranslation } from "@/i18n";
+import { isMobileOS, isTauri } from "@/platform/environment";
+import { settingsSectionRequestAtom } from "@/state/ui";
+import { libraryBooksAtom } from "@/features/library/state/library-store";
+import { PluginMarketplace } from "@/features/plugins/components/PluginMarketplace";
+import { PluginSearchInput } from "@/features/plugins/components/PluginSearchInput";
+import { matchesPluginQuery } from "@/features/plugins/lib/search";
 import {
   pluginDescriptionText,
   pluginDisplayDescription,
   pluginDisplayName,
   pluginNameText,
   pluginTextVariants,
-} from "../../../i18n/plugin-text";
-import { permissionNameKey } from "../../plugins/lib/plugin-types";
-import { preparePluginInstall, preparePluginZipInstall, setPluginEnabled } from "../../plugins/runtime/plugin-host";
-import { installedPluginsAtom, requestInstallConsent } from "../../plugins/state/plugin-store";
-import { createLogger } from "../../../platform/logger";
-import { describePluginInstallFailure } from "../../plugins";
+} from "@/i18n/plugin-text";
+import { permissionNameKey } from "@/features/plugins/lib/plugin-types";
+import {
+  preparePluginInstall,
+  preparePluginZipInstall,
+  setPluginEnabled,
+} from "@/features/plugins/runtime/plugin-host";
+import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
+import { createLogger } from "@/platform/logger";
+import { describePluginInstallFailure } from "@/features/plugins";
 import { SettingsPage } from "../components/SettingsPage";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 

@@ -14,11 +14,11 @@
 import { useState } from "react";
 import type { AccountDevice } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError, describeSyncErrorCode, type ErrorDescription } from "../../../i18n/describe-error";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { classifySyncError } from "../../../platform/sync/classify-sync-error";
+import { useTranslation } from "@/i18n";
+import { describeError, describeSyncErrorCode, type ErrorDescription } from "@/i18n/describe-error";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { classifySyncError } from "@/platform/sync/classify-sync-error";
 import { useAccountDevices } from "../hooks/useAccountDevices";
 import { useSyncConnection } from "../hooks/useSyncConnection";
 import { AccountDevicesGroupView, type AccountDevicesView } from "./AccountDevicesGroupView";

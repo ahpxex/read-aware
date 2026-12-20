@@ -13,12 +13,12 @@
  *    holds exactly one sync binding.
  */
 import { Button, SettingsRow } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
+import { useTranslation } from "@/i18n";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
 import { SettingsGroup } from "../components/SettingsGroup";
-import type { SyncBacklog, SyncBookBacklogRow } from "../../sync";
-import { contributionText } from "../../../i18n/plugin-text";
+import type { SyncBacklog, SyncBookBacklogRow } from "@/features/sync";
+import { contributionText } from "@/i18n/plugin-text";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { SyncBookBacklogRows, SyncDisconnectDialog, SyncStatusRow } from "./SyncConnectedRows";
 import { TransportConnectDialog } from "./TransportConnectDialog";

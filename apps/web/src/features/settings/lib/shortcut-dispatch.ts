@@ -1,5 +1,5 @@
 import { getDefaultStore } from "jotai";
-import { isEditableKeyTarget } from "../../../platform/app-keydown";
+import { isEditableKeyTarget } from "@/platform/app-keydown";
 import { shortcutRowsAtom } from "../state/shortcut-state";
 import { shortcutRowChords, type ShortcutRow } from "./shortcut-catalog";
 import { chordMatchesEvent, type ShortcutId } from "./shortcuts";

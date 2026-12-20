@@ -18,11 +18,11 @@
  * marker here, which keeps the logger and IPC seams on their browser paths.
  */
 import { errorCode } from "@read-aware/core";
-import { sniffBookFormat } from "../../src/features/library/lib/book-format-sniff";
-import { snapshotFromRun } from "../../src/features/library/lib/book-text-record";
-import { createMemoryBookTextStorage } from "../../src/features/library/lib/book-text-storage";
+import { sniffBookFormat } from "@/features/library/lib/book-format-sniff";
+import { snapshotFromRun } from "@/features/library/lib/book-text-record";
+import { createMemoryBookTextStorage } from "@/features/library/lib/book-text-storage";
 import { extractWhole, readExtracted } from "../helpers/book-text";
-import { formatFromName } from "../../src/features/library/lib/import-format";
+import { formatFromName } from "@/features/library/lib/import-format";
 import {
   chapterMapFor,
   createFoliateView,
@@ -34,27 +34,27 @@ import {
   type FoliateResolved,
   type FoliateTocItem,
   type FoliateView,
-} from "../../src/features/reader/lib/foliate-engine";
-import { parseBookFile } from "../../src/features/reader/lib/parse-book";
+} from "@/features/reader/lib/foliate-engine";
+import { parseBookFile } from "@/features/reader/lib/parse-book";
 import {
   markReaderChapterStarts,
   markReaderInlineMedia,
   normalizeReaderTextSizes,
   readerChapterStarts,
-} from "../../src/features/reader/lib/reader-document-layout";
-import { ensureUsableToc, navigationState } from "../../src/features/reader/lib/toc-synthesis";
+} from "@/features/reader/lib/reader-document-layout";
+import { ensureUsableToc, navigationState } from "@/features/reader/lib/toc-synthesis";
 import {
   buildReaderContentCss,
   computeReaderMaxInlineSize,
   layoutForReadingMode,
   readerLayoutSpacing,
-} from "../../src/features/settings/lib/reader-css";
+} from "@/features/settings/lib/reader-css";
 import {
   DEFAULT_READER_SETTINGS,
   type ReaderSettings,
   type ReadingMode,
-} from "../../src/features/settings/lib/reader-settings";
-import { resolveReaderPalette } from "../../src/features/settings/lib/reader-theme";
+} from "@/features/settings/lib/reader-settings";
+import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
 import { isCheckableLabel, labelMatches, NUMBERED_CHAPTER } from "./chapter-checks";
 import type {
   ChapterSummary,

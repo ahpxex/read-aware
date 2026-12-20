@@ -15,11 +15,11 @@
  * carried the unit.
  */
 
-import { afterLocalKVWrites, localKV, setLocalKVBatch } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
-import { readPluginSettingsValues, pluginSettingsKey } from "../../plugins/lib/plugin-settings";
+import { afterLocalKVWrites, localKV, setLocalKVBatch } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
+import { readPluginSettingsValues, pluginSettingsKey } from "@/features/plugins/lib/plugin-settings";
 import type { PluginFormValues } from "@read-aware/plugin-types";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 const log = createLogger("reading-mode-state");
 function observedWrite(write: Promise<void>): Promise<void> {

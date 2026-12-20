@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { readerPreferencesAtom, selectionSettingsAtom } from "../../state/ui";
+import { readerPreferencesAtom, selectionSettingsAtom } from "@/state/ui";
 import { DEFAULT_SELECTION_SETTINGS, SELECTION_SETTINGS_KEY, getSelectionSettings } from "./selection-settings";
-import { localKV } from "../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { createSettingsDomain } from "./domain";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const disk = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(disk) });

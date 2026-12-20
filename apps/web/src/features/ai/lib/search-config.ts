@@ -1,9 +1,9 @@
 import { AppError } from "@read-aware/core";
 import { isWebProviderId, type WebProviderId } from "@read-aware/agent";
-import { localKV } from "../../../platform/local-store";
-import { deleteSecret, getSecret, setSecret, type SecretKey } from "../../../platform/secret-store";
-import { createLogger } from "../../../platform/logger";
-import { causalActor } from "../../../platform/domain-actor";
+import { localKV } from "@/platform/local-store";
+import { deleteSecret, getSecret, setSecret, type SecretKey } from "@/platform/secret-store";
+import { createLogger } from "@/platform/logger";
+import { causalActor } from "@/platform/domain-actor";
 
 export const SEARCH_CONFIG_KEY = "read-aware-search-config";
 export interface SearchConfig {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { idle, unauthenticated } from "../../sync/components/sync.fixtures";
+import { idle, unauthenticated } from "@/features/sync/components/sync.fixtures";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { SyncConnectDialog } from "./SyncConnectDialog";
 

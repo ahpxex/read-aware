@@ -3,7 +3,7 @@ import {
   reviewBackupPrograms,
   type BackupProgramChoice,
   type BackupProgramFacts,
-} from "../../plugins/runtime/backup-program-review";
+} from "@/features/plugins/runtime/backup-program-review";
 import type { FullBackupReview } from "./full-backup-import-task";
 
 /** Feed the complete captured catalog into the existing manifest, permission

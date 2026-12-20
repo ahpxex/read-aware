@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { withDom } from "./helpers/foliate-dom";
-import type { Book, ResolvedNavigation } from "../foliate-js/src/book";
-import type { LoadDetail, RelocateDetail } from "../foliate-js/src/renderer";
-import { readingNativeInput, readingSelectionFeedback } from "../src/features/reader/lib/reading-document-input";
-import { readingRenderContext } from "../src/features/reader/lib/reading-render-context";
-import { actorCause, causalActor } from "../src/platform/domain-actor";
+import type { Book, ResolvedNavigation } from "@foliate/book";
+import type { LoadDetail, RelocateDetail } from "@foliate/renderer";
+import { readingNativeInput, readingSelectionFeedback } from "@/features/reader/lib/reading-document-input";
+import { readingRenderContext } from "@/features/reader/lib/reading-render-context";
+import { actorCause, causalActor } from "@/platform/domain-actor";
 
 // Exercise the actual View protocol with a controlled renderer. This does not
 // prove browser layout, iframe loading or paint; those have native scenarios.
@@ -35,7 +35,7 @@ test("View and fixed layout preserve navigation ownership through delayed feedba
     for (const [key, value] of Object.entries(globals))
       Object.defineProperty(globalThis, key, { value, configurable: true });
     try {
-      const { View }: typeof import("../foliate-js/src/view") = await import(
+      const { View }: typeof import("@foliate/view") = await import(
         new URL("../public/foliate-js/view.js", import.meta.url).href
       );
       const view = new View(),
@@ -144,7 +144,7 @@ test("View and fixed layout preserve navigation ownership through delayed feedba
           return element;
         },
       });
-      const { FixedLayout }: typeof import("../foliate-js/src/fixed-layout") = await import(
+      const { FixedLayout }: typeof import("@foliate/fixed-layout") = await import(
         new URL("../public/foliate-js/fixed-layout.js", import.meta.url).href
       );
       const fixed = new FixedLayout(),
@@ -214,7 +214,7 @@ test("View and fixed layout preserve navigation ownership through delayed feedba
         else Reflect.deleteProperty(document, "createElement");
       }
 
-      const { Paginator }: typeof import("../foliate-js/src/paginator") = await import(
+      const { Paginator }: typeof import("@foliate/paginator") = await import(
         new URL("../public/foliate-js/paginator.js", import.meta.url).href
       );
       const paginator = new Paginator(),

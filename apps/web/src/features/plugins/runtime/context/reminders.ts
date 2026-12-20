@@ -1,11 +1,11 @@
 import { AppError, normalizeReminderFields, type ProjectionInvalidation, type Reminder } from "@read-aware/core";
 import type { PluginRemindersDomain } from "@read-aware/plugin-types";
-import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
-import { readingRuntime } from "../../../../domain/reading-runtime";
-import { eventCause, ObservationCauses, stampEventCause } from "../../../../platform/domain-actor";
-import { createLogger } from "../../../../platform/logger";
-import { settled } from "../../../../platform/write-settlement";
-import type { PluginContext } from "../../lib/plugin-types";
+import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { eventCause, ObservationCauses, stampEventCause } from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
+import { settled } from "@/platform/write-settlement";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import { restricted, restrictSurface } from "../plugin-restricted-surface";
 import type { PluginActorKit } from "./kit";
 

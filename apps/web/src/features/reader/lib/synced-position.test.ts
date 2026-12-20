@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ReaderProgress } from "../../library/lib/library-types";
+import type { ReaderProgress } from "@/features/library/lib/library-types";
 import type { TocEntry } from "./reader-types";
 import {
   compareObservations,

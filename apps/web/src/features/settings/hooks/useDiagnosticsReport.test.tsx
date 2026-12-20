@@ -1,13 +1,13 @@
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import { expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import type { DiagnosticsReportReceipt } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
-import { hostDiagnosticsFlows } from "../../../services/diagnostics";
-import { workspace } from "../../../services/workspace";
+import { initI18n } from "@/i18n";
+import { hostDiagnosticsFlows } from "@/services/diagnostics";
+import { workspace } from "@/services/workspace";
 import * as diagnostics from "../lib/diagnostics";
 import { useDiagnosticsReport } from "./useDiagnosticsReport";
 

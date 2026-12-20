@@ -1,7 +1,7 @@
-import { stampEventCause } from "../../../../platform/domain-actor";
+import { stampEventCause } from "@/platform/domain-actor";
 import { scopePluginConversations } from "../plugin-scoped-conversations";
-import type { PluginContext } from "../../lib/plugin-types";
-import { readingRuntime } from "../../../../domain/reading-runtime";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { readingRuntime } from "@/domain/reading-runtime";
 import type { PluginActorKit } from "./kit";
 
 /** The conversations domain, scoped to the book grant when restricted. */

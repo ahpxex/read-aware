@@ -10,8 +10,8 @@ import {
   type ReaderSettingsPreferences,
 } from "./reader-settings";
 
-import { localKV } from "../../../platform/local-store";
-import type { DomainActor } from "../../../platform/domain-actor";
+import { localKV } from "@/platform/local-store";
+import type { DomainActor } from "@/platform/domain-actor";
 
 export const READER_OVERRIDES_KEY = "read-aware-reader-overrides";
 const STORAGE_KEY = READER_OVERRIDES_KEY;

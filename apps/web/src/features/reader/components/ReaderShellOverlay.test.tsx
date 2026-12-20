@@ -26,12 +26,12 @@ if (process.env.READER_SHELL_INERT_CASE === "1") {
   const { act, useLayoutEffect } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { ToastProvider } = await import("@read-aware/ui");
-  const { initI18n } = await import("../../../i18n");
-  const { readingRuntime } = await import("../../../domain/reading-runtime");
-  const { readerPanels } = await import("../../../services/reader-panels");
+  const { initI18n } = await import("@/i18n");
+  const { readingRuntime } = await import("@/domain/reading-runtime");
+  const { readerPanels } = await import("@/services/reader-panels");
   const { useReaderControls } = await import("../hooks/useReaderControls");
   const { ReaderShellOverlay } = await import("./ReaderShellOverlay");
-  type LibraryBook = import("../../library/lib/library-types").LibraryBook;
+  type LibraryBook = import("@/features/library/lib/library-types").LibraryBook;
 
   const book: LibraryBook = {
     id: "book-1",

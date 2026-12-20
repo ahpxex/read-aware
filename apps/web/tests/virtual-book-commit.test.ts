@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
-import { localKV, flushLocalKV } from "../src/platform/local-store";
-import { getVirtualBookBinding, recoverVirtualBookBindings } from "../src/features/plugins/lib/virtual-books";
-import type { EventRowWire } from "../src/platform/domain-events";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { localKV, flushLocalKV } from "@/platform/local-store";
+import { getVirtualBookBinding, recoverVirtualBookBindings } from "@/features/plugins/lib/virtual-books";
+import type { EventRowWire } from "@/platform/domain-events";
 
 test("public virtual creation waits for its atomic receipt, coalesces duplicate binding calls, isolates owners and recovers orphan metadata", async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "window");

@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { seed, withAtoms } from "@/story-support/atoms";
 import { CURATED_FONTS } from "../lib/curated-fonts";
 import { toCuratedFont, toUserFont, type ReaderFontFamily } from "../lib/reader-settings";
 import { userFontsAtom } from "../lib/user-fonts";
-import type { UserFontEntry } from "../../../domain/fonts";
+import type { UserFontEntry } from "@/domain/fonts";
 import { FontList } from "./FontList";
 
 /** Typed against the non-nullable branch of the props union (see FontField.stories). */

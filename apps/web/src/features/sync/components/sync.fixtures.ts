@@ -6,11 +6,11 @@
  * render. Story-only; nothing in the product imports this.
  */
 import { STAFF_LIMITS, syncPlan, type SyncTier } from "@read-aware/core";
-import type { SyncAccountInfo } from "../../../platform/sync/account-info";
-import type { SyncCycleProgress } from "../../../platform/sync/sync-engine";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import type { SyncProfile } from "../../../platform/sync/sync-store";
-import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
+import type { SyncAccountInfo } from "@/platform/sync/account-info";
+import type { SyncCycleProgress } from "@/platform/sync/sync-engine";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import type { SyncProfile } from "@/platform/sync/sync-store";
+import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
 import type { SyncBookBacklogRow } from "../hooks/useSyncStatus";
 
 /** A fixed instant, so "last synced at" never drifts between renders. */

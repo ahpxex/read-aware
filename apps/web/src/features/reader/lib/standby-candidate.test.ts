@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { LibraryBook } from "../../library";
+import type { LibraryBook } from "@/features/library";
 import { standbyCandidate } from "./standby-candidate";
 
 const book = (id: string, lastOpenedAt: string | null, format: LibraryBook["format"] = "epub") =>

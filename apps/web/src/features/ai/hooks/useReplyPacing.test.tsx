@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
-import { appSettingsAtom } from "../../../state/ui";
+import { appSettingsAtom } from "@/state/ui";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 import { useReplyPacing, type PacedReply } from "./useReplyPacing";
 

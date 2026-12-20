@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, ScrollArea, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";

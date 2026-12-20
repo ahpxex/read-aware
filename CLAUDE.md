@@ -159,6 +159,11 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
 - `packages/core`: contracts, entities, events and `StorageAdapter`.
 - `packages/agent`: agent runtime, tools, memory and context assembly.
 - `packages/plugin-types` and `plugins`: public plugin API and first-party consumers.
+- Inside `apps/web` and `apps/landing`, import across directories through the app's
+  path aliases (tsconfig.json `paths`: `@/` is `src/`; web adds `@tests/` and
+  `@foliate/`); `./` and `../` stay for neighbours. Packages use no aliases, and a
+  module another workspace imports stays relative. `scripts/check-import-aliases.ts`
+  enforces both in `bun run lint`, and its `--fix` rewrites.
 - Understudy, the generic Tauri automation and e2e framework the desktop e2e tests
   use, lives in its own repository (github.com/ahpxex/understudy): the
   `tauri-plugin-understudy` crate and the `@ahpx/understudy` npm package, consumed
@@ -194,9 +199,9 @@ scripts provide focused checks, such as `test:runtime` in `apps/web` for the rea
 suites in headless Chrome. `bun run lint` is type-aware oxlint (`.oxlintrc.json`)
 plus checks that no promise rejection is discarded without a log or a comment, that
 no caught failure's own text reaches a user-facing surface, that corners use the
-design system's named radii, and that a `transition-[…]` list
+design system's named radii, that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
-(not `transform`).
+(not `transform`), and that imports use the apps' path aliases.
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain
 pinned in `rust-toolchain.toml` (bump it together with the workflows' `toolchain:`).
 The Rust crates form one Cargo workspace at the repo root (build output in `target/`):

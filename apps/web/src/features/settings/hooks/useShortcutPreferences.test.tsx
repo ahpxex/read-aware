@@ -4,10 +4,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
 import { ToastProvider } from "@read-aware/ui";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { initI18n } from "../../../i18n";
-import { localKV } from "../../../platform/local-store";
-import { shortcutBindingsAtom } from "../../../state/ui";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { initI18n } from "@/i18n";
+import { localKV } from "@/platform/local-store";
+import { shortcutBindingsAtom } from "@/state/ui";
 import { SHORTCUT_BINDINGS_KEY } from "../lib/shortcut-bindings";
 import { useShortcutPreferences } from "./useShortcutPreferences";
 

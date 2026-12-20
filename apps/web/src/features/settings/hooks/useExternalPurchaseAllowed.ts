@@ -4,8 +4,8 @@
  * storefront resolves; every other platform starts (and stays) `true`.
  */
 import { useEffect, useState } from "react";
-import { isIOS, isTauri } from "../../../platform/environment";
-import { externalPurchaseAllowed } from "../../../platform/purchase-gate";
+import { isIOS, isTauri } from "@/platform/environment";
+import { externalPurchaseAllowed } from "@/platform/purchase-gate";
 
 export function useExternalPurchaseAllowed(): boolean {
   const [allowed, setAllowed] = useState(() => !isTauri() || !isIOS());

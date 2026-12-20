@@ -1,8 +1,8 @@
-import { awaitParkedPick } from "../../../platform/android-parked-pick";
-import { invoke } from "../../../platform/ipc";
-import { open } from "../../../platform/native-dialog";
+import { awaitParkedPick } from "@/platform/android-parked-pick";
+import { invoke } from "@/platform/ipc";
+import { open } from "@/platform/native-dialog";
 import type { TFunction } from "i18next";
-import { isAndroid, isTauri } from "../../../platform/environment";
+import { isAndroid, isTauri } from "@/platform/environment";
 import type { UserFontPick } from "./user-fonts";
 
 // The shared MainActivity bridge's font methods are declared on

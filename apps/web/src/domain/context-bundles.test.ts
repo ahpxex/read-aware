@@ -3,7 +3,7 @@ import { withDomainBackup } from "../platform/domain-write-gate";
 import { expect, test } from "bun:test";
 import { AppError, type ContextBundle, type ProfileContextSnapshot } from "@read-aware/core";
 import { createContextBundleService } from "./context-bundles";
-import { deferred } from "../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 import type { DomainEventDraft } from "../platform/domain-events";
 import insightsGolden from "../../../../packages/core/src/context-bundle-insights.golden.json";
 import type { ConversationInsightsSnapshot, ConversationTarget } from "@read-aware/core";

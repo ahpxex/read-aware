@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fixedLayoutPageColors } from "./fixed-layout-colors";
-import { BUILTIN_READER_PALETTES } from "../../settings/lib/reader-theme";
-import type { ReaderPalette } from "../../settings/lib/reader-theme";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
+import type { ReaderPalette } from "@/features/settings/lib/reader-theme";
 
 const palette = (bg: string, text: string): ReaderPalette => ({
   bg,

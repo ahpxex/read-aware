@@ -12,8 +12,8 @@ import {
   type VirtualRow,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useLocale, useTranslation } from "../../../i18n";
-import { localKV } from "../../../platform/local-store";
+import { useLocale, useTranslation } from "@/i18n";
+import { localKV } from "@/platform/local-store";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { filterPluginTimelineItems, groupPluginTimelineItems, type PluginTimelineRange } from "../lib/plugin-timeline";

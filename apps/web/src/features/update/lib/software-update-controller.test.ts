@@ -1,4 +1,4 @@
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
 import type { HostUpdateState } from "@read-aware/core";
 import { SoftwareUpdateController } from "./software-update-controller";

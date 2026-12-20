@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { describeError, useTranslation } from "../../../i18n";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { pickResourceFiles } from "../../../platform/pick-resource-files";
-import type { LibraryBook } from "../../library";
+import { userDomain } from "@/domain";
+import { describeError, useTranslation } from "@/i18n";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { pickResourceFiles } from "@/platform/pick-resource-files";
+import type { LibraryBook } from "@/features/library";
 
 const log = createLogger("shelf");
 

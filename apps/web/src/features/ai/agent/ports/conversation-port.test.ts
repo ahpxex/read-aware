@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { installFileGlobals, memoryStorage } from "../../../../../tests/helpers/file-globals";
-import { localKV } from "../../../../platform/local-store";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
+import { localKV } from "@/platform/local-store";
 import {
   clearConversation,
   GLOBAL_CONVERSATION_ID,
   listGlobalThreads,
   saveConversation,
-} from "../../lib/conversation-store";
+} from "@/features/ai/lib/conversation-store";
 import { clearStoredConversationInsights, createConversationPort } from "./conversation-port";
 
 const storage = new Map<string, string>();

@@ -160,7 +160,7 @@ describe("plugin reminders", () => {
   });
 
   test("under a book grant, invalidations fire only when the granted book's reminders changed", async () => {
-    const { createReminder, removeReminder } = await import("../../../domain/reminders");
+    const { createReminder, removeReminder } = await import("@/domain/reminders");
     const runtime = plugin(["reminders:read"], { mode: "book", bookId: "granted" });
     const seen: number[] = [];
     const observer = runtime.context.domains.reminders!.events.observeInvalidation((event) => {

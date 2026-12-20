@@ -3,8 +3,8 @@ import { JSDOM } from "jsdom";
 import { ToastProvider } from "@read-aware/ui";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { initI18n } from "../../../i18n";
-import type { LibraryBook } from "../../library/lib/library-types";
+import { initI18n } from "@/i18n";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import { book } from "./book-dialogs.fixtures";
 import { ShelfSelectionToolbar } from "./ShelfSelectionToolbar";
 

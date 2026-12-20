@@ -1,6 +1,6 @@
 import type { ReadingContextPolicy } from "@read-aware/agent";
-import { onLocalKVChange } from "../../../platform/local-store";
-import { AI_PREFERENCES_KEY, getAIPreferences } from "../../settings/lib/ai-preferences";
+import { onLocalKVChange } from "@/platform/local-store";
+import { AI_PREFERENCES_KEY, getAIPreferences } from "@/features/settings/lib/ai-preferences";
 
 export const readingContextPolicy: ReadingContextPolicy = {
   snapshot: () => {

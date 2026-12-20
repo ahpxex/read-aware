@@ -1,6 +1,6 @@
-import type { Book, ResolvedNavigation } from "../../../../foliate-js/src/book";
-import { LayoutWindow } from "../../../../foliate-js/src/paginator-window";
-import type { ChapterMap } from "../../../../foliate-js/src/chapter-map";
+import type { Book, ResolvedNavigation } from "@foliate/book";
+import { LayoutWindow } from "@foliate/paginator-window";
+import type { ChapterMap } from "@foliate/chapter-map";
 
 const chapterBlocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
 type ChapterStarts = ReadonlyMap<number, readonly ResolvedNavigation[]>;

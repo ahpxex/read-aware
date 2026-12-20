@@ -1,7 +1,7 @@
 import { Trans } from "react-i18next";
 import { Button, Dialog, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { UserFontEntry } from "../../../domain/fonts";
+import { useTranslation } from "@/i18n";
+import type { UserFontEntry } from "@/domain/fonts";
 
 type UserFontRemoveDialogProps = {
   font: UserFontEntry | null;

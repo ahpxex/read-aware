@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ThreadSummary } from "@read-aware/core";
-import { describeError } from "../../../i18n";
+import { describeError } from "@/i18n";
 import { ThreadsPaletteView, type ThreadsPaletteViewProps } from "./ThreadsPaletteView";
 
 /** A fixed clock, so the date groups are stable: Monday 16 November 2026, 09:00 local. */

@@ -1,4 +1,4 @@
-import { stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import type { ChatAssistantPart } from "./chat-types";
 
 /**

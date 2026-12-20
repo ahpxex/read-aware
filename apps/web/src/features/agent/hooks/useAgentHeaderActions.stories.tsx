@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MenuOverflow } from "../../menus/components/MenuOverflow";
+import { MenuOverflow } from "@/features/menus/components/MenuOverflow";
 import { useAgentHeaderActions } from "./useAgentHeaderActions";
 
 /**

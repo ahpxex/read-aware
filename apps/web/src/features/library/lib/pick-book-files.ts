@@ -1,9 +1,9 @@
-import { awaitParkedPick } from "../../../platform/android-parked-pick";
-import { invoke } from "../../../platform/ipc";
-import { open } from "../../../platform/native-dialog";
+import { awaitParkedPick } from "@/platform/android-parked-pick";
+import { invoke } from "@/platform/ipc";
+import { open } from "@/platform/native-dialog";
 import type { TFunction } from "i18next";
-import { isAndroid, isMacOS, isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { isAndroid, isMacOS, isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import type { BookImportSource } from "./library-types";
 
 const log = createLogger("library-import");

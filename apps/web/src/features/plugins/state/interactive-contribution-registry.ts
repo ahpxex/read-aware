@@ -3,7 +3,7 @@ import type { PluginActionRegistration, PluginActionState } from "../lib/plugin-
 import { actionEnabled, normalizeActionState } from "../lib/plugin-action-state";
 import { guardPluginCallback, pluginCallbackOwner } from "../runtime/plugin-callback-wire";
 import { createContributionRegistry, type ContributionIdentity, type ContributionPoint } from "./contribution-registry";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 export type HostActionRegistration = {
   dispose(source?: DomainActor): void;

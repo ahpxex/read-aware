@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { CaretRight } from "@phosphor-icons/react";
 import { Button, Caption, Collapse } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { Markdown } from "./Markdown";
 
 /** The full text of the turn's reasoning, rendered as the Markdown models write it in. */

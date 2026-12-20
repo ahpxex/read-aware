@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { initI18n } from "../../../i18n";
-import type { InstalledPlugin, PluginBookAccess } from "../../plugins";
+import { initI18n } from "@/i18n";
+import type { InstalledPlugin, PluginBookAccess } from "@/features/plugins";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
 
 const books = [

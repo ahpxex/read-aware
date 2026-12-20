@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type { BookReferencePreview, ReaderReferencePreviewReceipt } from "@read-aware/core";
-import { readingRuntime } from "../src/domain/reading-runtime";
-import { readerReferencePreview } from "../src/services/reader-reference-preview";
-import { useReferencePreview } from "../src/features/reader/hooks/useReferencePreview";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerReferencePreview } from "@/services/reader-reference-preview";
+import { useReferencePreview } from "@/features/reader/hooks/useReferencePreview";
 import { withDom } from "./helpers/foliate-dom";
 
 test("native/API preview hook acknowledges actual commits, native replacement and owner cleanup", () =>

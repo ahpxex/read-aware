@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { ResourceOwner } from "../../../services/resource-owner";
-import { resourceAdapter } from "../../../services/resources";
+import { ResourceOwner } from "@/services/resource-owner";
+import { resourceAdapter } from "@/services/resources";
 import { decodePluginCallbacks, PluginCallbackRegistry } from "../runtime/plugin-callback-wire";
 import { normalizePluginView } from "./plugin-view";
 import { deliverPluginFiles, pickPluginFiles, registerPluginFileDropOwner } from "./plugin-file-drop";

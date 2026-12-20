@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocale } from "../../../i18n";
-import { getGeneralSettings } from "../../settings/lib/general-settings";
+import { useLocale } from "@/i18n";
+import { getGeneralSettings } from "@/features/settings/lib/general-settings";
 import { fetchWhatsNewEntry, type WhatsNewEntry } from "../lib/changelog-feed";
 import { readCurrentAppVersion } from "../lib/software-update";
 import { dismissWhatsNew, reconcileWhatsNew } from "../lib/whats-new";

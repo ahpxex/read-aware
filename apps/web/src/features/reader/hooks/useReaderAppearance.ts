@@ -5,14 +5,14 @@ import {
   readerBookLanguagesAtom,
   readerPreferencesAtom,
   resolvedAppThemeStateAtom,
-} from "../../../state/ui";
+} from "@/state/ui";
 import {
   readerPreferencesForLanguage,
   updateReaderLanguagePreferences,
   type ReaderSettings,
   type ReaderSettingsPreferences,
-} from "../../settings/lib/reader-settings";
-import type { ReaderAppearanceScope } from "../../settings/lib/reader-overrides";
+} from "@/features/settings/lib/reader-settings";
+import type { ReaderAppearanceScope } from "@/features/settings/lib/reader-overrides";
 import { projectReaderAppearance, type ReaderAppearanceProjection } from "../lib/reader-appearance-source";
 
 export type { ReaderAppearanceScope };

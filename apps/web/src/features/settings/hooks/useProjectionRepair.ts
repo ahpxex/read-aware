@@ -1,5 +1,5 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import { hostProjectionRepairFlow, projectionRepair } from "../../../services/diagnostics";
+import { hostProjectionRepairFlow, projectionRepair } from "@/services/diagnostics";
 
 export function useProjectionRepair() {
   const state = useSyncExternalStore(projectionRepair.subscribe, projectionRepair.snapshot);

@@ -1,6 +1,6 @@
 import { AppError, ERR_LIBRARY_EXPORT_BUSY, normalizeBookExportIds, type BookExportReceipt } from "@read-aware/core";
-import { i18n } from "../../../i18n";
-import { canExportBookFiles } from "../../../platform/book-export";
+import { i18n } from "@/i18n";
+import { canExportBookFiles } from "@/platform/book-export";
 import { exportBooksToFolder, exportOneBook } from "./book-export-flow";
 
 /**

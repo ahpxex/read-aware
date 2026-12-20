@@ -2,22 +2,22 @@
  * Extract a book into the in-memory text store the way the app does, and read
  * every chapter back whole, so tests can compare whole extractions.
  */
-import type { ChapterMap, FoliateBook } from "../../src/features/reader/lib/foliate-engine";
-import { buildChapterMap } from "../../foliate-js/src/chapter-map";
+import type { ChapterMap, FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { buildChapterMap } from "@foliate/chapter-map";
 import {
   extractBookText,
   type ExtractionOptions,
   type ExtractionStore,
-} from "../../src/features/library/lib/book-text-extraction";
+} from "@/features/library/lib/book-text-extraction";
 import type {
   ChapterMeta,
   ExtractedChapter,
   NavigationItem,
   TextPiece,
   TextRun,
-} from "../../src/features/library/lib/book-text-record";
-import { locateInSection, sectionSources, sectionSpansOf } from "../../src/features/library/lib/book-text-layout";
-import { createMemoryBookTextStorage, type BookTextStorage } from "../../src/features/library/lib/book-text-storage";
+} from "@/features/library/lib/book-text-record";
+import { locateInSection, sectionSources, sectionSpansOf } from "@/features/library/lib/book-text-layout";
+import { createMemoryBookTextStorage, type BookTextStorage } from "@/features/library/lib/book-text-storage";
 
 export function extractionStoreOf(storage: BookTextStorage, bookId: string): ExtractionStore {
   return {

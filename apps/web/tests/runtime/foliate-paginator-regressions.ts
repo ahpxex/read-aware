@@ -1,9 +1,9 @@
-import type { Book } from "../../foliate-js/src/book";
-import type { Paginator } from "../../foliate-js/src/paginator";
-import type { LoadDetail, RelocateDetail } from "../../foliate-js/src/renderer";
-import { focusWithReadingSource, readingNativeInput } from "../../src/features/reader/lib/reading-document-input";
-import { readingRenderActor } from "../../src/features/reader/lib/reading-render-context";
-import { actorCause, causalActor } from "../../src/platform/domain-actor";
+import type { Book } from "@foliate/book";
+import type { Paginator } from "@foliate/paginator";
+import type { LoadDetail, RelocateDetail } from "@foliate/renderer";
+import { focusWithReadingSource, readingNativeInput } from "@/features/reader/lib/reading-document-input";
+import { readingRenderActor } from "@/features/reader/lib/reading-render-context";
+import { actorCause, causalActor } from "@/platform/domain-actor";
 
 type Result = { name: string; passed: boolean; details?: string };
 

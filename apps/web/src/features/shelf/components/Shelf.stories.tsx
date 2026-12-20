@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Shelf } from "./Shelf";
-import type { LibraryBook, ShelfEntry } from "../../library/lib/library-types";
+import type { LibraryBook, ShelfEntry } from "@/features/library/lib/library-types";
 
 const currentlyReading: LibraryBook[] = [
   {

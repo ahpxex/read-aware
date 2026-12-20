@@ -1,5 +1,5 @@
-import { createLogger } from "../../../platform/logger";
-import { stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { createLogger } from "@/platform/logger";
+import { stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
 
 const log = createLogger("content-invalidation");

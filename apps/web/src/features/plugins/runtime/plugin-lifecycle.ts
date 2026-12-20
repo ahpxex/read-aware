@@ -1,9 +1,9 @@
 import type { PluginDisposable, PluginLifecyclePhase } from "@read-aware/plugin-types";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { withContributionActivation } from "../state/contribution-activation";
-import { withPluginRuntimeDataWrite } from "../../../platform/plugin-data-access";
+import { withPluginRuntimeDataWrite } from "@/platform/plugin-data-access";
 
 const log = createLogger("plugin-lifecycle");
 

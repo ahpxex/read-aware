@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { readSearchQuery, writeSearchQuery } from "../lib/book-search-memory";
 
 const log = createLogger("reader-search");

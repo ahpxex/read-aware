@@ -1,13 +1,13 @@
-import { withDomainBackup } from "../../../platform/domain-write-gate";
-import * as ipc from "../../../platform/ipc";
+import { withDomainBackup } from "@/platform/domain-write-gate";
+import * as ipc from "@/platform/ipc";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import * as library from "./library-db";
-import * as events from "../../../platform/domain-events";
+import * as events from "@/platform/domain-events";
 import { pendingImportPlaceholder } from "./book-import";
-import * as environment from "../../../platform/environment";
-import { onAppEvent } from "../../../platform/app-events";
-import * as parsing from "../../reader/lib/parse-book";
+import * as environment from "@/platform/environment";
+import { onAppEvent } from "@/platform/app-events";
+import * as parsing from "@/features/reader/lib/parse-book";
 import {
   enrichFromOpenBook,
   enrichmentQueue,
@@ -15,7 +15,7 @@ import {
   metadataPending,
   scheduleCatchUpEnrichment,
 } from "./book-enrichment";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 
 const restore: Array<() => void> = [];
 afterEach(() => {

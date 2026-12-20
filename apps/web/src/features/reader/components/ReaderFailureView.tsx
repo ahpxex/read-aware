@@ -1,5 +1,5 @@
 import { Body, Button, Heading, InlineError } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type ReaderFailureViewProps = {
   title: string;

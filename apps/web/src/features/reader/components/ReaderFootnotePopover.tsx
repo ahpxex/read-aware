@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 

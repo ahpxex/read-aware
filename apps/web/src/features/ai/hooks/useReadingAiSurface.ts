@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { readingAiActions } from "../../../services/reading-ai-runtime";
+import { readingAiActions } from "@/services/reading-ai-runtime";
 import type { BookConversation } from "./useBookConversation";
 
 /** A prepared action uses the same send/persist/retry path as the book composer. */

@@ -21,10 +21,10 @@ import {
   releaseUserFontFiles,
   stageUserFontImport,
   type UserFontEntry,
-} from "../../../domain/fonts";
-import { customSchemeUrl } from "../../../platform/custom-scheme";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+} from "@/domain/fonts";
+import { customSchemeUrl } from "@/platform/custom-scheme";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import {
   DEFAULT_READER_SETTINGS,
   isUserFont,
@@ -34,7 +34,7 @@ import {
   type ReaderSettingsPreferences,
 } from "./reader-settings";
 import { saveContentTypography, getContentTypography } from "./content-typography";
-import { readerPreferencesAtom, readerOverridesAtom, contentTypographyAtom } from "../../../state/ui";
+import { readerPreferencesAtom, readerOverridesAtom, contentTypographyAtom } from "@/state/ui";
 
 const log = createLogger("user-fonts");
 

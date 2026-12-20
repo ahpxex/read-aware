@@ -3,13 +3,7 @@
  * reminders domain with origin "agent".
  */
 import type { RemindersPort } from "@read-aware/agent";
-import {
-  createReminder,
-  listReminders,
-  removeReminder,
-  setReminderEnabled,
-  updateReminder,
-} from "../../../../domain/reminders";
+import { createReminder, listReminders, removeReminder, setReminderEnabled, updateReminder } from "@/domain/reminders";
 
 export function createRemindersPort(): RemindersPort {
   return {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { TocEntry } from "../lib/reader-types";
 import { parseTocPins, tocFoldsStore, writeTocPins } from "../lib/toc-folds";
 import {

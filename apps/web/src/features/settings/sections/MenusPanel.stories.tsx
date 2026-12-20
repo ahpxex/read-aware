@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
-import { headerActionsAtom, selectionActionsAtom } from "../../plugins/state/plugin-store";
+import { seed, withAtoms } from "@/story-support/atoms";
+import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
+import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import { MenusPanel } from "./MenusPanel";
 
 const headerActions: RegisteredHeaderAction[] = [

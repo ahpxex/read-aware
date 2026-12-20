@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { buildVirtualFoliateBook } from "../src/features/reader/lib/virtual-book";
-import { captureContentRange, readContentRange, resolveContentCFI } from "../foliate-js/src/content-range";
-import { restoreReadingPosition } from "../src/features/reader/lib/restore-reading-position";
+import { buildVirtualFoliateBook } from "@/features/reader/lib/virtual-book";
+import { captureContentRange, readContentRange, resolveContentCFI } from "@foliate/content-range";
+import { restoreReadingPosition } from "@/features/reader/lib/restore-reading-position";
 import { withDom } from "./helpers/foliate-dom";
-import type { FoliateView } from "../src/features/reader/lib/foliate-engine";
+import type { FoliateView } from "@/features/reader/lib/foliate-engine";
 
 const article = { id: "stable-article", title: "Article", html: "<p>Before a preserved passage after</p>" };
 const other = { id: "other-article", html: "<p>Other content</p>" };

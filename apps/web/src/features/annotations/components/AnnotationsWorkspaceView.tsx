@@ -14,9 +14,9 @@ import { Books, DownloadSimple } from "@phosphor-icons/react";
 import { Body, IconButton, ScrollArea, Select } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
-import { formatNumber, useTranslation } from "../../../i18n";
-import type { LibraryBook } from "../../library";
-import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "../../reader";
+import { formatNumber, useTranslation } from "@/i18n";
+import type { LibraryBook } from "@/features/library";
+import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "@/features/reader";
 import type { BookMarks, Mark } from "../lib/marks-by-book";
 
 /**

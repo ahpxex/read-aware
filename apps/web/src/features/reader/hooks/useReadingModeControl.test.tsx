@@ -3,23 +3,17 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { useReadingModeControl } from "./useReadingModeControl";
-import { registerReaderModeContribution } from "../../plugins/state/plugin-store";
+import { registerReaderModeContribution } from "@/features/plugins/state/plugin-store";
 import {
   readTextUnitModeState,
   writeTextUnitModeState,
   readTextUnitModeSettings,
   updateTextUnitModeSettings,
 } from "../lib/text-unit-mode-state";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { flushLocalKV } from "../../../platform/local-store";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { flushLocalKV } from "@/platform/local-store";
 import { sentenceReaderCopy, sentenceReaderUnits } from "../../../../../../plugins/sentence-reader/src/copy";
-import {
-  actorCause,
-  eventCause,
-  reactionActor,
-  stampEventCause,
-  type DomainActor,
-} from "../../../platform/domain-actor";
+import { actorCause, eventCause, reactionActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 
 test("provider replacement and external preferences converge without replaying an obsolete render", async () => {
   const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });

@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, describeErrorCode, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { canExportBookFiles } from "../../../platform/book-export";
+import { describeError, describeErrorCode, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { canExportBookFiles } from "@/platform/book-export";
 import { summarizeBookExport } from "../lib/book-export";
 import { exportBooksToFolder, exportOneBook } from "../lib/book-export-flow";
 import { focusBookPickerNative } from "../lib/pick-book-files";

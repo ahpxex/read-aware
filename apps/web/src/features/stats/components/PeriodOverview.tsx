@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Caption, Divider, Heading } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { LibraryBook } from "../../library/lib/library-types";
-import { formatReadingDuration, type ReadingStatsStore } from "../../reader/lib/reading-stats";
+import { useTranslation } from "@/i18n";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import { formatReadingDuration, type ReadingStatsStore } from "@/features/reader/lib/reading-stats";
 import {
   aggregateByHour,
   aggregateDaily,

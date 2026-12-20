@@ -9,9 +9,9 @@
  */
 import { AppError } from "@read-aware/core";
 import type { PluginNotification } from "@read-aware/plugin-types";
-import type { PluginBookAccessPolicy } from "../../../domain/plugin-object-access";
-import { reminderDelivery, type PluginNotificationStatus } from "../../../platform/reminder-delivery";
-import { i18n } from "../../../i18n";
+import type { PluginBookAccessPolicy } from "@/domain/plugin-object-access";
+import { reminderDelivery, type PluginNotificationStatus } from "@/platform/reminder-delivery";
+import { i18n } from "@/i18n";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 export const PLUGIN_NOTIFICATION_TITLE_MAX = 120;

@@ -1,9 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import type { PluginPermission } from "@read-aware/plugin-types";
-import * as domain from "../../../domain/entity-registry";
+import * as domain from "@/domain/entity-registry";
 import { buildPluginContext } from "./plugin-context";
-import { deferred, entityHost, entityRevision } from "../../../../tests/helpers/entity-host";
+import { deferred, entityHost, entityRevision } from "@tests/helpers/entity-host";
 
 async function withActors(
   run: (

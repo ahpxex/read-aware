@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Body, ChoiceGroup, IconButton, InlineError, ScrollArea, SearchField, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeErrorCode, formatNumber, useTranslation } from "../../../i18n";
-import type { Highlight, Note } from "../../annotations";
+import { describeErrorCode, formatNumber, useTranslation } from "@/i18n";
+import type { Highlight, Note } from "@/features/annotations";
 import { matchAnnotations } from "../lib/contents-search";
 
 export type MarksFilter = "all" | "highlight" | "note";

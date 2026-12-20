@@ -1,6 +1,6 @@
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Caption, IconButton, Stack, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { PluginViewPagination as Pagination } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
 

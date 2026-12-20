@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PrivacyPage } from "../../components/PrivacyPage";
-import { docsPageMeta, ensureDocsResources } from "../../i18n";
+import { PrivacyPage } from "@/components/PrivacyPage";
+import { docsPageMeta, ensureDocsResources } from "@/i18n";
 
 export const Route = createFileRoute("/ru/privacy")({
   beforeLoad: ({ context }) => ensureDocsResources(context.i18n, "ru"),

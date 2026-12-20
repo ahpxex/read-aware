@@ -1,4 +1,4 @@
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 // Foliate carries opaque identities, never host actors or serialized causes.
 // Public reading calls always create this context in the host after authorization.

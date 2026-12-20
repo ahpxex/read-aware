@@ -1,11 +1,11 @@
-import type { Book, ResolvedNavigation } from "../../foliate-js/src/book";
-import type { DrawAnnotationDetail, LinkDetail, View } from "../../foliate-js/src/view";
-import type { FootnoteRenderDetail } from "../../foliate-js/src/footnotes";
+import type { Book, ResolvedNavigation } from "@foliate/book";
+import type { DrawAnnotationDetail, LinkDetail, View } from "@foliate/view";
+import type { FootnoteRenderDetail } from "@foliate/footnotes";
 
 type Modules = {
-  view: typeof import("../../foliate-js/src/view");
-  footnotes: typeof import("../../foliate-js/src/footnotes");
-  media: typeof import("../../foliate-js/src/media-overlay");
+  view: typeof import("@foliate/view");
+  footnotes: typeof import("@foliate/footnotes");
+  media: typeof import("@foliate/media-overlay");
 };
 type Result = { name: string; passed: boolean; details?: string };
 const deferred = <T>() => {

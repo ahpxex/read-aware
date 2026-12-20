@@ -31,7 +31,7 @@ import {
   TextUnderline,
   type Icon,
 } from "@phosphor-icons/react";
-import type { TopNav } from "../../../state/ui";
+import type { TopNav } from "@/state/ui";
 import { CORE_DESTINATION_IDS, type MenuSurface } from "../state/menu-config";
 
 export type CoreMenuItemMeta = {

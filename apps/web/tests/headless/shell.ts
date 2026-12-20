@@ -24,7 +24,7 @@
 import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
-import type { EngineAPI } from "../../foliate-js/src/engine-api";
+import type { EngineAPI } from "@foliate/engine-api";
 import { createBookTextIpc } from "../helpers/book-text-ipc";
 
 export type HeadlessBook = {
@@ -178,9 +178,9 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
   // The engine as the app finds it once loaded: its parsing and content queries. There is no
   // renderer here, so nothing that draws a page (the view, overlays, footnotes) is offered.
   const [{ makeBook }, navigation, ranges] = await Promise.all([
-    import("../../foliate-js/src/book-loader"),
-    import("../../foliate-js/src/content-navigation"),
-    import("../../foliate-js/src/content-range"),
+    import("@foliate/book-loader"),
+    import("@foliate/content-navigation"),
+    import("@foliate/content-range"),
   ]);
   const hadEngine = "__readawareFoliate" in scope;
   scope.__readawareFoliate = {

@@ -4,14 +4,14 @@
  * and what it runs on a schedule.
  */
 import { Caption, DefinitionList } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import {
   contributionText,
   type InstalledPlugin,
   permissionLabelKey,
   permissionNameKey,
   scheduleLabelText,
-} from "../../plugins";
+} from "@/features/plugins";
 
 export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
   const { t } = useTranslation("plugins");

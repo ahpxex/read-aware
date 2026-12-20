@@ -6,9 +6,9 @@ import {
   validateEvent,
   type SiteEvent,
   type Source,
-} from "../src/lib/site-events";
-import { resolveAttribution, SESSION_MS } from "../src/lib/site-attribution";
-import worker from "../src/worker";
+} from "@/lib/site-events";
+import { resolveAttribution, SESSION_MS } from "@/lib/site-attribution";
+import worker from "@/worker";
 
 const pages = new Set(["/", "/zh/", "/epub-reader-for-android/"]);
 const entry: SiteEvent = {

@@ -13,10 +13,10 @@
 import { useAtom, useSetAtom } from "jotai";
 import { Button, Dialog, DialogTitle, InlineError, Stack } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeErrorCode, useTranslation } from "../../../i18n";
-import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
+import { describeErrorCode, useTranslation } from "@/i18n";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { PLUGIN_DIALOG_WIDTH, pluginViewSize } from "../lib/plugin-view-layout";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { pluginDialogAtom } from "../state/plugin-store";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 

@@ -1,4 +1,4 @@
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import {
   useCallback,
   useMemo,

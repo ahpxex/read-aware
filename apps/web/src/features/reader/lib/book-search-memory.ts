@@ -12,7 +12,7 @@
  * without searching the book again. After a restart the remembered query
  * simply searches anew.
  */
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const bookSearchKey = (bookId: string) => `read-aware-book-search:${bookId}`;
 

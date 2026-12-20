@@ -12,9 +12,9 @@
  */
 import { useSyncExternalStore } from "react";
 import { useSetAtom } from "jotai";
-import { isTauri } from "../../../platform/environment";
-import { getRelayUploadLimit, subscribeSyncStatus } from "../../../platform/sync/sync-scheduler";
-import { settingsSectionRequestAtom } from "../../../state/ui";
+import { isTauri } from "@/platform/environment";
+import { getRelayUploadLimit, subscribeSyncStatus } from "@/platform/sync/sync-scheduler";
+import { settingsSectionRequestAtom } from "@/state/ui";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { useSyncAccountFlows } from "../hooks/useSyncAccountFlows";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";

@@ -1,8 +1,4 @@
-import {
-  checkContentDocument,
-  ContentBudgetError,
-  CONTENT_QUERY_MAX_SOURCE_BYTES,
-} from "../../../../foliate-js/src/content-budget";
+import { checkContentDocument, ContentBudgetError, CONTENT_QUERY_MAX_SOURCE_BYTES } from "@foliate/content-budget";
 import {
   AppError,
   BOOK_IMAGE_MAX_BYTES,
@@ -13,8 +9,8 @@ import {
   type BookImagesPage,
   type BookImagesQuery,
 } from "@read-aware/core";
-import { loadContentNavigation, type FoliateBook } from "../../reader/lib/foliate-engine";
-import type { contentCFI } from "../../../../foliate-js/src/content-navigation";
+import { loadContentNavigation, type FoliateBook } from "@/features/reader/lib/foliate-engine";
+import type { contentCFI } from "@foliate/content-navigation";
 import { withBookContent } from "./book-content-source";
 import { contentSections } from "./book-content-sections";
 

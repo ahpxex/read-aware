@@ -22,9 +22,9 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
         await native.promise;
       },
     }));
-    const { hostDiagnostics, hostProjectionRepairFlow } = await import("../../../services/diagnostics");
-    const { workspace } = await import("../../../services/workspace");
-    const { initI18n } = await import("../../../i18n");
+    const { hostDiagnostics, hostProjectionRepairFlow } = await import("@/services/diagnostics");
+    const { workspace } = await import("@/services/workspace");
+    const { initI18n } = await import("@/i18n");
     const { ProjectionRepair } = await import("./ProjectionRepair");
     spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
     spyOn(hostDiagnostics, "verifyProjections").mockResolvedValue({

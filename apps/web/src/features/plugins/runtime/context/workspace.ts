@@ -1,9 +1,9 @@
-import { stampEventCause } from "../../../../platform/domain-actor";
+import { stampEventCause } from "@/platform/domain-actor";
 import { scopePluginWorkspace } from "../plugin-scoped-workspace";
-import { workspace } from "../../../../services/workspace";
-import { actorHostCommands } from "../../../../services/host-command-runtime";
-import type { PluginContext } from "../../lib/plugin-types";
-import { readingRuntime } from "../../../../domain/reading-runtime";
+import { workspace } from "@/services/workspace";
+import { actorHostCommands } from "@/services/host-command-runtime";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { readingRuntime } from "@/domain/reading-runtime";
 import type { PluginActorKit } from "./kit";
 
 /** Workspace navigation and host commands, which require the library domain. */

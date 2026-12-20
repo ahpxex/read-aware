@@ -1,10 +1,10 @@
 import { useAtomValue } from "jotai";
-import { activeGlobalThreadAtom } from "../../ai/state/global-thread";
-import type { HeaderActionEntry } from "../../navigation/lib/header-actions";
+import { activeGlobalThreadAtom } from "@/features/ai/state/global-thread";
+import type { HeaderActionEntry } from "@/features/navigation/lib/header-actions";
 import { PluginHeaderItem } from "../components/PluginHeaderCluster";
 import { headerActionsAtom } from "../state/plugin-store";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import type { HeaderActionInput } from "../lib/plugin-types";

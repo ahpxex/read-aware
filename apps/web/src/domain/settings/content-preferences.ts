@@ -1,5 +1,5 @@
-import { CONTENT_FONT_SIZES } from "../../features/settings/lib/content-typography";
-import { MARK_COLORS } from "../../features/annotations/lib/annotation-prefs";
+import { CONTENT_FONT_SIZES } from "@/features/settings/lib/content-typography";
+import { MARK_COLORS } from "@/features/annotations/lib/annotation-prefs";
 import type { SettingDefinition, SettingsDraft } from "./catalog";
 import { cleanFontFamily, fontOptions } from "./font-options";
 

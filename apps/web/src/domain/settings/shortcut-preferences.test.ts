@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { shortcutBindingsAtom } from "../../state/ui";
-import { localKV } from "../../platform/local-store";
-import { SHORTCUT_BINDINGS_KEY } from "../../features/settings/lib/shortcut-bindings";
+import { shortcutBindingsAtom } from "@/state/ui";
+import { localKV } from "@/platform/local-store";
+import { SHORTCUT_BINDINGS_KEY } from "@/features/settings/lib/shortcut-bindings";
 import { createSettingsDomain } from "./domain";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const disk = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(disk) });

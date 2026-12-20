@@ -1,10 +1,10 @@
 import { expect, spyOn, test } from "bun:test";
 import { createAgentRuntime } from "@read-aware/agent";
 import { createInMemoryDeps } from "@read-aware/agent/testing";
-import * as domain from "../../../../domain/identity-consolidation";
-import * as entities from "../../../../domain/entity-registry";
-import { identityHost } from "../../../../../tests/helpers/identity-host";
-import { entityHost } from "../../../../../tests/helpers/entity-host";
+import * as domain from "@/domain/identity-consolidation";
+import * as entities from "@/domain/entity-registry";
+import { identityHost } from "@tests/helpers/identity-host";
+import { entityHost } from "@tests/helpers/entity-host";
 import { buildRuntimeDeps } from "./index";
 
 test("automatic runtime uses the production identity port through structured inference and host event minting", async () => {

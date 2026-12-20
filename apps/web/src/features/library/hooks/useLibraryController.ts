@@ -1,13 +1,13 @@
 import { useCallback, useRef } from "react";
 import { useToast } from "@read-aware/ui";
-import { useTranslation, describeError } from "../../../i18n";
-import { catchUpBookGraph } from "../../ai/agent/maintenance";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
-import { retainBook } from "../../reader/lib/book-lifetime";
+import { useTranslation, describeError } from "@/i18n";
+import { catchUpBookGraph } from "@/features/ai/agent/maintenance";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { retainBook } from "@/features/reader/lib/book-lifetime";
 import { enrichFromOpenBook } from "../lib/book-enrichment";
 import { ensureBookTextExtracted } from "../lib/book-text-store";
 import type { LibraryBook } from "../lib/library-types";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { useBookImport } from "./useBookImport";
 import { useLibraryCommands } from "./useLibraryCommands";
 import { useLibraryStore } from "./useLibraryStore";

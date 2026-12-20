@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AndroidReaderPlate } from "../../components/AndroidReaderPlate";
-import { TopicPage, type TopicFaq } from "../../components/TopicPage";
-import { RELEASES_URL } from "../../lib/releases";
+import { AndroidReaderPlate } from "@/components/AndroidReaderPlate";
+import { TopicPage, type TopicFaq } from "@/components/TopicPage";
+import { RELEASES_URL } from "@/lib/releases";
 
 export const Route = createFileRoute("/ja/epub-reader-for-android")({
   head: () => ({

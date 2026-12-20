@@ -1,11 +1,11 @@
-import { invoke } from "../../../../platform/ipc";
-import { isTauri } from "../../../../platform/environment";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
 import { AppError, type DurableJobPlan, type DurableJobsPort } from "@read-aware/core";
 import { threadScopeKey, type ThreadScope } from "@read-aware/agent";
-import { DurableJobRunner } from "../../../../domain/durable-jobs";
-import { createDurableJobExecutor } from "../../../../domain/durable-job-executor";
-import { nativeDurableJobStore } from "../../../../platform/durable-jobs";
-import { createLogger } from "../../../../platform/logger";
+import { DurableJobRunner } from "@/domain/durable-jobs";
+import { createDurableJobExecutor } from "@/domain/durable-job-executor";
+import { nativeDurableJobStore } from "@/platform/durable-jobs";
+import { createLogger } from "@/platform/logger";
 import { createAgentTransactions } from "./transactions-port";
 
 // Model configuration changes must not create a second owner of running jobs.

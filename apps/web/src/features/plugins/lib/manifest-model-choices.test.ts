@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { modelChoiceLabel } from "../../../i18n/plugin-text";
+import { modelChoiceLabel } from "@/i18n/plugin-text";
 import { validateManifest } from "./manifest";
 
 const base = {

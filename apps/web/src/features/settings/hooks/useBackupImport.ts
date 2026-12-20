@@ -1,13 +1,13 @@
-import { causalActor } from "../../../platform/domain-actor";
+import { causalActor } from "@/platform/domain-actor";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { AppError, errorCode } from "@read-aware/core";
 import { getVersion } from "@tauri-apps/api/app";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { libraryBooksAtom } from "../../library/state/library-store";
-import { requestInstallConsent } from "../../plugins/state/plugin-store";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { libraryBooksAtom } from "@/features/library/state/library-store";
+import { requestInstallConsent } from "@/features/plugins/state/plugin-store";
 import { validBackupPassword } from "../lib/backup-password";
 import { prepareFullBackupImport } from "../lib/full-backup-import";
 import type { FullBackupReview, FullBackupImportProgress } from "../lib/full-backup-import-task";

@@ -1,7 +1,7 @@
 import type { Ref } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Body, IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /**
  * The heading of a book details dialog's second page, with the way back to the

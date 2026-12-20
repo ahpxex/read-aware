@@ -2,8 +2,8 @@ import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { initI18n } from "../../../i18n";
-import type { LibraryBook, ShelfSection } from "../../library/lib/library-types";
+import { initI18n } from "@/i18n";
+import type { LibraryBook, ShelfSection } from "@/features/library/lib/library-types";
 import * as longPress from "../hooks/useLongPress";
 
 // Every cover calls this hook once per render: counting its calls counts the

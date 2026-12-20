@@ -6,9 +6,9 @@
  */
 import { useEffect } from "react";
 import { getDefaultStore } from "jotai";
-import { isEditableKeyTarget, subscribeToAppKeyDown } from "../../../platform/app-keydown";
-import { pluginShortcutId } from "../../settings/lib/shortcuts";
-import { appShortcutForEvent } from "../../settings/lib/shortcut-dispatch";
+import { isEditableKeyTarget, subscribeToAppKeyDown } from "@/platform/app-keydown";
+import { pluginShortcutId } from "@/features/settings/lib/shortcuts";
+import { appShortcutForEvent } from "@/features/settings/lib/shortcut-dispatch";
 import { runPluginContribution } from "../lib/run-result";
 import { pluginCommandsAtom } from "../state/plugin-store";
 import { actionEnabled } from "../lib/plugin-action-state";

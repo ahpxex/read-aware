@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import * as reminders from "../../../domain/reminders";
-import { reminderDelivery, type AlarmPermission } from "../../../platform/reminder-delivery";
+import * as reminders from "@/domain/reminders";
+import { reminderDelivery, type AlarmPermission } from "@/platform/reminder-delivery";
 import { remindersStore } from "./reminders-store";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

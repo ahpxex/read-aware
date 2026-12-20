@@ -1,9 +1,9 @@
-import { restoreActorSource, type DomainActor } from "../../../platform/domain-actor";
+import { restoreActorSource, type DomainActor } from "@/platform/domain-actor";
 import { AppError, normalizeDeferredRequest, type PluginScheduleRun } from "@read-aware/core";
 import type { PluginScheduleDeclaration } from "@read-aware/plugin-types";
-import { localKV } from "../../../platform/local-store";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { localKV } from "@/platform/local-store";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { PluginScheduleController, type ScheduleRecord } from "./plugin-schedule-controller";
 export { isScheduleDue } from "./plugin-schedule-controller";
 

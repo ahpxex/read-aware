@@ -2,7 +2,7 @@ import {
   HEADER_FOOTER_POSITIONS,
   type HeaderFooterItem,
   type HeaderFooterSettings,
-} from "../../../domain/settings/header-footer-settings";
+} from "@/domain/settings/header-footer-settings";
 
 /** Pixel height of each strip. The paginator borrows it from the page margin
  *  (see `--foliate-reserved-*` on the reader viewport), so an active strip

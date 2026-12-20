@@ -7,11 +7,11 @@
  */
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { useTranslation } from "../../../i18n";
-import type { CommandItem } from "../../command/lib/build-commands";
+import { useTranslation } from "@/i18n";
+import type { CommandItem } from "@/features/command/lib/build-commands";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { renderPluginIcon } from "../lib/plugin-icons";
-import { pluginTextIn } from "../../../i18n/plugin-text";
+import { pluginTextIn } from "@/i18n/plugin-text";
 import { runPluginContribution } from "../lib/run-result";
 import { headerActionsAtom, pluginCommandsAtom } from "../state/plugin-store";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import type { HostMaintenanceSurface } from "@read-aware/core";
-import { hostMaintenance } from "../../../services/maintenance";
+import { hostMaintenance } from "@/services/maintenance";
 
 /** Callback-ref cleanup retires the exact mounted control, including StrictMode remounts. */
 export function useMaintenanceSurface(surface: HostMaintenanceSurface) {

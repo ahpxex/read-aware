@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import { readingSelectionFeedback } from "./reading-document-input";
 import { getNormalizedSelectionText } from "./selection-overlay";
 

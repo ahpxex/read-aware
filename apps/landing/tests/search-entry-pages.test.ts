@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { SHOT_VERSION } from "../src/components/Plate";
-import { DOWNLOADS } from "../src/lib/releases";
-import { LOCALES, localizePath, servedHref } from "../src/lib/i18n";
+import { SHOT_VERSION } from "@/components/Plate";
+import { DOWNLOADS } from "@/lib/releases";
+import { LOCALES, localizePath, servedHref } from "@/lib/i18n";
 
 const dist = new URL("../dist/", import.meta.url);
 

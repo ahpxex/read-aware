@@ -1,5 +1,5 @@
 import { getDefaultStore } from "jotai";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { softwareUpdateAtom } from "../state/software-update";
 import {
   canUseSoftwareUpdater,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, useEffectEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type { ReadingMode } from "../../settings/lib/reader-settings";
+import type { ReadingMode } from "@/features/settings/lib/reader-settings";
 import type { ReaderEngineSession } from "../lib/reader-engine-session";
 import { useReaderEngineSession } from "./useReaderEngineSession";
 

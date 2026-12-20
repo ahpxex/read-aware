@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import type { SyncBookBacklogRow } from "../../sync";
+import type { SyncBookBacklogRow } from "@/features/sync";
 import { backlogLimits, rejectionCode } from "./sync-backlog";
 
 const MB = 1024 * 1024;

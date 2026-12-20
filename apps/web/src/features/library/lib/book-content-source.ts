@@ -22,22 +22,22 @@
  * Plugin-provided (virtual) content is never kept past its last lease: a new
  * activation must resolve the provider's content again.
  */
-import { ContentBudgetError } from "../../../../foliate-js/src/content-budget";
+import { ContentBudgetError } from "@foliate/content-budget";
 import { AppError } from "@read-aware/core";
-import { onAppEvent } from "../../../platform/app-events";
-import { getDesktopBlobInfo } from "../../../platform/blob-store";
-import { createLogger } from "../../../platform/logger";
+import { onAppEvent } from "@/platform/app-events";
+import { getDesktopBlobInfo } from "@/platform/blob-store";
+import { createLogger } from "@/platform/logger";
 import { BookContentCache, type PreparedContent } from "./book-content-cache";
-import { retainBook } from "../../reader/lib/book-lifetime";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
-import { parseBookFile } from "../../reader/lib/parse-book";
-import { ensureUsableToc } from "../../reader/lib/toc-synthesis";
-import { buildVirtualFoliateBook } from "../../reader/lib/virtual-book";
+import { retainBook } from "@/features/reader/lib/book-lifetime";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { parseBookFile } from "@/features/reader/lib/parse-book";
+import { ensureUsableToc } from "@/features/reader/lib/toc-synthesis";
+import { buildVirtualFoliateBook } from "@/features/reader/lib/virtual-book";
 import {
   getVirtualBookBinding,
   resolveContentProvider,
   type VirtualBookBinding,
-} from "../../plugins/lib/virtual-books";
+} from "@/features/plugins/lib/virtual-books";
 import { getBookRecord, getStoredBookFile, resolveStoredBookFile, type BookFileMissingReason } from "./library-db";
 import { virtualContentVersion } from "./content-version";
 import {

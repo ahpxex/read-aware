@@ -3,7 +3,7 @@
  * stopped. Synthesized, so there is no media file for the CSP or the bundle,
  * and the loop needs no timers (which an occluded webview would suspend).
  */
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reminders");
 

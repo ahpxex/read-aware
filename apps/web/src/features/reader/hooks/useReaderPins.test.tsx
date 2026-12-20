@@ -37,7 +37,7 @@ if (process.env.READER_PIN_TOGGLE_CASE === "1") {
   const { act, createElement } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { ToastProvider } = await import("@read-aware/ui");
-  const { readingRuntime } = await import("../../../domain/reading-runtime");
+  const { readingRuntime } = await import("@/domain/reading-runtime");
   const { useReaderPins } = await import("./useReaderPins");
   type Pins = ReturnType<typeof useReaderPins>;
 

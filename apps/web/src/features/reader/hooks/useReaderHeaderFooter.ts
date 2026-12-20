@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { isMobileOS } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { readBatteryStatus, type BatteryStatus } from "../../../platform/battery";
+import { isMobileOS } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { readBatteryStatus, type BatteryStatus } from "@/platform/battery";
 
 const log = createLogger("reader-header-footer");
 

@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { PluginHeaderSurface, RegisteredHeaderAction } from "../lib/plugin-types";
 import { headerActionsAtom, pluginPlacementAtom } from "../state/plugin-store";
 import { PluginHeaderCluster, PluginHeaderItem } from "./PluginHeaderCluster";
-import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
+import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 import { everyBlockKind } from "./plugin.fixtures";
 
 function headerAction(

@@ -1,8 +1,8 @@
-import { invoke } from "../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import { listen } from "@tauri-apps/api/event";
 import { fileNameFromPath } from "./pick-book-files";
 import type { BookImportSource } from "./library-types";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("external-open");
 

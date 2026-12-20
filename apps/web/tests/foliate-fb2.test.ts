@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { makeFB2 } from "../foliate-js/src/fb2.js";
+import { makeFB2 } from "@foliate/fb2.js";
 import { fb2Fixture } from "./fixtures/foliate-books.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
@@ -67,7 +67,7 @@ test("FB2 rejects malformed or bodyless files and handles legacy XML encoding", 
 
 test("FB2 sort names match the native extractor: last name first, none for a nickname", () =>
   withDom(async () => {
-    const { fieldsFromEngineMetadata } = await import("../src/features/library/lib/engine-metadata");
+    const { fieldsFromEngineMetadata } = await import("@/features/library/lib/engine-metadata");
     const fb2 = (authors: string) =>
       `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info>${authors}<book-title>T</book-title></title-info></description><body><section><p>x</p></section></body></FictionBook>`;
     // The same authors as crates/store fb2_metadata.rs

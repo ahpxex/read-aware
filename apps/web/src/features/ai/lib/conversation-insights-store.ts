@@ -4,10 +4,10 @@ import {
   type ConversationInsightsSnapshot,
   type ConversationTarget,
 } from "@read-aware/core";
-import { afterLocalKVWrites, flushLocalKV, localKV } from "../../../platform/local-store";
-import { invoke } from "../../../platform/ipc";
-import { emitAppEvent } from "../../../platform/app-events";
-import type { DomainActor } from "../../../platform/domain-actor";
+import { afterLocalKVWrites, flushLocalKV, localKV } from "@/platform/local-store";
+import { invoke } from "@/platform/ipc";
+import { emitAppEvent } from "@/platform/app-events";
+import type { DomainActor } from "@/platform/domain-actor";
 import { GLOBAL_CONVERSATION_ID } from "./conversation-store";
 
 const INSIGHTS_KEY = "read-aware-agent-insights";

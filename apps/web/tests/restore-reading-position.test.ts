@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { restoreReadingPosition } from "../src/features/reader/lib/restore-reading-position";
+import { restoreReadingPosition } from "@/features/reader/lib/restore-reading-position";
 
 test("fresh, reset and stale positions start at the beginning even when the renderer has already selected a page", async () => {
   for (const input of [

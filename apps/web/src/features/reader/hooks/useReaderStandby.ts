@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { LibraryBook } from "../../library";
+import type { LibraryBook } from "@/features/library";
 import { standbyCandidate } from "../lib/standby-candidate";
 
 /** How long the shelf may stay busy before the standing book is made ready anyway. */

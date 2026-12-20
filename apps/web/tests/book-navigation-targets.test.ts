@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { normalizeBookNavigationTargetsQuery, type BookNavigationTargetsQuery } from "@read-aware/core";
-import { EPUB } from "../foliate-js/src/epub";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { navigationTargetsInBook } from "../src/features/library/lib/book-navigation-targets";
+import { EPUB } from "@foliate/epub";
+import { contentCFI } from "@foliate/content-navigation";
+import { navigationTargetsInBook } from "@/features/library/lib/book-navigation-targets";
 import { makeEPUBFixture } from "./fixtures/foliate-epub";
 import { withDom } from "./helpers/foliate-dom";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
-import type { Book } from "../foliate-js/src/book";
-import { createPDFPageListLoader, resolvePDFHref } from "../foliate-js/src/pdf-navigation";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import type { Book } from "@foliate/book";
+import { createPDFPageListLoader, resolvePDFHref } from "@foliate/pdf-navigation";
 
 const query = { bookId: "book", contentVersion: "v1", kind: "pages" } as const;
 

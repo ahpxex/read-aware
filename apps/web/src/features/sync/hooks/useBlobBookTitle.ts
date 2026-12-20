@@ -7,9 +7,9 @@
  * next lookup because unknown ids retry once per key.
  */
 import { useEffect, useState } from "react";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { listLibraryBooks } from "../../library/lib/library-db";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { listLibraryBooks } from "@/features/library/lib/library-db";
 
 export function bookIdFromBlobKey(blobKey: string | null): string | null {
   if (!blobKey) return null;

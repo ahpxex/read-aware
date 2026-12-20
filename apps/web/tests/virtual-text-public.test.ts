@@ -1,12 +1,12 @@
 import { expect, spyOn, test } from "bun:test";
 import { withDom } from "./helpers/foliate-dom";
-import { localKV, flushLocalKV } from "../src/platform/local-store";
-import * as blobs from "../src/platform/blob-store";
-import { bindVirtualBook } from "../src/features/plugins/lib/virtual-books";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
-import { getPersistedBookTextIndex } from "../src/features/library/lib/book-text-store";
+import { localKV, flushLocalKV } from "@/platform/local-store";
+import * as blobs from "@/platform/blob-store";
+import { bindVirtualBook } from "@/features/plugins/lib/virtual-books";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { getPersistedBookTextIndex } from "@/features/library/lib/book-text-store";
 import { createBookTextIpc } from "./helpers/book-text-ipc";
-import { createBookTextPort } from "../src/features/ai/agent/ports/book-text-port";
+import { createBookTextPort } from "@/features/ai/agent/ports/book-text-port";
 
 test("registered virtual content flows through public text tasks, plugin text state and Agent with invalidation and retirement fences", async () =>
   withDom(async () => {

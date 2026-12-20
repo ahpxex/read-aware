@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { BookSummary } from "@read-aware/core";
 import { buildPluginContext } from "./plugin-context";
-import * as domain from "../../../domain";
+import * as domain from "@/domain";
 import { bindVirtualBook, findVirtualBookId, getVirtualBookBinding } from "../lib/virtual-books";
 
 // A plugin's addVirtualBook (the RSS feed subscribing again, say) must notice

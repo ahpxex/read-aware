@@ -1,8 +1,8 @@
-import type { Paginator } from "../../foliate-js/src/paginator";
-import { markReaderInlineMedia } from "../../src/features/reader/lib/reader-document-layout";
-import { buildReaderContentCss, readerLayoutSpacing } from "../../src/features/settings/lib/reader-css";
-import { DEFAULT_READER_SETTINGS, type ReadingMode } from "../../src/features/settings/lib/reader-settings";
-import { BUILTIN_READER_PALETTES } from "../../src/features/settings/lib/reader-theme";
+import type { Paginator } from "@foliate/paginator";
+import { markReaderInlineMedia } from "@/features/reader/lib/reader-document-layout";
+import { buildReaderContentCss, readerLayoutSpacing } from "@/features/settings/lib/reader-css";
+import { DEFAULT_READER_SETTINGS, type ReadingMode } from "@/features/settings/lib/reader-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 
 type Result = { name: string; passed: boolean; details?: string };
 

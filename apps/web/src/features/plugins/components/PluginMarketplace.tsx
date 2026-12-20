@@ -10,8 +10,8 @@
  */
 import { useState } from "react";
 import { useAtomValue } from "jotai";
-import { isTauri } from "../../../platform/environment";
-import { libraryBooksAtom } from "../../library/state/library-store";
+import { isTauri } from "@/platform/environment";
+import { libraryBooksAtom } from "@/features/library/state/library-store";
 import { useMarketplaceInstall } from "../hooks/useMarketplaceInstall";
 import { useMarketplaceRegistry } from "../hooks/useMarketplaceRegistry";
 import { installedPluginsAtom } from "../state/plugin-store";

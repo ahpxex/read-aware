@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { availableLocales, LOCALES, LOCALE_LANG } from "../src/lib/i18n";
-import { DOWNLOADS } from "../src/lib/releases";
-import { CHINESE_TOPICS, JA_TOPICS, TOPIC_PAGES, ZH_HANT_TOPICS } from "../src/lib/topic-pages";
+import { availableLocales, LOCALES, LOCALE_LANG } from "@/lib/i18n";
+import { DOWNLOADS } from "@/lib/releases";
+import { CHINESE_TOPICS, JA_TOPICS, TOPIC_PAGES, ZH_HANT_TOPICS } from "@/lib/topic-pages";
 import { validateManifest } from "../scripts/search-manifest.ts";
 
 const dist = new URL("../dist/", import.meta.url);

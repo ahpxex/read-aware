@@ -7,7 +7,7 @@ import {
   readTextUnitModeSettings,
   updateTextUnitModeSettings,
 } from "./text-unit-mode-state";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

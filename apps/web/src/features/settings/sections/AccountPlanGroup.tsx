@@ -15,7 +15,7 @@
  */
 import type { BillingPlanId } from "@read-aware/core";
 import { Alert, Button, Progress, SettingsRow } from "@read-aware/ui";
-import { formatBytes, formatNumber, useTranslation } from "../../../i18n";
+import { formatBytes, formatNumber, useTranslation } from "@/i18n";
 import { PlanOffer } from "../components/PlanOffer";
 import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";

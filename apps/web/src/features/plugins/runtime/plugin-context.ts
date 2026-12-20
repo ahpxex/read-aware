@@ -13,7 +13,7 @@
  * unrestricted facet installed).
  */
 import type { PluginReactionEvent } from "@read-aware/plugin-types";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import type { PluginBookAccess, PluginContext, PluginDisposable, PluginManifest } from "../lib/plugin-types";
 import { resolvePluginCapabilities } from "./plugin-capabilities";
 import { attachPluginEventReactions, bindPluginEventContext } from "./plugin-event-context";

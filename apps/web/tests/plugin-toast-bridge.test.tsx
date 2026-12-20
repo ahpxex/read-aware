@@ -3,9 +3,9 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import { ToastProvider, useToast } from "@read-aware/ui";
-import { PluginToastBridge } from "../src/features/plugins/components/PluginToastBridge";
-import { initI18n } from "../src/i18n";
-import { setPluginToastHandler, showPluginToast } from "../src/features/plugins/lib/plugin-toast";
+import { PluginToastBridge } from "@/features/plugins/components/PluginToastBridge";
+import { initI18n } from "@/i18n";
+import { setPluginToastHandler, showPluginToast } from "@/features/plugins/lib/plugin-toast";
 
 if (process.env.PLUGIN_TOAST_BRIDGE_CASE === "1") {
   test("mounted toast bridge localizes errors, gates retry and cleans up manual/timeout/unmount paths", async () => {

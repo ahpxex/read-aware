@@ -6,7 +6,7 @@ import {
   ObservationCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 import {
   AppError,
   errorCode,

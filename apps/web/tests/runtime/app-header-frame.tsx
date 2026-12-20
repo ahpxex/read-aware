@@ -13,10 +13,10 @@ import { createStore, Provider } from "jotai";
 import { createRoot } from "react-dom/client";
 import { ArrowsClockwise, Export, Trash } from "@phosphor-icons/react";
 import { IconButton, ToastProvider } from "@read-aware/ui";
-import { initI18n } from "../../src/i18n";
-import { AppHeader } from "../../src/features/navigation/components/AppHeader";
-import { shelfViewControl } from "../../src/features/navigation/components/header.fixtures";
-import type { HeaderActionEntry } from "../../src/features/navigation/lib/header-actions";
+import { initI18n } from "@/i18n";
+import { AppHeader } from "@/features/navigation/components/AppHeader";
+import { shelfViewControl } from "@/features/navigation/components/header.fixtures";
+import type { HeaderActionEntry } from "@/features/navigation/lib/header-actions";
 import {
   CORE_DESTINATION_IDS,
   CORE_MENU_DEFAULTS,
@@ -24,10 +24,10 @@ import {
   menuConfigAtom,
   pluginMenuId,
   type MenuSurface,
-} from "../../src/features/menus/state/menu-config";
-import type { RegisteredHeaderAction } from "../../src/features/plugins/lib/plugin-types";
-import { headerActionsAtom } from "../../src/features/plugins/state/plugin-store";
-import "../../src/index.css";
+} from "@/features/menus/state/menu-config";
+import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
+import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import "@/index.css";
 
 declare global {
   interface Window {

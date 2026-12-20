@@ -12,12 +12,12 @@
 import { CopySimple, Minus, Square, X } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { desktopChromeKind, isMacOS, isWindows, type DesktopChromeKind } from "../../../platform/environment";
-import { setTrafficLightsVisible } from "../../../platform/traffic-lights";
+import { useTranslation } from "@/i18n";
+import { desktopChromeKind, isMacOS, isWindows, type DesktopChromeKind } from "@/platform/environment";
+import { setTrafficLightsVisible } from "@/platform/traffic-lights";
 import { useWindowMaximized } from "../hooks/useWindowMaximized";
-import { invoke } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
+import { invoke } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
 import { useWindowActions } from "../hooks/useWindowActions";
 
 const log = createLogger("window-caption");

@@ -3,11 +3,11 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createStore, Provider } from "jotai";
-import * as dialog from "../../../platform/native-dialog";
+import * as dialog from "@/platform/native-dialog";
 import { ToastProvider } from "@read-aware/ui";
-import { initI18n } from "../../../i18n";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
+import { initI18n } from "@/i18n";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
 import { PluginsPanel } from "./PluginsPanel";
 
 let dom: JSDOM;

@@ -4,20 +4,20 @@ import {
   ObservationCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 /**
  * Declarative plugin settings (manifest.settings): the app renders the form,
  * values persist as ONE object under the plugin's storage key `settings`
  * (plugins read `ctx.services.storage.get("settings")`). The Plugins panel opens this
  * as a Dialog via the standard view pipeline.
  */
-import { pluginDataRevision, withPluginDataWrites } from "../../../platform/plugin-data-access";
-import { emitAppEvent } from "../../../platform/app-events";
-import { localKV, onLocalKVChange } from "../../../platform/local-store";
-import { deletePluginSecret, getPluginSecret, setPluginSecret } from "../../../platform/secret-store";
+import { pluginDataRevision, withPluginDataWrites } from "@/platform/plugin-data-access";
+import { emitAppEvent } from "@/platform/app-events";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
+import { deletePluginSecret, getPluginSecret, setPluginSecret } from "@/platform/secret-store";
 import { getSettingsOptionsProvider } from "../state/plugin-store";
-import { i18n } from "../../../i18n";
-import { numberSettingViolation } from "../../../domain/settings/plugin-setting-range";
+import { i18n } from "@/i18n";
+import { numberSettingViolation } from "@/domain/settings/plugin-setting-range";
 import type {
   InstalledPlugin,
   PluginFormField,
@@ -26,7 +26,7 @@ import type {
   PluginManifest,
   PluginText,
 } from "./plugin-types";
-import { pluginDisplayName, pluginNameText } from "../../../i18n/plugin-text";
+import { pluginDisplayName, pluginNameText } from "@/i18n/plugin-text";
 
 export function pluginSettingsKey(pluginId: string): string {
   return `read-aware-plugin.${pluginId}.settings`;

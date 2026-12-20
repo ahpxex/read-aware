@@ -1,9 +1,9 @@
 import type { BookLocationSearch, BookLocationSearchPage, BookNavigationToc } from "@read-aware/core";
-import { loadContentNavigation } from "../../reader/lib/foliate-engine";
+import { loadContentNavigation } from "@/features/reader/lib/foliate-engine";
 import { withBookContent } from "./book-content-source";
 import { navigationToc, searchLocationsInBook, validateLocationSearch } from "./book-location-search";
 import { getStoredSearchIndexes } from "./book-text-store";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("book-content-navigation");
 

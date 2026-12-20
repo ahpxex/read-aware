@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { PluginPermission, ReadingLocation } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { buildPluginContext } from "./plugin-context";
 
 test("chapter steps use the reading grant and shared controller, then reject retired plugin calls", async () => {

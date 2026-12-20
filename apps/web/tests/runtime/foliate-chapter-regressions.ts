@@ -1,12 +1,12 @@
-import type { Book } from "../../foliate-js/src/book";
-import { buildChapterMap } from "../../foliate-js/src/chapter-map";
-import type { View } from "../../foliate-js/src/view";
-import type { LoadDetail } from "../../foliate-js/src/renderer";
-import { markReaderChapterStarts, readerChapterStarts } from "../../src/features/reader/lib/reader-document-layout";
-import { buildReaderContentCss } from "../../src/features/settings/lib/reader-css";
-import { DEFAULT_READER_SETTINGS } from "../../src/features/settings/lib/reader-settings";
-import { BUILTIN_READER_PALETTES } from "../../src/features/settings/lib/reader-theme";
-import { readingVisibleText } from "../../src/features/reader/lib/reading-visible-text";
+import type { Book } from "@foliate/book";
+import { buildChapterMap } from "@foliate/chapter-map";
+import type { View } from "@foliate/view";
+import type { LoadDetail } from "@foliate/renderer";
+import { markReaderChapterStarts, readerChapterStarts } from "@/features/reader/lib/reader-document-layout";
+import { buildReaderContentCss } from "@/features/settings/lib/reader-css";
+import { DEFAULT_READER_SETTINGS } from "@/features/settings/lib/reader-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
+import { readingVisibleText } from "@/features/reader/lib/reading-visible-text";
 
 type Result = { name: string; passed: boolean; details?: string };
 

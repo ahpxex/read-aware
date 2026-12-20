@@ -2,8 +2,8 @@ import { useRef } from "react";
 import { ChatCircleDots, NotePencil, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatDate, useTranslation } from "../../../i18n";
-import { UNDERLINE_STROKE } from "../../reader/lib/highlight-renderer";
+import { formatDate, useTranslation } from "@/i18n";
+import { UNDERLINE_STROKE } from "@/features/reader/lib/highlight-renderer";
 import { useSwipeReveal } from "../hooks/useSwipeReveal";
 import type { Annotation } from "../lib/annotation-types";
 

@@ -3,8 +3,8 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
-import { localKV } from "../../../platform/local-store";
-import { aiPreferencesAtom } from "../../../state/ui";
+import { localKV } from "@/platform/local-store";
+import { aiPreferencesAtom } from "@/state/ui";
 import { useTranscriptAutoScroll } from "./useTranscriptAutoScroll";
 
 if (process.env.TRANSCRIPT_SCROLL_CASE === "1") {

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { History } from "../foliate-js/src/history";
-import { anchorElement, anchorRange, eventElement, languageInfo } from "../foliate-js/src/navigation";
-import { searchBook } from "../foliate-js/src/book-search";
-import { getFileEntries } from "../foliate-js/src/book-loader";
-import type { Book } from "../foliate-js/src/book";
+import { History } from "@foliate/history";
+import { anchorElement, anchorRange, eventElement, languageInfo } from "@foliate/navigation";
+import { searchBook } from "@foliate/book-search";
+import { getFileEntries } from "@foliate/book-loader";
+import type { Book } from "@foliate/book";
 import { withDom } from "./helpers/foliate-dom";
 
 test("history deduplicates fraction zero, replaces its initial state and truncates forward entries", () => {

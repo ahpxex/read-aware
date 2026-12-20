@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import * as environment from "../../../platform/environment";
-import * as events from "../../../platform/domain-events";
-import * as ipc from "../../../platform/ipc";
+import * as environment from "@/platform/environment";
+import * as events from "@/platform/domain-events";
+import * as ipc from "@/platform/ipc";
 import { saveConversation } from "./conversation-store";
 import type { ChatMessage } from "./chat-types";
 

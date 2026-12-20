@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { RegisteredPluginFont } from "../../plugins/lib/plugin-types";
+import type { RegisteredPluginFont } from "@/features/plugins/lib/plugin-types";
 import { readerFontLabel } from "./reader-font-label";
 
 const GARAMOND: RegisteredPluginFont = {

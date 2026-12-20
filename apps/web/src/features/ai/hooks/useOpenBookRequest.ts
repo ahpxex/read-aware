@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef } from "react";
 import { useAtomValue } from "jotai";
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import { openBookRequestAtom } from "../state/chat-intent";
 
 export function useOpenBookRequestHandler(

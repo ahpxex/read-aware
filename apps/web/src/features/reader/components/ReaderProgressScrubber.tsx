@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { cn } from "@read-aware/ui/cn";
-import { formatPercent, useTranslation } from "../../../i18n";
+import { formatPercent, useTranslation } from "@/i18n";
 import { useProgressScrub } from "../hooks/useProgressScrub";
 import { findMarkAt, progressTicks, type ProgressMark } from "../lib/reader-progress";
 import type { ReadingPageLocator } from "../lib/reading-pagination";

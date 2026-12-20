@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { activeCollectionAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { activeCollectionAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { Collection, LibraryBook } from "../lib/library-types";
 import { LibraryWorkspace } from "./LibraryWorkspace";
 

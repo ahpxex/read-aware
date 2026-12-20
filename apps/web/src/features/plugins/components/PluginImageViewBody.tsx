@@ -1,6 +1,6 @@
 import { Caption, InlineError, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 import type { PluginImageView } from "../lib/plugin-types";
 import { usePluginImage } from "../hooks/usePluginImage";
 

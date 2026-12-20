@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { headerActionsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "../../plugins";
-import { useTextServices } from "../../../hooks/useTextServices";
+import { headerActionsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "@/features/plugins";
+import { useTextServices } from "@/hooks/useTextServices";
 import { menuCatalog } from "../lib/menu-catalog";
 import { menuConfigAtom, resolveMenuLayouts, type MenuCatalog, type MenuConfig } from "../state/menu-config";
 

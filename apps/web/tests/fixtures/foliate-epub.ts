@@ -1,4 +1,4 @@
-import type { Archive } from "../../foliate-js/src/epub-resources.js";
+import type { Archive } from "@foliate/epub-resources.js";
 
 export const makeEPUBFixture = (brokenSpine = false) => {
   const files = new Map<string, string | Blob>([

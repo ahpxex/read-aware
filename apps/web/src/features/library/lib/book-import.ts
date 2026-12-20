@@ -1,16 +1,12 @@
-import { runDomainWrite } from "../../../platform/domain-write-gate";
+import { runDomainWrite } from "@/platform/domain-write-gate";
 import type { BookImportPhase, HlcStamp } from "@read-aware/core";
 import type { TFunction } from "i18next";
-import { invoke } from "../../../platform/ipc";
-import { putDesktopBlob } from "../../../platform/blob-store";
-import {
-  broadcastDomainEventDrafts,
-  observeCommittedStamps,
-  type DomainEventDraft,
-} from "../../../platform/domain-events";
-import { actorOrigin, type DomainActor } from "../../../platform/domain-actor";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
+import { invoke } from "@/platform/ipc";
+import { putDesktopBlob } from "@/platform/blob-store";
+import { broadcastDomainEventDrafts, observeCommittedStamps, type DomainEventDraft } from "@/platform/domain-events";
+import { actorOrigin, type DomainActor } from "@/platform/domain-actor";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
 import { parseFileName } from "./book-file-name";
 import { scheduleBookEnrichment } from "./book-enrichment";
 import { detectBookFormat, sourceFileInfo } from "./import-format";

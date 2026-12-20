@@ -1,8 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
-import * as localStore from "../../../platform/local-store";
-import * as ipc from "../../../platform/ipc";
+import * as localStore from "@/platform/local-store";
+import * as ipc from "@/platform/ipc";
 import { loadConversationInsightsSnapshot, prepareConversationInsightsSnapshot } from "./conversation-insights-store";
-import { deferred } from "../../../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 import golden from "../../../../../../packages/core/src/context-bundle-insights.golden.json";
 import type { ConversationInsightsSnapshot, ConversationTarget } from "@read-aware/core";
 

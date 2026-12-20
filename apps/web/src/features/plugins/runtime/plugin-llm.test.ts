@@ -4,8 +4,8 @@ import { createPluginLlm, PluginInferenceSlots } from "./plugin-llm";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { buildPluginContext } from "./plugin-context";
 import { AppError } from "@read-aware/core";
-import { describeError } from "../../../i18n/describe-error";
-import { initI18n } from "../../../i18n";
+import { describeError } from "@/i18n/describe-error";
+import { initI18n } from "@/i18n";
 
 test("inference control errors use localized copy and distinguish retryable capacity from cancellation", async () => {
   await initI18n("en");

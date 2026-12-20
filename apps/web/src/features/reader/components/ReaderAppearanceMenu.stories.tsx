@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { readerOverridesAtom, readerPreferencesAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { DEFAULT_READER_PREFERENCES } from "../../settings/lib/reader-settings";
-import type { ReaderSettingsPreferences } from "../../settings/lib/reader-settings";
+import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import type { ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
 import { ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
 
 const BOOK_ID = "book-pale-fire";

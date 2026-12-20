@@ -3,10 +3,10 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { createStore, Provider } from "jotai";
-import { initI18n } from "../../../../i18n";
-import { libraryBooksAtom, libraryReadyAtom } from "../../../library/state/library-store";
-import type { LibraryBook } from "../../../library/lib/library-types";
-import type { ChatReferencePart } from "../../lib/chat-types";
+import { initI18n } from "@/i18n";
+import { libraryBooksAtom, libraryReadyAtom } from "@/features/library/state/library-store";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { ChatReferencePart } from "@/features/ai/lib/chat-types";
 import { ReferenceStack } from "./ReferenceStack";
 
 const shelfBook = (progressPercent: number) =>

@@ -1,5 +1,5 @@
 import type { PluginContext, PluginDisposable, PluginReactionEvent } from "@read-aware/plugin-types";
-import { stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { PluginEventReactions } from "./plugin-event-reactions";
 
 /** In-realm equivalent of the Worker envelope. Each call revalidates the lease;

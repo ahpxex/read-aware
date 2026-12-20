@@ -1,12 +1,6 @@
-import {
-  actorCause,
-  assertReactionAllowed,
-  causalActor,
-  eventCause,
-  reactionActor,
-} from "../../../platform/domain-actor";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
-import { onAppEvent } from "../../../platform/app-events";
+import { actorCause, assertReactionAllowed, causalActor, eventCause, reactionActor } from "@/platform/domain-actor";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
+import { onAppEvent } from "@/platform/app-events";
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { PluginManifest } from "./plugin-types";
 
@@ -15,7 +9,7 @@ installFileGlobals({ localStorage: memoryStorage(storage) });
 
 import { buildPluginSettingsView, readPluginSettingsValues, writePluginSettingsValues } from "./plugin-settings";
 import { parseManifestJson } from "./manifest";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 
 const manifest: PluginManifest = {
   id: "settings-test",

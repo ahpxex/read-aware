@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSetAtom } from "jotai";
-import { readingStatsAtom } from "../../../state/ui";
+import { readingStatsAtom } from "@/state/ui";
 import { addReadingTime } from "../lib/reading-stats";
 import { ActiveReadingClock, bankableMs, MIN_BANK_MS, pausedLongEnough, TICK_MS } from "../lib/reading-session-policy";
 import { readingTraces } from "../lib/reading-trace-runtime";

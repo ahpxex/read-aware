@@ -1,5 +1,5 @@
 import { buildPluginContext } from "./plugin-context";
-import * as jobStore from "../../../platform/durable-jobs";
+import * as jobStore from "@/platform/durable-jobs";
 import { expect, test, spyOn } from "bun:test";
 import { BookGraphTaskOwner } from "@read-aware/agent";
 import {
@@ -10,14 +10,14 @@ import {
   type ContextBundleKind,
 } from "@read-aware/core";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
-import { createMemoryDomain } from "../../../domain/memory";
-import * as taskModule from "../../../domain/book-graph-tasks";
-import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "../../../domain/plugin-object-access";
-import type { ResourceAccess } from "../../../services/resource-access";
-import type { ResourceOwner } from "../../../services/resource-owner";
+import { createMemoryDomain } from "@/domain/memory";
+import * as taskModule from "@/domain/book-graph-tasks";
+import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain/plugin-object-access";
+import type { ResourceAccess } from "@/services/resource-access";
+import type { ResourceOwner } from "@/services/resource-owner";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { scopePluginMemory } from "./plugin-scoped-memory";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/entity-host";
 
 const revision = `mem1:${"a".repeat(64)}`;
 const row = (scope: MemoryRecord["scope"] = "book:a"): MemoryRecord => ({
@@ -211,7 +211,7 @@ test("graph execution remains tied to the original current-book session after it
   const gate = deferred(),
     entered = deferred();
   let executionSignal: AbortSignal | undefined;
-  const owner = new BookGraphTaskOwner<import("../../../platform/domain-actor").DomainActor>(
+  const owner = new BookGraphTaskOwner<import("@/platform/domain-actor").DomainActor>(
     async (input) => {
       executionSignal = input.signal;
       entered.resolve();

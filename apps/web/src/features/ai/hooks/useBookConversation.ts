@@ -5,15 +5,15 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
+} from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { activeGlobalThreadSourceAtom } from "../state/global-thread";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { errorCode } from "@read-aware/core";
-import { useTranslation } from "../../../i18n";
-import { onAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
-import { conversationCommands, conversationRuntime } from "../../../domain/conversation-control";
+import { useTranslation } from "@/i18n";
+import { onAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
+import { conversationCommands, conversationRuntime } from "@/domain/conversation-control";
 import { appendStreamChunk, finalizeParts, partsText } from "../lib/chat-stream";
 import { getChatTransport } from "../lib/chat-transport";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage, ChatReadingCursor } from "../lib/chat-types";

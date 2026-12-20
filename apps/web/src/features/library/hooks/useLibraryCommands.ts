@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import { useSetAtom } from "jotai";
 import { AppError } from "@read-aware/core";
-import { userDomain } from "../../../domain";
-import { createLogger } from "../../../platform/logger";
+import { userDomain } from "@/domain";
+import { createLogger } from "@/platform/logger";
 import { deleteBookText } from "../lib/book-text-store";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
 import {

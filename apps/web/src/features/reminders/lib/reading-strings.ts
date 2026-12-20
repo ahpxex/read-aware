@@ -12,8 +12,8 @@
  * holds that), unlike the long ones ("1 minute", "5 minutes").
  */
 import type { TFunction } from "i18next";
-import { numberFormatter, type AppLocale } from "../../../i18n";
-import type { ReadingStrings } from "../../../platform/reminder-delivery";
+import { numberFormatter, type AppLocale } from "@/i18n";
+import type { ReadingStrings } from "@/platform/reminder-delivery";
 
 /** How `format` writes `value`, with `{n}` in place of its number. */
 export function numberTemplate(format: Intl.NumberFormat, value: number): string {

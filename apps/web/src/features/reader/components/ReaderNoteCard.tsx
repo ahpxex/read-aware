@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { NoteCard, type Highlight, type NoteCardProps } from "../../annotations";
+import { useTranslation } from "@/i18n";
+import { NoteCard, type Highlight, type NoteCardProps } from "@/features/annotations";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";

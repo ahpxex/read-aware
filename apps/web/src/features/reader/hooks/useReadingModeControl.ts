@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
-import { useLocale } from "../../../i18n";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { afterLocalKVWrites, onLocalKVCommit } from "../../../platform/local-store";
-import { actorFromEvent, causalActor, eventCause, type DomainActor } from "../../../platform/domain-actor";
-import { pluginSettingsKey } from "../../plugins/lib/plugin-settings";
-import { readerModesAtom, setActiveReaderMode, releaseActiveReaderMode } from "../../plugins/state/plugin-store";
-import { selectContribution } from "../../plugins/state/contribution-registry";
-import { useRegisteredContribution } from "../../plugins/hooks/useRegisteredContribution";
-import { pluginTextIn, resolvePluginText } from "../../../i18n/plugin-text";
+import { useLocale } from "@/i18n";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { afterLocalKVWrites, onLocalKVCommit } from "@/platform/local-store";
+import { actorFromEvent, causalActor, eventCause, type DomainActor } from "@/platform/domain-actor";
+import { pluginSettingsKey } from "@/features/plugins/lib/plugin-settings";
+import { readerModesAtom, setActiveReaderMode, releaseActiveReaderMode } from "@/features/plugins/state/plugin-store";
+import { selectContribution } from "@/features/plugins/state/contribution-registry";
+import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
+import { pluginTextIn, resolvePluginText } from "@/i18n/plugin-text";
 import { ReadingModeController } from "../lib/reading-mode-controller";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import {
   readTextUnitModeState,
   readTextUnitModeSettings,

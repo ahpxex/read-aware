@@ -3,7 +3,7 @@ import type { PluginBookContent } from "@read-aware/plugin-types";
 import { normalizePluginBookContent } from "../lib/plugin-book-content";
 import { registerContentProviderContribution } from "../state/plugin-store";
 import { consumePluginResult } from "./plugin-result";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 
 /** Guard both reader opens and detached Agent/plugin text reads at the provider boundary. */
 export function registerPluginContentProvider(

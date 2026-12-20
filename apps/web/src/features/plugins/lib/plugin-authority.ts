@@ -6,7 +6,7 @@
  * user's own grant and carries over unchanged. An update within that
  * authority may apply without asking again; anything new needs consent.
  */
-import { matchesSettingsPath, settingsAccessPatterns } from "../../../domain/settings/domain";
+import { matchesSettingsPath, settingsAccessPatterns } from "@/domain/settings/domain";
 import { pluginOriginCovered } from "@read-aware/core";
 import type { PluginManifest } from "./plugin-types";
 

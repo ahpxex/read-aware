@@ -4,7 +4,7 @@ import {
   type BookTextTaskHistoryQuery,
   type BookTextTaskSnapshot,
 } from "@read-aware/core";
-import { settled } from "../../../platform/write-settlement";
+import { settled } from "@/platform/write-settlement";
 
 type RecordEntry = { generation: string; recordedAt: string; snapshot: BookTextTaskSnapshot };
 export type TextHistoryStorage = {

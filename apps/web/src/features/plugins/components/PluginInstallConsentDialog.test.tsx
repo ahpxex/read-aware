@@ -3,7 +3,7 @@ import { getDefaultStore } from "jotai";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import type { PluginBookAccess, PluginManifest, PluginPermission } from "../lib/plugin-types";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { strToU8, zipSync } from "fflate";
-import { buildDocumentFoliateBook } from "../src/features/reader/lib/document-book";
-import { convertDocx } from "../src/features/reader/lib/docx-document";
-import { convertMarkdown, splitFrontMatter } from "../src/features/reader/lib/markdown-document";
-import { convertOdt } from "../src/features/reader/lib/odt-document";
-import { convertRtf } from "../src/features/reader/lib/rtf-document";
+import { buildDocumentFoliateBook } from "@/features/reader/lib/document-book";
+import { convertDocx } from "@/features/reader/lib/docx-document";
+import { convertMarkdown, splitFrontMatter } from "@/features/reader/lib/markdown-document";
+import { convertOdt } from "@/features/reader/lib/odt-document";
+import { convertRtf } from "@/features/reader/lib/rtf-document";
 import { withDom } from "./helpers/foliate-dom";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);

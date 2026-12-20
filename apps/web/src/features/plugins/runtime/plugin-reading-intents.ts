@@ -9,8 +9,8 @@ import type { PluginAgentContextProvider, RegisteredAgentContextProvider } from 
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { getRegisteredAgentContextProviders } from "../state/plugin-store";
 import { subscribeContributions } from "../state/contribution-registry";
-import { getBookRecord } from "../../library/lib/library-db";
-import { createLogger } from "../../../platform/logger";
+import { getBookRecord } from "@/features/library/lib/library-db";
+import { createLogger } from "@/platform/logger";
 import { consumePluginResult } from "./plugin-result";
 
 const log = createLogger("reading-intention-sources");

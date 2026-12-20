@@ -3,7 +3,7 @@
  * (`annotations_read_kobo`, crates/store `kobo_annotations`) and shaped here
  * like the other sources.
  */
-import { invoke } from "../../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import { parseKoboDate } from "./device-dates";
 import { noSkips, type ImportedAnnotation, type ImportedSource } from "./imported-annotations";
 

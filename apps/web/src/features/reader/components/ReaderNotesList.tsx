@@ -1,7 +1,7 @@
 import { Body, InlineError, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeErrorCode } from "../../../i18n/describe-error";
-import { AnnotationRow, type Annotation } from "../../annotations";
+import { useTranslation } from "@/i18n";
+import { describeErrorCode } from "@/i18n/describe-error";
+import { AnnotationRow, type Annotation } from "@/features/annotations";
 import { groupMarksByChapter, type ChapterAnchor, type Mark } from "../lib/notes-grouping";
 import { BookmarkRow, type ReaderBookmarks } from "./ReaderBookmarkList";
 

@@ -1,8 +1,8 @@
 import { AppError } from "@read-aware/core";
 import type { PluginText, PluginVoiceProvider } from "@read-aware/plugin-types";
-import { actorFromEvent, causalActor, ObservationCauses, type DomainActor } from "../../../platform/domain-actor";
-import { onAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
+import { actorFromEvent, causalActor, ObservationCauses, type DomainActor } from "@/platform/domain-actor";
+import { onAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
 import { contributionKey, type RegisteredVoiceProvider } from "../lib/plugin-types";
 import { normalizePluginVoices } from "../lib/plugin-voices";
 import { commitContributionReplacement } from "../state/contribution-activation";

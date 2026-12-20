@@ -1,6 +1,6 @@
 import { Alert, Body, Button, Dialog, SettingsRow, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 import { useProjectionRepair } from "../hooks/useProjectionRepair";
 
 export function ProjectionRepair() {

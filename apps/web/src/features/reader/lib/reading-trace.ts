@@ -1,4 +1,4 @@
-import type { ReadingSessionBucket, SessionPosition } from "../../../platform/reading-session";
+import type { ReadingSessionBucket, SessionPosition } from "@/platform/reading-session";
 import { AppError } from "@read-aware/core";
 import { bucketKeyAt, sameBucket, type BucketKey } from "./reading-session-policy";
 import { newerObservation, type ObservationClock } from "./synced-position";

@@ -13,10 +13,10 @@
  * registry state, never a source of truth — `applyAppSkin` rewrites or clears
  * it on every resolution.
  */
-import { localKV } from "../../../platform/local-store";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { buildAppSkinCss, toPluginRef } from "../../plugins/lib/plugin-theme";
-import type { RegisteredPluginTheme } from "../../plugins/lib/plugin-types";
+import { localKV } from "@/platform/local-store";
+import type { DomainActor } from "@/platform/domain-actor";
+import { buildAppSkinCss, toPluginRef } from "@/features/plugins/lib/plugin-theme";
+import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 
 /** Key/shape mirrored by `read_boot_theme` in crates/store/src/storage/mod.rs. */
 const SNAPSHOT_KEY = "read-aware-app-skin";

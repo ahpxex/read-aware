@@ -1,18 +1,18 @@
-import { resourceModelImage } from "../../../../services/model-image";
-import type { DomainActor } from "../../../../platform/domain-actor";
+import { resourceModelImage } from "@/services/model-image";
+import type { DomainActor } from "@/platform/domain-actor";
 /** Agent-specific chapter hrefs and spoiler bounds over shared library reads. */
 import { type BookTextPort, type ChapterRef } from "@read-aware/agent";
-import { getDigestContentVersion } from "../../../../domain/book-digest";
-import { getDigestChapterSource } from "../../../library/lib/book-text-store";
+import { getDigestContentVersion } from "@/domain/book-digest";
+import { getDigestChapterSource } from "@/features/library/lib/book-text-store";
 import {
   chapterHrefsThrough,
   createLibraryDomain,
   getTextChapters,
   locateExtractedText,
   readTextChapter,
-} from "../../../../domain/library";
-import { openBookImageResource } from "../../../../domain/library-book-images";
-import { agentResources } from "../../../../services/resources";
+} from "@/domain/library";
+import { openBookImageResource } from "@/domain/library-book-images";
+import { agentResources } from "@/services/resources";
 
 export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort {
   const domain = createLibraryDomain(origin);

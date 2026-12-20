@@ -8,7 +8,7 @@
  * request), for text records already decompressed, as many as it wants at
  * once, and names images and fonts by URL.
  */
-import type { PalmRecords, TextCoding } from "../../foliate-js/src/mobi";
+import type { PalmRecords, TextCoding } from "@foliate/mobi";
 import { bookResourceBase, fetchBookResource, nativeBookResources, type BookResourcePort } from "./book-resource-url";
 import { invoke } from "./ipc";
 

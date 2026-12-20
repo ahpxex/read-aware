@@ -1,32 +1,32 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { AgentSettingDescriptor } from "@read-aware/agent";
 import { getDefaultStore } from "jotai";
-import { hydrateSecrets } from "../../../../platform/secret-store";
+import { hydrateSecrets } from "@/platform/secret-store";
 import {
   aiPreferencesAtom,
   appSettingsAtom,
   generalSettingsAtom,
   readerOverridesAtom,
   readerPreferencesAtom,
-} from "../../../../state/ui";
-import type { RegisteredHeaderAction, RegisteredPluginTheme } from "../../../plugins/lib/plugin-types";
+} from "@/state/ui";
+import type { RegisteredHeaderAction, RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 import {
   headerActionsAtom,
   installedPluginsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
   selectionActionsAtom,
-} from "../../../plugins/state/plugin-store";
-import type { InstalledPlugin } from "../../../plugins/lib/plugin-types";
-import { readPluginSettingsValues } from "../../../plugins/lib/plugin-settings";
-import { CORE_MENU_DEFAULTS, menuConfigAtom } from "../../../menus/state/menu-config";
-import { DEFAULT_AI_PREFERENCES } from "../../../settings/lib/ai-preferences";
-import { DEFAULT_APP_SETTINGS } from "../../../settings/lib/app-settings";
-import { DEFAULT_GENERAL_SETTINGS } from "../../../settings/lib/general-settings";
-import { DEFAULT_READER_PREFERENCES } from "../../../settings/lib/reader-settings";
-import { clearAIConfig, getAIConfig, saveAIConfig } from "../../lib/ai-config";
+} from "@/features/plugins/state/plugin-store";
+import type { InstalledPlugin } from "@/features/plugins/lib/plugin-types";
+import { readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
+import { CORE_MENU_DEFAULTS, menuConfigAtom } from "@/features/menus/state/menu-config";
+import { DEFAULT_AI_PREFERENCES } from "@/features/settings/lib/ai-preferences";
+import { DEFAULT_APP_SETTINGS } from "@/features/settings/lib/app-settings";
+import { DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { clearAIConfig, getAIConfig, saveAIConfig } from "@/features/ai/lib/ai-config";
 import { createSettingsPort } from "./settings-port";
-import { installFileGlobals, memoryStorage } from "../../../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const GUTENBERG: RegisteredPluginTheme = {
   key: "editorial-themes:gutenberg",

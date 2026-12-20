@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { getVariables, replace } from "../foliate-js/src/uri-template.js";
-import { getFeed, getOpenSearch, getSearch, isOPDSCatalog, SYMBOL } from "../foliate-js/src/opds.js";
+import { getVariables, replace } from "@foliate/uri-template.js";
+import { getFeed, getOpenSearch, getSearch, isOPDSCatalog, SYMBOL } from "@foliate/opds.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 test("URI templates preserve prefixes, fragments, empty and undefined values", () => {

@@ -19,7 +19,7 @@
  * is released rather than leaked.
  */
 
-import type { ReadingMode } from "../../settings/lib/reader-settings";
+import type { ReadingMode } from "@/features/settings/lib/reader-settings";
 
 /**
  * What an engine session is FOR. A change to any of these is a different

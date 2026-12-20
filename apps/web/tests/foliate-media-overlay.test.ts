@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { MediaOverlay, type OverlayAudio } from "../foliate-js/src/media-overlay.js";
-import type { BookSection } from "../foliate-js/src/book.js";
+import { MediaOverlay, type OverlayAudio } from "@foliate/media-overlay.js";
+import type { BookSection } from "@foliate/book.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 class TestAudio extends EventTarget implements OverlayAudio {

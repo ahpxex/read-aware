@@ -8,14 +8,14 @@
  */
 import { useEffect, useRef } from "react";
 import { useAtomValue } from "jotai";
-import { ChatComposer, type ChatComposerHandle } from "../../ai/components/ChatComposer";
-import { ChatTranscript } from "../../ai/components/ChatTranscript";
-import { useGlobalConversation } from "../../ai/hooks/useGlobalConversation";
-import { activeGlobalThreadAtom } from "../../ai/state/global-thread";
-import { ChatTurnRequest } from "../../ai/components/ChatTurnRequest";
-import { useConversationTurnRequests } from "../../ai/hooks/useConversationTurnRequests";
-import { chordToTokens, resolveBinding } from "../../settings";
-import { shortcutBindingsAtom } from "../../../state/ui";
+import { ChatComposer, type ChatComposerHandle } from "@/features/ai/components/ChatComposer";
+import { ChatTranscript } from "@/features/ai/components/ChatTranscript";
+import { useGlobalConversation } from "@/features/ai/hooks/useGlobalConversation";
+import { activeGlobalThreadAtom } from "@/features/ai/state/global-thread";
+import { ChatTurnRequest } from "@/features/ai/components/ChatTurnRequest";
+import { useConversationTurnRequests } from "@/features/ai/hooks/useConversationTurnRequests";
+import { chordToTokens, resolveBinding } from "@/features/settings";
+import { shortcutBindingsAtom } from "@/state/ui";
 import { useAgentWelcome } from "../hooks/useAgentWelcome";
 import { AgentWelcome } from "./AgentWelcome";
 import { ThreadsPalette } from "./ThreadsPalette";

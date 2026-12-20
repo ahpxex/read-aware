@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 import { CheckCircle, Export, FolderPlus, Info, Star, Trash } from "@phosphor-icons/react";
 import type { DropdownMenu } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { canExportBook, type LibraryBook } from "../../library";
-import { usePluginContextItems } from "../../plugins";
+import { useTranslation } from "@/i18n";
+import { canExportBook, type LibraryBook } from "@/features/library";
+import { usePluginContextItems } from "@/features/plugins";
 
 type BookMenuItem = ComponentProps<typeof DropdownMenu>["items"][number];
 

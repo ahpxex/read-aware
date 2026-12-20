@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Collection, LibraryBook } from "../../library/lib/library-types";
+import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
 import { Books, ChartLineUp, ChatCircleDots, Notebook } from "@phosphor-icons/react";
 import type { CommandContext, CommandDestination } from "../lib/build-commands";
 import { CommandPalette } from "./CommandPalette";

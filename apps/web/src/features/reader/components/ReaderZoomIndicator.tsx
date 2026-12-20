@@ -1,6 +1,6 @@
 import { ArrowCounterClockwise, LockSimple, LockSimpleOpen } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { ZoomFeedback } from "../lib/zoom-feedback";
 import { useZoomIndicator } from "../hooks/useZoomIndicator";
 

@@ -1,6 +1,6 @@
 import { scopePluginMemory } from "../plugin-scoped-memory";
 import { AppError, canUseHostService, normalizeEntityQuery, normalizeProfileInspectionQuery } from "@read-aware/core";
-import type { PluginContext } from "../../lib/plugin-types";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
 /** The memory domain, scoped to the book grant when restricted. */

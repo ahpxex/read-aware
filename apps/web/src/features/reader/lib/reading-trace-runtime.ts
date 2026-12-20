@@ -4,8 +4,8 @@ import {
   listPendingReadingSessions,
   flushReadingSessions,
   closeReadingSessionsForBackup,
-} from "../../../platform/reading-session";
-import { createLogger } from "../../../platform/logger";
+} from "@/platform/reading-session";
+import { createLogger } from "@/platform/logger";
 import { ReadingTraceCoordinator } from "./reading-trace";
 
 const log = createLogger("reading-session");

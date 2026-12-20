@@ -18,7 +18,7 @@ import { PluginLifecycleController } from "./plugin-lifecycle";
 import { wrapReadingIntent } from "./plugin-reading-intents";
 import { registerPluginContentProvider } from "./plugin-content-provider";
 import { getContentProvider } from "../state/plugin-store";
-import { DynamicOptionsCache } from "../../../domain/settings/dynamic-options";
+import { DynamicOptionsCache } from "@/domain/settings/dynamic-options";
 import type { PluginBookContent, PluginSelectOption } from "@read-aware/plugin-types";
 
 const scope = { kind: "global", threadId: "result-test" } as const;

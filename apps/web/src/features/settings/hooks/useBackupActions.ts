@@ -1,11 +1,11 @@
-import { actorFromEvent } from "../../../platform/domain-actor";
+import { actorFromEvent } from "@/platform/domain-actor";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError, errorCode, type BackupAction } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { hostBackupFlows, hostMaintenance } from "../../../services/maintenance";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { hostBackupFlows, hostMaintenance } from "@/services/maintenance";
 import { useBackupImport, type BackupImportOutcome } from "./useBackupImport";
 import { useBackupExport } from "./useBackupExport";
 

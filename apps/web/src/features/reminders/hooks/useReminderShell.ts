@@ -13,11 +13,11 @@
  */
 import { useEffect, useEffectEvent } from "react";
 import { useSetAtom } from "jotai";
-import { useLocale, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { reminderDelivery, type OpenedNotification } from "../../../platform/reminder-delivery";
-import { settingsOpenAtom, settingsSectionRequestAtom, type TopNav } from "../../../state/ui";
-import type { LibraryBook } from "../../library";
+import { useLocale, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { reminderDelivery, type OpenedNotification } from "@/platform/reminder-delivery";
+import { settingsOpenAtom, settingsSectionRequestAtom, type TopNav } from "@/state/ui";
+import type { LibraryBook } from "@/features/library";
 import { readingStrings } from "../lib/reading-strings";
 import { SNOOZE_MINUTES } from "./useAlarmRinger";
 

@@ -1,10 +1,10 @@
 import type { PluginAnnotationsDomain } from "@read-aware/plugin-types";
 import { restricted, restrictSurface, type RestrictedPolicy } from "../plugin-restricted-surface";
 import { AppError } from "@read-aware/core";
-import type { PluginContext } from "../../lib/plugin-types";
-import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
 import { guardMutationTree } from "./helpers";
-import { createLogger } from "../../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
 const log = createLogger("plugins");

@@ -1,6 +1,6 @@
-import { formatDate, useTranslation } from "../../../i18n";
-import { formatReadingDuration } from "../../reader/lib/reading-stats";
-import type { LibraryBook } from "../../library/lib/library-types";
+import { formatDate, useTranslation } from "@/i18n";
+import { formatReadingDuration } from "@/features/reader/lib/reading-stats";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import { nextTimeMilestone, type AchievementFacts } from "../lib/reading-insights";
 import { StatTile } from "./StatTile";
 

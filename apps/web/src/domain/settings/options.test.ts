@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { pageSettingOptions, type SettingsOptionsQuery } from "@read-aware/core";
 import { createSettingsDomain } from "./domain";
 import { systemFontOptions } from "./font-options";
-import { buildPluginContext } from "../../features/plugins/runtime/plugin-context";
-import { createSettingsPort } from "../../features/ai/agent/ports/settings-port";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { createSettingsPort } from "@/features/ai/agent/ports/settings-port";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 installFileGlobals({ localStorage: memoryStorage() });
 

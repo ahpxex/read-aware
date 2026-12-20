@@ -5,12 +5,12 @@ import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { AppError } from "@read-aware/core";
 import { BaseDirectory } from "@tauri-apps/api/path";
-import { nativeDataLocation } from "../src/platform/data-location";
-import { initI18n } from "../src/i18n";
-import { workspace } from "../src/services/workspace";
-import { hostMaintenance } from "../src/services/maintenance";
-import { DataLocationGroup } from "../src/features/settings/sections/DataLocationGroup";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
+import { nativeDataLocation } from "@/platform/data-location";
+import { initI18n } from "@/i18n";
+import { workspace } from "@/services/workspace";
+import { hostMaintenance } from "@/services/maintenance";
+import { DataLocationGroup } from "@/features/settings/sections/DataLocationGroup";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 if (process.env.DATA_LOCATION_CASE === "1") {
   function environment() {

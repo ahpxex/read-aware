@@ -10,7 +10,7 @@ import {
   type BookTextWaitReason,
   type BookTextSnapshot,
 } from "@read-aware/core";
-import type { ChapterMap, FoliateBook } from "../../reader/lib/foliate-engine";
+import type { ChapterMap, FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { extractBookText, type ExtractionStore } from "./book-text-extraction";
 import { locateInSection, sectionSources, sectionSpansOf } from "./book-text-layout";
 import {
@@ -35,7 +35,7 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 export type TextSource = { contentVersion: string | null; format: string; revision?: string; available?: boolean };
 export type BookTextDependencies = {

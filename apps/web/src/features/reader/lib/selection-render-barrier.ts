@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import { PendingIntentSlot } from "../../../platform/pending-intent";
+import { PendingIntentSlot } from "@/platform/pending-intent";
 import type { ReaderSelectionState } from "./selection-overlay";
 
 /** A command acknowledges React's matching committed overlay, not setState. */

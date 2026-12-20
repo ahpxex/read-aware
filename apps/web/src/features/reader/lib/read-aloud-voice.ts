@@ -7,7 +7,7 @@
  * the first one wins; a picker can return if that ever becomes a real
  * situation.
  */
-import type { RegisteredVoiceProvider } from "../../plugins/lib/plugin-types";
+import type { RegisteredVoiceProvider } from "@/features/plugins/lib/plugin-types";
 
 export type ResolvedPluginVoice = {
   provider: RegisteredVoiceProvider;

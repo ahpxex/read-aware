@@ -4,7 +4,7 @@
  * (`useAnnotationsWorkspace`) and the import from other reading apps
  * (`useAnnotationImport`); the page itself is `AnnotationsWorkspaceView`.
  */
-import type { LibraryBook } from "../../library";
+import type { LibraryBook } from "@/features/library";
 import { useAnnotationImport } from "../hooks/useAnnotationImport";
 import { useAnnotationsWorkspace } from "../hooks/useAnnotationsWorkspace";
 import { AnnotationImportDialog } from "./AnnotationImportDialog";

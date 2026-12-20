@@ -1,7 +1,7 @@
 import { testLlmConnection } from "@read-aware/agent";
-import { appHttpFetch } from "../../../platform/http-client";
-import { accountFromConfig } from "../../ai/agent/account";
-import type { AIConfig } from "../../ai/lib/ai-config";
+import { appHttpFetch } from "@/platform/http-client";
+import { accountFromConfig } from "@/features/ai/agent/account";
+import type { AIConfig } from "@/features/ai/lib/ai-config";
 
 /** Native configuration only. The public flow never accepts credentials or destinations. */
 export const nativeConnectionTest = {

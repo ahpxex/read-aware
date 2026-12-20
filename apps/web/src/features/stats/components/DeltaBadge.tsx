@@ -1,6 +1,6 @@
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { formatPercent, useTranslation } from "../../../i18n";
+import { formatPercent, useTranslation } from "@/i18n";
 
 type DeltaBadgeProps = {
   /** Fractional change (0.35 = +35%); null renders nothing. */

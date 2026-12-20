@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { getMetadata } from "../foliate-js/src/epub-metadata.js";
-import { parseClock, resolveURL } from "../foliate-js/src/epub-dom.js";
-import { parseNav, parseNCX } from "../foliate-js/src/epub-navigation.js";
+import { getMetadata } from "@foliate/epub-metadata.js";
+import { parseClock, resolveURL } from "@foliate/epub-dom.js";
+import { parseNav, parseNCX } from "@foliate/epub-navigation.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 const packageDocument = (metadata: string) =>

@@ -7,10 +7,10 @@
  * suite checks they reach the document yet never run. A control section
  * without the CSP meta proves the suite would see them run.
  */
-import type { Book } from "../../foliate-js/src/book";
-import type { View } from "../../foliate-js/src/view";
-import { wrapSectionHtml } from "../../src/features/reader/lib/section-document";
-import { buildVirtualFoliateBook } from "../../src/features/reader/lib/virtual-book";
+import type { Book } from "@foliate/book";
+import type { View } from "@foliate/view";
+import { wrapSectionHtml } from "@/features/reader/lib/section-document";
+import { buildVirtualFoliateBook } from "@/features/reader/lib/virtual-book";
 
 type Result = { name: string; passed: boolean; details?: string };
 

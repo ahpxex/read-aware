@@ -3,13 +3,13 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ChoiceGroup, ToastProvider, Toggle } from "@read-aware/ui";
-import { createSettingsDomain } from "../src/domain/settings/domain";
-import { localKV } from "../src/platform/local-store";
-import { desktopStartup } from "../src/platform/desktop-startup";
-import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "../src/features/settings/lib/general-settings";
-import { initI18n } from "../src/i18n";
-import { GeneralPanel } from "../src/features/settings/sections/GeneralPanel";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { localKV } from "@/platform/local-store";
+import { desktopStartup } from "@/platform/desktop-startup";
+import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
+import { initI18n } from "@/i18n";
+import { GeneralPanel } from "@/features/settings/sections/GeneralPanel";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 if (process.env.DESKTOP_STARTUP_CASE === "1") {
   const tick = () => Bun.sleep(0);

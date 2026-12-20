@@ -1,14 +1,14 @@
-import type * as CFI from "../../foliate-js/src/epubcfi";
-import type { View } from "../../foliate-js/src/view";
+import type * as CFI from "@foliate/epubcfi";
+import type { View } from "@foliate/view";
 import { rendererOf } from "./runtime-assertions";
 
 type Result = { name: string; passed: boolean; details?: string };
 type FoundationModules = {
-  search: typeof import("../../foliate-js/src/search");
-  walker: typeof import("../../foliate-js/src/text-walker");
-  tts: typeof import("../../foliate-js/src/tts");
-  quote: typeof import("../../foliate-js/src/quote-image");
-  rangeRects: typeof import("../../foliate-js/src/range-rects");
+  search: typeof import("@foliate/search");
+  walker: typeof import("@foliate/text-walker");
+  tts: typeof import("@foliate/tts");
+  quote: typeof import("@foliate/quote-image");
+  rangeRects: typeof import("@foliate/range-rects");
 };
 
 /** Execute inside Tauri, after reloading the frontend's generated engine modules. */
@@ -205,7 +205,7 @@ export async function runFoliateRegressions(cfi: typeof CFI, foundation?: Founda
       rendererOf(view).setAttribute("flow", "scrolled");
       await view.goTo(0);
       await new Promise<void>((resolve) => setTimeout(resolve, 300));
-      const renderer = view.renderer as import("../../foliate-js/src/paginator").Paginator;
+      const renderer = view.renderer as import("@foliate/paginator").Paginator;
       const start = renderer.start;
       const height = renderer.size;
       if (height <= 0 || renderer.viewSize <= height) throw new Error("Fixture did not lay out");

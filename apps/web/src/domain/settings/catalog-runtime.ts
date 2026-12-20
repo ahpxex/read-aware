@@ -12,8 +12,8 @@ import { buildSettingDefinitions, validateSettingValue, type SettingDefinition, 
 
 export type { SettingsDraft } from "./catalog";
 import { shortcutMetadata } from "./shortcut-preferences";
-import { assertShortcutChanges } from "../../features/settings/lib/shortcut-catalog";
-import { DEFAULT_READER_PREFERENCES } from "../../features/settings/lib/reader-settings";
+import { assertShortcutChanges } from "@/features/settings/lib/shortcut-catalog";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
 
 function definitionOptions(definition: SettingDefinition, draft: SettingsDraft): SettingOption[] | undefined {
   if (!definition.options) return undefined;

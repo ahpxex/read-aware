@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import { srcsetUrls } from "../src/features/library/lib/book-image-candidates";
-import { listImagesInBook, readImageInBook } from "../src/features/library/lib/book-images";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { EPUB } from "../foliate-js/src/epub";
+import { srcsetUrls } from "@/features/library/lib/book-image-candidates";
+import { listImagesInBook, readImageInBook } from "@/features/library/lib/book-images";
+import { contentCFI } from "@foliate/content-navigation";
+import { EPUB } from "@foliate/epub";
 import { makeEPUBFixture } from "./fixtures/foliate-epub";
 import { withDom } from "./helpers/foliate-dom";
-import type { Book } from "../foliate-js/src/book";
+import type { Book } from "@foliate/book";
 
 const query = { bookId: "b", contentVersion: "v1", sectionIndex: 0 };
 test("srcset parsing retains data URL commas and avoids treating density descriptors as paths", () => {

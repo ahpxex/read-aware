@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 /**
  * The update channel preference: Stable follows GitHub's `releases/latest`
  * (never a pre-release); Beta follows the rolling `beta` release, whose
@@ -8,7 +8,7 @@ import type { DomainActor } from "../../../platform/domain-actor";
  * (localKV), deliberately not roamed: opting one machine into betas should not
  * opt in every device on the account.
  */
-import { localKV, onLocalKVChange } from "../../../platform/local-store";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
 
 export type UpdateChannel = "stable" | "beta";
 

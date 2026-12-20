@@ -1,7 +1,7 @@
 import type { CatalogState } from "@read-aware/agent";
 import { ArrowsClockwise } from "@phosphor-icons/react";
 import { IconButton, InlineError, SearchSelect, Spinner } from "@read-aware/ui";
-import { describeError, formatDate, useTranslation } from "../../../i18n";
+import { describeError, formatDate, useTranslation } from "@/i18n";
 
 type ModelPickerProps = {
   label: string;

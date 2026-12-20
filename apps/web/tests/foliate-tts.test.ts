@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { TTS } from "../foliate-js/src/tts.js";
-import { textWalker } from "../foliate-js/src/text-walker.js";
+import { TTS } from "@foliate/tts.js";
+import { textWalker } from "@foliate/text-walker.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 const ssmlNS = "http://www.w3.org/2001/10/synthesis";

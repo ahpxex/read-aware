@@ -1,6 +1,6 @@
 import { Check, CloudArrowDown, Plus, Trash } from "@phosphor-icons/react";
 import { Caption, IconButton, ItemList, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { toUserFont } from "../lib/reader-settings";
 import { fontMeta } from "../lib/font-meta";
 import { useFontChoices, type FontChoicesOptions } from "../hooks/useFontChoices";

@@ -1,8 +1,8 @@
-import { findRegisteredByRef, parsePluginRef } from "../../plugins/lib/plugin-theme";
-import type { RegisteredPluginFont } from "../../plugins/lib/plugin-types";
+import { findRegisteredByRef, parsePluginRef } from "@/features/plugins/lib/plugin-theme";
+import type { RegisteredPluginFont } from "@/features/plugins/lib/plugin-types";
 import { getCuratedFont } from "./curated-font-catalog";
 import { curatedFontId, isPluginFont, systemFontFamily, userFontId, type ReaderFontFamily } from "./reader-settings";
-import type { UserFontEntry } from "../../../domain/fonts";
+import type { UserFontEntry } from "@/domain/fonts";
 
 /**
  * The name to show for a reader font selection, where a surface names the

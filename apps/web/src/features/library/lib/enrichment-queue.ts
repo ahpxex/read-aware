@@ -5,7 +5,7 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 import { AppError, errorCode, type BookEnrichmentJob } from "@read-aware/core";
 
 export type EnrichmentRequest = {

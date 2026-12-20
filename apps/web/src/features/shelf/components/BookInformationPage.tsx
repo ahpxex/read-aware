@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from "react";
 import type { MetadataField } from "@read-aware/core";
 import { Body, Button, Caption, DefinitionList, RatingInput, ScrollArea, Tag } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatNumber, i18n, useTranslation } from "../../../i18n";
+import { formatNumber, i18n, useTranslation } from "@/i18n";
 import {
   hasBookInformation,
   languageName,

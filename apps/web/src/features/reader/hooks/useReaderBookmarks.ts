@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Bookmark } from "@read-aware/core";
-import { listBookmarks, observeBookmarkInvalidation } from "../../../domain/bookmarks";
-import { createLogger } from "../../../platform/logger";
+import { listBookmarks, observeBookmarkInvalidation } from "@/domain/bookmarks";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader-bookmarks");
 

@@ -1,10 +1,10 @@
 import { useCallback, useRef } from "react";
 import { useAtom, useStore } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n";
-import { IpcError } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
-import { actorFromEvent, causalActor, stampEventCause } from "../../../platform/domain-actor";
+import { describeError } from "@/i18n";
+import { IpcError } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
+import { actorFromEvent, causalActor, stampEventCause } from "@/platform/domain-actor";
 import {
   clampPanelWidth,
   readerPanelSizesAtom,

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DETAIL_MARGIN, detailRegion, regionCovers } from "../foliate-js/src/pdf-detail";
+import { DETAIL_MARGIN, detailRegion, regionCovers } from "@foliate/pdf-detail";
 
 const area = (r: { left: number; top: number; right: number; bottom: number }, w: number, h: number) =>
   (r.right - r.left) * w * (r.bottom - r.top) * h;

@@ -1,13 +1,13 @@
-import type { Paginator } from "../../foliate-js/src/paginator";
+import type { Paginator } from "@foliate/paginator";
 import {
   buildReaderContentCss,
   computeReaderMaxInlineSize,
   layoutForReadingMode,
   readerLayoutSpacing,
   resolveReaderFontStack,
-} from "../../src/features/settings/lib/reader-css";
-import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "../../src/features/settings/lib/reader-settings";
-import { BUILTIN_READER_PALETTES } from "../../src/features/settings/lib/reader-theme";
+} from "@/features/settings/lib/reader-css";
+import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "@/features/settings/lib/reader-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 
 type Result = { name: string; passed: boolean; details?: string };
 

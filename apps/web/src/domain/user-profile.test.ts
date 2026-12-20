@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
-import { deferred, profileHost } from "../../tests/helpers/profile-host";
+import { deferred, profileHost } from "@tests/helpers/profile-host";
 
 test("initialization retries failure, shares in-flight work and broadcasts only actual migrated bytes", async () => {
   const host = await profileHost("Durable legacy");

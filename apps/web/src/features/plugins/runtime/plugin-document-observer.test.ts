@@ -3,8 +3,8 @@ import { AppError } from "@read-aware/core";
 import type { PluginDocumentObservation, PluginDocumentObservationResult } from "@read-aware/plugin-types";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { PluginDocumentObserver } from "./plugin-document-observer";
-import { eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
-import { emitAppEvent } from "../../../platform/app-events";
+import { eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
+import { emitAppEvent } from "@/platform/app-events";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 /** Another process, a sync pull or a restore changed the store. */

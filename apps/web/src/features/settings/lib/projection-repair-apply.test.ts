@@ -1,14 +1,14 @@
 import { expect, mock, test } from "bun:test";
 if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
   test("repair drains accepted writes, retains all barriers after commit, and releases only rolled-back failure", async () => {
-    const { DomainWriteGate } = await import("../../../platform/domain-write-gate");
+    const { DomainWriteGate } = await import("@/platform/domain-write-gate");
     const gate = new DomainWriteGate();
     let syncPaused = false,
       pluginsPaused = false,
       calls = 0,
       fail = true;
     let native = Promise.withResolvers<void>();
-    mock.module("../../../platform/sync/sync-scheduler", () => ({
+    mock.module("@/platform/sync/sync-scheduler", () => ({
       withSyncBackup: async (op: () => Promise<unknown>) => {
         syncPaused = true;
         try {
@@ -18,7 +18,7 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
         }
       },
     }));
-    mock.module("../../../platform/plugin-data-access", () => ({
+    mock.module("@/platform/plugin-data-access", () => ({
       withPluginDataBackup: async (_mode: string, op: () => Promise<unknown>) => {
         pluginsPaused = true;
         try {
@@ -31,7 +31,7 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
     mock.module("./backup-capture", () => ({
       withBackupCapture: (op: () => Promise<unknown>, signal?: AbortSignal) => gate.withPaused(op, signal),
     }));
-    mock.module("../../../platform/ipc", () => ({
+    mock.module("@/platform/ipc", () => ({
       invoke: async (command: string) => {
         expect(command).toBe("rebuild_projections");
         calls++;

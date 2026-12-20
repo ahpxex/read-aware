@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useAtom, useSetAtom } from "jotai";
-import { shelfSelectionAtom } from "../../../state/ui";
+import { shelfSelectionAtom } from "@/state/ui";
 
 /**
  * Enters selection mode, with `ids` already chosen (a book's "Select" action

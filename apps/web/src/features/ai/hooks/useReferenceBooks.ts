@@ -7,8 +7,8 @@
  */
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { libraryBooksAtom, libraryReadyAtom } from "../../library/state/library-store";
-import type { LibraryBook } from "../../library/lib/library-types";
+import { libraryBooksAtom, libraryReadyAtom } from "@/features/library/state/library-store";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 
 export function useReferenceBooks(bookIds: string[]): Map<string, LibraryBook> | null {
   const shelf = useAtomValue(libraryBooksAtom);

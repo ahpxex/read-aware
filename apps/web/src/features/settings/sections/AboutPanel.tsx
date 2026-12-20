@@ -1,20 +1,20 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { DiscordLogo, EnvelopeSimple, Globe, Heart, Star } from "@phosphor-icons/react";
 import { Button, buttonClassName, ChoiceGroup, SettingsRow, Spinner } from "@read-aware/ui";
-import { useExternalLink } from "../../../hooks/useExternalLink";
-import { isAndroid, isIOS, isTauri } from "../../../platform/environment";
-import { unavailableMaintenanceSurface } from "../../../platform/maintenance-surfaces";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { isAndroid, isIOS, isTauri } from "@/platform/environment";
+import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import {
   PROJECT_AUTHOR_URL,
   PROJECT_CONTACT_EMAIL,
   PROJECT_DISCORD_URL,
   PROJECT_REPOSITORY_URL,
   siteBaseUrl,
-} from "../../../platform/site-url";
-import { Trans, useTranslation } from "../../../i18n";
-import { useSoftwareUpdate } from "../../update/hooks/useSoftwareUpdate";
-import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "../../update/lib/update-channel";
-import { versionCodename } from "../../update/lib/version-codename";
+} from "@/platform/site-url";
+import { Trans, useTranslation } from "@/i18n";
+import { useSoftwareUpdate } from "@/features/update/hooks/useSoftwareUpdate";
+import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/features/update/lib/update-channel";
+import { versionCodename } from "@/features/update/lib/version-codename";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";

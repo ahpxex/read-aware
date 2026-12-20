@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { contributionKey } from "../../plugins/lib/plugin-types";
-import { pluginFontsAtom } from "../../plugins/state/plugin-store";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { contributionKey } from "@/features/plugins/lib/plugin-types";
+import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
 import { CURATED_FONTS } from "../lib/curated-fonts";
 import {
   toCuratedFont,
@@ -12,7 +12,7 @@ import {
   type ReaderFontWeight,
 } from "../lib/reader-settings";
 import { userFontsAtom } from "../lib/user-fonts";
-import type { UserFontEntry } from "../../../domain/fonts";
+import type { UserFontEntry } from "@/domain/fonts";
 import { FontField } from "./FontField";
 
 /**

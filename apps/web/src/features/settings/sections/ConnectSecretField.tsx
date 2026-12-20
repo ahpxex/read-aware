@@ -5,7 +5,7 @@
  * state is `useConnectSecret`'s.
  */
 import { Button, TextField } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { useConnectSecret } from "../hooks/useConnectSecret";
 
 type ConnectSecretFieldProps = {

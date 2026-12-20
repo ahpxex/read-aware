@@ -1,14 +1,14 @@
-import { stampEventCause } from "../../../platform/domain-actor";
+import { stampEventCause } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
 import type { ConversationRuntimeSnapshot, DomainEventType } from "@read-aware/core";
 import type { PluginBookAccess, PluginConversationRuntimeSnapshot } from "@read-aware/plugin-types";
-import { createConversationsDomain } from "../../../domain/conversations";
-import { ConversationTurnRequests } from "../../../domain/conversation-turn-requests";
-import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "../../../domain/plugin-object-access";
-import { broadcastDomainEventDrafts, type DomainEventDraft } from "../../../platform/domain-events";
+import { createConversationsDomain } from "@/domain/conversations";
+import { ConversationTurnRequests } from "@/domain/conversation-turn-requests";
+import { createPluginBookAccessPolicy, type CurrentBookSnapshot } from "@/domain/plugin-object-access";
+import { broadcastDomainEventDrafts, type DomainEventDraft } from "@/platform/domain-events";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { scopePluginConversations } from "./plugin-scoped-conversations";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/entity-host";
 
 function fixture(grant: PluginBookAccess = { mode: "current" }) {
   let current: CurrentBookSnapshot = { bookId: "a", sessionId: "a1" };

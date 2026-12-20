@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { Palette, PaletteGroup, PaletteOption } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { buildCommands, type CommandContext, type CommandItem } from "../lib/build-commands";
 import { filterCommands } from "../lib/filter-commands";
 import { availableCommandIndex, nextCommandIndex } from "../lib/command-selection";
 import { useAtom } from "jotai";
-import { commandQueryAtom } from "../../../state/ui";
-import { WorkspaceCommit } from "../../../components/WorkspaceCommit";
+import { commandQueryAtom } from "@/state/ui";
+import { WorkspaceCommit } from "@/components/WorkspaceCommit";
 import { useCommandExecution, type NativeCommandExecutor } from "../hooks/useCommandExecution";
 import { useReadingAiCommands } from "../hooks/useReadingAiCommands";
 import { useReadingHistoryCommands } from "../hooks/useReadingHistoryCommands";

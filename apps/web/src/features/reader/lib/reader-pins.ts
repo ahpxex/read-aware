@@ -1,6 +1,6 @@
 import { atom } from "jotai";
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
-import { afterLocalKVWrites, localKV, onLocalKVChange } from "../../../platform/local-store";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
+import { afterLocalKVWrites, localKV, onLocalKVChange } from "@/platform/local-store";
 
 /**
  * What the reader pinned in place of the chrome that comes and goes. Off a

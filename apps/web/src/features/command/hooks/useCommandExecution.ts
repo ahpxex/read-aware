@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppError, type HostCommandReceipt, type HostCommandRequest } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { workspace } from "../../../services/workspace";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { workspace } from "@/services/workspace";
 import type { CommandItem } from "../lib/build-commands";
 
 export type NativeCommandExecutor = (request: HostCommandRequest, signal: AbortSignal) => Promise<HostCommandReceipt>;
 const executeNative: NativeCommandExecutor = async (request, signal) => {
   const guarded = { ...request, expectedWorkspaceRevision: workspace.snapshot({ limit: 1 }).revision };
-  const { trustedHostCommands } = await import("../../../services/host-command-runtime");
+  const { trustedHostCommands } = await import("@/services/host-command-runtime");
   signal.throwIfAborted();
   return trustedHostCommands("user").execute(guarded, signal);
 };

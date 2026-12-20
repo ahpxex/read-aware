@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { DictionaryEntryBody } from "./DictionaryEntryBody";
 
 test("every prose field of an entry renders its emphasis instead of literal asterisks", async () => {

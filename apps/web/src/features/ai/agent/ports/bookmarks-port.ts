@@ -3,7 +3,7 @@
  * bookmarks domain with origin "agent".
  */
 import type { BookmarksPort } from "@read-aware/agent";
-import { createBookmark, listBookmarks, removeBookmark, renameBookmark } from "../../../../domain/bookmarks";
+import { createBookmark, listBookmarks, removeBookmark, renameBookmark } from "@/domain/bookmarks";
 
 export function createBookmarksPort(): BookmarksPort {
   return {

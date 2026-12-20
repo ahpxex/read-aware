@@ -4,10 +4,10 @@ import type {
   PluginDocumentObservationResult,
   PluginDisposable,
 } from "@read-aware/plugin-types";
-import { observeQuery } from "../../../domain/query-observation";
-import { onAppEvent } from "../../../platform/app-events";
-import { createLogger } from "../../../platform/logger";
-import { actorCause, copyEventCause, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { observeQuery } from "@/domain/query-observation";
+import { onAppEvent } from "@/platform/app-events";
+import { createLogger } from "@/platform/logger";
+import { actorCause, copyEventCause, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 const log = createLogger("plugin-documents");

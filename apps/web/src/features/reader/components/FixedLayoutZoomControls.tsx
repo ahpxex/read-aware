@@ -1,5 +1,5 @@
 import { ChoiceGroup } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { pageFitOptions, resolveFixedLayoutFit } from "../lib/fixed-layout-zoom";
 import { useFixedLayoutZoomSetting } from "../hooks/useFixedLayoutZoomSetting";
 

@@ -8,7 +8,7 @@ import {
   type BookTextPrepareOptions,
   type BookTextTaskSnapshot,
 } from "@read-aware/core";
-import type { ResourceAccess } from "../../../services/resource-access";
+import type { ResourceAccess } from "@/services/resource-access";
 import type { BookTextTaskHistory } from "./book-text-task-history";
 import type { BookTextRepository } from "./book-text-repository";
 import {
@@ -18,7 +18,7 @@ import {
   stampEventCause,
   causalActor,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 type Listener = (state: BookTextTaskSnapshot) => unknown;
 type Observer = { send(state: BookTextTaskSnapshot): void; stop(): void };

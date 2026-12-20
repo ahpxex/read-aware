@@ -5,7 +5,7 @@
  * Pure presentation; the actions are `useRecoveryKit`'s.
  */
 import { Button, Caption } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type RecoveryKitStepProps = {
   /** The kit for this key was kept (saved or copied) — "Later" becomes "Done". */

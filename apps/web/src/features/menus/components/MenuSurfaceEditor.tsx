@@ -16,7 +16,7 @@ import { Fragment, type ReactNode } from "react";
 import { atom, useAtom, useAtomValue } from "jotai";
 import { Button, Caption, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useLocale, useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "@/i18n";
 import {
   contributionText,
   headerActionsAtom,
@@ -24,9 +24,9 @@ import {
   resolvePluginText,
   selectionActionsAtom,
   textUnitReaderModeAtom,
-} from "../../plugins";
-import { TextAppIcon } from "../../../components/TextAppIcon";
-import { useTextServices } from "../../../hooks/useTextServices";
+} from "@/features/plugins";
+import { TextAppIcon } from "@/components/TextAppIcon";
+import { useTextServices } from "@/hooks/useTextServices";
 import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
 import {

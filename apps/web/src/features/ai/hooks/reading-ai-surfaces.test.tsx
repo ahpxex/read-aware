@@ -5,17 +5,17 @@ import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
 import { ToastProvider } from "@read-aware/ui";
 import { READING_AI_ACTIONS } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
-import { localKV } from "../../../platform/local-store";
-import { aiPreferencesAtom } from "../../../state/ui";
-import { ReadingSessionController } from "../../../domain/reading-session-controller";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerPanels } from "../../../services/reader-panels";
-import { readingAiActions } from "../../../services/reading-ai-runtime";
+import { initI18n } from "@/i18n";
+import { localKV } from "@/platform/local-store";
+import { aiPreferencesAtom } from "@/state/ui";
+import { ReadingSessionController } from "@/domain/reading-session-controller";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerPanels } from "@/services/reader-panels";
+import { readingAiActions } from "@/services/reading-ai-runtime";
 import { useReadingAiSurface } from "./useReadingAiSurface";
 import { useReadingAiControls } from "./useReadingAiControls";
-import { ReaderSelectionMenu } from "../../reader/components/ReaderSelectionMenu";
-import { CommandPalette } from "../../command/components/CommandPalette";
+import { ReaderSelectionMenu } from "@/features/reader/components/ReaderSelectionMenu";
+import { CommandPalette } from "@/features/command/components/CommandPalette";
 import type { BookConversation } from "./useBookConversation";
 
 if (process.env.READING_AI_SURFACES_CASE === "1") {

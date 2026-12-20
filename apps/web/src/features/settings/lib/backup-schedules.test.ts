@@ -34,8 +34,8 @@ if (process.env.BACKUP_SCHEDULES_PROOF === "1") {
       __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 },
     },
   });
-  const kv = await import("../../../platform/local-store");
-  const { pluginSchedules } = await import("../../plugins/runtime/plugin-scheduler");
+  const kv = await import("@/platform/local-store");
+  const { pluginSchedules } = await import("@/features/plugins/runtime/plugin-scheduler");
   const { exportFullBackup } = await import("./full-backup-export");
   const password = "a synthetic backup password";
 

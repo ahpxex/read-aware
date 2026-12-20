@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
-import { actorOrigin, type DomainActor } from "../../../platform/domain-actor";
+import { actorOrigin, type DomainActor } from "@/platform/domain-actor";
 import { useReaderViewportResize } from "./useReaderViewportResize";
 
 test("a viewport resize applies the text measure and drops the selection in the observer callback", async () => {

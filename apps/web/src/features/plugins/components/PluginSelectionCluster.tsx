@@ -7,13 +7,13 @@
 import { PuzzlePiece } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { DropdownMenu, IconButton, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { menuConfigAtom, pluginMenuId, resolveSurfaceLayout } from "../../menus/state/menu-config";
+import { useTranslation } from "@/i18n";
+import { menuConfigAtom, pluginMenuId, resolveSurfaceLayout } from "@/features/menus/state/menu-config";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { runPluginContribution } from "../lib/run-result";
 import type { RegisteredSelectionAction, SelectionActionInput } from "../lib/plugin-types";
 import { selectionActionsAtom } from "../state/plugin-store";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 
 /** Matches the quiet ghost-button styling of the hosting menus. */

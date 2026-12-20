@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { defaultHeaderFooterSettings } from "../../../domain/settings/header-footer-settings";
-import { headerFooterSettingsAtom } from "../../../state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { defaultHeaderFooterSettings } from "@/domain/settings/header-footer-settings";
+import { headerFooterSettingsAtom } from "@/state/ui";
 import { HeaderFooterEditor } from "./HeaderFooterEditor";
 
 /**

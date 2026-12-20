@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
-import { causalActor } from "../../../platform/domain-actor";
+import { causalActor } from "@/platform/domain-actor";
 
 /** Whether the reader uses the phone layout, switched as soon as the window
  * crosses the breakpoint. A layout change is the system's doing; whoever

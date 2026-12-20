@@ -1,17 +1,17 @@
 import { beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { pageTurnSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "../../state/ui";
+import { pageTurnSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import {
   DEFAULT_PAGE_TURN_SETTINGS,
   PAGE_TURN_SETTINGS_KEY,
   getPageTurnSettings,
   type PageTurnSettings,
 } from "./page-turn-settings";
-import { READER_OVERRIDES_KEY } from "../../features/settings/lib/reader-overrides";
-import { DEFAULT_READER_PREFERENCES } from "../../features/settings/lib/reader-settings";
-import { localKV } from "../../platform/local-store";
+import { READER_OVERRIDES_KEY } from "@/features/settings/lib/reader-overrides";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { localKV } from "@/platform/local-store";
 import { createSettingsDomain } from "./domain";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const disk = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(disk) });

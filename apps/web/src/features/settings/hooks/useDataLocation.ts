@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n/describe-error";
-import { useTranslation } from "../../../i18n";
-import { nativeDataLocation } from "../../../platform/data-location";
-import { createLogger } from "../../../platform/logger";
+import { describeError } from "@/i18n/describe-error";
+import { useTranslation } from "@/i18n";
+import { nativeDataLocation } from "@/platform/data-location";
+import { createLogger } from "@/platform/logger";
 
 type LocationState =
   | { status: "loading" }

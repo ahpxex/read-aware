@@ -7,8 +7,8 @@ import {
   type BookReferencesQuery,
   type BookReferencesPage,
 } from "@read-aware/core";
-import { loadContentNavigation, type FoliateBook } from "../../reader/lib/foliate-engine";
-import type { contentCFI } from "../../../../foliate-js/src/content-navigation";
+import { loadContentNavigation, type FoliateBook } from "@/features/reader/lib/foliate-engine";
+import type { contentCFI } from "@foliate/content-navigation";
 import { withBookContent } from "./book-content-source";
 import { contentSections } from "./book-content-sections";
 
@@ -17,8 +17,8 @@ import {
   checkContentText,
   ContentBudgetError,
   CONTENT_QUERY_MAX_SOURCE_BYTES,
-} from "../../../../foliate-js/src/content-budget";
-import { INLINE_FOOTNOTE_SELECTOR, inlineFootnoteText } from "../../../services/inline-footnote";
+} from "@foliate/content-budget";
+import { INLINE_FOOTNOTE_SELECTOR, inlineFootnoteText } from "@/services/inline-footnote";
 
 const selector = `a[href], a[*|href], ${INLINE_FOOTNOTE_SELECTOR}`;
 const inlineNote = (element: Element) => element.localName === "img";

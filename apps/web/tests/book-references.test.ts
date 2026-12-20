@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { normalizeBookReferenceQuery, normalizeBookReferencesQuery } from "@read-aware/core";
-import type { Book } from "../foliate-js/src/book";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { readContentRange } from "../foliate-js/src/content-range";
-import { listReferencesInBook, readReferenceInBook } from "../src/features/library/lib/book-references";
+import type { Book } from "@foliate/book";
+import { contentCFI } from "@foliate/content-navigation";
+import { readContentRange } from "@foliate/content-range";
+import { listReferencesInBook, readReferenceInBook } from "@/features/library/lib/book-references";
 import { withDom } from "./helpers/foliate-dom";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 const query = { bookId: "book", contentVersion: "v1", sectionIndex: 0 };
 const reference = (index = 0) => ({ ...query, index });

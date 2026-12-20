@@ -1,11 +1,11 @@
-import type { FixedLayout } from "../../foliate-js/src/fixed-layout";
-import { firstUnitInView, pageTextReady } from "../../src/features/reader/lib/fixed-page-text";
+import type { FixedLayout } from "@foliate/fixed-layout";
+import { firstUnitInView, pageTextReady } from "@/features/reader/lib/fixed-page-text";
 import { makePDFFixture } from "../fixtures/foliate-pdf";
 
 type Modules = {
-  pdf: typeof import("../../foliate-js/src/pdf");
-  view: typeof import("../../foliate-js/src/view");
-  fixed: typeof import("../../foliate-js/src/fixed-layout");
+  pdf: typeof import("@foliate/pdf");
+  view: typeof import("@foliate/view");
+  fixed: typeof import("@foliate/fixed-layout");
 };
 type Result = { name: string; passed: boolean; details?: string };
 

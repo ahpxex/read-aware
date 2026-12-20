@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import type { ThreadSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { describeError, useTranslation, type ErrorDescription } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { activeGlobalThreadAtom, newGlobalThreadId } from "../../ai";
+import { userDomain } from "@/domain";
+import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { activeGlobalThreadAtom, newGlobalThreadId } from "@/features/ai";
 
 const log = createLogger("threads");
 

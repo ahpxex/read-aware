@@ -26,7 +26,7 @@
  */
 // A worker is its own realm: plugin code gets the same ES2024 floor the host
 // guarantees itself, so the import stays first.
-import "../../../platform/polyfills";
+import "@/platform/polyfills";
 import { preparePluginCall, pluginCallDrainsCancellation } from "./plugin-call-options";
 import type {
   PluginActionRegistration,

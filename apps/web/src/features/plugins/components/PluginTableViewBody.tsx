@@ -1,7 +1,7 @@
 import { ArrowsDownUp, CaretRight, SortAscending, SortDescending } from "@phosphor-icons/react";
 import { Button, Caption, IconButton, Stack, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { PluginTableView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginViewEmpty } from "./PluginViewEmpty";

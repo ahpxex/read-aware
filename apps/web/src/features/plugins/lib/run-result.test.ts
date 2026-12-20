@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 import { getDefaultStore } from "jotai";
 import type { PluginView, PluginViewResult } from "./plugin-types";
 import { decodePluginCallbacks, PluginCallbackRegistry } from "../runtime/plugin-callback-wire";

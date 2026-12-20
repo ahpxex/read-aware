@@ -1,8 +1,8 @@
-import { actorCause, causalActor, reactionActor } from "../../../platform/domain-actor";
+import { actorCause, causalActor, reactionActor } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
 import { AppError, type PluginServiceDeclaration } from "@read-aware/core";
 import { PluginServiceBroker, serviceExecutionManifest, type PluginServiceParticipant } from "./plugin-services";
-import { createPluginBookAccessPolicy } from "../../../domain/plugin-object-access";
+import { createPluginBookAccessPolicy } from "@/domain/plugin-object-access";
 import type { PluginBookAccess, PluginManifest } from "@read-aware/plugin-types";
 import { withContributionActivation } from "../state/contribution-activation";
 const definition: PluginServiceDeclaration = {

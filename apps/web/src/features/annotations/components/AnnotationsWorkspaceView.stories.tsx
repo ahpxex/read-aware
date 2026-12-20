@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import type { LibraryBook } from "../../library";
-import type { MarksFilter } from "../../reader";
-import { book as paleFire, chapters, sampleMarks } from "../../shelf/components/book-dialogs.fixtures";
+import type { LibraryBook } from "@/features/library";
+import type { MarksFilter } from "@/features/reader";
+import { book as paleFire, chapters, sampleMarks } from "@/features/shelf/components/book-dialogs.fixtures";
 import { groupMarksByBook } from "../lib/marks-by-book";
 import type { Highlight, Note } from "../lib/annotation-types";
 import { AnnotationsWorkspaceView, type AnnotationsWorkspaceViewProps } from "./AnnotationsWorkspaceView";
-import { expectScrollsToEdge, findScroller, textStart } from "../../../story-support/surface-edge";
+import { expectScrollsToEdge, findScroller, textStart } from "@/story-support/surface-edge";
 
 const walden: LibraryBook = {
   ...paleFire,

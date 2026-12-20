@@ -1,9 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
-import * as environment from "../../../platform/environment";
-import * as events from "../../../platform/domain-events";
-import * as ipc from "../../../platform/ipc";
+import * as environment from "@/platform/environment";
+import * as events from "@/platform/domain-events";
+import * as ipc from "@/platform/ipc";
 import { clearConversation } from "./conversation-store";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/entity-host";
 
 test("conversation clear checks cancellation after envelope preparation, before native dispatch", async () => {
   const entered = deferred(),

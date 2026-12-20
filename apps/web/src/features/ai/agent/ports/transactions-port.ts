@@ -1,6 +1,6 @@
 import { AppError } from "@read-aware/core";
 import { threadScopeKey, type ThreadScope } from "@read-aware/agent";
-import { TransactionSession } from "../../../../domain/transactions";
+import { TransactionSession } from "@/domain/transactions";
 
 export function createAgentTransactions() {
   const sessions = new Map<string, TransactionSession>();

@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { aiPreferencesAtom } from "../../../state/ui";
+import { aiPreferencesAtom } from "@/state/ui";
 
 /**
  * Whether the reader should offer "Ask AI about this". Gated on the user's

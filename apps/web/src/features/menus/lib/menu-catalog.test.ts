@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TextServices } from "../../../platform/text-services";
+import type { TextServices } from "@/platform/text-services";
 import { knownSurfaceItems, menuCatalog, resolvedSurfaceLayout, type MenuSources } from "./menu-catalog";
 import { CORE_MENU_DEFAULTS, CORE_OVERFLOW_DEFAULTS, type MenuConfig } from "../state/menu-config";
 

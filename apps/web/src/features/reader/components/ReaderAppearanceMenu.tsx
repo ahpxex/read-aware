@@ -1,19 +1,19 @@
 import { TextAa } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { Caption, ChoiceGroup, Divider, Popover, Select } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import {
   fixedLayoutColorOptions,
   pageColorOptions,
   readingModeOptions,
-} from "../../settings/lib/reader-setting-options";
-import type { ReaderThemePreference } from "../../settings/lib/reader-settings";
-import { applyReaderThemeSelection } from "../../settings/lib/reader-theme";
-import { usePluginReaderThemeOptions } from "../../settings/hooks/usePluginReaderThemeOptions";
-import { useDisplayMode } from "../../settings";
-import { pluginThemesAtom } from "../../plugins/state/plugin-store";
-import { FontField } from "../../settings/components/FontField";
-import { ReaderTypographyControls } from "../../settings";
+} from "@/features/settings/lib/reader-setting-options";
+import type { ReaderThemePreference } from "@/features/settings/lib/reader-settings";
+import { applyReaderThemeSelection } from "@/features/settings/lib/reader-theme";
+import { usePluginReaderThemeOptions } from "@/features/settings/hooks/usePluginReaderThemeOptions";
+import { useDisplayMode } from "@/features/settings";
+import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { FontField } from "@/features/settings/components/FontField";
+import { ReaderTypographyControls } from "@/features/settings";
 import { useReaderAppearance, type ReaderAppearanceScope } from "../hooks/useReaderAppearance";
 import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
 

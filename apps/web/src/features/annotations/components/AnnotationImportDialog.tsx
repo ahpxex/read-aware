@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { Body, Button, Dialog, Progress, ScrollArea, SearchSelect, surfaceBleedClassName } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeErrorCode, useTranslation } from "../../../i18n";
+import { describeErrorCode, useTranslation } from "@/i18n";
 import type { ImportSkips } from "../lib/import/imported-annotations";
 import type { AnnotationImportState, ImportReport, ImportRow } from "../hooks/useAnnotationImport";
 

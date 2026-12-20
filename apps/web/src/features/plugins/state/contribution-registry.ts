@@ -1,5 +1,5 @@
 import { atom, getDefaultStore, type PrimitiveAtom } from "jotai";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { ContributionId } from "@read-aware/core";
 import type { ContributionKey } from "../lib/plugin-types";
 import { publishContributionChange, undoContributionReplacement } from "./contribution-activation";
@@ -9,7 +9,7 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 export type ContributionIdentity = {
   key: ContributionKey;

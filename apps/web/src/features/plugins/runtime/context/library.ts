@@ -1,22 +1,22 @@
 import type { PluginCallOptions, PluginLibraryDomain } from "@read-aware/plugin-types";
 import { restricted, restrictSurface, type RestrictedPolicy } from "../plugin-restricted-surface";
 import { AppError } from "@read-aware/core";
-import { afterLocalKVWrites } from "../../../../platform/local-store";
-import { openBookImageResource } from "../../../../domain/library-book-images";
-import { importResourceBook } from "../../../../domain/library-resource-import";
-import { chooseBookCoverResource } from "../../../../domain/library-covers";
-import { inspectResourceBook } from "../../../../domain/book-inspection";
+import { afterLocalKVWrites } from "@/platform/local-store";
+import { openBookImageResource } from "@/domain/library-book-images";
+import { importResourceBook } from "@/domain/library-resource-import";
+import { chooseBookCoverResource } from "@/domain/library-covers";
+import { inspectResourceBook } from "@/domain/book-inspection";
 import {
   withVirtualBookBinding,
   findVirtualBookId,
   removeOwnedVirtualBook,
   invalidateOwnedVirtualBook,
   unbindVirtualBookDurably,
-} from "../../lib/virtual-books";
-import type { PluginContext } from "../../lib/plugin-types";
-import { pluginObjectAccessDenied, runFenced } from "../../../../domain/plugin-object-access";
+} from "@/features/plugins/lib/virtual-books";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
 import { guardMutationTree } from "./helpers";
-import { createLogger } from "../../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
 const log = createLogger("plugins");

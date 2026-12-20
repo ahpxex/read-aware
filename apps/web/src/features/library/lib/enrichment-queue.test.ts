@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { actorCause, causalActor, eventCause, saveActorSource } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause, saveActorSource } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
 import { EnrichmentQueue, type EnrichmentRequest } from "./enrichment-queue";
 

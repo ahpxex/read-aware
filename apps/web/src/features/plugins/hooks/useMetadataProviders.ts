@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { useLocale } from "../../../i18n";
+import { useLocale } from "@/i18n";
 import { lookUpBookMetadata } from "../lib/metadata-lookup";
 import type { PluginText } from "@read-aware/plugin-types";
-import { resolvePluginText } from "../../../i18n/plugin-text";
+import { resolvePluginText } from "@/i18n/plugin-text";
 import { metadataProvidersAtom } from "../state/plugin-store";
 
 /** How a declared extension field shows; mirrors the shelf's ExtensionFieldDeclaration. */

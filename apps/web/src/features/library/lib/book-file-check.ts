@@ -7,8 +7,8 @@ import {
 } from "@read-aware/core";
 import { bookFileKey, listLibraryBooks } from "./library-db";
 import type { LibraryBook } from "./library-types";
-import { isTauri } from "../../../platform/environment";
-import { probeRemoteBlobs, type RemoteBlobPresence } from "../../../platform/sync/sync-scheduler";
+import { isTauri } from "@/platform/environment";
+import { probeRemoteBlobs, type RemoteBlobPresence } from "@/platform/sync/sync-scheduler";
 
 type Dependencies = {
   list: () => Promise<LibraryBook[]>;

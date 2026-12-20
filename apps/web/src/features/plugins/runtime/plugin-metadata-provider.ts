@@ -1,10 +1,10 @@
 import { AppError, checkedMetadataFields, type MetadataFields } from "@read-aware/core";
 import type { PluginMetadataField, PluginMetadataProvider } from "@read-aware/plugin-types";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import { contributionKey } from "../lib/plugin-types";
 import { registerMetadataProviderContribution } from "../state/plugin-store";
 import { consumePluginResult } from "./plugin-result";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugins");
 

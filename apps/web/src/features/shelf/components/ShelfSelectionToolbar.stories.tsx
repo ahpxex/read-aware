@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import type { Collection } from "../../library/lib/library-types";
+import type { Collection } from "@/features/library/lib/library-types";
 import { book } from "./book-dialogs.fixtures";
 import { ShelfSelectionToolbar } from "./ShelfSelectionToolbar";
 

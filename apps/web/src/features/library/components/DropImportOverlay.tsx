@@ -1,5 +1,5 @@
 import { Body } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /**
  * Full-window hint shown while book files hover over the app.

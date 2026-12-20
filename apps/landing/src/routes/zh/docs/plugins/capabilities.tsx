@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PluginCapabilitiesPage } from "../../../../components/PluginCapabilitiesPage";
-import { docsPageMeta } from "../../../../i18n";
+import { PluginCapabilitiesPage } from "@/components/PluginCapabilitiesPage";
+import { docsPageMeta } from "@/i18n";
 
-import { validateExplorerSearch } from "../../../../lib/plugin-capabilities";
+import { validateExplorerSearch } from "@/lib/plugin-capabilities";
 
 export const Route = createFileRoute("/zh/docs/plugins/capabilities")({
   validateSearch: validateExplorerSearch,

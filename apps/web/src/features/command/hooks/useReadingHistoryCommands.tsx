@@ -1,7 +1,7 @@
 import { ArrowArcLeft, ArrowArcRight } from "@phosphor-icons/react";
 import { useMemo } from "react";
-import { useTranslation } from "../../../i18n";
-import { stepReadingHistory, useReadingHistory } from "../../reader";
+import { useTranslation } from "@/i18n";
+import { stepReadingHistory, useReadingHistory } from "@/features/reader";
 import type { CommandItem } from "../lib/build-commands";
 
 /** Back / forward through the open book's jump history, while a book is open. */

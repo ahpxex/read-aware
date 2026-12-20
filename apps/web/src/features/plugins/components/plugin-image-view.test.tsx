@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError } from "@read-aware/core";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { PluginImageViewBody } from "./PluginImageViewBody";
 import { normalizePluginView } from "../lib/plugin-view";
 import { registerPluginImageOwner } from "../lib/plugin-image-owner";

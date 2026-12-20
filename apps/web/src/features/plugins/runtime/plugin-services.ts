@@ -22,20 +22,20 @@ import {
   usesSubdomainOrigins,
 } from "@read-aware/core";
 import type { PluginManifest, PluginBookAccess } from "@read-aware/plugin-types";
-import { pluginDisplayName } from "../../../i18n/plugin-text";
-import type { PluginBookAccessPolicy, PluginBookAccessFence } from "../../../domain/plugin-object-access";
-import { createPluginBookAccessPolicy } from "../../../domain/plugin-object-access";
+import { pluginDisplayName } from "@/i18n/plugin-text";
+import type { PluginBookAccessPolicy, PluginBookAccessFence } from "@/domain/plugin-object-access";
+import { createPluginBookAccessPolicy } from "@/domain/plugin-object-access";
 import {
   assertReactionAllowed,
   actorCause,
   causalActor,
   reactionActor,
   type DomainActor,
-} from "../../../platform/domain-actor";
-import { createLogger } from "../../../platform/logger";
+} from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
 
-import { i18n } from "../../../i18n/instance";
-import { settled } from "../../../platform/write-settlement";
+import { i18n } from "@/i18n/instance";
+import { settled } from "@/platform/write-settlement";
 
 const log = createLogger("plugin-services");
 

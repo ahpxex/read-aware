@@ -1,7 +1,7 @@
 import { Check, Copy, X } from "@phosphor-icons/react";
 import { Button, Dialog, IconButton, buttonClassName } from "@read-aware/ui";
-import { useExternalLink } from "../../../hooks/useExternalLink";
-import { useTranslation } from "../../../i18n";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { useTranslation } from "@/i18n";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 
 /** Confirms leaving the app for a link in a reply; opening goes through the native opener. */

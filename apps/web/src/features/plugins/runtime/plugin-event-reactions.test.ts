@@ -1,13 +1,7 @@
 import { expect, test } from "bun:test";
 import { PluginEventReactions, type PluginReactionToken } from "./plugin-event-reactions";
-import {
-  actorCause,
-  actorOrigin,
-  restoreActorSource,
-  saveActorSource,
-  stampEventCause,
-} from "../../../platform/domain-actor";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { actorCause, actorOrigin, restoreActorSource, saveActorSource, stampEventCause } from "@/platform/domain-actor";
+import { deferred } from "@tests/helpers/entity-host";
 
 test("named rules survive owner replacement and a serialized cause without minting new ancestry", async () => {
   const lifetime = new AbortController(),

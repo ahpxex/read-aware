@@ -1,10 +1,10 @@
 import type { SettingOption, SettingValue } from "@read-aware/core";
-import { CURATED_FONTS, getCuratedFont } from "../../features/settings/lib/curated-font-catalog";
-import { findRegisteredByRef, toPluginRef } from "../../features/plugins/lib/plugin-theme";
-import type { ReaderFontFamily } from "../../features/settings/lib/reader-settings";
+import { CURATED_FONTS, getCuratedFont } from "@/features/settings/lib/curated-font-catalog";
+import { findRegisteredByRef, toPluginRef } from "@/features/plugins/lib/plugin-theme";
+import type { ReaderFontFamily } from "@/features/settings/lib/reader-settings";
 import type { UserFontEntry } from "../fonts";
 import type { SettingsDraft } from "./catalog";
-import { contributionText } from "../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 
 function option(value: SettingValue, label: string): SettingOption {
   return { value, label };

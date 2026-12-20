@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
-import { appSettingsAtom } from "../../../state/ui";
+import { appSettingsAtom } from "@/state/ui";
 import {
   isEinkActive,
   REDUCED_MOTION_QUERY,

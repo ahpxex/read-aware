@@ -2,21 +2,21 @@ import { useState, type ReactNode } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { Caption, ChoiceGroup, IconButton, ItemList, Stepper, SwatchGroup, Toggle } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import {
   fixedLayoutColorOptions,
   fontSizeOptions,
   pageColorOptions,
   readingModeOptions,
-} from "../../settings/lib/reader-setting-options";
-import { applyReaderThemeSelection, readerThemeSwatch } from "../../settings/lib/reader-theme";
-import { customTypographyFromPresets, READER_CUSTOM_TYPOGRAPHY_LIMITS } from "../../settings/lib/reader-settings";
-import { readerFontLabel } from "../../settings/lib/reader-font-label";
-import { usePluginReaderThemeOptions } from "../../settings/hooks/usePluginReaderThemeOptions";
-import { useDisplayMode } from "../../settings";
-import { pluginFontsAtom, pluginThemesAtom } from "../../plugins/state/plugin-store";
-import { ReaderTypographyControls, userFontsAtom } from "../../settings";
-import { FontList } from "../../settings/components/FontList";
+} from "@/features/settings/lib/reader-setting-options";
+import { applyReaderThemeSelection, readerThemeSwatch } from "@/features/settings/lib/reader-theme";
+import { customTypographyFromPresets, READER_CUSTOM_TYPOGRAPHY_LIMITS } from "@/features/settings/lib/reader-settings";
+import { readerFontLabel } from "@/features/settings/lib/reader-font-label";
+import { usePluginReaderThemeOptions } from "@/features/settings/hooks/usePluginReaderThemeOptions";
+import { useDisplayMode } from "@/features/settings";
+import { pluginFontsAtom, pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { ReaderTypographyControls, userFontsAtom } from "@/features/settings";
+import { FontList } from "@/features/settings/components/FontList";
 import { useReaderAppearance } from "../hooks/useReaderAppearance";
 import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
 

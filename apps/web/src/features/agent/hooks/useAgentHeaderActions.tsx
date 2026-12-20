@@ -1,8 +1,8 @@
 import { ChatsCircle, NotePencil } from "@phosphor-icons/react";
 import { useSetAtom } from "jotai";
 import { IconButton, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { HeaderActionEntry } from "../../navigation";
+import { useTranslation } from "@/i18n";
+import type { HeaderActionEntry } from "@/features/navigation";
 import { agentHeaderActionClass } from "../lib/agent-header-action";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
 

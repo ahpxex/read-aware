@@ -11,7 +11,7 @@ import {
   refreshSyncAccountInfo,
   subscribeSyncAccountInfo,
   type SyncAccountInfo,
-} from "../../../platform/sync/account-info";
+} from "@/platform/sync/account-info";
 import type { QuotaBlock } from "../lib/plan-value";
 
 export type { SyncAccountInfo };

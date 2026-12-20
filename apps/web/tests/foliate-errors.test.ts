@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { UnsupportedEncryptionError } from "../foliate-js/src/errors.js";
-import { describeError } from "../src/i18n/describe-error.js";
-import { initI18n, LOCALES, setLocale } from "../src/i18n/index.js";
+import { UnsupportedEncryptionError } from "@foliate/errors.js";
+import { describeError } from "@/i18n/describe-error.js";
+import { initI18n, LOCALES, setLocale } from "@/i18n/index.js";
 
 test("encrypted books use a localized terminal error instead of leaking algorithm details", async () => {
   const error = new UnsupportedEncryptionError("EPUB", "urn:private-algorithm");

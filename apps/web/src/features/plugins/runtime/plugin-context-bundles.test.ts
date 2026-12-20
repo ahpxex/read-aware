@@ -7,11 +7,11 @@ import {
   type PluginPermission,
   type ResourceRef,
 } from "@read-aware/core";
-import * as access from "../../../domain/context-bundle-access";
-import * as resourceModule from "../../../services/resources";
-import type { ResourceOwner } from "../../../services/resource-owner";
+import * as access from "@/domain/context-bundle-access";
+import * as resourceModule from "@/services/resources";
+import type { ResourceOwner } from "@/services/resource-owner";
 import { buildPluginContext } from "./plugin-context";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { deferred } from "@tests/helpers/entity-host";
 
 const version = `cb1:${"a".repeat(64)}`;
 function fakeAccess() {

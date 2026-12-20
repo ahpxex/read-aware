@@ -14,7 +14,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import type { RuntimeReport } from "../tests/runtime/harness";
+import type { RuntimeReport } from "@tests/runtime/harness";
 import { launchHeadlessChrome, settlesWithin, type HeadlessChrome } from "./headless-chrome";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");

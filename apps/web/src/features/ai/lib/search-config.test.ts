@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 import { WEB_PROVIDERS, type WebProvider } from "@read-aware/agent";
-import { hydrateSecrets, deleteSecret, getSecret, setSecret } from "../../../platform/secret-store";
+import { hydrateSecrets, deleteSecret, getSecret, setSecret } from "@/platform/secret-store";
 import { agentWeb } from "../agent/ports/web-port";
 import { getSearchConfig, saveSearchConfig, SEARCH_CONFIG_KEY } from "./search-config";
 

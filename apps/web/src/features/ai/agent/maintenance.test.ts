@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import * as agentRuntime from "./agent-runtime";
-import * as libraryDb from "../../library/lib/library-db";
+import * as libraryDb from "@/features/library/lib/library-db";
 import { memoryPolicy } from "./memory-policy";
 import { startAgentMaintenance } from "./maintenance";
 

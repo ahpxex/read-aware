@@ -1,6 +1,6 @@
-import { withDomainBackup, type RunDomainWrite } from "../../../platform/domain-write-gate";
-import { pluginSchedules } from "../../plugins/runtime/plugin-scheduler";
-import { withReadingBackup } from "../../reader/lib/reading-trace-runtime";
+import { withDomainBackup, type RunDomainWrite } from "@/platform/domain-write-gate";
+import { pluginSchedules } from "@/features/plugins/runtime/plugin-scheduler";
+import { withReadingBackup } from "@/features/reader/lib/reading-trace-runtime";
 
 /** Final local window, inside sync/plugin preparation and exclusion. Close
  * reading facts before fencing domain commits; retain every outer reservation

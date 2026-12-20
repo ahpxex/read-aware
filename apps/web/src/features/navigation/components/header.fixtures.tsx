@@ -1,6 +1,6 @@
 import { ArrowsClockwise } from "@phosphor-icons/react";
 import { IconButton, Popover } from "@read-aware/ui";
-import { menuOverflowRowClass } from "../../menus";
+import { menuOverflowRowClass } from "@/features/menus";
 import type { HeaderViewControl } from "../lib/header-actions";
 
 /** A stand-in for the shelf's view menu in both of its header placements: the

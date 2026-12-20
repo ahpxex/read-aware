@@ -6,7 +6,7 @@ import {
   type ReadingPlaybackSnapshot,
   type ReadingModeStepOutcome,
 } from "@read-aware/core";
-import { actorOrigin, causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { actorOrigin, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 
 export type PlaybackHandle = { cancel(): void };
 export type PlaybackCallbacks = { onStart(): void; onEnd(): void; onError(error: unknown): void };

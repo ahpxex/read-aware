@@ -1,7 +1,7 @@
 import { DotsThree } from "@phosphor-icons/react";
 import { Button, buttonClassName, DropdownMenu, Stack } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { splitToolbarActions } from "../lib/plugin-actions";
 import type { PluginAction } from "../lib/plugin-types";

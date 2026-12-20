@@ -1,5 +1,5 @@
 import { Body, Button, Stack } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { backupMergeSummary } from "../lib/full-backup-review-model";
 import type { useBackupImport } from "../hooks/useBackupImport";
 

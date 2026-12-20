@@ -1,12 +1,12 @@
 import { canUseHostService, AppError, type DurableJobPlan } from "@read-aware/core";
 import type { PluginManifest } from "@read-aware/plugin-types";
-import { openFencedAccess, type PluginBookAccessPolicy } from "../../../domain/plugin-object-access";
-import type { TransactionSession } from "../../../domain/transactions";
-import { DurableJobRunner } from "../../../domain/durable-jobs";
-import { createDurableJobExecutor } from "../../../domain/durable-job-executor";
-import { nativeDurableJobStore } from "../../../platform/durable-jobs";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { createLogger } from "../../../platform/logger";
+import { openFencedAccess, type PluginBookAccessPolicy } from "@/domain/plugin-object-access";
+import type { TransactionSession } from "@/domain/transactions";
+import { DurableJobRunner } from "@/domain/durable-jobs";
+import { createDurableJobExecutor } from "@/domain/durable-job-executor";
+import { nativeDurableJobStore } from "@/platform/durable-jobs";
+import type { DomainActor } from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 export function createPluginJobs(

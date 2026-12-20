@@ -1,5 +1,5 @@
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
-import { withSyncBackup } from "../../../platform/sync/sync-scheduler";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
+import { withSyncBackup } from "@/platform/sync/sync-scheduler";
 import { withBackupCapture } from "./backup-capture";
 
 export type BackupTargetReservation = {

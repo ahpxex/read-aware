@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BUILTIN_READER_PALETTES } from "../../settings/lib/reader-theme";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { ReaderFootnotePopover } from "./ReaderFootnotePopover";
 
 /** The book page's own colour, from the default reading theme — the reader

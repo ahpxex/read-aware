@@ -42,9 +42,9 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     },
   });
   const { buildPluginContext } = await import("./plugin-context");
-  const { withPluginDataBackup, withPluginDataUpdate } = await import("../../../platform/plugin-data-access");
-  const { hostMaintenance } = await import("../../../services/maintenance");
-  await import("../../../platform/roaming-preferences");
+  const { withPluginDataBackup, withPluginDataUpdate } = await import("@/platform/plugin-data-access");
+  const { hostMaintenance } = await import("@/services/maintenance");
+  await import("@/platform/roaming-preferences");
   const create = (id: string) =>
     buildPluginContext(
       { id, name: "Backup data proof", version: "1", schemaVersion: 1, requires: {}, permissions: [] },

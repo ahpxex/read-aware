@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listSystemFonts } from "../lib/system-fonts";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("system-fonts");
 

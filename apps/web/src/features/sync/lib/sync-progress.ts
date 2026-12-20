@@ -3,7 +3,7 @@
  * indicator and the settings detail so both surfaces agree on what "63%"
  * means.
  */
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 
 /**
  * Completion fraction of the running cycle, or null when it cannot be known

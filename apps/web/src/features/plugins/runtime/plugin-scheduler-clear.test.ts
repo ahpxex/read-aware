@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { clearPluginScheduleState, pluginSchedules } from "./plugin-scheduler";
 
 test("uninstall drains schedule writes before clearing attempts, without erasing plugin settings", async () => {

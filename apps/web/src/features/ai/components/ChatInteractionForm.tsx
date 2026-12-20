@@ -1,6 +1,6 @@
 import { Button, Checkbox, Select, Stack, TextArea, TextField } from "@read-aware/ui";
 import type { InteractionForm } from "@read-aware/core";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useInteractionForm } from "../hooks/useInteractionForm";
 import type { ChatInteractionAnswer } from "../lib/chat-types";
 

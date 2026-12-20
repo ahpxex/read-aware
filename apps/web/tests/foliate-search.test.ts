@@ -7,9 +7,9 @@ import {
   searchMatcher,
   type SearchOptions,
   type SearchResult,
-} from "../foliate-js/src/search";
-import { indexText } from "../foliate-js/src/text-index";
-import { collectTextAsync, textWalker } from "../foliate-js/src/text-walker";
+} from "@foliate/search";
+import { indexText } from "@foliate/text-index";
+import { collectTextAsync, textWalker } from "@foliate/text-walker";
 import { withDom } from "./helpers/foliate-dom";
 
 async function collectSearch(strings: string[], query: string, options: SearchOptions = {}, signal?: AbortSignal) {

@@ -1,7 +1,7 @@
 import { Quotes, X } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { ChatSelectionAttachment } from "../lib/chat-types";
 
 /**

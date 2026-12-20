@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Eraser, Highlighter, TextUnderline } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import type { Highlight } from "../../annotations";
+import { useTranslation } from "@/i18n";
+import type { Highlight } from "@/features/annotations";
 import { HIGHLIGHT_COLORS } from "../lib/highlight-renderer";
 
 type MarkStyle = NonNullable<Highlight["style"]>;

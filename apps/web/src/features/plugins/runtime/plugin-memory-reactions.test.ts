@@ -2,11 +2,11 @@ import { expect, spyOn, test } from "bun:test";
 import { AppError, type MemorySnapshot } from "@read-aware/core";
 import { BookGraphTaskOwner } from "@read-aware/agent";
 import { buildPluginContext } from "./plugin-context";
-import { createMemoryDomain } from "../../../domain/memory";
-import { actorCause, type DomainActor } from "../../../platform/domain-actor";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
-import * as tasks from "../../../domain/book-graph-tasks";
+import { createMemoryDomain } from "@/domain/memory";
+import { actorCause, type DomainActor } from "@/platform/domain-actor";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import * as tasks from "@/domain/book-graph-tasks";
 
 const deferred = () => {
   let resolve!: () => void;

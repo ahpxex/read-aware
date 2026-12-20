@@ -1,8 +1,8 @@
 import { AppError, type ChangesQuery } from "@read-aware/core";
 import { threadScopeKey, type ThreadScope } from "@read-aware/agent";
-import { createChangesPort } from "../../../../domain/changes";
-import { createSettingsDomain } from "../../../../domain/settings/domain";
-import { settingsChangeKeys } from "../../../../domain/settings/persistence";
+import { createChangesPort } from "@/domain/changes";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { settingsChangeKeys } from "@/domain/settings/persistence";
 
 export function agentChanges(scope: ThreadScope) {
   const settings = createSettingsDomain("agent");

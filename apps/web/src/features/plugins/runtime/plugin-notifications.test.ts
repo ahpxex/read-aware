@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { PluginNotification } from "@read-aware/plugin-types";
-import { pluginObjectAccessDenied } from "../../../domain/plugin-object-access";
-import { i18n, initI18n } from "../../../i18n";
+import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";
+import { i18n, initI18n } from "@/i18n";
 import {
   attributedNotificationTitle,
   createPluginNotifications,

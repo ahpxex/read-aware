@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
-import { observeBookAnnotations } from "../../../domain/annotations";
-import type { Annotation, Highlight, Note } from "../../annotations/lib/annotation-types";
-import { createLogger } from "../../../platform/logger";
+import { observeBookAnnotations } from "@/domain/annotations";
+import type { Annotation, Highlight, Note } from "@/features/annotations/lib/annotation-types";
+import { createLogger } from "@/platform/logger";
 import type { FoliateView } from "./foliate-engine";
 import { reconcileAnnotationMarks } from "./highlight-renderer";
 

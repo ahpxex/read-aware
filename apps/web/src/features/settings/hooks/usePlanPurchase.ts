@@ -13,18 +13,14 @@
 import { useState } from "react";
 import { AppError, type BillingPlanId } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { openExternalUrl } from "../../../platform/external-link";
-import { createLogger } from "../../../platform/logger";
-import { siteBaseUrl } from "../../../platform/site-url";
-import { getSyncConnectionBusy } from "../../../platform/sync/connection-operation";
-import {
-  getSyncConnectionGeneration,
-  getSyncStatusSnapshot,
-  syncRelayClient,
-} from "../../../platform/sync/sync-scheduler";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { hostSyncFlows } from "../../../services/sync";
+import { describeError, useTranslation } from "@/i18n";
+import { openExternalUrl } from "@/platform/external-link";
+import { createLogger } from "@/platform/logger";
+import { siteBaseUrl } from "@/platform/site-url";
+import { getSyncConnectionBusy } from "@/platform/sync/connection-operation";
+import { getSyncConnectionGeneration, getSyncStatusSnapshot, syncRelayClient } from "@/platform/sync/sync-scheduler";
+import type { DomainActor } from "@/platform/domain-actor";
+import { hostSyncFlows } from "@/services/sync";
 
 const log = createLogger("sync");
 

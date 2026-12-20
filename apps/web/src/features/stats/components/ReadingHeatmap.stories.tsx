@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ReadingHeatmap } from "./ReadingHeatmap";
-import { localDayKey, type DailyReadingMap } from "../../reader/lib/reading-stats";
+import { localDayKey, type DailyReadingMap } from "@/features/reader/lib/reading-stats";
 
 /** Fixed reference day so the grid is deterministic across renders. */
 const NOW = new Date(2026, 5, 28).getTime();

@@ -12,11 +12,11 @@ import {
   Toggle,
 } from "@read-aware/ui";
 import { PluginFormLockContext, usePluginFormDraft } from "../hooks/usePluginFormDraft";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
 import { usePluginFieldOptions } from "../hooks/usePluginFieldOptions";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { pluginFormFieldLayout } from "../lib/plugin-view-layout";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import type { PluginFormField, PluginFormValues, PluginFormView } from "../lib/plugin-types";

@@ -6,7 +6,7 @@ import type {
   PluginEventRegistration,
   PluginReactionEvent,
 } from "@read-aware/plugin-types";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 import type { PluginEventReactions } from "./plugin-event-reactions";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 

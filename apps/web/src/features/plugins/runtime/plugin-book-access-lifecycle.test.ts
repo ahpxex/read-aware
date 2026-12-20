@@ -32,10 +32,10 @@ if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
   });
   const worker = await import("./plugin-worker-host");
   const { getDefaultStore } = await import("jotai");
-  const { localKV } = await import("../../../platform/local-store");
+  const { localKV } = await import("@/platform/local-store");
   const { installedPluginsAtom, getPluginBookAccess, persistPluginBookAccess } = await import("../state/plugin-store");
   const host = await import("./plugin-host");
-  const { causalActor, actorCause, eventCause } = await import("../../../platform/domain-actor");
+  const { causalActor, actorCause, eventCause } = await import("@/platform/domain-actor");
   const tick = () => Bun.sleep(0);
 
   test("grant changes drain old execution and await durability before restarting", async () => {

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import { useAtomValue } from "jotai";
-import { fixedLayoutViewsAtom } from "../../../state/ui";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { saveFixedLayoutZoom } from "../../../domain/reading-zoom";
+import { fixedLayoutViewsAtom } from "@/state/ui";
+import type { DomainActor } from "@/platform/domain-actor";
+import { saveFixedLayoutZoom } from "@/domain/reading-zoom";
 import { DEFAULT_FIXED_LAYOUT_ZOOM, type FixedLayoutFit, type FixedLayoutZoom } from "../lib/fixed-layout-zoom";
 
 export type FixedLayoutZoomSetting = {

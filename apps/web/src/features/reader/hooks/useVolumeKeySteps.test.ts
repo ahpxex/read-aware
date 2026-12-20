@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { VOLUME_STEP_EVENT } from "../../../platform/volume-keys";
+import { VOLUME_STEP_EVENT } from "@/platform/volume-keys";
 import { useVolumeKeySteps, volumeStep } from "./useVolumeKeySteps";
 
 test("the direction preference decides which volume key reads on", () => {

@@ -1,9 +1,9 @@
-import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { atom, getDefaultStore } from "jotai";
-import { onAppEvent } from "../../../platform/app-events";
-import { afterLocalKVWrites, localKV } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
-import { isTauri } from "../../../platform/environment";
+import { onAppEvent } from "@/platform/app-events";
+import { afterLocalKVWrites, localKV } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
+import { isTauri } from "@/platform/environment";
 import { normalizeConversationTarget } from "@read-aware/core";
 import { GLOBAL_CONVERSATION_ID, isGlobalThreadId } from "../lib/conversation-store";
 

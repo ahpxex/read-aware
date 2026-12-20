@@ -12,9 +12,9 @@
  */
 
 import { AppError } from "@read-aware/core";
-import type { PluginReaderTextSegment, RegisteredReaderMode } from "../../plugins/lib/plugin-types";
-import { normalizeReaderTextSegments } from "../../plugins/lib/reader-mode";
-import { consumePluginResult } from "../../plugins/runtime/plugin-result";
+import type { PluginReaderTextSegment, RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
+import { normalizeReaderTextSegments } from "@/features/plugins/lib/reader-mode";
+import { consumePluginResult } from "@/features/plugins/runtime/plugin-result";
 import { READER_BLOCK_TAGS } from "./reader-document-layout";
 
 /** Opaque unit id declared by the active plugin mode. */

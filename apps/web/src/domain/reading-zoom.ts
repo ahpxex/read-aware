@@ -16,8 +16,8 @@ import {
   normalizeFixedLayoutZoom,
   sameFixedLayoutZoom,
   type FixedLayoutZoom,
-} from "../../foliate-js/src/fixed-zoom";
-import type { ViewFocus } from "../../foliate-js/src/fixed-layout";
+} from "@foliate/fixed-zoom";
+import type { ViewFocus } from "@foliate/fixed-layout";
 import { localKV } from "../platform/local-store";
 import type { DomainActor } from "../platform/domain-actor";
 

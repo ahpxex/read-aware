@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Highlight, Note } from "../../annotations/lib/annotation-types";
+import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
 import type { FoliateAnnotation, FoliateView } from "./foliate-engine";
 import { applyAnnotationMarks, reconcileAnnotationMarks } from "./highlight-renderer";
 

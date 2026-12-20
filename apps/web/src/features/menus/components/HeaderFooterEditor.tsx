@@ -7,7 +7,7 @@
  */
 import { useAtom } from "jotai";
 import { useRef } from "react";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { Button, IconButton, Toggle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { BatteryHigh, Book, BookOpenText, Clock, EyeSlash, Files, Percent, Plus } from "@phosphor-icons/react";
@@ -16,9 +16,9 @@ import {
   defaultHeaderFooterSettings,
   type HeaderFooterItem,
   type HeaderFooterPosition,
-} from "../../../domain/settings/header-footer-settings";
-import { isMobileOS } from "../../../platform/environment";
-import { headerFooterSettingsAtom } from "../../../state/ui";
+} from "@/domain/settings/header-footer-settings";
+import { isMobileOS } from "@/platform/environment";
+import { headerFooterSettingsAtom } from "@/state/ui";
 import {
   hideHeaderFooterItem,
   hiddenHeaderFooterItems,

@@ -7,14 +7,14 @@ import {
   type ContextBundleKind,
   type ContextBundleSelector,
 } from "@read-aware/core";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { isMobileOS, isTauri } from "../../../platform/environment";
-import { userDomain } from "../../../domain";
-import { listLibraryBooks } from "../../library/lib/library-db";
-import { createResourceOwner } from "../../../services/resources";
-import type { ResourceOwner } from "../../../services/resource-owner";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { isMobileOS, isTauri } from "@/platform/environment";
+import { userDomain } from "@/domain";
+import { listLibraryBooks } from "@/features/library/lib/library-db";
+import { createResourceOwner } from "@/services/resources";
+import type { ResourceOwner } from "@/services/resource-owner";
 import {
   contextBundleScopeChoices,
   contextBundleSelectorFor,

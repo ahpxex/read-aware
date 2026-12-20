@@ -3,13 +3,13 @@ import { act, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import type { ReaderImageAction, ReaderImageReceipt } from "@read-aware/core";
-import { ReaderImageLightbox } from "../src/features/reader/components/ReaderImageLightbox";
-import { readingRuntime } from "../src/domain/reading-runtime";
-import { readerImage } from "../src/services/reader-image";
-import { initI18n } from "../src/i18n";
-import { useImageViewer } from "../src/features/reader/hooks/useImageViewer";
-import { readerImageOpen } from "../src/services/reader-image-open";
-import type { BookImageData } from "../src/features/library/lib/book-images";
+import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerImage } from "@/services/reader-image";
+import { initI18n } from "@/i18n";
+import { useImageViewer } from "@/features/reader/hooks/useImageViewer";
+import { readerImageOpen } from "@/services/reader-image-open";
+import type { BookImageData } from "@/features/library/lib/book-images";
 import {
   actorCause,
   actorFromEvent,
@@ -17,8 +17,8 @@ import {
   causalActor,
   eventCause,
   stampEventCause,
-} from "../src/platform/domain-actor";
-import { buildPluginContext } from "../src/features/plugins/runtime/plugin-context";
+} from "@/platform/domain-actor";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 if (process.env.READER_IMAGE_CONTROLS_CASE === "1") {
   test("native lightbox and public controls share zoom, pan, rotation, reset and committed close under StrictMode", async () => {

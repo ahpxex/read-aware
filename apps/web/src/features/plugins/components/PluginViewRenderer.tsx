@@ -14,9 +14,9 @@ import {
   surfaceBleedClassName,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
-import { Markdown } from "../../ai/components/Markdown";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
+import { Markdown } from "@/features/ai/components/Markdown";
 import { headingToolbarActions } from "../lib/plugin-actions";
 import type { PluginView } from "../lib/plugin-types";
 import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";

@@ -7,8 +7,8 @@
  * context and origin sections.
  */
 import { Eyebrow } from "@read-aware/ui";
-import { useTranslation } from "../../../../i18n";
-import type { ChatWordReference } from "../../lib/chat-types";
+import { useTranslation } from "@/i18n";
+import type { ChatWordReference } from "@/features/ai/lib/chat-types";
 
 export function WordReferenceCard({ reference }: { reference: ChatWordReference }) {
   const { t } = useTranslation("ai");

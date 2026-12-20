@@ -4,8 +4,8 @@ import {
   defaultHeaderFooterSettings,
   type HeaderFooterItem,
   type HeaderFooterPosition,
-} from "../../../domain/settings/header-footer-settings";
-import { BUILTIN_READER_PALETTES } from "../../settings";
+} from "@/domain/settings/header-footer-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings";
 import { READER_STRIP_HEIGHT_PX, resolveHeaderFooterLayout } from "../lib/header-footer-layout";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 

@@ -1,4 +1,4 @@
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const SHELF_VIEW_KEY = "read-aware-shelf-view";
 const STORAGE_KEY = SHELF_VIEW_KEY;

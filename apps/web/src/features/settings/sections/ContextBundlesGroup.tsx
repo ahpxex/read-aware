@@ -1,7 +1,7 @@
 import { Button, InlineError, Select, SettingsRow, Spinner } from "@read-aware/ui";
 import type { ContextBundleKind } from "@read-aware/core";
-import { formatDate, useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n/describe-error";
+import { formatDate, useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { useContextBundles } from "../hooks/useContextBundles";
 import {

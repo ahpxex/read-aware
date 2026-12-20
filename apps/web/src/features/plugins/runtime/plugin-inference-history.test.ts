@@ -6,7 +6,7 @@ import { createPluginLlm } from "./plugin-llm";
 import { inferenceHistoryStorage } from "./plugin-inference-history-storage";
 import type { InferenceHistoryStorage } from "./plugin-inference-history";
 import * as backend from "./plugin-backend";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
 
 function storage() {
   let raw: string | null = null;

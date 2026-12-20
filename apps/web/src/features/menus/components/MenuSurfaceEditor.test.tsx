@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { createStore, Provider } from "jotai";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { initI18n } from "../../../i18n";
+import { initI18n } from "@/i18n";
 import { menuConfigAtom } from "../state/menu-config";
 import { MenuSurfaceEditor } from "./MenuSurfaceEditor";
 

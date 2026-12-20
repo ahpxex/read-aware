@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { tagKey, type BookMetadataRecord, type TagSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { describeError, useTranslation, type ErrorDescription } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { userDomain } from "@/domain";
+import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("shelf");
 

@@ -1,6 +1,6 @@
 import { SettingsRow, TimeField, Toggle } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { SettingsGroup } from "../../settings";
+import { useTranslation } from "@/i18n";
+import { SettingsGroup } from "@/features/settings";
 import type { ReadingNotificationSwitch, useReadingNotifications } from "../hooks/useReadingNotifications";
 
 type ReadingNotifications = ReturnType<typeof useReadingNotifications>;

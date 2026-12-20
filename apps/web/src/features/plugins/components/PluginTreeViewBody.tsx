@@ -1,6 +1,6 @@
 import { CaretDown, CaretRight } from "@phosphor-icons/react";
 import { Caption, IconButton, Stack, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { PluginTreeView } from "../lib/plugin-types";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { usePluginTree } from "../hooks/usePluginTree";

@@ -8,7 +8,7 @@ import {
   type ModelCatalogQuery,
 } from "@read-aware/core";
 import type { CatalogState } from "@read-aware/agent";
-import { isCatalogProvider, modelCatalog } from "../../features/ai/lib/model-catalog";
+import { isCatalogProvider, modelCatalog } from "@/features/ai/lib/model-catalog";
 
 const revisions = new WeakMap<CatalogState, number>();
 let revision = 0;

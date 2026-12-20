@@ -9,7 +9,7 @@ import {
 } from "@read-aware/agent";
 import type { RegisteredTool } from "../lib/plugin-types";
 import { actionEnabled } from "../lib/plugin-action-state";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { getRegisteredPluginTools, pluginToolsAtom } from "../state/plugin-store";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
 

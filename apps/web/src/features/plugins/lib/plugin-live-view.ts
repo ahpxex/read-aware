@@ -3,7 +3,7 @@ import type { PluginDisposable, PluginView, PluginViewContent } from "./plugin-t
 import { openPluginViewChannel } from "./plugin-view-channels";
 import { PluginViewError } from "./plugin-view";
 import { pluginCallbackOwner, releasePluginCallbacks, retainPluginCallbacks } from "../runtime/plugin-callback-wire";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugin-live-view");
 type Live = NonNullable<PluginView["live"]>;

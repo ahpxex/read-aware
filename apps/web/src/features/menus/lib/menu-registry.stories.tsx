@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { MenuSurface } from "../state/menu-config";
 import { CORE_MENU_DEFAULTS, CORE_OVERFLOW_DEFAULTS } from "../state/menu-config";
 import { CORE_DESTINATIONS, CORE_MENU_ITEMS, coreMenuMeta } from "./menu-registry";

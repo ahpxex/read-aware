@@ -4,10 +4,10 @@
  * contents panel, the reader shortcut and the search results.
  */
 import { AppError, bookmarkTargetFrom, type Bookmark, type ReadingTarget } from "@read-aware/core";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { createBookmark } from "../../../domain/bookmarks";
-import { createLibraryDomain } from "../../../domain/library";
+import type { DomainActor } from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { createBookmark } from "@/domain/bookmarks";
+import { createLibraryDomain } from "@/domain/library";
 
 /**
  * Bookmarks the reader's place, named after the contents entry the place

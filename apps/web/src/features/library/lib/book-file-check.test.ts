@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { MAX_BOOK_FILE_CHECK } from "@read-aware/core";
 import type { LibraryBook } from "./library-types";
-import type { RemoteBlobPresence } from "../../../platform/sync/sync-scheduler";
+import type { RemoteBlobPresence } from "@/platform/sync/sync-scheduler";
 import { checkBookFiles } from "./book-file-check";
 
 const previous = Object.getOwnPropertyDescriptor(globalThis, "window");

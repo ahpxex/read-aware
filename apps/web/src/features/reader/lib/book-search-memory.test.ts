@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { localKV, onLocalKVCommit } from "../../../platform/local-store";
+import { localKV, onLocalKVCommit } from "@/platform/local-store";
 import {
   bookSearchKey,
   createSearchSession,

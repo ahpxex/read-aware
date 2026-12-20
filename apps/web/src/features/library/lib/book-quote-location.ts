@@ -5,7 +5,7 @@
  * imported highlight anchors exactly as one made in the reader.
  */
 import type { BookTextRange } from "@read-aware/core";
-import { loadContentNavigation } from "../../reader";
+import { loadContentNavigation } from "@/features/reader";
 import { withBookContent } from "./book-content-source";
 
 export type BookQuoteMatch = {

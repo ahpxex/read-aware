@@ -1,11 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@read-aware/ui";
 import { useAtomValue } from "jotai";
-import { useTranslation } from "../../../i18n";
-import type { BookFormat, LibraryBook, ReaderProgress } from "../../library/lib/library-types";
+import { useTranslation } from "@/i18n";
+import type { BookFormat, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
 import type { ReaderLoadError } from "../hooks/useReaderSession";
-import { useReaderPalette } from "../../settings/hooks/useReaderPalette";
-import { useDelayedFlag } from "../../../hooks/useDelayedFlag";
+import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
 import { useReadingModeControl } from "../hooks/useReadingModeControl";
 import { useReadingModeSupport } from "../hooks/useReadingModeSupport";
@@ -22,13 +22,13 @@ import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
 import { findTocIndexForHref } from "../lib/epub-utils";
-import { headerFooterSettingsAtom } from "../../../state/ui";
-import { isMobileOS } from "../../../platform/environment";
+import { headerFooterSettingsAtom } from "@/state/ui";
+import { isMobileOS } from "@/platform/environment";
 import { readerRecoveryAction } from "../lib/reader-failure";
 import type { LoadedBook, ReadingCursor, TocEntry } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
 import type { FoliateBook } from "../lib/foliate-engine";
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 
 type ReaderWorkspaceProps = {
   selectedBook: LibraryBook;

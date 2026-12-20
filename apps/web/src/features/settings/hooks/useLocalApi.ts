@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, describeErrorCode, useTranslation } from "../../../i18n";
+import { describeError, describeErrorCode, useTranslation } from "@/i18n";
 import {
   readLocalApiStatus,
   setLocalApiEnabled,
@@ -8,9 +8,9 @@ import {
   rotateLocalApiToken,
   supportsLocalApi,
   type LocalApiStatus,
-} from "../../../platform/local-api";
-import { createLogger } from "../../../platform/logger";
-import { hostIO } from "../../../services/host-io";
+} from "@/platform/local-api";
+import { createLogger } from "@/platform/logger";
+import { hostIO } from "@/services/host-io";
 
 const SKILL_SOURCE_URL = "https://raw.githubusercontent.com/ahpxex/read-aware/main/skills/readaware/SKILL.md";
 const SKILL_PAGE_URL = "https://github.com/ahpxex/read-aware/blob/main/skills/readaware/SKILL.md";

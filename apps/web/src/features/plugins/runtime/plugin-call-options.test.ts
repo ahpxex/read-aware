@@ -8,7 +8,7 @@ import {
 } from "./plugin-call-options";
 import { buildPluginContext } from "./plugin-context";
 import { PluginLifecycleController } from "./plugin-lifecycle";
-import * as navigation from "../../library/lib/book-content-navigation";
+import * as navigation from "@/features/library/lib/book-content-navigation";
 
 test("every supported option slot strips local signals, preserves guards and receives authoritative RPC signals", () => {
   const caller = new AbortController(),

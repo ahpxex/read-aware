@@ -11,7 +11,7 @@ import {
   clearStoredConversationInsights,
   getStoredConversationInsights,
   putStoredConversationInsights,
-} from "../../lib/conversation-insights-store";
+} from "@/features/ai/lib/conversation-insights-store";
 import {
   GLOBAL_CONVERSATION_ID,
   isGlobalThreadId,
@@ -19,11 +19,11 @@ import {
   loadAllConversations,
   loadConversation,
   titleConversation,
-} from "../../lib/conversation-store";
-import type { ChatMessage } from "../../lib/chat-types";
+} from "@/features/ai/lib/conversation-store";
+import type { ChatMessage } from "@/features/ai/lib/chat-types";
 
 export { GLOBAL_CONVERSATION_ID };
-export { clearStoredConversationInsights } from "../../lib/conversation-insights-store";
+export { clearStoredConversationInsights } from "@/features/ai/lib/conversation-insights-store";
 
 /** threadKey（`book:<id>` | `global:<threadId>`）↔ 会话存储 id（前缀剥掉）。 */
 function threadKeyToStoreId(threadKey: string): string {

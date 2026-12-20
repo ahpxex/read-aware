@@ -2,9 +2,9 @@ import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useSta
 import type { Bookmark, ReadingLocation } from "@read-aware/core";
 import { Button, ScrollArea, SearchField, useToast, type VirtualRowsHandle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import type { Annotation } from "../../annotations";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import type { Annotation } from "@/features/annotations";
 import { useContentsSearch } from "../hooks/useContentsSearch";
 import { useRememberedSearchQuery } from "../hooks/useRememberedSearchQuery";
 import { useSearchListPlace } from "../hooks/useSearchListPlace";

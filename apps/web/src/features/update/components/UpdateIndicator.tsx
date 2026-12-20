@@ -1,6 +1,6 @@
 import { ArrowCircleDown, WarningCircle } from "@phosphor-icons/react";
 import { Button, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { useSoftwareUpdate } from "../hooks/useSoftwareUpdate";
 
 export function UpdateIndicator() {

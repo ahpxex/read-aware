@@ -1,7 +1,7 @@
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
-import { onLocalKVCommit } from "../../../platform/local-store";
-import { onSecretCommit } from "../../../platform/secret-store";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
+import { onLocalKVCommit } from "@/platform/local-store";
+import { onSecretCommit } from "@/platform/secret-store";
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 const storage = new Map<string, string>();
@@ -22,7 +22,7 @@ import {
   pluginModelIds,
   savePluginModel,
 } from "./ai-config";
-import { hydrateSecrets, getSecret, setSecret, deleteSecret } from "../../../platform/secret-store";
+import { hydrateSecrets, getSecret, setSecret, deleteSecret } from "@/platform/secret-store";
 
 beforeAll(() => hydrateSecrets());
 beforeEach(() => storage.clear());

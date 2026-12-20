@@ -1,5 +1,5 @@
 import type { ReadingSelectionSnapshot } from "@read-aware/core";
-import { rangeContentRects } from "../../../../foliate-js/src/range-rects";
+import { rangeContentRects } from "@foliate/range-rects";
 
 export type SelectionOverlayRect = {
   left: number;

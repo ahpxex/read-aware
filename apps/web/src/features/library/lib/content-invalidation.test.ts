@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { localKV, flushLocalKV } from "../../../platform/local-store";
-import { bindVirtualBook, resolveContentProvider } from "../../plugins/lib/virtual-books";
-import { buildPluginContext } from "../../plugins/runtime/plugin-context";
-import { buildVirtualFoliateBook } from "../../reader/lib/virtual-book";
+import { localKV, flushLocalKV } from "@/platform/local-store";
+import { bindVirtualBook, resolveContentProvider } from "@/features/plugins/lib/virtual-books";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { buildVirtualFoliateBook } from "@/features/reader/lib/virtual-book";
 import { registerActiveBookContent, virtualContentVersion, withBookContent } from "./book-content-source";
 import { contentInvalidationRevision } from "./content-invalidation";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { createReaderPort } from "../../ai/agent/ports/reader-port";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { createReaderPort } from "@/features/ai/agent/ports/reader-port";
 
 test("formal plugin invalidation bypasses stale active content and rejects a read invalidated in flight", async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "window");

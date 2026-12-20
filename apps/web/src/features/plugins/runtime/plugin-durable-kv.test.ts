@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { pluginDurableKV } from "./plugin-durable-kv";
 import { PluginLifecycleController } from "./plugin-lifecycle";
-import { deferred } from "../../../../tests/helpers/profile-host";
+import { deferred } from "@tests/helpers/profile-host";
 
 test("durable private reads settle writes and namespace even path-looking keys literally", async () => {
   const lifecycle = new PluginLifecycleController([]);

@@ -15,7 +15,12 @@
  * once the reader reaches or crosses it.
  */
 
-import { compareCfiStarts, readingProgressFraction, type LibraryBookRow, type ReaderProgress } from "../../library";
+import {
+  compareCfiStarts,
+  readingProgressFraction,
+  type LibraryBookRow,
+  type ReaderProgress,
+} from "@/features/library";
 import { tocLabelForHref } from "./epub-utils";
 import type { ReadingCursor, TocEntry } from "./reader-types";
 

@@ -5,7 +5,7 @@ import {
   swipePageStep,
   swipeReleaseVelocity,
   type SwipeSample,
-} from "../foliate-js/src/page-swipe.js";
+} from "@foliate/page-swipe.js";
 
 const PAGE = 400;
 const FRAME_MS = 8; // a 120 Hz touch screen

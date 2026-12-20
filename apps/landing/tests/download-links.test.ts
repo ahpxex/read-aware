@@ -8,7 +8,7 @@
  * actually uploads for a stable tag, and iOS must go to TestFlight.
  */
 import { describe, expect, test } from "bun:test";
-import { DOWNLOADS, REPO_URL, TESTFLIGHT_URL, type DownloadLink } from "../src/lib/releases";
+import { DOWNLOADS, REPO_URL, TESTFLIGHT_URL, type DownloadLink } from "@/lib/releases";
 
 type Step = { name?: string; id?: string; run?: string; with?: { files?: string } };
 /** A job; one that calls a reusable workflow has no steps of its own. */

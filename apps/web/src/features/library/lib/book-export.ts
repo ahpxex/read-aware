@@ -1,4 +1,4 @@
-import type { BookExportResult } from "../../../platform/book-export";
+import type { BookExportResult } from "@/platform/book-export";
 import type { LibraryBook } from "./library-types";
 
 /** Counts of a bulk export's outcomes, for its notice. */

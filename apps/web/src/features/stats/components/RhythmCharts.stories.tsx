@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { emptyHourBuckets } from "../../reader/lib/reading-stats";
+import { emptyHourBuckets } from "@/features/reader/lib/reading-stats";
 import type { WeekdayBucket } from "../lib/reading-insights";
 import { TimeOfDayChart, WeekdayChart } from "./RhythmCharts";
 

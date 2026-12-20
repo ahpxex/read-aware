@@ -1,13 +1,13 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginContext, PluginReactionEvent } from "@read-aware/plugin-types";
 import { buildPluginContext } from "./plugin-context";
-import { actorCause, eventCause, stampEventCause } from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import * as resources from "../../../services/resources";
-import * as ipc from "../../../platform/ipc";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { emitAppEvent } from "../../../platform/app-events";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { actorCause, eventCause, stampEventCause } from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
+import * as resources from "@/services/resources";
+import * as ipc from "@/platform/ipc";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { emitAppEvent } from "@/platform/app-events";
+import { deferred } from "@tests/helpers/entity-host";
 
 test("event contexts retain the activation's permissions and resource owner, and stamp real reading commands across await", async () => {
   const makeOwner = resources.createResourceOwner;
@@ -68,7 +68,7 @@ test("event contexts retain the activation's permissions and resource owner, and
 });
 
 test("book-scoped emphasis can clear its own marks through a live reaction and rejects feedback loops", async () => {
-  const { readingEmphasis } = await import("../../../domain/reading-emphasis");
+  const { readingEmphasis } = await import("@/domain/reading-emphasis");
   const range = { bookId: "b", contentVersion: "v", cfi: "epubcfi(/6/2)" };
   const session = readingRuntime.begin("b");
   const detach = readingRuntime.attach(session, { navigate: async () => range, step: async () => range }, range);
@@ -444,8 +444,8 @@ test("public document observation follows an event-bound transaction and refuses
 });
 
 test("scoped time sampling keeps the public reaction lease until async delivery finishes", async () => {
-  const { readingTimeObserver } = await import("../../../domain/reading-time");
-  const { ReadingTimeObserver } = await import("../../../domain/reading-time-observer");
+  const { readingTimeObserver } = await import("@/domain/reading-time");
+  const { ReadingTimeObserver } = await import("@/domain/reading-time-observer");
   const errors: unknown[] = [],
     entered = deferred(),
     gate = deferred();
@@ -506,7 +506,7 @@ test("scoped time sampling keeps the public reaction lease until async delivery 
 });
 
 test("workspace reactions survive await and retain their cycle on retirement null", async () => {
-  const { workspace } = await import("../../../services/workspace");
+  const { workspace } = await import("@/services/workspace");
   const runtime = buildPluginContext(
     {
       id: "workspace-reaction",
@@ -526,7 +526,7 @@ test("workspace reactions survive await and retain their cycle on retirement nul
     search: { open: false, query: "" },
     selection: { active: false, bookIds: [] },
   };
-  let source: import("../../../platform/domain-actor").DomainActor = "system";
+  let source: import("@/platform/domain-actor").DomainActor = "system";
   const binding = workspace.bind(
     {
       prepare: async () => {},
@@ -579,7 +579,7 @@ test("workspace reactions survive await and retain their cycle on retirement nul
 });
 
 test("conversation runtime stop feedback retains the public reaction across await", async () => {
-  const { conversationRuntime } = await import("../../../domain/conversation-control");
+  const { conversationRuntime } = await import("@/domain/conversation-control");
   const target = { kind: "global" as const, id: "thread-reaction-proof" };
   const binding = conversationRuntime.bind(target);
   const runtime = buildPluginContext(

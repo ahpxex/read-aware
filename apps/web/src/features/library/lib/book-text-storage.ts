@@ -10,8 +10,8 @@
  * splits and joins them, so its callers deal in whole texts.
  */
 import { AppError, searchChapters, type ChapterHit, type ChapterLayout } from "@read-aware/core";
-import { invoke } from "../../../platform/ipc";
-import type { SectionOutline } from "../../reader";
+import { invoke } from "@/platform/ipc";
+import type { SectionOutline } from "@/features/reader";
 import {
   parseNavigation,
   parsePieceCuts,

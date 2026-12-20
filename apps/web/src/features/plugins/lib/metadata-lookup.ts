@@ -9,14 +9,14 @@
  */
 import { AppError, resolvedMetadataValue, type MetadataIdentifier, type EventOrigin } from "@read-aware/core";
 import type { PluginMetadataBook } from "@read-aware/plugin-types";
-import { userDomain } from "../../../domain";
-import { recordProvidedMetadata } from "../../../domain/library-metadata";
-import { recordProvidedCover } from "../../../domain/library-covers";
-import { onDomainEventBroadcast } from "../../../platform/domain-events";
-import { createLogger } from "../../../platform/logger";
+import { userDomain } from "@/domain";
+import { recordProvidedMetadata } from "@/domain/library-metadata";
+import { recordProvidedCover } from "@/domain/library-covers";
+import { onDomainEventBroadcast } from "@/platform/domain-events";
+import { createLogger } from "@/platform/logger";
 import { listMetadataProviders } from "../state/plugin-store";
-import { provideMetadataProviders } from "../../../domain/metadata-providers";
-import { contributionText } from "../../../i18n/plugin-text";
+import { provideMetadataProviders } from "@/domain/metadata-providers";
+import { contributionText } from "@/i18n/plugin-text";
 
 const log = createLogger("plugins");
 

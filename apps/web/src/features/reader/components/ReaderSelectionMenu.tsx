@@ -3,26 +3,26 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
-import { useAskAiEnabled } from "../../ai/hooks/useAskAiEnabled";
-import { MenuOverflow, type MenuOverflowEntry } from "../../menus/components/MenuOverflow";
-import { CORE_MENU_ITEMS, coreMenuMeta } from "../../menus/lib/menu-registry";
+import { useTranslation } from "@/i18n";
+import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
+import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
+import { CORE_MENU_ITEMS, coreMenuMeta } from "@/features/menus/lib/menu-registry";
 import {
   CORE_OVERFLOW_DEFAULTS,
   menuConfigAtom,
   pluginMenuId,
   resolveSurfaceLayout,
-} from "../../menus/state/menu-config";
-import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
-import { runPluginContribution } from "../../plugins/lib/run-result";
-import type { SelectionActionInput } from "../../plugins/lib/plugin-types";
-import { selectionActionsAtom } from "../../plugins/state/plugin-store";
+} from "@/features/menus/state/menu-config";
+import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
+import { runPluginContribution } from "@/features/plugins/lib/run-result";
+import type { SelectionActionInput } from "@/features/plugins/lib/plugin-types";
+import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import { useSystemTextMenuItems, type SystemTextHandlers } from "../hooks/useSystemTextActions";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
-import { contributionText } from "../../../i18n/plugin-text";
-import { useReadingAiControls } from "../../ai/hooks/useReadingAiControls";
-import { READING_AI_ICONS } from "../../ai/lib/reading-ai-icons";
+import { contributionText } from "@/i18n/plugin-text";
+import { useReadingAiControls } from "@/features/ai/hooks/useReadingAiControls";
+import { READING_AI_ICONS } from "@/features/ai/lib/reading-ai-icons";
 
 /**
  * 菜单只消费选区的锚点/文本/CFI —— 收窄类型后，逐句模式可以把静息句

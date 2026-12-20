@@ -5,9 +5,9 @@ import { authorizePluginNetworkUrl } from "../lib/plugin-network-policy";
 import { flattenPluginRequest, MAX_PLUGIN_NETWORK_BODY_BYTES } from "./plugin-network-wire";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PLUGIN_NETWORK_LIMITS, PluginNetworkRequests } from "./plugin-network-requests";
-import { NETWORK_TRANSFER_LIMITS, networkTransferBudget } from "../../../services/network-transfer-budget";
-import { NETWORK_RETRY_POLICY, NetworkRetry } from "../../../services/network-retry";
-import { createLogger } from "../../../platform/logger";
+import { NETWORK_TRANSFER_LIMITS, networkTransferBudget } from "@/services/network-transfer-budget";
+import { NETWORK_RETRY_POLICY, NetworkRetry } from "@/services/network-retry";
+import { createLogger } from "@/platform/logger";
 
 const MAX_REDIRECTS = 10;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);

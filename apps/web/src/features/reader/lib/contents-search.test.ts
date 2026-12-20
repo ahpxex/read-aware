@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Bookmark, BookLocationHit, BookTocEntry } from "@read-aware/core";
-import type { Annotation } from "../../annotations/lib/annotation-types";
+import type { Annotation } from "@/features/annotations/lib/annotation-types";
 import {
   sectionChapterLabels,
   chapterNumber,

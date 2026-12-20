@@ -5,7 +5,7 @@ import {
   type HeaderFooterItem,
   type HeaderFooterPosition,
   type HeaderFooterSettings,
-} from "../../../domain/settings/header-footer-settings";
+} from "@/domain/settings/header-footer-settings";
 
 function cloneSlots(settings: HeaderFooterSettings): Record<HeaderFooterPosition, HeaderFooterItem[]> {
   const slots = {} as Record<HeaderFooterPosition, HeaderFooterItem[]>;

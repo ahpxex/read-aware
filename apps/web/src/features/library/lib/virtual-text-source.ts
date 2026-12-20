@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import { getVirtualBookBinding, resolveContentProvider } from "../../plugins/lib/virtual-books";
+import { getVirtualBookBinding, resolveContentProvider } from "@/features/plugins/lib/virtual-books";
 import { virtualSourceRevision } from "./content-invalidation";
 import { withBookContent } from "./book-content-source";
 import type { TextSource } from "./book-text-repository";

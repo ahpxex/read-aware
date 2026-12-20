@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { AppError, type BookTextSnapshot, type BookTextTaskSnapshot } from "@read-aware/core";
 import { BookTextTaskOwner } from "./book-text-tasks";
-import { actorCause, eventCause, causalActor } from "../../../platform/domain-actor";
+import { actorCause, eventCause, causalActor } from "@/platform/domain-actor";
 import type { TextPreparationOptions } from "./book-text-repository";
 
 function deferred<T>() {

@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { createSettingsDomain } from "./domain";
-import { localKV, onLocalKVWrite } from "../../platform/local-store";
-import { onAppEvent } from "../../platform/app-events";
-import { appSettingsAtom, generalSettingsAtom, shelfViewAtom, shortcutBindingsAtom } from "../../state/ui";
-import { SHORTCUT_BINDINGS_KEY } from "../../features/settings/lib/shortcut-bindings";
-import { DEFAULT_SHELF_VIEW, SHELF_VIEW_KEY } from "../../features/shelf/lib/shelf-view";
-import { APP_SETTINGS_KEY, DEFAULT_APP_SETTINGS } from "../../features/settings/lib/app-settings";
-import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "../../features/settings/lib/general-settings";
-import { buildPluginSettingsView } from "../../features/plugins/lib/plugin-settings";
-import { withPluginDataUpdate } from "../../platform/plugin-data-access";
-import { installedPluginsAtom } from "../../features/plugins/state/plugin-store";
+import { localKV, onLocalKVWrite } from "@/platform/local-store";
+import { onAppEvent } from "@/platform/app-events";
+import { appSettingsAtom, generalSettingsAtom, shelfViewAtom, shortcutBindingsAtom } from "@/state/ui";
+import { SHORTCUT_BINDINGS_KEY } from "@/features/settings/lib/shortcut-bindings";
+import { DEFAULT_SHELF_VIEW, SHELF_VIEW_KEY } from "@/features/shelf/lib/shelf-view";
+import { APP_SETTINGS_KEY, DEFAULT_APP_SETTINGS } from "@/features/settings/lib/app-settings";
+import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
+import { buildPluginSettingsView } from "@/features/plugins/lib/plugin-settings";
+import { withPluginDataUpdate } from "@/platform/plugin-data-access";
+import { installedPluginsAtom } from "@/features/plugins/state/plugin-store";
 import type { SettingsObservation } from "@read-aware/core";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));

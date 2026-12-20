@@ -22,8 +22,8 @@
  * plugin-contributed palette.
  */
 
-import type { ReaderPalette } from "../../settings/lib/reader-theme";
-import type { FixedLayoutColor } from "../../settings/lib/reader-settings";
+import type { ReaderPalette } from "@/features/settings/lib/reader-theme";
+import type { FixedLayoutColor } from "@/features/settings/lib/reader-settings";
 
 /**
  * What the engine renders with: `background` alone tints the paper, adding a

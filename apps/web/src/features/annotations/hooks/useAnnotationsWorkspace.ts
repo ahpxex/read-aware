@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import type { LibraryBook } from "../../library";
-import { chapterAnchorsFromToc, type ChapterAnchor, type MarksFilter } from "../../reader";
+import { userDomain } from "@/domain";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import type { LibraryBook } from "@/features/library";
+import { chapterAnchorsFromToc, type ChapterAnchor, type MarksFilter } from "@/features/reader";
 import { isReaderMark } from "../lib/annotation-types";
 import { groupMarksByBook, type BookMarks } from "../lib/marks-by-book";
 import {

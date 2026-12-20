@@ -1,4 +1,4 @@
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { expect, spyOn, test } from "bun:test";
 import { buildPluginContext } from "./plugin-context";
 

@@ -8,13 +8,13 @@
  * story-only, and every value is derived from a fixed seed, so the shape of
  * the charts is identical on every mount.
  */
-import type { LibraryBook } from "../../library/lib/library-types";
+import type { LibraryBook } from "@/features/library/lib/library-types";
 import {
   emptyHourBuckets,
   localDayKey,
   type BookReadingStats,
   type ReadingStatsStore,
-} from "../../reader/lib/reading-stats";
+} from "@/features/reader/lib/reading-stats";
 import type { AnnotationCounts } from "../hooks/useAnnotationCounts";
 
 /**

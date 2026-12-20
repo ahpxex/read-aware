@@ -1,8 +1,8 @@
-import { copyEventCause } from "../../../../platform/domain-actor";
+import { copyEventCause } from "@/platform/domain-actor";
 import { restricted, restrictSurface } from "../plugin-restricted-surface";
-import type { PluginContext } from "../../lib/plugin-types";
-import { pluginObjectAccessDenied } from "../../../../domain/plugin-object-access";
-import { createLogger } from "../../../../platform/logger";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";
+import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
 const log = createLogger("plugins");

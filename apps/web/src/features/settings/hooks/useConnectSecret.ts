@@ -9,8 +9,8 @@
  * lingers in mounted state after it stops being the question.
  */
 import { useState } from "react";
-import { useTranslation } from "../../../i18n";
-import { InvalidRecoveryKeyError, parseRecoveryKey } from "../../../platform/sync/recovery-key";
+import { useTranslation } from "@/i18n";
+import { InvalidRecoveryKeyError, parseRecoveryKey } from "@/platform/sync/recovery-key";
 import {
   MIN_PASSPHRASE_LENGTH,
   NoAccountKeysError,

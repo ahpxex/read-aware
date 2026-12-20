@@ -1,4 +1,4 @@
-import { customSchemeUrl } from "../../../platform/custom-scheme";
+import { customSchemeUrl } from "@/platform/custom-scheme";
 import type { LibraryBook, LibraryBookRow } from "./library-types";
 
 /**

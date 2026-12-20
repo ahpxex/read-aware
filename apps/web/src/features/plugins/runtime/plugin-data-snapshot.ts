@@ -1,5 +1,5 @@
-import { invoke } from "../../../platform/ipc";
-import { flushLocalKV, restoreLocalKVTransaction } from "../../../platform/local-store";
+import { invoke } from "@/platform/ipc";
+import { flushLocalKV, restoreLocalKVTransaction } from "@/platform/local-store";
 import type { PluginDocumentSnapshotRow } from "./plugin-backend";
 
 export const PLUGIN_SCHEMA_KEY_PREFIX = "read-aware-plugin-host.schema.";

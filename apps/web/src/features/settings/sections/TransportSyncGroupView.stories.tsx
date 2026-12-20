@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { SyncProfile } from "../../../platform/sync/sync-store";
-import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
-import { backlog, failed, idle, uploadingBook } from "../../sync/components/sync.fixtures";
-import type { SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
+import type { SyncProfile } from "@/platform/sync/sync-store";
+import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
+import { backlog, failed, idle, uploadingBook } from "@/features/sync/components/sync.fixtures";
+import type { SyncBookBacklogRow } from "@/features/sync/hooks/useSyncStatus";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { TransportSyncGroupView } from "./TransportSyncGroupView";
 

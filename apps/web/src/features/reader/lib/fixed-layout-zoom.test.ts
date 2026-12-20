@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { lockedAxisOfPage } from "../../../../foliate-js/src/fixed-zoom";
+import { lockedAxisOfPage } from "@foliate/fixed-zoom";
 import { ZOOM_FACTOR_MAX, ZOOM_FACTOR_MIN, stepZoomFactor, wheelPansView, wheelZoomRatio } from "./fixed-layout-zoom";
 
 describe("zoom steps", () => {

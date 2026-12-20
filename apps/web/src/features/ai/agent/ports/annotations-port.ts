@@ -5,7 +5,7 @@
  * the origin stamp and the list invalidation.
  */
 import type { AnnotationsPort } from "@read-aware/agent";
-import { createDomainApi } from "../../../../domain";
+import { createDomainApi } from "@/domain";
 
 export function createAnnotationsPort(): AnnotationsPort {
   const annotations = createDomainApi("agent").annotations;

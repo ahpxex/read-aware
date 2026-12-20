@@ -6,7 +6,7 @@ import {
   type WebProvider,
   type WebSearchResult,
 } from "@read-aware/agent";
-import { createRequestCache } from "../../../platform/request-cache";
+import { createRequestCache } from "@/platform/request-cache";
 
 /** Cache complete provider responses, before excerpt slicing, so nextOffset
  * reuses the same page snapshot instead of downloading that page again. */

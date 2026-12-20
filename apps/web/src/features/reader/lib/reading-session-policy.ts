@@ -16,7 +16,7 @@
  * projection's last-observed-wins rule means a late close can never
  * overwrite a newer position from elsewhere.
  */
-import { localDayKey, localHour } from "../../../platform/reading-session";
+import { localDayKey, localHour } from "@/platform/reading-session";
 
 /** How often accumulated time is accrued into the store's buffer. */
 export const TICK_MS = 20_000;

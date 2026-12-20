@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { getPDFMetadata } from "../foliate-js/src/pdf-metadata.js";
-import { createPDFPageListLoader, makePDFTOCItem, resolvePDFHref } from "../foliate-js/src/pdf-navigation.js";
+import { getPDFMetadata } from "@foliate/pdf-metadata.js";
+import { createPDFPageListLoader, makePDFTOCItem, resolvePDFHref } from "@foliate/pdf-navigation.js";
 import { makePDFFixture } from "./fixtures/foliate-pdf.js";
-import type { PDFDocument } from "../foliate-js/src/vendor/pdfjs/pdf.mjs";
+import type { PDFDocument } from "@foliate/vendor/pdfjs/pdf.mjs";
 
 test("PDF metadata validates third-party values without losing titles or authors", () => {
   const title = { en: "Title", zh: "标题" };

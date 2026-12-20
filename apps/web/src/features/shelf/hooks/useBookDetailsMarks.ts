@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "../../../domain";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { isReaderMark, type Annotation, type Highlight, type Note } from "../../annotations";
-import { chapterAnchorsFromToc, type ChapterAnchor } from "../../reader";
+import { userDomain } from "@/domain";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { isReaderMark, type Annotation, type Highlight, type Note } from "@/features/annotations";
+import { chapterAnchorsFromToc, type ChapterAnchor } from "@/features/reader";
 
 const log = createLogger("shelf");
 

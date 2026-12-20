@@ -18,14 +18,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useAtomValue } from "jotai";
-import { fixedLayoutViewsAtom } from "../../../state/ui";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { createLogger } from "../../../platform/logger";
+import { fixedLayoutViewsAtom } from "@/state/ui";
+import type { DomainActor } from "@/platform/domain-actor";
+import { createLogger } from "@/platform/logger";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
 import { readingRenderContext } from "../lib/reading-render-context";
 import { createZoomFeedback, type ZoomFeedback } from "../lib/zoom-feedback";
-import { saveFixedLayoutFocus, saveFixedLayoutLock, saveFixedLayoutZoom } from "../../../domain/reading-zoom";
-import type { ViewFocus } from "../../../../foliate-js/src/fixed-layout";
+import { saveFixedLayoutFocus, saveFixedLayoutLock, saveFixedLayoutZoom } from "@/domain/reading-zoom";
+import type { ViewFocus } from "@foliate/fixed-layout";
 import {
   DEFAULT_FIXED_LAYOUT_ZOOM,
   clampZoomFactor,

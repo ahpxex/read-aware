@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import type { MenuOverflowEntry } from "../../menus/components/MenuOverflow";
+import type { MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
 
 /**
  * One atomized contextual header action: the inline icon plus its dots-menu

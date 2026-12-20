@@ -7,12 +7,12 @@
  * reactively, which is what makes enable/disable instant.
  */
 import { atom, getDefaultStore, type Getter, type Setter } from "jotai";
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
-import { createLogger } from "../../../platform/logger";
-import type { VirtualBookContent } from "../../reader/lib/virtual-book";
+import { createLogger } from "@/platform/logger";
+import type { VirtualBookContent } from "@/features/reader/lib/virtual-book";
 import type {
   ContributionKey,
   InstalledPlugin,
@@ -623,7 +623,7 @@ export function closePluginDialog(requestId: string): boolean {
 // ─── Install consent (docs/plugins/plugin-system.md §2/§4) ───────────────────────────
 
 import type { PluginManifest } from "../lib/plugin-types";
-import { settled } from "../../../platform/write-settlement";
+import { settled } from "@/platform/write-settlement";
 
 export type PluginInstallConsentRequest = {
   manifest: PluginManifest;

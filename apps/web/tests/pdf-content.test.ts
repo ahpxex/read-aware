@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import { readPDFReferences, readPDFPageText } from "../foliate-js/src/pdf-content";
-import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
-import { contentCFI } from "../foliate-js/src/content-navigation";
-import { resolvePDFHref } from "../foliate-js/src/pdf-navigation";
-import type { Book } from "../foliate-js/src/book";
-import type { PDFPage } from "../foliate-js/src/vendor/pdfjs/pdf.mjs";
-import { listReferencesInBook, readReferenceInBook } from "../src/features/library/lib/book-references";
+import { readPDFReferences, readPDFPageText } from "@foliate/pdf-content";
+import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "@foliate/content-budget";
+import { contentCFI } from "@foliate/content-navigation";
+import { resolvePDFHref } from "@foliate/pdf-navigation";
+import type { Book } from "@foliate/book";
+import type { PDFPage } from "@foliate/vendor/pdfjs/pdf.mjs";
+import { listReferencesInBook, readReferenceInBook } from "@/features/library/lib/book-references";
 import { withDom } from "./helpers/foliate-dom";
 
 const source = { bookId: "pdf", contentVersion: "sha256:fixture", sectionIndex: 0 };

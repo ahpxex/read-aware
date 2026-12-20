@@ -2,12 +2,12 @@ import { createPluginJobs } from "../plugin-jobs";
 import { createPluginChanges } from "../plugin-changes";
 import { createPluginTransactions } from "../plugin-transactions";
 import type { PluginServiceParticipant } from "../plugin-services";
-import type { DomainActorOwners } from "../../../../domain/actor-owners";
+import type { DomainActorOwners } from "@/domain/actor-owners";
 import { PluginEventReactions } from "../plugin-event-reactions";
-import type { DomainActor } from "../../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import type { PluginActionRegistration, PluginCallOptions } from "@read-aware/plugin-types";
 import { pluginOperationSignal } from "../plugin-call-options";
-import { readerReferencePreview } from "../../../../services/reader-reference-preview";
+import { readerReferencePreview } from "@/services/reader-reference-preview";
 import {
   AppError,
   domainGrantsFromPermissions,
@@ -15,14 +15,19 @@ import {
   type SettingsAccessPolicy,
 } from "@read-aware/core";
 import { PluginContributionReactions } from "../plugin-contribution-reactions";
-import type { HostActionRegistration } from "../../state/interactive-contribution-registry";
-import { createResourceOwner } from "../../../../services/resources";
-import { registerPluginImageOwner } from "../../lib/plugin-image-owner";
-import { registerPluginFileDropOwner } from "../../lib/plugin-file-drop";
-import { createBookImportTasks } from "../../../../domain/library-import-tasks";
-import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "../../../../domain";
-import type { PluginBookAccess, PluginContext, PluginDisposable, PluginManifest } from "../../lib/plugin-types";
-import { pluginNameText } from "../../../../i18n/plugin-text";
+import type { HostActionRegistration } from "@/features/plugins/state/interactive-contribution-registry";
+import { createResourceOwner } from "@/services/resources";
+import { registerPluginImageOwner } from "@/features/plugins/lib/plugin-image-owner";
+import { registerPluginFileDropOwner } from "@/features/plugins/lib/plugin-file-drop";
+import { createBookImportTasks } from "@/domain/library-import-tasks";
+import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "@/domain";
+import type {
+  PluginBookAccess,
+  PluginContext,
+  PluginDisposable,
+  PluginManifest,
+} from "@/features/plugins/lib/plugin-types";
+import { pluginNameText } from "@/i18n/plugin-text";
 import { createPluginDocuments } from "../plugin-documents";
 import { PluginDocumentObserver } from "../plugin-document-observer";
 import { createPluginLogging } from "../plugin-logging";
@@ -34,11 +39,11 @@ import {
   type CurrentBookSnapshot,
   type PluginBookAccessFenceOptions,
   type PluginBookAccessPolicy,
-} from "../../../../domain/plugin-object-access";
-import { readingRuntime } from "../../../../domain/reading-runtime";
-import { settled } from "../../../../platform/write-settlement";
+} from "@/domain/plugin-object-access";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { settled } from "@/platform/write-settlement";
 import { pluginStoragePrefix } from "./helpers";
-import { createLogger } from "../../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugins");
 

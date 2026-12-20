@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { readingPageLocator, readingPagePosition, readingPagination } from "./reading-pagination";
-import { SectionProgress } from "../../../../foliate-js/src/progress";
+import { SectionProgress } from "@foliate/progress";
 import { attachReadingEngine, createReadingEngineAdapter } from "./reading-engine-adapter";
 import type { FoliateView } from "./foliate-engine";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 
 function fixture() {
   const view = Object.assign(new EventTarget(), {

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { useHeldValue } from "../../../hooks/useHeldValue";
-import { useTranslation } from "../../../i18n";
+import { useHeldValue } from "@/hooks/useHeldValue";
+import { useTranslation } from "@/i18n";
 import type { ChatActivityPart } from "../lib/chat-activity";
 import { useChatToolLabel } from "./useChatToolLabel";
 

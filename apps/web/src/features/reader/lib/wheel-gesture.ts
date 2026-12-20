@@ -1,4 +1,4 @@
-import type { WheelPhaseEdge } from "../../../platform/wheel-phase";
+import type { WheelPhaseEdge } from "@/platform/wheel-phase";
 
 /**
  * Turns a continuous wheel/trackpad delta stream into discrete, once-per-gesture

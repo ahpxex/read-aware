@@ -1,9 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
 import type { MemoryObservation, PluginPermission } from "@read-aware/core";
-import * as domain from "../../../domain/identity-consolidation";
+import * as domain from "@/domain/identity-consolidation";
 import { buildPluginContext } from "./plugin-context";
-import { identityHost } from "../../../../tests/helpers/identity-host";
-import { deferred } from "../../../../tests/helpers/entity-host";
+import { identityHost } from "@tests/helpers/identity-host";
+import { deferred } from "@tests/helpers/entity-host";
 
 test("profile inspection and observation require a memory grant and keep stale provenance out of the curated contract", async () => {
   const host = identityHost(),

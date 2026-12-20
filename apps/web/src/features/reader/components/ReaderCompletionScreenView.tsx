@@ -23,17 +23,17 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { ArrowLeft, CheckCircle, Sparkle, X } from "@phosphor-icons/react";
 import { Body, Button, Caption, Display, Heading, IconButton, InlineError, useToast } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation, describeError } from "../../../i18n";
-import { readingStatsAtom } from "../../../state/ui";
-import { computeBookInsights } from "../../stats/lib/reading-insights";
+import { useTranslation, describeError } from "@/i18n";
+import { readingStatsAtom } from "@/state/ui";
+import { computeBookInsights } from "@/features/stats/lib/reading-insights";
 import { emptyBookStats } from "../lib/reading-stats";
-import { useReaderPalette } from "../../settings/hooks/useReaderPalette";
-import type { ReaderTheme } from "../../settings/lib/reader-settings";
-import type { LibraryBook } from "../../library/lib/library-types";
-import type { Annotation } from "../../annotations/lib/annotation-types";
-import { userDomain } from "../../../domain";
-import { createLogger } from "../../../platform/logger";
-import { askAiRequestAtom } from "../../ai/state/chat-intent";
+import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
+import type { ReaderTheme } from "@/features/settings/lib/reader-settings";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { Annotation } from "@/features/annotations/lib/annotation-types";
+import { userDomain } from "@/domain";
+import { createLogger } from "@/platform/logger";
+import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 
 const log = createLogger("reader");
 

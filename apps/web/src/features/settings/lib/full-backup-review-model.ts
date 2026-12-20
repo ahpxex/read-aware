@@ -4,7 +4,7 @@ import type {
   BackupProgramDataFacts,
   BackupProgramFacts,
   BackupSide,
-} from "../../plugins/runtime/backup-program-review";
+} from "@/features/plugins/runtime/backup-program-review";
 import type { BackupCredentialChoice } from "./full-backup-apply";
 import type { FullBackupReview } from "./full-backup-import-task";
 import type { BackupCredentialFacts, BackupReviewPage } from "./backup-review-types";

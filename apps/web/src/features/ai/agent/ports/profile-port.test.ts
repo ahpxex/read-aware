@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import * as domain from "../../../../domain/user-profile";
-import * as identity from "../../../../domain/identity-consolidation";
-import { identityHost } from "../../../../../tests/helpers/identity-host";
+import * as domain from "@/domain/user-profile";
+import * as identity from "@/domain/identity-consolidation";
+import { identityHost } from "@tests/helpers/identity-host";
 import { createProfilePort } from "./profile-port";
-import { buildPluginContext } from "../../../plugins/runtime/plugin-context";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import type { PluginPermission } from "@read-aware/plugin-types";
-import { deferred, profileHost } from "../../../../../tests/helpers/profile-host";
+import { deferred, profileHost } from "@tests/helpers/profile-host";
 
 test("prompt, onboarding, plugin pages and observations share the profile service with permission and retirement guards", async () => {
   const host = await profileHost("Reader profile");

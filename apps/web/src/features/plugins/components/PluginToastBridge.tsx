@@ -6,10 +6,10 @@
  */
 import { useEffect } from "react";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { setPluginToastHandler } from "../lib/plugin-toast";
-import { contributionText } from "../../../i18n/plugin-text";
-import { describeErrorCode } from "../../../i18n/describe-error";
+import { contributionText } from "@/i18n/plugin-text";
+import { describeErrorCode } from "@/i18n/describe-error";
 
 export function PluginToastBridge() {
   const { toast } = useToast();

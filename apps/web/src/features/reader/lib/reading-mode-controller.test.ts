@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { ReadingModeController, type ModeFeedback } from "./reading-mode-controller";
-import { eventCause, reactionActor, stampEventCause } from "../../../platform/domain-actor";
+import { eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
 
 const descriptor = {
   key: "sentences:mode",

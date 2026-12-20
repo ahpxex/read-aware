@@ -43,8 +43,8 @@ afterAll(() => {
 
 test("a section request opening the closed dialog on a phone lands on that page", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
-  const { settingsSectionRequestAtom } = await import("../../state/ui");
-  const { initI18n } = await import("../../i18n");
+  const { settingsSectionRequestAtom } = await import("@/state/ui");
+  const { initI18n } = await import("@/i18n");
   await initI18n("en");
   const store = createStore();
   const container = dom.window.document.createElement("div");
@@ -77,11 +77,9 @@ test("a section request opening the closed dialog on a phone lands on that page"
 
 test("a page a plugin requests is published as the plugin's doing, not a fresh user click", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
-  const { activeSettingsSectionAtom, settingsSectionRequestAtom, workspaceSourcesAtom } = await import(
-    "../../state/ui"
-  );
-  const { actorCause, causalActor, eventCause } = await import("../../platform/domain-actor");
-  const { initI18n } = await import("../../i18n");
+  const { activeSettingsSectionAtom, settingsSectionRequestAtom, workspaceSourcesAtom } = await import("@/state/ui");
+  const { actorCause, causalActor, eventCause } = await import("@/platform/domain-actor");
+  const { initI18n } = await import("@/i18n");
   await initI18n("en");
   const store = createStore();
   const container = dom.window.document.createElement("div");

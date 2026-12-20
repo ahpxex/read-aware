@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isTauri } from "../../../platform/environment";
+import { isTauri } from "@/platform/environment";
 import {
   onExternalOpenRequest,
   isExternalOpenBatchCurrent,
@@ -8,7 +8,7 @@ import {
 } from "../lib/external-open";
 import type { BookImportSource, LibraryBook } from "../lib/library-types";
 import type { ImportOutcome } from "./useLibraryController";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("external-book-opens");
 

@@ -1,9 +1,9 @@
-import { actorFromEvent, eventCause, mergeEventCauses, stampEventCause } from "../../../platform/domain-actor";
+import { actorFromEvent, eventCause, mergeEventCauses, stampEventCause } from "@/platform/domain-actor";
 import {
   toEffectiveReaderSettings,
   type ReaderSettings,
   type ReaderSettingsPreferences,
-} from "../../settings/lib/reader-settings";
+} from "@/features/settings/lib/reader-settings";
 
 export type ReaderAppearanceInput = {
   bookId: string;

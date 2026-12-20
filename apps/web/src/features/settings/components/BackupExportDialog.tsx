@@ -1,5 +1,5 @@
 import { Body, Button, Dialog, Progress, Stack, TextField } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { useBackupExport } from "../hooks/useBackupExport";
 
 export function BackupExportDialog({

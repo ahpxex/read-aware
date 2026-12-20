@@ -11,7 +11,7 @@ import {
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 const mergeCause = (a: SettingsObservationCause | undefined, b: SettingsObservationCause): SettingsObservationCause =>
   !a

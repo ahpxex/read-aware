@@ -1,15 +1,15 @@
-import { withDomainBackup } from "../../../platform/domain-write-gate";
+import { withDomainBackup } from "@/platform/domain-write-gate";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { TFunction } from "i18next";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
-import * as blobs from "../../../platform/blob-store";
-import * as events from "../../../platform/domain-events";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import * as blobs from "@/platform/blob-store";
+import * as events from "@/platform/domain-events";
 import * as library from "./library-db";
 import { importBook, pendingImportPlaceholder } from "./book-import";
 import type { BookImportSource } from "./library-types";
-import { ResourceOwner, type ResourceAdapter } from "../../../services/resource-owner";
-import { importResourceBook } from "../../../domain/library-resource-import";
+import { ResourceOwner, type ResourceAdapter } from "@/services/resource-owner";
+import { importResourceBook } from "@/domain/library-resource-import";
 
 const source: BookImportSource = {
   kind: "native-resource",

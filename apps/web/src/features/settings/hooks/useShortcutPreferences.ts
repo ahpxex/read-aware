@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import type { SettingChange } from "@read-aware/core";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { describeError } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { describeError } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 import { shortcutSettingPath, shortcutTokens } from "../lib/shortcut-catalog";
 import type { KeyChord, ShortcutId } from "../lib/shortcuts";
 

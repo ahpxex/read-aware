@@ -1,15 +1,10 @@
 import { expect, test } from "bun:test";
-import type { Book } from "../foliate-js/src/book";
-import { contentCFI, searchContentSection } from "../foliate-js/src/content-navigation";
-import {
-  captureContentRange,
-  locateContentRange,
-  readContentRange,
-  resolveContentCFI,
-} from "../foliate-js/src/content-range";
-import { searchLocationsInBook } from "../src/features/library/lib/book-location-search";
-import { contentSections } from "../src/features/library/lib/book-content-sections";
-import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
+import type { Book } from "@foliate/book";
+import { contentCFI, searchContentSection } from "@foliate/content-navigation";
+import { captureContentRange, locateContentRange, readContentRange, resolveContentCFI } from "@foliate/content-range";
+import { searchLocationsInBook } from "@/features/library/lib/book-location-search";
+import { contentSections } from "@/features/library/lib/book-content-sections";
+import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "@foliate/content-budget";
 import { withDom } from "./helpers/foliate-dom";
 
 const options = { offset: 0, limit: 4000, contextChars: 240 };

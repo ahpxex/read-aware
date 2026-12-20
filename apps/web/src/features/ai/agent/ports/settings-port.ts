@@ -1,5 +1,5 @@
 import type { SettingsPort } from "@read-aware/agent";
-import { createDomainApi } from "../../../../domain";
+import { createDomainApi } from "@/domain";
 
 /** Agent adapter over the product-owned Settings Domain. */
 export function createSettingsPort(): SettingsPort {

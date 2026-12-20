@@ -11,8 +11,8 @@ import {
   TextField,
   Toggle,
 } from "@read-aware/ui";
-import { useExternalLink } from "../../../hooks/useExternalLink";
-import { useTranslation } from "../../../i18n";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { useTranslation } from "@/i18n";
 import { useSearchConfig } from "../hooks/useSearchConfig";
 
 export function SearchConfigPanel() {

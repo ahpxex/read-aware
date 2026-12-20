@@ -44,11 +44,11 @@ afterAll(() => {
 });
 
 test("the panel opens on the saved model, and Test Connection tests the form without saving it", async () => {
-  const aiConfig = await import("../../ai/lib/ai-config");
-  const { hydrateSecrets } = await import("../../../platform/secret-store");
+  const aiConfig = await import("@/features/ai/lib/ai-config");
+  const { hydrateSecrets } = await import("@/platform/secret-store");
   const { nativeConnectionTest } = await import("../lib/test-ai-connection");
   const { AIConfigPanel } = await import("./AIConfigPanel");
-  const { initI18n } = await import("../../../i18n");
+  const { initI18n } = await import("@/i18n");
   await initI18n("en");
   await hydrateSecrets();
   // A model the user chose, not the provider's default (none for Custom).

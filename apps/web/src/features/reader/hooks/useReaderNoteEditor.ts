@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Note } from "../../annotations/lib/annotation-types";
-import { createNote } from "../../annotations/lib/annotation-db";
-import { changeObservedAnnotation } from "../../annotations/lib/native-annotation-mutations";
+import type { Note } from "@/features/annotations/lib/annotation-types";
+import { createNote } from "@/features/annotations/lib/annotation-db";
+import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
 import type { ActionTarget } from "../lib/reader-types";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 

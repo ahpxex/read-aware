@@ -2,11 +2,11 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import * as dialog from "../../../platform/native-dialog";
+import * as dialog from "@/platform/native-dialog";
 import { ToastProvider } from "@read-aware/ui";
-import * as environment from "../../../platform/environment";
-import * as ipc from "../../../platform/ipc";
-import { initI18n } from "../../../i18n";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import { initI18n } from "@/i18n";
 import { useBookImport } from "./useBookImport";
 
 const restore: (() => void)[] = [];

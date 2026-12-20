@@ -1,5 +1,5 @@
-import { localKV } from "../../platform/local-store";
-import { isMobileOS } from "../../platform/environment";
+import { localKV } from "@/platform/local-store";
+import { isMobileOS } from "@/platform/environment";
 
 export const HEADER_FOOTER_SETTINGS_KEY = "read-aware-reader-header-footer";
 

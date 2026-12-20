@@ -1,5 +1,5 @@
 import { AppError, type InferenceAttemptReceipt, type InferenceRequestReceipt } from "@read-aware/core";
-import { settled } from "../../../platform/write-settlement";
+import { settled } from "@/platform/write-settlement";
 
 export type InferenceHistoryStorage = {
   key: string;

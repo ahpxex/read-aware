@@ -1,15 +1,15 @@
-import { syncFlowConditions } from "../../../services/sync-flow-conditions";
-import { actorFromEvent, type DomainActor } from "../../../platform/domain-actor";
+import { syncFlowConditions } from "@/services/sync-flow-conditions";
+import { actorFromEvent, type DomainActor } from "@/platform/domain-actor";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useAtom } from "jotai";
 import { AppError, type HostSyncFlow } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { getSyncConnectionBusy } from "../../../platform/sync/connection-operation";
-import { getSyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import { hostSyncFlows } from "../../../services/sync";
-import { syncLoginTokenAtom } from "../../../state/ui";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { getSyncConnectionBusy } from "@/platform/sync/connection-operation";
+import { getSyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import { hostSyncFlows } from "@/services/sync";
+import { syncLoginTokenAtom } from "@/state/ui";
 import { usePlanPurchase } from "./usePlanPurchase";
 import type { useSyncConnection } from "./useSyncConnection";
 

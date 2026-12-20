@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 import { describePluginInstallFailure } from "../lib/install-failure";
-import { pluginDisplayName } from "../../../i18n/plugin-text";
+import { pluginDisplayName } from "@/i18n/plugin-text";
 import { prepareMarketplaceInstall, type MarketplaceEntry } from "../runtime/marketplace";
 import { requestInstallConsent } from "../state/plugin-store";
 

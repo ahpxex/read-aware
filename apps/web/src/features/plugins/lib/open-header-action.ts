@@ -6,7 +6,7 @@
 import { failPluginDialog, openPluginDialog, resolvePluginDialog } from "../state/plugin-store";
 import { errorCode } from "@read-aware/core";
 import type { HeaderActionInput, RegisteredHeaderAction } from "./plugin-types";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugins");
 

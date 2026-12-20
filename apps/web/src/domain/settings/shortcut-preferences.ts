@@ -5,7 +5,7 @@ import {
   shortcutFromTokens,
   shortcutRows,
   shortcutTokens,
-} from "../../features/settings/lib/shortcut-catalog";
+} from "@/features/settings/lib/shortcut-catalog";
 
 export function shortcutPreferenceDefinitions(draft: SettingsDraft): SettingDefinition[] {
   return shortcutRows(draft.shortcuts.bindings, draft.shortcuts).map((row) => ({

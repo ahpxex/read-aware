@@ -15,8 +15,8 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { realBookSlugs, realBookSnapshotFile } from "@read-aware/agent/evals/books";
 import { installEvalHost } from "@read-aware/agent/evals/host";
-import { addEvalBooks, createAppEvalHost, extractEvalBook, readEvalBookSnapshot } from "../tests/headless/eval-host";
-import { installHeadlessShell } from "../tests/headless/shell";
+import { addEvalBooks, createAppEvalHost, extractEvalBook, readEvalBookSnapshot } from "@tests/headless/eval-host";
+import { installHeadlessShell } from "@tests/headless/shell";
 
 const args = process.argv.slice(2);
 const shell = await installHeadlessShell();

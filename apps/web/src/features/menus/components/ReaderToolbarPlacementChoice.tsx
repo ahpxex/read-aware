@@ -1,6 +1,6 @@
 import { useAtom } from "jotai";
 import { ChoiceGroup } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { readerToolbarPlacementAtom, type ReaderToolbarPlacement } from "../state/reader-toolbar-placement";
 
 /** Settings → Menus: whether a phone's reader actions sit at the bottom or the top. */

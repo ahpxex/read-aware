@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { EPUB } from "../foliate-js/src/epub.js";
-import { makeBook } from "../foliate-js/src/book-loader.js";
-import { Encryption } from "../foliate-js/src/epub-resources.js";
-import * as CFI from "../foliate-js/src/epubcfi.js";
-import type { ResourceTransformDetail } from "../foliate-js/src/book.js";
-import { parseSMIL } from "../foliate-js/src/media-overlay.js";
+import { EPUB } from "@foliate/epub.js";
+import { makeBook } from "@foliate/book-loader.js";
+import { Encryption } from "@foliate/epub-resources.js";
+import * as CFI from "@foliate/epubcfi.js";
+import type { ResourceTransformDetail } from "@foliate/book.js";
+import { parseSMIL } from "@foliate/media-overlay.js";
 import { makeEPUBFixture } from "./fixtures/foliate-epub.js";
 import { withDom } from "./helpers/foliate-dom.js";
 

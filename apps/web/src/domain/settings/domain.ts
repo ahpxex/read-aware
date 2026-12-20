@@ -1,5 +1,5 @@
-import { READER_PREFERENCES_KEY } from "../../features/settings/lib/reader-settings";
-import { copyEventCause, stampEventCause, actorOrigin, type DomainActor } from "../../platform/domain-actor";
+import { READER_PREFERENCES_KEY } from "@/features/settings/lib/reader-settings";
+import { copyEventCause, stampEventCause, actorOrigin, type DomainActor } from "@/platform/domain-actor";
 import type {
   SettingCatalogEntry,
   SettingChange,
@@ -17,17 +17,17 @@ import type {
   SettingsOptionsPage,
 } from "@read-aware/core";
 import { AppError, ERR_DESKTOP_ONLY, validateSettingsOptionsQuery } from "@read-aware/core";
-import { listSystemFonts } from "../../features/settings/lib/system-fonts";
+import { listSystemFonts } from "@/features/settings/lib/system-fonts";
 import { listUserFonts } from "../fonts";
-import { desktopStartup } from "../../platform/desktop-startup";
+import { desktopStartup } from "@/platform/desktop-startup";
 import { isFontSetting, systemFontOptions, userFontOptions } from "./font-options";
 import { queryModelCatalog, refreshModelCatalog, modelCatalogRefreshConditions } from "./model-catalog";
 import { DynamicOptionsCache } from "./dynamic-options";
 import { pluginOptionSource } from "./plugin-option-source";
-import { onAppEvent } from "../../platform/app-events";
+import { onAppEvent } from "@/platform/app-events";
 import { readingResetPaths, resetReadingDraft } from "./reading-reset";
 import { getDefaultStore } from "jotai";
-import { createLogger } from "../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import {
   aiPreferencesAtom,
   appSettingsAtom,
@@ -41,9 +41,9 @@ import {
   pageTurnSettingsAtom,
   headerFooterSettingsAtom,
   selectionSettingsAtom,
-} from "../../state/ui";
-import { menuConfigAtom } from "../../features/menus/state/menu-config";
-import { agentVisiblePluginSettings, readPluginSettingsValues } from "../../features/plugins/lib/plugin-settings";
+} from "@/state/ui";
+import { menuConfigAtom } from "@/features/menus/state/menu-config";
+import { agentVisiblePluginSettings, readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
 import {
   headerActionsAtom,
   installedPluginsAtom,
@@ -51,18 +51,18 @@ import {
   pluginThemesAtom,
   selectionActionsAtom,
   textUnitReaderModeAtom,
-} from "../../features/plugins/state/plugin-store";
-import { getAIConfig } from "../../features/ai/lib/ai-config";
-import { withPluginDataWrites } from "../../platform/plugin-data-access";
+} from "@/features/plugins/state/plugin-store";
+import { getAIConfig } from "@/features/ai/lib/ai-config";
+import { withPluginDataWrites } from "@/platform/plugin-data-access";
 import { commitSettingsDraft, settingsDraftEntries } from "./persistence";
-import { localKV } from "../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { afterSettingsWrites, initializeSettingsObservation, settingsObservation } from "./observation-sources";
-import { getDefaultMarkColor } from "../../features/annotations/lib/annotation-prefs";
-import { getUpdateChannel } from "../../features/update/lib/update-channel";
-import { shortcutEnvironmentAtom } from "../../features/settings/state/shortcut-state";
+import { getDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
+import { getUpdateChannel } from "@/features/update/lib/update-channel";
+import { shortcutEnvironmentAtom } from "@/features/settings/state/shortcut-state";
 import { applySettingChangesToDraft, settingsSnapshotFromDraft, type SettingsDraft } from "./catalog-runtime";
-import { settled } from "../../platform/write-settlement";
-import { getTextServices } from "../../platform/text-services";
+import { settled } from "@/platform/write-settlement";
+import { getTextServices } from "@/platform/text-services";
 
 /** Settings with a desktop shell side effect: read-only elsewhere, and a write rejects there. */
 const DESKTOP_ONLY_PATHS: ReadonlySet<string> = new Set(["general.launchAtStartup", "general.keepRunningInBackground"]);

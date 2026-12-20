@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { PLUGIN_PERMISSIONS } from "@read-aware/core";
-import en from "../src/i18n/resources/en.docs.json";
+import en from "@/i18n/resources/en.docs.json";
 import {
   CAPABILITIES,
   capabilityManifest,
@@ -10,11 +10,11 @@ import {
   groupCapabilityMethods,
   validateExplorerSearch,
   type CapabilityDescriptions,
-} from "../src/lib/plugin-capabilities";
-import { inspectManifest, pluginPermissionPreviewCopy } from "../src/lib/plugin-manifest-preview";
-import { docHeadings } from "../src/lib/doc-headings";
-import { LOCALES } from "../src/lib/i18n";
-import released from "../src/lib/released-capabilities.generated.json";
+} from "@/lib/plugin-capabilities";
+import { inspectManifest, pluginPermissionPreviewCopy } from "@/lib/plugin-manifest-preview";
+import { docHeadings } from "@/lib/doc-headings";
+import { LOCALES } from "@/lib/i18n";
+import released from "@/lib/released-capabilities.generated.json";
 
 const descriptions = Object.fromEntries(
   Object.entries(en.capabilityBrowser.descriptions).map(([key, value]) => [key.replace("__", ":"), value]),

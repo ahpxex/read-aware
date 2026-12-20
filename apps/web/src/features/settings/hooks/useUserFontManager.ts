@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { describeError } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import type { UserFontEntry } from "../../../domain/fonts";
+import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import type { UserFontEntry } from "@/domain/fonts";
 import { importUserFonts, removeUserFont, userFontsAtom } from "../lib/user-fonts";
 import { canImportFonts, pickFontFiles } from "../lib/pick-font-file";
 

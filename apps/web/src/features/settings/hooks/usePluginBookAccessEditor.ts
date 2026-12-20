@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { createLogger } from "../../../platform/logger";
-import { installedPluginBookAccess } from "../../../domain/plugin-book-access-offer";
+import { createLogger } from "@/platform/logger";
+import { installedPluginBookAccess } from "@/domain/plugin-book-access-offer";
 import {
   type InstalledPlugin,
   isValidPluginBookAccess,
   type PluginBookAccess,
   type PluginBookOption,
   updatePluginBookAccess,
-} from "../../plugins";
+} from "@/features/plugins";
 
 const log = createLogger("plugins");
 

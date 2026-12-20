@@ -1,10 +1,10 @@
 import { AppError, domainGrantsFromPermissions, type ChangesQuery } from "@read-aware/core";
 import type { PluginManifest } from "@read-aware/plugin-types";
-import { createChangesPort } from "../../../domain/changes";
-import type { PluginBookAccessFence, PluginBookAccessPolicy } from "../../../domain/plugin-object-access";
-import type { SettingsDomain } from "../../../domain/settings/domain";
-import { settingsChangeKeys } from "../../../domain/settings/persistence";
-import { actorCause, type DomainActor } from "../../../platform/domain-actor";
+import { createChangesPort } from "@/domain/changes";
+import type { PluginBookAccessFence, PluginBookAccessPolicy } from "@/domain/plugin-object-access";
+import type { SettingsDomain } from "@/domain/settings/domain";
+import { settingsChangeKeys } from "@/domain/settings/persistence";
+import { actorCause, type DomainActor } from "@/platform/domain-actor";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 export function createPluginChanges(

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReadingModeSnapshot } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { describeError } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { describeError } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader-mode-selection");
 

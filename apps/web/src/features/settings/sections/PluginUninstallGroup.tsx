@@ -1,7 +1,7 @@
 /** The last group on a plugin's page: uninstalling it, confirmed in a dialog. */
 import { Button, SettingsRow } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import type { InstalledPlugin } from "../../plugins";
+import { useTranslation } from "@/i18n";
+import type { InstalledPlugin } from "@/features/plugins";
 import { PluginUninstallDialog } from "../components/PluginUninstallDialog";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { usePluginUninstall } from "../hooks/usePluginUninstall";

@@ -1,9 +1,9 @@
-import { actorOrigin, type DomainActor } from "../../../platform/domain-actor";
-import { localKV, afterLocalKVWrites } from "../../../platform/local-store";
-import { runDomainWrite } from "../../../platform/domain-write-gate";
-import { durableWrites } from "../../../platform/write-settlement";
-import { withPluginRuntimeDataWrite } from "../../../platform/plugin-data-access";
-import { pluginDocsGet, pluginDocsPut } from "../../plugins/runtime/plugin-backend";
+import { actorOrigin, type DomainActor } from "@/platform/domain-actor";
+import { localKV, afterLocalKVWrites } from "@/platform/local-store";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { durableWrites } from "@/platform/write-settlement";
+import { withPluginRuntimeDataWrite } from "@/platform/plugin-data-access";
+import { pluginDocsGet, pluginDocsPut } from "@/features/plugins/runtime/plugin-backend";
 import { BookTextTaskHistory, type TextHistoryStorage } from "./book-text-task-history";
 
 /** Hidden host collection joins plugin snapshot/rollback/full backup/uninstall.

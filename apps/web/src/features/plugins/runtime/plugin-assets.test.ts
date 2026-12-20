@@ -1,9 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
-import { ResourceOwner, type ResourceAdapter } from "../../../services/resource-owner";
+import { ResourceOwner, type ResourceAdapter } from "@/services/resource-owner";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { createPluginAssets } from "./plugin-assets";
 import { createPluginDocuments } from "./plugin-documents";
-import * as ipc from "../../../platform/ipc";
+import * as ipc from "@/platform/ipc";
 
 const revision = "a".repeat(32);
 const metadata = { key: "cover:book", revision, name: "cover.png", mimeType: "image/png", size: 3, updatedAt: "now" };

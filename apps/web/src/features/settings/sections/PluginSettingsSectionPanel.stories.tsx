@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { installStoryPluginSecrets } from "../../../story-support/plugin-secrets";
-import type { InstalledPlugin, PluginManifest } from "../../plugins/lib/plugin-types";
+import { installStoryPluginSecrets } from "@/story-support/plugin-secrets";
+import type { InstalledPlugin, PluginManifest } from "@/features/plugins/lib/plugin-types";
 import { PluginSettingsSectionPanel } from "./PluginSettingsSectionPanel";
 
 const manifest: PluginManifest = {

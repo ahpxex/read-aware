@@ -15,7 +15,7 @@ import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { showPluginFailureToast, showPluginToast } from "./plugin-toast";
 import type { PluginText, PluginViewResult } from "./plugin-types";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 
 const log = createLogger("plugins");

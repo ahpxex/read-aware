@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 /**
  * BookMemoryPort over SQLite（chapter_digests 投影）。写路径事件先行：
  * saveDigest 提交 book.chapterDigested，apply.rs 在同一事务里物化投影行——
@@ -6,11 +6,11 @@ import type { DomainActor } from "../../../../platform/domain-actor";
  * 读路径走 chapter_digests_list 命令；browser（非 Tauri）下静默空集，
  * 与其他投影读端的降级姿态一致。
  */
-import { invoke } from "../../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import { BookDigestQueue, type BookMemoryPort } from "@read-aware/agent";
 import { AppError, CHAPTER_DIGEST_VERSION } from "@read-aware/core";
-import { getDigestContentVersion, inspectBookDigest, saveBookDigest } from "../../../../domain/book-digest";
-import { isTauri } from "../../../../platform/environment";
+import { getDigestContentVersion, inspectBookDigest, saveBookDigest } from "@/domain/book-digest";
+import { isTauri } from "@/platform/environment";
 import { decodeChapterDigestRows } from "./chapter-digest-row";
 
 const queue = new BookDigestQueue();

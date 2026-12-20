@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 import { useCallback, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import type { ReadingModeSnapshot } from "@read-aware/core";
@@ -16,21 +16,26 @@ import {
 import { cn } from "@read-aware/ui/cn";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
 import { Body, Dialog, IconButton, Popover, Tooltip, iconButtonClassName, useToast } from "@read-aware/ui";
-import { describeError, formatPercent, useLocale, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { ChatPanel } from "../../ai/components/ChatPanel";
-import { useBookAnnotations } from "../../annotations/hooks/useBookAnnotations";
-import type { LibraryBook } from "../../library/lib/library-types";
-import { useBackInterceptor } from "../../../hooks/useBackInterceptor";
-import { MenuOverflow, type MenuOverflowEntry } from "../../menus/components/MenuOverflow";
-import { coreMenuMeta } from "../../menus/lib/menu-registry";
-import { CORE_MENU_DEFAULTS, menuConfigAtom, pluginMenuId, resolveSurfaceLayout } from "../../menus/state/menu-config";
-import { PluginHeaderItem } from "../../plugins/components/PluginHeaderCluster";
-import { openHeaderActionDialog } from "../../plugins/lib/open-header-action";
-import { resolvePluginText } from "../../../i18n/plugin-text";
-import { renderPluginIcon } from "../../plugins/lib/plugin-icons";
-import type { RegisteredReaderMode } from "../../plugins/lib/plugin-types";
-import { headerActionsAtom } from "../../plugins/state/plugin-store";
+import { describeError, formatPercent, useLocale, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { ChatPanel } from "@/features/ai/components/ChatPanel";
+import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import { useBackInterceptor } from "@/hooks/useBackInterceptor";
+import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
+import { coreMenuMeta } from "@/features/menus/lib/menu-registry";
+import {
+  CORE_MENU_DEFAULTS,
+  menuConfigAtom,
+  pluginMenuId,
+  resolveSurfaceLayout,
+} from "@/features/menus/state/menu-config";
+import { PluginHeaderItem } from "@/features/plugins/components/PluginHeaderCluster";
+import { openHeaderActionDialog } from "@/features/plugins/lib/open-header-action";
+import { resolvePluginText } from "@/i18n/plugin-text";
+import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
+import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
+import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
 import { findTocIndexForHref, tocLabelForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
@@ -48,7 +53,7 @@ import { ReaderJumpReturn } from "./ReaderJumpReturn";
 import { ReaderSyncedPosition } from "./ReaderSyncedPosition";
 import { useJumpReturn } from "../hooks/useJumpReturn";
 import { ReaderSheet, type ReaderSheetContent } from "./ReaderSheet";
-import { readerToolbarPlacementAtom } from "../../menus";
+import { readerToolbarPlacementAtom } from "@/features/menus";
 import { type ReaderBookmarks } from "./ReaderBookmarkList";
 import { useReaderBookmarks } from "../hooks/useReaderBookmarks";
 import { useReaderBookmarkActions } from "../hooks/useReaderBookmarkActions";
@@ -60,7 +65,7 @@ import { ReaderModePicker } from "./ReaderModePicker";
 import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
 import { usePanelSwipeDismiss } from "../hooks/usePanelSwipeDismiss";
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { readerChrome } from "../lib/reader-chrome-visibility";
 
 /** Panels a phone opens in the bottom bar's drawer. */

@@ -1,4 +1,4 @@
-import type { DomainActor } from "../../../platform/domain-actor";
+import type { DomainActor } from "@/platform/domain-actor";
 /**
  * Storage for annotations (highlights, notes, asks): the desktop SQLite
  * `annotations` table (Rust `annotation_*` commands; search is FTS5-backed).
@@ -7,11 +7,11 @@ import type { DomainActor } from "../../../platform/domain-actor";
  * empty states, writes throw instead of pretending to persist.
  */
 
-import { invoke } from "../../../platform/ipc";
+import { invoke } from "@/platform/ipc";
 import { normalizeAnnotationPageQuery, type AnnotationPageQuery, type BookTextRange } from "@read-aware/core";
 import type { Annotation, AnnotationFilters, Ask, Highlight, Note } from "./annotation-types";
-import { isTauri } from "../../../platform/environment";
-import { commitDomainEventBatch, commitDomainEvents, type DomainEventDraft } from "../../../platform/domain-events";
+import { isTauri } from "@/platform/environment";
+import { commitDomainEventBatch, commitDomainEvents, type DomainEventDraft } from "@/platform/domain-events";
 
 type CreationSource = { range?: BookTextRange; signal?: AbortSignal; beforeDispatch?: () => Promise<void> };
 async function commitCreation(draft: DomainEventDraft, source?: CreationSource): Promise<void> {

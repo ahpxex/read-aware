@@ -1,10 +1,10 @@
-import { actorFromEvent } from "../../../platform/domain-actor";
+import { actorFromEvent } from "@/platform/domain-actor";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError } from "@read-aware/core";
-import { describeError, useTranslation } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
-import { hostConnectionTestFlows, hostMaintenance } from "../../../services/maintenance";
-import type { AIConfig } from "../../ai/lib/ai-config";
+import { describeError, useTranslation } from "@/i18n";
+import { createLogger } from "@/platform/logger";
+import { hostConnectionTestFlows, hostMaintenance } from "@/services/maintenance";
+import type { AIConfig } from "@/features/ai/lib/ai-config";
 import { nativeConnectionTest } from "../lib/test-ai-connection";
 
 const log = createLogger("ai-connection-test");

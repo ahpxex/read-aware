@@ -5,9 +5,9 @@ import { createRoot } from "react-dom/client";
 import { AppError } from "@read-aware/core";
 import { WEB_PROVIDERS, type WebClient } from "@read-aware/agent";
 import { ToastProvider } from "@read-aware/ui";
-import { initI18n } from "../../../i18n";
-import { hydrateSecrets } from "../../../platform/secret-store";
-import { getSearchConfig, saveSearchConfig } from "../../ai/lib/search-config";
+import { initI18n } from "@/i18n";
+import { hydrateSecrets } from "@/platform/secret-store";
+import { getSearchConfig, saveSearchConfig } from "@/features/ai/lib/search-config";
 import { useSearchConfig } from "./useSearchConfig";
 
 if (process.env.SEARCH_SETTINGS_TEST === "1") {

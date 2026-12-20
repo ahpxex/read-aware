@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import type { PluginDataSnapshot } from "../src/features/plugins/runtime/plugin-data-snapshot";
+import type { PluginDataSnapshot } from "@/features/plugins/runtime/plugin-data-snapshot";
 
 if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
   test("native baseline and joint restore share the KV queue, failures and later edits", async () => {
@@ -64,9 +64,9 @@ if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
         },
       },
     });
-    const { localKV, onLocalKVCommit } = await import("../src/platform/local-store");
+    const { localKV, onLocalKVCommit } = await import("@/platform/local-store");
     const { snapshotPluginData, restorePluginData, pluginDataSchemaVersion } = await import(
-      "../src/features/plugins/runtime/plugin-data-snapshot"
+      "@/features/plugins/runtime/plugin-data-snapshot"
     );
     const commits: unknown[] = [];
     const stop = onLocalKVCommit((commit) => commits.push(commit));

@@ -1,7 +1,7 @@
 import { AppError, type PluginAssetWrite } from "@read-aware/core";
 import type { PluginCallOptions, PluginContext } from "@read-aware/plugin-types";
-import { invoke } from "../../../platform/ipc";
-import { resourceName, type ResourceOwner, type NativeResource } from "../../../services/resource-owner";
+import { invoke } from "@/platform/ipc";
+import { resourceName, type ResourceOwner, type NativeResource } from "@/services/resource-owner";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { pluginOperationSignal } from "./plugin-call-options";
 

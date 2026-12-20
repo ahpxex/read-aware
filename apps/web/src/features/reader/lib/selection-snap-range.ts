@@ -10,7 +10,7 @@
  * edge of its ruby. A PDF's text layer is only trimmed and word-completed: its
  * runs are positioned glyphs, not sentences in blocks.
  */
-import { indexText } from "../../../../foliate-js/src/text-index";
+import { indexText } from "@foliate/text-index";
 import { snapSelection } from "./selection-snap";
 
 export type SelectionSnapRangeOptions = {

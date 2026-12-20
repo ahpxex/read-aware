@@ -1,7 +1,7 @@
-import type { BookFormat } from "../../library/lib/library-types";
-import type { Book, BookFile } from "../../../../foliate-js/src/book";
-import type { BookArchive } from "../../../../foliate-js/src/book-loader";
-import type { PalmRecords } from "../../../../foliate-js/src/mobi";
+import type { BookFormat } from "@/features/library/lib/library-types";
+import type { Book, BookFile } from "@foliate/book";
+import type { BookArchive } from "@foliate/book-loader";
+import type { PalmRecords } from "@foliate/mobi";
 import type { BookTextRange } from "@read-aware/core";
 
 /** Minimal Blob/File surface consumed by foliate's format sniffers and parsers. */

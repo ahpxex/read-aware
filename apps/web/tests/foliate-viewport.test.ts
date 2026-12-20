@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { getViewport, parseViewport } from "../foliate-js/src/viewport.js";
+import { getViewport, parseViewport } from "@foliate/viewport.js";
 import { withDom } from "./helpers/foliate-dom.js";
 
 test("fixed-layout viewport strings become dimensions, not key/value arrays", () => {

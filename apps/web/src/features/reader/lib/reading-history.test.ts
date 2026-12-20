@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import type { ReadingSessionSnapshot } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { canStepReadingHistory, stepReadingHistory } from "./reading-history";
 
 const originals = {

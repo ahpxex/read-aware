@@ -1,5 +1,5 @@
 import { Button, Dialog, Spinner } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type PluginUninstallDialogProps = {
   open: boolean;

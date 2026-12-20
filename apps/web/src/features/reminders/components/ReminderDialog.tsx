@@ -1,6 +1,6 @@
 import { Button, Checkbox, ChoiceGroup, DateField, Dialog, TextArea, TextField, TimeField } from "@read-aware/ui";
 import { REMINDER_NOTE_MAX, REMINDER_TITLE_MAX, type ReminderWeekday } from "@read-aware/core";
-import { useLocale, useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "@/i18n";
 import type { ReminderForm, ReminderFormError, ReminderRepeat } from "../lib/reminder-form";
 import { weekdayName, weekdayOrder } from "../lib/reminder-summary";
 

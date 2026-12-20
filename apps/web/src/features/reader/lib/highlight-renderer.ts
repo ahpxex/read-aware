@@ -1,4 +1,4 @@
-import type { Highlight, Note } from "../../annotations/lib/annotation-types";
+import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
 import type { FoliateAnnotation, FoliateDrawAnnotationDetail, FoliateView } from "./foliate-engine";
 import { loadDrawFns } from "./foliate-engine";
 import { type Box, disjointUnion } from "./box-union";

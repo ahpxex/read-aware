@@ -5,7 +5,7 @@ import {
   moveHeaderFooterItem,
   showHeaderFooterItem,
 } from "./header-footer-arrangement";
-import type { HeaderFooterSettings } from "../../../domain/settings/header-footer-settings";
+import type { HeaderFooterSettings } from "@/domain/settings/header-footer-settings";
 
 const base: HeaderFooterSettings = {
   enabled: true,

@@ -1,10 +1,10 @@
 import { AppError } from "@read-aware/core";
 import { WEB_PROVIDERS, type WebPort, type WebClient, type WebProviderId } from "@read-aware/agent";
-import { appHttpFetch } from "../../../../platform/http-client";
-import { createLogger } from "../../../../platform/logger";
-import { getSearchConfig } from "../../lib/search-config";
-import { createCachedWebClient } from "../../lib/web-response-cache";
-import { prefetchWebImages } from "../../lib/web-image-cache";
+import { appHttpFetch } from "@/platform/http-client";
+import { createLogger } from "@/platform/logger";
+import { getSearchConfig } from "@/features/ai/lib/search-config";
+import { createCachedWebClient } from "@/features/ai/lib/web-response-cache";
+import { prefetchWebImages } from "@/features/ai/lib/web-image-cache";
 
 const log = createLogger("web-retrieval");
 let cached:

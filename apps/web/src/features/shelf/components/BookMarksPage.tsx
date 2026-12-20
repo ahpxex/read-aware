@@ -1,7 +1,7 @@
 import type { Ref } from "react";
-import { useTranslation } from "../../../i18n";
-import type { Highlight, Note } from "../../annotations";
-import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "../../reader";
+import { useTranslation } from "@/i18n";
+import type { Highlight, Note } from "@/features/annotations";
+import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "@/features/reader";
 import { BookDetailsPageHeader } from "./BookDetailsPageHeader";
 
 export type BookMarksFilter = MarksFilter;

@@ -1,11 +1,11 @@
-import type { BookFile } from "../../foliate-js/src/book";
+import type { BookFile } from "@foliate/book";
 import { makePDFFixture } from "../fixtures/foliate-pdf";
 import { anchorRangeOf } from "./runtime-assertions";
 
 type Modules = {
-  pdf: typeof import("../../foliate-js/src/pdf");
-  view: typeof import("../../foliate-js/src/view");
-  fixed: typeof import("../../foliate-js/src/fixed-layout");
+  pdf: typeof import("@foliate/pdf");
+  view: typeof import("@foliate/view");
+  fixed: typeof import("@foliate/fixed-layout");
 };
 type Result = { name: string; passed: boolean; details?: string };
 

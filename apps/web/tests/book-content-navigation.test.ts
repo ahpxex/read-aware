@@ -1,16 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import type { Book } from "../foliate-js/src/book";
-import {
-  contentCFI,
-  plainSearchIndex,
-  resolveTextQuote,
-  searchContentSection,
-} from "../foliate-js/src/content-navigation";
-import { createMemoryBookTextStorage, type SearchCandidatesInput } from "../src/features/library/lib/book-text-storage";
-import * as CFI from "../foliate-js/src/epubcfi";
-import { navigationToc, searchLocationsInBook } from "../src/features/library/lib/book-location-search";
-import { virtualContentVersion } from "../src/features/library/lib/content-version";
-import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
+import type { Book } from "@foliate/book";
+import { contentCFI, plainSearchIndex, resolveTextQuote, searchContentSection } from "@foliate/content-navigation";
+import { createMemoryBookTextStorage, type SearchCandidatesInput } from "@/features/library/lib/book-text-storage";
+import * as CFI from "@foliate/epubcfi";
+import { navigationToc, searchLocationsInBook } from "@/features/library/lib/book-location-search";
+import { virtualContentVersion } from "@/features/library/lib/content-version";
+import { CONTENT_QUERY_MAX_CHARS, CONTENT_QUERY_MAX_SOURCE_BYTES } from "@foliate/content-budget";
 import { withDom } from "./helpers/foliate-dom";
 
 const pdfBook = (...texts: Array<string | null>): Book => ({

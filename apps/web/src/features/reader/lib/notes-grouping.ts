@@ -3,7 +3,7 @@
  * under their chapter in the contents' order and newest first within each.
  */
 import type { BookTocEntry, Bookmark } from "@read-aware/core";
-import type { Annotation } from "../../annotations";
+import type { Annotation } from "@/features/annotations";
 import { normalizeHref } from "./epub-utils";
 import type { TocEntry } from "./reader-types";
 

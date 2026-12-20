@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import type { ReaderFocusTarget } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerFocus } from "../../../services/reader-focus";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerFocus } from "@/services/reader-focus";
 import { focusReaderElement } from "../lib/reader-focus-target";
 
 export function useReaderFocusTarget(

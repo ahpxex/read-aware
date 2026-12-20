@@ -8,8 +8,8 @@
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { DropdownMenu, IconButton, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { CORE_OVERFLOW_DEFAULTS, menuConfigAtom, resolveSurfaceLayout } from "../../menus";
+import { useTranslation } from "@/i18n";
+import { CORE_OVERFLOW_DEFAULTS, menuConfigAtom, resolveSurfaceLayout } from "@/features/menus";
 import {
   useSystemTextMenuItems,
   type SystemTextHandlers,

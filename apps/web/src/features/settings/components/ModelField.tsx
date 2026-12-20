@@ -4,7 +4,7 @@
  * id for a custom endpoint. Settings → AI and plugin model choices share it.
  */
 import { Select, TextField } from "@read-aware/ui";
-import { isCatalogProvider, SUBSCRIPTION_MODELS, type AIProvider } from "../../ai";
+import { isCatalogProvider, SUBSCRIPTION_MODELS, type AIProvider } from "@/features/ai";
 import type { useModelCatalog } from "../hooks/useModelCatalog";
 import { ModelPicker } from "./ModelPicker";
 

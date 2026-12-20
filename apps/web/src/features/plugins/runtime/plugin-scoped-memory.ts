@@ -17,16 +17,16 @@ import {
 } from "@read-aware/core";
 import { normalizeBookGraphQuery } from "@read-aware/agent";
 import type { PluginCallOptions, PluginContext } from "@read-aware/plugin-types";
-import type { ActorDomainView } from "../../../domain/registry";
-import { normalizeMemoryObservation } from "../../../domain/memory-observer";
+import type { ActorDomainView } from "@/domain/registry";
+import { normalizeMemoryObservation } from "@/domain/memory-observer";
 import {
   pluginObjectAccessDenied,
   runFenced,
   type PluginBookAccessPolicy,
   type PluginBookAccessFence,
-} from "../../../domain/plugin-object-access";
-import type { ResourceAccess } from "../../../services/resource-access";
-import type { ResourceOwner } from "../../../services/resource-owner";
+} from "@/domain/plugin-object-access";
+import type { ResourceAccess } from "@/services/resource-access";
+import type { ResourceOwner } from "@/services/resource-owner";
 import { pluginOperationSignal } from "./plugin-call-options";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { restricted, restrictSurface, type RestrictedPolicy } from "./plugin-restricted-surface";

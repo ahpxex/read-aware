@@ -1,6 +1,6 @@
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import { DropdownMenu } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { ContextActionInput } from "../lib/plugin-types";
 import { usePluginContextItems } from "../hooks/usePluginContextItems";
 

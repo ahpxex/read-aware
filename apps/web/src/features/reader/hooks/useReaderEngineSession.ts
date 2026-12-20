@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
-import type { ReadingMode } from "../../settings/lib/reader-settings";
+import type { ReadingMode } from "@/features/settings/lib/reader-settings";
 import { ReaderEngineSession } from "../lib/reader-engine-session";
 
 /**

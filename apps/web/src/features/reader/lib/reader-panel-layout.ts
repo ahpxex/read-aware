@@ -12,14 +12,14 @@
  */
 
 import { AppError, type ReaderPanelsView } from "@read-aware/core";
-import { afterLocalKVWrites, localKV, onLocalKVChange } from "../../../platform/local-store";
+import { afterLocalKVWrites, localKV, onLocalKVChange } from "@/platform/local-store";
 import {
   actorFromEvent,
   causalActor,
   mergeEventCauses,
   stampEventCause,
   type DomainActor,
-} from "../../../platform/domain-actor";
+} from "@/platform/domain-actor";
 
 /** Join only inputs that changed this committed view. Old untouched state must
  * not turn a later independent user action into a continuation of an old loop. */

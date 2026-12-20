@@ -1,8 +1,8 @@
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { errorCode } from "@read-aware/core";
-import { Channel, invoke } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
-import type { BackupProgramChoice } from "../../plugins/runtime/backup-program-review";
+import { Channel, invoke } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
+import type { BackupProgramChoice } from "@/features/plugins/runtime/backup-program-review";
 import type { BackupProgramResult } from "./full-backup-program-migration";
 import type { FullBackupImportProgress } from "./full-backup-import-task";
 
@@ -53,7 +53,7 @@ export async function applyFullBackup(
 /** Not awaited: the caller reports the restore's decision while the plugins
  * wind down. A failed shutdown is logged; writes stay paused until reload. */
 function stopPlugins(origin: DomainActor): void {
-  void import("../../plugins/runtime/plugin-host")
+  void import("@/features/plugins/runtime/plugin-host")
     .then(({ shutdownPlugins }) => shutdownPlugins(undefined, origin))
     .catch((error: unknown) => {
       createLogger("backup-import").error("Plugin shutdown failed; writes remain paused until reload", error);

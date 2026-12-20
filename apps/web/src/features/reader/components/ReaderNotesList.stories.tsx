@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Annotation } from "../../annotations";
+import type { Annotation } from "@/features/annotations";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderNotesList } from "./ReaderNotesList";
 

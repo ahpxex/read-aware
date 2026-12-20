@@ -9,7 +9,7 @@ import { Check, DotsThreeVertical } from "@phosphor-icons/react";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Button, buttonClassName, Divider, Popover } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /** A plain action: runs, then closes the menu. The surface decides what
  *  running means (callback, dialog, navigation). */

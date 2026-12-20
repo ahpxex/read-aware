@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PLUGIN_PERMISSIONS, type PluginBookAccess, type PluginManifest } from "../lib/plugin-types";
-import { seed, withAtoms } from "../../../story-support/atoms";
+import { seed, withAtoms } from "@/story-support/atoms";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";
 

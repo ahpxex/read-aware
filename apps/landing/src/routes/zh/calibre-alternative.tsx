@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plate } from "../../components/Plate";
-import { TopicPage, type TopicFaq } from "../../components/TopicPage";
+import { Plate } from "@/components/Plate";
+import { TopicPage, type TopicFaq } from "@/components/TopicPage";
 
 export const Route = createFileRoute("/zh/calibre-alternative")({
   head: () => ({

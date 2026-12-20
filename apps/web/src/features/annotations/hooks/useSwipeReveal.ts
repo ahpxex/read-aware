@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { lockSwipe, releaseVelocity, type SwipeLock } from "../../reader/lib/panel-swipe";
+import { lockSwipe, releaseVelocity, type SwipeLock } from "@/features/reader/lib/panel-swipe";
 import { revealOffset, settlesRevealed } from "../lib/swipe-reveal";
 
 type Gesture = {

@@ -5,7 +5,7 @@ import type {
   PluginLogReceipt,
   PluginLifecyclePhase,
 } from "@read-aware/plugin-types";
-import { createLogger, type Logger } from "../../../platform/logger";
+import { createLogger, type Logger } from "@/platform/logger";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
 const WINDOW_MS = 60_000;

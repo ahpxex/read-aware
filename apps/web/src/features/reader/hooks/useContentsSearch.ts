@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { BookLocationHit, BookLocationSearchPage, BookNavigationTargetEntry } from "@read-aware/core";
-import { createLibraryDomain } from "../../../domain/library";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { createLogger } from "../../../platform/logger";
+import { createLibraryDomain } from "@/domain/library";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { createLogger } from "@/platform/logger";
 import { createSearchSession } from "../lib/book-search-memory";
 import { chapterTitleHits, isPageLabelQuery, sectionChapterLabels, wantsMatchCase } from "../lib/contents-search";
 

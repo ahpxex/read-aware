@@ -5,7 +5,7 @@
  */
 import { atom, getDefaultStore } from "jotai";
 import { atomWithLazy } from "jotai/utils";
-import { localKV, onLocalKVChange } from "../../../platform/local-store";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
 
 export type ReaderToolbarPlacement = "bottom" | "top";
 

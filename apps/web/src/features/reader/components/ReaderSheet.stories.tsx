@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { readerOverridesAtom, readerPreferencesAtom } from "../../../state/ui";
-import { seed, withAtoms } from "../../../story-support/atoms";
-import { DEFAULT_READER_PREFERENCES } from "../../settings/lib/reader-settings";
-import { BUILTIN_READER_PALETTES } from "../../settings/lib/reader-theme";
+import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { seed, withAtoms } from "@/story-support/atoms";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import ContentsPanelStories from "./ReaderContentsPanel.stories";
 import ResultsStories from "./ReaderContentsResults.stories";
 import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";

@@ -1,11 +1,11 @@
 import { AppError, type BookTextRange } from "@read-aware/core";
-import type { ReadingSelectionAdapter } from "../../../domain/reading-session-controller";
-import { readBookRange } from "../../library/lib/book-range";
+import type { ReadingSelectionAdapter } from "@/domain/reading-session-controller";
+import { readBookRange } from "@/features/library/lib/book-range";
 import { loadContentNavigation, type FoliateView } from "./foliate-engine";
 import type { SelectionRenderBarrier } from "./selection-render-barrier";
 import type { ReaderSelectionState } from "./selection-overlay";
 import { renderedBookRange } from "./rendered-book-range";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 export function createReadingSelectionAdapter(
   view: FoliateView,

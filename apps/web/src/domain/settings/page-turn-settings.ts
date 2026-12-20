@@ -1,4 +1,4 @@
-import { localKV } from "../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const PAGE_TURN_SETTINGS_KEY = "read-aware-page-turn";
 

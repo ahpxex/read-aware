@@ -2,15 +2,15 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, typ
 import { ArrowUp, Stop, ImageSquare } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { ChatSelectionAttachment, ChatImageAttachment as ImageAttachment } from "../lib/chat-types";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { AttachmentChip } from "./AttachmentChip";
-import { useReaderFocusTarget } from "../../reader/hooks/useReaderFocusTarget";
-import type { DomainActor } from "../../../platform/domain-actor";
-import { focusWithReadingSource } from "../../reader/lib/reading-document-input";
+import { useReaderFocusTarget } from "@/features/reader/hooks/useReaderFocusTarget";
+import type { DomainActor } from "@/platform/domain-actor";
+import { focusWithReadingSource } from "@/features/reader/lib/reading-document-input";
 
 export type ChatComposerHandle = { focus: (origin?: DomainActor) => void; adoptDraft: (text: string) => boolean };
 

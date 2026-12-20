@@ -13,9 +13,9 @@
 import type { ReactNode } from "react";
 import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import { formatBytes, useTranslation, describeSyncErrorCode } from "../../../i18n";
-import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "../../sync";
+import { formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "@/features/sync";
 import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
 
 type SyncStatusRowProps = {

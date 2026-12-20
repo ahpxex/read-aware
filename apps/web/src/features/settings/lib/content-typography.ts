@@ -17,7 +17,7 @@
  * book speaks in it too. Detaching keeps the reader untouched and lets the
  * chat run its own face and size.
  */
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 import { readerFontSizeRem, resolveReaderFontStack } from "./reader-css";
 import type { PluginFontStackSource } from "./reader-css";
 import {

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { generalSettingsAtom } from "../../../state/ui";
-import { describeError } from "../../../i18n/describe-error";
-import { desktopStartup } from "../../../platform/desktop-startup";
-import { onLocalKVCommit } from "../../../platform/local-store";
-import { createLogger } from "../../../platform/logger";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { generalSettingsAtom } from "@/state/ui";
+import { describeError } from "@/i18n/describe-error";
+import { desktopStartup } from "@/platform/desktop-startup";
+import { onLocalKVCommit } from "@/platform/local-store";
+import { createLogger } from "@/platform/logger";
 import { GENERAL_SETTINGS_KEY, type GeneralSettings } from "../lib/general-settings";
 
 type StartupState =

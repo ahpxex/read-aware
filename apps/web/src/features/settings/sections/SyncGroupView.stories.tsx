@@ -11,8 +11,8 @@ import {
   uploadingBook,
   viaWebdav,
   webdavTransport,
-} from "../../sync/components/sync.fixtures";
-import { inertSync } from "../../../story-support/sync-connection";
+} from "@/features/sync/components/sync.fixtures";
+import { inertSync } from "@/story-support/sync-connection";
 import { SyncGroupView } from "./SyncGroupView";
 
 const MB = 1024 * 1024;

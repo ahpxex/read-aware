@@ -4,8 +4,8 @@
  * applied with Save, which drains and restarts the plugin.
  */
 import { Button, Caption, InlineError } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
-import { type InstalledPlugin, PluginBookAccessSelector, type PluginBookOption } from "../../plugins";
+import { useTranslation } from "@/i18n";
+import { type InstalledPlugin, PluginBookAccessSelector, type PluginBookOption } from "@/features/plugins";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { type PluginBookAccessUpdate, usePluginBookAccessEditor } from "../hooks/usePluginBookAccessEditor";
 

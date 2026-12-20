@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { TOCItem } from "../foliate-js/src/book";
-import { buildChapterMap } from "../foliate-js/src/chapter-map";
+import type { TOCItem } from "@foliate/book";
+import { buildChapterMap } from "@foliate/chapter-map";
 
 /** A book whose hrefs are `s<index>` (section start) or `s<index>#<id>` (an anchor inside it). */
 function book(toc: TOCItem[], sections: number | number[]) {

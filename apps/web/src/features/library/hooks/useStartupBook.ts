@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { StartView } from "../../settings/lib/general-settings";
+import type { StartView } from "@/features/settings/lib/general-settings";
 import type { LibraryBook } from "../lib/library-types";
 
 /** Consume the launch preference once, after local books and their providers load. */

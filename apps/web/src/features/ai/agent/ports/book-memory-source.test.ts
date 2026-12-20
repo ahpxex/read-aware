@@ -1,8 +1,8 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { CHAPTER_DIGEST_VERSION } from "@read-aware/core";
-import * as environment from "../../../../platform/environment";
-import * as ipc from "../../../../platform/ipc";
-import * as source from "../../../../domain/book-digest";
+import * as environment from "@/platform/environment";
+import * as ipc from "@/platform/ipc";
+import * as source from "@/domain/book-digest";
 import { createBookMemoryPort } from "./book-memory-port";
 
 const restores: (() => void)[] = [];

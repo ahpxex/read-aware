@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { ReadingControlsController } from "../lib/reading-controls-controller";
 
 const log = createLogger("reader-controls");

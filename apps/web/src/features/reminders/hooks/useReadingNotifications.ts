@@ -6,10 +6,10 @@
 import { useState } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { describeError } from "../../../i18n/describe-error";
-import { createLogger } from "../../../platform/logger";
-import { generalSettingsAtom } from "../../../state/ui";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { describeError } from "@/i18n/describe-error";
+import { createLogger } from "@/platform/logger";
+import { generalSettingsAtom } from "@/state/ui";
 import { askToNotify } from "../lib/ask-to-notify";
 
 const settings = createSettingsDomain("user");

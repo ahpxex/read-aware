@@ -1,4 +1,4 @@
-import type * as Geometry from "../../foliate-js/src/paginator-geometry";
+import type * as Geometry from "@foliate/paginator-geometry";
 
 type Result = { name: string; passed: boolean; details?: string };
 type RectMapper = Geometry.RectMapper;

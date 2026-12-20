@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { prefersReducedMotion } from "../../settings";
+import { prefersReducedMotion } from "@/features/settings";
 import { lockSwipe, releaseVelocity, shouldDismiss, swipeOffset, type SwipeLock } from "../lib/panel-swipe";
 
 /** How long the drawer takes to close, or to settle back open, after release. */

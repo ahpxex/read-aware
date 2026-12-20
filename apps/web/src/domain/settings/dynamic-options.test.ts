@@ -3,11 +3,11 @@ import { getDefaultStore } from "jotai";
 import type { PluginFormValues, PluginSelectOption } from "@read-aware/plugin-types";
 import { DynamicOptionsCache } from "./dynamic-options";
 import { createSettingsDomain } from "./domain";
-import { createSettingsPort } from "../../features/ai/agent/ports/settings-port";
-import { installedPluginsAtom, registerSettingsOptionsContribution } from "../../features/plugins/state/plugin-store";
-import { localKV } from "../../platform/local-store";
-import { emitAppEvent } from "../../platform/app-events";
-import { buildPluginContext } from "../../features/plugins/runtime/plugin-context";
+import { createSettingsPort } from "@/features/ai/agent/ports/settings-port";
+import { installedPluginsAtom, registerSettingsOptionsContribution } from "@/features/plugins/state/plugin-store";
+import { localKV } from "@/platform/local-store";
+import { emitAppEvent } from "@/platform/app-events";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const options = Array.from({ length: 105 }, (_, n) => ({ value: `voice-${n}`, label: `Voice ${n}` }));

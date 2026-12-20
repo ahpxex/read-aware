@@ -13,8 +13,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { getScrollEdges, isAtEndOfBook, isAtStartOfBook, type FoliateView } from "../lib/foliate-engine";
-import type { ReadingMode } from "../../settings/lib/reader-settings";
-import { prefersReducedMotion } from "../../settings";
+import type { ReadingMode } from "@/features/settings/lib/reader-settings";
+import { prefersReducedMotion } from "@/features/settings";
 
 /** Cross-fade timings for a lazy section swap. */
 const SECTION_CROSS_FADE_MS = 140;

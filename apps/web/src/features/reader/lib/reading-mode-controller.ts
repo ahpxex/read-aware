@@ -11,8 +11,8 @@ import {
 } from "@read-aware/core";
 import { ReadingModeWrites } from "./reading-mode-writes";
 import { ReadingModePositionWrites } from "./reading-mode-position-writes";
-import { PendingIntentSlot } from "../../../platform/pending-intent";
-import { causalActor, stampEventCause, type DomainActor } from "../../../platform/domain-actor";
+import { PendingIntentSlot } from "@/platform/pending-intent";
+import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 
 export type ModeDescriptor = ReadingModeDescriptor & { implementation?: object };
 function sameDescriptor(a: ModeDescriptor | null, b: ModeDescriptor | null): boolean {

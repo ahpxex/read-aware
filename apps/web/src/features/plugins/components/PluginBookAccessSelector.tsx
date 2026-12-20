@@ -1,5 +1,5 @@
 import { Caption, ChoiceGroup, InlineError, Select } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import type { PluginBookAccess } from "../lib/plugin-types";
 
 export type PluginBookOption = {

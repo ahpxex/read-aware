@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { useExternalBookOpens } from "../src/features/library/hooks/useExternalBookOpens";
-import type { ExternalOpenBatch } from "../src/features/library/lib/external-open";
-import type { BookImportSource, LibraryBook } from "../src/features/library/lib/library-types";
-import type { ImportOutcome } from "../src/features/library/lib/book-import";
+import { useExternalBookOpens } from "@/features/library/hooks/useExternalBookOpens";
+import type { ExternalOpenBatch } from "@/features/library/lib/external-open";
+import type { BookImportSource, LibraryBook } from "@/features/library/lib/library-types";
+import type { ImportOutcome } from "@/features/library/lib/book-import";
 
 if (process.env.EXTERNAL_OPEN_CASE === "1") {
   const tick = () => Bun.sleep(0);

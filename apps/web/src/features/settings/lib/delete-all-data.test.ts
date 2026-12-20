@@ -4,7 +4,7 @@ import { AppError } from "@read-aware/core";
 const scenario = process.env.DATA_WIPE_CASE;
 if (scenario) {
   test(`wipe write admission: ${scenario}`, async () => {
-    const { DomainWriteGate } = await import("../../../platform/domain-write-gate");
+    const { DomainWriteGate } = await import("@/platform/domain-write-gate");
     const gate = new DomainWriteGate();
     const native = Promise.withResolvers<void>(),
       accepted = Promise.withResolvers<void>();
@@ -12,8 +12,8 @@ if (scenario) {
       pluginsPaused = false,
       calls = 0,
       cleared = 0;
-    mock.module("../../../platform/environment", () => ({ isTauri: () => true }));
-    mock.module("../../../platform/sync/sync-scheduler", () => ({
+    mock.module("@/platform/environment", () => ({ isTauri: () => true }));
+    mock.module("@/platform/sync/sync-scheduler", () => ({
       syncRelayClient: () => ({
         logout: async () => {
           throw Error("offline");
@@ -28,7 +28,7 @@ if (scenario) {
         }
       },
     }));
-    mock.module("../../../platform/plugin-data-access", () => ({
+    mock.module("@/platform/plugin-data-access", () => ({
       withPluginDataBackup: async (_mode: string, run: () => Promise<unknown>) => {
         pluginsPaused = true;
         try {
@@ -41,12 +41,12 @@ if (scenario) {
     mock.module("./backup-capture", () => ({
       withBackupCapture: (run: () => Promise<unknown>) => gate.withPaused(run),
     }));
-    mock.module("../../../platform/clear-webview-storage", () => ({
+    mock.module("@/platform/clear-webview-storage", () => ({
       clearWebviewStorage: async () => {
         cleared++;
       },
     }));
-    mock.module("../../../platform/ipc", () => ({
+    mock.module("@/platform/ipc", () => ({
       invoke: async (command: string) => {
         if (command === "delete_kv") {
           if (scenario === "ack-fails") throw new AppError("db/error", "acknowledgement failed");

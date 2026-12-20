@@ -1,4 +1,4 @@
-import type { VirtualBookContent } from "../../reader/lib/virtual-book";
+import type { VirtualBookContent } from "@/features/reader/lib/virtual-book";
 
 export async function digestContent(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

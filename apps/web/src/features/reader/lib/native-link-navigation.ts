@@ -1,4 +1,4 @@
-import type { ReadingSessionController } from "../../../domain/reading-session-controller";
+import type { ReadingSessionController } from "@/domain/reading-session-controller";
 import { errorCode } from "@read-aware/core";
 import type { FoliateLinkDetail } from "./foliate-engine";
 

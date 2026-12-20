@@ -1,6 +1,6 @@
 import type { PluginView, PluginViewCloseReason } from "./plugin-types";
 import { pluginCallbackOwner, releasePluginCallbacks, retainPluginCallbacks } from "../runtime/plugin-callback-wire";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugin-view-close");
 

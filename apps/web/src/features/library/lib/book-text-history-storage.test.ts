@@ -1,8 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
 import type { BookTextTaskSnapshot } from "@read-aware/core";
 import { createTextTaskHistory } from "./book-text-history-storage";
-import * as backend from "../../plugins/runtime/plugin-backend";
-import { withPluginDataBackup } from "../../../platform/plugin-data-access";
+import * as backend from "@/features/plugins/runtime/plugin-backend";
+import { withPluginDataBackup } from "@/platform/plugin-data-access";
 
 const task: BookTextTaskSnapshot = {
   taskId: "task",

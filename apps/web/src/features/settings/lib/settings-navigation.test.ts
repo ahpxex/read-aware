@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { SettingsSectionId } from "../../../state/ui";
+import type { SettingsSectionId } from "@/state/ui";
 import {
   hasSettingsPage,
   isForwardSettingsMove,

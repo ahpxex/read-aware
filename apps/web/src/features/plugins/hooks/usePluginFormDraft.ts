@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useReactiveSetting } from "../../../hooks/useReactiveSetting";
+import { useReactiveSetting } from "@/hooks/useReactiveSetting";
 import type { PluginFormValues, PluginFormView } from "../lib/plugin-types";
 import { PluginFormDraft, type PluginFormDrafts } from "../lib/plugin-form-drafts";
 import type { PluginResultRunner } from "../components/plugin-view-types";

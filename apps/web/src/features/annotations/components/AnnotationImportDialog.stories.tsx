@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { AnnotationImportState } from "../hooks/useAnnotationImport";
 import { AnnotationImportDialog } from "./AnnotationImportDialog";
-import { expectScrollsToEdge, findScroller } from "../../../story-support/surface-edge";
+import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 
 const shelfOptions = [
   { value: "dune", label: "Dune", description: "Frank Herbert" },

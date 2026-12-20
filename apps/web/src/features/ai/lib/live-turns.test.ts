@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import { LiveTurns } from "./live-turns";
 
 const turn = (owner: object | null = null) => ({ parts: [], status: null, stop: () => {}, owner });

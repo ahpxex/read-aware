@@ -5,7 +5,7 @@
  * the web shell, which has no sync) — there is nothing to secure or recover.
  * The rows are `AccountSecurityGroupView`.
  */
-import { contributionText } from "../../../i18n/plugin-text";
+import { contributionText } from "@/i18n/plugin-text";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";

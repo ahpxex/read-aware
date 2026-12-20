@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { DEFAULT_FIXED_LAYOUT_ZOOM, ZOOM_FACTOR_MAX, normalizeFixedLayoutZoom } from "../../foliate-js/src/fixed-zoom";
+import { DEFAULT_FIXED_LAYOUT_ZOOM, ZOOM_FACTOR_MAX, normalizeFixedLayoutZoom } from "@foliate/fixed-zoom";
 import {
   FIXED_LAYOUT_ZOOM_KEY,
   getFixedLayoutViews,

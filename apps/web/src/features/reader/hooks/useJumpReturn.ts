@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { errorCode } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { describeError } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { describeError } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 import { createPageMemory, jumpReturnAfter, type JumpReturn } from "../lib/jump-return";
 import { goToReadingTarget } from "../lib/reader-bookmarks";
 import type { ReadingCursor } from "../lib/reader-types";

@@ -1,5 +1,5 @@
 import { PluginInferenceHistory, type InferenceHistoryStorage } from "./plugin-inference-history";
-import { durableWrites } from "../../../platform/write-settlement";
+import { durableWrites } from "@/platform/write-settlement";
 import { AppError, errorCode, type InferenceAttemptReceipt, type InferenceRequestReceipt } from "@read-aware/core";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 

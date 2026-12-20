@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginPermission } from "@read-aware/plugin-types";
 import { buildPluginContext } from "./plugin-context";
-import * as domain from "../../../domain";
+import * as domain from "@/domain";
 
 test("fixed-book library lists remain available without opening the granted book", async () => {
   const original = domain.createActorDomainView;

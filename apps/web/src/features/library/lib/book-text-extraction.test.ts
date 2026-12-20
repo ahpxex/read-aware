@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { parseNavigation } from "./book-text-record";
 import { createMemoryBookTextStorage } from "./book-text-storage";
-import { extractWhole } from "../../../../tests/helpers/book-text";
-import { ensureUsableToc, navigationState } from "../../reader/lib/toc-synthesis";
-import { foldSearchQuery } from "../../../../foliate-js/src/search";
-import { withDom } from "../../../../tests/helpers/foliate-dom";
+import { extractWhole } from "@tests/helpers/book-text";
+import { ensureUsableToc, navigationState } from "@/features/reader/lib/toc-synthesis";
+import { foldSearchQuery } from "@foliate/search";
+import { withDom } from "@tests/helpers/foliate-dom";
 
 function book(html: string[], toc: FoliateBook["toc"]): FoliateBook {
   return {

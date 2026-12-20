@@ -1,13 +1,13 @@
 import { AppError, type ReadingLocation } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
+import { readingRuntime } from "@/domain/reading-runtime";
 import { loadContentNavigation, type FoliateView } from "./foliate-engine";
-import type { ReadingEngineAdapter } from "../../../domain/reading-session-controller";
+import type { ReadingEngineAdapter } from "@/domain/reading-session-controller";
 import { adjacentTocEntry, flattenTocOnce } from "./epub-utils";
 import type { TocNavItem } from "./reader-types";
 import { readingPagination } from "./reading-pagination";
 import { readingVisibleText } from "./reading-visible-text";
 import { readingRenderActor, readingRenderContext } from "./reading-render-context";
-import { causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { causalActor, type DomainActor } from "@/platform/domain-actor";
 
 const EMPTY_TOC: readonly TocNavItem[] = [];
 

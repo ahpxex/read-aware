@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { setStatusBarHidden } from "../../../platform/status-bar";
-import { setTrafficLightsVisible } from "../../../platform/traffic-lights";
+import { setStatusBarHidden } from "@/platform/status-bar";
+import { setTrafficLightsVisible } from "@/platform/traffic-lights";
 
 /**
  * Sync the platform's window chrome with the reader's overlay header: while

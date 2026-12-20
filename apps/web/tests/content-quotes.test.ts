@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { Book } from "../foliate-js/src/book";
-import { CONTENT_QUERY_MAX_SOURCE_BYTES } from "../foliate-js/src/content-budget";
-import { locateContentQuotes, readContentRange } from "../foliate-js/src/content-range";
+import type { Book } from "@foliate/book";
+import { CONTENT_QUERY_MAX_SOURCE_BYTES } from "@foliate/content-budget";
+import { locateContentQuotes, readContentRange } from "@foliate/content-range";
 import { withDom } from "./helpers/foliate-dom";
 
 const options = { offset: 0, limit: 100_000, contextChars: 0 };

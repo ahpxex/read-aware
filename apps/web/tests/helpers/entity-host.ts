@@ -1,7 +1,7 @@
-import { actorOrigin } from "../../src/platform/domain-actor";
+import { actorOrigin } from "@/platform/domain-actor";
 import type { EntityDecisionReceipt, EntityPage } from "@read-aware/core";
-import { createEntityRegistryService } from "../../src/domain/entity-registry";
-import type { DomainEventDraft } from "../../src/platform/domain-events";
+import { createEntityRegistryService } from "@/domain/entity-registry";
+import type { DomainEventDraft } from "@/platform/domain-events";
 
 export const entityRevision = `entities1:${"a".repeat(64)}`;
 export function deferred() {

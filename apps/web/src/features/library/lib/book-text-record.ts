@@ -1,5 +1,5 @@
 import { parseChapterLayout, type BookTextSnapshot, type ChapterLayout } from "@read-aware/core";
-import type { SectionOutline } from "../../reader";
+import type { SectionOutline } from "@/features/reader";
 
 /**
  * A book's derived text, as stored (format 12; see `book-text-storage.ts` and

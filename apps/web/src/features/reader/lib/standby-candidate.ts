@@ -1,4 +1,4 @@
-import type { LibraryBook } from "../../library";
+import type { LibraryBook } from "@/features/library";
 
 /**
  * The book to keep ready in the reader while the shelf is showing: the one

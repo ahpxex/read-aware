@@ -5,10 +5,10 @@
  * consumer is actually looking at it.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { createLogger } from "../../../platform/logger";
-import { getSyncStatusSnapshot, subscribeSyncStatus } from "../../../platform/sync/sync-scheduler";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { createLogger } from "@/platform/logger";
+import { getSyncStatusSnapshot, subscribeSyncStatus } from "@/platform/sync/sync-scheduler";
 
 const log = createLogger("sync");
 

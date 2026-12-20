@@ -1,4 +1,4 @@
-import { formatReadingDuration } from "../../reader/lib/reading-stats";
+import { formatReadingDuration } from "@/features/reader/lib/reading-stats";
 
 /**
  * Shared recharts styling for the stats charts. Colors resolve to the theme's

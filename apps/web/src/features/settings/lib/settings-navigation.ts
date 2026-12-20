@@ -4,7 +4,7 @@
  * one level below Plugins, reached from its row there. Plugin pages stay deep-linkable as `plugin:<id>` — only their
  * place in the navigation is nested — so the workspace contract is unchanged.
  */
-import type { CoreSettingsSectionId, SettingsSectionId } from "../../../state/ui";
+import type { CoreSettingsSectionId, SettingsSectionId } from "@/state/ui";
 
 /** The core section every plugin settings page sits under. */
 export const PLUGIN_PAGES_PARENT: CoreSettingsSectionId = "plugins";

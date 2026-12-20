@@ -13,8 +13,8 @@ import {
   ERR_PLUGIN_INVALID_ARGUMENT,
 } from "@read-aware/core";
 import type { PluginHostServices } from "@read-aware/plugin-types";
-import { AiNotConfiguredError } from "../../ai/lib/ai-errors";
-import { createLogger } from "../../../platform/logger";
+import { AiNotConfiguredError } from "@/features/ai/lib/ai-errors";
+import { createLogger } from "@/platform/logger";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PluginInferenceReceipts } from "./plugin-inference-receipts";
 import { assertOperationAvailable, type OperationAvailabilityPort } from "@read-aware/core";

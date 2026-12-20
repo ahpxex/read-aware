@@ -1,5 +1,5 @@
-import type { ResolvedNavigation } from "../../foliate-js/src/book";
-import type { View } from "../../foliate-js/src/view";
+import type { ResolvedNavigation } from "@foliate/book";
+import type { View } from "@foliate/view";
 
 /** The renderer of a View that has opened a book; failing loudly keeps a suite honest. */
 export function rendererOf(view: View): NonNullable<View["renderer"]> {

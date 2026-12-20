@@ -6,7 +6,7 @@ import type { Highlight } from "./annotation-types";
  * colour the reader applied via the recolor menu.
  */
 
-import { localKV } from "../../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const DEFAULT_COLOR_KEY = "read-aware-default-mark-color";
 export const MARK_COLORS: Highlight["color"][] = ["yellow", "green", "blue", "pink"];

@@ -1,8 +1,8 @@
-import { createRequestCache } from "../../../platform/request-cache";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { appHttpFetch } from "../../../platform/http-client";
-import { createLogger } from "../../../platform/logger";
+import { createRequestCache } from "@/platform/request-cache";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { appHttpFetch } from "@/platform/http-client";
+import { createLogger } from "@/platform/logger";
 import { loadWebImage } from "./web-image";
 import type { WebImage } from "@read-aware/agent";
 

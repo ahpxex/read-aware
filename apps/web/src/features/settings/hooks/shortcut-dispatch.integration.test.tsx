@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { createSettingsDomain } from "../../../domain/settings/domain";
-import { forwardKeyDownToApp } from "../../../platform/app-keydown";
-import { usePluginCommandShortcuts } from "../../plugins/hooks/usePluginCommandShortcuts";
-import { registerCommandContribution } from "../../plugins/state/plugin-store";
+import { createSettingsDomain } from "@/domain/settings/domain";
+import { forwardKeyDownToApp } from "@/platform/app-keydown";
+import { usePluginCommandShortcuts } from "@/features/plugins/hooks/usePluginCommandShortcuts";
+import { registerCommandContribution } from "@/features/plugins/state/plugin-store";
 import type { PluginDisposable } from "@read-aware/plugin-types";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 

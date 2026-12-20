@@ -14,7 +14,7 @@ import {
 } from "@read-aware/agent";
 import type { Id } from "@read-aware/core";
 import { AiNotConfiguredError } from "../lib/ai-errors";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import type { ChatTransport } from "../lib/chat-transport";
 import { toolStepDetail, toolTraceText } from "../lib/chat-stream";
 import type { ChatReference, ChatStreamChunk } from "../lib/chat-types";

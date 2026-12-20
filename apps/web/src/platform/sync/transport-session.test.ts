@@ -7,14 +7,14 @@ import {
   onSyncTransportsChanged,
   registerSyncTransport,
 } from "./transport-registry";
-import { withContributionActivation } from "../../features/plugins/state/contribution-activation";
+import { withContributionActivation } from "@/features/plugins/state/contribution-activation";
 import { TransportSessionCache } from "./transport-session-cache";
 import { withTransportSession } from "./transport-session-scope";
 import {
   decodePluginCallbacks,
   PluginCallbackRegistry,
   releasePluginCallbacks,
-} from "../../features/plugins/runtime/plugin-callback-wire";
+} from "@/features/plugins/runtime/plugin-callback-wire";
 import { actorCause, actorFromEvent, saveActorSource, causalActor, eventCause } from "../domain-actor";
 import { withPluginDataWrites } from "../plugin-data-access";
 

@@ -1,11 +1,11 @@
 import { Button, Dialog } from "@read-aware/ui";
-import { Trans, useTranslation } from "../../../i18n";
-import { useBookAnnotations } from "../../annotations/hooks/useBookAnnotations";
-import type { BookMetadataPatch, LibraryBook } from "../../library/lib/library-types";
+import { Trans, useTranslation } from "@/i18n";
+import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
+import type { BookMetadataPatch, LibraryBook } from "@/features/library/lib/library-types";
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import { useBookMetadata } from "../hooks/useBookMetadata";
 import { useBookCover } from "../hooks/useBookCover";
-import { useMetadataProviders } from "../../plugins";
+import { useMetadataProviders } from "@/features/plugins";
 import { BookDetailsDialogFrame, BookDetailsPanel } from "./BookDetailsDialogView";
 
 type BookDetailsDialogProps = {

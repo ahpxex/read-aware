@@ -1,9 +1,9 @@
 import { pluginServices } from "../plugin-services";
 import { canUseHostService, normalizeOperationAvailability, operationAvailability } from "@read-aware/core";
-import { hostEnvironment } from "../../../../platform/host-environment";
-import { checkOperationAvailability } from "../../../../services/operation-availability";
+import { hostEnvironment } from "@/platform/host-environment";
+import { checkOperationAvailability } from "@/services/operation-availability";
 import { pluginSchedules } from "../plugin-scheduler";
-import type { PluginContext } from "../../lib/plugin-types";
+import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
 
 /** Session queries: operation availability for every gated host operation, and the host environment. */

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ReadingLocation } from "@read-aware/core";
-import type { ReadingHistoryMove } from "../../../domain/reading-session-controller";
+import type { ReadingHistoryMove } from "@/domain/reading-session-controller";
 import { createPageMemory, jumpReturnAfter, type JumpReturn } from "./jump-return";
 
 const at = (cfi: string): ReadingLocation => ({ bookId: "book", contentVersion: "v", cfi });

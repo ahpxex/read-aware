@@ -6,7 +6,7 @@
  * that were placed for certain. Anything else stays unplaced: a wrong place
  * is worse than none.
  */
-import type { BookQuoteMatch, BookQuoteResult } from "../../../library";
+import type { BookQuoteMatch, BookQuoteResult } from "@/features/library";
 import type { ImportedAnnotation } from "./imported-annotations";
 
 export type Placement =

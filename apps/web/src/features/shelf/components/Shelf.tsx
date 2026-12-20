@@ -5,7 +5,7 @@ import type {
   LibraryBook,
   ShelfEntry,
   ShelfSection as LibraryShelfSection,
-} from "../../library/lib/library-types";
+} from "@/features/library/lib/library-types";
 import { collectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
 import { BookCover } from "./BookCover";

@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { SectionProgress, TOCProgress } from "../foliate-js/src/progress";
+import { SectionProgress, TOCProgress } from "@foliate/progress";
 import { withDom } from "./helpers/foliate-dom";
 
 describe("section progress", () => {

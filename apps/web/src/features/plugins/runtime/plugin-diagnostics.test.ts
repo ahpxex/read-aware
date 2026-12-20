@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { hostDiagnostics } from "../../../services/diagnostics";
+import { hostDiagnostics } from "@/services/diagnostics";
 import { buildPluginContext } from "./plugin-context";
 import { PLUGIN_PERMISSIONS } from "@read-aware/core";
 

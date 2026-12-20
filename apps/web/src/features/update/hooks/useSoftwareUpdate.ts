@@ -2,7 +2,7 @@ import { useAtomValue } from "jotai";
 import { softwareUpdateAtom } from "../state/software-update";
 import { canUseSoftwareUpdater } from "../lib/software-update";
 import { softwareUpdater } from "../lib/software-update-runtime";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("update");
 const loadCurrentVersion = () => softwareUpdater.loadCurrentVersion();

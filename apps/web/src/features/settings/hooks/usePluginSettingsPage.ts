@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAtomValue } from "jotai";
-import { pluginSettingsPagesAtom, usePluginViewSource } from "../../plugins";
+import { pluginSettingsPagesAtom, usePluginViewSource } from "@/features/plugins";
 
 export function usePluginSettingsPage(pluginId: string) {
   const pages = useAtomValue(pluginSettingsPagesAtom);

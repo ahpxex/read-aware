@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { WEB_PROVIDERS, isWebProviderId } from "@read-aware/agent";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { useReactiveSetting } from "../../../hooks/useReactiveSetting";
-import { flushLocalKV } from "../../../platform/local-store";
-import { flushSecretWrites } from "../../../platform/secret-store";
-import { appHttpFetch } from "../../../platform/http-client";
-import { createLogger } from "../../../platform/logger";
-import { getSearchApiKey, getSearchConfig, saveSearchConfig, type SearchConfig } from "../../ai/lib/search-config";
+import { describeError, useTranslation } from "@/i18n";
+import { useReactiveSetting } from "@/hooks/useReactiveSetting";
+import { flushLocalKV } from "@/platform/local-store";
+import { flushSecretWrites } from "@/platform/secret-store";
+import { appHttpFetch } from "@/platform/http-client";
+import { createLogger } from "@/platform/logger";
+import { getSearchApiKey, getSearchConfig, saveSearchConfig, type SearchConfig } from "@/features/ai/lib/search-config";
 
 const log = createLogger("search-settings");
 export function useSearchConfig() {

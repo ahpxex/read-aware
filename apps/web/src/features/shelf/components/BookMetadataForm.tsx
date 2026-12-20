@@ -7,7 +7,7 @@ import {
   type MetadataIdentifier,
 } from "@read-aware/core";
 import { IconButton, TextArea, TextField } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 /** The editable standard fields, as the form holds them. */
 type Draft = {

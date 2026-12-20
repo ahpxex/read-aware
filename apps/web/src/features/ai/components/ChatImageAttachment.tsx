@@ -1,8 +1,8 @@
 import { createPortal } from "react-dom";
 import { Button, IconButton, InlineError, Skeleton } from "@read-aware/ui";
 import { X } from "@phosphor-icons/react";
-import { ReaderImageLightbox } from "../../reader/components/ReaderImageLightbox";
-import { useTranslation } from "../../../i18n";
+import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
+import { useTranslation } from "@/i18n";
 import { loadChatImage } from "../lib/chat-image";
 import { useWebImage } from "../hooks/useWebImage";
 import type { ChatImageAttachment as Attachment } from "../lib/chat-types";

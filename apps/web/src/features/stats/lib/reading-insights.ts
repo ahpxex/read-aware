@@ -13,13 +13,13 @@
  */
 
 import type { TFunction } from "i18next";
-import { currentLocale, getMonthNames, getWeekdayNames } from "../../../i18n";
+import { currentLocale, getMonthNames, getWeekdayNames } from "@/i18n";
 import {
   localDayKey,
   type BookReadingStats,
   type DailyReadingMap,
   type ReadingStatsStore,
-} from "../../reader/lib/reading-stats";
+} from "@/features/reader/lib/reading-stats";
 
 /** Midnight-to-midnight day index of a `YYYY-MM-DD` key, DST-proof. */
 function dayIndexFromKey(key: string): number {

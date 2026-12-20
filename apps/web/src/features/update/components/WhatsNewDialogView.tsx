@@ -1,8 +1,8 @@
 import { ArrowSquareOut, DiscordLogo, Star } from "@phosphor-icons/react";
 import { Alert, Body, Button, buttonClassName, Dialog, Heading, Skeleton } from "@read-aware/ui";
-import { useExternalLink } from "../../../hooks/useExternalLink";
-import { useLocale, useTranslation } from "../../../i18n";
-import { PROJECT_DISCORD_URL, PROJECT_REPOSITORY_URL } from "../../../platform/site-url";
+import { useExternalLink } from "@/hooks/useExternalLink";
+import { useLocale, useTranslation } from "@/i18n";
+import { PROJECT_DISCORD_URL, PROJECT_REPOSITORY_URL } from "@/platform/site-url";
 import type { ChangelogGroupKind, WhatsNewEntry } from "../lib/changelog-feed";
 import { changelogUrlForLocale } from "../lib/whats-new";
 

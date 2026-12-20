@@ -1,13 +1,13 @@
-import type { Book } from "../../foliate-js/src/book";
-import type { View } from "../../foliate-js/src/view";
-import type { LoadDetail, RelocateDetail } from "../../foliate-js/src/renderer";
+import type { Book } from "@foliate/book";
+import type { View } from "@foliate/view";
+import type { LoadDetail, RelocateDetail } from "@foliate/renderer";
 import { fb2Fixture } from "../fixtures/foliate-books";
 import { anchorRangeOf, rendererOf } from "./runtime-assertions";
 
 type Modules = {
-  view: typeof import("../../foliate-js/src/view");
-  fixed: typeof import("../../foliate-js/src/fixed-layout");
-  fb2: typeof import("../../foliate-js/src/fb2");
+  view: typeof import("@foliate/view");
+  fixed: typeof import("@foliate/fixed-layout");
+  fb2: typeof import("@foliate/fb2");
 };
 type Result = { name: string; passed: boolean; details?: string };
 

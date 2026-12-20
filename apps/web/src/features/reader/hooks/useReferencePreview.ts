@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppError } from "@read-aware/core";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerReferencePreview } from "../../../services/reader-reference-preview";
-import { PendingIntentSlot } from "../../../platform/pending-intent";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerReferencePreview } from "@/services/reader-reference-preview";
+import { PendingIntentSlot } from "@/platform/pending-intent";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 
 type Footnote = { anchorRect: SelectionOverlayRect | null; label: string; text: string; previewId?: string };

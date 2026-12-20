@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { acknowledgeReadingSelection } from "./reading-document-input";
 import { TOUCH_SELECTION_SETTLE_MS, watchTouchSelection } from "./touch-selection";
-import { causalActor } from "../../../platform/domain-actor";
+import { causalActor } from "@/platform/domain-actor";
 
 /** A section document whose selection the system handles change, and a clock the test drives. */
 function fixture(options: { held?: boolean; shown?: boolean } = {}) {

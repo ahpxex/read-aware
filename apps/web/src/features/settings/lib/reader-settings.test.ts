@@ -8,9 +8,9 @@ import {
   readingModeForBook,
   saveReaderPreferences,
 } from "./reader-settings";
-import { isFixedLayoutFormat } from "../../reader/lib/foliate-engine";
+import { isFixedLayoutFormat } from "@/features/reader/lib/foliate-engine";
 import { getReaderOverrides, READER_OVERRIDES_KEY, saveReaderOverrides } from "./reader-overrides";
-import { installFileGlobals, memoryStorage } from "../../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

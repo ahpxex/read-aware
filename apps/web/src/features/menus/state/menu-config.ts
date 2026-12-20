@@ -29,7 +29,7 @@
  * the live header and the settings tool cannot disagree on these rules.
  */
 import { atom, getDefaultStore } from "jotai";
-import { localKV, onLocalKVChange } from "../../../platform/local-store";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
 
 export type MenuSurface = "primaryNav" | "shelfHeader" | "readerHeader" | "readerToolbar" | "selection";
 

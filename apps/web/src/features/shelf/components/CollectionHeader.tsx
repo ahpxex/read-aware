@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { Body, Button, Dialog, Heading, IconButton, TextField, Tooltip } from "@read-aware/ui";
-import { Trans, useTranslation } from "../../../i18n";
-import type { Collection } from "../../library/lib/library-types";
-import { PluginContextMenu } from "../../plugins/components/PluginContextMenu";
+import { Trans, useTranslation } from "@/i18n";
+import type { Collection } from "@/features/library/lib/library-types";
+import { PluginContextMenu } from "@/features/plugins/components/PluginContextMenu";
 
 type CollectionHeaderProps = {
   collection: Collection;

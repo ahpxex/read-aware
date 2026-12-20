@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { DictdDict, StarDict } from "../foliate-js/src/dict.js";
+import { DictdDict, StarDict } from "@foliate/dict.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

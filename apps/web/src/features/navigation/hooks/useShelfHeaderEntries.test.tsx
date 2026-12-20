@@ -3,8 +3,8 @@ import { JSDOM } from "jsdom";
 import { createStore, Provider } from "jotai";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { initI18n } from "../../../i18n";
-import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuSurface } from "../../menus/state/menu-config";
+import { initI18n } from "@/i18n";
+import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuSurface } from "@/features/menus/state/menu-config";
 import { shelfViewControl } from "../components/header.fixtures";
 import { useShelfHeaderEntries, type ShelfHeaderEntries } from "./useShelfHeaderEntries";
 

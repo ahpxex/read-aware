@@ -1,5 +1,5 @@
 import { Badge } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type PendingBadgeProps = {
   /** Short status, e.g. "Coming soon" or "Desktop". Defaults to "Coming soon". */

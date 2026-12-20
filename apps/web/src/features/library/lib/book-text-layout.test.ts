@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { addressAt, blocksIn, type ChapterLayout } from "@read-aware/core";
-import type { FoliateBook } from "../../reader/lib/foliate-engine";
-import { readSectionBlocks } from "../../reader/lib/reader-document-layout";
+import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
+import { readSectionBlocks } from "@/features/reader/lib/reader-document-layout";
 import { collapseText, pageTextBlocks } from "./book-text-layout";
-import { extractWhole, locateExtracted, spansOfExtracted } from "../../../../tests/helpers/book-text";
+import { extractWhole, locateExtracted, spansOfExtracted } from "@tests/helpers/book-text";
 
 const documents = (html: string[]) => html.map((text) => new JSDOM(text).window.document);
 function book(docs: Document[], toc: FoliateBook["toc"], language?: string): FoliateBook {

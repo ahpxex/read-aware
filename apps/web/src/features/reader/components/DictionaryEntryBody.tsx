@@ -7,7 +7,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { DictionaryEntrySnapshot } from "@read-aware/core";
 import { Body, Caption, Eyebrow, Heading, Stack } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import { inlineEmphasisRuns } from "../lib/inline-emphasis";
 
 /** Renders the model's inline emphasis instead of leaving its asterisks on screen. */

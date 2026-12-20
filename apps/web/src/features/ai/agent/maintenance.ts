@@ -1,7 +1,7 @@
 import type { Id } from "@read-aware/core";
 import { getAgentRuntime } from "./agent-runtime";
-import { createLogger } from "../../../platform/logger";
-import { listLibraryBooks } from "../../library/lib/library-db";
+import { createLogger } from "@/platform/logger";
+import { listLibraryBooks } from "@/features/library/lib/library-db";
 import { memoryPolicy } from "./memory-policy";
 
 const log = createLogger("agent");

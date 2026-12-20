@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n";
-import { voiceProvidersAtom } from "../../plugins/state/plugin-store";
+import { describeError } from "@/i18n";
+import { voiceProvidersAtom } from "@/features/plugins/state/plugin-store";
 import { playAudioBytes } from "../lib/read-aloud-audio";
 import { activePluginVoice } from "../lib/read-aloud-voice";
 import { speakText, speechAvailable } from "../lib/read-aloud-speech";
 import { ReadAloudController } from "../lib/read-aloud-controller";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { createLogger } from "../../../platform/logger";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { createLogger } from "@/platform/logger";
 import type { TextUnitTarget } from "./useTextUnitNavigator";
-import { actorFromEvent, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, type DomainActor } from "@/platform/domain-actor";
 
 const log = createLogger("read-aloud");
 

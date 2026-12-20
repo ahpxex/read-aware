@@ -17,13 +17,13 @@ if (process.env.READER_LANGUAGE_FONTS_CASE === "1") {
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     const { useReaderAppearance } = await import("./useReaderAppearance");
     const { getReaderPreferences, DEFAULT_READER_PREFERENCES, READER_PREFERENCES_KEY } = await import(
-      "../../settings/lib/reader-settings"
+      "@/features/settings/lib/reader-settings"
     );
-    const { rememberReaderBookLanguage } = await import("../../settings/lib/reader-languages");
-    const { readerPreferencesAtom, readerOverridesAtom } = await import("../../../state/ui");
+    const { rememberReaderBookLanguage } = await import("@/features/settings/lib/reader-languages");
+    const { readerPreferencesAtom, readerOverridesAtom } = await import("@/state/ui");
     const { getDefaultStore } = await import("jotai");
-    const { localKV } = await import("../../../platform/local-store");
-    const { createSettingsDomain } = await import("../../../domain/settings/domain");
+    const { localKV } = await import("@/platform/local-store");
+    const { createSettingsDomain } = await import("@/domain/settings/domain");
     const store = getDefaultStore();
     const appearances: Record<string, ReturnType<typeof useReaderAppearance>> = {};
     function Probe({ id }: { id: string }) {

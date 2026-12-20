@@ -6,7 +6,7 @@
  */
 import { atom } from "jotai";
 import type { ReaderPanel } from "@read-aware/core";
-import { causalActor, stampEventCause } from "../../../platform/domain-actor";
+import { causalActor, stampEventCause } from "@/platform/domain-actor";
 
 export type ReaderPanelKind = ReaderPanel;
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { CatalogState, KnownProviderId } from "@read-aware/agent";
-import { isCatalogProvider, modelCatalog } from "../../ai/lib/model-catalog";
+import { isCatalogProvider, modelCatalog } from "@/features/ai/lib/model-catalog";
 
 const EMPTY: CatalogState = { models: [], refreshing: false };
 

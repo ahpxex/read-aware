@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import * as platform from "../../../platform/book-export";
+import * as platform from "@/platform/book-export";
 import * as flow from "./book-export-flow";
 import { exportBookOriginals } from "./export-book-originals";
 

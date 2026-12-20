@@ -1,4 +1,4 @@
-import { localKV } from "../../platform/local-store";
+import { localKV } from "@/platform/local-store";
 
 export const SELECTION_SETTINGS_KEY = "read-aware-selection";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { TFunction } from "i18next";
-import type { Collection, LibraryBook, ShelfSection } from "../../library/lib/library-types";
+import type { Collection, LibraryBook, ShelfSection } from "@/features/library/lib/library-types";
 import { deriveShelfView, type ShelfCollection } from "./derive-shelf-view";
 import { DEFAULT_SHELF_VIEW, type ShelfView } from "./shelf-view";
 

@@ -1,8 +1,8 @@
 import { useState, type ComponentProps, type MouseEvent } from "react";
 import type { ExtraProps } from "streamdown";
 import { cn } from "@read-aware/ui/cn";
-import { preferredScrollBehavior } from "../../settings";
-import { createLogger } from "../../../platform/logger";
+import { preferredScrollBehavior } from "@/features/settings";
+import { createLogger } from "@/platform/logger";
 import { MARKDOWN_REPLY_CLASS, fragmentTargetId, isFragmentHref } from "../lib/markdown-fragment";
 import { MarkdownLinkDialog } from "./MarkdownLinkDialog";
 

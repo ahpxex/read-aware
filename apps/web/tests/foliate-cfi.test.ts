@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import * as CFI from "../foliate-js/src/epubcfi";
+import * as CFI from "@foliate/epubcfi";
 
 const dom = new JSDOM();
 const parser = new dom.window.DOMParser();

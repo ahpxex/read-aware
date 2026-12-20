@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createContributionRegistry, selectContribution } from "./contribution-registry";
 import { getDefaultStore } from "jotai";
 import { withContributionActivation } from "./contribution-activation";
-import { actorCause, causalActor, eventCause } from "../../../platform/domain-actor";
+import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 
 describe("contribution registry", () => {
   test("selected entries retain exact replacement and removal sources across batched unrelated publications", () => {

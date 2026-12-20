@@ -35,8 +35,8 @@
  * first aligns the engine and the app on the same map.
  */
 
-import type { Book, BookSection, TOCItem } from "../../../../foliate-js/src/book";
-import { createLogger } from "../../../platform/logger";
+import type { Book, BookSection, TOCItem } from "@foliate/book";
+import { createLogger } from "@/platform/logger";
 
 type SectionLike = Pick<BookSection, "id" | "linear" | "createDocument"> & { size?: number };
 type NavItemLike = TOCItem;

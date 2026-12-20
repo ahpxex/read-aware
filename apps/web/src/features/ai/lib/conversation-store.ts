@@ -1,16 +1,10 @@
-import {
-  actorFromEvent,
-  actorOrigin,
-  causalActor,
-  stampEventCause,
-  type DomainActor,
-} from "../../../platform/domain-actor";
+import { actorFromEvent, actorOrigin, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { AppError, GLOBAL_CONVERSATION_ID, isGlobalConversationId } from "@read-aware/core";
-import { runDomainWrite } from "../../../platform/domain-write-gate";
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
-import { commitDomainEventBatch, type CommitReport, type DomainEventDraft } from "../../../platform/domain-events";
-import { createLogger } from "../../../platform/logger";
+import { runDomainWrite } from "@/platform/domain-write-gate";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
+import { commitDomainEventBatch, type CommitReport, type DomainEventDraft } from "@/platform/domain-events";
+import { createLogger } from "@/platform/logger";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage } from "./chat-types";
 
 const log = createLogger("conversation-store");

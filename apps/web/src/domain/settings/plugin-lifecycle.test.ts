@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginDisposable, SettingsObservation } from "@read-aware/plugin-types";
-import { buildPluginContext } from "../../features/plugins/runtime/plugin-context";
-import { localKV } from "../../platform/local-store";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { localKV } from "@/platform/local-store";
 
 test("settings reads work during activation but captured queries and staged observers cannot outlive their actor", async () => {
   const owned: PluginDisposable[] = [];

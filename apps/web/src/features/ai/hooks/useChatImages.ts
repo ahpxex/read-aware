@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AppError, MODEL_IMAGES_MAX_COUNT } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n";
-import { createLogger } from "../../../platform/logger";
+import { describeError } from "@/i18n";
+import { createLogger } from "@/platform/logger";
 import { storeChatImage } from "../lib/chat-image";
 import type { ChatImageAttachment } from "../lib/chat-types";
 

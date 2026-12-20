@@ -1,7 +1,7 @@
 import { Caption } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatDate, getWeekdayNames, useTranslation } from "../../../i18n";
-import { formatReadingDuration, type DailyReadingMap } from "../../reader/lib/reading-stats";
+import { formatDate, getWeekdayNames, useTranslation } from "@/i18n";
+import { formatReadingDuration, type DailyReadingMap } from "@/features/reader/lib/reading-stats";
 import { buildHeatmapGrid, type HeatmapCell, type HeatmapLevel } from "../lib/reading-insights";
 
 type ReadingHeatmapProps = {

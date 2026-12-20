@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createLogger } from "../../../platform/logger";
+import { createLogger } from "@/platform/logger";
 import { cachedWebImage } from "../lib/web-image-cache";
 
 const log = createLogger("chat-image");

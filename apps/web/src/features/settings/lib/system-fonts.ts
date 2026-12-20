@@ -1,5 +1,5 @@
-import { invoke } from "../../../platform/ipc";
-import { isTauri } from "../../../platform/environment";
+import { invoke } from "@/platform/ipc";
+import { isTauri } from "@/platform/environment";
 import { AppError } from "@read-aware/core";
 
 export function createSystemFontLoader(load: () => Promise<string[]>): () => Promise<string[]> {

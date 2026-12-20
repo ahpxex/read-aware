@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { dragCarriesBooks } from "../../shelf/lib/book-drag";
+import { dragCarriesBooks } from "@/features/shelf/lib/book-drag";
 import { collectDroppedBooks, isImportableBookName, type DroppedEntry } from "../lib/folder-import";
 import type { BookImportSource } from "../lib/library-types";
 import type { ImportBatch } from "./useBookImport";

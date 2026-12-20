@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { installFileGlobals, memoryStorage } from "../../../tests/helpers/file-globals";
+import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
 import { createSettingsDomain } from "./domain";
 import * as persistence from "./persistence";
-import { DEFAULT_READER_PREFERENCES } from "../../features/settings/lib/reader-settings";
-import { readerOverridesAtom, readerPreferencesAtom } from "../../state/ui";
+import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

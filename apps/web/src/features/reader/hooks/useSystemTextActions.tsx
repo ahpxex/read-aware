@@ -12,13 +12,13 @@
 import { BookOpenText, ShareNetwork } from "@phosphor-icons/react";
 import { useCallback, useRef, type ReactNode, type RefObject } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, useTranslation } from "../../../i18n";
-import { useTextServices } from "../../../hooks/useTextServices";
-import { TextAppIcon } from "../../../components/TextAppIcon";
-import { lookUpText, openTextApp, shareText } from "../../../platform/text-services";
-import { createLogger } from "../../../platform/logger";
-import type { SelectionActionSource } from "../../plugins";
-import { textAppMenuId } from "../../menus";
+import { describeError, useTranslation } from "@/i18n";
+import { useTextServices } from "@/hooks/useTextServices";
+import { TextAppIcon } from "@/components/TextAppIcon";
+import { lookUpText, openTextApp, shareText } from "@/platform/text-services";
+import { createLogger } from "@/platform/logger";
+import type { SelectionActionSource } from "@/features/plugins";
+import { textAppMenuId } from "@/features/menus";
 import type { FoliateView } from "../lib/foliate-engine";
 import {
   bindSystemTextHandlers,

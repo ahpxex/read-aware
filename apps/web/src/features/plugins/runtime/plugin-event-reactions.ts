@@ -1,5 +1,5 @@
 import { AppError, errorCode, type EventOrigin } from "@read-aware/core";
-import { eventCause, reactionActor, type DomainActor } from "../../../platform/domain-actor";
+import { eventCause, reactionActor, type DomainActor } from "@/platform/domain-actor";
 
 import type { PluginReactionToken } from "@read-aware/plugin-types";
 export type { PluginReactionToken } from "@read-aware/plugin-types";

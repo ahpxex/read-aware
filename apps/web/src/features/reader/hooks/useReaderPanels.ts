@@ -2,18 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useAtomValue, useStore } from "jotai";
 import { AppError, errorCode, type ReaderPanel, type ReaderPanelsView } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { describeError } from "../../../i18n";
-import { IpcError } from "../../../platform/ipc";
-import { createLogger } from "../../../platform/logger";
-import {
-  actorFromEvent,
-  causalActor,
-  copyEventCause,
-  eventCause,
-  type DomainActor,
-} from "../../../platform/domain-actor";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerPanels } from "../../../services/reader-panels";
+import { describeError } from "@/i18n";
+import { IpcError } from "@/platform/ipc";
+import { createLogger } from "@/platform/logger";
+import { actorFromEvent, causalActor, copyEventCause, eventCause, type DomainActor } from "@/platform/domain-actor";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerPanels } from "@/services/reader-panels";
 import {
   getReaderPanelLayout,
   readerPanelLayoutStore,
@@ -22,7 +16,7 @@ import {
   type ReaderPanelLayout,
 } from "../lib/reader-panel-layout";
 import { readerPanelSizesAtom, updateReaderPanelWidth } from "../lib/reader-panel-sizes";
-import { askAiRequestAtom } from "../../ai/state/chat-intent";
+import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { readerPanelAcknowledgementsAtom, readerPanelIntentAtom, type ReaderPanelIntent } from "../state/panel-intent";
 
 const log = createLogger("reader-panels");

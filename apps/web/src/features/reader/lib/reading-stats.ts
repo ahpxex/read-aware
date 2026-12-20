@@ -15,9 +15,9 @@
  * by local calendar day so the weekly chart matches the reader's wall clock.
  */
 
-import { isTauri } from "../../../platform/environment";
-import { getReadingTimeSnapshot, loadReadingTime, type ReadingTimeWire } from "../../../platform/interim-projections";
-import { localDayKey, localHour } from "../../../platform/reading-session";
+import { isTauri } from "@/platform/environment";
+import { getReadingTimeSnapshot, loadReadingTime, type ReadingTimeWire } from "@/platform/interim-projections";
+import { localDayKey, localHour } from "@/platform/reading-session";
 export { localDayKey, localHour };
 
 /** Milliseconds of reading keyed by local day, e.g. `{ "2026-06-25": 840000 }`. */
@@ -122,4 +122,4 @@ export function addReadingTime(store: ReadingStatsStore, bookId: string, ms: num
  * language. Kept as a re-export here so the many existing call sites (reader,
  * stats, charts) localize with no change.
  */
-export { formatDuration as formatReadingDuration } from "../../../i18n/format";
+export { formatDuration as formatReadingDuration } from "@/i18n/format";

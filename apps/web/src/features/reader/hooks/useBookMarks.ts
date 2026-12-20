@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { isReaderMark, type Annotation } from "../../annotations/lib/annotation-types";
-import { listAnnotations } from "../../annotations/lib/annotation-db";
-import { createLogger } from "../../../platform/logger";
+import { isReaderMark, type Annotation } from "@/features/annotations/lib/annotation-types";
+import { listAnnotations } from "@/features/annotations/lib/annotation-db";
+import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader");
 

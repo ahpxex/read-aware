@@ -3,7 +3,7 @@ import { getDefaultStore, Provider } from "jotai";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { PluginUriRequest, PluginViewResult } from "@read-aware/plugin-types";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { appLinkScheme } from "../../../platform/app-identity";
+import { appLinkScheme } from "@/platform/app-identity";
 import { parsePluginUri, pendingPluginUrisAtom, pluginUriRegistry } from "../lib/plugin-uri";
 import { pluginDialogAtom, pluginsReadyAtom } from "../state/plugin-store";
 import { PluginDialogHost } from "./PluginDialogHost";

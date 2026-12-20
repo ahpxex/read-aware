@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError, type ReadingLocation } from "@read-aware/core";
-import { ReadingSessionController, type ReadingEngineAdapter } from "../../../domain/reading-session-controller";
+import { ReadingSessionController, type ReadingEngineAdapter } from "@/domain/reading-session-controller";
 import type { FoliateLinkDetail } from "./foliate-engine";
 import { createNativeLinkNavigator } from "./native-link-navigation";
 

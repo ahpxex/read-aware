@@ -1,7 +1,7 @@
-import { actorFromEvent, causalActor, type DomainActor } from "../../../platform/domain-actor";
+import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { readingRuntime } from "../../../domain/reading-runtime";
-import { readerImageOpen } from "../../../services/reader-image-open";
+import { readingRuntime } from "@/domain/reading-runtime";
+import { readerImageOpen } from "@/services/reader-image-open";
 import type { ActivatedImage } from "../lib/image-activation";
 import { AppError } from "@read-aware/core";
 

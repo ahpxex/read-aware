@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Dialog, TextField } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 type NewCollectionDialogProps = {
   open: boolean;

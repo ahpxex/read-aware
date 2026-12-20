@@ -1,6 +1,6 @@
 import type { BookMetadataRecord } from "@read-aware/core";
 import { RatingInput, TagInput } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 
 export type BookRatingAndTagsProps = {
   record: BookMetadataRecord;

@@ -2,9 +2,9 @@ import { useId, useState } from "react";
 import { CaretRight, Check, WarningCircle } from "@phosphor-icons/react";
 import { Button, Caption, Collapse, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useDelayedFlag } from "../../../hooks/useDelayedFlag";
-import { useHeldValue } from "../../../hooks/useHeldValue";
-import { useTranslation } from "../../../i18n";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
+import { useHeldValue } from "@/hooks/useHeldValue";
+import { useTranslation } from "@/i18n";
 import { useChatToolLabel } from "../hooks/useChatToolLabel";
 import type { ChatToolPart } from "../lib/chat-types";
 

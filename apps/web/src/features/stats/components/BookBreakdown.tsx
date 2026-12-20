@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { BookOpen } from "@phosphor-icons/react";
 import { Body, Caption } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { formatPercent, useTranslation } from "../../../i18n";
-import type { LibraryBook } from "../../library/lib/library-types";
-import { formatReadingDuration, type ReadingStatsStore } from "../../reader/lib/reading-stats";
+import { formatPercent, useTranslation } from "@/i18n";
+import type { LibraryBook } from "@/features/library/lib/library-types";
+import { formatReadingDuration, type ReadingStatsStore } from "@/features/reader/lib/reading-stats";
 import { bookWindowStats, type StatsPeriod } from "../lib/reading-insights";
 import type { AnnotationCounts } from "../hooks/useAnnotationCounts";
 

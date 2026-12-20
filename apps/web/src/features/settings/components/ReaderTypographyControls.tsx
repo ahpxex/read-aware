@@ -1,5 +1,5 @@
 import { Caption, ChoiceGroup, Slider, Toggle } from "@read-aware/ui";
-import { useTranslation } from "../../../i18n";
+import { useTranslation } from "@/i18n";
 import {
   customTypographyFromPresets,
   READER_CUSTOM_TYPOGRAPHY_LIMITS,

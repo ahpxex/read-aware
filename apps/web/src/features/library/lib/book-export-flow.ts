@@ -1,10 +1,5 @@
 import { errorCode } from "@read-aware/core";
-import {
-  chooseExportFolder,
-  exportBookFile,
-  exportBookFiles,
-  type BookExportResult,
-} from "../../../platform/book-export";
+import { chooseExportFolder, exportBookFile, exportBookFiles, type BookExportResult } from "@/platform/book-export";
 
 /**
  * Exporting books' original files, one export at a time whoever asks: the

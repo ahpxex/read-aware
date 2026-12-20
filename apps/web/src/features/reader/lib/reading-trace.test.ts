@@ -36,6 +36,8 @@ function fixture() {
       const b = bucket(bookId, time);
       b.progress = progress;
       b.positionAt = time;
+      b.positionCounter = (b.positionCounter ?? -1) + 1;
+      return structuredClone(b);
     },
     pending: async () => structuredClone(pending),
     flush: async (buckets: ReadingSessionBucket[]) => {
@@ -107,7 +109,7 @@ test("rapid same-book replacement serializes old retirement before new writes", 
   f.store.position = async (...args) => {
     entered.resolve();
     await gate.promise;
-    await original(...args);
+    return original(...args);
   };
   const old = f.coordinator.begin("s1", "book");
   old.position({ locator: "old" }, at);
@@ -310,7 +312,7 @@ test("drain failure waits for other accepted writes, prevents capture and releas
   f.store.position = async (...args) => {
     entered.resolve();
     await position.promise;
-    await original(...args);
+    return original(...args);
   };
   const trace = f.coordinator.begin("s", "book");
   trace.accrue(1000, at);
@@ -367,4 +369,34 @@ test("operation failure and cancellation preserve the sampler and release only a
   expect(samples).toBe(3);
   expect(f.events[0].ms).toBe(2000);
   await expect(f.coordinator.withWritesPaused(async () => {}, controller.signal)).rejects.toThrow();
+});
+
+test("the coordinator remembers the newest page turn the store noted in each book, across sessions", async () => {
+  const f = fixture();
+  expect(f.coordinator.lastObservation("book")).toBeNull();
+  const first = f.coordinator.begin("s1", "book");
+  first.position({ locator: "one" }, at);
+  first.position({ locator: "two" }, at);
+  await first.retire();
+  expect(f.coordinator.lastObservation("book")).toEqual({ at, counter: 1 });
+
+  // A later session's turn is newer; another book keeps its own.
+  const next = f.coordinator.begin("s2", "book");
+  next.position({ locator: "three" }, at + 5000);
+  const other = f.coordinator.begin("s3", "other");
+  other.position({ locator: "elsewhere" }, at + 9000);
+  await other.retire();
+  expect(f.coordinator.lastObservation("book")).toEqual({ at: at + 5000, counter: 0 });
+  expect(f.coordinator.lastObservation("other")).toEqual({ at: at + 9000, counter: 0 });
+});
+
+test("a page turn the store failed to note is not remembered as observed", async () => {
+  const f = fixture();
+  f.store.position = async () => {
+    throw new Error("disk full");
+  };
+  const trace = f.coordinator.begin("s1", "book");
+  trace.position({ locator: "lost" }, at);
+  await expect(trace.retire()).rejects.toThrow("disk full");
+  expect(f.coordinator.lastObservation("book")).toBeNull();
 });

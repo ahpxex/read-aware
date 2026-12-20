@@ -1,6 +1,8 @@
 import type { BookProgress, LibraryBook, ReadingStatus } from "./library-types";
 
-function fraction(progress: NonNullable<BookProgress>): number {
+/** How far into the book a position is, 0..1: by its location count where it
+ * has one, otherwise by its rounded percentage. */
+export function readingProgressFraction(progress: NonNullable<BookProgress>): number {
   return progress.currentLocation >= 0 && progress.totalLocations > 0
     ? Math.max(0, Math.min(1, progress.currentLocation / progress.totalLocations))
     : Math.max(0, Math.min(100, progress.progressPercent)) / 100;
@@ -63,12 +65,20 @@ function comparePath(left: number[][][], right: number[][][]): number {
   return left.length - right.length;
 }
 
+/** The order of two CFIs by where they start (a range by its start), or null
+ * when either is not a CFI. */
+export function compareCfiStarts(left: string, right: string): number | null {
+  const a = cfiStart(left),
+    b = cfiStart(right);
+  return a && b ? comparePath(a, b) : null;
+}
+
 /** The position order native storage uses to break ties between observations
  * made at the same instant (`ra_progress_compare`); the shared fixtures keep
  * both sides in agreement. The resume position itself is decided by WHEN a
  * position was observed, not by this order. */
 export function compareReadingProgress(left: NonNullable<BookProgress>, right: NonNullable<BookProgress>): number {
-  const distance = fraction(left) - fraction(right);
+  const distance = readingProgressFraction(left) - readingProgressFraction(right);
   if (distance) return distance;
   const leftLocator = left.cfi ?? left.href ?? "",
     rightLocator = right.cfi ?? right.href ?? "";

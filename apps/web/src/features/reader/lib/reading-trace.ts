@@ -1,10 +1,12 @@
 import type { ReadingSessionBucket, SessionPosition } from "../../../platform/reading-session";
 import { AppError } from "@read-aware/core";
 import { bucketKeyAt, sameBucket, type BucketKey } from "./reading-session-policy";
+import { newerObservation, type ObservationClock } from "./synced-position";
 
 type TraceStore = {
   accrue(bookId: string, ms: number, at: number): Promise<unknown>;
-  position(bookId: string, progress: SessionPosition, at: number): Promise<unknown>;
+  /** Notes a page turn; the bucket it lands in carries the clock it was observed at. */
+  position(bookId: string, progress: SessionPosition, at: number): Promise<ReadingSessionBucket | null>;
   pending(): Promise<ReadingSessionBucket[]>;
   flush(buckets: ReadingSessionBucket[]): Promise<unknown>;
   report(error: unknown): void;
@@ -23,6 +25,8 @@ export class ReadingTrace {
     readonly bookId: string,
     private readonly store: TraceStore,
     private readonly enqueue: (work: () => Promise<void>) => Promise<void>,
+    /** Told the clock each page turn was observed at, once the store noted it. */
+    private readonly observed: (clock: ObservationClock) => void,
   ) {}
 
   get accepting(): boolean {
@@ -58,7 +62,11 @@ export class ReadingTrace {
     const snapshot = structuredClone(progress);
     this.background(async () => {
       await this.rollover(at);
-      await this.write(() => this.store.position(this.bookId, snapshot, at));
+      await this.write(async () => {
+        const bucket = await this.store.position(this.bookId, snapshot, at);
+        if (bucket?.positionAt != null)
+          this.observed({ at: bucket.positionAt, counter: bucket.positionCounter ?? null });
+      });
     });
   }
 
@@ -116,11 +124,26 @@ export class ReadingTraceCoordinator {
   private active: ReadingTrace | undefined;
   private readonly pending = new Set<Promise<void>>();
   private paused = false;
+  private readonly observations = new Map<string, ObservationClock>();
 
   constructor(private readonly store: TraceStore) {}
 
   current(bookId: string): ReadingTrace | undefined {
     return this.active?.bookId === bookId && this.active.accepting ? this.active : undefined;
+  }
+
+  /**
+   * The newest page turn this device's reader has observed in the book, in
+   * any session, by the clock the store noted it at; null before any. The
+   * position it records reaches the store no newer than this, so an open
+   * reader can tell its own position coming back from another device's.
+   */
+  lastObservation(bookId: string): ObservationClock | null {
+    return this.observations.get(bookId) ?? null;
+  }
+
+  private noteObserved(bookId: string, clock: ObservationClock): void {
+    this.observations.set(bookId, newerObservation(this.observations.get(bookId) ?? null, clock) ?? clock);
   }
 
   /** Retire the live session and wait for every queued flush; used by coordinated shutdown. */
@@ -161,17 +184,23 @@ export class ReadingTraceCoordinator {
 
   begin(id: string, bookId: string): ReadingTrace {
     if (this.active) void this.active.retire().catch((error) => this.store.report(error));
-    const trace = new ReadingTrace(id, bookId, this.store, (work) => {
-      const task = this.tail.then(work);
-      this.pending.add(task);
-      const done = () => {
-        this.pending.delete(task);
-      };
-      task.then(done, done);
-      // Failure does not strand subsequent sessions; the caller still sees it.
-      this.tail = task.catch(() => {});
-      return task;
-    });
+    const trace = new ReadingTrace(
+      id,
+      bookId,
+      this.store,
+      (work) => {
+        const task = this.tail.then(work);
+        this.pending.add(task);
+        const done = () => {
+          this.pending.delete(task);
+        };
+        task.then(done, done);
+        // Failure does not strand subsequent sessions; the caller still sees it.
+        this.tail = task.catch(() => {});
+        return task;
+      },
+      (clock) => this.noteObserved(bookId, clock),
+    );
     this.active = trace;
     return trace;
   }

@@ -5977,10 +5977,10 @@ Everything order-sensitive stays host-side: `platform/sync/transport-feed.ts`
 folds the per-device batches into the engine's single monotonic pull cursor
 through a locally persisted append-only journal, and
 `platform/sync/transport-registry.ts` is where registrations land. The cursor
-carries a digest of the journal prefix it covers, so a journal that was lost
-or rolled back while the remote grew is read again from the start rather than
-resumed at a position that now names other batches: losing it costs a
-re-download, never data. A batch the transport reports unreadable stays owed in
+carries a digest of the journal prefix it covers and of the batches in it the
+journal still owes, so a journal that was lost or rolled back is read again
+from the start rather than resumed at a position that now names other batches
+or has forgotten a debt: losing it costs a re-download, never data. A batch the transport reports unreadable stays owed in
 the journal and is read again on later pulls while every other batch keeps
 flowing; only after a day and three failed reads is it given up as a torn write,
 whose events return in the writer's next batch. Connecting runs the same passphrase ritual as the relay

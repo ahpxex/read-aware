@@ -16,6 +16,7 @@
 | 加密信封 | [sync-envelope.ts](../../apps/web/src/platform/sync-envelope.ts) |
 | 登录、连接及密钥准备 | [connect.ts](../../apps/web/src/platform/sync/connect.ts) |
 | 设备列表、设备命名及登出 | [device-presence.ts](../../apps/web/src/platform/sync/device-presence.ts)、[device-identity.ts](../../apps/web/src/platform/sync/device-identity.ts)、[device_identity.rs](../../apps/desktop/src-tauri/src/device_identity.rs) |
+| 恢复密钥格式与恢复包记录 | [recovery-key.ts](../../apps/web/src/platform/sync/recovery-key.ts)、[recovery-kit.ts](../../apps/web/src/platform/sync/recovery-kit.ts) |
 | 中继服务及部署说明 | [apps/relay](../../apps/relay/)、[relay 配置](../../apps/relay/wrangler.jsonc) |
 
 ## 一轮同步做什么
@@ -157,6 +158,31 @@ iOS 和 Android 可能在请求完成前挂起应用，未发出的事件留待�
 登录会话用于访问服务；加密口令和密钥用于解开阅读数据。两者职责不同，WebDAV 等
 传输的登录凭据也不能代替阅读数据的加密口令。事件与文件使用版本化加密信封，
 算法和载荷以实现与 [共享同步协议](../../packages/core/src/sync.ts) 为准。
+
+账号的主密钥由口令经 Argon2id 和账号的盐派生。盐、KDF 参数和密钥校验值合称账号的
+密钥材料，只设定一次：中继账号存在中继上，传输插件存在远端名为 `keys` 的元数据里。
+第一台连接的设备设定口令并发布密钥材料，之后的设备用同一口令派生出同一主密钥，由
+校验值确认。
+
+恢复密钥是同一把主密钥的人类可读写法，不是第二把钥匙：版本符号、32 字节主密钥和
+两位校验符号，共 55 个 Crockford base32 字符，按 5 个一组用连字符分开。输入不区分
+大小写，空格、连字符和换行都忽略，O 读作 0，I、L 读作 1；任何单个字符写错，或版本与
+密钥部分里相邻两个字符对调，都会在发出前被校验位指出。新版本的密钥格式会被识别为“需要更新应用”，
+而不是写错。用恢复密钥连接时直接采用这把主密钥，不跑 KDF，仍要通过账号的校验值；
+校验不过说明它属于另一个账号。账号还没有密钥材料时，恢复密钥不能用来开户，第一台
+设备只能设定口令。口令不能修改，恢复密钥因此在账号存续期间一直有效。
+
+设定口令的那台设备在连接后接着提示保存恢复包：一份纯文本文件
+（`readaware-recovery-kit-YYYY-MM-DD.txt`，写明账号、恢复密钥和日期），经系统保存
+面板写出，或者只复制恢复密钥。之后加入的设备不再提示；账号设置里的加密分组
+（`AccountSecurityGroup`）可以随时再存、显示或复制。是否已保存记在漫游偏好 `read-aware-recovery-kit` 里，随加密的
+`preference.changed` 事件同步：存过一次，读者的其他设备都不再催。记录只含时间、
+方式（文件或复制）和由主密钥经 HKDF 单向导出的标识，不含密钥本身，用来分辨这条
+记录是不是这把主密钥的。
+
+连接对话框面向读者分步进行：先说明同步带来什么（已连接过的设备重新登录时跳过），
+再登录，然后确认登录的是哪个账号，最后才出现口令或恢复密钥输入框。确认账号是独立
+的一步，防止别人发来的登录链接把本机书库连到别人的账号上（登录 CSRF）。
 
 空设备可以使用兼容的远端检查点引导，再补充日志。检查点需要验证 schema、来源与
 完整性，不能把任意数据库文件当作可信快照。不具备检查点能力的中继有明确兼容路径；

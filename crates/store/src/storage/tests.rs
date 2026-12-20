@@ -2142,7 +2142,7 @@ fn a_book_waits_for_its_file_without_blocking_the_rest_of_the_mailbox() {
     put_blob_inner(&conn, &dir, "bookfile:b1", None, b"original").unwrap();
     sync_mark_blobs_inner(&mut conn, &["bookfile:b2".into()], "synced", None).unwrap();
     let ready = |conn: &Connection| {
-        sync_outbox_events_inner(conn, 2)
+        sync_outbox_events_inner(conn, 2, None)
             .unwrap()
             .into_iter()
             .map(|e| e.id)
@@ -2186,16 +2186,20 @@ fn an_alias_cannot_publish_a_fileless_duplicate_while_the_keeper_waits() {
         ],
     )
     .unwrap();
-    assert!(sync_outbox_events_inner(&conn, 10).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 10, None)
+        .unwrap()
+        .is_empty());
     sync_mark_blobs_inner(&mut conn, &["bookfile:keep".into()], "synced", None).unwrap();
-    assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 4);
+    assert_eq!(sync_outbox_events_inner(&conn, 10, None).unwrap().len(), 4);
 }
 
 #[test]
 fn removing_a_never_uploaded_book_releases_its_history() {
     let mut conn = migrated_conn();
     commit_events_inner(&mut conn, &[imported("import", 1_000, "b1", "Dune")]).unwrap();
-    assert!(sync_outbox_events_inner(&conn, 10).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 10, None)
+        .unwrap()
+        .is_empty());
     commit_events_inner(
         &mut conn,
         &[ev(
@@ -2206,7 +2210,52 @@ fn removing_a_never_uploaded_book_releases_its_history() {
         )],
     )
     .unwrap();
-    assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 2);
+    assert_eq!(sync_outbox_events_inner(&conn, 10, None).unwrap().len(), 2);
+}
+
+#[test]
+fn the_event_outbox_pages_by_stamp_past_events_that_stay_queued() {
+    let mut conn = migrated_conn();
+    let note = |id: &str, wall: i64| {
+        ev(
+            id,
+            wall,
+            "highlight.created",
+            serde_json::json!({ "highlightId": id, "bookId": "b1", "text": "t" }),
+        )
+    };
+    commit_events_inner(
+        &mut conn,
+        &[
+            note("stuck1", 1_000),
+            note("stuck2", 1_001),
+            note("next1", 1_002),
+            note("next2", 1_003),
+        ],
+    )
+    .unwrap();
+    // The relay refused the first two: still owed, still first in line.
+    sync_mark_events_failed_inner(&mut conn, &["stuck1".into(), "stuck2".into()], "refused")
+        .unwrap();
+    let ids = |rows: Vec<EventRow>| rows.into_iter().map(|e| e.id).collect::<Vec<_>>();
+    let first = sync_outbox_events_inner(&conn, 2, None).unwrap();
+    assert_eq!(ids(first.clone()), ["stuck1", "stuck2"]);
+    let cursor = first.last().unwrap().hlc.clone();
+    assert_eq!(
+        ids(sync_outbox_events_inner(&conn, 2, Some(&cursor)).unwrap()),
+        ["next1", "next2"],
+        "the page after the refused events reaches the ones behind them"
+    );
+    // The cursor compares the whole stamp, not just the wall clock.
+    let same_wall = Hlc {
+        wall_ms: 1_002,
+        counter: 0,
+        device_id: "device-0".into(),
+    };
+    assert_eq!(
+        ids(sync_outbox_events_inner(&conn, 10, Some(&same_wall)).unwrap()),
+        ["next1", "next2"]
+    );
 }
 
 #[test]
@@ -2228,7 +2277,7 @@ fn the_event_outbox_drains_through_push_acknowledgement() {
         None,
     )
     .unwrap();
-    let pending = sync_outbox_events_inner(&conn, 100).unwrap();
+    let pending = sync_outbox_events_inner(&conn, 100, None).unwrap();
     assert_eq!(
         pending.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
         vec!["e1", "e2"],
@@ -2239,7 +2288,7 @@ fn the_event_outbox_drains_through_push_acknowledgement() {
     sync_mark_events_pushed_inner(&mut conn, &[("e1".to_string(), 41)]).unwrap();
     sync_mark_events_failed_inner(&mut conn, &["e2".to_string()], "relay 503").unwrap();
 
-    let remaining = sync_outbox_events_inner(&conn, 100).unwrap();
+    let remaining = sync_outbox_events_inner(&conn, 100, None).unwrap();
     assert_eq!(
         remaining.len(),
         1,
@@ -2258,7 +2307,9 @@ fn the_event_outbox_drains_through_push_acknowledgement() {
 
     // Recovery clears the failure.
     sync_mark_events_pushed_inner(&mut conn, &[("e2".to_string(), 42)]).unwrap();
-    assert!(sync_outbox_events_inner(&conn, 100).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 100, None)
+        .unwrap()
+        .is_empty());
     let error: Option<String> = conn
         .query_row(
             "SELECT last_error FROM event_sync_state WHERE event_id = 'e2'",
@@ -2708,7 +2759,9 @@ fn adopting_a_different_account_resets_the_bookkeeping() {
 
     // Reconnecting the SAME account keeps every mark: nothing to re-push.
     assert!(!sync_adopt_account_inner(&mut conn, "acc-a").unwrap());
-    assert!(sync_outbox_events_inner(&conn, 100).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 100, None)
+        .unwrap()
+        .is_empty());
     assert!(sync_cursor_get_inner(&conn, "events").unwrap().is_some());
     let same_account_profile = sync_profile_get_inner(&conn).unwrap();
     assert!(same_account_profile.last_push_at.is_some());
@@ -2719,7 +2772,9 @@ fn adopting_a_different_account_resets_the_bookkeeping() {
     // `unverified`: not yet in the outbox, awaiting the relay's answer. The
     // cursor rewinds.
     assert!(sync_adopt_account_inner(&mut conn, "acc-b").unwrap());
-    assert!(sync_outbox_events_inner(&conn, 100).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 100, None)
+        .unwrap()
+        .is_empty());
     assert!(sync_outbox_blobs_inner(&conn, 100).unwrap().is_empty());
     let mut unverified = sync_unverified_events_inner(&conn, 100).unwrap();
     unverified.sort();
@@ -2755,10 +2810,12 @@ fn adopting_a_different_account_resets_the_bookkeeping() {
     sync_resolve_events_inner(&mut conn, &[("r1".to_string(), 3)], &["e1".to_string()]).unwrap();
     sync_resolve_blobs_inner(&mut conn, &[], &["bookfile:b1".to_string()]).unwrap();
     // Event verification alone cannot publish an import on the new account.
-    assert!(sync_outbox_events_inner(&conn, 100).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 100, None)
+        .unwrap()
+        .is_empty());
     assert_eq!(sync_outbox_blobs_inner(&conn, 100).unwrap().len(), 1);
     sync_mark_blobs_inner(&mut conn, &["bookfile:b1".into()], "synced", None).unwrap();
-    let outbox = sync_outbox_events_inner(&conn, 100).unwrap();
+    let outbox = sync_outbox_events_inner(&conn, 100, None).unwrap();
     assert_eq!(
         outbox.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
         vec!["e1"]
@@ -3283,7 +3340,7 @@ fn a_pull_with_seqs_settles_bookkeeping_for_known_and_new_events_alike() {
     // A local event whose push ack was lost stays `pending`...
     commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();
     sync_mark_blobs_inner(&mut conn, &["bookfile:b1".into()], "synced", None).unwrap();
-    assert_eq!(sync_outbox_events_inner(&conn, 10).unwrap().len(), 1);
+    assert_eq!(sync_outbox_events_inner(&conn, 10, None).unwrap().len(), 1);
     // ...until the relay hands it back with its seq: nothing to push anymore.
     let report = super::events::apply_remote_events_inner(
         &mut conn,
@@ -3296,7 +3353,9 @@ fn a_pull_with_seqs_settles_bookkeeping_for_known_and_new_events_alike() {
     )
     .unwrap();
     assert_eq!(report.appended, 1, "e1 was already logged; only r1 is new");
-    assert!(sync_outbox_events_inner(&conn, 10).unwrap().is_empty());
+    assert!(sync_outbox_events_inner(&conn, 10, None)
+        .unwrap()
+        .is_empty());
     assert_eq!(
         scalar::<String>(
             &conn,
@@ -3954,7 +4013,7 @@ fn a_reading_session_accrues_time_and_position_and_flushes_exactly_once() {
         20_000
     );
     // The event is in the outbox like any local write.
-    assert!(sync_outbox_events_inner(&conn, 10)
+    assert!(sync_outbox_events_inner(&conn, 10, None)
         .unwrap()
         .iter()
         .any(|e| e.id == "s1"));
@@ -4211,7 +4270,7 @@ fn a_bootstrap_keeps_unconfirmed_local_events_and_refuses_confirmed_history() {
         "local events stay in the log"
     );
     assert_eq!(
-        sync_outbox_events_inner(&b, 10).unwrap().len(),
+        sync_outbox_events_inner(&b, 10, None).unwrap().len(),
         2,
         "and still owe their push"
     );

@@ -18,6 +18,8 @@
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { randomBytes } from "@noble/ciphers/utils.js";
 import { argon2id } from "@noble/hashes/argon2.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import type { HlcStamp, SealedEventWire, SyncKdfParams } from "@read-aware/core";
 
 /** The full event wire shape (mirrors Rust `EventRow` camelCase serde). */
@@ -59,9 +61,23 @@ export function fromBase64(s: string): Uint8Array {
   return out;
 }
 
-/** The identity a sealed event is bound to; part of every event AAD. */
-function eventAad(id: string, hlc: HlcStamp): Uint8Array {
-  return utf8(`ra-event:v${ENVELOPE_VERSION}:${id}:${hlc.wallMs}:${hlc.counter}:${hlc.deviceId}`);
+/** The identity a sealed event is bound to; part of every event AAD. The
+ *  version is part of it, so a record cannot be relabelled as the other kind. */
+function eventAad(id: string, hlc: HlcStamp, version: number = ENVELOPE_VERSION): Uint8Array {
+  return utf8(`ra-event:v${version}:${id}:${hlc.wallMs}:${hlc.counter}:${hlc.deviceId}`);
+}
+
+/** Refuse an event whose inner identity disagrees with the record it came in. */
+function assertSealedIdentity(event: PlainEvent, sealed: Pick<SealedEvent, "id" | "hlc">): PlainEvent {
+  if (
+    event.id !== sealed.id ||
+    event.hlc.wallMs !== sealed.hlc.wallMs ||
+    event.hlc.counter !== sealed.hlc.counter ||
+    event.hlc.deviceId !== sealed.hlc.deviceId
+  ) {
+    throw new Error("sync envelope: sealed identity does not match its contents");
+  }
+  return event;
 }
 
 /** Encrypt one event for the relay. */
@@ -85,20 +101,104 @@ export function sealEvent(key: Uint8Array, event: PlainEvent): SealedEvent {
 export function openEvent(key: Uint8Array, sealed: SealedEvent): PlainEvent {
   // The version arrives off the wire; report whatever was actually sent.
   const version: unknown = sealed.v;
+  if (version === EVENT_REFERENCE_VERSION) {
+    throw new Error("sync envelope: this record refers to an event body blob; open it with openEventEnvelope");
+  }
   if (version !== ENVELOPE_VERSION) {
     throw new Error(`sync envelope: unsupported event envelope version ${String(version)}`);
   }
   const cipher = xchacha20poly1305(key, fromBase64(sealed.nonce), eventAad(sealed.id, sealed.hlc));
   const event = JSON.parse(fromUtf8(cipher.decrypt(fromBase64(sealed.ciphertext)))) as PlainEvent;
+  return assertSealedIdentity(event, sealed);
+}
+
+// ─── Events larger than one record (event envelope v2) ───────────────────────
+//
+// The relay keeps each record at or under SYNC_MAX_EVENT_BYTES. An event
+// whose v1 seal is larger (an assistant reply quoting a chapter, a long
+// highlight) is not trimmed or refused: its body rides as an ordinary sealed
+// blob, and its mailbox record becomes a v2 REFERENCE — same clear id and
+// stamp, so dedup, ordering, verification and the HLC receive rule are
+// untouched — whose ciphertext names the blob. The receiver fetches and opens
+// the body before the event goes anywhere near the store, so the log holds
+// the same event on every device.
+//
+//   reference AAD:   ra-event:v2:<id>:<wallMs>:<counter>:<deviceId>
+//   reference body:  {"blobKey": "eventbody:<sha256(id) hex>", "byteSize": n}
+//   body blob:       the event's JSON, sealed like any blob under blobKey
+//
+// The blob's AAD binds it to its key, the key is derived from the event id,
+// and the opened body must carry the record's id and stamp, so a body cannot
+// be served under another event. A client that predates v2 refuses the record
+// loudly (unsupported version) instead of merging anything.
+
+const EVENT_REFERENCE_VERSION = 2 as const;
+
+/** Where an event body lives: derived from the id (already clear on the
+ *  wire), never from the content, and always a valid relay blob key. */
+export function eventBodyBlobKey(eventId: string): string {
+  return `eventbody:${bytesToHex(sha256(utf8(eventId)))}`;
+}
+
+/** The bytes sealed into an event body blob. */
+export function encodeEventBody(event: PlainEvent): Uint8Array {
+  return utf8(JSON.stringify(event));
+}
+
+export type EventBodyReference = { blobKey: string; byteSize: number };
+
+/** Seal the small record that stands in for `event` in the mailbox. */
+export function sealEventReference(
+  key: Uint8Array,
+  event: Pick<PlainEvent, "id" | "hlc">,
+  reference: EventBodyReference,
+): SealedEvent {
+  const nonce = randomBytes(NONCE_BYTES);
+  const cipher = xchacha20poly1305(key, nonce, eventAad(event.id, event.hlc, EVENT_REFERENCE_VERSION));
+  return {
+    id: event.id,
+    hlc: event.hlc,
+    v: EVENT_REFERENCE_VERSION,
+    nonce: toBase64(nonce),
+    ciphertext: toBase64(cipher.encrypt(utf8(JSON.stringify(reference)))),
+  };
+}
+
+export type OpenedEventEnvelope =
+  | { kind: "event"; event: PlainEvent }
+  | { kind: "reference"; reference: EventBodyReference };
+
+/** Open any event record: the event itself (v1), or where its body is (v2). */
+export function openEventEnvelope(key: Uint8Array, sealed: SealedEvent): OpenedEventEnvelope {
+  if (sealed.v !== EVENT_REFERENCE_VERSION) return { kind: "event", event: openEvent(key, sealed) };
+  const cipher = xchacha20poly1305(
+    key,
+    fromBase64(sealed.nonce),
+    eventAad(sealed.id, sealed.hlc, EVENT_REFERENCE_VERSION),
+  );
+  const reference = JSON.parse(fromUtf8(cipher.decrypt(fromBase64(sealed.ciphertext)))) as Partial<EventBodyReference>;
   if (
-    event.id !== sealed.id ||
-    event.hlc.wallMs !== sealed.hlc.wallMs ||
-    event.hlc.counter !== sealed.hlc.counter ||
-    event.hlc.deviceId !== sealed.hlc.deviceId
+    typeof reference.blobKey !== "string" ||
+    reference.blobKey !== eventBodyBlobKey(sealed.id) ||
+    typeof reference.byteSize !== "number" ||
+    !Number.isInteger(reference.byteSize) ||
+    reference.byteSize <= 0
   ) {
-    throw new Error("sync envelope: sealed identity does not match its contents");
+    throw new Error("sync envelope: malformed event body reference");
   }
-  return event;
+  return { kind: "reference", reference: { blobKey: reference.blobKey, byteSize: reference.byteSize } };
+}
+
+/** The event an opened body blob holds, checked against the record that named it. */
+export function decodeEventBody(
+  sealed: Pick<SealedEvent, "id" | "hlc">,
+  reference: EventBodyReference,
+  bytes: Uint8Array,
+): PlainEvent {
+  if (bytes.length !== reference.byteSize) {
+    throw new Error("sync envelope: event body does not match its reference");
+  }
+  return assertSealedIdentity(JSON.parse(fromUtf8(bytes)) as PlainEvent, sealed);
 }
 
 // ─── Blobs (v1: whole) ───────────────────────────────────────────────────────

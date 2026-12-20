@@ -9,10 +9,12 @@ import {
   AppError,
   ERR_SYNC_CHECKPOINT_PRECONDITION,
   ERR_SYNC_QUOTA,
+  SYNC_MAX_EVENT_BYTES,
   type HlcStamp,
   type SnapshotMeta,
 } from "@read-aware/core";
 import { deriveMasterKey, sealEvent, type PlainEvent } from "../sync-envelope";
+import { RelayError } from "./relay-client";
 import {
   createSyncEngine,
   type BackfillStatus,
@@ -35,6 +37,12 @@ export function plain(id: string, wallMs: number, deviceId: string, text: string
     hlc: { wallMs, counter: 0, deviceId },
     payload: { highlightId: id, bookId: "b1", text },
   };
+}
+
+function compareStamps(a: HlcStamp, b: HlcStamp): number {
+  if (a.wallMs !== b.wallMs) return a.wallMs - b.wallMs;
+  if (a.counter !== b.counter) return a.counter - b.counter;
+  return a.deviceId < b.deviceId ? -1 : a.deviceId > b.deviceId ? 1 : 0;
 }
 
 /** A fake device: outbox + applied log + blob shelf, with recording. */
@@ -86,8 +94,12 @@ export function fakeDevice() {
   };
 
   const store: SyncLocalStore = {
-    async outboxEvents(limit) {
-      return outbox.slice(0, limit);
+    async outboxEvents(limit, after) {
+      // HLC order, paged by stamp — the native query's contract.
+      return [...outbox]
+        .sort((a, b) => compareStamps(a.hlc, b.hlc))
+        .filter((event) => !after || compareStamps(event.hlc, after) > 0)
+        .slice(0, limit);
     },
     async markEventsPushed(assigned) {
       for (const [id] of assigned) {
@@ -412,6 +424,10 @@ export function fakeRelay(): SyncRelayApi & {
       if (api.failNextPush) {
         api.failNextPush = false;
         throw new Error("relay 503");
+      }
+      // The real relay's door: one record over the limit refuses the batch.
+      if (events.some((event) => JSON.stringify(event).length > SYNC_MAX_EVENT_BYTES)) {
+        throw new RelayError(413, `event exceeds ${SYNC_MAX_EVENT_BYTES} bytes`, "relay/event-too-large");
       }
       const seqs: Record<string, number> = {};
       for (const sealed of events) {

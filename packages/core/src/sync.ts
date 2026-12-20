@@ -29,12 +29,25 @@ export type SyncKdfParams = {
 export type SealedEventWire = {
   id: string;
   hlc: HlcStamp;
-  /** Envelope version — room to rotate algorithms/keys without a flag day. */
-  v: 1;
+  /**
+   * Envelope version — room to rotate algorithms/keys without a flag day.
+   * 1 seals the event itself. 2 seals a reference to the event's body, which
+   * rides as a sealed blob because the event is larger than one record may be
+   * (SYNC_MAX_EVENT_BYTES). The relay treats both as opaque records.
+   */
+  v: 1 | 2;
   /** 24-byte XChaCha20 nonce, base64. */
   nonce: string;
   ciphertext: string;
 };
+
+/**
+ * The most one sealed event record may weigh, measured as its JSON. The relay
+ * refuses a push batch holding a larger record; a client never sends one: an
+ * event whose seal is larger travels as a v2 reference record plus a sealed
+ * blob holding its body. Shared so client and relay cannot drift apart.
+ */
+export const SYNC_MAX_EVENT_BYTES = 64 * 1024;
 
 /**
  * The account's published key material: enough for a new device to derive and

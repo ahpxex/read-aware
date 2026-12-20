@@ -4,17 +4,22 @@ import {
   DEFAULT_KDF_PARAMS,
   blobPartCount,
   decodeBlobHead,
+  decodeEventBody,
   deriveMasterKey,
   encodeBlobDescriptor,
+  encodeEventBody,
+  eventBodyBlobKey,
   fromBase64,
   makeKeyCheck,
   newKdfSalt,
   openBlob,
   openBlobPart,
   openEvent,
+  openEventEnvelope,
   sealBlob,
   sealBlobPart,
   sealEvent,
+  sealEventReference,
   toBase64,
   verifyKeyCheck,
   type PlainEvent,
@@ -85,7 +90,53 @@ describe("event envelope", () => {
 
   test("an unknown envelope version is refused before any crypto runs", () => {
     const sealed = sealEvent(key, event());
-    expect(() => openEvent(key, { ...sealed, v: 2 as unknown as 1 })).toThrow(/version/);
+    expect(() => openEvent(key, { ...sealed, v: 3 as unknown as 1 })).toThrow(/version/);
+  });
+});
+
+describe("event body reference (event envelope v2)", () => {
+  const big = event({ payload: { text: "很长的一段回答".repeat(10_000) } });
+  const reference = { blobKey: eventBodyBlobKey(big.id), byteSize: encodeEventBody(big).length };
+
+  test("a reference record names the body blob, and the body opens back to the event", () => {
+    const record = sealEventReference(key, big, reference);
+    expect(record).toMatchObject({ id: big.id, hlc: big.hlc, v: 2 });
+    expect(JSON.stringify(record).length).toBeLessThan(400);
+    const opened = openEventEnvelope(key, record);
+    expect(opened).toEqual({ kind: "reference", reference });
+    const body = openBlob(key, reference.blobKey, sealBlob(key, reference.blobKey, encodeEventBody(big)));
+    expect(decodeEventBody(record, reference, body)).toEqual(big);
+    // A v1 record opens through the same entry point.
+    expect(openEventEnvelope(key, sealEvent(key, big))).toEqual({ kind: "event", event: big });
+  });
+
+  test("the body blob key is a valid relay key derived from the id alone", () => {
+    expect(eventBodyBlobKey("evt-1")).toMatch(/^eventbody:[0-9a-f]{64}$/);
+    expect(eventBodyBlobKey("evt-1")).toBe(eventBodyBlobKey("evt-1"));
+    expect(eventBodyBlobKey("evt-2")).not.toBe(eventBodyBlobKey("evt-1"));
+  });
+
+  test("a client that cannot fetch bodies refuses a reference instead of merging it", () => {
+    expect(() => openEvent(key, sealEventReference(key, big, reference))).toThrow(/body blob/);
+  });
+
+  test("a reference grafted onto another identity, or relabelled as v1, is rejected", () => {
+    const record = sealEventReference(key, big, reference);
+    expect(() => openEventEnvelope(key, { ...record, id: "evt-2" })).toThrow();
+    expect(() => openEventEnvelope(key, { ...record, v: 1 })).toThrow();
+  });
+
+  test("a body that belongs to another event, or the wrong length, is rejected", () => {
+    const other = event({ id: "evt-2", payload: { text: "另一条" } });
+    const record = sealEventReference(key, big, reference);
+    const otherBody = encodeEventBody(other);
+    expect(() => decodeEventBody(record, { ...reference, byteSize: otherBody.length }, otherBody)).toThrow(/identity/);
+    expect(() => decodeEventBody(record, { ...reference, byteSize: 1 }, encodeEventBody(big))).toThrow(/reference/);
+  });
+
+  test("a reference must name the body key its id derives", () => {
+    const record = sealEventReference(key, big, { ...reference, blobKey: eventBodyBlobKey("evt-2") });
+    expect(() => openEventEnvelope(key, record)).toThrow(/malformed/);
   });
 });
 

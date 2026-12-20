@@ -4,7 +4,14 @@
  * tests bind the SAME sql-backed cores to bun:sqlite — so what the suite
  * exercises is the real storage logic, not a parallel in-memory fiction.
  */
-import type { SealedEventWire, SnapshotMeta, SyncKeyMaterial, SyncTier, SyncTierLimits } from "@read-aware/core";
+import {
+  SYNC_MAX_EVENT_BYTES,
+  type SealedEventWire,
+  type SnapshotMeta,
+  type SyncKeyMaterial,
+  type SyncTier,
+  type SyncTierLimits,
+} from "@read-aware/core";
 import type { AiModel } from "./ai-proxy";
 import type { RelayLang } from "./i18n";
 import type { RateLimitStore } from "./rate-limit-store";
@@ -322,7 +329,9 @@ export type RelayConfig = {
 export const DEFAULT_CONFIG: RelayConfig = {
   echoMagicToken: false,
   magicTokenTtlMs: 15 * 60 * 1000,
-  maxEventBytes: 64 * 1024,
+  // The protocol's record limit: clients send larger events as a reference
+  // record plus a body blob, so this is never a cap on what can sync.
+  maxEventBytes: SYNC_MAX_EVENT_BYTES,
   maxBatch: 500,
   maxPullLimit: 500,
   maxHaveIds: 2_000,

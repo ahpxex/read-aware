@@ -34,6 +34,7 @@ import {
   ERR_SYNC_REJECTED,
   ERR_SYNC_UNAUTHORIZED,
   errorCode,
+  SYNC_MAX_EVENT_BYTES,
   type HlcStamp,
   type PublishSnapshotBody,
   type SnapshotMeta,
@@ -42,12 +43,16 @@ import { createLogger } from "../logger";
 import {
   BLOB_CHUNK_BYTES,
   decodeBlobHead,
+  decodeEventBody,
+  encodeEventBody,
+  eventBodyBlobKey,
   openBlob,
   openBlobPart,
-  openEvent,
+  openEventEnvelope,
   sealBlob,
   sealBlobPart,
   sealEvent,
+  sealEventReference,
   type PlainEvent,
   type SealedEvent,
 } from "../sync-envelope";
@@ -167,6 +172,32 @@ function isPermanentBlobRefusal(error: unknown): boolean {
 }
 
 /**
+ * The relay refused a push batch because of what one or more of its RECORDS
+ * are (malformed to it, over its size limit) rather than because of the
+ * account, the session or the moment. Another split of the batch can land
+ * everything but the refused records. A full event quota (413
+ * relay/event-quota-exceeded) is the account's and refuses every split.
+ */
+function isRecordRefusal(error: unknown): boolean {
+  if (errorCode(error) === ERR_SYNC_REJECTED) return true;
+  const status = (error as { status?: number }).status;
+  if (status === 400) return true;
+  if (status !== 413) return false;
+  const relayCode = (error as { relayCode?: string }).relayCode;
+  if (relayCode !== undefined) return relayCode === "relay/event-too-large" || relayCode === "relay/batch-too-large";
+  // A relay that predates codes: only its quota wording names the account.
+  const message = error instanceof Error ? error.message : String(error);
+  return !/quota/i.test(message);
+}
+
+/** HLC order (wall, counter, device) — the outbox's order. */
+function stampAfter(a: HlcStamp, b: HlcStamp): boolean {
+  if (a.wallMs !== b.wallMs) return a.wallMs > b.wallMs;
+  if (a.counter !== b.counter) return a.counter > b.counter;
+  return a.deviceId > b.deviceId;
+}
+
+/**
  * Stable code for a blob refusal — this is what lands in
  * `blob_sync_state.last_error` (and thus the per-book backlog UI), so the
  * settings panel can render localized, actionable copy. The backend's raw
@@ -188,7 +219,10 @@ function classifyBlobRejection(error: unknown): string {
 
 /** The local (SQLite-over-IPC) side the engine drives. */
 export type SyncLocalStore = {
-  outboxEvents(limit: number): Promise<PlainEvent[]>;
+  /** Pushable events in HLC order; with `after`, only those stamped after
+   *  it — the push pass pages with it, so an event that stays queued (the
+   *  relay refused it) never hides the ones behind it. */
+  outboxEvents(limit: number, after?: HlcStamp): Promise<PlainEvent[]>;
   markEventsPushed(assigned: Array<[string, number]>): Promise<void>;
   markEventsFailed(ids: string[], error: string): Promise<void>;
   /** `seqs[i]` is `events[i]`'s relay seq when the feed provides them: the
@@ -316,6 +350,9 @@ export type SyncEngineOptions = {
   onProgress?: (progress: SyncCycleProgress) => void;
   /** Events per push batch / pull page. */
   batchSize?: number;
+  /** The largest event record sent as is (tests shrink it; production
+   *  default SYNC_MAX_EVENT_BYTES, the relay's limit). */
+  maxEventBytes?: number;
   /** Blobs attempted per blob pass. */
   blobBatchSize?: number;
   /** Plaintext bytes per sealed part (tests shrink it; production default
@@ -386,6 +423,7 @@ const maxStamp = (stamps: HlcStamp[]): HlcStamp | null => {
 export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const { store, relay, observe } = options;
   const batchSize = options.batchSize ?? 200;
+  const maxEventBytes = options.maxEventBytes ?? SYNC_MAX_EVENT_BYTES;
   const blobBatchSize = options.blobBatchSize ?? 8;
   const blobChunkBytes = options.blobChunkBytes ?? BLOB_CHUNK_BYTES;
   const publishMinEvents = options.checkpointPublish?.minEvents ?? PUBLISH_MIN_EVENTS;
@@ -428,33 +466,118 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
   let lastPublishAttemptAt = 0;
 
-  async function pushOnce(): Promise<number> {
-    const key = requireKey();
-    let pushed = 0;
-    for (;;) {
-      const batch = await store.outboxEvents(batchSize);
-      if (batch.length === 0) break;
-      const sealedBatch = batch.map((event) => sealEvent(key, event));
-      let seqs: Record<string, number>;
-      try {
-        seqs = await relay.pushEvents(sealedBatch);
-      } catch (error) {
+  /**
+   * Seal one event for the mailbox. One that would outweigh a relay record
+   * sends its body ahead as a sealed blob and travels as a small reference
+   * record (sync-envelope, event envelope v2): no event the domain commits is
+   * too large to sync, and none is trimmed to fit.
+   */
+  async function sealForPush(key: Uint8Array, event: PlainEvent): Promise<SealedEvent> {
+    const sealed = sealEvent(key, event);
+    if (JSON.stringify(sealed).length <= maxEventBytes) return sealed;
+    const blobKey = eventBodyBlobKey(event.id);
+    const body = encodeEventBody(event);
+    await uploadBlob(key, blobKey, body);
+    return sealEventReference(key, event, { blobKey, byteSize: body.length });
+  }
+
+  /**
+   * Push `records`, splitting the batch around records the relay refuses as
+   * such: halves are retried until each refusal is one record, which stays
+   * queued (`failed`) while everything else lands. Assigned seqs collect in
+   * `assigned` as they arrive, so a later failure cannot lose them. Any other
+   * failure (network, 5xx, the session, the account's quotas) marks the
+   * records failed and ends the pass.
+   */
+  async function pushRecords(records: SealedEvent[], assigned: Array<[string, number]>): Promise<void> {
+    if (records.length === 0) return;
+    let seqs: Record<string, number>;
+    try {
+      seqs = await relay.pushEvents(records);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!isRecordRefusal(error)) {
         await store.markEventsFailed(
-          batch.map((e) => e.id),
-          error instanceof Error ? error.message : String(error),
+          records.map((record) => record.id),
+          message,
         );
         throw error;
       }
-      const assigned = batch
-        .filter((e) => typeof seqs[e.id] === "number")
-        .map((e): [string, number] => [e.id, seqs[e.id]]);
-      await store.markEventsPushed(assigned);
-      pushed += assigned.length;
-      report({ phase: "push", pushed });
+      if (records.length === 1) {
+        log.warn(`the relay refused event ${records[0].id}; it stays queued and the rest go on`, error);
+        await store.markEventsFailed([records[0].id], message);
+        return;
+      }
+      const middle = Math.ceil(records.length / 2);
+      await pushRecords(records.slice(0, middle), assigned);
+      await pushRecords(records.slice(middle), assigned);
+      return;
+    }
+    for (const record of records) {
+      if (typeof seqs[record.id] === "number") assigned.push([record.id, seqs[record.id]]);
+    }
+  }
+
+  async function pushOnce(): Promise<number> {
+    const key = requireKey();
+    let pushed = 0;
+    // The outbox is paged by stamp, not re-read from the top: whatever this
+    // pass leaves queued sits behind the cursor instead of in front of it.
+    let after: HlcStamp | undefined;
+    for (;;) {
+      const batch = await store.outboxEvents(batchSize, after);
+      if (batch.length === 0) break;
+      if (after && !stampAfter(batch[0].hlc, after)) {
+        log.error("the event outbox ignored its paging cursor; ending the push pass");
+        break;
+      }
+      after = batch[batch.length - 1].hlc;
+      const records: SealedEvent[] = [];
+      for (const event of batch) {
+        try {
+          records.push(await sealForPush(key, event));
+        } catch (error) {
+          // Only a large event's body upload can fail here. Signed out or
+          // throttled ends the pass; anything else holds back this event alone.
+          await store.markEventsFailed([event.id], error instanceof Error ? error.message : String(error));
+          if (isAccountRefusal(error)) throw error;
+          if (isPermanentBlobRefusal(error)) reportUploadLimit(classifyBlobRejection(error));
+          log.warn(`event ${event.id} could not send its body; it stays queued`, error);
+        }
+      }
+      const assigned: Array<[string, number]> = [];
+      try {
+        await pushRecords(records, assigned);
+      } finally {
+        if (assigned.length > 0) {
+          await store.markEventsPushed(assigned);
+          pushed += assigned.length;
+          report({ phase: "push", pushed });
+        }
+      }
       if (batch.length < batchSize) break;
     }
     if (pushed > 0) await store.touch("push");
     return pushed;
+  }
+
+  /** Open a pulled record; a reference fetches and opens its body first. */
+  async function openPulled(key: Uint8Array, sealed: SealedEvent): Promise<PlainEvent> {
+    const opened = openEventEnvelope(key, sealed);
+    if (opened.kind === "event") return opened.event;
+    const body = await readRemoteBlob(key, opened.reference.blobKey);
+    if (!body) {
+      // The body is uploaded before its record is pushed, so this is a relay
+      // that lost it. Fail the page rather than merge less than the event.
+      throw new Error(`sync: event ${sealed.id}'s body ${opened.reference.blobKey} is missing on the relay`);
+    }
+    return decodeEventBody(sealed, opened.reference, body);
+  }
+
+  async function openPage(key: Uint8Array, records: SealedEvent[]): Promise<PlainEvent[]> {
+    const events: PlainEvent[] = [];
+    for (const record of records) events.push(await openPulled(key, record));
+    return events;
   }
 
   async function pullOnce(): Promise<number> {
@@ -477,7 +600,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           // Clock BEFORE content: once a stamp has been seen, no later local
           // stamp may sort under it — even if decrypting then fails.
           observe(page.events.map((e) => e.hlc));
-          const plains = page.events.map((sealedEvent) => openEvent(key, sealedEvent));
+          const plains = await openPage(key, page.events);
           // A pulled id is a held id: the seqs settle push bookkeeping too.
           const seqs = page.seqs && page.seqs.length === page.events.length ? page.seqs : undefined;
           if (staging) {
@@ -656,13 +779,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         log.warn("backfill needs per-event seqs; the feed provides none");
         break;
       }
-      const events: PlainEvent[] = [];
+      const records: SealedEvent[] = [];
       const kept: number[] = [];
       for (let i = 0; i < pulled.events.length; i += 1) {
         if (seqs[i] > status.frontierSeq) break;
-        events.push(openEvent(key, pulled.events[i]));
+        records.push(pulled.events[i]);
         kept.push(seqs[i]);
       }
+      const events = await openPage(key, records);
       if (events.length === 0) {
         // Past the frontier (or an empty mailbox): let the store settle.
         status = (await store.settleBackfill()) ?? { ...status, complete: true };
@@ -878,6 +1002,29 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       }
     }
     return uploaded;
+  }
+
+  /** A whole remote blob opened in memory — for event bodies, which are
+   *  applied as events and so are held in memory anyway. */
+  async function readRemoteBlob(masterKey: Uint8Array, key: string): Promise<Uint8Array | null> {
+    const wire = await relay.getBlob(key);
+    if (!wire) return null;
+    const head = decodeBlobHead(wire);
+    if (head.format === "v1") return openBlob(masterKey, key, wire);
+    const parts: Uint8Array[] = [];
+    let total = 0;
+    for (let index = 0; index < head.partCount; index += 1) {
+      const part = openBlobPart(masterKey, key, index, head.partCount, await relay.getBlobPart(key, index));
+      parts.push(part);
+      total += part.length;
+    }
+    const whole = new Uint8Array(total);
+    let offset = 0;
+    for (const part of parts) {
+      whole.set(part, offset);
+      offset += part.length;
+    }
+    return whole;
   }
 
   async function fetchBlob(key: string): Promise<"fetched" | "absent"> {

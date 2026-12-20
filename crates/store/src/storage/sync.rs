@@ -150,9 +150,14 @@ pub fn sync_cursor_set_inner(conn: &Connection, cursor: &SyncCursor) -> Result<(
 /// still count as pending and prevent publishing a snapshot of the local shelf.
 /// Retired books have no file left to upload; their history must drain through
 /// the removal/merge. An already published book never blocks subsequent edits.
+///
+/// `after` pages the outbox by stamp: only events ordered after it. The push
+/// pass passes the last stamp of each batch, so an event the relay refused
+/// (still `failed`, still owed) cannot fill every page and hide the rest.
 pub fn sync_outbox_events_inner(
     conn: &Connection,
     limit: i64,
+    after: Option<&Hlc>,
 ) -> Result<Vec<EventRow>, CommandError> {
     let mut stmt = conn.prepare(
         "WITH missing_sources(book_id) AS MATERIALIZED (
@@ -179,10 +184,20 @@ pub fn sync_outbox_events_inner(
                              CASE WHEN de.type = 'book.merged'
                                   THEN json_extract(de.payload_json, '$.keepId') END,
                              '') NOT IN (SELECT book_id FROM waiting))
+               AND (?2 IS NULL OR
+                    (de.hlc_wall_ms, de.hlc_counter, de.hlc_device) > (?2, ?3, ?4))
              ORDER BY de.hlc_wall_ms, de.hlc_counter, de.hlc_device
              LIMIT ?1",
     )?;
-    let iter = stmt.query_map(params![limit], events::row_to_event)?;
+    let iter = stmt.query_map(
+        params![
+            limit,
+            after.map(|h| h.wall_ms),
+            after.map(|h| h.counter),
+            after.map(|h| h.device_id.as_str()),
+        ],
+        events::row_to_event,
+    )?;
     let mut out = Vec::new();
     for row in iter {
         out.push(row?);

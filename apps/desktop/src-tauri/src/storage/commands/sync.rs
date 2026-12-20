@@ -83,12 +83,13 @@ pub async fn sync_cursor_set(
 #[tauri::command]
 pub async fn sync_outbox_events(
     limit: i64,
+    after: Option<Hlc>,
     app: tauri::AppHandle,
 ) -> Result<Vec<EventRow>, CommandError> {
     crate::storage::blocking("sync_outbox_events", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
-        sync_outbox_events_inner(&conn, limit)
+        sync_outbox_events_inner(&conn, limit, after.as_ref())
     })
     .await
 }

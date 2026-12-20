@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { deriveMasterKey } from "../sync-envelope";
+import { deriveMasterKey, type PlainEvent } from "../sync-envelope";
 import { establishEncryption, InvalidSignInResponseError, verifySignInToken, WrongPassphraseError } from "./connect";
 import { RelayError } from "./relay-client";
 import { createSyncEngine, nextSyncDelayMs, type SyncCycleProgress, type SyncRelayApi } from "./sync-engine";
@@ -673,6 +673,110 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
     expect(outcome.verified).toBe(1);
     expect(outcome.pushed).toBe(0);
     expect(relay.count()).toBe(1);
+  });
+});
+
+describe("events larger than one relay record", () => {
+  /** An assistant reply quoting a whole chapter: 3 bytes a character, then base64. */
+  function bigReply(id: string, wallMs: number): PlainEvent {
+    return {
+      id,
+      type: "aiMessage.appended",
+      hlc: { wallMs, counter: 0, deviceId: "device-a" },
+      payload: {
+        messageId: id,
+        conversationId: "c1",
+        role: "assistant",
+        seq: 1,
+        content: "这一章讲的是".repeat(5_000),
+        attachments: [{ attachmentId: "x", kind: "text", text: "原文".repeat(4_000) }],
+      },
+    };
+  }
+
+  test("sync whole, and never hold back the events after them", async () => {
+    const relay = fakeRelay();
+    const a = fakeDevice();
+    const b = fakeDevice();
+    a.commitLocal(plain("a1", 1_001, "device-a", "前"));
+    const reply = bigReply("big", 1_002);
+    a.commitLocal(reply);
+    for (let i = 2; i <= 4; i += 1) a.commitLocal(plain(`a${i}`, 1_000 + i + 1, "device-a", "后"));
+
+    expect(await engineFor(a, relay).syncOnce()).toMatchObject({ pushed: 5 });
+    expect(a.outbox).toEqual([]);
+    expect(relay.count()).toBe(5);
+
+    await engineFor(b, relay).syncOnce();
+    expect(b.applied.map((e) => e.id)).toEqual(["a1", "big", "a2", "a3", "a4"]);
+    expect(b.applied[1]).toEqual(reply);
+  });
+
+  test("one event the relay keeps refusing stays queued while every other one leaves", async () => {
+    const relay = fakeRelay();
+    const picky: SyncRelayApi = {
+      ...relay,
+      async pushEvents(events) {
+        // A relay that refuses particular records (a self-hosted one behind
+        // the protocol, say) refuses the whole batch they are in.
+        if (events.some((e) => e.id.startsWith("stuck"))) throw new RelayError(400, "malformed sealed event");
+        return relay.pushEvents(events);
+      },
+    };
+    const a = fakeDevice();
+    // More stuck events than one batch holds, between ordinary ones.
+    a.commitLocal(plain("ok1", 1_001, "device-a", "…"));
+    for (let i = 1; i <= 3; i += 1) a.commitLocal(plain(`stuck${i}`, 1_001 + i, "device-a", "…"));
+    for (let i = 2; i <= 4; i += 1) a.commitLocal(plain(`ok${i}`, 1_010 + i, "device-a", "…"));
+
+    const engine = engineFor(a, picky);
+    expect(await engine.pushOnce()).toBe(4);
+    expect(a.outbox.map((e) => e.id)).toEqual(["stuck1", "stuck2", "stuck3"]);
+    expect([...a.failed.keys()].sort()).toEqual(["stuck1", "stuck2", "stuck3"]);
+    // A later edit is not held back behind them either.
+    a.commitLocal(plain("ok5", 1_020, "device-a", "…"));
+    expect(await engine.pushOnce()).toBe(1);
+    expect(a.outbox.map((e) => e.id)).toEqual(["stuck1", "stuck2", "stuck3"]);
+  });
+
+  test("a large event the account has no room for waits for room, without holding back the rest", async () => {
+    const relay = fakeRelay();
+    let room = false;
+    const full: SyncRelayApi = {
+      ...relay,
+      async putBlob(key, bytes) {
+        if (!room) throw new RelayError(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
+        return relay.putBlob(key, bytes);
+      },
+    };
+    const a = fakeDevice();
+    a.commitLocal(bigReply("big", 1_001));
+    a.commitLocal(plain("after", 1_002, "device-a", "后"));
+    const engine = engineFor(a, full);
+
+    // Reported like a file the account has no room for, not as a failed cycle.
+    expect(await engine.syncOnce()).toMatchObject({ pushed: 1, uploadErrorCode: "sync/quota" });
+    expect(a.outbox.map((e) => e.id)).toEqual(["big"]);
+    expect(relay.count()).toBe(1);
+
+    room = true;
+    expect(await engine.syncOnce()).toMatchObject({ pushed: 1 });
+    expect(a.outbox).toEqual([]);
+  });
+
+  test("a backfilled page resolves its large events too", async () => {
+    const relay = fakeRelay();
+    const p = fakeDevice();
+    p.commitLocal(bigReply("big", 2_001));
+    for (let i = 2; i <= 3; i += 1) p.commitLocal(plain(`e${i}`, 2_000 + i, "device-p", "…"));
+    const publisher = engineFor(p, relay, undefined, { checkpointPublish: { minEvents: 1, retryMs: 0 } });
+    await publisher.pushOnce();
+    await publisher.pullOnce();
+    expect((await publisher.checkpointOnce()).published).toBe(true);
+
+    const fresh = fakeDevice();
+    expect(await engineFor(fresh, relay).syncOnce()).toMatchObject({ bootstrapped: true, backfillRemaining: 0 });
+    expect(fresh.knownIds.has("big")).toBe(true);
   });
 });
 

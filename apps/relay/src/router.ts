@@ -206,7 +206,8 @@ function isSealedEvent(v: unknown): v is SealedEventWire {
     e.id.length > 0 &&
     e.id.length <= 128 &&
     isHlcStamp(e.hlc) &&
-    e.v === 1 &&
+    // 1 = the sealed event, 2 = a sealed reference to its body blob; both opaque here.
+    (e.v === 1 || e.v === 2) &&
     isString(e.nonce) &&
     isString(e.ciphertext) &&
     e.ciphertext.length > 0

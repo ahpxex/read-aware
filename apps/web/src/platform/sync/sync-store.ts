@@ -26,7 +26,7 @@ export const EVENTS_FEED = "events";
 
 export function createIpcSyncStore(): SyncLocalStore {
   return {
-    outboxEvents: (limit) => invoke<PlainEvent[]>("sync_outbox_events", { limit }),
+    outboxEvents: (limit, after) => invoke<PlainEvent[]>("sync_outbox_events", { limit, after: after ?? null }),
     markEventsPushed: (assigned) => invoke("sync_mark_events_pushed", { assigned }),
     markEventsFailed: (eventIds, error) => invoke("sync_mark_events_failed", { eventIds, error }),
     applyRemote: async (events, seqs) => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { del, get, head, login, makeRelay, post, put, putBytes, sealed } from "./harness";
+import { SYNC_MAX_EVENT_BYTES } from "@read-aware/core";
 import { foldClientIp } from "../src/rate-limit-store";
 
 const KEYS = {
@@ -148,11 +149,38 @@ describe("the numbered mailbox", () => {
     expect(events).toEqual([]);
   });
 
+  test("a reference record (envelope v2) is stored and served like any other", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    const reference = { ...sealed("big-reply"), v: 2 as const };
+    const pushed = await handle(post("/v1/events", { events: [sealed(), reference] }, session));
+    expect(pushed.status).toBe(200);
+    const page = await handle(get("/v1/events?after=0", session));
+    const { events } = (await page.json()) as { events: Array<{ id: string; v: number }> };
+    expect(events.map((e) => [e.id, e.v])).toContainEqual(["big-reply", 2]);
+  });
+
+  test("the record limit is the protocol's, shared with the client", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    const at = (length: number) => {
+      const event = sealed();
+      return { ...event, ciphertext: "x".repeat(length - JSON.stringify({ ...event, ciphertext: "" }).length) };
+    };
+    expect(JSON.stringify(at(SYNC_MAX_EVENT_BYTES)).length).toBe(SYNC_MAX_EVENT_BYTES);
+    expect((await handle(post("/v1/events", { events: [at(SYNC_MAX_EVENT_BYTES)] }, session))).status).toBe(200);
+    const over = await handle(post("/v1/events", { events: [at(SYNC_MAX_EVENT_BYTES + 1)] }, session));
+    expect(over.status).toBe(413);
+    expect(await over.json()).toMatchObject({ code: "relay/event-too-large" });
+  });
+
   test("shape and size limits hold the door", async () => {
     const { handle } = makeRelay({ maxEventBytes: 200, maxBatch: 2 });
     const { session } = await login(handle, "reader@example.com");
     const malformed = await handle(post("/v1/events", { events: [{ id: "x", v: 2 }] }, session));
     expect(malformed.status).toBe(400);
+    const unknownVersion = await handle(post("/v1/events", { events: [{ ...sealed("v3"), v: 3 }] }, session));
+    expect(unknownVersion.status).toBe(400);
     const oversized = await handle(
       post("/v1/events", { events: [{ ...sealed("big"), ciphertext: "x".repeat(400) }] }, session),
     );

@@ -3,10 +3,11 @@ import { CaretRight } from "@phosphor-icons/react";
 import { Button, Caption, Collapse } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "../../../i18n";
+import { Markdown } from "./Markdown";
 
-/** The full text of the turn's reasoning. */
+/** The full text of the turn's reasoning, rendered as the Markdown models write it in. */
 export function ChatThoughtText({ text }: { text: string }) {
-  return <p className="whitespace-pre-wrap text-caption leading-relaxed text-fg-muted">{text}</p>;
+  return <Markdown variant="thought">{text}</Markdown>;
 }
 
 /**
@@ -35,7 +36,7 @@ export function ChatThinkingTail({ text }: { text: string }) {
         clipped && "[mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)]",
       )}
     >
-      <p className="whitespace-pre-wrap text-caption leading-relaxed text-fg-subtle">{text}</p>
+      <ChatThoughtText text={text} />
     </div>
   );
 }

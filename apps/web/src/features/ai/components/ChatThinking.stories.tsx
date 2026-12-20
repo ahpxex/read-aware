@@ -2,9 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChatThinking, ChatThinkingTail } from "./ChatThinking";
 
 // Long enough to overflow the streaming tail's max-h-24 window — that's what
-// arms the top fade mask.
+// arms the top fade mask. Models write their reasoning in Markdown (a bold
+// heading per step is common), and it renders as such.
 const LONG_THOUGHT = [
-  "The reader is asking about identity-based habits in chapter 2.",
+  "**Weighing the reader's angle**\n\nThe reader is asking about identity-based habits in chapter 2.",
   "Their highlights cluster around the voting metaphor, so the answer should start there rather than re-explaining the habit loop from chapter 1.",
   "They prefer primary sources — quote the author's own framing, then connect it to the deliberate-practice passage they marked last week.",
   "I should check long-term memory for their stated reading goal before committing to an angle.",

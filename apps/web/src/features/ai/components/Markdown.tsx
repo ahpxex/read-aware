@@ -19,7 +19,16 @@ const plugins: PluginConfig = { cjk };
  * shadcn-style color utilities are remapped onto our palette in `index.css`, so
  * it inherits the paper theme and dark mode automatically.
  */
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({
+  children,
+  variant = "reply",
+  className,
+}: {
+  children: string;
+  /** `thought`: the model's reasoning — smaller, muted, in the interface's sans. */
+  variant?: "reply" | "thought";
+  className?: string;
+}) {
   return (
     <Streamdown
       controls={false}
@@ -31,7 +40,7 @@ export function Markdown({ children, className }: { children: string; className?
       // reply (MarkdownLink). Retrieved images use source-backed reference
       // cards; prose must not invent remote image requests (even mid-stream).
       components={components}
-      className={cn(MARKDOWN_REPLY_CLASS, className)}
+      className={cn(MARKDOWN_REPLY_CLASS, variant === "thought" && "ra-chat-thought", className)}
     >
       {children}
     </Streamdown>

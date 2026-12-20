@@ -547,6 +547,21 @@ html[data-tauri="true"][data-os="ios"] #root {
   line-height: var(--ra-content-line-height);
   color: var(--color-fg);
 }
+/* The model's reasoning (thinking tail and "Thought process"): the same
+   Markdown, scaled down to caption size in the interface's sans and muted, so
+   it reads as working notes beside the reply. Everything inside sizes off
+   these variables, headings and lists included. */
+.ra-chat-markdown.ra-chat-thought {
+  --ra-content-font-family: var(--font-sans);
+  --ra-content-font-size: var(--text-caption);
+  --ra-content-line-height: 1.625;
+  color: var(--color-fg-muted);
+}
+/* Streamdown spaces blocks a full rem apart, sized for the reply; working
+   notes at caption size sit closer. */
+.ra-chat-markdown.ra-chat-thought > :not(:last-child) {
+  margin-block-end: 0.625em;
+}
 .ra-chat-markdown > :first-child {
   margin-top: 0;
 }

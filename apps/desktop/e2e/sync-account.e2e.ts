@@ -1,11 +1,15 @@
 import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
-import { statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import {
+  type ConnectRelayOptions,
   ACCOUNT_EMAIL as EMAIL,
   connectRelayAccount,
+  RECOVERY_KEY,
   storedInTheClear,
   SYNCED,
   syncIndicator,
@@ -38,7 +42,8 @@ import {
 
 const dataAndSync = (app: App) => openSettings(app, "Data & Sync");
 
-const connectAccount = (app: App, account: "new" | "existing") => connectRelayAccount(app, account, dataAndSync);
+const connectAccount = (app: App, account: "new" | "existing", options?: ConnectRelayOptions) =>
+  connectRelayAccount(app, account, dataAndSync, options);
 
 describe("two devices syncing through a ReadAware account", () => {
   let relay: LocalRelay;
@@ -198,6 +203,57 @@ describe("two devices syncing through a ReadAware account", () => {
       second.getByRole("region", { name: "All books" }).getByRole("button", { name: /^“Kent Beck”/ }),
     ).toBeVisible();
     await goTo(second, "Library");
+  });
+});
+
+describe("a recovery kit stands in for a forgotten passphrase", () => {
+  let relay: LocalRelay;
+  let first: LaunchedApp;
+  let second: LaunchedApp;
+  const files = mkdtempSync(join(tmpdir(), "readaware-e2e-recovery-kit-"));
+  const kitFile = join(files, "recovery-kit.txt");
+  let recoveryKey = "";
+
+  beforeAll(async () => {
+    relay = await LocalRelay.start();
+    [first, second] = await Promise.all([launchReadAware({ library: [BOOKS.refactoring.file] }), launchReadAware()]);
+  });
+  afterAll(async () => {
+    await Promise.all([first?.close(), second?.close()]);
+    await relay?.stop();
+    rmSync(files, { recursive: true, force: true });
+  });
+
+  test("the device that sets the passphrase saves its recovery kit through the save panel", async () => {
+    await connectAccount(first, "new", {
+      kit: async (step) => {
+        await first.standIns.queue("dialog.save", kitFile);
+        await step.getByRole("button", { name: "Save recovery kit…" }).click();
+      },
+    });
+    await expect(first.getByRole("status").filter({ hasText: "Recovery kit saved." })).toBeVisible();
+    const { request } = await first.standIns.waitForRequest("dialog.save");
+    assert(request.defaultPath).toMatch(/^readaware-recovery-kit-\d{4}-\d{2}-\d{2}\.txt$/);
+
+    // A plain-text page a reader can print: the account, the key, and how to use it.
+    const kit = readFileSync(kitFile, "utf8");
+    assert(kit).toStartWith("ReadAware recovery kit\n");
+    assert(kit).toContain(`Account: ${EMAIL}\n`);
+    assert(kit).toContain("Use recovery key instead");
+    recoveryKey = kit.match(RECOVERY_KEY)?.[0] ?? "";
+    assert(kit).toContain(`Recovery key: ${recoveryKey}\n`);
+    // The key never reaches the relay, in the clear or otherwise.
+    assert(storedInTheClear(relay.storedFiles(), [recoveryKey, recoveryKey.replaceAll("-", "")])).toEqual([]);
+  });
+
+  test("another device connects with the recovery key from the kit and receives the library", async () => {
+    assert(recoveryKey).toMatch(RECOVERY_KEY);
+    await expect(second.getByText("Import your first book")).toBeVisible();
+    await connectAccount(second, "existing", { recoveryKey });
+    await expect(coverOf(second, BOOKS.refactoring.title)).toBeVisible({ timeout: 30_000 });
+    // The book's file comes down and opens: the key unlocked the account's data.
+    await openBook(second, BOOKS.refactoring.title);
+    await backToShelf(second);
   });
 });
 

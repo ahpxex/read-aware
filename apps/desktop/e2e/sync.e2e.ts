@@ -37,7 +37,8 @@ const syncNow = (app: App) => syncThrough(app, openWebdavSettings);
 
 /**
  * Points the WebDAV Sync plugin at the server and connects through it, the
- * way a reader does: plugin settings, then Connect and the passphrase.
+ * way a reader does: plugin settings, then Connect and the passphrase. The
+ * device that sets the passphrase puts its recovery kit off for later.
  */
 async function connectWebdav(app: App, dav: FakeWebdav, remote: "fresh" | "existing"): Promise<void> {
   const settings = await openWebdavSettings(app);
@@ -62,6 +63,11 @@ async function connectWebdav(app: App, dav: FakeWebdav, remote: "fresh" | "exist
   }
   await passphrase.fill(PASSPHRASE);
   await connect.getByRole("button", { name: "Connect" }).click();
+  if (remote === "fresh") {
+    // The device that chose the passphrase is offered its recovery kit.
+    await expect(connect.getByRole("heading", { name: "Save your recovery kit" })).toBeVisible({ timeout: 30_000 });
+    await connect.getByRole("button", { name: "Later", exact: true }).click();
+  }
   await expect(connect).toHaveCount(0, { timeout: 30_000 });
   await expect(settings.getByText(`WebDAV · ${USERNAME}@${new URL(dav.url).host}/dav/ReadAware`)).toBeVisible();
   await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });

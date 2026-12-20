@@ -55,49 +55,100 @@ export async function syncNow(app: App, open: OpenSyncSettings): Promise<void> {
 export const ACCOUNT_EMAIL = "reader@example.com";
 export const PASSPHRASE = "correct horse battery staple";
 
+/** How a device connects beyond the defaults of {@link connectRelayAccount}. */
+export interface ConnectRelayOptions {
+  /**
+   * Connects an existing account with this recovery key in place of the
+   * passphrase, as a reader who forgot it does.
+   */
+  recoveryKey?: string;
+  /**
+   * What the first device of an account does on the recovery kit step, which
+   * follows its connect; by default the reader puts it off with Later. The
+   * step must close the dialog.
+   */
+  kit?: (step: Locator) => Promise<void>;
+}
+
 /**
  * Signs in to the account by email and connects, the way a reader does:
- * Connect account, the sign-in link (the local relay hands its token back,
- * and the dialog fills it in), a look at which account it opened, then the
- * passphrase. The first device of an account sets the passphrase; a later
- * one must enter the same.
+ * Connect account, a look at what sync gives, the sign-in link (the local
+ * relay hands its token back, and the dialog fills it in), a look at which
+ * account it opened, then the passphrase or the recovery key. The first
+ * device of an account sets the passphrase and is then offered its recovery
+ * kit; a later one must enter the same passphrase, or the recovery key.
  */
 export async function connectRelayAccount(
   app: App,
   account: "new" | "existing",
   open: OpenSyncSettings,
+  options: ConnectRelayOptions = {},
 ): Promise<void> {
   const settings = await open(app);
   await settings.getByRole("button", { name: "Connect account" }).click();
   const connect = app.getByRole("dialog", { name: "Connect account" });
+  await expect(connect.getByRole("heading", { name: "Your library, on every device" })).toBeVisible();
+  await connect.getByRole("button", { name: "Continue", exact: true }).click();
   await connect.getByRole("textbox", { name: "Email" }).fill(ACCOUNT_EMAIL);
   await connect.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(connect.getByRole("textbox", { name: "Sign-in link or token" })).toHaveValue(/^\S{20,}$/);
-  await connect.getByRole("button", { name: "Continue" }).click();
+  await connect.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(connect.getByText(ACCOUNT_EMAIL, { exact: true })).toBeVisible();
   const fresh = connect.getByText(/^This account has no encryption passphrase yet/);
   if (account === "new") await expect(fresh).toBeVisible();
   else await expect(fresh).toHaveCount(0);
-  await connect.getByRole("button", { name: "Continue" }).click();
+  await connect.getByRole("button", { name: "Continue", exact: true }).click();
 
-  const passphrase = connect.getByLabel("Encryption passphrase");
   const submit = connect.getByRole("button", { name: "Connect", exact: true });
+  const useRecoveryKey = connect.getByRole("button", { name: "Use recovery key instead" });
   if (account === "new") {
+    // A recovery key opens only an account that already has a passphrase.
+    await expect(useRecoveryKey).toHaveCount(0);
+    const passphrase = connect.getByLabel("Encryption passphrase");
     await passphrase.fill("short");
     await submit.click();
     await expect(connect.getByText("Use at least 8 characters.")).toBeVisible();
+    await passphrase.fill(PASSPHRASE);
+  } else if (options.recoveryKey) {
+    await useRecoveryKey.click();
+    const field = connect.getByRole("textbox", { name: "Recovery key" });
+    // One symbol off is caught before anything is sent.
+    await field.fill(withTypo(options.recoveryKey));
+    await submit.click();
+    await expect(connect.getByText(/^There's a typo in this recovery key/)).toBeVisible();
+    // Case, spaces and dashes do not matter.
+    await field.fill(options.recoveryKey.toLowerCase().replaceAll("-", " "));
   } else {
+    const passphrase = connect.getByLabel("Encryption passphrase");
     await passphrase.fill("not the passphrase");
     await submit.click();
     await expect(connect.getByText("That passphrase doesn't match this account.")).toBeVisible();
+    await passphrase.fill(PASSPHRASE);
   }
-  await passphrase.fill(PASSPHRASE);
   await submit.click();
+
+  if (account === "new") {
+    // The device that chose the passphrase is offered its recovery kit.
+    const kit = connect.getByRole("heading", { name: "Save your recovery kit" });
+    await expect(kit).toBeVisible({ timeout: 30_000 });
+    if (options.kit) await options.kit(connect);
+    else await connect.getByRole("button", { name: "Later", exact: true }).click();
+  }
   await expect(connect).toHaveCount(0, { timeout: 30_000 });
   // The first sync starts by itself.
   await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
   await closeSettings(app);
+}
+
+/** A recovery key as printed in a kit: groups of five after the version symbol. */
+export const RECOVERY_KEY = /1[0-9A-HJKMNP-TV-Z]{4}(?:-[0-9A-HJKMNP-TV-Z]{5}){10}/;
+
+/** The recovery key with one symbol of its key part changed, as a misread would. */
+function withTypo(recoveryKey: string): string {
+  const at = 7;
+  const swapped = recoveryKey[at] === "7" ? "8" : "7";
+  return recoveryKey.slice(0, at) + swapped + recoveryKey.slice(at + 1);
 }
 
 /** Every stored file that holds one of `needles` as UTF-8 text, with the needle found. */

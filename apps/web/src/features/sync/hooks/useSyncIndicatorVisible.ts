@@ -3,6 +3,12 @@
  * now. The rules (wait out a short delay, then stay a minimum time) are
  * `decideSyncIndicator`'s; this hook feeds it the clock and arms a timer for
  * the moment its answer would change by itself.
+ *
+ * Not `useHeldValue(useDelayedFlag(syncing, …), …)`: that composition
+ * restarts the delay when a new cycle begins while the chip still lingers
+ * from the last one, so back-to-back doorbell cycles would blink the chip off
+ * and on again. The timeline here carries a lingering chip straight into the
+ * next cycle.
  */
 import { useEffect, useRef, useState } from "react";
 import {

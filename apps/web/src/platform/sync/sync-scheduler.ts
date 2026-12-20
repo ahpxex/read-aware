@@ -42,6 +42,7 @@ import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_REQUEST_TOO_LARGE,
   type OperationCondition,
 } from "@read-aware/core";
@@ -157,7 +158,10 @@ export const getSyncStatusSnapshot = (): SyncStatusSnapshot => status;
 export function getRelayUploadLimit() {
   if (!status.accountConnected || status.backend !== "relay") return null;
   const code = status.progress?.uploadErrorCode ?? status.lastErrorCode;
-  return code === ERR_SYNC_QUOTA || code === ERR_SYNC_FILE_TOO_LARGE || code === ERR_SYNC_REQUEST_TOO_LARGE
+  return code === ERR_SYNC_QUOTA ||
+    code === ERR_SYNC_RECORD_QUOTA ||
+    code === ERR_SYNC_FILE_TOO_LARGE ||
+    code === ERR_SYNC_REQUEST_TOO_LARGE
     ? code
     : null;
 }

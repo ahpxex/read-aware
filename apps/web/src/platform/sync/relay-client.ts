@@ -14,6 +14,7 @@ import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
   isRelayErrorCode,
   type AccountDevice,
   type AccountResponse,
@@ -48,6 +49,8 @@ function appCodeFor(relayCode: RelayErrorCode | undefined): string | undefined {
     case "relay/blob-quota-exceeded":
     case "relay/event-quota-exceeded":
       return ERR_SYNC_QUOTA;
+    case "relay/record-quota-exceeded":
+      return ERR_SYNC_RECORD_QUOTA;
     case "relay/blob-too-large":
     case "relay/blob-part-too-large":
       return ERR_SYNC_FILE_TOO_LARGE;

@@ -101,6 +101,9 @@ export const ERR_SYNC_UNAUTHORIZED = "sync/unauthorized";
 export const ERR_SYNC_MISDIRECTED = "sync/misdirected";
 export const ERR_SYNC_PASSPHRASE = "sync/passphrase";
 export const ERR_SYNC_QUOTA = "sync/quota";
+/** The account's reading-data ceiling (long events' bodies, checkpoints) is
+ *  full — a fair-use bound, apart from the plan's file storage `sync/quota`. */
+export const ERR_SYNC_RECORD_QUOTA = "sync/record-quota";
 export const ERR_SYNC_FILE_TOO_LARGE = "sync/file-too-large";
 export const ERR_SYNC_REQUEST_TOO_LARGE = "sync/request-too-large";
 /** The relay refused a blob for a reason with no more specific code (4xx). */

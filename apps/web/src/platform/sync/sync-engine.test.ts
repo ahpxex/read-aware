@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { SYNC_MAX_EVENT_BODY_BYTES } from "@read-aware/core";
 import { deriveMasterKey, fromBase64, type PlainEvent } from "../sync-envelope";
 import {
   establishEncryption,
@@ -1106,6 +1107,59 @@ describe("events larger than one relay record", () => {
     room = true;
     expect(await engine.syncOnce()).toMatchObject({ pushed: 1 });
     expect(a.outbox).toEqual([]);
+  });
+
+  test("a large event refused by the reading-data ceiling reports that ceiling, not the file storage", async () => {
+    const relay = fakeRelay();
+    const full: SyncRelayApi = {
+      ...relay,
+      async putBlob(key, bytes) {
+        if (key.startsWith("eventbody:")) {
+          throw new RelayError(413, "account blob quota for reading data exceeded", "relay/record-quota-exceeded");
+        }
+        return relay.putBlob(key, bytes);
+      },
+    };
+    const a = fakeDevice();
+    a.commitLocal(bigReply("big", 1_001));
+    a.commitLocal(plain("after", 1_002, "device-a", "后"));
+
+    expect(await engineFor(a, full).syncOnce()).toMatchObject({ pushed: 1, uploadErrorCode: "sync/record-quota" });
+    expect(a.outbox.map((e) => e.id)).toEqual(["big"]);
+  });
+
+  test("an event whose body passes the protocol's cap stays queued without uploading a byte", async () => {
+    const relay = fakeRelay();
+    const uploads: string[] = [];
+    const watched: SyncRelayApi = {
+      ...relay,
+      async putBlob(key, bytes) {
+        uploads.push(key);
+        return relay.putBlob(key, bytes);
+      },
+      async putBlobPart(key, index, parts, bytes, upload) {
+        uploads.push(key);
+        return relay.putBlobPart(key, index, parts, bytes, upload);
+      },
+    };
+    // One byte of content per character: past the cap whatever else the JSON holds.
+    const huge: PlainEvent = {
+      ...bigReply("huge", 1_001),
+      payload: {
+        messageId: "huge",
+        conversationId: "c1",
+        role: "assistant",
+        seq: 1,
+        content: "x".repeat(SYNC_MAX_EVENT_BODY_BYTES),
+      },
+    };
+    const a = fakeDevice();
+    a.commitLocal(huge);
+    a.commitLocal(plain("after", 1_002, "device-a", "后"));
+
+    expect(await engineFor(a, watched).syncOnce()).toMatchObject({ pushed: 1, uploadErrorCode: "sync/file-too-large" });
+    expect(uploads).toEqual([]);
+    expect(a.outbox.map((e) => e.id)).toEqual(["huge"]);
   });
 
   test("a backfilled page resolves its large events too", async () => {

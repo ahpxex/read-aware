@@ -31,11 +31,14 @@ import {
   ERR_SYNC_CHECKPOINT_PRECONDITION,
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NO_LOCAL_BYTES,
+  AppError,
   ERR_SYNC_QUOTA,
   ERR_SYNC_RATE_LIMITED,
+  ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_REJECTED,
   ERR_SYNC_UNAUTHORIZED,
   errorCode,
+  SYNC_MAX_EVENT_BODY_BYTES,
   SYNC_MAX_EVENT_BYTES,
   type HlcStamp,
   type PublishSnapshotBody,
@@ -126,7 +129,16 @@ const log = createLogger("sync");
  * transport-side (coded) counterpart of the relay's refusals of the file
  * itself. Anything else coded or uncoded is treated as transient and retried.
  */
-const PERMANENT_BLOB_CODES: ReadonlySet<string> = new Set([ERR_SYNC_QUOTA, ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_REJECTED]);
+const PERMANENT_BLOB_CODES: ReadonlySet<string> = new Set([
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_REJECTED,
+]);
+
+/** Codes that say the account is out of room (file storage or reading data),
+ *  as opposed to one upload being too large. */
+const isAccountCapacity = (code: string | undefined) => code === ERR_SYNC_QUOTA || code === ERR_SYNC_RECORD_QUOTA;
 
 /**
  * HTTP statuses that refuse the REQUEST as such: the bytes are too large
@@ -370,7 +382,7 @@ export type SyncRelayApi = BlobReclaimRelay & {
  */
 export type SyncCycleProgress = {
   /** A refused upload need not stop the rest of the cycle. */
-  uploadErrorCode?: typeof ERR_SYNC_QUOTA | typeof ERR_SYNC_FILE_TOO_LARGE;
+  uploadErrorCode?: typeof ERR_SYNC_QUOTA | typeof ERR_SYNC_RECORD_QUOTA | typeof ERR_SYNC_FILE_TOO_LARGE;
   phase: "bootstrap" | "pull" | "verify" | "push" | "blobs" | "backfill" | "checkpoint";
   pulled: number;
   pushed: number;
@@ -513,9 +525,12 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     options.onProgress?.(progress);
   }
   function reportUploadLimit(code: string) {
-    if (code !== ERR_SYNC_QUOTA && code !== ERR_SYNC_FILE_TOO_LARGE) return;
-    // One actionable notice for the whole batch, with account capacity first.
-    if (progress.uploadErrorCode !== ERR_SYNC_QUOTA) report({ uploadErrorCode: code });
+    if (code !== ERR_SYNC_QUOTA && code !== ERR_SYNC_RECORD_QUOTA && code !== ERR_SYNC_FILE_TOO_LARGE) return;
+    // One actionable notice for the whole batch, with account capacity first
+    // and the plan's file storage before the reading-data ceiling.
+    if (progress.uploadErrorCode === ERR_SYNC_QUOTA) return;
+    if (isAccountCapacity(progress.uploadErrorCode) && !isAccountCapacity(code)) return;
+    report({ uploadErrorCode: code });
   }
   let lastPublishAttemptAt = 0;
 
@@ -530,6 +545,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     if (JSON.stringify(sealed).length <= maxEventBytes) return sealed;
     const blobKey = eventBodyBlobKey(event.id);
     const body = encodeEventBody(event);
+    if (body.length > SYNC_MAX_EVENT_BODY_BYTES) {
+      // The relay refuses it as too large; sending it every cycle would only
+      // re-upload a guaranteed refusal. The event stays queued.
+      throw new AppError(
+        ERR_SYNC_FILE_TOO_LARGE,
+        `sync: event ${event.id}'s body is ${body.length} bytes, over ${SYNC_MAX_EVENT_BODY_BYTES}`,
+      );
+    }
     await uploadBlob(key, blobKey, memorySource(body));
     return sealEventReference(key, event, { blobKey, byteSize: body.length });
   }

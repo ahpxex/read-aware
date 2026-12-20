@@ -3,6 +3,7 @@ import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_REQUEST_TOO_LARGE,
   errorCode,
   isRetryable,
@@ -44,6 +45,17 @@ describe("relay error bodies", () => {
     expect(error.relayCode).toBe("relay/blob-quota-exceeded");
     expect(errorCode(error)).toBe(ERR_SYNC_QUOTA);
     expect(error.message).toBe("relay 413: account blob quota exceeded");
+  });
+
+  test("a full reading-data ceiling carries its own code, apart from the file storage quota", async () => {
+    const error = await refusal(413, {
+      error: "account blob quota for reading data exceeded",
+      code: "relay/record-quota-exceeded",
+    });
+    expect(error.relayCode).toBe("relay/record-quota-exceeded");
+    expect(errorCode(error)).toBe(ERR_SYNC_RECORD_QUOTA);
+    expect(classifySyncError(error)).toBe(ERR_SYNC_RECORD_QUOTA);
+    expect(isRetryable(error)).toBe(false);
   });
 
   test("per-file and per-part size refusals read as file-too-large", async () => {

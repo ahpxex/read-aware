@@ -56,6 +56,16 @@ export const InlineTitle: Story = {
   },
 };
 
+/** A value typed character by character, such as a recovery key: monospace keeps 0 and O apart. */
+export const Code: Story = {
+  args: {
+    label: "Recovery key",
+    textSize: "code",
+    defaultValue: "1H8ZQ-4M2KD-T7XWB-9C3NF",
+    spellCheck: false,
+  },
+};
+
 export const Outlined: Story = {
   args: {
     label: "Title",

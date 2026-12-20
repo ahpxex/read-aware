@@ -13,8 +13,12 @@ type TextFieldProps = {
   variant?: "underline" | "outlined";
   /** Keep the label for assistive technology only, e.g. when a heading is edited in place. */
   hideLabel?: boolean;
-  /** `display` sets the value in the serif display face, for editing a title in place. */
-  textSize?: "body" | "display";
+  /**
+   * `display` sets the value in the serif display face, for editing a title
+   * in place; `code` in the monospace face, for a value copied character by
+   * character (a key, a code).
+   */
+  textSize?: "body" | "display" | "code";
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "id">;
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
@@ -65,7 +69,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           aria-describedby={hasError ? `${id}-error` : helperText ? `${id}-helper` : undefined}
           className={cn(
             "w-full bg-transparent text-fg outline-none placeholder:text-fg-subtle",
-            textSize === "display" ? "font-serif text-2xl" : "font-sans text-base",
+            textSize === "display"
+              ? "font-serif text-2xl"
+              : textSize === "code"
+                ? "font-mono text-base"
+                : "font-sans text-base",
             variant === "underline" &&
               cn(
                 "border-b pt-2 pb-2",

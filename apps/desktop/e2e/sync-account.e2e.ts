@@ -163,6 +163,18 @@ describe("two devices syncing through a ReadAware account", () => {
 
     await expect(coverOf(second, BOOKS.berger.title)).toHaveCount(0, { timeout: 30_000 });
     await expect(coverOf(second, BOOKS.refactoring.title)).toBeVisible();
+
+    // Its file leaves the relay once the removal has synced, and the account
+    // is charged for the remaining book alone.
+    const both = statSync(BOOKS.refactoring.file).size + statSync(BOOKS.berger.file).size;
+    const deadline = Date.now() + 60_000;
+    let used = await relay.blobBytesUsed(EMAIL);
+    while (used >= both && Date.now() < deadline) {
+      await Bun.sleep(1_000);
+      used = await relay.blobBytesUsed(EMAIL);
+    }
+    assert(used).toBeLessThan(both);
+    assert(used).toBeGreaterThan(statSync(BOOKS.refactoring.file).size);
   });
 
   test("a device that disconnects keeps its library", async () => {

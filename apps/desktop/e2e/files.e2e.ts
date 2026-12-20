@@ -245,3 +245,60 @@ describe("data saved and loaded through the system's panels", () => {
     await closeSettings(app);
   });
 });
+
+describe("a backup restored into another library", () => {
+  let source: LaunchedApp | undefined, target: LaunchedApp | undefined;
+  const files = mkdtempSync(join(tmpdir(), "readaware-e2e-restore-"));
+  afterAll(async () => {
+    await Promise.all([source?.close(), target?.close()]);
+    rmSync(files, { recursive: true, force: true });
+  });
+
+  test("merges in, even when the app writes in the background while the reader reviews it", async () => {
+    const backup = join(files, "library.age");
+    const password = "correct horse battery";
+    source = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    await source.standIns.queue("dialog.save", backup);
+    const exporting = await openSettings(source, "Data & Sync");
+    await exporting.getByRole("button", { name: "Export", exact: true }).click();
+    const exportDialog = source.getByRole("dialog", { name: "Export a backup" });
+    await exportDialog.getByRole("textbox", { name: "Backup password" }).fill(password);
+    await exportDialog.getByRole("textbox", { name: "Confirm password" }).fill(password);
+    await exportDialog.getByRole("button", { name: "Choose where to save…" }).click();
+    await expect(source.getByRole("status").filter({ hasText: "Complete encrypted backup saved." })).toBeVisible({
+      timeout: 30_000,
+    });
+    await source.close();
+    source = undefined;
+
+    target = await launchReadAware({ library: [BOOKS.karamazov.file] });
+    await target.standIns.queue("dialog.open", [backup]);
+    const restoring = await openSettings(target, "Data & Sync");
+    await restoring.getByRole("button", { name: "Import", exact: true }).click();
+    const dialog = target.getByRole("dialog", { name: "Restore a backup" });
+    await dialog.getByRole("textbox", { name: "Backup password" }).fill(password);
+    await dialog.getByRole("button", { name: "Choose backup file" }).click();
+    const merge = dialog.getByRole("button", { name: "Merge into this library" });
+    await expect(merge).toBeVisible({ timeout: 30_000 });
+
+    // A write from elsewhere in the app while the summary is open, like the
+    // plugin update check's bookkeeping a few seconds after launch. The restore
+    // applies to the data it planned against, so the write must wait it out
+    // instead of making the reviewed plan stale.
+    const background = await target.evaluate(async (module) => {
+      type Store = { localKV: { setItemAsync(key: string, value: string): Promise<void> } };
+      const { localKV } = (await import(module)) as Store;
+      return localKV.setItemAsync("read-aware-e2e-background", "during review").then(
+        () => "written",
+        (error: { code?: string }) => error.code ?? "failed",
+      );
+    }, "/src/platform/local-store.ts");
+    assert(background).toBe("backup/busy");
+
+    await merge.click();
+    await expect(dialog.getByText(/^Merged \d+ history entries, \d+ files/)).toBeVisible({ timeout: 60_000 });
+    await dialog.getByRole("button", { name: "Reload restored library" }).click();
+    await expect(coverOf(target, BOOKS.refactoring.title)).toBeVisible({ timeout: 30_000 });
+    await expect(coverOf(target, BOOKS.karamazov.title)).toBeVisible();
+  });
+});

@@ -25,10 +25,8 @@ const INSPECTOR_PORT = "9396";
 const WRANGLER_ENV = { WRANGLER_SEND_METRICS: "false", CI: "1" };
 
 export class LocalRelay {
-  private constructor(
-    private readonly root: string,
-    private readonly child: ReturnType<typeof Bun.spawn>,
-  ) {}
+  private child: ReturnType<typeof Bun.spawn> | null = null;
+  private constructor(private readonly root: string) {}
 
   /** Applies the relay's migrations to a fresh state directory and starts the Worker on it. */
   static async start(): Promise<LocalRelay> {
@@ -46,6 +44,41 @@ export class LocalRelay {
       RELAY,
       WRANGLER_ENV,
     );
+    const relay = new LocalRelay(root);
+    await relay.serve();
+    return relay;
+  }
+
+  /**
+   * Takes the relay away while keeping everything it stored, as an outage or
+   * a lost connection looks to the apps: requests to it fail until `resume`.
+   */
+  async halt(): Promise<void> {
+    const child = this.child;
+    this.child = null;
+    if (!child) return;
+    child.kill();
+    await child.exited;
+    const deadline = Date.now() + 10_000;
+    while (await answers()) {
+      if (Date.now() > deadline) throw new Error(`The e2e relay still answers on ${E2E_RELAY_ORIGIN} after halting.`);
+      await Bun.sleep(100);
+    }
+  }
+
+  /** Brings a halted relay back with what it stored. */
+  async resume(): Promise<void> {
+    if (this.child) return;
+    if (await answers()) {
+      throw new Error(`Something already answers on ${E2E_RELAY_ORIGIN}; the e2e relay needs that address.`);
+    }
+    await this.serve();
+  }
+
+  /** Starts the Worker on this relay's state directory and waits until it answers. */
+  private async serve(): Promise<void> {
+    const state = join(this.root, "state");
+    const envFile = join(this.root, "empty.env");
     const { hostname, port } = new URL(E2E_RELAY_ORIGIN);
     const child = Bun.spawn(
       [
@@ -72,17 +105,16 @@ export class LocalRelay {
     const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]).then(
       ([out, err]) => out + err,
     );
-    const relay = new LocalRelay(root, child);
+    this.child = child;
     process.once("exit", () => child.kill());
     const deadline = Date.now() + 60_000;
     while (!(await answers())) {
       if (child.exitCode !== null || Date.now() > deadline) {
-        await relay.stop();
+        await this.stop();
         throw new Error(`The e2e relay did not start on ${E2E_RELAY_ORIGIN}:\n${(await output).slice(-6_000)}`);
       }
       await Bun.sleep(100);
     }
-    return relay;
   }
 
   /**
@@ -103,8 +135,7 @@ export class LocalRelay {
 
   /** Stops the Worker and removes its state. */
   async stop(): Promise<void> {
-    this.child.kill();
-    await this.child.exited;
+    await this.halt();
     rmSync(this.root, { recursive: true, force: true });
   }
 }

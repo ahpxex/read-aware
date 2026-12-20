@@ -255,6 +255,38 @@ describe("three devices on one account, apart for a while", () => {
     }
   });
 
+  test("a book left open is offered the later place read on another device, and goes there only when asked", async () => {
+    // The first device opens the book at chapter 1 and leaves it open.
+    await openBook(first, BOOKS.refactoring.title);
+    const contents = await openReaderPanel(first, "Table of contents");
+    await contents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(contents).not.toBeInViewport();
+    await expect(bookPage(first).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
+
+    // Later the reader goes on to chapter 3 on the third device. It may open
+    // there already, so it turns to chapter 1 first: only moving records a place.
+    await openBook(third, BOOKS.refactoring.title);
+    const thirdContents = await openReaderPanel(third, "Table of contents");
+    await thirdContents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(thirdContents).not.toBeInViewport();
+    await goToChapter3(third);
+    await backToShelf(third);
+    await syncNow(third, dataAndSync);
+
+    // Without Sync now pressed, the open book offers that place, naming its
+    // chapter, and stays where the reader is.
+    const offer = first.getByRole("group", { name: "Reading position from another device" });
+    await expect(offer).toBeVisible({ timeout: 60_000 });
+    await expect(offer).toContainText(/Another device left off in Chapter 3\s*Bad Smells in Code/);
+    await expect(bookPage(first).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
+
+    await offer.getByRole("button", { name: "Go there", exact: true }).click();
+    await expect(offer).toHaveCount(0);
+    await expect(bookPage(first).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport({
+      timeout: 20_000,
+    });
+  });
+
   test("changes made on two devices while the relay is down meet once it is back, without pressing anything", async () => {
     await relay.halt();
     try {

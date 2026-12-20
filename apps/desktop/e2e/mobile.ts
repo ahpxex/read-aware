@@ -14,6 +14,7 @@
  * `launchReadAwareOnAndroid`. Run one platform at a time: both builds write
  * the same frontend bundle.
  */
+import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -28,7 +29,7 @@ import {
   PREPARED_ENV,
   type Prepared,
 } from "@ahpx/understudy";
-import { frontendMounted, REPO_ROOT, run } from "./readaware";
+import { E2E_RELAY_ORIGIN, frontendMounted, REPO_ROOT, run } from "./readaware";
 
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
 const EXE = process.platform === "win32" ? ".exe" : "";
@@ -42,7 +43,28 @@ export const MOBILE_IDENTIFIER = (
 export interface MobileLaunchOptions {
   /** Book files imported with `ra import` before the app starts. */
   library?: string[];
+  /**
+   * The sync relay this install talks to, as the device reaches the host's
+   * `LocalRelay`: `IOS_RELAY_ORIGIN` or `ANDROID_RELAY_ORIGIN`. A phone build
+   * bundles its frontend in production mode, which only follows the relay
+   * override a developer sets in the app's settings store, so it is written
+   * there before the app starts.
+   */
+  relay?: string;
 }
+
+/** The host's `LocalRelay` from the iOS simulator, which shares the Mac's loopback. */
+export const IOS_RELAY_ORIGIN = E2E_RELAY_ORIGIN;
+
+/**
+ * The host's `LocalRelay` from the Android emulator: 10.0.2.2 is the host's
+ * loopback on the emulator's virtual network, so airplane mode cuts the app
+ * off from it (an `adb reverse` tunnel would not).
+ */
+export const ANDROID_RELAY_ORIGIN = `http://10.0.2.2:${new URL(E2E_RELAY_ORIGIN).port}`;
+
+/** The app's settings key for the developer relay override (sync-scheduler.ts). */
+const RELAY_URL_KEY = "read-aware-sync-relay-url";
 
 /** Builds `ra`, which makes the libraries tests start with. */
 async function buildRa(log: (line: string) => void): Promise<void> {
@@ -50,10 +72,32 @@ async function buildRa(log: (line: string) => void): Promise<void> {
   await run(["cargo", "build", "--profile", "e2e", "-p", "read-aware-cli"], REPO_ROOT);
 }
 
-/** Makes a library of `books` in `dataDir` with `ra`, as the app would import them. */
-async function makeLibrary(dataDir: string, books: string[]): Promise<void> {
+/** Whether a launch needs a library made before the app starts. */
+function seedsLibrary(options: MobileLaunchOptions): boolean {
+  return Boolean(options.library?.length || options.relay);
+}
+
+/**
+ * Makes the library a launch starts with in `dataDir`: `ra` creates it and
+ * imports the books as the app would, and the relay override goes into the
+ * device-local settings table (`app_kv`) the app reads it from.
+ */
+async function makeLibrary(dataDir: string, options: MobileLaunchOptions): Promise<void> {
   await run([RA_BINARY, "--data-dir", dataDir, "init"], REPO_ROOT);
-  await run([RA_BINARY, "--data-dir", dataDir, "import", ...books.map((file) => resolve(file))], REPO_ROOT);
+  if (options.library?.length) {
+    await run([RA_BINARY, "--data-dir", dataDir, "import", ...options.library.map((file) => resolve(file))], REPO_ROOT);
+  }
+  if (options.relay) {
+    const db = new Database(join(dataDir, "read-aware.db"));
+    try {
+      db.run(
+        "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+        [RELAY_URL_KEY, JSON.stringify(options.relay), new Date().toISOString()],
+      );
+    } finally {
+      db.close();
+    }
+  }
 }
 
 /** Runs `prepare` unless the runner already did; once per process. */
@@ -107,11 +151,11 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
   // Reinstalling removes the previous test's data with the app.
   await simulator.uninstall(MOBILE_IDENTIFIER);
   await simulator.install(IOS_APP);
-  if (options.library?.length) {
+  if (seedsLibrary(options)) {
     // A simulated app's container is a directory of this Mac: `ra` writes
     // the library where the app keeps its data (`app_data_dir`).
     const container = await simulator.dataContainer(MOBILE_IDENTIFIER);
-    await makeLibrary(join(container, "Library", "Application Support", MOBILE_IDENTIFIER), options.library);
+    await makeLibrary(join(container, "Library", "Application Support", MOBILE_IDENTIFIER), options);
   }
   return launchOnSimulator({
     simulator,
@@ -205,12 +249,12 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
   const emulator = await AndroidEmulator.start(androidDevice());
   await emulator.forceStop(MOBILE_IDENTIFIER);
   await emulator.clearData(MOBILE_IDENTIFIER);
-  if (options.library?.length) {
+  if (seedsLibrary(options)) {
     // The app keeps its data at the root of its data directory
     // (`app_data_dir`), inside the emulator: make the library here and copy it in.
     const staging = mkdtempSync(join(tmpdir(), "readaware-android-library-"));
     try {
-      await makeLibrary(staging, options.library);
+      await makeLibrary(staging, options);
       await emulator.copyIntoApp(MOBILE_IDENTIFIER, staging);
     } finally {
       rmSync(staging, { recursive: true, force: true });
@@ -239,4 +283,50 @@ export async function tapAndroidScreen(point: { x: number; y: number; scale: num
   const x = Math.round(point.x * point.scale);
   const y = Math.round(point.y * point.scale);
   await (await testEmulator()).shell("input", "tap", String(x), String(y));
+}
+
+// Leaving and coming back: what a phone does to a running app between uses.
+
+/** Sends ReadAware to the background with the Home button: the app stays alive but stops being shown. */
+export async function sendAndroidAppHome(): Promise<void> {
+  await (await testEmulator()).shell("input", "keyevent", "KEYCODE_HOME");
+}
+
+/** Turns the screen off, as pressing the power button does: the shown app stops being visible. */
+export async function lockAndroidScreen(): Promise<void> {
+  await (await testEmulator()).shell("input", "keyevent", "KEYCODE_SLEEP");
+}
+
+/** Turns the screen on and dismisses the (insecure) lock screen, back to the app that was shown. */
+export async function unlockAndroidScreen(): Promise<void> {
+  const emulator = await testEmulator();
+  await emulator.shell("input", "keyevent", "KEYCODE_WAKEUP");
+  await emulator.shell("wm", "dismiss-keyguard");
+}
+
+/** Brings the running ReadAware back to the front, as tapping its icon does (its activity is `singleTask`). */
+export async function bringAndroidAppBack(): Promise<void> {
+  await (await testEmulator()).launch(MOBILE_IDENTIFIER, ".MainActivity");
+}
+
+/** Turns airplane mode on or off: off the network, the emulator cannot reach the host at all. */
+export async function setAndroidAirplaneMode(on: boolean): Promise<void> {
+  await (await testEmulator()).shell("cmd", "connectivity", "airplane-mode", on ? "enable" : "disable");
+}
+
+/** The test simulator, already booted by `launchReadAwareOnIos`. */
+function testSimulator(): Promise<IosSimulator> {
+  return IosSimulator.ensure(IOS_DEVICE);
+}
+
+/** Sends ReadAware to the background by opening another app (the simulator has no Home button to press). */
+export async function sendIosAppHome(): Promise<void> {
+  const simulator = await testSimulator();
+  await run(["xcrun", "simctl", "launch", simulator.udid, "com.apple.Preferences"], REPO_ROOT);
+}
+
+/** Brings the running ReadAware back to the front without ending it, as tapping its icon does. */
+export async function bringIosAppBack(): Promise<void> {
+  const simulator = await testSimulator();
+  await run(["xcrun", "simctl", "launch", simulator.udid, MOBILE_IDENTIFIER], REPO_ROOT);
 }

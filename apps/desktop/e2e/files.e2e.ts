@@ -281,23 +281,35 @@ describe("a backup restored into another library", () => {
     const merge = dialog.getByRole("button", { name: "Merge into this library" });
     await expect(merge).toBeVisible({ timeout: 30_000 });
 
-    // A write from elsewhere in the app while the summary is open, like the
-    // plugin update check's bookkeeping a few seconds after launch. The restore
-    // applies to the data it planned against, so the write must wait it out
-    // instead of making the reviewed plan stale.
+    // The app's own bookkeeping while the summary is open, written as the
+    // plugin update check writes it a few seconds after launch. The restore
+    // applies to the data it planned against, so the write waits the review
+    // out instead of making the plan stale, and the reader is not told that a
+    // change of theirs failed to save.
     const background = await target.evaluate(async (module) => {
-      type Store = { localKV: { setItemAsync(key: string, value: string): Promise<void> } };
+      type Store = {
+        localKV: { setItemAfterBackup(key: string, value: string): void; getItem(key: string): string | null };
+      };
       const { localKV } = (await import(module)) as Store;
-      return localKV.setItemAsync("read-aware-e2e-background", "during review").then(
-        () => "written",
-        (error: { code?: string }) => error.code ?? "failed",
-      );
+      localKV.setItemAfterBackup("read-aware-e2e-background", "during review");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return localKV.getItem("read-aware-e2e-background");
     }, "/src/platform/local-store.ts");
-    assert(background).toBe("backup/busy");
+    assert(background).toBeNull();
+    await expect(target.getByText("Change not saved")).toHaveCount(0);
 
     await merge.click();
     await expect(dialog.getByText(/^Merged \d+ history entries, \d+ files/)).toBeVisible({ timeout: 60_000 });
-    await dialog.getByRole("button", { name: "Reload restored library" }).click();
+    // The button reloads the page from its click handler, so the page can be
+    // replaced before the click's own script reports back. That is the click
+    // doing its job; whether it did is what the shelf below shows.
+    await dialog
+      .getByRole("button", { name: "Reload restored library" })
+      .click()
+      .catch((error: { code?: string }) => {
+        if (error.code !== "understudy/navigated") throw error;
+      });
+    await target.waitUntilReady();
     await expect(coverOf(target, BOOKS.refactoring.title)).toBeVisible({ timeout: 30_000 });
     await expect(coverOf(target, BOOKS.karamazov.title)).toBeVisible();
   });

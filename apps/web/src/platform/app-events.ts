@@ -65,6 +65,12 @@ export type AppEventMap = {
    * cause is already in the log at the failure site.
    */
   "local-write-failed": { kind: "kv" | "secret"; code?: string; owner?: "store" | "caller" };
+  /**
+   * The first sync after connecting this device succeeded, and the account
+   * now has `count` (≥ 2) devices. Announced once per connect; the UI says
+   * so quietly (see platform/sync/device-presence).
+   */
+  "sync-devices-counted": { count: number };
 };
 
 export type AppEventName = keyof AppEventMap;

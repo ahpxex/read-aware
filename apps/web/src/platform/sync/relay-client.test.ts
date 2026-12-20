@@ -297,3 +297,52 @@ describe("resumable chunked uploads", () => {
     expect((error as RelayError).status).toBe(401);
   });
 });
+
+describe("the device list", () => {
+  function recording(status: number, body: unknown) {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    const client = createRelayClient({
+      baseUrl: "https://relay.test",
+      session: () => "session",
+      fetchFn: (async (url: string, init: RequestInit) => {
+        calls.push({
+          method: init.method ?? "GET",
+          url,
+          body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+        });
+        return new Response(status === 204 ? null : JSON.stringify(body), {
+          status,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    return { client, calls };
+  }
+
+  test("sign-in names the device the session belongs to", async () => {
+    const { client, calls } = recording(200, { session: "s", accountId: "a", email: "r@example.com", keys: null });
+    await client.verifyMagicLink("token", { name: "Ada's Mac", platform: "macos" });
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        url: "https://relay.test/v1/auth/verify",
+        body: { token: "token", device: { name: "Ada's Mac", platform: "macos" } },
+      },
+    ]);
+  });
+
+  test("lists, labels and signs out devices on their routes", async () => {
+    const listed = recording(200, { devices: [] });
+    expect(await listed.client.listDevices()).toEqual([]);
+    expect(listed.calls[0]).toMatchObject({ method: "GET", url: "https://relay.test/v1/devices" });
+
+    const label = { name: "iPhone", platform: "ios" } as const;
+    const labelled = recording(200, { device: { id: "x", ...label, current: true } });
+    expect(await labelled.client.labelCurrentDevice(label)).toMatchObject(label);
+    expect(labelled.calls[0]).toEqual({ method: "PUT", url: "https://relay.test/v1/devices/current", body: label });
+
+    const signedOut = recording(204, null);
+    await signedOut.client.signOutDevice("ab/cd");
+    expect(signedOut.calls[0]).toMatchObject({ method: "DELETE", url: "https://relay.test/v1/devices/ab%2Fcd" });
+  });
+});

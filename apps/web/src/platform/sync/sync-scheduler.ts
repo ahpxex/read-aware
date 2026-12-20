@@ -61,6 +61,7 @@ import { afterSecretWrites, deleteSecretAsync, getSecret, setSecretAsync } from 
 import { fromBase64 } from "../sync-envelope";
 import { classifySyncError } from "./classify-sync-error";
 import { createRelayClient, RelayError, RelayMisdirectedError, type RelayClient } from "./relay-client";
+import { createDevicePresence, forgetDevicesMoment, oweDevicesMoment } from "./device-presence";
 import {
   createSyncEngine,
   nextSyncDelayMs,
@@ -676,6 +677,10 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   // with) a run another request of ours started must not count its failure
   // twice or reschedule twice.
   const handledRuns = new WeakSet<Promise<CycleRun>>();
+  // This device's label and the "library is on N devices" moment ride on
+  // successful relay cycles (a transport has no device list).
+  const devicePresence = createDevicePresence(syncRelayClient);
+  let relayConnected = false;
 
   const schedule = (ms: number, origin?: DomainActor) => {
     if (disposed) return;
@@ -740,6 +745,8 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
         reconnectWatchNow();
         // A background push leaves the cadence alone; the full cycles own it.
         if (result.kind === "push") return;
+        // Never rejects: upkeep failures are logged inside.
+        if (relayConnected) void devicePresence.afterRelayCycle(origin);
         // A bootstrapped device owes the pre-frontier log: keep cycling
         // briskly (each cycle backfills a bounded slice) until it is whole.
         const backfill = result.outcome.backfillRemaining > 0;
@@ -982,6 +989,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
       // "transport unavailable" instead of being polled for.
       return;
     }
+    relayConnected = true;
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -1055,6 +1063,9 @@ export async function persistConnection(
       remoteAccountId: options.accountId,
       encryptionKeyRef: "sync.master-key",
     });
+    // The first cycle that succeeds on this connection says how many devices
+    // the library is on now.
+    await oweDevicesMoment(options.accountId);
     // Credentials that predate this connection (an API key entered while
     // offline) get sealed into the log now, so they roam without waiting for
     // their next edit.
@@ -1078,6 +1089,7 @@ export async function disconnectSync(origin: DomainActor = "user"): Promise<void
     }
     await deleteSecretAsync("sync.session", "local", origin);
     await deleteSecretAsync("sync.master-key", "local", origin);
+    await forgetDevicesMoment();
     await setSyncProfile({
       ...profile,
       syncEnabled: false,
@@ -1108,8 +1120,9 @@ export async function persistTransportConnection(
   return syncWork.run(async () => {
     await setSecretAsync("sync.master-key", options.masterKeyBase64, "local", origin);
     // No relay session in transport mode; a leftover one must not linger as a
-    // phantom credential.
+    // phantom credential — nor a devices moment owed to it.
     await deleteSecretAsync("sync.session", "local", origin);
+    await forgetDevicesMoment();
     // Different mailbox ⇒ wholesale outbox/cursor reset, same as switching
     // relay accounts — "already pushed" was only ever true of the old remote.
     await adoptSyncAccount(transportAccountId(options.ref, options.endpointId));

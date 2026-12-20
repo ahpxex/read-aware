@@ -15,12 +15,16 @@ import {
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
   isRelayErrorCode,
+  type AccountDevice,
   type AccountResponse,
   type AuthRequestResponse,
   type AuthVerifyResponse,
   type BillingPlanId,
   type BillingSessionResponse,
   type BlobDeletionsResponse,
+  type DeviceLabel,
+  type DeviceResponse,
+  type DevicesResponse,
   type HaveEventsResponse,
   type PublishSnapshotBody,
   type PullEventsResponse,
@@ -302,8 +306,21 @@ export function createRelayClient(options: RelayClientOptions) {
     async requestMagicLink(email: string, lang?: string): Promise<AuthRequestResponse> {
       return parseJson<AuthRequestResponse>(await json("POST", "/v1/auth/request", { email, lang }));
     },
-    async verifyMagicLink(token: string): Promise<AuthVerifyResponse> {
-      return parseJson<AuthVerifyResponse>(await json("POST", "/v1/auth/verify", { token }));
+    /** `device` names the session it opens in the account's device list. */
+    async verifyMagicLink(token: string, device?: DeviceLabel): Promise<AuthVerifyResponse> {
+      return parseJson<AuthVerifyResponse>(await json("POST", "/v1/auth/verify", { token, device }));
+    },
+    /** Every device signed in to the account, this one marked `current`. */
+    async listDevices(): Promise<AccountDevice[]> {
+      return parseJson<DevicesResponse>(await json("GET", "/v1/devices")).devices;
+    },
+    /** Rename this device in the list (a session that signed in unnamed, or a renamed computer). */
+    async labelCurrentDevice(label: DeviceLabel): Promise<AccountDevice> {
+      return parseJson<DeviceResponse>(await json("PUT", "/v1/devices/current", label)).device;
+    },
+    /** Sign a device of this account out; its next request answers 401. */
+    async signOutDevice(id: string): Promise<void> {
+      await request("DELETE", `/v1/devices/${encodeURIComponent(id)}`);
     },
     async account(): Promise<AccountResponse> {
       return parseJson<AccountResponse>(await json("GET", "/v1/account"));

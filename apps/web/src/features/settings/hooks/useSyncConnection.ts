@@ -21,6 +21,7 @@ import {
   subscribeSyncConnectionBusy,
   SyncConnectionBusyError,
 } from "../../../platform/sync/connection-operation";
+import { currentDeviceLabel } from "../../../platform/sync/device-identity";
 import { createRelayClient } from "../../../platform/sync/relay-client";
 import { withTransportSession } from "../../../platform/sync/transport-session-scope";
 import {
@@ -86,10 +87,12 @@ export function useSyncConnection() {
    *  is the only thing that makes an attacker's account look like one. */
   const verifyToken = useCallback(
     (tokenInput: string): Promise<SignInVerification> =>
-      runSyncConnectionOperation(() =>
+      runSyncConnectionOperation(async () =>
         verifySignInToken(
           createRelayClient({ baseUrl: relayBaseUrl(), session: () => null }),
           parseMagicToken(tokenInput),
+          // The session this opens shows in the account's device list by this name.
+          await currentDeviceLabel(),
         ),
       ),
     [],

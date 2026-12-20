@@ -21,7 +21,7 @@
  * Pure orchestration over an injected relay client and KDF, so the whole flow
  * — including the publish race between two first devices — runs under bun:test.
  */
-import type { SyncKeyMaterial } from "@read-aware/core";
+import type { DeviceLabel, SyncKeyMaterial } from "@read-aware/core";
 import type { PluginSyncTransportSession } from "@read-aware/plugin-types";
 import {
   DEFAULT_KDF_PARAMS,
@@ -112,11 +112,13 @@ export type DeriveFn = (passphrase: string, salt: string, params: KdfParams) => 
  * Phase 1: burn the one-time token, learn the account. The caller's relay
  * needs no session — this is the endpoint that issues one. Hold the result
  * (its `session` included) until the user has confirmed the email; it is the
- * credential phase 2 rides on.
+ * credential phase 2 rides on. `device` names the session in the account's
+ * device list (platform/sync/device-identity).
  */
 export async function verifySignInToken(
   relay: Pick<RelayClient, "verifyMagicLink">,
   token: string,
+  device?: DeviceLabel,
 ): Promise<SignInVerification> {
   // The HTTP client is typed, but JSON is still untrusted at runtime. Version
   // skew with an older relay used to produce `email: undefined`, rendering a
@@ -124,7 +126,7 @@ export async function verifySignInToken(
   // this flow exists to enforce. A malformed 2xx therefore fails closed.
   let response: unknown;
   try {
-    response = await relay.verifyMagicLink(token);
+    response = await relay.verifyMagicLink(token, device);
   } catch (error) {
     // `verifyMagicLink` parses a 2xx JSON body. Invalid JSON is a malformed
     // success response, not a network failure; the relay may already have

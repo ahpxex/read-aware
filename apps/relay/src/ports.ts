@@ -14,6 +14,7 @@ import {
 } from "@read-aware/core";
 import type { AiModel } from "./ai-proxy";
 import type { RelayLang } from "./i18n";
+import type { BlobDeletionsPage } from "./mailbox-core";
 import type { RateLimitStore } from "./rate-limit-store";
 
 export const ACCOUNT_TIERS: readonly SyncTier[] = ["free", "sync", "pro", "max", "staff"];
@@ -187,10 +188,13 @@ export interface Mailbox {
   lookup(ids: string[]): Promise<Record<string, number>>;
   /** The highest seq assigned so far (0 on an empty mailbox). */
   maxSeq(): Promise<number>;
-  /** Enter a deleted blob key into the account's deletion feed. */
-  recordBlobDeletion(key: string): Promise<void>;
-  /** A page of the deletion feed after `after`, in delete order. */
-  blobDeletionsAfter(after: number, limit: number): Promise<{ keys: string[]; next: number }>;
+  /** The relay holds `key` and is about to delete it (not yet announced). */
+  beginBlobDeletion(key: string): Promise<void>;
+  /** The bytes are gone: announce the deletion this request began (`begun`),
+   *  or one an interrupted request began; otherwise nothing is written. */
+  finishBlobDeletion(key: string, begun: boolean): Promise<void>;
+  /** A page of announced deletions after `after`, in delete order. */
+  blobDeletionsAfter(after: number, limit: number): Promise<BlobDeletionsPage>;
   /** Events and the deletion feed alike. */
   wipe(): Promise<void>;
   /**

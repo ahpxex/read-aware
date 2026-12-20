@@ -52,22 +52,48 @@ const SCHEMA = [
      id           INTEGER PRIMARY KEY CHECK (id = 1),
      event_count  INTEGER NOT NULL
    )`,
-  // The deletion feed (DELETE /v1/blobs): one row per deleted key, its seq
-  // renumbered by every later delete of the key, so a reader past the old
-  // row still sees the new one. Bounded by the account's distinct keys and
-  // kept in the account's own shard: nothing one account does here costs
-  // another account's storage.
+  // The deletion feed (DELETE /v1/blobs): one row per key the relay held and
+  // deleted. A row is written `announced = 0` before the bytes go and
+  // renumbered `announced = 1` after, so a reader sees a deletion only once
+  // it is complete, and a request cut off in between is announced by the
+  // retry that finds the bytes already gone. A key deleted again is
+  // renumbered too, so a reader past its old row still sees the new one.
   `CREATE TABLE IF NOT EXISTS blob_deletions (
      seq          INTEGER PRIMARY KEY AUTOINCREMENT,
      blob_key     TEXT NOT NULL UNIQUE,
+     announced    INTEGER NOT NULL,
      deleted_at   TEXT NOT NULL
    )`,
+  // Its row count (the cap is checked without a scan) and the highest seq
+  // pruned to honour the cap: a reader whose cursor is below it missed
+  // deletions and must re-verify what it believes the relay holds.
+  `CREATE TABLE IF NOT EXISTS blob_deletions_meta (
+     id             INTEGER PRIMARY KEY CHECK (id = 1),
+     row_count      INTEGER NOT NULL,
+     pruned_through INTEGER NOT NULL
+   )`,
 ];
+
+/**
+ * Deletion-feed rows one account keeps. A row exists only for a key the
+ * account stored, so a library reaches this by removing a hundred thousand
+ * books, covers and fonts; past it the oldest rows go (readers behind them
+ * re-verify instead), which keeps the table bounded whatever a client does.
+ */
+export const MAX_BLOB_DELETIONS = 100_000;
+
+export type BlobDeletionsPage = {
+  keys: string[];
+  next: number;
+  /** Deletions at or below this seq were pruned from the feed. */
+  prunedThrough: number;
+};
 
 export class MailboxCore {
   constructor(
     private sql: SqlExec,
     private transact: SqlTransact,
+    private maxBlobDeletions = MAX_BLOB_DELETIONS,
   ) {}
 
   ensureSchema(): void {
@@ -80,6 +106,10 @@ export class MailboxCore {
       if (!meta) {
         this.sql.exec(`INSERT INTO mailbox_meta (id, event_count) SELECT 1, COUNT(*) FROM events`);
       }
+      this.sql.exec(
+        `INSERT OR IGNORE INTO blob_deletions_meta (id, row_count, pruned_through)
+         SELECT 1, COUNT(*), 0 FROM blob_deletions`,
+      );
     });
   }
 
@@ -171,25 +201,74 @@ export class MailboxCore {
     return Number(this.sql.exec(`SELECT COALESCE(MAX(seq), 0) AS s FROM events`).toArray()[0]?.s ?? 0);
   }
 
-  /** Enter a deleted key into the feed (again, with a fresh seq). */
-  recordBlobDeletion(key: string, deletedAt: string): number {
-    return this.transact(() => {
-      this.sql.exec(`DELETE FROM blob_deletions WHERE blob_key = ?1`, key);
-      const row = this.sql
-        .exec(`INSERT INTO blob_deletions (blob_key, deleted_at) VALUES (?1, ?2) RETURNING seq`, key, deletedAt)
-        .toArray()[0];
-      return Number(row?.seq);
+  /** (Re)write `key`'s feed row with a fresh seq, pruning past the cap. */
+  private writeBlobDeletion(key: string, announced: boolean, deletedAt: string): void {
+    const removed = this.sql.exec(`DELETE FROM blob_deletions WHERE blob_key = ?1 RETURNING seq`, key).toArray();
+    this.sql.exec(
+      `INSERT INTO blob_deletions (blob_key, announced, deleted_at) VALUES (?1, ?2, ?3)`,
+      key,
+      announced ? 1 : 0,
+      deletedAt,
+    );
+    const meta = this.sql
+      .exec(
+        `UPDATE blob_deletions_meta SET row_count = row_count + ?1 WHERE id = 1
+         RETURNING row_count, pruned_through`,
+        1 - removed.length,
+      )
+      .toArray()[0];
+    if (Number(meta?.row_count) <= this.maxBlobDeletions) return;
+    // The oldest row is one index seek away (seq is the primary key).
+    const oldest = this.sql
+      .exec(`DELETE FROM blob_deletions WHERE seq = (SELECT MIN(seq) FROM blob_deletions) RETURNING seq`)
+      .toArray()[0];
+    this.sql.exec(
+      `UPDATE blob_deletions_meta SET row_count = row_count - 1, pruned_through = MAX(pruned_through, ?1) WHERE id = 1`,
+      Number(oldest?.seq ?? 0),
+    );
+  }
+
+  /** The relay holds `key` and is about to delete it: note it, unannounced. */
+  beginBlobDeletion(key: string, deletedAt: string): void {
+    this.transact(() => this.writeBlobDeletion(key, false, deletedAt));
+  }
+
+  /**
+   * The bytes are gone: announce the deletion with a fresh seq. `begun` says
+   * this request found and deleted the key; otherwise only a deletion an
+   * interrupted request began is announced — deleting a key the relay never
+   * held writes nothing.
+   */
+  finishBlobDeletion(key: string, begun: boolean, deletedAt: string): void {
+    this.transact(() => {
+      if (!begun) {
+        const pending = this.sql
+          .exec(`SELECT 1 FROM blob_deletions WHERE blob_key = ?1 AND announced = 0`, key)
+          .toArray()[0];
+        if (!pending) return;
+      }
+      this.writeBlobDeletion(key, true, deletedAt);
     });
   }
 
-  /** A page of the deletion feed in seq order — a primary-key range read. */
-  blobDeletionsAfter(after: number, limit: number): { keys: string[]; next: number } {
+  /** A page of announced deletions in seq order — a primary-key range read. */
+  blobDeletionsAfter(after: number, limit: number): BlobDeletionsPage {
     const rows = this.sql
-      .exec(`SELECT seq, blob_key FROM blob_deletions WHERE seq > ?1 ORDER BY seq LIMIT ?2`, after, limit)
+      .exec(
+        `SELECT seq, blob_key FROM blob_deletions WHERE seq > ?1 AND announced = 1 ORDER BY seq LIMIT ?2`,
+        after,
+        limit,
+      )
       .toArray();
     const keys = rows.map((row) => String(row.blob_key));
     const next = rows.length > 0 ? Number(rows[rows.length - 1].seq) : after;
-    return { keys, next };
+    const meta = this.sql.exec(`SELECT pruned_through FROM blob_deletions_meta WHERE id = 1`).toArray()[0];
+    return { keys, next, prunedThrough: Number(meta?.pruned_through ?? 0) };
+  }
+
+  /** Feed rows held — one counter row, never a scan. */
+  blobDeletionCount(): number {
+    return Number(this.sql.exec(`SELECT row_count FROM blob_deletions_meta WHERE id = 1`).toArray()[0]?.row_count ?? 0);
   }
 
   wipe(): void {
@@ -197,6 +276,7 @@ export class MailboxCore {
       this.sql.exec(`DELETE FROM events`);
       this.sql.exec(`UPDATE mailbox_meta SET event_count = 0 WHERE id = 1`);
       this.sql.exec(`DELETE FROM blob_deletions`);
+      this.sql.exec(`UPDATE blob_deletions_meta SET row_count = 0, pruned_through = 0 WHERE id = 1`);
     });
   }
 }

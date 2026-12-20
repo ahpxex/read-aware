@@ -836,13 +836,18 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
           return failure(409, "the mailbox has events this deletion has not seen");
         }
       }
+      // Only a key the relay holds enters the feed: deleting keys that never
+      // existed writes nothing. Noted before the bytes go, announced after,
+      // so a device that reads the feed and then asks (HEAD) sees the
+      // deletion, never the old object; a request cut off in between leaves
+      // the caller without its 204, and its retry announces it.
+      const mailbox = ports.mailboxFor(account.id);
+      const held =
+        (await blobs.head(account.id, key)) !== null || (await blobs.head(account.id, partKey(key, 0))) !== null;
+      if (held) await mailbox.beginBlobDeletion(key);
       const freed = (await blobs.delete(account.id, key)) + (await sweepParts(account.id, key, 0));
       if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
-      // Announced only after the bytes are gone, so a device that reads the
-      // feed and then asks (HEAD) sees the deletion, never the old object. A
-      // crash before this line leaves the caller without its 204: its retry
-      // frees nothing more but records the deletion then.
-      await ports.mailboxFor(account.id).recordBlobDeletion(key);
+      await mailbox.finishBlobDeletion(key, held);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     return failure(405, "method not allowed");
@@ -852,6 +857,8 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
    * The deletion feed: which keys were deleted after `after`, in delete
    * order. A device that still names a deleted key — a re-import that raced
    * the delete on another device — verifies it and uploads its bytes again.
+   * `prunedThrough` above the caller's cursor means the feed's cap dropped
+   * rows it had not read: it re-verifies everything instead.
    */
   async function handleBlobDeletions(account: Account, url: URL): Promise<Response> {
     const after = Number(url.searchParams.get("after") ?? "0");

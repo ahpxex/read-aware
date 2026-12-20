@@ -15,7 +15,7 @@ const feed = async (handle: Handle, session: string, after = 0, limit?: number) 
   const query = limit === undefined ? `after=${after}` : `after=${after}&limit=${limit}`;
   const res = await handle(get(`/v1/blob-deletions?${query}`, session));
   expect(res.status).toBe(200);
-  return (await res.json()) as { keys: string[]; next: number };
+  return (await res.json()) as { keys: string[]; next: number; prunedThrough: number };
 };
 const usedBytes = async (handle: Handle, session: string) =>
   ((await (await handle(get("/v1/account", session))).json()) as { blobBytesUsed: number }).blobBytesUsed;
@@ -56,38 +56,98 @@ describe("the deletion feed", () => {
       expect((await handle(del(`/v1/blobs/${key}?frontier=0`, session))).status).toBe(204);
     }
     const first = await feed(handle, session);
-    expect(first).toEqual({ keys: ["bookfile:b1", "cover:b1", "bookfile:b2"], next: 3 });
+    expect(first.keys).toEqual(["bookfile:b1", "cover:b1", "bookfile:b2"]);
+    expect(first.prunedThrough).toBe(0);
 
     // Uploaded again and deleted again: a reader already past its old row
-    // must still learn of the new deletion. Deleting an absent key (another
-    // device's redundant delete) is announced too.
+    // must still learn of the new deletion.
     await handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(4), session));
     await handle(del("/v1/blobs/bookfile%3Ab1", session));
-    await handle(del("/v1/blobs/snapshot%3Agone", session));
-    expect(await feed(handle, session, first.next)).toEqual({ keys: ["bookfile:b1", "snapshot:gone"], next: 5 });
-    expect((await feed(handle, session)).keys).toEqual(["cover:b1", "bookfile:b2", "bookfile:b1", "snapshot:gone"]);
+    const second = await feed(handle, session, first.next);
+    expect(second.keys).toEqual(["bookfile:b1"]);
+    expect((await feed(handle, session)).keys).toEqual(["cover:b1", "bookfile:b2", "bookfile:b1"]);
+  });
+
+  test("a chunked blob, even one only staged, is announced when deleted", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    await handle(putBytes("/v1/blobs/bookfile%3Ab1?part=0&parts=2", new Uint8Array(4), session));
+    await handle(del("/v1/blobs/bookfile%3Ab1", session));
+    expect((await feed(handle, session)).keys).toEqual(["bookfile:b1"]);
+  });
+
+  test("deleting keys the relay never held writes nothing, however often", async () => {
+    const { handle, blobDeletionRows } = makeRelay();
+    const { session, accountId } = await login(handle, "reader@example.com");
+    for (let i = 0; i < 200; i += 1) {
+      expect((await handle(del(`/v1/blobs/bookfile%3Anever-${i}`, session))).status).toBe(204);
+      expect((await handle(del("/v1/blobs/bookfile%3Asame", session))).status).toBe(204);
+    }
+    expect(blobDeletionRows(accountId)).toBe(0);
+    expect(await feed(handle, session)).toEqual({ keys: [], next: 0, prunedThrough: 0 });
+    // A real deletion repeated stays one row.
+    await handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(4), session));
+    for (let i = 0; i < 5; i += 1) await handle(del("/v1/blobs/bookfile%3Ab1", session));
+    expect(blobDeletionRows(accountId)).toBe(1);
+  });
+
+  test("a deletion cut off before its announcement is announced by the retry", () => {
+    const core = newMailboxCore();
+    const at = new Date(0).toISOString();
+    core.beginBlobDeletion("bookfile:b1", at);
+    // Noted but not announced: no reader may act on it while the bytes remain.
+    expect(core.blobDeletionsAfter(0, 10).keys).toEqual([]);
+    // The retry finds the bytes gone (begun = false) and announces it.
+    core.finishBlobDeletion("bookfile:b1", false, at);
+    expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b1"]);
+    // An already announced key is not renumbered by a redundant delete.
+    const { next } = core.blobDeletionsAfter(0, 10);
+    core.finishBlobDeletion("bookfile:b1", false, at);
+    expect(core.blobDeletionsAfter(next, 10).keys).toEqual([]);
+  });
+
+  test("past its cap the feed drops its oldest rows and says how far it pruned", () => {
+    const core = newMailboxCore(3);
+    const at = new Date(0).toISOString();
+    for (const id of ["1", "2", "3", "4", "5"]) {
+      core.beginBlobDeletion(`bookfile:b${id}`, at);
+      core.finishBlobDeletion(`bookfile:b${id}`, true, at);
+    }
+    expect(core.blobDeletionCount()).toBe(3);
+    const page = core.blobDeletionsAfter(0, 10);
+    expect(page.keys).toEqual(["bookfile:b3", "bookfile:b4", "bookfile:b5"]);
+    // A reader whose cursor is below this missed deletions.
+    expect(page.prunedThrough).toBeGreaterThan(0);
+    expect(page.prunedThrough).toBeLessThan(core.blobDeletionsAfter(0, 1).next);
   });
 
   test("pages with the pull's bounds and stays per account", async () => {
     const { handle } = makeRelay({ maxPullLimit: 2 });
     const a = await login(handle, "a@example.com");
     const b = await login(handle, "b@example.com");
-    for (const id of ["1", "2", "3"]) await handle(del(`/v1/blobs/bookfile%3Ab${id}`, a.session));
+    for (const id of ["1", "2", "3"]) {
+      await handle(putBytes(`/v1/blobs/bookfile%3Ab${id}`, new Uint8Array(4), a.session));
+      await handle(del(`/v1/blobs/bookfile%3Ab${id}`, a.session));
+    }
     const page = await feed(handle, a.session, 0, 50);
-    expect(page).toEqual({ keys: ["bookfile:b1", "bookfile:b2"], next: 2 });
-    expect(await feed(handle, a.session, page.next)).toEqual({ keys: ["bookfile:b3"], next: 3 });
-    expect(await feed(handle, a.session, 3)).toEqual({ keys: [], next: 3 });
-    expect(await feed(handle, b.session)).toEqual({ keys: [], next: 0 });
+    expect(page.keys).toEqual(["bookfile:b1", "bookfile:b2"]);
+    const rest = await feed(handle, a.session, page.next);
+    expect(rest.keys).toEqual(["bookfile:b3"]);
+    expect((await feed(handle, a.session, rest.next)).keys).toEqual([]);
+    expect((await feed(handle, b.session)).keys).toEqual([]);
     expect((await handle(get("/v1/blob-deletions?after=-1", a.session))).status).toBe(400);
     expect((await handle(post("/v1/blob-deletions", {}, a.session))).status).toBe(405);
   });
 
   test("goes with the mailbox when the account is wiped", () => {
     const core = newMailboxCore();
-    core.recordBlobDeletion("bookfile:b1", new Date(0).toISOString());
+    const at = new Date(0).toISOString();
+    core.beginBlobDeletion("bookfile:b1", at);
+    core.finishBlobDeletion("bookfile:b1", true, at);
     expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b1"]);
     core.wipe();
-    expect(core.blobDeletionsAfter(0, 10)).toEqual({ keys: [], next: 0 });
+    expect(core.blobDeletionsAfter(0, 10)).toEqual({ keys: [], next: 0, prunedThrough: 0 });
+    expect(core.blobDeletionCount()).toBe(0);
   });
 });
 

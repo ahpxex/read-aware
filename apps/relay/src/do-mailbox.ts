@@ -8,7 +8,7 @@
  * MailboxCore, which the tests run against bun:sqlite.
  */
 import type { SealedEventWire } from "@read-aware/core";
-import { MailboxCore, type SqlExec } from "./mailbox-core";
+import { MailboxCore, type BlobDeletionsPage, type SqlExec } from "./mailbox-core";
 import type { Mailbox } from "./ports";
 
 /** The slice of a hibernatable server-side WebSocket this class touches. */
@@ -139,9 +139,14 @@ export class AccountMailbox {
     if (req.method === "GET" && url.pathname === "/max-seq") {
       return Response.json({ seq: this.core.maxSeq() });
     }
-    if (req.method === "POST" && url.pathname === "/blob-deletions") {
+    if (req.method === "POST" && url.pathname === "/blob-deletions/begin") {
       const { key } = (await req.json()) as { key: string };
-      this.core.recordBlobDeletion(key, new Date().toISOString());
+      this.core.beginBlobDeletion(key, new Date().toISOString());
+      return new Response(null, { status: 204 });
+    }
+    if (req.method === "POST" && url.pathname === "/blob-deletions/finish") {
+      const { key, begun } = (await req.json()) as { key: string; begun: boolean };
+      this.core.finishBlobDeletion(key, begun, new Date().toISOString());
       return new Response(null, { status: 204 });
     }
     if (req.method === "GET" && url.pathname === "/blob-deletions") {
@@ -192,17 +197,25 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
       const res = await stub.fetch("https://mailbox/max-seq");
       return ((await res.json()) as { seq: number }).seq;
     },
-    async recordBlobDeletion(key) {
-      const res = await stub.fetch("https://mailbox/blob-deletions", {
+    async beginBlobDeletion(key) {
+      const res = await stub.fetch("https://mailbox/blob-deletions/begin", {
         method: "POST",
         body: JSON.stringify({ key }),
         headers: { "content-type": "application/json" },
       });
-      if (!res.ok) throw new Error(`mailbox could not record a blob deletion (${res.status})`);
+      if (!res.ok) throw new Error(`mailbox could not note a blob deletion (${res.status})`);
+    },
+    async finishBlobDeletion(key, begun) {
+      const res = await stub.fetch("https://mailbox/blob-deletions/finish", {
+        method: "POST",
+        body: JSON.stringify({ key, begun }),
+        headers: { "content-type": "application/json" },
+      });
+      if (!res.ok) throw new Error(`mailbox could not announce a blob deletion (${res.status})`);
     },
     async blobDeletionsAfter(after, limit) {
       const res = await stub.fetch(`https://mailbox/blob-deletions?after=${after}&limit=${limit}`);
-      return (await res.json()) as { keys: string[]; next: number };
+      return (await res.json()) as BlobDeletionsPage;
     },
     async wipe() {
       await stub.fetch("https://mailbox/wipe", { method: "POST" });

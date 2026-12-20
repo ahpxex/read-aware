@@ -195,15 +195,22 @@ export const BLOB_HEAD_PARTS_HEADER = "x-ra-blob-parts";
  * cursor, and an event appended since may name the key again. Without
  * `frontier` the delete is unconditional (superseded snapshot uploads).
  *
- * Every delete enters the account's deletion feed, one row per key that is
- * renumbered when the key is deleted again. `GET /v1/blob-deletions?after=
- * <seq>&limit=<n>` pages it in delete order, so a device that still names a
- * deleted key (a concurrent re-import) can verify it and upload it again.
+ * Every delete of a key the relay held enters the account's deletion feed,
+ * one row per key, renumbered when the key is deleted again and announced
+ * only once the bytes are gone. `GET /v1/blob-deletions?after=<seq>&limit=<n>`
+ * pages it in delete order, so a device that still names a deleted key (a
+ * concurrent re-import) can verify it and upload it again.
  */
 export type BlobDeletionsResponse = {
   keys: string[];
   /** Feed cursor for the next request; drained when `keys` is short. */
   next: number;
+  /**
+   * The feed is capped per account: deletions at or below this seq were
+   * dropped. A reader whose cursor is below it missed some, and re-verifies
+   * every blob it believes the relay holds.
+   */
+  prunedThrough: number;
 };
 
 // ── /v1/snapshots ────────────────────────────────────────────────────────────

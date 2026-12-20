@@ -63,9 +63,9 @@ export function transactOver(db: Database): SqlTransact {
 }
 
 /** A mailbox over its own in-memory database, schema applied — one DO's worth. */
-export function newMailboxCore(): MailboxCore {
+export function newMailboxCore(maxBlobDeletions?: number): MailboxCore {
   const db = new Database(":memory:");
-  const core = new MailboxCore(sqlOver(db), transactOver(db));
+  const core = new MailboxCore(sqlOver(db), transactOver(db), maxBlobDeletions);
   core.ensureSchema();
   return core;
 }
@@ -90,9 +90,8 @@ function coreMailbox(core: MailboxCore, nowIso: () => string, onWatch: () => voi
     listAfter: async (after, limit) => core.listAfter(after, limit),
     lookup: async (ids) => core.lookup(ids),
     maxSeq: async () => core.maxSeq(),
-    recordBlobDeletion: async (key) => {
-      core.recordBlobDeletion(key, nowIso());
-    },
+    beginBlobDeletion: async (key) => core.beginBlobDeletion(key, nowIso()),
+    finishBlobDeletion: async (key, begun) => core.finishBlobDeletion(key, begun, nowIso()),
     blobDeletionsAfter: async (after, limit) => core.blobDeletionsAfter(after, limit),
     wipe: async () => core.wipe(),
   };
@@ -140,6 +139,7 @@ export function makeRelay(
   let nowMs = 1_755_000_000_000;
   const nowIso = () => new Date(nowMs).toISOString();
   const mailboxes = new Map<string, Mailbox>();
+  const mailboxCores = new Map<string, MailboxCore>();
   /** Account ids whose doorbell socket the router opened, in order. */
   const watchOpens: string[] = [];
   const reportPayloads = new Map<string, Uint8Array>();
@@ -169,7 +169,9 @@ export function makeRelay(
     mailboxFor(accountId) {
       let mailbox = mailboxes.get(accountId);
       if (!mailbox) {
-        mailbox = coreMailbox(newMailboxCore(), nowIso, () => watchOpens.push(accountId));
+        const core = newMailboxCore();
+        mailboxCores.set(accountId, core);
+        mailbox = coreMailbox(core, nowIso, () => watchOpens.push(accountId));
         mailboxes.set(accountId, mailbox);
       }
       return mailbox;
@@ -208,6 +210,10 @@ export function makeRelay(
     },
     reportPayloads,
     watchOpens,
+    /** Rows in an account's deletion feed, announced or not. */
+    blobDeletionRows(accountId: string): number {
+      return mailboxCores.get(accountId)?.blobDeletionCount() ?? 0;
+    },
     /** Make blob puts whose key matches reject (null restores the shelf). */
     failBlobPuts(matches: ((key: string) => boolean) | null) {
       blobFaults.failPut = matches;

@@ -10,8 +10,7 @@ import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import { useTranslation, describeSyncErrorCode } from "../../../i18n";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
-import { syncCycleFraction } from "../../sync/lib/sync-progress";
-import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
+import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "../../sync";
 
 /** "12 345 678" bytes → "11.8 MB": one decimal, sensible unit. */
 export function formatBytes(bytes: number): string {
@@ -73,22 +72,7 @@ export function SyncStatusRow({ status, backlog, movingBookTitle, hint, control,
           ? t("dataSync.syncStatus.syncing")
           : `${t("dataSync.syncStatus.syncing")} ${Math.round(fraction * 100)}%`,
         // Which book is moving right now, with part progress for chunked files.
-        movingBookTitle &&
-          status.progress &&
-          (status.progress.blobPartsTotal > 0
-            ? t(
-                status.progress.blobDirection === "down"
-                  ? "dataSync.progress.bookDownParts"
-                  : "dataSync.progress.bookUpParts",
-                {
-                  title: movingBookTitle,
-                  done: status.progress.blobPartsDone,
-                  total: status.progress.blobPartsTotal,
-                },
-              )
-            : t(status.progress.blobDirection === "down" ? "dataSync.progress.bookDown" : "dataSync.progress.bookUp", {
-                title: movingBookTitle,
-              })),
+        movingBookText(t, status.progress, movingBookTitle),
       ]
         .filter(Boolean)
         .join(" · ")

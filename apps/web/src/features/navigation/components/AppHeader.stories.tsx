@@ -16,6 +16,10 @@ import {
 } from "../../menus/state/menu-config";
 import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "../../plugins/lib/plugin-types";
+import { SyncIndicatorView } from "../../sync/components/SyncIndicatorView";
+import { uploadingBook } from "../../sync/components/sync.fixtures";
+import { UpdateIndicator } from "../../update/components/UpdateIndicator";
+import { softwareUpdateAtom } from "../../update/state/software-update";
 import type { HeaderActionEntry } from "../lib/header-actions";
 import { AppHeader } from "./AppHeader";
 import { shelfViewControl } from "./header.fixtures";
@@ -219,6 +223,52 @@ export const PhoneWidth: Story = {
       </div>
     ),
   ],
+};
+
+/** A sync uploading files beside a ready update: both chips of the leading slot. */
+const syncAndUpdate = (
+  <>
+    <SyncIndicatorView
+      status={uploadingBook}
+      backlog={null}
+      open={false}
+      onOpenChange={() => {}}
+      onOpenSettings={() => {}}
+    />
+    <UpdateIndicator />
+  </>
+);
+const updateReady = withAtoms(
+  seed(softwareUpdateAtom, {
+    phase: "available",
+    currentVersion: "0.5.2",
+    availableVersion: "0.6.0",
+    progress: null,
+    errorStage: null,
+  }),
+);
+
+/**
+ * Both quiet statuses at once — a sync running long enough to show, and an
+ * update ready to install — in the slot beside the window controls.
+ */
+export const WithSyncAndUpdate: Story = {
+  args: { leadingStatus: syncAndUpdate },
+  decorators: [updateReady],
+};
+
+/**
+ * The same two statuses on a phone: the sync chip keeps only its mark (the
+ * label stays its accessible name), so both fit beside the navigation.
+ */
+export const PhoneWithSyncAndUpdate: Story = {
+  globals: PhoneWidth.globals,
+  args: { leadingStatus: syncAndUpdate },
+  decorators: [...(PhoneWidth.decorators as Decorator[]), updateReady],
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    await expect(within(canvasElement).getByRole("button", { name: "Uploading 2 of 3" })).toBeVisible();
+  },
 };
 
 const allFourDestinations = ["core:library", "core:agent", "core:annotations", "core:stats"];

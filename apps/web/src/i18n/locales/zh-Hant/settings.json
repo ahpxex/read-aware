@@ -569,6 +569,11 @@
       "checkpoint": "正在儲存檢查點…",
       "backfillRemaining": "歷史仍在補齊：剩餘 {{count}} 筆變更"
     },
+    "indicator": {
+      "uploading": "正在上傳 {{current}}/{{total}}",
+      "downloading": "正在下載…",
+      "openSettings": "同步設定"
+    },
     "deleteAll": {
       "title": "刪除全部資料",
       "description": "抹除此裝置上的一切——書籍、標註、閱讀紀錄、設定與同步憑證。已同步帳號在其他裝置上的副本不受影響。",

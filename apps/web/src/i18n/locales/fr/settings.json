@@ -570,6 +570,11 @@
       "checkpoint": "Enregistrement d’un point de contrôle…",
       "backfillRemaining": "Historique en cours de récupération : {{count}} modifications restantes"
     },
+    "indicator": {
+      "uploading": "Envoi {{current}} sur {{total}}",
+      "downloading": "Téléchargement…",
+      "openSettings": "Réglages de synchronisation"
+    },
     "deleteAll": {
       "title": "Supprimer toutes les données",
       "description": "Effacer tout ce qui se trouve sur cet appareil — livres, annotations, historique de lecture, réglages et identifiants de synchronisation. Les copies d'un compte synchronisé sur d'autres appareils ne sont pas touchées.",

@@ -33,7 +33,7 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  * Cadence (plugin transport): none. A transport is dumb storage the user
  * pointed us at — a WebDAV folder on a rate-limited provider, typically — so
  * the scheduler only binds the connection and reports status; every cycle is
- * an explicit "sync now" (settings, header indicator, Agent). No interval, no
+ * an explicit "sync now" (settings, Agent). No interval, no
  * focus pull, no push-on-write, no retry timer.
  */
 import { flushRestoredCredentialPublications } from "../restored-credential-publication";

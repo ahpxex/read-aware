@@ -569,6 +569,11 @@
       "checkpoint": "正在保存检查点…",
       "backfillRemaining": "历史仍在补齐：剩余 {{count}} 条变更"
     },
+    "indicator": {
+      "uploading": "正在上传 {{current}}/{{total}}",
+      "downloading": "正在下载…",
+      "openSettings": "同步设置"
+    },
     "deleteAll": {
       "title": "删除全部数据",
       "description": "抹掉此设备上的一切——书籍、标注、阅读记录、设置与同步凭据。已同步账号在其他设备上的副本不受影响。",

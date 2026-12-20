@@ -569,6 +569,11 @@
       "checkpoint": "チェックポイントを保存中…",
       "backfillRemaining": "履歴を補完中：残り {{count}} 件"
     },
+    "indicator": {
+      "uploading": "アップロード中 {{current}}/{{total}}",
+      "downloading": "ダウンロード中…",
+      "openSettings": "同期の設定"
+    },
     "deleteAll": {
       "title": "すべてのデータを削除",
       "description": "この端末上のすべて——書籍、注釈、読書履歴、設定、同期資格情報——を消去します。同期済みアカウントの他の端末上のコピーには影響しません。",

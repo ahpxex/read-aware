@@ -19,6 +19,7 @@ import { usePrimaryDestinations } from "./features/navigation/hooks/usePrimaryDe
 import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
+import { SyncIndicator } from "./features/sync";
 import { UpdateIndicator } from "./features/update/components/UpdateIndicator";
 import { WhatsNewDialog } from "./features/update/components/WhatsNewDialog";
 import { useSoftwareUpdate } from "./features/update/hooks/useSoftwareUpdate";
@@ -494,7 +495,12 @@ function App() {
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenSearch={() => setSearchModalOpen(true)}
             onTopNavChange={setActiveTopNav}
-            leadingStatus={<UpdateIndicator />}
+            leadingStatus={
+              <>
+                <SyncIndicator />
+                <UpdateIndicator />
+              </>
+            }
             viewControl={
               activeTopNav === "shelf" ? { inline: <ShelfViewMenu />, menuRow: <ShelfViewMenu menuItem /> } : undefined
             }

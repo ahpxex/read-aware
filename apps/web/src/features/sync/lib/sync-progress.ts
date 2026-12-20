@@ -36,3 +36,34 @@ export function syncCycleFraction(status: SyncStatusSnapshot): number | null {
   }
   return null;
 }
+
+/**
+ * What the running cycle is doing, in the few words the header chip has:
+ * a file upload counted through the pass's queue, a file coming down, or
+ * plain syncing. Null when no cycle runs.
+ *
+ * Uploads are counted only while the pass has a queue (`blobsTotal`), and the
+ * count names the file in flight, so it holds steady between two files
+ * instead of dropping back to "syncing". A download is a single lazy fetch
+ * (opening a book, filling in a cover), whose pass counters may be left over
+ * from an earlier cycle, so it is never counted.
+ */
+export type SyncActivity =
+  | { kind: "syncing" }
+  | { kind: "uploading"; current: number; total: number }
+  | { kind: "downloading" };
+
+export function syncActivity(status: SyncStatusSnapshot): SyncActivity | null {
+  if (status.state !== "syncing") return null;
+  const { progress } = status;
+  if (progress?.phase !== "blobs") return { kind: "syncing" };
+  if (progress.blobDirection === "down") return { kind: "downloading" };
+  if (progress.blobsTotal > 0) {
+    return {
+      kind: "uploading",
+      current: Math.min(progress.blobsDone + 1, progress.blobsTotal),
+      total: progress.blobsTotal,
+    };
+  }
+  return { kind: "syncing" };
+}

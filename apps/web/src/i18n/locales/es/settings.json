@@ -570,6 +570,11 @@
       "checkpoint": "Guardando un punto de control…",
       "backfillRemaining": "El historial sigue completándose: quedan {{count}} cambios"
     },
+    "indicator": {
+      "uploading": "Subiendo {{current}} de {{total}}",
+      "downloading": "Descargando…",
+      "openSettings": "Ajustes de sincronización"
+    },
     "deleteAll": {
       "title": "Eliminar todos los datos",
       "description": "Borra todo en este dispositivo: libros, anotaciones, historial de lectura, ajustes y credenciales de sincronización. Las copias de una cuenta sincronizada en otros dispositivos no se tocan.",

@@ -570,6 +570,11 @@
       "checkpoint": "Saving a checkpoint…",
       "backfillRemaining": "History still filling in: {{count}} changes to go"
     },
+    "indicator": {
+      "uploading": "Uploading {{current}} of {{total}}",
+      "downloading": "Downloading…",
+      "openSettings": "Sync settings"
+    },
     "deleteAll": {
       "title": "Delete all data",
       "description": "Erase everything on this device — books, annotations, reading history, settings, and sync credentials. A synced account's copy on other devices is not touched.",

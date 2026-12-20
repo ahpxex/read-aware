@@ -570,6 +570,11 @@
       "checkpoint": "Prüfpunkt wird gespeichert…",
       "backfillRemaining": "Verlauf wird noch nachgeladen: {{count}} Änderungen ausstehend"
     },
+    "indicator": {
+      "uploading": "Lade {{current}} von {{total}} hoch",
+      "downloading": "Wird heruntergeladen…",
+      "openSettings": "Sync-Einstellungen"
+    },
     "deleteAll": {
       "title": "Alle Daten löschen",
       "description": "Alles auf diesem Gerät löschen — Bücher, Anmerkungen, Leseverlauf, Einstellungen und Sync-Zugangsdaten. Die Kopien eines synchronisierten Kontos auf anderen Geräten bleiben unberührt.",

@@ -27,7 +27,7 @@ import type { SyncProfile } from "../../../platform/sync/sync-store";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import { PendingBadge } from "../components/PendingBadge";
 import { SettingsGroup } from "../components/SettingsGroup";
-import type { SyncBacklog, SyncBookBacklogRow } from "../../sync/hooks/useSyncStatus";
+import type { SyncBacklog, SyncBookBacklogRow } from "../../sync";
 import { contributionText } from "../../../i18n/plugin-text";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import type { useSyncConnection } from "../hooks/useSyncConnection";

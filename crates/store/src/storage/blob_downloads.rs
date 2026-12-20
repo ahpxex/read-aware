@@ -11,8 +11,12 @@
 //!
 //! Layout under `<data_dir>/blob-downloads/`, per blob key:
 //!   `<file name>.part`  the plaintext of the sealed parts so far
-//!   `<file name>.json`  `{partCount, partsDone, byteLen}`, written after the
-//!                       part's bytes are flushed
+//!   `<file name>.json`  `{partCount, version?, partsDone, byteLen}`, written
+//!                       after the part's bytes are flushed
+//! `version` is the relay's name for the version of the blob the parts came
+//! from (core `BLOB_UPLOAD_HEADER`): parts of two versions with the same part
+//! count open fine side by side, so a download only resumes the version it
+//! started. Absent for a relay that does not name versions.
 //! Bytes past `byteLen` are an unsealed tail (a part interrupted mid-transfer)
 //! and are cut off when the download is opened again. The staging directory is
 //! device-local scratch: neither the library database nor a backup knows it.
@@ -31,6 +35,8 @@ pub const STALE_BLOB_DOWNLOAD_AGE: Duration = Duration::from_secs(14 * 24 * 60 *
 #[serde(rename_all = "camelCase")]
 struct Progress {
     part_count: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
     parts_done: u32,
     byte_len: u64,
 }
@@ -108,14 +114,16 @@ impl BlobDownloads {
         }
     }
 
-    /// Open (or resume) the download of `key` as `part_count` parts. Staged
-    /// parts of the same shape are kept and the unsealed tail is cut; a
-    /// different part count is a different upload, so it starts over.
+    /// Open (or resume) the download of `key` as `part_count` parts of
+    /// `version`. Staged parts of the same part count and version are kept
+    /// and the unsealed tail is cut; another part count or version is other
+    /// content, so it starts over.
     pub fn open(
         &self,
         data_dir: &Path,
         key: &str,
         part_count: u32,
+        version: Option<&str>,
     ) -> Result<BlobDownloadStart, CommandError> {
         if part_count == 0 {
             return Err(CommandError::internal(
@@ -127,6 +135,7 @@ impl BlobDownloads {
         std::fs::create_dir_all(part_path.parent().expect("staging path has a parent"))?;
         let resumable = read_progress(&progress_path).filter(|progress| {
             progress.part_count == part_count
+                && progress.version.as_deref() == version
                 && progress.parts_done <= part_count
                 && std::fs::metadata(&part_path).is_ok_and(|meta| meta.len() >= progress.byte_len)
         });
@@ -142,6 +151,7 @@ impl BlobDownloads {
                 File::create(&part_path)?;
                 let fresh = Progress {
                     part_count,
+                    version: version.map(str::to_string),
                     parts_done: 0,
                     byte_len: 0,
                 };
@@ -201,9 +211,9 @@ impl BlobDownloads {
         write_progress(
             &progress_path,
             &Progress {
-                part_count: progress.part_count,
                 parts_done: index + 1,
                 byte_len,
+                ..progress
             },
         )
     }

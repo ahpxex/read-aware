@@ -269,12 +269,13 @@ const BLOB_DOWNLOAD_TOKEN_HEADER: &str = "x-blob-download-token";
 pub async fn blob_download_open(
     key: String,
     part_count: u32,
+    version: Option<String>,
     app: tauri::AppHandle,
 ) -> Result<BlobDownloadStart, CommandError> {
     crate::storage::blocking("blob_download_open", move || {
         let downloads = app.state::<BlobDownloads>();
         let data_dir = app.state::<DataDir>();
-        downloads.open(&data_dir.0, &key, part_count)
+        downloads.open(&data_dir.0, &key, part_count, version.as_deref())
     })
     .await
 }

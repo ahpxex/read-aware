@@ -34,7 +34,7 @@ fn a_download_lands_part_by_part_and_commits_through_the_registry() {
     let (dir, conn) = library();
     let downloads = BlobDownloads::default();
     let key = "bookfile:b1";
-    let start = downloads.open(dir.path(), key, 3).unwrap();
+    let start = downloads.open(dir.path(), key, 3, None).unwrap();
     assert_eq!(start.next_part, 0);
     for (index, bytes) in [b"first ", b"second", b" third"].iter().enumerate() {
         part(
@@ -75,7 +75,7 @@ fn an_interrupted_download_resumes_at_the_first_part_it_lacks() {
     let key = "bookfile:b1";
     {
         let downloads = BlobDownloads::default();
-        let start = downloads.open(dir.path(), key, 3).unwrap();
+        let start = downloads.open(dir.path(), key, 3, None).unwrap();
         part(&downloads, dir.path(), key, &start.token, 0, b"aaaa");
         part(&downloads, dir.path(), key, &start.token, 1, b"bbbb");
         // Part 2 is cut off mid-transfer: half its bytes, never sealed.
@@ -85,7 +85,7 @@ fn an_interrupted_download_resumes_at_the_first_part_it_lacks() {
     }
     // A new process: nothing in memory, only the staging files.
     let downloads = BlobDownloads::default();
-    let resumed = downloads.open(dir.path(), key, 3).unwrap();
+    let resumed = downloads.open(dir.path(), key, 3, None).unwrap();
     assert_eq!(resumed.next_part, 2);
     part(&downloads, dir.path(), key, &resumed.token, 2, b"cccc");
     downloads
@@ -102,12 +102,50 @@ fn a_different_part_count_starts_over() {
     let (dir, _conn) = library();
     let downloads = BlobDownloads::default();
     let key = "bookfile:b1";
-    let first = downloads.open(dir.path(), key, 3).unwrap();
+    let first = downloads.open(dir.path(), key, 3, None).unwrap();
     part(&downloads, dir.path(), key, &first.token, 0, b"old!");
-    let other = downloads.open(dir.path(), key, 2).unwrap();
+    let other = downloads.open(dir.path(), key, 2, None).unwrap();
     assert_eq!(other.next_part, 0);
     let (part_path, _) = staging_paths(dir.path(), key);
     assert_eq!(std::fs::metadata(part_path).unwrap().len(), 0);
+}
+
+#[test]
+fn another_version_of_the_same_shape_starts_over() {
+    let (dir, conn) = library();
+    let key = "bookfile:b1";
+    {
+        let downloads = BlobDownloads::default();
+        let start = downloads
+            .open(dir.path(), key, 2, Some("version-a"))
+            .unwrap();
+        part(&downloads, dir.path(), key, &start.token, 0, b"old!");
+    }
+    let downloads = BlobDownloads::default();
+    // The same version resumes after its staged part ...
+    let same = downloads
+        .open(dir.path(), key, 2, Some("version-a"))
+        .unwrap();
+    assert_eq!(same.next_part, 1);
+    // ... a newer version of the blob, with as many parts, does not: its
+    // part 1 must never follow the old version's part 0.
+    let newer = downloads
+        .open(dir.path(), key, 2, Some("version-b"))
+        .unwrap();
+    assert_eq!(newer.next_part, 0);
+    part(&downloads, dir.path(), key, &newer.token, 0, b"new!");
+    part(&downloads, dir.path(), key, &newer.token, 1, b"NEW!");
+    downloads
+        .commit(&conn, dir.path(), key, &newer.token, None)
+        .unwrap();
+    assert_eq!(get_blob_inner(&conn, dir.path(), key).unwrap(), b"new!NEW!");
+    // A relay that names no versions is one more shape of its own.
+    let first = downloads.open(dir.path(), "bookfile:b2", 1, None).unwrap();
+    part(&downloads, dir.path(), "bookfile:b2", &first.token, 0, b"x");
+    let named = downloads
+        .open(dir.path(), "bookfile:b2", 1, Some("version-a"))
+        .unwrap();
+    assert_eq!(named.next_part, 0);
 }
 
 #[test]
@@ -115,8 +153,8 @@ fn a_newer_session_takes_the_staging_file_over() {
     let (dir, conn) = library();
     let downloads = BlobDownloads::default();
     let key = "bookfile:b1";
-    let first = downloads.open(dir.path(), key, 1).unwrap();
-    let second = downloads.open(dir.path(), key, 1).unwrap();
+    let first = downloads.open(dir.path(), key, 1, None).unwrap();
+    let second = downloads.open(dir.path(), key, 1, None).unwrap();
     assert!(downloads
         .append(dir.path(), key, &first.token, b"x")
         .is_err());
@@ -138,7 +176,7 @@ fn parts_seal_in_order_and_an_incomplete_download_never_commits() {
     let (dir, conn) = library();
     let downloads = BlobDownloads::default();
     let key = "bookfile:b1";
-    let start = downloads.open(dir.path(), key, 2).unwrap();
+    let start = downloads.open(dir.path(), key, 2, None).unwrap();
     downloads
         .append(dir.path(), key, &start.token, b"aaaa")
         .unwrap();
@@ -153,14 +191,17 @@ fn parts_seal_in_order_and_an_incomplete_download_never_commits() {
         .is_err());
     assert!(get_blob_inner(&conn, dir.path(), key).unwrap().is_empty());
     // The refused commit cleared the staging; the next attempt starts over.
-    assert_eq!(downloads.open(dir.path(), key, 2).unwrap().next_part, 0);
+    assert_eq!(
+        downloads.open(dir.path(), key, 2, None).unwrap().next_part,
+        0
+    );
 }
 
 #[test]
 fn discard_and_pruning_remove_staged_downloads() {
     let (dir, _conn) = library();
     let downloads = BlobDownloads::default();
-    let start = downloads.open(dir.path(), "bookfile:b1", 2).unwrap();
+    let start = downloads.open(dir.path(), "bookfile:b1", 2, None).unwrap();
     part(
         &downloads,
         dir.path(),
@@ -172,7 +213,7 @@ fn discard_and_pruning_remove_staged_downloads() {
     downloads.discard(dir.path(), "bookfile:b1").unwrap();
     assert_eq!(
         downloads
-            .open(dir.path(), "bookfile:b2", 2)
+            .open(dir.path(), "bookfile:b2", 2, None)
             .unwrap()
             .next_part,
         0

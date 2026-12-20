@@ -240,11 +240,17 @@ export type DesktopBlobDownload = {
 /** Must match `BLOB_DOWNLOAD_TOKEN_HEADER` in commands/blobs.rs. */
 const BLOB_DOWNLOAD_TOKEN_HEADER = "x-blob-download-token";
 
-export async function openDesktopBlobDownload(key: string, partCount: number): Promise<DesktopBlobDownload> {
+/** `version` names the version of the blob the parts come from (the relay's
+ *  upload id); staged parts of another version are never resumed. */
+export async function openDesktopBlobDownload(
+  key: string,
+  partCount: number,
+  version: string | null = null,
+): Promise<DesktopBlobDownload> {
   // Opening may take over the staging of an earlier attempt; it touches no
   // library state, but it is admitted like the writes it leads to.
   const { token, nextPart } = await runDomainWrite(() =>
-    invoke<{ token: string; nextPart: number }>("blob_download_open", { key, partCount }),
+    invoke<{ token: string; nextPart: number }>("blob_download_open", { key, partCount, version }),
   );
   const mobile = isMobileOS();
   return {

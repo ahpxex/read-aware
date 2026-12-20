@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 import { groupChatActivity } from "../lib/chat-activity";
 import { AttachmentChip } from "./AttachmentChip";
@@ -18,8 +19,11 @@ import { ReferenceStack } from "./references/ReferenceStack";
  * when `onRetry` is passed — the transcript only passes it on the last
  * message). A failed turn shows an always-visible error row instead, with its
  * retry inline.
+ *
+ * Memoized: while a reply streams the transcript re-renders every frame, and
+ * settled turns (stable message objects) need not re-render with it.
  */
-export function ChatMessageItem({
+export const ChatMessageItem = memo(function ChatMessageItem({
   message,
   streaming = false,
   pendingStatus,
@@ -102,4 +106,4 @@ export function ChatMessageItem({
       )}
     </div>
   );
-}
+});

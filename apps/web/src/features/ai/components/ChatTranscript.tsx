@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, ScrollArea, Spinner } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
+import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 import { ChatActivityStatus } from "./ChatActivityStatus";
@@ -41,19 +42,28 @@ function ThinkingRow({ label }: { label: string }) {
  * (thinking, tool steps and prose as they happen), and a "thinking" indicator
  * whenever the model is working but nothing is streaming — before the first
  * event, and in the gap after a round's tools finish. Scroll policy lives in
- * useTranscriptAutoScroll (anchored by default, opt-in follow).
+ * useTranscriptAutoScroll (anchored by default, opt-in follow); the pace the
+ * reply's prose appears at lives in useReplyPacing.
  */
 export function ChatTranscript({
   scope = "book",
-  messages,
+  messages: conversation,
   isLoading,
-  isStreaming,
-  streamingParts,
+  isStreaming: turnStreaming,
+  streamingParts: turnParts,
   status,
   onRetry,
   emptyState,
 }: ChatTranscriptProps) {
   const { t } = useTranslation("ai");
+  // Everything below renders the paced reply: prose revealed evenly rather
+  // than in the bursts it arrives in, the turn kept live until it has landed.
+  const { messages, isStreaming, streamingParts } = useReplyPacing({
+    messages: conversation,
+    isLoading,
+    isStreaming: turnStreaming,
+    streamingParts: turnParts,
+  });
   const { containerRef, contentRef, liveTurnRef, liveTurnId, liveTurnMinHeight } = useTranscriptAutoScroll({
     messages,
     streamingParts,

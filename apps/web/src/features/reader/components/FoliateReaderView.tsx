@@ -30,6 +30,7 @@ import { chapterProgressAt, normalizeReadingCursorText } from "../lib/reading-cu
 import { readingVisibleAnchors, readingVisibleText } from "../lib/reading-visible-text";
 import { readingPageLocator, readingPagePosition, type ReadingPageLocator } from "../lib/reading-pagination";
 import { relocateKeepsPassage } from "../lib/relocate-passage";
+import { relocateObservesPosition, sameReadingModeResume } from "../lib/position-observation";
 import { relocateDismissesShell } from "../lib/shell-dismissal";
 import type { LoadedBook, ReadingCursor, TocEntry } from "../lib/reader-types";
 import { retainBook } from "../lib/book-lifetime";
@@ -461,6 +462,13 @@ export function FoliateReaderView({
   // this position carrying the new unit, so the recorded — and synced —
   // position always says where the mode rests.
   const reportedProgressRef = useRef<{ bookId: string; progress: ReaderProgress } | null>(null);
+  // The resting unit the book's position last recorded, and the navigation
+  // contexts the app issued to restore a saved place. Only the reader's own
+  // movement is recorded as an observation (lib/position-observation.ts): a
+  // relocation without it — layout settling, restoring — must not re-stamp
+  // the old page as newly seen and take back a later one from another device.
+  const observedResumeRef = useRef<ReadingModeResume | null | undefined>(undefined);
+  const restoringContextsRef = useRef(new WeakSet<object>());
   const onProgressChangeRef = useRef(onProgressChange);
   const reportingBookIdRef = useRef(selectedBookId);
   useEffect(() => {
@@ -472,6 +480,10 @@ export function FoliateReaderView({
     if (!reported || reported.bookId !== reportingBookIdRef.current) return;
     const progress = { ...reported.progress, readingMode };
     reportedProgressRef.current = { bookId: reported.bookId, progress };
+    // The unit the opened position already rested on, confirmed once its
+    // section is indexed, is not a step the reader took.
+    if (sameReadingModeResume(observedResumeRef.current, readingMode)) return;
+    observedResumeRef.current = readingMode;
     onProgressChangeRef.current?.(progress);
   }, []);
   const emitContentClick = useEffectEvent(() => onContentClick?.());
@@ -483,11 +495,17 @@ export function FoliateReaderView({
       fraction: number;
       progress: ReaderProgress;
       cursor: ReadingCursor;
+      /** The reader moved here (`relocateObservesPosition`); otherwise the
+       *  place is shown but not recorded as newly observed. */
+      observed: boolean;
     }) => {
       onPageChange?.(location.current, location.total);
       onFractionChange?.(location.fraction);
       reportedProgressRef.current = selectedBook ? { bookId: selectedBook.id, progress: location.progress } : null;
-      onProgressChange?.(location.progress);
+      if (location.observed) {
+        observedResumeRef.current = location.progress.readingMode;
+        onProgressChange?.(location.progress);
+      }
       onReadingCursorChange?.(location.cursor);
     },
   );
@@ -2126,6 +2144,9 @@ export function FoliateReaderView({
       engineLoadSource.current?.origin ??
       (openingSession ? readingRuntime.openingActor(openingSession) : causalActor("system"));
     const openingContext = readingRenderContext(openingActor);
+    // What the opening shows is the saved place restored, not the reader
+    // seen there anew — unless the opening starts the book over (below).
+    restoringContextsRef.current.add(openingContext);
     // Bindings are undone with the retiring actor, or the opening one when
     // the retirement has no cause of its own.
     const defer = (teardown: (origin: DomainActor) => void) =>
@@ -2156,6 +2177,7 @@ export function FoliateReaderView({
     // baseline instead of reading as a page turn.
     prevReadingLocationRef.current = null;
     reportedProgressRef.current = null;
+    observedResumeRef.current = undefined;
     resetShellScrollTravel();
     resetPageTurnQueue();
     resetCrossing();
@@ -2219,6 +2241,10 @@ export function FoliateReaderView({
         await view.open(parsedBook);
         if (session.closed) return;
         const resetPosition = initialBook.resetPosition && resetPositionSourceRef.current !== initialBook;
+        // Starting over is the reader's move; opening elsewhere restores the
+        // saved place, resting unit included.
+        if (resetPosition) restoringContextsRef.current.delete(openingContext);
+        else observedResumeRef.current = initialProgress?.readingMode;
         // After open, so the opened position's resting unit resolves against
         // this book; before the first navigation, so its section load finds it.
         // Starting over leaves no unit to rest on.
@@ -2358,8 +2384,15 @@ export function FoliateReaderView({
           // Only a place reported while reading becomes the book's progress.
           if (sessionId) syncedTargetRef.current = cfi ?? href;
           const progressPercent = Math.round(fraction * 100);
+          const observed = relocateObservesPosition({
+            reason: detail.reason ?? undefined,
+            restoring: detail.context != null && restoringContextsRef.current.has(detail.context),
+            previous: prevReadingLocationRef.current,
+            next: { current, cfi },
+          });
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           emitLocation({
+            observed,
             current,
             total,
             fraction,
@@ -2639,8 +2672,11 @@ export function FoliateReaderView({
       const wanted = progressTargetRef.current;
       if (wanted && wanted !== syncedTargetRef.current) {
         syncedTargetRef.current = wanted;
+        // Another device observed this place; arriving at it observes nothing.
+        const adopting = readingRenderContext(actor);
+        restoringContextsRef.current.add(adopting);
         await view
-          .goTo(wanted, readingRenderContext(actor))
+          .goTo(wanted, adopting)
           .catch((error: unknown) => log.warn("Could not move the standing reader to the book's progress", error));
         if (undone || session.closed) return;
       }

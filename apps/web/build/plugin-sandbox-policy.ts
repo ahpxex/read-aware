@@ -1,6 +1,7 @@
 import { build, type Plugin } from "vite";
 import { resolve } from "node:path";
 import policy from "../plugin-sandbox-policy.json";
+import { pathAliases } from "./path-aliases";
 
 /** A worker has its own response CSP; the owning page's policy is not enough. */
 export function pluginSandboxPolicy(verifyBuild = true): Plugin {
@@ -28,6 +29,7 @@ export function pluginSandboxPolicy(verifyBuild = true): Plugin {
         void build({
           configFile: false,
           root: server.config.root,
+          resolve: { alias: pathAliases },
           logLevel: "silent",
           build: {
             write: false,

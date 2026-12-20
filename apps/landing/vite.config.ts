@@ -1,9 +1,12 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 export default defineConfig(({ isSsrBuild }) => ({
+  // The path alias declared in tsconfig.json (compilerOptions.paths).
+  resolve: { alias: [{ find: /^@\//, replacement: `${fileURLToPath(new URL("./src", import.meta.url))}/` }] },
   plugins: [
     tailwindcss(),
     // Router plugin must run before the React plugin so generated routes are transformed.

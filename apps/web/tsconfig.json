@@ -1,6 +1,18 @@
 {
   "extends": "../../packages/tsconfig/base.json",
-  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    // Path aliases: `@/` is src/, `@tests/` the shared test helpers and
+    // fixtures, `@foliate/` the reader engine source. build/path-aliases.ts
+    // maps the same prefixes for Vite; bun and dependency-cruiser read them from
+    // here, and scripts/check-import-aliases.ts keeps deep relative imports off
+    // them.
+    "paths": {
+      "@/*": ["./src/*"],
+      "@tests/*": ["./tests/*"],
+      "@foliate/*": ["./foliate-js/src/*"]
+    }
+  },
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -1,5 +1,11 @@
 {
   "extends": "../../packages/tsconfig/base.json",
+  "compilerOptions": {
+    // `@/` is src/. vite.config.ts maps the same prefix for Vite; bun reads it
+    // from here, and scripts/check-import-aliases.ts keeps deep relative
+    // imports off it.
+    "paths": { "@/*": ["./src/*"] }
+  },
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

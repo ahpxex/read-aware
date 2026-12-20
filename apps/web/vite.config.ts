@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { execFileSync } from "node:child_process";
 import { defineConfig } from "vite";
 import { archiveSourcemaps } from "./build/archive-sourcemaps";
+import { pathAliases } from "./build/path-aliases";
 import { pluginSandboxPolicy, workerEntryFileName } from "./build/plugin-sandbox-policy";
 
 const isStorybook = process.argv.some((arg) => arg.includes("storybook"));
@@ -37,6 +38,7 @@ function buildCommit(): string {
 const commit = buildCommit();
 
 export default defineConfig({
+  resolve: { alias: pathAliases },
   // Ground truth for "where is the dev machine?" — baked into the bundle so
   // runtime code (the dev relay URL, sync-scheduler.ts) never has to guess it
   // from the page host. Empty on desktop dev and in production builds.

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
 import { build, normalizePath } from "vite";
+import { pathAliases } from "./path-aliases";
 
 const web = resolve(import.meta.dir, "..");
 const productionRelay = "https://relay.readaware.app";
@@ -25,6 +26,7 @@ async function bundle(options: { development?: boolean; relay?: string; site?: s
     const result = await build({
       configFile: false,
       root: web,
+      resolve: { alias: pathAliases },
       logLevel: "silent",
       mode: options.development ? "development" : "production",
       plugins: [

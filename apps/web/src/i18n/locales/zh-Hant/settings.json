@@ -951,5 +951,40 @@
       "alarmChannel": "鬧鐘",
       "reminderChannel": "提醒"
     }
+  },
+  "accountDevices": {
+    "title": "裝置",
+    "description": "已登入你帳號的所有裝置。被登出的裝置會立即停止同步，書庫仍留在該裝置上。",
+    "listLabel": "已登入的裝置",
+    "thisDevice": "本裝置",
+    "lastActive": "{{time}}活躍",
+    "loading": "正在載入裝置…",
+    "loadFailed": "無法載入你的裝置。",
+    "signOut": "登出",
+    "signOutNamed": "登出 {{name}}",
+    "signOutTitle": "登出 {{name}}？",
+    "signOutBody": "{{name}} 會立即停止同步。書庫仍留在該裝置上，之後可隨時重新登入。",
+    "signOutThisTitle": "在本裝置登出？",
+    "signOutThisBody": "本裝置將停止同步。書庫仍留在這裡，你可以隨時重新登入。",
+    "signOutFailed": "無法登出該裝置。",
+    "signingOut": "正在登出…",
+    "cancel": "取消",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "網頁"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows 電腦",
+      "linux": "Linux 電腦",
+      "ios": "iPhone 或 iPad",
+      "android": "Android 裝置",
+      "web": "網頁瀏覽器",
+      "unknown": "未命名裝置"
+    }
   }
 }

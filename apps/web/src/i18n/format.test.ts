@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dateFormatter, formatDate, formatDuration, numberFormatter } from "./format";
+import { dateFormatter, formatDate, formatDuration, formatRelativeTime, numberFormatter } from "./format";
 import { initI18n } from ".";
 import { i18n } from "./instance";
 
@@ -24,5 +24,20 @@ test("a language switch formats in the new language", async () => {
   expect(formatDate(day, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })).toBe(
     "16. November 2026",
   );
+  await i18n.changeLanguage("en");
+});
+
+test("relative times read in the largest unit that fits, in the app language", async () => {
+  const now = Date.UTC(2026, 11, 20, 12);
+  await initI18n("en");
+  await i18n.changeLanguage("en");
+  expect(formatRelativeTime(now - 20_000, now)).toBe("now");
+  expect(formatRelativeTime(now - 5 * 60_000, now)).toBe("5 minutes ago");
+  expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe("3 hours ago");
+  expect(formatRelativeTime(now - 24 * 3_600_000, now)).toBe("yesterday");
+  expect(formatRelativeTime(now - 15 * 24 * 3_600_000, now)).toBe("2 weeks ago");
+  expect(formatRelativeTime(now - 400 * 24 * 3_600_000, now)).toBe("last year");
+  await i18n.changeLanguage("zh-Hans");
+  expect(formatRelativeTime(now - 5 * 60_000, now)).toBe("5分钟前");
   await i18n.changeLanguage("en");
 });

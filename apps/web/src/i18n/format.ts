@@ -96,7 +96,37 @@ export function formatDuration(ms: number): string {
   return `${unit(hours, "hour")} ${unit(minutes, "minute")}`;
 }
 
-/** Relative day label (`today`, `yesterday`, `3 days ago`, `in 2 days`). */
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
+
+/** The largest unit that still reads naturally, and how many seconds it holds. */
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 3600],
+  ["month", 30 * 24 * 3600],
+  ["week", 7 * 24 * 3600],
+  ["day", 24 * 3600],
+  ["hour", 3600],
+  ["minute", 60],
+];
+
+/**
+ * How long ago (or how soon) `value` is from `now`, in the largest unit that
+ * fits: `now`, `5 minutes ago`, `yesterday`, `3 weeks ago`. Under a minute
+ * reads as now.
+ */
+export function formatRelativeTime(value: number | Date, now: number | Date = Date.now()): string {
+  const seconds = Math.round((toDate(value).getTime() - toDate(now).getTime()) / 1000);
+  const formatter = cached(
+    relativeFormatters,
+    currentLocale(),
+    undefined,
+    () => new Intl.RelativeTimeFormat(currentLocale(), { numeric: "auto" }),
+  );
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= size) return formatter.format(Math.trunc(seconds / size), unit);
+  }
+  return formatter.format(0, "second");
+}
+
 /**
  * Localized weekday names indexed by `Date.getDay()` (0 = Sunday … 6 = Saturday).
  * Anchored to a known week in UTC so the labels are deterministic.

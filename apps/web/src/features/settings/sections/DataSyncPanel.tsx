@@ -11,6 +11,7 @@ import { deleteAllData, getDataWipeState, subscribeDataWipe } from "../lib/delet
 import { describeError } from "../../../i18n/describe-error";
 import { useBackupActions } from "../hooks/useBackupActions";
 import { SyncAccountGroup } from "./SyncAccountGroup";
+import { AccountDevicesGroup } from "./AccountDevicesGroup";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { DataLocationGroup } from "./DataLocationGroup";
 import { ContextBundlesGroup } from "./ContextBundlesGroup";
@@ -66,6 +67,8 @@ export function DataSyncPanel() {
   return (
     <SettingsPage title={t("dataSync.title")} description={t("dataSync.description")}>
       <SyncAccountGroup />
+      {/* Renders only while a ReadAware account is connected. */}
+      <AccountDevicesGroup />
 
       {/* The data directory and context bundles are desktop-only; on a phone
           they would be a disabled button and a block of disabled controls. */}

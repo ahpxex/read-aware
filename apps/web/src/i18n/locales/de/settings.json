@@ -950,5 +950,40 @@
       "alarmChannel": "Wecker",
       "reminderChannel": "Erinnerungen"
     }
+  },
+  "accountDevices": {
+    "title": "Geräte",
+    "description": "Alle Geräte, die bei deinem Konto angemeldet sind. Ein Gerät, das du abmeldest, synchronisiert sofort nicht mehr und behält seine Bibliothek.",
+    "listLabel": "Angemeldete Geräte",
+    "thisDevice": "Dieses Gerät",
+    "lastActive": "Aktiv {{time}}",
+    "loading": "Geräte werden geladen …",
+    "loadFailed": "Deine Geräte konnten nicht geladen werden.",
+    "signOut": "Abmelden",
+    "signOutNamed": "{{name}} abmelden",
+    "signOutTitle": "{{name}} abmelden?",
+    "signOutBody": "{{name}} synchronisiert ab sofort nicht mehr. Die Bibliothek bleibt auf dem Gerät, und es kann sich jederzeit wieder anmelden.",
+    "signOutThisTitle": "Dieses Gerät abmelden?",
+    "signOutThisBody": "Dieses Gerät synchronisiert nicht mehr. Deine Bibliothek bleibt hier, und du kannst dich jederzeit wieder anmelden.",
+    "signOutFailed": "Das Gerät konnte nicht abgemeldet werden.",
+    "signingOut": "Wird abgemeldet …",
+    "cancel": "Abbrechen",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows-PC",
+      "linux": "Linux-Computer",
+      "ios": "iPhone oder iPad",
+      "android": "Android-Gerät",
+      "web": "Webbrowser",
+      "unknown": "Unbenanntes Gerät"
+    }
   }
 }

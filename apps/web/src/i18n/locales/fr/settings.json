@@ -950,5 +950,40 @@
       "alarmChannel": "Alarmes",
       "reminderChannel": "Rappels"
     }
+  },
+  "accountDevices": {
+    "title": "Appareils",
+    "description": "Tous les appareils connectés à votre compte. Un appareil que vous déconnectez cesse aussitôt de synchroniser et garde sa bibliothèque.",
+    "listLabel": "Appareils connectés",
+    "thisDevice": "Cet appareil",
+    "lastActive": "Actif {{time}}",
+    "loading": "Chargement des appareils…",
+    "loadFailed": "Impossible de charger vos appareils.",
+    "signOut": "Déconnecter",
+    "signOutNamed": "Déconnecter {{name}}",
+    "signOutTitle": "Déconnecter {{name}} ?",
+    "signOutBody": "{{name}} cesse aussitôt de synchroniser. Sa bibliothèque reste sur l’appareil, qui peut se reconnecter à tout moment.",
+    "signOutThisTitle": "Déconnecter cet appareil ?",
+    "signOutThisBody": "Cet appareil cesse de synchroniser. Votre bibliothèque reste ici, et vous pouvez vous reconnecter à tout moment.",
+    "signOutFailed": "Impossible de déconnecter cet appareil.",
+    "signingOut": "Déconnexion…",
+    "cancel": "Annuler",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "PC Windows",
+      "linux": "Ordinateur Linux",
+      "ios": "iPhone ou iPad",
+      "android": "Appareil Android",
+      "web": "Navigateur web",
+      "unknown": "Appareil sans nom"
+    }
   }
 }

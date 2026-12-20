@@ -970,5 +970,40 @@
       "alarmChannel": "闹钟",
       "reminderChannel": "提醒"
     }
+  },
+  "accountDevices": {
+    "title": "设备",
+    "description": "已登录你账号的所有设备。被退出登录的设备会立即停止同步，书库仍留在该设备上。",
+    "listLabel": "已登录的设备",
+    "thisDevice": "本设备",
+    "lastActive": "{{time}}活跃",
+    "loading": "正在载入设备…",
+    "loadFailed": "无法载入你的设备。",
+    "signOut": "退出登录",
+    "signOutNamed": "让 {{name}} 退出登录",
+    "signOutTitle": "让 {{name}} 退出登录？",
+    "signOutBody": "{{name}} 会立即停止同步。书库仍留在该设备上，之后可随时重新登录。",
+    "signOutThisTitle": "在本设备退出登录？",
+    "signOutThisBody": "本设备将停止同步。书库仍留在这里，你可以随时重新登录。",
+    "signOutFailed": "无法让该设备退出登录。",
+    "signingOut": "正在退出登录…",
+    "cancel": "取消",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "网页"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows 电脑",
+      "linux": "Linux 电脑",
+      "ios": "iPhone 或 iPad",
+      "android": "Android 设备",
+      "web": "网页浏览器",
+      "unknown": "未命名设备"
+    }
   }
 }

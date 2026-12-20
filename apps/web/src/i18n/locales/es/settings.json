@@ -950,5 +950,40 @@
       "alarmChannel": "Alarmas",
       "reminderChannel": "Recordatorios"
     }
+  },
+  "accountDevices": {
+    "title": "Dispositivos",
+    "description": "Todos los dispositivos con sesión iniciada en tu cuenta. Un dispositivo cuya sesión cierres deja de sincronizar al instante y conserva su biblioteca.",
+    "listLabel": "Dispositivos con sesión iniciada",
+    "thisDevice": "Este dispositivo",
+    "lastActive": "Activo {{time}}",
+    "loading": "Cargando dispositivos…",
+    "loadFailed": "No se pudieron cargar tus dispositivos.",
+    "signOut": "Cerrar sesión",
+    "signOutNamed": "Cerrar sesión en {{name}}",
+    "signOutTitle": "¿Cerrar sesión en {{name}}?",
+    "signOutBody": "{{name}} dejará de sincronizar al instante. Su biblioteca se queda en él y podrá volver a iniciar sesión cuando quiera.",
+    "signOutThisTitle": "¿Cerrar sesión en este dispositivo?",
+    "signOutThisBody": "Este dispositivo dejará de sincronizar. Tu biblioteca se queda aquí y puedes volver a iniciar sesión cuando quieras.",
+    "signOutFailed": "No se pudo cerrar la sesión en ese dispositivo.",
+    "signingOut": "Cerrando sesión…",
+    "cancel": "Cancelar",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "PC con Windows",
+      "linux": "Ordenador con Linux",
+      "ios": "iPhone o iPad",
+      "android": "Dispositivo Android",
+      "web": "Navegador web",
+      "unknown": "Dispositivo sin nombre"
+    }
   }
 }

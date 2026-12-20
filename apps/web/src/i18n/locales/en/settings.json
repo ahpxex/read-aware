@@ -972,5 +972,40 @@
       "alarmChannel": "Alarms",
       "reminderChannel": "Reminders"
     }
+  },
+  "accountDevices": {
+    "title": "Devices",
+    "description": "Every device signed in to your account. A device you sign out stops syncing right away and keeps its library.",
+    "listLabel": "Signed-in devices",
+    "thisDevice": "This device",
+    "lastActive": "Active {{time}}",
+    "loading": "Loading devices…",
+    "loadFailed": "Couldn't load your devices.",
+    "signOut": "Sign out",
+    "signOutNamed": "Sign out {{name}}",
+    "signOutTitle": "Sign out {{name}}?",
+    "signOutBody": "{{name}} stops syncing right away. Its library stays on it, and it can sign in again at any time.",
+    "signOutThisTitle": "Sign out of this device?",
+    "signOutThisBody": "This device stops syncing. Your library stays here, and you can sign in again at any time.",
+    "signOutFailed": "Couldn't sign that device out.",
+    "signingOut": "Signing out…",
+    "cancel": "Cancel",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows PC",
+      "linux": "Linux computer",
+      "ios": "iPhone or iPad",
+      "android": "Android device",
+      "web": "Web browser",
+      "unknown": "Unnamed device"
+    }
   }
 }

@@ -1,10 +1,14 @@
 /**
  * The scheduler's cadence per backend: the relay runs on its own (start
- * cycle, focus pull, push-on-write, interval), a plugin transport never does
- * — only an explicit `syncNow` moves data. Runs in a child process because
- * the scheduler module binds to `window`/`document` stand-ins at import.
+ * cycle, focus pull, push-on-write, interval, live updates), a plugin
+ * transport never does — only an explicit `syncNow` moves data. Runs in a
+ * child process because the scheduler module binds to `window`/`document`
+ * stand-ins at import. Timers are manual: a test fires exactly the ones it
+ * means to, so "nothing was scheduled" and "it ran without waiting" are both
+ * observable.
  */
 import { expect, spyOn, test } from "bun:test";
+import type { DomainEventDraft } from "../domain-events";
 import type { SyncEngine } from "./sync-engine";
 
 if (process.env.SYNC_CADENCE_PROOF === "1") {
@@ -15,32 +19,56 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     lastPushAt: null,
     lastPullAt: null,
   };
-  const windowListeners: string[] = [],
-    documentListeners: string[] = [],
-    timers: number[] = [];
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: {
-      visibilityState: "visible",
-      addEventListener(type: string) {
-        documentListeners.push(type);
-      },
-      removeEventListener() {},
+
+  // ── Manual timers ──────────────────────────────────────────────────────────
+  type FakeTimer = { ms: number; run: () => void };
+  const pendingTimers = new Map<number, FakeTimer>();
+  let nextTimerId = 1;
+  /** Every delay ever requested, for "what would it have waited" assertions. */
+  const timers: number[] = [];
+  /** Run (once) every pending timer whose delay matches; returns how many ran. */
+  const fire = (matches: (ms: number) => boolean): number => {
+    const due = [...pendingTimers].filter(([, timer]) => matches(timer.ms));
+    for (const [id] of due) pendingTimers.delete(id);
+    for (const [, timer] of due) timer.run();
+    return due.length;
+  };
+  const pendingDelays = () => [...pendingTimers.values()].map((timer) => timer.ms);
+
+  // ── Event targets ──────────────────────────────────────────────────────────
+  const listenersOf = () => new Map<string, Set<() => void>>();
+  const windowHandlers = listenersOf(),
+    documentHandlers = listenersOf();
+  const target = (handlers: Map<string, Set<() => void>>) => ({
+    addEventListener(type: string, handler: () => void) {
+      if (!handlers.has(type)) handlers.set(type, new Set());
+      handlers.get(type)?.add(handler);
+    },
+    removeEventListener(type: string, handler: () => void) {
+      handlers.get(type)?.delete(handler);
     },
   });
+  const listening = (handlers: Map<string, Set<() => void>>) =>
+    [...handlers].filter(([, set]) => set.size > 0).map(([type]) => type);
+  const dispatch = (handlers: Map<string, Set<() => void>>, type: string) => {
+    for (const handler of [...(handlers.get(type) ?? [])]) handler();
+  };
+  const documentStandIn = { visibilityState: "visible" as "visible" | "hidden", ...target(documentHandlers) };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: documentStandIn });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
-      setTimeout(handler: () => void, ms: number) {
+      setTimeout(handler: () => void, ms = 0) {
+        const id = nextTimerId++;
         timers.push(ms);
-        return setTimeout(handler, ms);
+        pendingTimers.set(id, { ms, run: handler });
+        return id;
       },
-      clearTimeout,
-      addEventListener(type: string) {
-        windowListeners.push(type);
+      clearTimeout(id: number | null | undefined) {
+        if (typeof id === "number") pendingTimers.delete(id);
       },
-      removeEventListener() {},
+      ...target(windowHandlers),
       __TAURI_INTERNALS__: {
         invoke: async (command: string) => {
           if (command === "sync_profile_get") return profile;
@@ -60,20 +88,50 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       },
     },
   });
+
+  // ── The doorbell socket ────────────────────────────────────────────────────
+  class FakeSocket {
+    static instances: FakeSocket[] = [];
+    static refuse = false;
+    onopen: (() => void) | null = null;
+    onmessage: (() => void) | null = null;
+    onclose: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    closed = false;
+    constructor(readonly url: string) {
+      if (FakeSocket.refuse) throw new Error("socket refused");
+      FakeSocket.instances.push(this);
+    }
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      queueMicrotask(() => this.onclose?.());
+    }
+  }
+  Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: FakeSocket });
+  const liveSockets = () => FakeSocket.instances.filter((socket) => !socket.closed);
+
   const engineModule = await import("./sync-engine");
   const dedupe = await import("../book-dedupe");
   const roaming = await import("../roaming-preferences");
   const secrets = await import("../secret-store");
   const relayModule = await import("./relay-client");
+  const domainEvents = await import("../domain-events");
   const { toBase64 } = await import("../sync-envelope");
   const { transportAccountId } = await import("./transport-registry");
   const scheduler = await import("./sync-scheduler");
+
+  // ── Engine and relay stand-ins ─────────────────────────────────────────────
   let cycles = 0;
+  let pushes = 0;
   let cycleFailure: unknown = null;
   let uploadErrorCode: string | undefined;
+  /** While set, a cycle (or push) waits here — a cycle "in flight". */
+  let gate: Promise<void> | null = null;
   spyOn(engineModule, "createSyncEngine").mockReturnValue({
     async syncOnce() {
       cycles++;
+      if (gate) await gate;
       if (cycleFailure) throw cycleFailure;
       return {
         pulled: 0,
@@ -86,29 +144,65 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
         uploadErrorCode,
       };
     },
+    async pushOnce() {
+      pushes++;
+      if (gate) await gate;
+      if (cycleFailure) throw cycleFailure;
+      return 1;
+    },
     async fetchBlob() {
       return "fetched";
     },
   } as unknown as SyncEngine);
   spyOn(dedupe, "reconcileDuplicateBooks").mockResolvedValue(0);
   spyOn(roaming, "refreshRoamingPreferences").mockResolvedValue(undefined);
-  // The relay doorbell would open a WebSocket; a never-settling ticket keeps it out.
+  // By default the ticket never settles: tests that are not about the
+  // doorbell keep it out of the way.
+  let ticketCalls = 0;
+  let ticket: () => Promise<string> = () => new Promise<string>(() => {});
   spyOn(relayModule, "createRelayClient").mockReturnValue({
-    watchTicket: () => new Promise<string>(() => {}),
+    watchTicket: () => {
+      ticketCalls++;
+      return ticket();
+    },
   } as never);
   await secrets.hydrateSecrets();
   await secrets.setSecretAsync("sync.master-key", toBase64(new Uint8Array(32).fill(7)));
 
   const settle = async () => {
-    for (let i = 0; i < 5; i++) await Bun.sleep(0);
+    for (let i = 0; i < 10; i++) await Bun.sleep(0);
   };
   const reset = () => {
-    windowListeners.length = 0;
-    documentListeners.length = 0;
+    pendingTimers.clear();
     timers.length = 0;
     cycles = 0;
+    pushes = 0;
     cycleFailure = null;
     uploadErrorCode = undefined;
+    gate = null;
+    ticketCalls = 0;
+    ticket = () => new Promise<string>(() => {});
+    FakeSocket.instances = [];
+    FakeSocket.refuse = false;
+    documentStandIn.visibilityState = "visible";
+  };
+  const offline = () => Promise.reject(new TypeError("Load failed"));
+  /** Retry delays of the doorbell: doubling from 1 s, capped at a minute. */
+  const isWatchRetry = (ms: number) =>
+    ms >= 1_000 && ms <= 60_000 && (ms === 60_000 || Number.isInteger(Math.log2(ms / 1_000)));
+  const localWrite = () =>
+    domainEvents.broadcastDomainEvents([
+      { type: "book.sessionRecorded", payload: { bookId: "b1", ms: 1_000 } } as unknown as DomainEventDraft,
+    ]);
+  const startRelay = async () => {
+    profile.remoteAccountId = "acct_relay";
+    await secrets.setSecretAsync("sync.session", "synthetic-session");
+    const dispose = scheduler.startSyncScheduler();
+    await settle();
+    return async () => {
+      dispose();
+      await secrets.deleteSecretAsync("sync.session");
+    };
   };
 
   test("a plugin transport binds without any automatic cycle; only sync now runs one", async () => {
@@ -125,8 +219,8 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
         transportRef: "plugin:webdav-sync:webdav",
       });
       expect(cycles).toBe(0);
-      expect(windowListeners).toEqual([]);
-      expect(documentListeners).toEqual([]);
+      expect(listening(windowHandlers)).toEqual([]);
+      expect(listening(documentHandlers)).toEqual([]);
       expect(timers).toEqual([]);
       await scheduler.syncNow();
       expect(cycles).toBe(1);
@@ -138,6 +232,12 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       await scheduler.syncNow();
       expect(scheduler.getSyncStatusSnapshot().state).toBe("error");
       expect(scheduler.getRelayUploadLimit()).toBeNull();
+      // Hiding the app does not push for a transport: it has no cadence at all.
+      documentStandIn.visibilityState = "hidden";
+      dispatch(documentHandlers, "visibilitychange");
+      localWrite();
+      await settle();
+      expect(pushes).toBe(0);
     } finally {
       dispose();
     }
@@ -182,37 +282,321 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
 
   test("the relay keeps its automatic cadence: start cycle, focus and visibility pulls, follow-up interval", async () => {
     reset();
-    profile.remoteAccountId = "acct_relay";
-    await secrets.setSecretAsync("sync.session", "synthetic-session");
-    const dispose = scheduler.startSyncScheduler();
-    await settle();
+    const stop = await startRelay();
     try {
       expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ backend: "relay", accountConnected: true });
       expect(cycles).toBe(1);
-      expect(windowListeners).toEqual(["focus"]);
-      expect(documentListeners).toEqual(["visibilitychange"]);
-      expect(timers.length).toBeGreaterThan(0);
+      expect(listening(windowHandlers).sort()).toEqual(["focus", "online"]);
+      expect(listening(documentHandlers)).toEqual(["visibilitychange"]);
+      // The safety-net poll runs whatever the focus: a minimized desktop
+      // window keeps its timers, and the doorbell may be down.
+      expect(pendingDelays()).toContain(5 * 60_000);
+      dispatch(windowHandlers, "focus");
+      fire((ms) => ms === 0);
+      await settle();
+      expect(cycles).toBe(2);
     } finally {
-      dispose();
-      await secrets.deleteSecretAsync("sync.session");
+      await stop();
+    }
+    expect(listening(windowHandlers)).toEqual([]);
+    expect(listening(documentHandlers)).toEqual([]);
+  });
+
+  test("a sync now during a running cycle still reports that a round was already running", async () => {
+    reset();
+    let open!: () => void;
+    gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const stop = await startRelay();
+    try {
+      expect(cycles).toBe(1);
+      expect(await scheduler.syncNow()).toBeNull();
+      open();
+      await settle();
+      expect(cycles).toBe(1);
+    } finally {
+      await stop();
     }
   });
 
   test("a rate-limited cycle resumes at the relay's Retry-After, not the backoff curve", async () => {
     reset();
-    profile.remoteAccountId = "acct_relay";
     cycleFailure = new relayModule.RelayError(429, "slow down", "relay/rate-limited", 60_000);
-    await secrets.setSecretAsync("sync.session", "synthetic-session");
-    const dispose = scheduler.startSyncScheduler();
-    await settle();
+    const stop = await startRelay();
     try {
       expect(cycles).toBe(1);
       expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "error" });
       expect(timers).toContain(60_000);
       expect(timers).not.toContain(engineModule.nextSyncDelayMs(1, { baseMs: 5 * 60_000 }));
     } finally {
-      dispose();
-      await secrets.deleteSecretAsync("sync.session");
+      await stop();
+    }
+  });
+
+  test("a doorbell that cannot get its ticket keeps retrying with a bounded backoff until it connects", async () => {
+    reset();
+    // Woken without Wi-Fi: the ticket and the cycles both fail.
+    ticket = offline;
+    cycleFailure = new TypeError("Load failed");
+    const stop = await startRelay();
+    try {
+      expect(ticketCalls).toBe(1);
+      const delays: number[] = [];
+      for (let attempt = 0; attempt < 9; attempt++) {
+        const retry = pendingDelays().filter(isWatchRetry);
+        expect(retry).toHaveLength(1);
+        delays.push(retry[0]);
+        fire(isWatchRetry);
+        await settle();
+      }
+      expect(ticketCalls).toBe(10);
+      // Doubling from a second, then steady at the one-minute cap — never given up.
+      expect(delays).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 60_000, 60_000, 60_000]);
+      ticket = async () => "ticket-1";
+      fire(isWatchRetry);
+      await settle();
+      expect(liveSockets()).toHaveLength(1);
+      const before = cycles;
+      cycleFailure = null;
+      liveSockets()[0].onopen?.();
+      await settle();
+      // Connecting catches up on whatever rang while the socket was down.
+      expect(cycles).toBe(before + 1);
+      // A later drop starts again from the short delay.
+      liveSockets()[0].close();
+      await settle();
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([1_000]);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a socket the WebSocket constructor refuses is retried as well", async () => {
+    reset();
+    ticket = async () => "ticket-1";
+    FakeSocket.refuse = true;
+    const stop = await startRelay();
+    try {
+      // Refused, and refused again when the start cycle proved the relay
+      // reachable; the next attempt waits on the backoff.
+      expect(ticketCalls).toBe(2);
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([2_000]);
+      FakeSocket.refuse = false;
+      fire(isWatchRetry);
+      await settle();
+      expect(ticketCalls).toBe(3);
+      expect(liveSockets()).toHaveLength(1);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a relay without live updates is polled, not asked for a ticket again and again", async () => {
+    reset();
+    ticket = () => Promise.reject(new relayModule.RelayError(404, "Not Found"));
+    const stop = await startRelay();
+    try {
+      expect(ticketCalls).toBe(1);
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([]);
+      expect(pendingDelays()).toContain(5 * 60_000);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("regained connectivity syncs and reconnects at once instead of waiting out a backoff", async () => {
+    reset();
+    ticket = offline;
+    cycleFailure = new TypeError("Load failed");
+    const stop = await startRelay();
+    try {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        fire(isWatchRetry);
+        await settle();
+      }
+      // The failed start cycle waits ten minutes; the doorbell a minute.
+      expect(pendingDelays()).toContain(engineModule.nextSyncDelayMs(1, { baseMs: 5 * 60_000 }));
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([60_000]);
+      const calls = ticketCalls;
+      const before = cycles;
+      cycleFailure = null;
+      ticket = async () => "ticket-1";
+      dispatch(windowHandlers, "online");
+      fire((ms) => ms === 0);
+      await settle();
+      expect(ticketCalls).toBe(calls + 1);
+      expect(liveSockets()).toHaveLength(1);
+      expect(cycles).toBe(before + 1);
+      expect(scheduler.getSyncStatusSnapshot().state).toBe("idle");
+      expect(pendingDelays()).toContain(5 * 60_000);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a successful cycle brings back a doorbell that is waiting out its backoff", async () => {
+    reset();
+    ticket = offline;
+    const stop = await startRelay();
+    try {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        fire(isWatchRetry);
+        await settle();
+      }
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([60_000]);
+      ticket = async () => "ticket-1";
+      // The periodic poll succeeds: the relay is reachable again.
+      fire((ms) => ms === 5 * 60_000);
+      await settle();
+      expect(liveSockets()).toHaveLength(1);
+      expect(pendingDelays().filter(isWatchRetry)).toEqual([]);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("waking from sleep syncs and replaces the socket that slept", async () => {
+    reset();
+    ticket = async () => "ticket-1";
+    const wall = spyOn(Date, "now");
+    const monotonic = spyOn(performance, "now");
+    let wallMs = 1_000_000_000;
+    let monoMs = 5_000;
+    wall.mockImplementation(() => wallMs);
+    monotonic.mockImplementation(() => monoMs);
+    const stop = await startRelay();
+    try {
+      const slept = liveSockets()[0];
+      slept.onopen?.();
+      await settle();
+      const before = cycles;
+      // Fifteen seconds of uptime, but an hour on the wall clock: the
+      // machine slept. The monotonic clock stops while it does.
+      wallMs += 60 * 60_000;
+      monoMs += 15_000;
+      expect(fire((ms) => ms === 15_000)).toBe(1);
+      fire((ms) => ms === 0);
+      await settle();
+      expect(slept.closed).toBe(true);
+      expect(liveSockets()).toHaveLength(1);
+      expect(liveSockets()[0]).not.toBe(slept);
+      expect(cycles).toBe(before + 1);
+      // Time that passes on both clocks (throttled timers, a long task) is not sleep.
+      wallMs += 5 * 60_000;
+      monoMs += 5 * 60_000;
+      const sockets = FakeSocket.instances.length;
+      fire((ms) => ms === 15_000);
+      fire((ms) => ms === 0);
+      await settle();
+      expect(FakeSocket.instances.length).toBe(sockets);
+    } finally {
+      wall.mockRestore();
+      monotonic.mockRestore();
+      await stop();
+    }
+  });
+
+  test("hiding the app pushes local writes at once, including one committed after the hide", async () => {
+    reset();
+    const stop = await startRelay();
+    try {
+      // A page turned, then the phone locked before the push debounce ran.
+      localWrite();
+      expect(pendingDelays()).toContain(3_000);
+      documentStandIn.visibilityState = "hidden";
+      dispatch(documentHandlers, "visibilitychange");
+      await settle();
+      expect(pushes).toBe(1);
+      expect(pendingDelays()).not.toContain(3_000);
+      // The reading session closes on the same hide; its event lands after.
+      localWrite();
+      await settle();
+      expect(pushes).toBe(2);
+      expect(pendingDelays()).not.toContain(3_000);
+      // Back in the foreground, writes are debounced again.
+      documentStandIn.visibilityState = "visible";
+      dispatch(documentHandlers, "visibilitychange");
+      localWrite();
+      expect(pendingDelays()).toContain(3_000);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a write committed while a push is in flight is pushed right after it, not left for the next poll", async () => {
+    reset();
+    const stop = await startRelay();
+    try {
+      let open!: () => void;
+      gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      documentStandIn.visibilityState = "hidden";
+      dispatch(documentHandlers, "visibilitychange");
+      await settle();
+      expect(pushes).toBe(1);
+      localWrite();
+      localWrite();
+      await settle();
+      expect(pushes).toBe(1);
+      gate = null;
+      open();
+      await settle();
+      // Both writes ride one follow-up push.
+      expect(pushes).toBe(2);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a poll that comes due during a background push still runs a full cycle and keeps the cadence", async () => {
+    reset();
+    const stop = await startRelay();
+    try {
+      let open!: () => void;
+      gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      documentStandIn.visibilityState = "hidden";
+      dispatch(documentHandlers, "visibilitychange");
+      await settle();
+      expect(pushes).toBe(1);
+      const before = cycles;
+      // The push only sent events; it cannot stand in for the poll.
+      fire((ms) => ms === 5 * 60_000);
+      gate = null;
+      open();
+      await settle();
+      expect(cycles).toBe(before + 1);
+      expect(pendingDelays()).toContain(5 * 60_000);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("a local write during a running cycle gets a follow-up cycle once that cycle ends", async () => {
+    reset();
+    let open!: () => void;
+    gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const stop = await startRelay();
+    try {
+      expect(cycles).toBe(1);
+      localWrite();
+      fire((ms) => ms === 3_000);
+      await settle();
+      expect(cycles).toBe(1);
+      // A focus pull during the same cycle is satisfied by it — no extra round.
+      dispatch(windowHandlers, "focus");
+      fire((ms) => ms === 0);
+      gate = null;
+      open();
+      await settle();
+      expect(cycles).toBe(2);
+    } finally {
+      await stop();
     }
   });
 } else {
@@ -224,6 +608,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("4 pass");
+    expect(output).toContain("15 pass");
   }, 30_000);
 }

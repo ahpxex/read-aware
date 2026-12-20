@@ -4,11 +4,31 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  * at boot (App.tsx); the settings panel talks to the same singleton for
  * "sync now", connect/disconnect restarts, and status display.
  *
- * Cadence (relay): pull-push cycle on start, then every PULL_INTERVAL_MS while
- * the app is focused; a commit broadcast nudges a push after a short debounce;
- * window focus pulls (the other device may have moved while we were away);
- * failures back off exponentially (nextSyncDelayMs) instead of hammering the
- * relay.
+ * Cadence (relay): pull-push cycle on start, then every PULL_INTERVAL_MS
+ * whether or not the window has focus — a minimized desktop window keeps its
+ * timers and stays current; a backgrounded mobile webview pauses them, which
+ * is why becoming visible syncs at once. A commit broadcast nudges a cycle
+ * after a short debounce. Failures back off exponentially (nextSyncDelayMs)
+ * instead of hammering the relay.
+ *
+ * Live updates: a doorbell WebSocket rings on every remote append, so the
+ * interval is only the safety net. While sync is on, a doorbell that is down
+ * keeps reconnecting with a bounded backoff (WATCH_RETRY_*). Signs that the
+ * device is back — `online`, focus, becoming visible, waking from sleep
+ * (wake-detector.ts), a cycle that just reached the relay — sync and
+ * reconnect at once instead of waiting out either backoff.
+ *
+ * Going to the background: becoming hidden pushes the outbox at once, and
+ * every local write while hidden pushes without the debounce — the reader
+ * closes its session on the same hide, and its event (the last page turned)
+ * must leave the phone before the OS suspends the app. Only the push half
+ * runs: verifying, pulling and uploading files cannot finish in the seconds a
+ * mobile OS leaves (see onVisibilityChange).
+ *
+ * One cycle runs at a time. A request that carries news — a local write, a
+ * doorbell ring — while one runs gets exactly one follow-up after it (the
+ * running cycle may have passed the point that would have seen it); a plain
+ * catch-up request (focus, interval, wake) is satisfied by the running one.
  *
  * Cadence (plugin transport): none. A transport is dumb storage the user
  * pointed us at — a WebDAV folder on a rate-limited provider, typically — so
@@ -59,6 +79,7 @@ import { createTransportFeedRelay, type TransportFeedJournal } from "./transport
 import { TransportSessionCache } from "./transport-session-cache";
 import { resolveRelayUrl } from "./relay-url";
 import { lastSuccessfulSyncAt } from "./sync-status";
+import { watchForWake } from "./wake-detector";
 
 export { DEFAULT_RELAY_URL } from "./relay-url";
 
@@ -69,6 +90,12 @@ const RELAY_URL_KV_KEY = "read-aware-sync-relay-url";
 
 const PULL_INTERVAL_MS = 5 * 60_000;
 const PUSH_DEBOUNCE_MS = 3_000;
+/** Doorbell reconnects: doubling from a second, then steady at a minute. */
+const WATCH_RETRY_BASE_MS = 1_000;
+const WATCH_RETRY_MAX_MS = 60_000;
+/** A relay that answers the ticket request with one of these predates (or
+ *  was deployed without) live updates: retrying cannot help, polling does. */
+const WATCH_UNSUPPORTED_STATUSES = new Set([404, 405, 501]);
 
 export function relayBaseUrl(): string {
   return resolveRelayUrl(localKV.getItem(RELAY_URL_KV_KEY));
@@ -221,21 +248,116 @@ async function resolveEngine(): Promise<SyncEngine> {
 const isAuthRejection = (error: unknown): boolean => error instanceof RelayError && error.status === 401;
 
 const syncWork = new SyncWorkGate();
-let running = false;
 
 /** How soon the next cycle runs while a bootstrap's backfill is still owed. */
 const BACKFILL_FOLLOW_UP_MS = 1_500;
 
+/**
+ * `full`: the whole cycle (verify, pull, files, push, backfill, checkpoint).
+ * `push`: only the outbox's events — what a backgrounding app can still send.
+ */
+type CycleKind = "full" | "push";
+type CycleRequest = { isCurrent: () => boolean; origin: DomainActor; kind: CycleKind };
+/** null: no request was still current when the run was admitted. */
+type CycleRun = { kind: CycleKind; outcome: SyncCycleOutcome } | null;
+/**
+ * What a request does when a cycle is already running:
+ * - `follow-up`: it carries news the running cycle may already have passed
+ *   (a write after its push read the outbox, a ring after its pull), so it
+ *   gets one more run once that cycle ends — shared by every such request.
+ * - `join`: a catch-up the running cycle satisfies; it shares that cycle's
+ *   result. A full request does not settle for a push-only run: it follows
+ *   up instead, as it does when a follow-up is already queued.
+ * - `skip`: resolve null at once — "a round was already running".
+ */
+type WhenBusy = "follow-up" | "join" | "skip";
+
+/** The admitted cycle that is running now (a backup cannot start meanwhile). */
+let runningCycle: { promise: Promise<CycleRun>; full: boolean } | null = null;
+let followUp: { requests: CycleRequest[]; promise: Promise<CycleRun>; start: () => void } | null = null;
+
+/**
+ * Request a cycle. Every decision is made at admission (SyncWorkGate), not at
+ * request time: a request made while a backup holds sync work is admitted
+ * after it, against whatever is running then. `onAdmitted` receives the run
+ * the request ended up sharing, so a caller can tell runs apart from repeats.
+ * The returned promise settles with that run, which keeps admitted work —
+ * follow-ups included — visible to a backup draining it.
+ */
 function runCycle(
-  isCurrent = () => true,
-  origin: DomainActor = causalActor("system"),
-): Promise<SyncCycleOutcome | null> {
-  return syncWork.run(() => (isCurrent() ? runAcceptedCycle(origin) : Promise.resolve(null)));
+  request: CycleRequest,
+  whenBusy: WhenBusy,
+  onAdmitted?: (run: Promise<CycleRun>) => void,
+): Promise<CycleRun> {
+  return syncWork.run(() => {
+    const run = admitCycle(request, whenBusy);
+    onAdmitted?.(run);
+    return run;
+  });
 }
 
-async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome | null> {
-  if (running) return null;
-  running = true;
+function admitCycle(request: CycleRequest, whenBusy: WhenBusy): Promise<CycleRun> {
+  if (!runningCycle) return beginCycle([request]);
+  if (whenBusy === "skip") return Promise.resolve(null);
+  if (whenBusy === "join" && !followUp && (runningCycle.full || request.kind === "push")) return runningCycle.promise;
+  if (!followUp) {
+    const requests: CycleRequest[] = [];
+    let start!: () => void;
+    const promise = new Promise<CycleRun>((resolve, reject) => {
+      start = () => {
+        // Settles the follow-up's own promise, where its requesters observe it.
+        void beginCycle(requests).then(resolve, reject);
+      };
+    });
+    followUp = { requests, promise, start };
+  }
+  followUp.requests.push(request);
+  return followUp.promise;
+}
+
+function beginCycle(requests: CycleRequest[]): Promise<CycleRun> {
+  // Serve only requests still current (a follow-up may outlive its scheduler).
+  const live = requests.filter((request) => request.isCurrent());
+  if (live.length === 0) return Promise.resolve(null);
+  // A full cycle pushes too, so one full request makes the merged run full.
+  const kind: CycleKind = live.some((request) => request.kind === "full") ? "full" : "push";
+  const origin = live[0].origin;
+  const promise = (async (): Promise<CycleRun> => ({
+    kind,
+    outcome: kind === "full" ? await runAcceptedCycle(origin) : await runAcceptedPush(),
+  }))();
+  runningCycle = { promise, full: kind === "full" };
+  const settled = () => {
+    // Hand over synchronously, before any caller's continuation can admit a
+    // cycle of its own alongside the follow-up.
+    runningCycle = null;
+    const next = followUp;
+    followUp = null;
+    next?.start();
+  };
+  promise.then(settled, settled);
+  return promise;
+}
+
+/**
+ * The background flush: send the outbox's events, nothing else. Quiet in the
+ * status snapshot — the app is hidden, and the next full cycle reports. The
+ * engine's push marks a refused batch failed; the next cycle retries it.
+ */
+async function runAcceptedPush(): Promise<SyncCycleOutcome> {
+  const pushed = await (await resolveEngine()).pushOnce();
+  return {
+    pushed,
+    pulled: 0,
+    blobs: 0,
+    verified: 0,
+    backfilled: 0,
+    backfillRemaining: status.backfillRemaining,
+    bootstrapped: false,
+  };
+}
+
+async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> {
   progressSink = (progress) => setStatus({ progress }, origin);
   // Denominators first: what the outbox holds now is what this cycle's push
   // and blob phases will work through. Best-effort — without them the ring
@@ -310,7 +432,6 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome |
     return outcome;
   } finally {
     progressSink = undefined;
-    running = false;
   }
 }
 
@@ -487,7 +608,10 @@ export const getSyncConnectionGeneration = () => connectionGeneration;
 export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOutcome | null> {
   origin = causalActor(origin);
   try {
-    return await runCycle(undefined, origin);
+    // HostSyncReceipt promises `already-running` (null) for a request made
+    // while a round runs; it is not queued again.
+    const run = await runCycle({ isCurrent: () => true, origin, kind: "full" }, "skip");
+    return run?.outcome ?? null;
   } catch (error) {
     log.error("manual sync failed", error);
     setStatus(
@@ -536,15 +660,34 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   let pushDebounce: number | null = null;
   let failures = 0;
   let watchSocket: WebSocket | null = null;
+  let watchConnecting = false;
   let watchRetries = 0;
   let watchReconnect: number | null = null;
+  /** The relay has no live updates (an old or partial deployment). */
+  let watchUnsupported = false;
   let doorbellDebounce: number | null = null;
   let sessionRejected = false;
+  /** The app is in the background: local writes push without the debounce. */
+  let backgrounded = typeof document !== "undefined" && document.visibilityState === "hidden";
+  let stopWakeWatch: (() => void) | null = null;
+  // Runs this scheduler already handles: a request that joins (or follows up
+  // with) a run another request of ours started must not count its failure
+  // twice or reschedule twice.
+  const handledRuns = new WeakSet<Promise<CycleRun>>();
 
   const schedule = (ms: number, origin?: DomainActor) => {
     if (disposed) return;
     if (timer !== null) window.clearTimeout(timer);
     timer = window.setTimeout(() => tick(origin), ms);
+  };
+
+  const dropWatchSocket = () => {
+    const socket = watchSocket;
+    watchSocket = null;
+    if (!socket) return;
+    // A socket we let go of reports nothing more: its close is ours.
+    socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+    socket.close();
   };
 
   // A dead session cannot heal on its own, so retrying (or keeping the
@@ -557,8 +700,8 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
     if (watchReconnect !== null) window.clearTimeout(watchReconnect);
     if (doorbellDebounce !== null) window.clearTimeout(doorbellDebounce);
-    watchSocket?.close();
-    watchSocket = null;
+    pushDebounce = watchReconnect = doorbellDebounce = null;
+    dropWatchSocket();
     setStatus(
       {
         state: "unauthenticated",
@@ -570,15 +713,34 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     );
   };
 
-  const tick = (origin: DomainActor = causalActor("system")) => {
+  const tick = (origin: DomainActor = causalActor("system"), kind: CycleKind = "full", whenBusy: WhenBusy = "join") => {
     if (disposed || sessionRejected) return;
-    void runCycle(() => !disposed && !sessionRejected, origin)
-      .then((outcome) => {
+    void runCycle({ isCurrent: () => !disposed && !sessionRejected, origin, kind }, whenBusy, (run) => {
+      if (!handledRuns.has(run)) handleRun(run, origin);
+    }).catch(() => {
+      // Reported through handleRun: this is the same run's rejection.
+    });
+  };
+
+  const handleRun = (run: Promise<CycleRun>, origin: DomainActor) => {
+    handledRuns.add(run);
+    void run
+      .then((result) => {
         if (disposed) return;
+        if (!result) {
+          // A joined run that served nobody still current (it belonged to a
+          // scheduler a reconnect replaced): keep the cadence alive.
+          schedule(PULL_INTERVAL_MS);
+          return;
+        }
         failures = 0;
+        // The relay answered: a doorbell waiting out its backoff can stop waiting.
+        reconnectWatchNow();
+        // A background push leaves the cadence alone; the full cycles own it.
+        if (result.kind === "push") return;
         // A bootstrapped device owes the pre-frontier log: keep cycling
         // briskly (each cycle backfills a bounded slice) until it is whole.
-        const backfill = !!outcome && outcome.backfillRemaining > 0;
+        const backfill = result.outcome.backfillRemaining > 0;
         schedule(backfill ? BACKFILL_FOLLOW_UP_MS : PULL_INTERVAL_MS, backfill ? origin : undefined);
       })
       .catch((error) => {
@@ -616,10 +778,36 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   // ── The doorbell: a WebSocket to the account mailbox ───────────────────────
   // The relay rings `{type:"changed",seq}` on every append; the handler just
   // runs the ordinary cycle, so notify-vs-poll never forks the sync logic.
-  // The interval cadence stays as the safety net for a dropped socket.
+  // The interval cadence stays as the safety net while the socket is down,
+  // and a socket that is down always has its next attempt scheduled: a ticket
+  // request that fails (no network yet after a wake), a socket the runtime
+  // refuses and a socket that closes all retry on the same bounded backoff.
+  const scheduleWatchRetry = (atLeastMs = 0) => {
+    if (disposed || sessionRejected || watchUnsupported) return;
+    if (watchReconnect !== null) window.clearTimeout(watchReconnect);
+    const delay = Math.max(atLeastMs, Math.min(WATCH_RETRY_MAX_MS, WATCH_RETRY_BASE_MS * 2 ** watchRetries));
+    watchRetries += 1;
+    watchReconnect = window.setTimeout(() => {
+      watchReconnect = null;
+      void openWatch();
+    }, delay);
+  };
+
+  /** Try now instead of at the backoff's next attempt (the device is back). */
+  function reconnectWatchNow() {
+    if (disposed || sessionRejected || watchUnsupported || watchSocket || watchConnecting) return;
+    // Only a doorbell that is down and waiting reconnects: one that was never
+    // started (transport mode, no session) has nothing to resume.
+    if (watchReconnect === null) return;
+    window.clearTimeout(watchReconnect);
+    watchReconnect = null;
+    void openWatch();
+  }
+
   const openWatch = async () => {
-    if (disposed || watchSocket || sessionRejected) return;
+    if (disposed || sessionRejected || watchUnsupported || watchSocket || watchConnecting) return;
     if (!getSecret("sync.session")) return;
+    watchConnecting = true;
     // Trade the session for a one-shot short-TTL ticket over authenticated
     // HTTP: only the ticket rides in the socket URL, and it is consumed on
     // connect — an archived access log holds nothing reusable.
@@ -627,20 +815,29 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     try {
       ticket = await syncRelayClient().watchTicket();
     } catch (error) {
+      watchConnecting = false;
       if (isAuthRejection(error)) {
         onAuthRejected();
         return;
       }
-      log.warn("watch ticket unavailable; falling back to polling", error);
+      if (error instanceof RelayError && WATCH_UNSUPPORTED_STATUSES.has(error.status)) {
+        watchUnsupported = true;
+        log.warn("relay offers no live updates; polling only", error);
+        return;
+      }
+      log.warn("watch ticket unavailable; polling until the doorbell reconnects", error);
+      scheduleWatchRetry(error instanceof RelayError ? (error.retryAfterMs ?? 0) : 0);
       return;
     }
-    if (disposed || watchSocket) return;
+    watchConnecting = false;
+    if (disposed || sessionRejected || watchSocket) return;
     const base = relayBaseUrl().replace(/^http/, "ws");
     let socket: WebSocket;
     try {
       socket = new WebSocket(`${base}/v1/events/watch?ticket=${encodeURIComponent(ticket)}`);
     } catch (error) {
-      log.warn("watch socket rejected; falling back to polling", error);
+      log.warn("watch socket rejected; polling until the doorbell reconnects", error);
+      scheduleWatchRetry();
       return;
     }
     watchSocket = socket;
@@ -650,18 +847,18 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
       tick();
     };
     socket.onmessage = () => {
-      // Coalesce a burst of rings (a big push lands as many appends).
+      // Coalesce a burst of rings (a big push lands as many appends). A ring
+      // is news: if a cycle is running, it may have pulled before this append.
       if (doorbellDebounce !== null) window.clearTimeout(doorbellDebounce);
-      doorbellDebounce = window.setTimeout(tick, 300);
+      doorbellDebounce = window.setTimeout(() => {
+        doorbellDebounce = null;
+        tick(undefined, "full", "follow-up");
+      }, 300);
     };
     socket.onclose = () => {
+      if (watchSocket !== socket) return;
       watchSocket = null;
-      if (disposed) return;
-      const delay = Math.min(60_000, 1_000 * 2 ** watchRetries);
-      watchRetries += 1;
-      watchReconnect = window.setTimeout(() => {
-        void openWatch();
-      }, delay);
+      scheduleWatchRetry();
     };
     socket.onerror = () => socket.close();
   };
@@ -672,12 +869,79 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   const pushCauses = new ObservationCauses();
   let offBroadcast: (() => void) | null = null;
   let offExternal: (() => void) | null = null;
-  const onFocus = () => tick();
-  // Mobile lifecycle: a backgrounded webview pauses timers, so a scheduled
-  // retry can sleep indefinitely. Coming back to the foreground resumes the
-  // cadence immediately (desktop windows fire plain `focus` instead).
-  const onVisible = () => {
-    if (document.visibilityState === "visible") tick();
+
+  /** Push the outbox now, ahead of (and instead of) the debounce. */
+  const pushNow = () => {
+    if (pushDebounce !== null) window.clearTimeout(pushDebounce);
+    pushDebounce = null;
+    tick(actorFromEvent(pushCauses.take({})), "push", "follow-up");
+  };
+
+  const onLocalWrite = (event: object) => {
+    if (disposed) return;
+    pushCauses.add(event);
+    if (backgrounded) {
+      pushNow();
+      return;
+    }
+    // In the foreground: push soon, but let a burst (import, batch edit) settle.
+    if (pushDebounce !== null) window.clearTimeout(pushDebounce);
+    pushDebounce = window.setTimeout(() => {
+      pushDebounce = null;
+      tick(actorFromEvent(pushCauses.take({})), "full", "follow-up");
+    }, PUSH_DEBOUNCE_MS);
+  };
+
+  /**
+   * The device is (probably) back: sync and reconnect the doorbell without
+   * waiting out either backoff. Through a zero-delay timer so the signals
+   * that arrive together (focus with visibility, wake with online) make one
+   * round, not several.
+   */
+  const resume = () => {
+    reconnectWatchNow();
+    schedule(0);
+  };
+  const onFocus = () => resume();
+  const onOnline = () => {
+    // Connectivity changed: the doorbell's backoff was about the old network.
+    watchRetries = 0;
+    resume();
+  };
+  const onWake = (sleptMs: number) => {
+    log.info(`device slept ~${Math.round(sleptMs / 1000)} s; resyncing`);
+    // A socket that slept may be half-open: the relay dropped it, but no FIN
+    // or RST ever reached this side, so it would sit "open" and silent.
+    if (watchSocket) {
+      dropWatchSocket();
+      watchRetries = 0;
+      scheduleWatchRetry();
+    } else {
+      watchRetries = 0;
+    }
+    resume();
+  };
+  /**
+   * Becoming hidden: push the outbox at once, and keep pushing each local
+   * write immediately while hidden — the reader closes its reading session on
+   * this same hide (useReadingTimeTracker), and that event is committed a
+   * moment later, so it rides the follow-up push. Best effort and bounded by
+   * the relay client's deadlines: iOS suspends a backgrounded app within
+   * seconds (Tauri requests no background task), Android freezes cached apps
+   * shortly after, and neither may let a request finish. Whatever does not
+   * leave stays in the outbox and goes with the cycle that runs when the app
+   * is visible again. Becoming visible resumes the cadence: a backgrounded
+   * webview pauses timers, so a scheduled retry may have slept indefinitely
+   * (desktop windows fire plain `focus` instead).
+   */
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "hidden") {
+      backgrounded = true;
+      pushNow();
+      return;
+    }
+    backgrounded = false;
+    resume();
   };
 
   void (async () => {
@@ -717,25 +981,18 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
       return;
     }
     window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisible);
-    offBroadcast = onDomainEventBroadcast((event) => {
-      // A local write: push soon, but let a burst (import, batch edit) settle.
-      if (disposed) return;
-      if (pushDebounce !== null) window.clearTimeout(pushDebounce);
-      pushCauses.add(event);
-      pushDebounce = window.setTimeout(() => tick(actorFromEvent(pushCauses.take({}))), PUSH_DEBOUNCE_MS);
-    });
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    stopWakeWatch = watchForWake(onWake);
+    offBroadcast = onDomainEventBroadcast(onLocalWrite);
     // The `ra` CLI's writes land in the same outbox on this device; push them
-    // on the same debounce instead of waiting for the next periodic tick.
-    offExternal = onAppEvent("store-changed-externally", (event) => {
-      if (disposed) return;
-      if (pushDebounce !== null) window.clearTimeout(pushDebounce);
-      pushCauses.add(event);
-      pushDebounce = window.setTimeout(() => tick(actorFromEvent(pushCauses.take({}))), PUSH_DEBOUNCE_MS);
-    });
+    // on the same terms instead of waiting for the next periodic tick.
+    offExternal = onAppEvent("store-changed-externally", onLocalWrite);
     // The doorbell socket is a relay feature.
     void openWatch();
-    tick(origin);
+    // A (re)connection is news: a cycle the previous connection left running
+    // used its engine and its account, so this one waits for it, not shares it.
+    tick(origin, "full", "follow-up");
   })();
 
   disposeScheduler = () => {
@@ -747,14 +1004,15 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
     if (watchReconnect !== null) window.clearTimeout(watchReconnect);
     if (doorbellDebounce !== null) window.clearTimeout(doorbellDebounce);
-    watchSocket?.close();
-    watchSocket = null;
+    dropWatchSocket();
     offBroadcast?.();
     offExternal?.();
+    stopWakeWatch?.();
     stopCoverHydration();
     stopFontHydration();
     window.removeEventListener("focus", onFocus);
-    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("online", onOnline);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
     disposeScheduler = null;
   };
   return disposeScheduler;

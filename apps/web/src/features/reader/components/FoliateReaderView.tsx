@@ -221,6 +221,16 @@ type FoliateReaderViewProps = {
     requestId: number;
   } | null;
   /**
+   * Put the reader at a recorded position the way opening the book does: the
+   * app moves the reader there, so the place is shown and not observed anew
+   * (a place another device synced, taken from the reader's offer). A request
+   * made before this reader mounted is not carried out.
+   */
+  positionRestoreRequest?: {
+    progress: ReaderProgress;
+    requestId: number;
+  } | null;
+  /**
    * The reader holds this book ready without anyone reading it: its engine
    * is open, styled and laid out at the saved position, hidden behind the
    * shelf, with no reading session. Everything that listens beyond the
@@ -329,6 +339,7 @@ export function FoliateReaderView({
   chapterNavigationRequest = null,
   annotationNavigationRequest = null,
   fractionNavigationRequest = null,
+  positionRestoreRequest = null,
   standby = false,
   onStandbyFailure,
 }: FoliateReaderViewProps) {
@@ -965,6 +976,37 @@ export function FoliateReaderView({
       suppressShellDismissRef.current = false;
     },
     [clearSelection, crossTo, describeReaderFailure, selectedBookId],
+  );
+
+  /** Put the reader at a recorded position, as opening the book at it does
+   *  (lib/restore-reading-position): the app moves the reader, so arriving
+   *  observes nothing, resting unit included (lib/position-observation), and
+   *  the next page the reader turns records as usual. Behind the cross-fade,
+   *  like any jump to a place the reader was not looking at. */
+  const restorePosition = useCallback(
+    async (progress: ReaderProgress) => {
+      const view = viewRef.current;
+      if (!view) return;
+      setError(null);
+      clearSelection();
+      const context = readingRenderContext("user");
+      restoringContextsRef.current.add(context);
+      observedResumeRef.current = progress.readingMode;
+      await crossTo(async () => {
+        try {
+          await restoreReadingPosition(view, {
+            virtual: !!loadedBookRef.current?.virtual,
+            reset: false,
+            target: progress.cfi ?? progress.href ?? null,
+            fraction: Math.max(0, Math.min(1, progress.progressPercent / 100)),
+            context,
+          });
+        } catch (nextError) {
+          setError(describeReaderFailure(nextError));
+        }
+      });
+    },
+    [clearSelection, crossTo, describeReaderFailure],
   );
 
   const goToAdjacentChapter = useCallback(
@@ -2772,6 +2814,15 @@ export function FoliateReaderView({
     // requestId, not the fraction alone: scrubbing back to the same spot is
     // still a new jump to make.
   }, [fractionNavigationRequest?.fraction, fractionNavigationRequest?.requestId, goToFraction]);
+
+  // Only a request made while this reader is mounted: the reader never moves
+  // by itself, so one it finds on mounting was meant for a page since gone.
+  const handledRestoreRef = useRef(positionRestoreRequest?.requestId);
+  useEffect(() => {
+    if (!positionRestoreRequest || positionRestoreRequest.requestId === handledRestoreRef.current) return;
+    handledRestoreRef.current = positionRestoreRequest.requestId;
+    void restorePosition(positionRestoreRequest.progress);
+  }, [positionRestoreRequest, restorePosition]);
 
   // Spreads leave the page edges clear; wheel, swipe and keyboard turn pages.
   // Single-page mode retains its explicit edge controls.

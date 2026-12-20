@@ -12,6 +12,7 @@ import { useImmersiveWindowControls } from "../hooks/useImmersiveWindowControls"
 import { useReaderAppearance } from "../hooks/useReaderAppearance";
 import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import { useReadingTimeTracker } from "../hooks/useReadingTimeTracker";
+import { useSyncedPositionOffer } from "../hooks/useSyncedPositionOffer";
 import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
@@ -195,6 +196,14 @@ export function ReaderWorkspace({
     if (!textUnitModeActive) onHideShell();
   }, [setModeActive, textUnitModeActive, onHideShell]);
   const exitTextUnitMode = useCallback(() => setModeActive(false), [setModeActive]);
+  // Another device's newer place in this book, offered while it is read here;
+  // the reader goes there only when the reader takes the offer.
+  const syncedPosition = useSyncedPositionOffer({
+    book: selectedBook,
+    cursor: readingCursor,
+    toc: readerToc,
+    fixedLayout: isFixedLayout,
+  });
 
   // Track active reading time once the book is rendered. Reader relocate/page
   // callbacks bump activity so in-iframe reading isn't mistaken for idle.
@@ -268,6 +277,7 @@ export function ReaderWorkspace({
             chapterNavigationRequest={chapterNavigationRequest}
             annotationNavigationRequest={annotationNavigationRequest}
             fractionNavigationRequest={fractionNavigationRequest}
+            positionRestoreRequest={syncedPosition.restoreRequest}
             standby={standby}
             onStandbyFailure={onStandbyFailure}
           />
@@ -340,6 +350,13 @@ export function ReaderWorkspace({
           fixedLayout={isFixedLayout}
           textUnitModeSupported={modeSupport === "supported"}
           docks={docks}
+          syncedPosition={
+            syncedPosition.prompt && {
+              place: syncedPosition.prompt.place,
+              onGo: syncedPosition.go,
+              onDismiss: syncedPosition.dismiss,
+            }
+          }
         />
       )}
     </div>

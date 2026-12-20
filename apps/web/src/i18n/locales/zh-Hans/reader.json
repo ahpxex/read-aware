@@ -27,6 +27,14 @@
     "back": "回到原位置",
     "dismiss": "留在这里"
   },
+  "syncedPosition": {
+    "label": "来自其他设备的阅读位置",
+    "atChapter": "另一台设备读到了 {{chapter}}",
+    "atPage": "另一台设备读到了第 {{page}} 页",
+    "elsewhere": "另一台设备读到了本书的其他位置",
+    "go": "前往",
+    "dismiss": "留在这里"
+  },
   "contentsSearch": "在本书中搜索",
   "contentsSearchLabel": "在本书中搜索",
   "cancelSearch": "取消",

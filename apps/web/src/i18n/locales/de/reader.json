@@ -27,6 +27,14 @@
     "back": "Zurück zur vorherigen Stelle",
     "dismiss": "Hier bleiben"
   },
+  "syncedPosition": {
+    "label": "Leseposition von einem anderen Gerät",
+    "atChapter": "Auf einem anderen Gerät zuletzt bei {{chapter}}",
+    "atPage": "Auf einem anderen Gerät zuletzt auf Seite {{page}}",
+    "elsewhere": "Auf einem anderen Gerät zuletzt an anderer Stelle im Buch",
+    "go": "Dorthin springen",
+    "dismiss": "Hier bleiben"
+  },
   "contentsSearch": "Dieses Buch durchsuchen",
   "contentsSearchLabel": "Dieses Buch durchsuchen",
   "cancelSearch": "Abbrechen",

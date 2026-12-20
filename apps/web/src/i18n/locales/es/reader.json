@@ -27,6 +27,14 @@
     "back": "Volver a donde estaba",
     "dismiss": "Quedarse aquí"
   },
+  "syncedPosition": {
+    "label": "Posición de lectura de otro dispositivo",
+    "atChapter": "En otro dispositivo llegó a {{chapter}}",
+    "atPage": "En otro dispositivo llegó a la página {{page}}",
+    "elsewhere": "En otro dispositivo llegó a otro lugar de este libro",
+    "go": "Ir allí",
+    "dismiss": "Quedarse aquí"
+  },
   "contentsSearch": "Buscar en este libro",
   "contentsSearchLabel": "Buscar en este libro",
   "cancelSearch": "Cancelar",

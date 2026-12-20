@@ -27,6 +27,14 @@
     "back": "元の位置に戻る",
     "dismiss": "ここにとどまる"
   },
+  "syncedPosition": {
+    "label": "別のデバイスでの読書位置",
+    "atChapter": "別のデバイスで {{chapter}} まで読みました",
+    "atPage": "別のデバイスで {{page}} ページまで読みました",
+    "elsewhere": "別のデバイスでこの本の別の場所まで読みました",
+    "go": "そこへ移動",
+    "dismiss": "ここにとどまる"
+  },
   "contentsSearch": "この本を検索",
   "contentsSearchLabel": "この本を検索",
   "cancelSearch": "キャンセル",

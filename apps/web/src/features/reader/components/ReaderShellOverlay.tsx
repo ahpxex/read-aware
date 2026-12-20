@@ -34,6 +34,7 @@ import { headerActionsAtom } from "../../plugins/state/plugin-store";
 import { findTocIndexForHref, tocLabelForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
+import type { SyncedPlace } from "../lib/synced-position";
 import { buildProgressMarks } from "../lib/reader-progress";
 import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useReaderPanels } from "../hooks/useReaderPanels";
@@ -44,6 +45,7 @@ import type { TocEntry } from "../lib/reader-types";
 import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel";
 import { ReaderSearchPanel } from "./ReaderSearchPanel";
 import { ReaderJumpReturn } from "./ReaderJumpReturn";
+import { ReaderSyncedPosition } from "./ReaderSyncedPosition";
 import { useJumpReturn } from "../hooks/useJumpReturn";
 import { ReaderSheet, type ReaderSheetContent } from "./ReaderSheet";
 import { readerToolbarPlacementAtom } from "../../menus";
@@ -97,6 +99,12 @@ type ReaderShellOverlayProps = {
   /** The room the page makes for each open dock (see useReaderDockReservation).
    * A pinned dock with room stays beside the page; any other floats over it. */
   docks?: ReaderDockReservation;
+  /** Another device's newer place in the book, on offer (see useSyncedPositionOffer). */
+  syncedPosition?: {
+    place: SyncedPlace | null;
+    onGo: () => void;
+    onDismiss: () => void;
+  } | null;
 };
 
 const log = createLogger("reader");
@@ -123,6 +131,7 @@ export function ReaderShellOverlay({
   fixedLayout = false,
   textUnitModeSupported = !fixedLayout,
   docks = NO_DOCK_RESERVATION,
+  syncedPosition = null,
 }: ReaderShellOverlayProps) {
   const { t } = useTranslation("reader");
   // A text-unit mode segments running text — there is none to segment in a
@@ -955,28 +964,39 @@ export function ReaderShellOverlay({
         {drawer && (
           <div aria-hidden="true" className="pointer-events-auto absolute inset-0 z-[1]" onClick={closeDrawer} />
         )}
-        {/* The way back after a jump floats over the bottom of the page whether
-            or not the chrome shows; it comes first so floating docks and the
-            phone's sheets cover it, and it centres on the page between docks
-            that make room. It clears the footer strip, and the unit
-            navigator's bar where that mode puts one. A phone's bottom bar
-            already keeps this zone above the strip and the safe area. */}
-        {jumpReturn.origin && (
-          <div
-            className="absolute flex justify-center px-4"
-            style={{
-              left: docks.left,
-              right: docks.right,
-              bottom: textUnitModeActive
-                ? "5rem"
-                : isPhone && !toolbarOnTop
-                  ? "0.75rem"
-                  : "calc(2.25rem + var(--ra-safe-bottom))",
-            }}
-          >
-            <ReaderJumpReturn page={jumpReturn.origin.page} onBack={jumpReturn.goBack} onDismiss={jumpReturn.dismiss} />
+        {/* The way back after a jump, and another device's newer place, float
+            over the bottom of the page whether or not the chrome shows; they
+            come first so floating docks and the phone's sheets cover them,
+            and they centre on the page between docks that make room. They
+            clear the footer strip, and the unit navigator's bar where that
+            mode puts one. A phone's bottom bar already keeps this zone above
+            the strip and the safe area. The synced place arrives on its own,
+            so its slot is a live region that announces it. */}
+        <div
+          className="absolute flex flex-col items-center gap-2 px-4"
+          style={{
+            left: docks.left,
+            right: docks.right,
+            bottom: textUnitModeActive
+              ? "5rem"
+              : isPhone && !toolbarOnTop
+                ? "0.75rem"
+                : "calc(2.25rem + var(--ra-safe-bottom))",
+          }}
+        >
+          <div aria-live="polite" className="flex max-w-full justify-center">
+            {syncedPosition && (
+              <ReaderSyncedPosition
+                place={syncedPosition.place}
+                onGo={syncedPosition.onGo}
+                onDismiss={syncedPosition.onDismiss}
+              />
+            )}
           </div>
-        )}
+          {jumpReturn.origin && (
+            <ReaderJumpReturn page={jumpReturn.origin.page} onBack={jumpReturn.goBack} onDismiss={jumpReturn.dismiss} />
+          )}
+        </div>
         {/* Side panel (left): the contents or the notes. A phone shows them in
             a tall sheet instead (ReaderSheet below). */}
         {!isPhone && (

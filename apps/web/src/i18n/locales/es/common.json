@@ -193,7 +193,6 @@
     "syncRejected": "El servidor de sincronización rechazó estos datos. Los detalles están en el registro de la aplicación.",
     "syncNoLocalBytes": "El archivo de este libro no está en este dispositivo, así que no se puede subir.",
     "syncRequestTooLarge": "Se superó el tamaño máximo por envío. Algunos cambios no se han sincronizado.",
-    "syncQuotaUpgrade": "Mejora tu plan para aumentar la cuota. La sincronización se reintentará automáticamente cuando haya capacidad suficiente.",
     "syncIncomplete": "Sincronización incompleta",
     "syncTransportUnavailable": "El plugin que proporciona esta conexión de sincronización no está disponible. Activa el plugin y vuelve a intentarlo.",
     "syncTransportMismatch": "La configuración del servidor del plugin de sincronización cambió después de conectar. Vuelve a conectarte para adoptar el nuevo servidor.",

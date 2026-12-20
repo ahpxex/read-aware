@@ -610,8 +610,7 @@
       "manualHint": "Ne synchronise que lorsque vous appuyez sur Synchroniser",
       "openPluginSettings": "Ouvrir les réglages du plugin",
       "pluginUnavailable": "Connecté via le plugin {{plugin}}, qui est désactivé ou introuvable. Déconnectez-vous pour synchroniser autrement.",
-      "otherBackend": "La synchronisation est déjà connectée à un autre service. Déconnectez-le d'abord dans Données et synchronisation.",
-      "openDataSync": "Ouvrir Données et synchronisation"
+      "otherBackend": "La synchronisation est déjà connectée à un autre service. Déconnectez-le d'abord dans Données et synchronisation."
     },
     "tier": {
       "free": "Gratuite",
@@ -789,6 +788,14 @@
         "aiMore": "{{to}} crédits d’IA intégrée par mois (actuellement {{from}})",
         "aiUnlimited": "IA intégrée sans limite mensuelle"
       }
+    },
+    "limitNotice": {
+      "quotaTitle": "L’espace de votre bibliothèque est plein",
+      "quotaBody": "La lecture et les téléchargements continuent. Les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
+      "tooLargeTitle": "Un livre est trop volumineux pour être synchronisé",
+      "tooLargeBody": "Il reste sur cet appareil et s’y ouvre comme d’habitude.",
+      "seePlan": "Voir l’offre",
+      "seeBooks": "Voir le détail"
     }
   },
   "about": {

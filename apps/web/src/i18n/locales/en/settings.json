@@ -610,8 +610,7 @@
       "manualHint": "Syncs only when you press Sync now",
       "openPluginSettings": "Open plugin settings",
       "pluginUnavailable": "Connected through the {{plugin}} plugin, which is disabled or missing. Disconnect to sync another way.",
-      "otherBackend": "Sync is already connected to another backend. Disconnect it in Data & Sync first.",
-      "openDataSync": "Open Data & Sync"
+      "otherBackend": "Sync is already connected to another backend. Disconnect it in Data & Sync first."
     },
     "tier": {
       "free": "Free",
@@ -789,6 +788,14 @@
         "aiMore": "{{to}} built-in AI credits a month (now {{from}})",
         "aiUnlimited": "Built-in AI with no monthly limit"
       }
+    },
+    "limitNotice": {
+      "quotaTitle": "Your library space is full",
+      "quotaBody": "Reading and downloads keep working. New books wait on this device until there's room.",
+      "tooLargeTitle": "A book is too large to sync",
+      "tooLargeBody": "It stays on this device and opens here as usual.",
+      "seePlan": "See plan",
+      "seeBooks": "See details"
     }
   },
   "about": {

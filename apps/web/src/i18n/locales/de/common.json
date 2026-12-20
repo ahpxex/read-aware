@@ -193,7 +193,6 @@
     "syncRejected": "Der Sync-Server hat diese Daten abgelehnt. Details stehen im App-Protokoll.",
     "syncNoLocalBytes": "Die Datei dieses Buchs ist nicht auf diesem Gerät und kann daher nicht hochgeladen werden.",
     "syncRequestTooLarge": "Eine Anfrage überschritt die zulässige Größe. Einige Änderungen wurden nicht synchronisiert.",
-    "syncQuotaUpgrade": "Mit einem Upgrade erhältst du mehr Kapazität. Sobald sie ausreicht, wird die Synchronisierung automatisch fortgesetzt.",
     "syncIncomplete": "Synchronisierung unvollständig",
     "syncTransportUnavailable": "Das Plugin für diese Sync-Verbindung ist nicht verfügbar. Bitte das Plugin aktivieren und erneut versuchen.",
     "syncTransportMismatch": "Die Servereinstellungen des Sync-Plugins haben sich nach dem Verbinden geändert. Bitte neu verbinden, um den neuen Server zu übernehmen.",

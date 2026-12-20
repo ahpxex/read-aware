@@ -609,8 +609,7 @@
       "manualHint": "僅在點選「立即同步」時同步",
       "openPluginSettings": "開啟外掛設定",
       "pluginUnavailable": "透過 {{plugin}} 外掛連線，但該外掛已停用或缺失。中斷連線後可改用其他方式同步。",
-      "otherBackend": "同步已連線到其他後端。請先在「資料與同步」中中斷連線。",
-      "openDataSync": "開啟資料與同步"
+      "otherBackend": "同步已連線到其他後端。請先在「資料與同步」中中斷連線。"
     },
     "tier": {
       "free": "免費",
@@ -788,6 +787,14 @@
         "aiMore": "內建 AI 每月 {{to}} credits（目前為 {{from}}）",
         "aiUnlimited": "內建 AI，不設每月上限"
       }
+    },
+    "limitNotice": {
+      "quotaTitle": "書庫空間已滿",
+      "quotaBody": "閱讀和下載照常可用。新加入的書會先留在此裝置，等有空間再上傳。",
+      "tooLargeTitle": "有一本書太大，無法同步",
+      "tooLargeBody": "它會留在此裝置上，照常開啟。",
+      "seePlan": "查看方案",
+      "seeBooks": "查看詳情"
     }
   },
   "about": {

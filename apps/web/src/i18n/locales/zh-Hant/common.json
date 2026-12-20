@@ -193,7 +193,6 @@
     "syncRejected": "同步伺服器拒絕了這些資料，詳情已寫入應用程式日誌。",
     "syncNoLocalBytes": "這本書的檔案不在這台裝置上，無法上傳。",
     "syncRequestTooLarge": "單次上傳資料超過大小限制，部分變更尚未同步。",
-    "syncQuotaUpgrade": "升級方案可增加同步額度。額度足夠後，應用程式會自動重試。",
     "syncIncomplete": "同步尚未完成",
     "syncTransportUnavailable": "提供此同步連線的外掛目前不可用。請啟用該外掛後重試。",
     "syncTransportMismatch": "同步外掛的伺服器設定在連線後已變更。請重新連線以採用新伺服器。",

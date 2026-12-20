@@ -609,8 +609,7 @@
       "manualHint": "仅在点击“立即同步”时同步",
       "openPluginSettings": "打开插件设置",
       "pluginUnavailable": "通过 {{plugin}} 插件连接，但该插件已停用或缺失。断开连接后可改用其他方式同步。",
-      "otherBackend": "同步已连接到其他后端。请先在“数据与同步”中断开连接。",
-      "openDataSync": "打开数据与同步"
+      "otherBackend": "同步已连接到其他后端。请先在“数据与同步”中断开连接。"
     },
     "tier": {
       "free": "免费",
@@ -788,6 +787,14 @@
         "aiMore": "内置 AI 每月 {{to}} credits（现为 {{from}}）",
         "aiUnlimited": "内置 AI，不设月度上限"
       }
+    },
+    "limitNotice": {
+      "quotaTitle": "书库空间已满",
+      "quotaBody": "阅读和下载照常可用。新加入的书会先留在本设备，等有空间再上传。",
+      "tooLargeTitle": "有一本书太大，无法同步",
+      "tooLargeBody": "它会留在本设备上，照常打开。",
+      "seePlan": "查看方案",
+      "seeBooks": "查看详情"
     }
   },
   "about": {

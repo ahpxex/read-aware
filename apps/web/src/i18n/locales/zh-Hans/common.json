@@ -193,7 +193,6 @@
     "syncRejected": "同步服务器拒绝了这些数据，详情已写入应用日志。",
     "syncNoLocalBytes": "这本书的文件不在这台设备上，无法上传。",
     "syncRequestTooLarge": "一次上传的数据超出大小限制，部分更改尚未同步。",
-    "syncQuotaUpgrade": "升级方案可增加同步额度。额度充足后，应用会自动重试。",
     "syncIncomplete": "同步尚未完成",
     "syncTransportUnavailable": "提供此同步连接的插件当前不可用。请启用该插件后重试。",
     "syncTransportMismatch": "同步插件的服务器设置在连接后发生了变化。请重新连接以采用新服务器。",

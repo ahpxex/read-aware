@@ -193,7 +193,6 @@
     "syncRejected": "The sync server refused this data. Details are in the app log.",
     "syncNoLocalBytes": "This book's file isn't on this device, so it can't be uploaded.",
     "syncRequestTooLarge": "An upload exceeded the request size limit. Some changes haven’t synced.",
-    "syncQuotaUpgrade": "Upgrade your plan for more capacity. Sync will retry automatically when there’s room.",
     "syncIncomplete": "Sync incomplete",
     "syncTransportUnavailable": "The plugin providing this sync connection isn't available. Enable the plugin, then try again.",
     "syncTransportMismatch": "The sync plugin's server settings changed after connecting. Reconnect to adopt the new server.",

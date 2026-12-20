@@ -15,6 +15,7 @@
 | 传输提供者注册及会话 | [transport-registry.ts](../../apps/web/src/platform/sync/transport-registry.ts)、[transport-session.ts](../../apps/web/src/platform/sync/transport-session.ts) |
 | 加密信封 | [sync-envelope.ts](../../apps/web/src/platform/sync-envelope.ts) |
 | 登录、连接及密钥准备 | [connect.ts](../../apps/web/src/platform/sync/connect.ts) |
+| 设备列表、设备命名及登出 | [device-presence.ts](../../apps/web/src/platform/sync/device-presence.ts)、[device-identity.ts](../../apps/web/src/platform/sync/device-identity.ts)、[device_identity.rs](../../apps/desktop/src-tauri/src/device_identity.rs) |
 | 中继服务及部署说明 | [apps/relay](../../apps/relay/)、[relay 配置](../../apps/relay/wrangler.jsonc) |
 
 ## 一轮同步做什么
@@ -161,6 +162,40 @@ iOS 和 Android 可能在请求完成前挂起应用，未发出的事件留待�
 完整性，不能把任意数据库文件当作可信快照。不具备检查点能力的中继有明确兼容路径；
 已有数据的合并与完整备份恢复遵守各自入口的前置条件。
 
+## 设备列表
+
+中继上的每个会话就是一台已登录的设备。D1 的 `sessions` 表（迁移
+[0011](../../apps/relay/migrations/0011_session_devices.sql)）除凭据摘要 `token_hash` 外，
+还记录公开随机标识 `id`、设备自报的 `device_name` 与 `device_platform`
+（`macos`、`windows`、`linux`、`ios`、`android`、`web`），以及最近活动时间
+`last_seen_at`。迁移给已有会话补上随机标识，最近活动时间取创建时间。列表和登出只用
+`id`，凭据摘要不离开中继。
+
+- `POST /v1/auth/verify` 可附带 `device: { name, platform }`。格式错误的标签在消耗登录
+  令牌之前就被拒绝（400）。名称去掉控制字符与不可见字符、合并空白、最多 64 个字符，
+  空名记为 `null`，规则见 [共享同步协议](../../packages/core/src/sync.ts) 的
+  `normalizeDeviceName`。
+- `PUT /v1/devices/current` 让已登录的设备给自己的会话改名。
+- `GET /v1/devices` 返回本账号的全部设备，按最近活动排序，提问的设备标 `current`。
+- `DELETE /v1/devices/:id` 登出本账号的一台设备：删除其会话，作废它签发的观察票据和
+  付款票据，并让账号邮箱 DO 以关闭码 4001 关掉该会话的门铃套接字。别的账号的标识与不
+  存在的标识一样回答 404。登出提问的设备本身等同 `POST /v1/auth/logout`，后者走同一流程。
+
+经过认证的请求只在会话的 `last_seen_at` 早于 15 分钟前时才写一次，所以每台设备每刻钟
+最多一次 D1 写入；列表里的最近活动时间因此最多晚 15 分钟。观察票据记下签发它的会话，
+门铃套接字在 DO 里随附该会话标识，登出时据此关闭。被登出的设备重连门铃时换票据得到
+401，下一次请求也得到 401，调度器转入“需要重新登录”状态。
+
+设备名来自原生壳的 `device_identity`：macOS 取“共享”设置里的电脑名称，Windows 取
+`COMPUTERNAME`，Linux 优先取 `/etc/machine-info` 的 `PRETTY_HOSTNAME`、否则取主机名，
+iOS 取机型类别（iPhone、iPad；iOS 16 起用户设置的名称需特殊授权才能读取），Android
+取厂商加型号。读不到名称时列表按平台显示本地化名称。设备在登录时附带名称；登录早于
+设备名的会话，或改过名的电脑，会在每次启动后的首轮同步成功时用 `PUT` 补报一次，本机
+记住中继确认过的名称，名称不变就不再请求。
+
+新连接账号后的首轮同步成功时，客户端读一次设备列表；账号已有两台及以上设备，就提示
+一次“你的书库现已在 N 台设备上”。之后的例行同步不再提示，读不到列表则记日志后跳过。
+
 ## 本地开发隔离
 
 从仓库根目录运行 `bun run dev`，桌面入口固定加载
@@ -251,7 +286,8 @@ iOS 和 Android 可能在请求完成前挂起应用，未发出的事件留待�
 ## 验证与历史
 
 桌面端到端测试覆盖两种后端的跨设备同步：`apps/desktop/e2e/sync-account.e2e.ts` 用本地运行的中继
-（`wrangler dev --local`）验证账号登录、自动推拉、阅读位置合并和删除传播，`sync.e2e.ts` 用假 WebDAV 服务器
+（`wrangler dev --local`）验证账号登录、自动推拉、阅读位置合并、删除传播，以及两台设备在
+设备列表里互相可见、一台登出另一台，`sync.e2e.ts` 用假 WebDAV 服务器
 验证插件传输的手动同步、并发改名和删改冲突、服务器故障与换密码。用例清单见
 [端到端测试](../development/e2e-testing.md)。
 

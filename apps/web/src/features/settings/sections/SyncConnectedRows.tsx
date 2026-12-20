@@ -1,43 +1,22 @@
 /**
  * Rows every connected sync backend shows, as pure presentation shared by the
- * relay's Data & Sync group (`SyncAccountGroupView`) and a plugin transport's
- * own settings page (`TransportSyncGroupView`): the Status row with its
- * "sync now" control, the per-book upload backlog, and the disconnect
- * confirmation. Account, plan and billing are relay-only and stay out.
+ * Data & Sync group (`SyncGroupView`) and a plugin transport's own settings
+ * page (`TransportSyncGroupView`): the Status row with its "sync now"
+ * control, the per-book upload backlog, and the disconnect confirmation.
+ * Account, plan and billing live on the Account page and stay out.
+ *
+ * The tone is informational: a paused upload, a full library or a cycle that
+ * will retry says what still works and what happens next, in the muted body
+ * colour. Red is kept for an action that failed, which the caller reports as
+ * a toast.
  */
 import type { ReactNode } from "react";
 import { Button, Dialog, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import { useTranslation, describeSyncErrorCode } from "../../../i18n";
+import { formatBytes, useTranslation, describeSyncErrorCode } from "../../../i18n";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "../../sync";
-
-/** "12 345 678" bytes → "11.8 MB": one decimal, sensible unit. */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"] as const;
-  let value = bytes;
-  let unit: (typeof units)[number] = "KB";
-  for (const next of units) {
-    value /= 1024;
-    unit = next;
-    if (value < 1024) break;
-  }
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${unit}`;
-}
-
-/** The engine stores a stable code in `lastError` (classifyBlobRejection);
- *  rows written before that carry the relay's raw wording, mapped here once. */
-export function rejectionCode(row: SyncBookBacklogRow): string | null {
-  const raw = row.lastError ?? "";
-  if (/^[a-z-]+\/[a-z-]+$/.test(raw)) return raw;
-  if (raw.includes("quota")) return ERR_SYNC_QUOTA;
-  if (raw.includes("exceeds")) return ERR_SYNC_FILE_TOO_LARGE;
-  return null;
-}
-
-const isQuotaRejection = (row: SyncBookBacklogRow) =>
-  row.pushState === "rejected" && rejectionCode(row) === ERR_SYNC_QUOTA;
+import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
 
 type SyncStatusRowProps = {
   status: SyncStatusSnapshot;
@@ -46,23 +25,34 @@ type SyncStatusRowProps = {
   movingBookTitle: string | null;
   /** Appended after the idle line — a transport says its cadence is manual. */
   hint?: string;
-  /** Replaces the sync-now control; a rejected relay session offers re-login. */
+  /** Replaces the sync-now control; a rejected relay session points to the Account page. */
   control?: ReactNode;
+  /** The group's first row drops its hairline. */
+  borderless?: boolean;
   onSyncNow: () => void;
 };
 
 /** The Status row's one-line description speaks with exactly one voice at a
- *  time — a rejected session and a failed cycle use the warning tone. */
-export function SyncStatusRow({ status, backlog, movingBookTitle, hint, control, onSyncNow }: SyncStatusRowProps) {
+ *  time. A paused session and a cycle that failed are stated in the body's
+ *  own colour, raised to full contrast so they are not missed. */
+export function SyncStatusRow({
+  status,
+  backlog,
+  movingBookTitle,
+  hint,
+  control,
+  borderless,
+  onSyncNow,
+}: SyncStatusRowProps) {
   const { t } = useTranslation("settings");
   const syncing = status.state === "syncing";
   const fraction = syncCycleFraction(status);
   const pending = backlog !== null && backlog.events + backlog.blobs > 0 ? backlog : null;
   const description =
     status.state === "unauthenticated" ? (
-      <span className="text-red-700">{t("dataSync.syncStatus.signedOut")}</span>
+      <span className="text-fg">{t("dataSync.syncStatus.signedOut")}</span>
     ) : status.state === "error" ? (
-      <span className="text-red-700">
+      <span className="text-fg">
         {describeSyncErrorCode(status.lastErrorCode ?? undefined, status.backend)?.body ??
           t("dataSync.syncStatus.error")}
       </span>
@@ -92,6 +82,7 @@ export function SyncStatusRow({ status, backlog, movingBookTitle, hint, control,
 
   return (
     <SettingsRow
+      borderless={borderless}
       title={t("dataSync.connected.statusTitle")}
       description={description}
       control={
@@ -107,32 +98,34 @@ export function SyncStatusRow({ status, backlog, movingBookTitle, hint, control,
 
 type SyncBookBacklogRowsProps = {
   bookBacklog: SyncBookBacklogRow[] | null;
-  /** The relay's account quota is exhausted; a transport has no quota. */
+  /** The account's library space is full; a transport has no limit. */
   overLimit?: boolean;
+  /**
+   * What the reader can do about the limits the backlog shows (the plan
+   * offer), under the list. When given it carries the full-library line
+   * itself, so the row does not repeat it.
+   */
+  notice?: ReactNode;
 };
 
 /** Per-book upload backlog: which files the remote doesn't hold yet and why.
  *  Renders nothing when every book's file made it — the panel says nothing
  *  when there is nothing to say. */
-export function SyncBookBacklogRows({ bookBacklog, overLimit = false }: SyncBookBacklogRowsProps) {
+export function SyncBookBacklogRows({ bookBacklog, overLimit = false, notice }: SyncBookBacklogRowsProps) {
   const { t } = useTranslation("settings");
   if (bookBacklog === null) return null;
-  const quotaBlocked = bookBacklog.some(isQuotaRejection);
+  const { quotaBlocked } = backlogLimits(bookBacklog);
   if (!quotaBlocked && !overLimit && bookBacklog.length === 0) return null;
 
-  const stateLabel = (row: SyncBookBacklogRow): { text: string; tone?: "error" } => {
-    if (!row.localBytes) return { text: t("dataSync.books.awaitingOtherDevice") };
-    if (row.pushState === "pending") return { text: t("dataSync.books.pending") };
-    if (row.pushState === "unverified") return { text: t("dataSync.books.unverified") };
-    if (row.pushState === "failed") return { text: t("dataSync.books.failed") };
+  const stateLabel = (row: SyncBookBacklogRow): string => {
+    if (!row.localBytes) return t("dataSync.books.awaitingOtherDevice");
+    if (row.pushState === "pending") return t("dataSync.books.pending");
+    if (row.pushState === "unverified") return t("dataSync.books.unverified");
+    if (row.pushState === "failed") return t("dataSync.books.failed");
     const code = rejectionCode(row);
-    if (code === ERR_SYNC_QUOTA) {
-      return { text: t("dataSync.books.rejectedQuota"), tone: "error" };
-    }
-    if (code === ERR_SYNC_FILE_TOO_LARGE) {
-      return { text: t("dataSync.books.rejectedTooLarge"), tone: "error" };
-    }
-    return { text: t("dataSync.books.rejected"), tone: "error" };
+    if (code === ERR_SYNC_QUOTA) return t("dataSync.books.rejectedQuota");
+    if (code === ERR_SYNC_FILE_TOO_LARGE) return t("dataSync.books.rejectedTooLarge");
+    return t("dataSync.books.rejected");
   };
 
   return (
@@ -140,25 +133,27 @@ export function SyncBookBacklogRows({ bookBacklog, overLimit = false }: SyncBook
       title={t("dataSync.books.title")}
       description={
         <span className="block space-y-1.5">
-          {(quotaBlocked || overLimit) && <span className="block text-red-700">{t("dataSync.books.quotaFull")}</span>}
-          {bookBacklog.map((row) => {
-            const state = stateLabel(row);
-            return (
-              <span key={row.bookId} className="block">
-                <span className="text-fg">{row.title}</span>
-                {row.byteSize != null && ` · ${formatBytes(row.byteSize)}`}
-                {" · "}
-                <span className={state.tone === "error" ? "text-red-700" : undefined}>{state.text}</span>
-              </span>
-            );
-          })}
+          {(quotaBlocked || overLimit) && !notice && (
+            <span className="block text-fg">{t("dataSync.books.quotaFull")}</span>
+          )}
+          {bookBacklog.map((row) => (
+            <span key={row.bookId} className="block">
+              <span className="text-fg">{row.title}</span>
+              {row.byteSize != null && ` · ${formatBytes(row.byteSize)}`}
+              {" · "}
+              {stateLabel(row)}
+            </span>
+          ))}
         </span>
       }
+      detail={notice}
     />
   );
 }
 
 type SyncDisconnectDialogProps = {
+  /** An account signs out on this device; a plugin transport disconnects. */
+  kind?: "account" | "transport";
   open: boolean;
   /** Locks the confirmation while a connection operation is running. */
   busy: boolean;
@@ -166,18 +161,30 @@ type SyncDisconnectDialogProps = {
   onConfirm: () => void;
 };
 
-export function SyncDisconnectDialog({ open, busy, onClose, onConfirm }: SyncDisconnectDialogProps) {
+export function SyncDisconnectDialog({
+  kind = "transport",
+  open,
+  busy,
+  onClose,
+  onConfirm,
+}: SyncDisconnectDialogProps) {
   const { t } = useTranslation("settings");
+  const account = kind === "account";
   return (
-    <Dialog open={open} onClose={onClose} title={t("dataSync.connected.disconnectTitle")}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={account ? t("dataSync.accountPage.signOut.title") : t("dataSync.connected.disconnectTitle")}
+    >
       <div className="space-y-4">
-        <p>{t("dataSync.connected.disconnectBody")}</p>
+        <p>{account ? t("dataSync.accountPage.signOut.body") : t("dataSync.connected.disconnectBody")}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
             {t("dataSync.connected.cancel")}
           </Button>
-          <Button variant="danger" size="sm" disabled={busy} onClick={onConfirm}>
-            {t("dataSync.connected.disconnect")}
+          {/* Signing out keeps everything on this device: not a destructive act. */}
+          <Button variant={account ? "solid" : "danger"} size="sm" disabled={busy} onClick={onConfirm}>
+            {account ? t("dataSync.accountPage.signOut.confirm") : t("dataSync.connected.disconnect")}
           </Button>
         </div>
       </div>

@@ -1,47 +1,37 @@
 import { syncFlowConditions } from "../../../services/sync-flow-conditions";
 import { actorFromEvent, type DomainActor } from "../../../platform/domain-actor";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useAtom } from "jotai";
 import { AppError, type HostSyncFlow } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "../../../i18n";
-import { openExternalUrl } from "../../../platform/external-link";
 import { createLogger } from "../../../platform/logger";
-import { siteBaseUrl } from "../../../platform/site-url";
 import { getSyncConnectionBusy } from "../../../platform/sync/connection-operation";
-import {
-  getSyncConnectionGeneration,
-  getSyncStatusSnapshot,
-  syncRelayClient,
-} from "../../../platform/sync/sync-scheduler";
+import { getSyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
 import { hostSyncFlows } from "../../../services/sync";
+import { syncLoginTokenAtom } from "../../../state/ui";
+import { usePlanPurchase } from "./usePlanPurchase";
 import type { useSyncConnection } from "./useSyncConnection";
 
 const log = createLogger("sync");
-const LANDING_LOCALE: Record<string, string> = {
-  "zh-Hans": "zh",
-  "zh-Hant": "zh-hant",
-  ja: "ja",
-  fr: "fr",
-  de: "de",
-  ru: "ru",
-  es: "es",
-};
 
 /** Settings owns all secrets, confirmations and user-facing failures. The
  * shared controller correlates only the action and its final outcome.
  *
- * This is the Data & Sync (relay) owner: sign-in, disconnect, account
+ * This is the Account page's (relay) owner: sign-in, sign-out, account
  * deletion and billing. A plugin transport's connect/disconnect is owned by
  * `useTransportSyncFlows` on that plugin's settings page; the flow
  * controller navigates there (`syncFlowSection`), so a transport request
  * reaching this surface means that page is not mounted. */
 export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, purchaseAllowed: boolean) {
-  const { t, i18n } = useTranslation("settings");
+  const { t } = useTranslation("settings");
   const { toast } = useToast();
   const [connectOpen, setConnectOpen] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
-  const [working, setWorking] = useState(false);
+  const [accountWorking, setWorking] = useState(false);
+  const purchase = usePlanPurchase(purchaseAllowed);
+  const working = accountWorking || purchase.working;
 
   const close = () => {
     setConnectOpen(false);
@@ -76,38 +66,6 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, 
       setWorking(false);
     }
   };
-  const billing = (action: "upgrade" | "billing", origin?: DomainActor) =>
-    perform(
-      action,
-      async (signal) => {
-        if (!purchaseAllowed) throw new AppError("ui/unavailable", "External purchases are unavailable");
-        const status = getSyncStatusSnapshot();
-        if (!status.accountConnected || status.backend !== "relay" || getSyncConnectionBusy())
-          throw new AppError("ui/unavailable", "No available relay account");
-        const client = syncRelayClient();
-        const generation = getSyncConnectionGeneration();
-        const account = await client.account();
-        if (account.tier === "staff" || (action === "billing" ? !account.hasBilling : account.tier !== "free"))
-          throw new AppError("ui/unavailable", "This account has no requested billing action");
-        let target: string;
-        if (action === "billing") target = await client.createPortal();
-        else {
-          const prefix = LANDING_LOCALE[i18n.language];
-          target = `${siteBaseUrl()}${prefix ? `/${prefix}` : ""}/pricing`;
-          try {
-            target += `#upgrade=${encodeURIComponent(await client.billingTicket())}`;
-          } catch {
-            /* Older/offline relays retain the existing email-bound pricing fallback. */
-          }
-        }
-        signal?.throwIfAborted();
-        if (generation !== getSyncConnectionGeneration() || getSyncConnectionBusy())
-          throw new AppError("ui/superseded", "Sync account changed before external handoff");
-        await openExternalUrl(target);
-      },
-      origin,
-    );
-
   const latest = useRef({ open: (_request: import("@read-aware/core").HostSyncFlowRequest) => {}, close });
   latest.current = {
     close,
@@ -142,8 +100,11 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, 
           throw new AppError("ui/unavailable", "Transport disconnect is owned by the plugin's settings page");
         setDisconnectOpen(true);
       } else {
+        // The hand-offs report their own failures (toast + log).
         if (request.action === "delete-account") setDeleteAccountOpen(true);
-        else void billing(request.action, actorFromEvent(request));
+        else if (request.action === "billing") void purchase.openPortal(actorFromEvent(request));
+        // A request names no plan, so it opens the full comparison.
+        else void purchase.openPricing(actorFromEvent(request));
       }
     },
   };
@@ -151,6 +112,25 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, 
     () => hostSyncFlows.bind({ open: (request) => latest.current.open(request), close: () => latest.current.close() }),
     [],
   );
+
+  // A deep-linked sign-in token opens the connect dialog, which consumes the
+  // atom itself. Already connected — with a session the relay still honors —
+  // the link has nothing left to do; a rejected session is exactly what the
+  // link re-establishes, so it opens the dialog like a first sign-in.
+  const [linkToken, setLinkToken] = useAtom(syncLoginTokenAtom);
+  const { connected } = sync;
+  const sessionRejected = sync.status.state === "unauthenticated";
+  const openForLink = useEffectEvent(() => change("connect", true, setConnectOpen));
+  useEffect(() => {
+    if (!linkToken) return;
+    if (connected && !sessionRejected) {
+      setLinkToken(null);
+      return;
+    }
+    // Opening waits while an account action runs; the dependency on `busy`
+    // and `working` retries once it settles.
+    openForLink();
+  }, [linkToken, connected, sessionRejected, setLinkToken, sync.busy, working]);
 
   return {
     connectOpen,
@@ -166,8 +146,7 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, 
         await sync.deleteAccount(origin);
         toast({ title: t("dataSync.noticeDone"), description: t("dataSync.deleteAccount.done") });
       }),
-    openPortal: () => billing("billing"),
-    openUpgrade: () => billing("upgrade"),
+    purchase,
     sync: {
       ...sync,
       finishConnect: (...args: Parameters<typeof sync.finishConnect>) =>

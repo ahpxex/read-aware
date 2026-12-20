@@ -74,7 +74,7 @@ const meta = {
     working: false,
     onSyncNow: () => {},
     onDisconnect: () => {},
-    onOpenDataSync: () => {},
+    onOpenAccount: () => {},
     sync: inertSync,
   },
 } satisfies Meta<typeof TransportSyncGroupView>;

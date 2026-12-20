@@ -3,11 +3,12 @@ import { userEvent, within } from "storybook/test";
 import { DataSyncPanel } from "./DataSyncPanel";
 
 /**
- * Settings → Data & Sync: the account group, where the data lives, backup
- * import/export, and the danger zone.
+ * Settings → Data & Sync: sync status and books waiting to upload, where the
+ * data lives, backup import/export, and the danger zone. The account and its
+ * plan live on the Account page.
  *
  * The Sync group at the top comes from the live scheduler and the relay, so in
- * Storybook it shows its web-shell placeholder — `SyncAccountGroup`'s own
+ * Storybook it shows its web-shell placeholder — `SyncGroupView`'s own
  * stories cover the connected states. Everything else here is real: export
  * writes a file, import reads one, and the delete ritual arms exactly as it
  * does in the app.

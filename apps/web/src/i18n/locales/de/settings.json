@@ -5,6 +5,7 @@
     "close": "Einstellungen schließen"
   },
   "sections": {
+    "account": "Konto",
     "general": "Allgemein",
     "appearance": "Design",
     "reading": "Lesen",
@@ -586,14 +587,11 @@
     },
     "connected": {
       "statusTitle": "Status",
-      "planTitle": "Tarif",
       "syncNow": "Jetzt synchronisieren",
       "disconnect": "Trennen",
       "disconnectTitle": "Synchronisierung trennen?",
       "disconnectBody": "Dieses Gerät behält alle Daten und stoppt nur die Synchronisierung. Mit derselben Passphrase jederzeit wieder verbindbar.",
       "cancel": "Abbrechen",
-      "storageUsed": "{{used}} auf dem Relay belegt",
-      "storageUsedOfLimit": "{{used}} von {{limit}} auf dem Relay belegt",
       "plan": "Tarif: {{tier}}"
     },
     "transport": {
@@ -623,7 +621,6 @@
       "staff": "Intern"
     },
     "billing": {
-      "upgrade": "Tarif upgraden",
       "manage": "Abo verwalten",
       "failed": "Die Abrechnungsseite konnte nicht geöffnet werden. Bitte erneut versuchen."
     },
@@ -715,6 +712,81 @@
         "preparingReview": "Zusammenfassung wird erstellt…",
         "migrating": "Plugins werden geprüft und migriert…",
         "restoring": "Sicherung wird zusammengeführt…"
+      }
+    },
+    "syncOff": {
+      "title": "Synchronisierung ist aus",
+      "description": "Melde dich auf der Seite „Konto“ an, damit deine Bücher, Markierungen, Notizen und deine Leseposition auf jedem Gerät da sind."
+    },
+    "openAccount": "Konto öffnen",
+    "accountPage": {
+      "title": "Konto",
+      "description": "Deine Bücher, Markierungen, Notizen und deine Leseposition – auf jedem Gerät, auf dem du liest.",
+      "unsupported": "Konto und Synchronisierung gibt es in der ReadAware-App für Desktop und Smartphone.",
+      "pitch": {
+        "title": "Weiterlesen, wo du aufgehört hast – auf jedem Gerät",
+        "body": "Melde dich an, und deine Bücher, Markierungen, Notizen und deine Leseposition begleiten dich auf jedes Gerät, auf dem du liest. Alles wird auf diesem Gerät verschlüsselt, bevor es hinausgeht – nur deine Geräte können es lesen.",
+        "free": "Kostenlos starten. Deine Bibliothek hängt nie von einem Konto ab – sie bleibt so oder so auf diesem Gerät."
+      },
+      "identity": {
+        "signedIn": "Auf diesem Gerät angemeldet · Ende-zu-Ende-verschlüsselt",
+        "offline": "Tarif und Nutzung erscheinen, sobald du wieder online bist.",
+        "sessionEnded": "Dieses Gerät wurde abgemeldet, die Synchronisierung pausiert. Melde dich erneut an, um dort weiterzumachen – hier bleibt alles erhalten.",
+        "signOut": "Abmelden"
+      },
+      "signOut": {
+        "title": "Auf diesem Gerät abmelden?",
+        "body": "Dieses Gerät behält alle Bücher, Markierungen und Notizen und synchronisiert nicht mehr. Du kannst dich jederzeit mit derselben Passphrase wieder anmelden.",
+        "confirm": "Abmelden"
+      },
+      "transport": {
+        "title": "Synchronisiert über {{label}}",
+        "titleUnavailable": "Synchronisiert über ein Plugin",
+        "description": "Deine Bibliothek wird über das Plugin {{plugin}} mit deinem eigenen Server synchronisiert. Tarife und Speicherplatz gelten für ReadAware-Konten.",
+        "unavailable": "Deine Bibliothek wurde über das Plugin {{plugin}} synchronisiert, das deaktiviert oder entfernt ist. Aktiviere es unter „Plugins“ wieder oder trenne die Verbindung hier, um anders zu synchronisieren."
+      },
+      "delete": {
+        "title": "Konto löschen",
+        "description": "Löscht dein Konto und alles, was damit synchronisiert wurde. Bücher, Notizen und Leseverlauf auf diesem Gerät bleiben erhalten."
+      }
+    },
+    "plan": {
+      "title": "Tarif & Nutzung",
+      "name": "Tarif: {{plan}}",
+      "free": "Ohne Abo",
+      "subscribed": "Monatliches Abo",
+      "granted": "In deinem Konto enthalten",
+      "staff": "Team-Konto · ohne Limits",
+      "storage": {
+        "title": "Buchdateien",
+        "used": "{{used}} gespeichert",
+        "ok": "{{used}} von {{limit}}",
+        "near": "Fast voll · {{used}} von {{limit}}",
+        "full": "Voll · {{used}} von {{limit}}"
+      },
+      "ai": {
+        "title": "Integrierte KI in diesem Monat",
+        "ok": "{{used}} von {{limit}} Credits",
+        "near": "Fast aufgebraucht · {{used}} von {{limit}} Credits",
+        "full": "Bis zum nächsten Monat aufgebraucht · {{used}} von {{limit}} Credits",
+        "unlimited": "{{used}} Credits · ohne Monatslimit"
+      }
+    },
+    "offer": {
+      "plan": "Tarif {{plan}}",
+      "planWithPrice": "Tarif {{plan}} · {{price}} im Monat",
+      "upgradeTo": "Auf {{plan}} upgraden",
+      "changePlan": "Tarif ändern",
+      "storageFull": "Der Platz für deine Bibliothek ist voll. Lesen, Notizen und Downloads funktionieren weiter; neue Bücher warten auf diesem Gerät, bis wieder Platz ist.",
+      "bookTooLarge": "Einige Bücher sind größer, als dein Tarif erlaubt. Sie bleiben auf diesem Gerät und öffnen sich hier wie gewohnt.",
+      "gain": {
+        "storage": "{{to}} für Buchdateien (jetzt {{from}})",
+        "storageUnlimited": "Unbegrenzt Platz für Buchdateien (jetzt {{from}})",
+        "bookSize": "Bücher bis {{to}} pro Datei (jetzt {{from}})",
+        "bookSizeUnlimited": "Bücher jeder Größe (jetzt bis {{from}})",
+        "aiNew": "Integrierte KI mit {{to}} Credits im Monat",
+        "aiMore": "{{to}} Credits integrierte KI im Monat (jetzt {{from}})",
+        "aiUnlimited": "Integrierte KI ohne Monatslimit"
       }
     }
   },
@@ -1037,8 +1109,6 @@
     "signOutNamed": "{{name}} abmelden",
     "signOutTitle": "{{name}} abmelden?",
     "signOutBody": "{{name}} synchronisiert ab sofort nicht mehr. Die Bibliothek bleibt auf dem Gerät, und es kann sich jederzeit wieder anmelden.",
-    "signOutThisTitle": "Dieses Gerät abmelden?",
-    "signOutThisBody": "Dieses Gerät synchronisiert nicht mehr. Deine Bibliothek bleibt hier, und du kannst dich jederzeit wieder anmelden.",
     "signOutFailed": "Das Gerät konnte nicht abgemeldet werden.",
     "signingOut": "Wird abgemeldet …",
     "cancel": "Abbrechen",

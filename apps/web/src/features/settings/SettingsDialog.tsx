@@ -12,6 +12,7 @@ import {
   Rows,
   SlidersHorizontal,
   Sparkle,
+  UserCircle,
   X,
   type Icon,
 } from "@phosphor-icons/react";
@@ -51,6 +52,7 @@ import {
   type SettingsPages,
 } from "./lib/settings-navigation";
 import { AboutPanel } from "./sections/AboutPanel";
+import { AccountPanel } from "./sections/AccountPanel";
 import { PluginSettingsSectionPanel } from "./sections/PluginSettingsSectionPanel";
 import { AIPanel } from "./sections/AIPanel";
 import { AppearancePanel } from "./sections/AppearancePanel";
@@ -75,9 +77,11 @@ type SettingsSection = {
   available?: () => boolean;
 };
 
-// Three bands: what the product is (general/reading/ai/plugins), making it
+// The reader's account first (who is signed in, the plan, its devices), then
+// three bands: what the product is (general/reading/ai/plugins), making it
 // yours (theme/customize/shortcuts), then system & meta.
 const SECTIONS: SettingsSection[] = [
+  { id: "account", icon: UserCircle, Panel: AccountPanel },
   { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
   { id: "reading", icon: BookOpen, Panel: ReadingPanel },
   { id: "reminders", icon: Bell, Panel: RemindersPanel },
@@ -145,9 +149,11 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const pageLabel = (page: SettingsPageEntry) =>
     page.kind === "core" ? t(`sections.${page.section.id}`) : pluginDisplayName(page.plugin.manifest);
 
-  // Desktop: the page shown beside the rail.
+  // Desktop: the page shown beside the rail. Settings opens on General, as the
+  // open-settings command and the Agent's navigation do; Account heads the rail
+  // without becoming the page every visit lands on.
   const [activeNavigation, setActiveNavigation] = useState(() =>
-    stampEventCause({ section: SECTIONS[0]!.id as SettingsSectionId }, "system"),
+    stampEventCause({ section: "general" as SettingsSectionId }, "system"),
   );
   const activePage = pageFor(activeNavigation.section);
   const activeKey = pageKey(activePage);

@@ -5,6 +5,7 @@
     "close": "Close settings"
   },
   "sections": {
+    "account": "Account",
     "general": "General",
     "appearance": "Theme",
     "reading": "Reading",
@@ -586,14 +587,11 @@
     },
     "connected": {
       "statusTitle": "Status",
-      "planTitle": "Plan",
       "syncNow": "Sync now",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect sync?",
       "disconnectBody": "This device keeps all its data and stops syncing. Reconnect anytime with the same passphrase.",
       "cancel": "Cancel",
-      "storageUsed": "{{used}} stored on the relay",
-      "storageUsedOfLimit": "{{used}} of {{limit}} stored on the relay",
       "plan": "Plan: {{tier}}"
     },
     "transport": {
@@ -623,7 +621,6 @@
       "staff": "Staff"
     },
     "billing": {
-      "upgrade": "Upgrade plan",
       "manage": "Manage subscription",
       "failed": "Couldn't open the billing page. Try again."
     },
@@ -715,6 +712,81 @@
         "preparingReview": "Preparing summary…",
         "migrating": "Checking and migrating plugins…",
         "restoring": "Merging the backup…"
+      }
+    },
+    "syncOff": {
+      "title": "Sync is off",
+      "description": "Sign in on the Account page to keep your books, highlights, notes and reading place on every device."
+    },
+    "openAccount": "Open Account",
+    "accountPage": {
+      "title": "Account",
+      "description": "Your books, highlights, notes and reading place, on every device you read on.",
+      "unsupported": "Accounts and sync come with the ReadAware app for desktop and phone.",
+      "pitch": {
+        "title": "Pick up where you left off, on any device",
+        "body": "Sign in and your books, highlights, notes and reading place follow you to every device you read on. Everything is encrypted on this device before it leaves, so only your devices can read it.",
+        "free": "Free to start. Your library never depends on an account — it stays on this device either way."
+      },
+      "identity": {
+        "signedIn": "Signed in on this device · end-to-end encrypted",
+        "offline": "Your plan and usage will show when you're back online.",
+        "sessionEnded": "This device was signed out, so syncing is paused. Sign in again to pick up where it stopped — everything here is safe.",
+        "signOut": "Sign out"
+      },
+      "signOut": {
+        "title": "Sign out on this device?",
+        "body": "This device keeps every book, highlight and note, and stops syncing. Sign in again anytime with the same passphrase.",
+        "confirm": "Sign out"
+      },
+      "transport": {
+        "title": "Syncing through {{label}}",
+        "titleUnavailable": "Syncing through a plugin",
+        "description": "Your library syncs to your own server through the {{plugin}} plugin. Plans and storage apply to ReadAware accounts.",
+        "unavailable": "Your library was syncing through the {{plugin}} plugin, which is turned off or removed. Turn it back on in Plugins, or disconnect here to sync another way."
+      },
+      "delete": {
+        "title": "Delete account",
+        "description": "Erases your account and everything synced to it. Your books, notes and reading history on this device stay."
+      }
+    },
+    "plan": {
+      "title": "Plan & usage",
+      "name": "{{plan}} plan",
+      "free": "No subscription",
+      "subscribed": "Monthly subscription",
+      "granted": "Included with your account",
+      "staff": "Staff account · no limits",
+      "storage": {
+        "title": "Book files",
+        "used": "{{used}} stored",
+        "ok": "{{used}} of {{limit}}",
+        "near": "Almost full · {{used}} of {{limit}}",
+        "full": "Full · {{used}} of {{limit}}"
+      },
+      "ai": {
+        "title": "Built-in AI this month",
+        "ok": "{{used}} of {{limit}} credits",
+        "near": "Almost used up · {{used}} of {{limit}} credits",
+        "full": "Used up until next month · {{used}} of {{limit}} credits",
+        "unlimited": "{{used}} credits · no monthly limit"
+      }
+    },
+    "offer": {
+      "plan": "{{plan}} plan",
+      "planWithPrice": "{{plan}} plan · {{price}} a month",
+      "upgradeTo": "Upgrade to {{plan}}",
+      "changePlan": "Change plan",
+      "storageFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
+      "bookTooLarge": "Some books are larger than your plan carries. They stay on this device and open here as usual.",
+      "gain": {
+        "storage": "{{to}} for book files (now {{from}})",
+        "storageUnlimited": "Unlimited room for book files (now {{from}})",
+        "bookSize": "Books up to {{to}} each (now {{from}})",
+        "bookSizeUnlimited": "Books of any size (now up to {{from}})",
+        "aiNew": "Built-in AI with {{to}} credits a month",
+        "aiMore": "{{to}} built-in AI credits a month (now {{from}})",
+        "aiUnlimited": "Built-in AI with no monthly limit"
       }
     }
   },
@@ -1059,8 +1131,6 @@
     "signOutNamed": "Sign out {{name}}",
     "signOutTitle": "Sign out {{name}}?",
     "signOutBody": "{{name}} stops syncing right away. Its library stays on it, and it can sign in again at any time.",
-    "signOutThisTitle": "Sign out of this device?",
-    "signOutThisBody": "This device stops syncing. Your library stays here, and you can sign in again at any time.",
     "signOutFailed": "Couldn't sign that device out.",
     "signingOut": "Signing out…",
     "cancel": "Cancel",

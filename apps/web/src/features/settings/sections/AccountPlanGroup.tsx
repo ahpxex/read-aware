@@ -1,0 +1,146 @@
+/**
+ * Plan & usage on the Account page, as pure presentation: the plan the
+ * account holds, how full its space for book files is, its built-in AI this
+ * month when the plan has some, and — for a plan that can grow — what the next
+ * one adds and its price, with one button that starts checkout for it (or the
+ * subscription portal for an account that already pays).
+ *
+ * A full library replaces the comparison with the offer that answers it,
+ * worded as a state rather than an error: reading, notes and downloads keep
+ * working and new books wait on this device. Staff accounts are never offered
+ * a plan; without purchase links on this device the facts stay and the price
+ * and buttons go.
+ */
+import type { BillingPlanId } from "@read-aware/core";
+import { Alert, Button, Progress, SettingsRow } from "@read-aware/ui";
+import { formatBytes, formatNumber, useTranslation } from "../../../i18n";
+import { PlanOffer } from "../components/PlanOffer";
+import { SettingsGroup } from "../components/SettingsGroup";
+import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
+import { aiCreditsMeter, planOffer, purchaseRoute, usageMeter, type UsageMeter } from "../lib/plan-value";
+
+type AccountPlanGroupProps = {
+  account: SyncAccountInfo;
+  /** The relay refused uploads for lack of space, whatever the numbers say yet. */
+  quotaBlocked: boolean;
+  /** Whether purchase links may be shown (platform/purchase-gate). */
+  purchaseAllowed: boolean;
+  /** A billing hand-off is running. */
+  purchaseBusy: boolean;
+  onCheckout: (plan: BillingPlanId) => void;
+  onOpenPortal: () => void;
+};
+
+export function AccountPlanGroup({
+  account,
+  quotaBlocked,
+  purchaseAllowed,
+  purchaseBusy,
+  onCheckout,
+  onOpenPortal,
+}: AccountPlanGroupProps) {
+  const { t } = useTranslation("settings");
+  const planName = t(`dataSync.tier.${account.tier}`);
+  const storage = usageMeter(account.blobBytesUsed, account.limits.maxAccountBlobBytes);
+  const storageFull = quotaBlocked || storage.level === "full";
+  const ai = aiCreditsMeter(account.limits, account.aiCreditsUsed);
+  const manage = purchaseRoute(account, purchaseAllowed) === "portal";
+  const offer = planOffer({ kind: storageFull ? "storage-full" : "next-plan" }, account, purchaseAllowed);
+
+  const planDescription =
+    account.tier === "staff"
+      ? t("dataSync.plan.staff")
+      : account.tier === "free"
+        ? t("dataSync.plan.free")
+        : account.hasBilling
+          ? t("dataSync.plan.subscribed")
+          : t("dataSync.plan.granted");
+
+  return (
+    <SettingsGroup title={t("dataSync.plan.title")}>
+      <SettingsRow
+        borderless
+        title={t("dataSync.plan.name", { plan: planName })}
+        description={planDescription}
+        control={
+          manage ? (
+            <Button size="sm" variant="outline" disabled={purchaseBusy} onClick={onOpenPortal}>
+              {t("dataSync.billing.manage")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <MeterRow
+        title={t("dataSync.plan.storage.title")}
+        meter={storage}
+        full={storageFull}
+        describe={(used, limit) =>
+          limit === null
+            ? t("dataSync.plan.storage.used", { used: formatBytes(used) })
+            : t(`dataSync.plan.storage.${storageFull ? "full" : storage.level}`, {
+                used: formatBytes(used),
+                limit: formatBytes(limit),
+              })
+        }
+      />
+      {ai && (
+        <MeterRow
+          title={t("dataSync.plan.ai.title")}
+          meter={ai}
+          full={ai.level === "full"}
+          describe={(used, limit) =>
+            limit === null
+              ? t("dataSync.plan.ai.unlimited", { used: formatNumber(used) })
+              : t(`dataSync.plan.ai.${ai.level}`, { used: formatNumber(used), limit: formatNumber(limit) })
+          }
+        />
+      )}
+      {offer ? (
+        <PlanOffer
+          className="mt-2"
+          offer={offer}
+          lead={storageFull ? t("dataSync.offer.storageFull") : undefined}
+          busy={purchaseBusy}
+          onCheckout={onCheckout}
+          onOpenPortal={onOpenPortal}
+        />
+      ) : (
+        // The top of the ladder, or staff: no plan to offer, but a full
+        // library still says what keeps working.
+        storageFull && (
+          <Alert role="note" className="mt-2">
+            <p className="text-fg">{t("dataSync.offer.storageFull")}</p>
+          </Alert>
+        )
+      )}
+    </SettingsGroup>
+  );
+}
+
+type MeterRowProps = {
+  title: string;
+  meter: UsageMeter;
+  /** Reached the limit, or refused for it: the line says so first. */
+  full: boolean;
+  describe: (used: number, limit: number | null) => string;
+};
+
+/** One usage line with its bar. A limitless meter is the line alone. */
+function MeterRow({ title, meter, full, describe }: MeterRowProps) {
+  return (
+    <SettingsRow
+      title={title}
+      description={describe(meter.used, meter.limit)}
+      detail={
+        meter.limit !== null && (
+          <Progress
+            value={full ? Math.max(meter.limit, 1) : meter.used}
+            max={Math.max(meter.limit, 1)}
+            size="sm"
+            ariaLabel={title}
+          />
+        )
+      }
+    />
+  );
+}

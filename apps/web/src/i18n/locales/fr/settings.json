@@ -5,6 +5,7 @@
     "close": "Fermer les paramètres"
   },
   "sections": {
+    "account": "Compte",
     "general": "Général",
     "appearance": "Thème",
     "reading": "Lecture",
@@ -586,14 +587,11 @@
     },
     "connected": {
       "statusTitle": "État",
-      "planTitle": "Formule",
       "syncNow": "Synchroniser",
       "disconnect": "Déconnecter",
       "disconnectTitle": "Déconnecter la synchronisation ?",
       "disconnectBody": "Cet appareil conserve toutes ses données et cesse de synchroniser. Reconnectez-vous à tout moment avec la même phrase secrète.",
       "cancel": "Annuler",
-      "storageUsed": "{{used}} stockés sur le relais",
-      "storageUsedOfLimit": "{{used}} sur {{limit}} stockés sur le relais",
       "plan": "Offre : {{tier}}"
     },
     "transport": {
@@ -623,7 +621,6 @@
       "staff": "Interne"
     },
     "billing": {
-      "upgrade": "Changer d'offre",
       "manage": "Gérer l'abonnement",
       "failed": "Impossible d'ouvrir la page de paiement. Réessayez."
     },
@@ -715,6 +712,81 @@
         "preparingReview": "Préparation du résumé…",
         "migrating": "Vérification et migration des extensions…",
         "restoring": "Fusion de la sauvegarde…"
+      }
+    },
+    "syncOff": {
+      "title": "La synchronisation est désactivée",
+      "description": "Connectez-vous depuis la page Compte pour retrouver vos livres, surlignages, notes et votre page sur chacun de vos appareils."
+    },
+    "openAccount": "Ouvrir Compte",
+    "accountPage": {
+      "title": "Compte",
+      "description": "Vos livres, surlignages, notes et votre page, sur chaque appareil où vous lisez.",
+      "unsupported": "Le compte et la synchronisation sont proposés dans l’application ReadAware pour ordinateur et téléphone.",
+      "pitch": {
+        "title": "Reprenez là où vous vous étiez arrêté, sur n’importe quel appareil",
+        "body": "Connectez-vous et vos livres, surlignages, notes et votre page vous suivent sur chaque appareil où vous lisez. Tout est chiffré sur cet appareil avant de le quitter : seuls vos appareils peuvent le lire.",
+        "free": "Gratuit pour commencer. Votre bibliothèque ne dépend jamais d’un compte : elle reste sur cet appareil quoi qu’il arrive."
+      },
+      "identity": {
+        "signedIn": "Connecté sur cet appareil · chiffré de bout en bout",
+        "offline": "Votre offre et votre utilisation s’afficheront dès que vous serez de nouveau en ligne.",
+        "sessionEnded": "Cet appareil a été déconnecté, la synchronisation est en pause. Reconnectez-vous pour reprendre là où elle s’est arrêtée — tout ce qui est ici est en sécurité.",
+        "signOut": "Se déconnecter"
+      },
+      "signOut": {
+        "title": "Se déconnecter sur cet appareil ?",
+        "body": "Cet appareil garde tous ses livres, surlignages et notes, et cesse de se synchroniser. Reconnectez-vous quand vous voulez avec la même phrase secrète.",
+        "confirm": "Se déconnecter"
+      },
+      "transport": {
+        "title": "Synchronisé via {{label}}",
+        "titleUnavailable": "Synchronisé via un plugin",
+        "description": "Votre bibliothèque se synchronise avec votre propre serveur grâce au plugin {{plugin}}. Les offres et l’espace de stockage concernent les comptes ReadAware.",
+        "unavailable": "Votre bibliothèque se synchronisait via le plugin {{plugin}}, désactivé ou supprimé. Réactivez-le dans Extensions, ou déconnectez-le ici pour synchroniser autrement."
+      },
+      "delete": {
+        "title": "Supprimer le compte",
+        "description": "Efface votre compte et tout ce qui y est synchronisé. Les livres, notes et l’historique de lecture de cet appareil restent."
+      }
+    },
+    "plan": {
+      "title": "Offre et utilisation",
+      "name": "Offre {{plan}}",
+      "free": "Sans abonnement",
+      "subscribed": "Abonnement mensuel",
+      "granted": "Incluse avec votre compte",
+      "staff": "Compte de l’équipe · sans limites",
+      "storage": {
+        "title": "Fichiers de livres",
+        "used": "{{used}} stockés",
+        "ok": "{{used}} sur {{limit}}",
+        "near": "Presque plein · {{used}} sur {{limit}}",
+        "full": "Plein · {{used}} sur {{limit}}"
+      },
+      "ai": {
+        "title": "IA intégrée ce mois-ci",
+        "ok": "{{used}} crédits sur {{limit}}",
+        "near": "Presque épuisés · {{used}} crédits sur {{limit}}",
+        "full": "Épuisés jusqu’au mois prochain · {{used}} crédits sur {{limit}}",
+        "unlimited": "{{used}} crédits · sans limite mensuelle"
+      }
+    },
+    "offer": {
+      "plan": "Offre {{plan}}",
+      "planWithPrice": "Offre {{plan}} · {{price}} par mois",
+      "upgradeTo": "Passer à {{plan}}",
+      "changePlan": "Changer d’offre",
+      "storageFull": "L’espace de votre bibliothèque est plein. La lecture, les notes et les téléchargements continuent ; les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
+      "bookTooLarge": "Certains livres dépassent ce que votre offre accepte. Ils restent sur cet appareil et s’y ouvrent comme d’habitude.",
+      "gain": {
+        "storage": "{{to}} pour les fichiers de livres (actuellement {{from}})",
+        "storageUnlimited": "Espace illimité pour les fichiers de livres (actuellement {{from}})",
+        "bookSize": "Livres jusqu’à {{to}} chacun (actuellement {{from}})",
+        "bookSizeUnlimited": "Livres de toute taille (actuellement jusqu’à {{from}})",
+        "aiNew": "IA intégrée avec {{to}} crédits par mois",
+        "aiMore": "{{to}} crédits d’IA intégrée par mois (actuellement {{from}})",
+        "aiUnlimited": "IA intégrée sans limite mensuelle"
       }
     }
   },
@@ -1037,8 +1109,6 @@
     "signOutNamed": "Déconnecter {{name}}",
     "signOutTitle": "Déconnecter {{name}} ?",
     "signOutBody": "{{name}} cesse aussitôt de synchroniser. Sa bibliothèque reste sur l’appareil, qui peut se reconnecter à tout moment.",
-    "signOutThisTitle": "Déconnecter cet appareil ?",
-    "signOutThisBody": "Cet appareil cesse de synchroniser. Votre bibliothèque reste ici, et vous pouvez vous reconnecter à tout moment.",
     "signOutFailed": "Impossible de déconnecter cet appareil.",
     "signingOut": "Déconnexion…",
     "cancel": "Annuler",

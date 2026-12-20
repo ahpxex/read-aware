@@ -108,7 +108,7 @@ function App() {
     const pluginsInitialized = initializePlugins();
     // Imported-font registry: populate + keep it observing its events.
     initializeUserFonts();
-    // No-ops until an account is connected (Data & Sync); off the boot path.
+    // No-ops until an account is connected (Settings → Account); off the boot path.
     const stopSync = startSyncScheduler();
     // The `ra` CLI may write this library while the app runs.
     const stopExternalChanges = watchExternalStoreChanges();
@@ -154,10 +154,10 @@ function App() {
   }, []);
 
   usePluginCommandShortcuts();
-  // Sign-in links (readaware://sync/login/…) land in Settings → Data & Sync.
+  // Sign-in links (readaware://sync/login/…) land in Settings → Account.
   useSyncLoginDeepLink();
-  // Post-checkout returns (readaware://billing/success) land there too — the
-  // panel's fresh account fetch shows the new plan, no sign-in step.
+  // Post-checkout returns (readaware://billing/success) land there too — a
+  // fresh account fetch shows the new plan, no sign-in step.
   useBillingReturnDeepLink();
 
   const [activeTopNav, setActiveTopNav] = useAtom(activeTopNavAtom);

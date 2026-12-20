@@ -43,6 +43,9 @@ if (process.env.SYNC_FLOW_HOOK_CASE === "1") {
       }),
     ];
     const sync = {
+      connected: false,
+      busy: false,
+      status: snapshot({ accountConnected: false, backend: null }),
       transports: [{ ref: "webdav:main", label: "WebDAV" }],
       finishConnect: async () => {
         connects++;

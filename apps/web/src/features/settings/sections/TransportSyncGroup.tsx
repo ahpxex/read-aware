@@ -68,7 +68,7 @@ export function TransportSyncGroup({
       working={flows.working}
       onSyncNow={() => void handleSyncNow()}
       onDisconnect={() => void flows.disconnect()}
-      onOpenDataSync={() => setSectionRequest("dataSync")}
+      onOpenAccount={() => setSectionRequest("account")}
       sync={flows.sync}
     />
   );

@@ -5,6 +5,7 @@
     "close": "Cerrar los ajustes"
   },
   "sections": {
+    "account": "Cuenta",
     "general": "General",
     "appearance": "Tema",
     "reading": "Lectura",
@@ -586,14 +587,11 @@
     },
     "connected": {
       "statusTitle": "Estado",
-      "planTitle": "Plan",
       "syncNow": "Sincronizar ahora",
       "disconnect": "Desconectar",
       "disconnectTitle": "¿Desconectar la sincronización?",
       "disconnectBody": "Este dispositivo conserva todos sus datos y solo deja de sincronizar. Reconéctate cuando quieras con la misma frase.",
       "cancel": "Cancelar",
-      "storageUsed": "{{used}} almacenados en el relé",
-      "storageUsedOfLimit": "{{used}} de {{limit}} almacenados en el relé",
       "plan": "Plan: {{tier}}"
     },
     "transport": {
@@ -623,7 +621,6 @@
       "staff": "Interno"
     },
     "billing": {
-      "upgrade": "Mejorar plan",
       "manage": "Gestionar suscripción",
       "failed": "No se pudo abrir la página de pago. Inténtalo de nuevo."
     },
@@ -715,6 +712,81 @@
         "preparingReview": "Preparando el resumen…",
         "migrating": "Comprobando y migrando complementos…",
         "restoring": "Fusionando la copia…"
+      }
+    },
+    "syncOff": {
+      "title": "La sincronización está desactivada",
+      "description": "Inicia sesión en la página Cuenta para tener tus libros, subrayados, notas y el punto de lectura en todos tus dispositivos."
+    },
+    "openAccount": "Abrir Cuenta",
+    "accountPage": {
+      "title": "Cuenta",
+      "description": "Tus libros, subrayados, notas y el punto de lectura, en cada dispositivo donde lees.",
+      "unsupported": "La cuenta y la sincronización vienen con la app de ReadAware para ordenador y móvil.",
+      "pitch": {
+        "title": "Sigue donde lo dejaste, en cualquier dispositivo",
+        "body": "Inicia sesión y tus libros, subrayados, notas y el punto de lectura te acompañan a cada dispositivo donde lees. Todo se cifra en este dispositivo antes de salir, así que solo tus dispositivos pueden leerlo.",
+        "free": "Gratis para empezar. Tu biblioteca nunca depende de una cuenta: se queda en este dispositivo pase lo que pase."
+      },
+      "identity": {
+        "signedIn": "Sesión iniciada en este dispositivo · cifrado de extremo a extremo",
+        "offline": "Tu plan y su uso aparecerán cuando vuelvas a estar en línea.",
+        "sessionEnded": "Este dispositivo cerró sesión, así que la sincronización está en pausa. Vuelve a iniciar sesión para continuar donde se quedó: todo lo de aquí está a salvo.",
+        "signOut": "Cerrar sesión"
+      },
+      "signOut": {
+        "title": "¿Cerrar sesión en este dispositivo?",
+        "body": "Este dispositivo conserva todos sus libros, subrayados y notas, y deja de sincronizar. Vuelve a iniciar sesión cuando quieras con la misma frase de contraseña.",
+        "confirm": "Cerrar sesión"
+      },
+      "transport": {
+        "title": "Sincronizando con {{label}}",
+        "titleUnavailable": "Sincronizando con un plugin",
+        "description": "Tu biblioteca se sincroniza con tu propio servidor mediante el plugin {{plugin}}. Los planes y el almacenamiento son para cuentas de ReadAware.",
+        "unavailable": "Tu biblioteca se sincronizaba mediante el plugin {{plugin}}, que está desactivado o eliminado. Vuelve a activarlo en Plugins o desconéctalo aquí para sincronizar de otra forma."
+      },
+      "delete": {
+        "title": "Eliminar cuenta",
+        "description": "Borra tu cuenta y todo lo sincronizado con ella. Los libros, notas e historial de lectura de este dispositivo se quedan."
+      }
+    },
+    "plan": {
+      "title": "Plan y uso",
+      "name": "Plan {{plan}}",
+      "free": "Sin suscripción",
+      "subscribed": "Suscripción mensual",
+      "granted": "Incluido con tu cuenta",
+      "staff": "Cuenta del equipo · sin límites",
+      "storage": {
+        "title": "Archivos de libros",
+        "used": "{{used}} guardados",
+        "ok": "{{used}} de {{limit}}",
+        "near": "Casi lleno · {{used}} de {{limit}}",
+        "full": "Lleno · {{used}} de {{limit}}"
+      },
+      "ai": {
+        "title": "IA integrada este mes",
+        "ok": "{{used}} de {{limit}} créditos",
+        "near": "Casi agotados · {{used}} de {{limit}} créditos",
+        "full": "Agotados hasta el mes que viene · {{used}} de {{limit}} créditos",
+        "unlimited": "{{used}} créditos · sin límite mensual"
+      }
+    },
+    "offer": {
+      "plan": "Plan {{plan}}",
+      "planWithPrice": "Plan {{plan}} · {{price}} al mes",
+      "upgradeTo": "Pasar a {{plan}}",
+      "changePlan": "Cambiar de plan",
+      "storageFull": "El espacio de tu biblioteca está lleno. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que haya sitio.",
+      "bookTooLarge": "Algunos libros superan lo que admite tu plan. Se quedan en este dispositivo y se abren aquí como siempre.",
+      "gain": {
+        "storage": "{{to}} para archivos de libros (ahora {{from}})",
+        "storageUnlimited": "Espacio ilimitado para archivos de libros (ahora {{from}})",
+        "bookSize": "Libros de hasta {{to}} cada uno (ahora {{from}})",
+        "bookSizeUnlimited": "Libros de cualquier tamaño (ahora hasta {{from}})",
+        "aiNew": "IA integrada con {{to}} créditos al mes",
+        "aiMore": "{{to}} créditos de IA integrada al mes (ahora {{from}})",
+        "aiUnlimited": "IA integrada sin límite mensual"
       }
     }
   },
@@ -1037,8 +1109,6 @@
     "signOutNamed": "Cerrar sesión en {{name}}",
     "signOutTitle": "¿Cerrar sesión en {{name}}?",
     "signOutBody": "{{name}} dejará de sincronizar al instante. Su biblioteca se queda en él y podrá volver a iniciar sesión cuando quiera.",
-    "signOutThisTitle": "¿Cerrar sesión en este dispositivo?",
-    "signOutThisBody": "Este dispositivo dejará de sincronizar. Tu biblioteca se queda aquí y puedes volver a iniciar sesión cuando quieras.",
     "signOutFailed": "No se pudo cerrar la sesión en ese dispositivo.",
     "signingOut": "Cerrando sesión…",
     "cancel": "Cancelar",

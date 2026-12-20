@@ -1,11 +1,13 @@
 /**
  * The account's devices, as pure presentation: one row per signed-in device
  * — its name (or, unnamed, its platform), a device icon, "This device" or
- * when it was last active, and a Sign out control behind a confirmation.
+ * when it was last active, and, for every other device, a Sign out control
+ * behind a confirmation. This device signs out from the account's own row on
+ * the Account page, so its row here has no second control for that.
  *
  * Split from `AccountDevicesGroup` (which reads the relay and runs the
  * sign-out) so every state — several devices, loading, a failed read, the
- * confirmation for this device or another — renders in Storybook.
+ * confirmation — renders in Storybook.
  */
 import { Devices, DeviceMobile, DeviceTablet, Globe, Laptop, type Icon } from "@phosphor-icons/react";
 import type { AccountDevice } from "@read-aware/core";
@@ -25,7 +27,7 @@ type AccountDevicesGroupViewProps = {
   /** The clock "last active" is measured against (fixed in stories). */
   now: number;
   onRetry: () => void;
-  /** The device whose sign-out is awaiting confirmation, if any. */
+  /** The other device whose sign-out is awaiting confirmation, if any. */
   confirming: AccountDevice | null;
   /** A sign-out is running; the confirmation is locked meanwhile. */
   signingOut: boolean;
@@ -96,14 +98,16 @@ export function AccountDevicesGroupView({
                       : activity
                   }
                   control={
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={t("settings:accountDevices.signOutNamed", { name })}
-                      onClick={() => onRequestSignOut(device)}
-                    >
-                      {t("settings:accountDevices.signOut")}
-                    </Button>
+                    device.current ? undefined : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t("settings:accountDevices.signOutNamed", { name })}
+                        onClick={() => onRequestSignOut(device)}
+                      >
+                        {t("settings:accountDevices.signOut")}
+                      </Button>
+                    )
                   }
                 />
               </li>
@@ -116,18 +120,10 @@ export function AccountDevicesGroupView({
         onClose={() => {
           if (!signingOut) onCancelSignOut();
         }}
-        title={
-          confirming?.current
-            ? t("settings:accountDevices.signOutThisTitle")
-            : t("settings:accountDevices.signOutTitle", { name: confirming ? nameOf(confirming) : "" })
-        }
+        title={t("settings:accountDevices.signOutTitle", { name: confirming ? nameOf(confirming) : "" })}
       >
         <div className="space-y-4">
-          <p>
-            {confirming?.current
-              ? t("settings:accountDevices.signOutThisBody")
-              : t("settings:accountDevices.signOutBody", { name: confirming ? nameOf(confirming) : "" })}
-          </p>
+          <p>{t("settings:accountDevices.signOutBody", { name: confirming ? nameOf(confirming) : "" })}</p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" disabled={signingOut} onClick={onCancelSignOut}>
               {t("settings:accountDevices.cancel")}

@@ -8,8 +8,9 @@
  *  - connected through one of this plugin's transports: Backend / Status /
  *    Books / E2E rows — the same grammar as the relay's group, minus account
  *    and plan, plus the reminder that a transport only syncs on request;
- *  - connected elsewhere (the relay, another plugin): a pointer to Data &
- *    Sync, because one profile holds exactly one sync binding.
+ *  - connected elsewhere (the relay, another plugin): a pointer to the
+ *    Account page, where that binding is signed out of, because one profile
+ *    holds exactly one sync binding.
  */
 import { Button, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
@@ -45,7 +46,8 @@ type TransportSyncGroupViewProps = {
   working: boolean;
   onSyncNow: () => void;
   onDisconnect: () => void;
-  onOpenDataSync: () => void;
+  /** Jump to the Account page, which signs out of the other binding. */
+  onOpenAccount: () => void;
   /** Handed to the connect dialog, which drives the passphrase ritual. */
   sync: ReturnType<typeof useSyncConnection>;
 };
@@ -80,7 +82,7 @@ function TransportSyncRows({
   working,
   onSyncNow,
   onDisconnect,
-  onOpenDataSync,
+  onOpenAccount,
   sync,
 }: TransportSyncGroupViewProps) {
   const { t } = useTranslation("settings");
@@ -96,8 +98,8 @@ function TransportSyncRows({
           title={t("dataSync.transport.backendTitle")}
           description={t("dataSync.transport.otherBackend")}
           control={
-            <Button size="sm" variant="outline" onClick={onOpenDataSync}>
-              {t("dataSync.transport.openDataSync")}
+            <Button size="sm" variant="outline" onClick={onOpenAccount}>
+              {t("dataSync.openAccount")}
             </Button>
           }
         />

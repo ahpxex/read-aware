@@ -5,6 +5,7 @@
     "close": "关闭设置"
   },
   "sections": {
+    "account": "账号",
     "general": "通用",
     "appearance": "主题",
     "reading": "阅读",
@@ -585,14 +586,11 @@
     },
     "connected": {
       "statusTitle": "状态",
-      "planTitle": "套餐",
       "syncNow": "立即同步",
       "disconnect": "断开",
       "disconnectTitle": "断开同步？",
       "disconnectBody": "本设备保留全部数据并停止同步。可随时用同一口令重新连接。",
       "cancel": "取消",
-      "storageUsed": "云端已用 {{used}}",
-      "storageUsedOfLimit": "云端已用 {{used}} / {{limit}}",
       "plan": "方案：{{tier}}"
     },
     "transport": {
@@ -622,7 +620,6 @@
       "staff": "内部"
     },
     "billing": {
-      "upgrade": "升级方案",
       "manage": "管理订阅",
       "failed": "打不开支付页面，请重试。"
     },
@@ -714,6 +711,81 @@
         "preparingReview": "正在汇总…",
         "migrating": "正在检查并迁移插件…",
         "restoring": "正在合并备份…"
+      }
+    },
+    "syncOff": {
+      "title": "同步未开启",
+      "description": "在「账号」页登录后，你的书、划线、笔记和阅读位置会出现在每台设备上。"
+    },
+    "openAccount": "打开「账号」",
+    "accountPage": {
+      "title": "账号",
+      "description": "你的书、划线、笔记和阅读位置，在你读书的每台设备上。",
+      "unsupported": "账号与同步需在 ReadAware 桌面版或手机版应用中使用。",
+      "pitch": {
+        "title": "换台设备，接着往下读",
+        "body": "登录后，你的书、划线、笔记和阅读位置会跟着你到每一台读书的设备上。所有内容在离开本设备前就已加密，只有你的设备能读取。",
+        "free": "免费即可开始。书库从不依赖账号——无论如何都会留在本设备上。"
+      },
+      "identity": {
+        "signedIn": "已在本设备登录 · 端到端加密",
+        "offline": "恢复联网后会显示你的方案和用量。",
+        "sessionEnded": "本设备已退出登录，同步暂停。重新登录即可从中断处继续——本设备上的内容都在。",
+        "signOut": "退出登录"
+      },
+      "signOut": {
+        "title": "在本设备退出登录？",
+        "body": "本设备会保留所有书、划线和笔记，只是不再同步。随时可以用同一口令重新登录。",
+        "confirm": "退出登录"
+      },
+      "transport": {
+        "title": "通过 {{label}} 同步",
+        "titleUnavailable": "通过插件同步",
+        "description": "你的书库通过 {{plugin}} 插件同步到你自己的服务器。方案和存储空间只适用于 ReadAware 账号。",
+        "unavailable": "你的书库原本通过 {{plugin}} 插件同步，但该插件已停用或移除。可以在「插件」中重新启用，或在这里断开，改用其他方式同步。"
+      },
+      "delete": {
+        "title": "删除账号",
+        "description": "清除你的账号及其同步的全部内容。本设备上的书、笔记和阅读记录会保留。"
+      }
+    },
+    "plan": {
+      "title": "方案与用量",
+      "name": "方案：{{plan}}",
+      "free": "无订阅",
+      "subscribed": "按月订阅",
+      "granted": "随账号附赠",
+      "staff": "内部账号 · 不设上限",
+      "storage": {
+        "title": "书籍文件",
+        "used": "已存 {{used}}",
+        "ok": "{{used}} / {{limit}}",
+        "near": "快满了 · {{used}} / {{limit}}",
+        "full": "已满 · {{used}} / {{limit}}"
+      },
+      "ai": {
+        "title": "本月内置 AI",
+        "ok": "{{used}} / {{limit}} credits",
+        "near": "快用完了 · {{used}} / {{limit}} credits",
+        "full": "本月已用完 · {{used}} / {{limit}} credits",
+        "unlimited": "{{used}} credits · 不设月度上限"
+      }
+    },
+    "offer": {
+      "plan": "{{plan}} 方案",
+      "planWithPrice": "{{plan}} 方案 · 每月 {{price}}",
+      "upgradeTo": "升级到 {{plan}}",
+      "changePlan": "更换方案",
+      "storageFull": "书库空间已满。阅读、笔记和下载照常可用；新加入的书会先留在本设备，等有空间再上传。",
+      "bookTooLarge": "有些书超出了当前方案能同步的大小。它们会留在本设备上，照常打开。",
+      "gain": {
+        "storage": "书籍文件空间 {{to}}（现为 {{from}}）",
+        "storageUnlimited": "书籍文件空间不限（现为 {{from}}）",
+        "bookSize": "单本书最大 {{to}}（现为 {{from}}）",
+        "bookSizeUnlimited": "单本书不限大小（现为最大 {{from}}）",
+        "aiNew": "内置 AI，每月 {{to}} credits",
+        "aiMore": "内置 AI 每月 {{to}} credits（现为 {{from}}）",
+        "aiUnlimited": "内置 AI，不设月度上限"
       }
     }
   },
@@ -1057,8 +1129,6 @@
     "signOutNamed": "让 {{name}} 退出登录",
     "signOutTitle": "让 {{name}} 退出登录？",
     "signOutBody": "{{name}} 会立即停止同步。书库仍留在该设备上，之后可随时重新登录。",
-    "signOutThisTitle": "在本设备退出登录？",
-    "signOutThisBody": "本设备将停止同步。书库仍留在这里，你可以随时重新登录。",
     "signOutFailed": "无法让该设备退出登录。",
     "signingOut": "正在退出登录…",
     "cancel": "取消",

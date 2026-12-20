@@ -1,14 +1,16 @@
 /**
  * App-level listener for the billing return deep link: when
  * readaware://billing/success lands (the relay's post-checkout page fired
- * it), steer the UI to Settings → Data & Sync — the panel fetches the
- * account fresh on mount, so the new plan shows without any sign-in step.
+ * it), steer the UI to Settings → Account and ask the relay for the account
+ * again, so the new plan shows without any sign-in step — even on a page that
+ * was already open when the buyer left for checkout.
  * Mounted once in App; a no-op outside the Tauri shell.
  */
 import { useEffect } from "react";
 import { useSetAtom } from "jotai";
 import { isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
+import { refreshSyncAccountInfo } from "../../../platform/sync/account-info";
 import { subscribeBillingReturns } from "../../../platform/sync/billing-return-link";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "../../../state/ui";
 
@@ -26,7 +28,10 @@ export function useBillingReturnDeepLink(): void {
     // Delivery is at-least-once; opening an already-open panel is idempotent.
     subscribeBillingReturns(() => {
       if (disposed) return;
-      setSectionRequest("dataSync");
+      // The webhook has fulfilled the plan by the time the buyer returns;
+      // a failed re-read is logged by the store and the page keeps its last.
+      void refreshSyncAccountInfo();
+      setSectionRequest("account");
       setSettingsOpen(true);
     })
       .then((unlisten) => {

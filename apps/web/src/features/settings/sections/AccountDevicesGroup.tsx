@@ -2,12 +2,14 @@
  * The account's device list: every device signed in to the connected
  * ReadAware account, and signing one out. Shown only for a relay connection
  * the relay still honors — a plugin transport has no account, and a rejected
- * session cannot read the list (its Status row offers the sign-in instead).
+ * session cannot read the list (the account row above offers the sign-in
+ * instead).
  *
  * Signing out another device ends its session on the relay; it stops
- * syncing at once and shows itself signed out. Signing out THIS device is a
- * disconnect, the same as the account row's, so the local credentials go too.
- * The rows themselves are `AccountDevicesGroupView`.
+ * syncing at once and shows itself signed out. THIS device signs out from the
+ * account row on the same page, which also clears its local credentials, so
+ * the list offers sign-out for the others only. The rows themselves are
+ * `AccountDevicesGroupView`.
  */
 import { useState } from "react";
 import type { AccountDevice } from "@read-aware/core";
@@ -53,8 +55,7 @@ export function AccountDevicesGroup() {
     const device = confirming;
     if (!device) return;
     try {
-      if (device.current) await sync.disconnect();
-      else await devices.signOut(device);
+      await devices.signOut(device);
       setConfirming(null);
     } catch (error) {
       log.error("device sign-out failed", error);

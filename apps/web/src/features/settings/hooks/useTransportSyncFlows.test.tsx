@@ -82,14 +82,14 @@ if (process.env.SYNC_TRANSPORT_FLOW_HOOK_CASE === "1") {
       });
 
       // Routing: a transport connect navigates to the plugin's own section, a
-      // relay connect to Data & Sync; disconnect follows the bound backend.
+      // relay connect to the Account page; disconnect follows the bound backend.
       expect(syncFlowSection({ action: "connect", transportRef: webdav.ref })).toBe("plugin:webdav-sync");
-      expect(syncFlowSection({ action: "connect" })).toBe("dataSync");
-      expect(syncFlowSection({ action: "disconnect" })).toBe("dataSync");
+      expect(syncFlowSection({ action: "connect" })).toBe("account");
+      expect(syncFlowSection({ action: "disconnect" })).toBe("account");
       status = snapshot({ backend: "transport", transportRef: webdav.ref });
       expect(syncFlowSection({ action: "disconnect" })).toBe("plugin:webdav-sync");
       status = snapshot({ backend: "transport", transportRef: "plugin:gone:main" });
-      expect(syncFlowSection({ action: "disconnect" })).toBe("dataSync");
+      expect(syncFlowSection({ action: "disconnect" })).toBe("account");
       status = snapshot({ accountConnected: false, backend: null });
 
       let request!: Promise<HostSyncFlowReceipt>, refused: unknown;

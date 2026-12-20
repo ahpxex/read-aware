@@ -34,11 +34,12 @@ async function remote<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 /**
- * Which settings section owns a sync flow's dialogs. Relay flows (sign-in,
- * account deletion, billing) live in Data & Sync; a plugin transport's connect
- * and disconnect live on that plugin's own settings page, so the flow
- * navigates there. A disconnect while the bound transport's plugin is gone
- * (disabled, uninstalled) has no plugin page — Data & Sync keeps that one.
+ * Which settings section owns a sync flow's dialogs. Account flows (sign-in,
+ * sign-out, account deletion, billing) live on the Account page; a plugin
+ * transport's connect and disconnect live on that plugin's own settings page,
+ * so the flow navigates there. A disconnect while the bound transport's plugin
+ * is gone (disabled, uninstalled) has no plugin page — the Account page keeps
+ * that one.
  */
 export function syncFlowSection(request?: HostSyncFlowRequest): WorkspaceSettingsSection {
   const status = getSyncStatusSnapshot();
@@ -49,7 +50,7 @@ export function syncFlowSection(request?: HostSyncFlowRequest): WorkspaceSetting
         ? status.transportRef
         : null;
   const transport = ref ? findSyncTransport(ref) : null;
-  return transport ? `plugin:${transport.pluginId}` : "dataSync";
+  return transport ? `plugin:${transport.pluginId}` : "account";
 }
 export const hostSyncFlows = new SyncFlowController(
   (signal, origin, request) =>

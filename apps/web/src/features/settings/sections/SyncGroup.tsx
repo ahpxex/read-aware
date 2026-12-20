@@ -1,28 +1,29 @@
 /**
- * The Sync group's container: the live connection, the relay's account info,
- * the outbox backlogs, and the billing round-trips. The rows themselves are
- * `SyncAccountGroupView`.
+ * The Data & Sync panel's Sync group, as a container: the live connection,
+ * the outbox backlogs, the relay's account numbers (only to tell whether a
+ * limit is why books wait), and the billing hand-off a plan offer starts. The
+ * rows themselves are `SyncGroupView`; the account itself is the Account page.
  */
-import { useEffect } from "react";
-import { useAtom, useSetAtom } from "jotai";
+import { useSetAtom } from "jotai";
+import { useSyncExternalStore } from "react";
 import { ERR_SYNC_QUOTA } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { describeSyncNowFailure } from "../lib/sync-failure-copy";
 import { isTauri } from "../../../platform/environment";
 import { createLogger } from "../../../platform/logger";
-import { getRelayUploadLimit } from "../../../platform/sync/sync-scheduler";
-import { settingsSectionRequestAtom, syncLoginTokenAtom } from "../../../state/ui";
+import { getRelayUploadLimit, subscribeSyncStatus } from "../../../platform/sync/sync-scheduler";
+import { settingsSectionRequestAtom } from "../../../state/ui";
 import { useBlobBookTitle, useSyncBacklog, useSyncBookBacklog } from "../../sync";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
+import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
-import { useSyncAccountFlows } from "../hooks/useSyncAccountFlows";
-import { SyncAccountGroupView } from "./SyncAccountGroupView";
+import { SyncGroupView } from "./SyncGroupView";
 
 const log = createLogger("sync");
 
-export function SyncAccountGroup() {
+export function SyncGroup() {
   const { t } = useTranslation("settings");
   const { toast } = useToast();
   const sync = useSyncConnection();
@@ -30,34 +31,17 @@ export function SyncAccountGroup() {
 
   const backlog = useSyncBacklog(sync.connected);
   const bookBacklog = useSyncBookBacklog(sync.connected);
-  // Account info (email, plan, usage) is the relay's — a transport connection
-  // has no account to ask about.
+  const uploadLimit = useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit);
+  // Account numbers are the relay's — a transport connection has no account.
   const accountInfo = useSyncAccountInfo(
     sync.connected && sync.connectedTransport === null,
-    sync.status.lastErrorCode === ERR_SYNC_QUOTA,
+    uploadLimit === ERR_SYNC_QUOTA,
   );
   const purchaseAllowed = useExternalPurchaseAllowed();
-  const flows = useSyncAccountFlows(sync, purchaseAllowed);
-  const { setConnectOpen } = flows;
+  const purchase = usePlanPurchase(purchaseAllowed);
   const movingBookTitle = useBlobBookTitle(
     sync.status.state === "syncing" ? (sync.status.progress?.blobKey ?? null) : null,
   );
-
-  // A deep-linked sign-in token opens the connect dialog, which consumes the
-  // atom itself. Already connected — with a session the relay still honors —
-  // the link has nothing left to do; a rejected session is exactly what the
-  // link re-establishes, so it opens the dialog like a first sign-in.
-  const [linkToken, setLinkToken] = useAtom(syncLoginTokenAtom);
-  const { connected } = sync;
-  const sessionRejected = sync.status.state === "unauthenticated";
-  useEffect(() => {
-    if (!linkToken) return;
-    if (connected && !sessionRejected) {
-      setLinkToken(null);
-      return;
-    }
-    setConnectOpen(true);
-  }, [linkToken, connected, sessionRejected, setLinkToken, setConnectOpen, sync.busy]);
 
   const handleSyncNow = async () => {
     try {
@@ -75,33 +59,24 @@ export function SyncAccountGroup() {
   };
 
   return (
-    <SyncAccountGroupView
+    <SyncGroupView
       // The web shell has no store and no sync — keep the pre-sync placeholder.
       supported={isTauri()}
-      connected={sync.connected}
       status={sync.status}
-      profile={sync.profile}
       accountInfo={accountInfo}
       backlog={backlog}
       bookBacklog={bookBacklog}
       movingBookTitle={movingBookTitle}
-      connectOpen={flows.connectOpen}
-      onConnectOpenChange={flows.setConnectOpen}
-      disconnectOpen={flows.disconnectOpen}
-      onDisconnectOpenChange={flows.setDisconnectOpen}
-      deleteAccountOpen={flows.deleteAccountOpen}
-      onDeleteAccountOpenChange={flows.setDeleteAccountOpen}
-      deletingAccount={flows.working}
-      onDeleteAccount={() => void flows.deleteAccount()}
       onSyncNow={() => void handleSyncNow()}
-      onDisconnect={() => void flows.disconnect()}
+      onOpenAccount={() => setSectionRequest("account")}
       // A transport's own page is a real settings section (`plugin:<id>`),
       // so the pointer row is a section jump, not a nested dialog.
       onOpenTransportSettings={(pluginId) => setSectionRequest(`plugin:${pluginId}`)}
       purchaseAllowed={purchaseAllowed}
-      onOpenPortal={() => void flows.openPortal()}
-      onOpenUpgrade={() => void flows.openUpgrade()}
-      sync={flows.sync}
+      purchaseBusy={purchase.working}
+      onCheckout={(plan) => void purchase.checkout(plan)}
+      onOpenPortal={() => void purchase.openPortal()}
+      sync={sync}
     />
   );
 }

@@ -1,7 +1,7 @@
 /**
  * App-level listener for sync sign-in deep links: when a
  * readaware://sync/login/<token> lands (cold start or while running), stash
- * the token and steer the UI to Settings → Data & Sync, where the connect
+ * the token and steer the UI to Settings → Account, where the connect
  * dialog picks it up and jumps straight to the passphrase step. Mounted once
  * in App; a no-op outside the Tauri shell.
  */
@@ -31,7 +31,7 @@ export function useSyncLoginDeepLink(): void {
       if (disposed || seen.has(token)) return;
       seen.add(token);
       setSyncLoginToken(token);
-      setSectionRequest("dataSync");
+      setSectionRequest("account");
       setSettingsOpen(true);
     })
       .then((unlisten) => {

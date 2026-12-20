@@ -5,8 +5,13 @@
  * they are written out here instead — one per state the surfaces have to
  * render. Story-only; nothing in the product imports this.
  */
+import { STAFF_LIMITS, syncPlan, type SyncTier } from "@read-aware/core";
+import type { SyncAccountInfo } from "../../../platform/sync/account-info";
 import type { SyncCycleProgress } from "../../../platform/sync/sync-engine";
 import type { SyncStatusSnapshot } from "../../../platform/sync/sync-scheduler";
+import type { SyncProfile } from "../../../platform/sync/sync-store";
+import type { RegisteredSyncTransport } from "../../../platform/sync/transport-registry";
+import type { SyncBookBacklogRow } from "../hooks/useSyncStatus";
 
 /** A fixed instant, so "last synced at" never drifts between renders. */
 export const LAST_SYNC = new Date(2026, 5, 28, 20, 14).getTime();
@@ -138,3 +143,60 @@ export const disabled = snapshot({
 
 /** Work still owed to the relay, as the popover polls it. */
 export const backlog = { events: 214, blobs: 3 };
+
+const MiB = 1024 * 1024;
+
+/**
+ * The relay's account as the Account page and Data & Sync read it, on a
+ * plan from the shared catalog (staff takes the catalog's staff limits).
+ */
+export function accountInfo(tier: SyncTier, patch: Partial<SyncAccountInfo> = {}): SyncAccountInfo {
+  return {
+    email: "reader@example.com",
+    blobBytesUsed: 31 * MiB,
+    eventsUsed: 18_402,
+    aiCreditsUsed: tier === "pro" || tier === "max" ? 1_240 : 0,
+    tier,
+    hasBilling: tier !== "free" && tier !== "staff",
+    limits: tier === "staff" ? STAFF_LIMITS : syncPlan(tier).limits,
+    ...patch,
+  };
+}
+
+/** A book in the per-book upload backlog, waiting to upload by default. */
+export function bookRow(bookId: string, title: string, patch: Partial<SyncBookBacklogRow> = {}): SyncBookBacklogRow {
+  return {
+    bookId,
+    title,
+    byteSize: 18 * MiB,
+    pushState: "pending",
+    lastError: null,
+    localBytes: true,
+    ...patch,
+  };
+}
+
+/** The persisted profile of a device connected to the relay. */
+export const relayProfile: SyncProfile = {
+  syncEnabled: true,
+  remoteAccountId: "acct_9f4c2b7ae1d0",
+  encryptionKeyRef: "key_local",
+  lastPushAt: "2026-06-28T20:14:00.000Z",
+  lastPullAt: "2026-06-28T20:14:00.000Z",
+};
+
+/** A registered plugin backend (the WebDAV plugin's). */
+export const webdavTransport: RegisteredSyncTransport = {
+  ref: "plugin:webdav-sync:webdav",
+  pluginId: "webdav-sync",
+  transportId: "webdav",
+  generation: 0,
+  label: "WebDAV",
+  open: () => Promise.reject(new Error("storybook stand-in")),
+};
+
+/** Connected through the WebDAV plugin (its transport registered unless patched). */
+export const viaWebdav = {
+  profile: { ...relayProfile, remoteAccountId: "transport:webdav-sync:webdav:dav.example.com/readaware" },
+  connectedTransport: { ref: webdavTransport.ref, endpointId: "dav.example.com/readaware" },
+};

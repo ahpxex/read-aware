@@ -102,6 +102,8 @@ test("each device shows by its name, or unnamed by its platform, with this devic
   const signOut = dom.window.document.querySelector<HTMLButtonElement>("button[aria-label='Sign out iPhone']")!;
   await act(async () => signOut.click());
   expect(requested).toEqual(["phone"]);
+  // This device signs out from the account's own row, not from the list.
+  expect(dom.window.document.querySelector('li[aria-label="Ada\'s MacBook Pro"] button')).toBeNull();
 });
 
 test("a failed read offers a retry only when retrying can help", async () => {

@@ -1,6 +1,7 @@
 import { AppError } from "./errors";
 
 export const WORKSPACE_SETTINGS_SECTIONS = [
+  "account",
   "general",
   "appearance",
   "reading",

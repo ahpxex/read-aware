@@ -123,11 +123,6 @@ export const ConfirmSignOut: Story = {
   args: { confirming: iphone },
 };
 
-/** Signing out this device is a disconnect: the copy says the library stays here. */
-export const ConfirmSignOutThisDevice: Story = {
-  args: { confirming: thisMac },
-};
-
 /** The sign-out is running: the confirmation is locked until it ends. */
 export const SigningOut: Story = {
   args: { confirming: pixel, signingOut: true },

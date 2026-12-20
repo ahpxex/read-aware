@@ -1,8 +1,15 @@
 import { useId, useState } from "react";
+import { useHeldValue } from "../../../hooks/useHeldValue";
 import { useTranslation } from "../../../i18n";
 import type { ChatActivityPart } from "../lib/chat-activity";
-import type { ChatToolPart } from "../lib/chat-types";
 import { useChatToolLabel } from "./useChatToolLabel";
+
+/**
+ * How long the group's header keeps naming one step. Tools often finish in a
+ * few milliseconds; without the hold, "Searching the text" and "Thinking…"
+ * would flicker through the header faster than anyone can read them.
+ */
+const STEP_LABEL_HOLD_MS = 600;
 
 /**
  * The activity group stays open while the model is working in it (a tool is
@@ -14,16 +21,17 @@ export function useChatActivity(part: ChatActivityPart, streaming: boolean, thin
   const { t } = useTranslation("ai");
   const contentId = useId();
   const [override, setOverride] = useState<boolean | undefined>(undefined);
-  const tools = part.parts.filter((step): step is ChatToolPart => step.type === "tool");
-  const running = streaming ? tools.find((step) => step.state === "running") : undefined;
-  const label = useChatToolLabel(running?.tool);
-  const failed = tools.filter((step) => step.state === "error").length;
-  const busy = Boolean(running) || thinking || Boolean(pendingStatus);
+  const running = streaming ? part.tools.find((step) => step.state === "running") : undefined;
+  const runningLabel = useChatToolLabel(running?.tool);
+  const step = useHeldValue(running ? runningLabel : thinking ? t("chat.thinking") : pendingStatus, STEP_LABEL_HOLD_MS);
+  const failed = part.tools.filter((tool) => tool.state === "error").length;
+  const busy = step !== undefined;
   const live = busy && !part.precedesProse;
   const expanded = override ?? live;
+  const settledLabel = part.tools.length > 0 ? t("chat.tools.calls", { count: part.tools.length }) : t("chat.thought");
   const summary = [
-    running ? label : thinking ? t("chat.thinking") : pendingStatus,
-    t("chat.tools.calls", { count: tools.length }),
+    step,
+    part.tools.length > 0 || !busy ? settledLabel : null,
     failed ? t("chat.tools.failures", { count: failed }) : null,
   ]
     .filter(Boolean)

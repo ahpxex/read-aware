@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
-import { Caption, EmptyState, ScrollArea, Spinner } from "@read-aware/ui";
+import { EmptyState, ScrollArea, Spinner } from "@read-aware/ui";
 import { useTranslation } from "../../../i18n";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
+import { ChatActivityStatus } from "./ChatActivityStatus";
 import { ChatMessageItem } from "./ChatMessageItem";
 
 type ChatTranscriptProps = {
@@ -20,12 +21,17 @@ type ChatTranscriptProps = {
   emptyState?: ReactNode;
 };
 
-/** The quiet activity row shown while the model is between visible outputs. */
+/**
+ * The quiet activity row shown while the model is between visible outputs and
+ * has no activity group to say so. The leading space is the group's caret: when
+ * the first thought or call arrives, the group's header takes this row's place
+ * with the spinner and label exactly where they were.
+ */
 function ThinkingRow({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 text-fg-muted">
-      <Spinner size="sm" />
-      <Caption>{label}</Caption>
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="w-3 shrink-0" aria-hidden="true" />
+      <ChatActivityStatus label={label} />
     </div>
   );
 }
@@ -83,7 +89,14 @@ export function ChatTranscript({
   // no tool row behind, only the cards).
   const lastPart = streamingParts[streamingParts.length - 1];
   const waitingForUser = lastPart?.type === "interaction" && lastPart.state === "pending";
-  const hasToolActivity = streamingParts.some((part) => part.type === "tool");
+  // Reasoning or a call puts the activity group on screen, and its header
+  // carries the waiting state from then on.
+  const hasActivity = streamingParts.some(
+    (part) => part.type === "tool" || (part.type === "thinking" && part.text.trim().length > 0),
+  );
+  const hasVisibleOutput = streamingParts.some(
+    (part) => part.type !== "thinking" && (part.type !== "text" || part.text.trim().length > 0),
+  );
   const awaitingNextRound =
     isStreaming &&
     (lastPart?.type === "tool" ||
@@ -116,7 +129,7 @@ export function ChatTranscript({
           pendingStatus={awaitingNextRound ? (status ?? t("chat.thinking")) : undefined}
         />
       ) : null}
-      {!waitingForUser && (streamingParts.length === 0 || (awaitingNextRound && !hasToolActivity)) && (
+      {!waitingForUser && !hasActivity && (!hasVisibleOutput || awaitingNextRound) && (
         <ThinkingRow label={status ?? t("chat.thinking")} />
       )}
     </>

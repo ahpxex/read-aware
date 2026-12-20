@@ -1,12 +1,19 @@
 import { CaretRight, WarningCircle } from "@phosphor-icons/react";
-import { Button, Caption, Spinner } from "@read-aware/ui";
+import { Button, Caption, Collapse } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useChatActivity } from "../hooks/useChatActivity";
 import type { ChatActivityPart } from "../lib/chat-activity";
-import { ChatThinking } from "./ChatThinking";
+import { ChatActivityStatus } from "./ChatActivityStatus";
+import { ChatThinking, ChatThinkingTail, ChatThoughtText } from "./ChatThinking";
 import { ChatToolStep } from "./ChatToolStep";
 
-/** Compact chat disclosure; uses the same Button as the existing trace rows. */
+/**
+ * The work behind a reply — its reasoning and tool calls — in one compact
+ * disclosure that keeps its place from the turn's first thought to its last
+ * call. The reasoning sits first, the calls follow in order, and while the
+ * model thinks its live tail streams at the bottom, where the work is
+ * happening. Opening and folding glide rather than snap.
+ */
 export function ChatActivity({
   part,
   streaming,
@@ -24,6 +31,7 @@ export function ChatActivity({
     thinking,
     pendingStatus,
   );
+  const hasTools = part.tools.length > 0;
   return (
     <div className="min-w-0" data-chat-activity>
       <Button
@@ -40,27 +48,33 @@ export function ChatActivity({
           aria-hidden="true"
         />
         {busy ? (
-          <Spinner size="sm" className="mx-0.5 h-3 w-3 shrink-0" />
-        ) : failed > 0 ? (
-          <WarningCircle size={12} className="shrink-0" aria-hidden="true" />
-        ) : null}
-        <Caption className="min-w-0 truncate text-fg-subtle">{summary}</Caption>
+          <ChatActivityStatus label={summary} />
+        ) : (
+          <>
+            {failed > 0 && <WarningCircle size={12} className="shrink-0" aria-hidden="true" />}
+            <Caption className="min-w-0 truncate text-fg-subtle">{summary}</Caption>
+          </>
+        )}
       </Button>
-      {expanded && (
-        <div id={contentId} className="ml-1.5 mt-2 space-y-2 border-l border-border pl-3">
-          {part.parts.map((step, index) =>
-            step.type === "tool" ? (
-              <ChatToolStep key={step.id} part={step} defaultExpanded={live} />
+      <Collapse id={contentId} open={expanded} lazy>
+        <div className="ml-1.5 mt-2 space-y-2 border-l border-border pl-3">
+          {!hasTools ? (
+            thinking ? (
+              <ChatThinkingTail text={part.thought} />
             ) : (
-              <ChatThinking
-                key={`thinking-${index}`}
-                text={step.text}
-                streaming={thinking && index === part.parts.length - 1}
-              />
-            ),
+              <ChatThoughtText text={part.thought} />
+            )
+          ) : (
+            <>
+              {part.thought && <ChatThinking text={part.thought} />}
+              {part.tools.map((step) => (
+                <ChatToolStep key={step.id} part={step} liveTrace={live} />
+              ))}
+              {thinking && <ChatThinkingTail text={part.thought} />}
+            </>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

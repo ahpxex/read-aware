@@ -47,29 +47,15 @@ export function appendStreamChunk(parts: ChatAssistantPart[], chunk: ChatStreamC
       return [...parts, { type: chunk.type, text: chunk.text }];
     }
     case "thinking": {
+      // Each reasoning run stays where it happened, like prose: a part never
+      // moves once it is in the timeline. The UI presents all runs as one
+      // disclosure (groupChatActivity), and finalizeParts merges them for
+      // persistence.
       const last = parts[parts.length - 1];
       if (last?.type === "thinking") {
         return [...parts.slice(0, -1), { ...last, text: last.text + chunk.text }];
       }
-      // A tool round can produce another reasoning run. Keep one disclosure for
-      // the whole assistant turn, moving it to the active point in the timeline
-      // so it still streams in the right place instead of stacking repeated
-      // "Thought process" rows around every tool call.
-      const priorThoughts = parts.filter(
-        (part): part is Extract<ChatAssistantPart, { type: "thinking" }> => part.type === "thinking",
-      );
-      const priorText = priorThoughts
-        .map((part) => part.text.trim())
-        .filter(Boolean)
-        .join("\n\n");
-      const withoutThoughts = parts.filter((part) => part.type !== "thinking");
-      return [
-        ...withoutThoughts,
-        {
-          type: "thinking",
-          text: priorText ? `${priorText}\n\n${chunk.text}` : chunk.text,
-        },
-      ];
+      return [...parts, { type: "thinking", text: chunk.text }];
     }
     case "tool": {
       if (chunk.phase === "start") {
@@ -154,7 +140,22 @@ function dedupeThinkingParagraphs(text: string): string {
   return paragraphs.join("\n\n");
 }
 
-/** Collapse provider/tool-round reasoning runs into one turn-level disclosure. */
+/**
+ * Every reasoning run of a turn as one text, in order. Settled turns also drop
+ * paragraphs a later run repeated word for word (providers re-send a summary
+ * after each tool round); a live turn keeps them, so the text never shrinks
+ * while it streams.
+ */
+export function mergeThinkingText(parts: ChatAssistantPart[], dedupe = false): string {
+  const text = parts
+    .filter((part): part is Extract<ChatAssistantPart, { type: "thinking" }> => part.type === "thinking")
+    .map((part) => part.text.trim())
+    .filter(Boolean)
+    .join("\n\n");
+  return dedupe ? dedupeThinkingParagraphs(text) : text;
+}
+
+/** Collapse provider/tool-round reasoning runs into one part, at the last run's place. */
 export function consolidateThinkingParts(parts: ChatAssistantPart[], dedupe = false): ChatAssistantPart[] {
   let lastThinkingIndex = -1;
   for (let index = parts.length - 1; index >= 0; index--) {
@@ -164,12 +165,7 @@ export function consolidateThinkingParts(parts: ChatAssistantPart[], dedupe = fa
     }
   }
   if (lastThinkingIndex < 0) return parts;
-  const text = parts
-    .filter((part): part is Extract<ChatAssistantPart, { type: "thinking" }> => part.type === "thinking")
-    .map((part) => part.text.trim())
-    .filter(Boolean)
-    .join("\n\n");
-  const mergedText = dedupe ? dedupeThinkingParagraphs(text) : text;
+  const mergedText = mergeThinkingText(parts, dedupe);
   const consolidated: ChatAssistantPart[] = [];
   for (const [index, part] of parts.entries()) {
     if (part.type !== "thinking") {

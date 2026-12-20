@@ -129,7 +129,7 @@ describe("tool trace assembly", () => {
 });
 
 describe("thinking stream assembly", () => {
-  test("keeps one disclosure across tool rounds and removes exact repeated paragraphs", () => {
+  test("keeps each reasoning run in place while streaming and settles them into one without repeats", () => {
     let parts: ChatAssistantPart[] = [];
     parts = appendStreamChunk(parts, { type: "thinking", text: "I should inspect the chapter." });
     parts = appendStreamChunk(parts, {
@@ -146,8 +146,8 @@ describe("thinking stream assembly", () => {
     });
     parts = appendStreamChunk(parts, { type: "thinking", text: "I should inspect the chapter." });
 
-    expect(parts.filter((part) => part.type === "thinking")).toHaveLength(1);
-    expect(parts[parts.length - 1]?.type).toBe("thinking");
+    // Nothing moves once streamed: the first run keeps its place before the call.
+    expect(parts.map((part) => part.type)).toEqual(["thinking", "tool", "thinking"]);
 
     const settled = finalizeParts(parts);
     const thought = settled.find((part) => part.type === "thinking");

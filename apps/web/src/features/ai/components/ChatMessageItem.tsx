@@ -1,13 +1,10 @@
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
-import { consolidateThinkingParts } from "../lib/chat-stream";
 import { groupChatActivity } from "../lib/chat-activity";
 import { AttachmentChip } from "./AttachmentChip";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { ChatActivity } from "./ChatActivity";
 import { ChatMessageActions, ChatMessageError } from "./ChatMessageActions";
 import { ChatInteractionPrompt } from "./ChatInteractionPrompt";
-import { ChatThinking } from "./ChatThinking";
-import { ChatToolStep } from "./ChatToolStep";
 import { Markdown } from "./Markdown";
 import { ReferenceStack } from "./references/ReferenceStack";
 
@@ -64,10 +61,9 @@ export function ChatMessageItem({
       : message.content
         ? [{ type: "text", text: message.content }]
         : [];
-  // Older persisted turns may predate turn-level reasoning consolidation.
-  const parts = consolidateThinkingParts(rawParts, !streaming);
-  const lastPart = parts.at(-1);
-  const visibleParts = groupChatActivity(parts);
+  const lastPart = rawParts.at(-1);
+  // Settled turns also drop reasoning paragraphs a later round repeated.
+  const visibleParts = groupChatActivity(rawParts, { dedupeThought: !streaming });
 
   return (
     <div className="group/message flex max-w-full flex-col gap-2">
@@ -83,17 +79,11 @@ export function ChatMessageItem({
             />
           );
         }
-        if (part.type === "tool") {
-          return <ChatToolStep key={part.id} part={part} />;
-        }
         if (part.type === "reference") {
           return <ReferenceStack key={part.id} part={part} />;
         }
         if (part.type === "interaction") {
           return <ChatInteractionPrompt key={part.id} part={part} />;
-        }
-        if (part.type === "thinking") {
-          return <ChatThinking key={index} text={part.text} streaming={streaming && part === lastPart} />;
         }
         return (
           <div key={index} className="max-w-full">

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChatThinking } from "./ChatThinking";
+import { ChatThinking, ChatThinkingTail } from "./ChatThinking";
 
 // Long enough to overflow the streaming tail's max-h-24 window — that's what
 // arms the top fade mask.
@@ -26,18 +26,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mid-stream: a loading glyph accompanies the live, bottom-anchored thought tail. */
-export const Streaming: Story = {
-  args: { streaming: true },
+/** Settled: the "Thought process" disclosure glides open and shut. */
+export const Settled: Story = {};
+
+/** Mid-stream: the live, bottom-anchored tail, its top fading once it overflows. */
+export const StreamingTail: Story = {
+  render: (args) => <ChatThinkingTail text={args.text} />,
 };
 
 /** A short streaming thought: no overflow yet, so no fade mask on the first lines. */
-export const StreamingShort: Story = {
-  args: {
-    streaming: true,
-    text: "Checking the reader's highlights before answering.",
-  },
+export const StreamingTailShort: Story = {
+  render: () => <ChatThinkingTail text="Checking the reader's highlights before answering." />,
 };
-
-/** Settled: the controlled disclosure remains keyboard- and pointer-expandable. */
-export const Settled: Story = {};

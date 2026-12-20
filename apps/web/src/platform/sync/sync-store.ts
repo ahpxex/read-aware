@@ -96,6 +96,7 @@ export function createIpcSyncStore(): SyncLocalStore {
     releasedBlobs: (limit) => invoke<string[]>("sync_released_blobs", { limit }),
     markBlobsReleased: (keys) => invoke("sync_mark_blobs_released", { keys }),
     blobsDeletedRemotely: (keys) => invoke<number>("sync_blobs_deleted_remotely", { keys }),
+    reverifyRelayBlobs: () => invoke<number>("sync_reverify_relay_blobs"),
     blobDeletionsCursor: () => feedCursor(BLOB_DELETIONS_FEED),
     setBlobDeletionsCursor: (cursor) =>
       invoke("sync_cursor_set", {

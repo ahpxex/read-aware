@@ -58,16 +58,24 @@ async function followDeletionFeed(
   if (!relay.blobDeletionsAfter) return false;
   let after = await store.blobDeletionsCursor();
   for (;;) {
-    let page: { keys: string[]; next: number };
+    let page: { keys: string[]; next: number; prunedThrough?: number };
     try {
       page = await relay.blobDeletionsAfter(after, FEED_PAGE);
     } catch (error) {
       if (statusOf(error) === 404) return false;
       throw error;
     }
+    // The feed is capped and dropped rows past our cursor: any key we
+    // believe the relay holds may be gone, so all of them are asked again.
+    const prunedThrough = page.prunedThrough ?? 0;
+    if (prunedThrough > after) {
+      outcome.reverified += await store.reverifyRelayBlobs();
+      log.warn("the relay's deletion feed was pruned past this device; re-verifying its blobs");
+    }
     if (page.keys.length > 0) outcome.reverified += await store.blobsDeletedRemotely(page.keys);
-    if (page.next !== after) await store.setBlobDeletionsCursor(page.next);
-    after = page.next;
+    const next = Math.max(page.next, prunedThrough);
+    if (next !== after) await store.setBlobDeletionsCursor(next);
+    after = next;
     if (page.keys.length < FEED_PAGE) return true;
   }
 }

@@ -158,6 +158,26 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     expect(relay.shelf.has("bookfile:b1")).toBe(false);
   });
 
+  test("a device the capped feed pruned past asks again about every blob it believes held", async () => {
+    const relay = fakeRelay();
+    const a = await deviceHolding(relay, "userfont:abc", "device-a");
+    const b = fakeDevice();
+    b.controls.deviceId = "device-b";
+    b.putLocalBlob("userfont:abc", new Uint8Array(40));
+    b.reference("userfont:abc");
+    const bEngine = engineFor(b, relay);
+    await bEngine.syncOnce();
+    a.device.releaseBlob("userfont:abc");
+    await a.engine.syncOnce();
+    // The deletion's row is gone from the feed before B reads it.
+    relay.pruneDeletions(1);
+    await bEngine.syncOnce();
+    expect(b.unverifiedBlobs.has("userfont:abc")).toBe(true);
+    expect(b.blobDeletionsCursorValue()).toBe(1);
+    await bEngine.syncOnce();
+    expect(relay.shelf.has("userfont:abc")).toBe(true);
+  });
+
   test("nothing is deleted while this device has events to push or a log to backfill", async () => {
     const relay = fakeRelay();
     const { device, engine } = await deviceHolding(relay, "bookfile:b1", "device-a");

@@ -414,6 +414,10 @@ export function fakeDevice() {
       }
       return reverified;
     },
+    async reverifyRelayBlobs() {
+      const held = [...blobs.keys()].filter((k) => blobStates.get(k) === "synced" || unverifiedBlobs.has(k));
+      return store.blobsDeletedRemotely(held);
+    },
     async blobDeletionsCursor() {
       return blobDeletionsCursor;
     },
@@ -489,6 +493,8 @@ export function fakeRelay(): SyncRelayApi & {
   snapshots: Map<number, SnapshotMeta>;
   calls: { have: number; head: number; pull: number };
   deletions: Array<{ seq: number; key: string }>;
+  /** Drop the feed's oldest rows, as the relay's cap does. */
+  pruneDeletions(count: number): void;
 } {
   const rows: Array<{ seq: number; sealed: ReturnType<typeof sealEvent> }> = [];
   const byId = new Map<string, number>();
@@ -498,12 +504,16 @@ export function fakeRelay(): SyncRelayApi & {
   // The relay's deletion feed: one row per key, renumbered on every delete.
   const deletions: Array<{ seq: number; key: string }> = [];
   let deletionSeq = 0;
+  let prunedThrough = 0;
   const api = {
     failNextPush: false,
     shelf,
     snapshots,
     calls,
     deletions,
+    pruneDeletions(count: number) {
+      for (const pruned of deletions.splice(0, count)) prunedThrough = Math.max(prunedThrough, pruned.seq);
+    },
     count: () => rows.length,
     async pushEvents(events: ReturnType<typeof sealEvent>[]) {
       if (api.failNextPush) {
@@ -578,8 +588,10 @@ export function fakeRelay(): SyncRelayApi & {
           status: 409,
         });
       }
-      shelf.delete(key);
-      for (let i = 0; shelf.delete(`${key}#${i}`); i += 1);
+      // Only a key the relay held enters the feed.
+      let held = shelf.delete(key);
+      for (let i = 0; shelf.delete(`${key}#${i}`); i += 1) held = true;
+      if (!held) return;
       const at = deletions.findIndex((d) => d.key === key);
       if (at >= 0) deletions.splice(at, 1);
       deletionSeq += 1;
@@ -587,7 +599,7 @@ export function fakeRelay(): SyncRelayApi & {
     },
     async blobDeletionsAfter(after: number, limit: number) {
       const page = deletions.filter((d) => d.seq > after).slice(0, limit);
-      return { keys: page.map((d) => d.key), next: page.length ? page[page.length - 1].seq : after };
+      return { keys: page.map((d) => d.key), next: page.length ? page[page.length - 1].seq : after, prunedThrough };
     },
     async putBlob(key: string, bytes: Uint8Array) {
       shelf.set(key, bytes);

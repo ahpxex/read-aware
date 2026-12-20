@@ -289,6 +289,9 @@ export type SyncLocalStore = {
    *  go back to verification; others forget the relay copy. Returns how many
    *  were put back to verification. */
   blobsDeletedRemotely(keys: string[]): Promise<number>;
+  /** The feed dropped deletions this device had not read: the same, for every
+   *  key it believes the relay holds. */
+  reverifyRelayBlobs(): Promise<number>;
   blobDeletionsCursor(): Promise<number>;
   setBlobDeletionsCursor(cursor: number): Promise<void>;
   writeBlob(key: string, bytes: Uint8Array): Promise<void>;
@@ -343,7 +346,7 @@ export type SyncRelayApi = {
   /** With `frontierSeq`, refused (409) while the mailbox holds events past it. */
   deleteBlob?(key: string, options?: { frontierSeq?: number }): Promise<void>;
   /** The relay's deletion feed: keys deleted after `after`, in delete order. */
-  blobDeletionsAfter?(after: number, limit: number): Promise<{ keys: string[]; next: number }>;
+  blobDeletionsAfter?(after: number, limit: number): Promise<{ keys: string[]; next: number; prunedThrough?: number }>;
 };
 
 /**

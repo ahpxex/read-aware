@@ -41,7 +41,7 @@ export function UpdateIndicator() {
         size="sm"
         disabled={busy}
         onClick={handleClick}
-        className="shrink-0 px-2 text-caption text-fg-muted disabled:cursor-default disabled:opacity-75"
+        className="shrink-0 whitespace-nowrap px-2 text-caption text-fg-muted disabled:cursor-default disabled:opacity-75"
       >
         {installFailed ? (
           <WarningCircle size={15} weight="regular" aria-hidden="true" />

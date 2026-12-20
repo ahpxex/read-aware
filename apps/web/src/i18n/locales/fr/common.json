@@ -264,5 +264,9 @@
     "discord": "Rejoindre Discord",
     "madeBy": "Créé avec <heart/> par <author>AHpx</author>",
     "love": "amour"
+  },
+  "syncMoments": {
+    "devices_one": "Votre bibliothèque est maintenant sur {{count}} appareil.",
+    "devices_other": "Votre bibliothèque est maintenant sur {{count}} appareils."
   }
 }

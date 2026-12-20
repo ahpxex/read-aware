@@ -264,5 +264,8 @@
     "discord": "加入 Discord",
     "madeBy": "由 <author>AHpx</author> 用 <heart/> 打造",
     "love": "熱愛"
+  },
+  "syncMoments": {
+    "devices_other": "你的書庫現已在 {{count}} 台裝置上。"
   }
 }

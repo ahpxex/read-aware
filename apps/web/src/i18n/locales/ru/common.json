@@ -264,5 +264,11 @@
     "discord": "Вступить в Discord",
     "madeBy": "Создано с <heart/> от <author>AHpx</author>",
     "love": "любовью"
+  },
+  "syncMoments": {
+    "devices_one": "Ваша библиотека теперь на {{count}} устройстве.",
+    "devices_few": "Ваша библиотека теперь на {{count}} устройствах.",
+    "devices_many": "Ваша библиотека теперь на {{count}} устройствах.",
+    "devices_other": "Ваша библиотека теперь на {{count}} устройства."
   }
 }

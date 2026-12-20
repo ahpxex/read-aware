@@ -18,7 +18,7 @@ export const CONTRIBUTION_CATALOG = {
   memoryCandidateProviders: { version: "1.1.0", permission: "agent:memory" },
   themes: { version: "1.2.0", permission: "ui:themes" },
   fonts: { version: "1.0.0", permission: "ui:themes" },
-  syncTransports: { version: "2.0.0", permission: "sync:transport" },
+  syncTransports: { version: "2.1.0", permission: "sync:transport" },
   metadataProviders: { version: "1.0.0", permission: "library:metadata" },
 } as const;
 

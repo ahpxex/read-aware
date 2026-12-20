@@ -1,12 +1,12 @@
 {
   "id": "webdav-sync",
   "name": "WebDAV Sync",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "schemaVersion": 1,
   "minAppVersion": "0.5.1",
   "requires": {
     "contributions": {
-      "syncTransports": "^2.0.0"
+      "syncTransports": "^2.1.0"
     },
     "services": {
       "storage": "^2.0.0",

@@ -668,11 +668,72 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
     });
     const outcome = await seen.syncOnce();
     // (push reports only when a batch actually leaves — nothing did here.)
-    expect(phases).toEqual(["verify", "pull", "blobs", "checkpoint"]);
+    expect(phases).toEqual(["verify", "blobs", "pull", "checkpoint"]);
     // Verify learned the relay holds e1; nothing was pushed again.
     expect(outcome.verified).toBe(1);
     expect(outcome.pushed).toBe(0);
     expect(relay.count()).toBe(1);
+  });
+});
+
+describe("a cycle after a long gap", () => {
+  /** B's backlog on the relay, then A's own edits waiting to leave. */
+  async function longGap(pages: number) {
+    const relay = fakeRelay();
+    const b = fakeDevice();
+    for (let i = 1; i <= pages * 2; i += 1) b.commitLocal(plain(`b${i}`, 1_000 + i, "device-b", `B 的第${i}条`));
+    await engineFor(b, relay).pushOnce();
+    const a = fakeDevice();
+    a.commitLocal(plain("a1", 900, "device-a", "离线时写的笔记"));
+    a.putLocalBlob("bookfile:a", new Uint8Array(8));
+    return { relay, a };
+  }
+
+  test("this device's edits leave even when the backlog cannot be pulled to the end", async () => {
+    const { relay, a } = await longGap(5);
+    let pulls = 0;
+    const dropping: SyncRelayApi = {
+      ...relay,
+      async pullEvents(after, limit) {
+        pulls += 1;
+        // The connection drops (or the phone is backgrounded) mid-backlog.
+        if (pulls === 3) throw new TypeError("network connection was lost");
+        return relay.pullEvents(after, limit);
+      },
+    };
+    await expect(engineFor(a, dropping).syncOnce()).rejects.toThrow("network connection was lost");
+    // The edit and the file are on the relay: a pull failure never holds back the upload.
+    expect(a.outbox).toEqual([]);
+    expect(relay.shelf.has("bookfile:a")).toBe(true);
+    // The pages that landed before the drop are kept; the next cycle resumes there.
+    expect(a.cursorValue()).toBe(4);
+    await engineFor(a, relay).syncOnce();
+    expect(a.applied.filter((e) => e.id.startsWith("b"))).toHaveLength(10);
+  });
+
+  test("a refused push does not keep the backlog from arriving", async () => {
+    const { relay, a } = await longGap(2);
+    const full: SyncRelayApi = {
+      ...relay,
+      async pushEvents() {
+        throw new RelayError(413, "account event quota exceeded", "relay/event-quota-exceeded");
+      },
+    };
+    await expect(engineFor(a, full).syncOnce()).rejects.toMatchObject({ status: 413 });
+    expect(a.applied.filter((e) => e.id.startsWith("b"))).toHaveLength(4);
+    expect(a.outbox.map((e) => e.id)).toEqual(["a1"]);
+  });
+
+  test("a signed-out upload stops the cycle before it pulls", async () => {
+    const { relay, a } = await longGap(1);
+    const signedOut: SyncRelayApi = {
+      ...relay,
+      async putBlob() {
+        throw new RelayError(401, "authentication required");
+      },
+    };
+    await expect(engineFor(a, signedOut).syncOnce()).rejects.toMatchObject({ status: 401 });
+    expect(relay.calls.pull).toBe(0);
   });
 });
 

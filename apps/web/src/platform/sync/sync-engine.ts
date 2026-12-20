@@ -356,8 +356,9 @@ export type SyncEngine = {
   /** Cut/prune local checkpoints; publish one when the account's is stale
    *  (skipped, unthrottled, in a cycle that pushed — the cursor lags). */
   checkpointOnce(options?: { pushedThisCycle?: number }): Promise<{ cut: boolean; published: boolean }>;
-  /** One full cycle: verify → bootstrap (if fresh) → pull → blobs → push →
-   *  backfill slice → checkpoints. */
+  /** One full cycle: verify → bootstrap (if fresh) → blobs → push → pull →
+   *  backfill slice → checkpoints. An upload failure other than a signed-out
+   *  or throttled account still lets the pull run; the cycle then fails with it. */
   syncOnce(): Promise<SyncCycleOutcome>;
   /** Lazy download: fetch, decrypt, store locally, mark synced.
    *  "absent" = the relay has no such blob; errors throw. */
@@ -947,13 +948,40 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       // `unverified`, and only rows the relay has disowned (now `pending`)
       // may sit on top of a restored checkpoint.
       const verified = await verifyOnce();
+      // Before anything is pushed: a restore needs a log that holds nothing
+      // but unconfirmed local writes.
       const bootstrapped = (await bootstrapOnce()) === "restored";
+      // Upload BEFORE the pull. A device back from a long gap may owe a
+      // backlog of many pages, and a drop anywhere in it (network, a phone
+      // sent to the background, a page that will not apply) used to end the
+      // cycle with this device's own edits still queued — for as many
+      // sessions as the backlog took. Sending first is safe: every event was
+      // stamped when it was committed, merging is a pure function of the log
+      // (docs/architecture/sync-engine.md), and the order in which the relay
+      // receives events decides nothing; the pull still observes each stamp
+      // before it applies the event. Files go before events because the
+      // native outbox holds a new book's events until its file is confirmed.
+      let blobs = 0;
+      let pushed = 0;
+      let uploadError: unknown = null;
+      for (const step of ["blobs", "push"] as const) {
+        try {
+          if (step === "blobs") blobs = await syncBlobsOnce();
+          else pushed = await pushOnce();
+        } catch (error) {
+          // Signed out or throttled: the pull would get the same answer.
+          if (isAccountRefusal(error)) throw error;
+          // Anything else (an event quota that is full, a relay that is
+          // down for writes) must not keep other devices' changes out.
+          log.warn(`sync upload (${step}) failed; pulling anyway`, error);
+          uploadError ??= error;
+        }
+      }
+      // The pull commits its cursor page by page, so a failure part-way keeps
+      // what landed and the next cycle resumes there.
       const pulled = await pullOnce();
-      // The native outbox holds new book events until the file is confirmed.
-      // Send newly released imports in this cycle, including on manual sync.
-      const blobs = await syncBlobsOnce();
-      const pushed = await pushOnce();
       const backfill = await backfillOnce();
+      if (uploadError !== null) throw uploadError;
       await checkpointOnce({ pushedThisCycle: pushed });
       return {
         uploadErrorCode: progress.uploadErrorCode,

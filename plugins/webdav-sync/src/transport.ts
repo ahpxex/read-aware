@@ -7,6 +7,9 @@
  *  - batches per device are dense and immutable (create-only PUT; a retry
  *    after a lost ack becomes the NEXT index once the listing is re-read,
  *    which duplicates events — harmless, merge is idempotent by event id);
+ *  - a listed batch that cannot be read whole (404, or bytes that are not yet
+ *    a complete JSON document) is reported as unreadable, never as empty: the
+ *    host retries it and alone decides when it has been abandoned;
  *  - `putMetaIfAbsent` is first-writer-wins;
  *  - `commitBlob` refuses to write the descriptor while any part is missing,
  *    so a torn upload can never look complete.
@@ -84,8 +87,8 @@ export function createWebdavTransportSession(options: {
         for (const file of files) {
           const index = parseBatchName(file.name);
           // Dense contract: count = highest index + 1. A hole (a batch file
-          // someone deleted by hand) serves as an empty batch downstream
-          // rather than hiding everything after it.
+          // someone deleted by hand) reads as unreadable downstream rather
+          // than hiding everything after it.
           if (index !== null && index + 1 > count) count = index + 1;
         }
         if (count > 0) listing.push({ deviceId: device.name, count });
@@ -93,19 +96,24 @@ export function createWebdavTransportSession(options: {
       return listing;
     },
 
-    async getEventBatch(deviceId, index): Promise<SealedEventWire[]> {
+    async getEventBatch(deviceId, index): Promise<SealedEventWire[] | null> {
+      // Absent although listed: the server's reads lag its listing (caches,
+      // eventually consistent backends), or the file was deleted by hand.
       const bytes = await client.get(batchFile(deviceId, index));
-      if (!bytes) return [];
+      if (!bytes) return null;
       let parsed: unknown;
       try {
         parsed = JSON.parse(new TextDecoder().decode(bytes));
       } catch {
-        // A torn write from a device that died mid-PUT: that device never got
-        // its ack, so the same events re-enter its NEXT batch when it comes
-        // back. Serving the fragment as empty is deterministic and safe;
-        // throwing would poison the pull position forever.
-        return [];
+        // Not a complete document: an upload still in flight on a server
+        // whose PUT is not atomic, or a torn write from a device that died
+        // mid-PUT. Only time tells them apart, so the host retries it; a
+        // device that died never got its ack, and its events return in its
+        // NEXT batch once it is back.
+        return null;
       }
+      // A whole document: anything in it that is not a sealed envelope is
+      // foreign and dropped rather than allowed to poison the pull pipeline.
       return Array.isArray(parsed) ? parsed.filter(isSealedEvent) : [];
     },
 

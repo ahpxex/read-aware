@@ -219,7 +219,7 @@ describe("transport session", () => {
         { deviceId: "dev-b", count: 1 },
       ]),
     );
-    expect((await session.getEventBatch("dev-a", 0)).map((event) => event.id)).toEqual(["e1", "e2"]);
+    expect((await session.getEventBatch("dev-a", 0))?.map((event) => event.id)).toEqual(["e1", "e2"]);
   });
 
   test("a stale push index fails instead of overwriting a batch", async () => {
@@ -227,18 +227,43 @@ describe("transport session", () => {
     const session = sessionFor(server);
     await session.putEventBatch("dev-a", 0, [sealed("e1")]);
     await expect(session.putEventBatch("dev-a", 0, [sealed("e2")])).rejects.toThrow(/stale push index/);
-    expect((await session.getEventBatch("dev-a", 0)).map((event) => event.id)).toEqual(["e1"]);
+    expect((await session.getEventBatch("dev-a", 0))?.map((event) => event.id)).toEqual(["e1"]);
   });
 
-  test("torn or foreign batch files serve as empty, never poison the feed", async () => {
+  test("a listed batch that is missing or partly written reads as unreadable, not as empty", async () => {
     const server = fakeWebdavServer();
     const session = sessionFor(server);
-    server.files.set("base/events/dev-a/0.json", bytes('[{"id":"e1"'));
     server.collections.add("base/events");
     server.collections.add("base/events/dev-a");
+    // Listed by a server whose reads lag its listing, or deleted by hand.
+    expect(await session.getEventBatch("dev-a", 0)).toBeNull();
+    // An upload still in flight on a server without atomic PUT, or a torn
+    // write from a device that died mid-upload.
+    server.files.set("base/events/dev-a/1.json", bytes('[{"id":"e1"'));
+    expect(await session.getEventBatch("dev-a", 1)).toBeNull();
+    server.files.set("base/events/dev-a/2.json", new Uint8Array());
+    expect(await session.getEventBatch("dev-a", 2)).toBeNull();
+  });
+
+  test("a whole batch file keeps only sealed envelopes, so foreign content never poisons the feed", async () => {
+    const server = fakeWebdavServer();
+    const session = sessionFor(server);
+    server.collections.add("base/events");
+    server.collections.add("base/events/dev-a");
+    server.files.set("base/events/dev-a/0.json", bytes('[{"garbage":true}]'));
     expect(await session.getEventBatch("dev-a", 0)).toEqual([]);
-    server.files.set("base/events/dev-a/1.json", bytes('[{"garbage":true}]'));
+    server.files.set("base/events/dev-a/1.json", bytes('{"not":"a batch"}'));
     expect(await session.getEventBatch("dev-a", 1)).toEqual([]);
+    server.files.set("base/events/dev-a/2.json", bytes(JSON.stringify([sealed("e1"), { garbage: true }])));
+    expect((await session.getEventBatch("dev-a", 2))?.map((event) => event.id)).toEqual(["e1"]);
+  });
+
+  test("a server failure while reading a batch is an error, never a verdict on the batch", async () => {
+    const server = fakeWebdavServer();
+    const session = sessionFor(server);
+    await session.putEventBatch("dev-a", 0, [sealed("e1")]);
+    server.failWith = 503;
+    await expect(session.getEventBatch("dev-a", 0)).rejects.toMatchObject({ code: "sync/server" });
   });
 
   test("blobs round-trip whole and chunked, commit refuses missing parts", async () => {

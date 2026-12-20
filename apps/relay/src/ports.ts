@@ -8,6 +8,8 @@ import {
   STAFF_LIMITS,
   SYNC_MAX_EVENT_BYTES,
   syncPlan,
+  type DeviceLabel,
+  type DevicePlatform,
   type SealedEventWire,
   type SnapshotMeta,
   type SyncKeyMaterial,
@@ -94,6 +96,23 @@ export function quotasForTier(tier: SyncTier, config: RelayConfig): SyncTierLimi
   return syncPlan(tier).limits;
 }
 
+/** A live session, as the authentication gate reads it. */
+export type Session = {
+  id: string;
+  accountId: string;
+  /** ISO; when the session last reached the relay (see touchSession). */
+  lastSeenAt: string | null;
+};
+
+/** One row of the account's device list. */
+export type DeviceSession = {
+  id: string;
+  name: string | null;
+  platform: DevicePlatform | null;
+  createdAt: string;
+  lastSeenAt: string;
+};
+
 export interface AccountStore {
   findOrCreateByEmail(email: string, now: string): Promise<Account>;
   get(id: string): Promise<Account | null>;
@@ -115,16 +134,32 @@ export interface AccountStore {
     stateHash: string,
     nowMs: number,
   ): Promise<{ provider: string; client: OAuthClientKind; lang: string } | null>;
-  putSession(tokenHash: string, accountId: string, now: string): Promise<void>;
-  sessionAccount(tokenHash: string): Promise<string | null>;
-  /** One-shot doorbell-socket ticket (the session must never ride in a URL). */
-  putWatchTicket(tokenHash: string, accountId: string, expiresAtMs: number): Promise<void>;
-  /** Atomic single-use redemption; null = unknown, spent, or expired. */
-  consumeWatchTicket(tokenHash: string, nowMs: number): Promise<string | null>;
+  /** Mint a signed-in device's session; returns its public id. */
+  putSession(tokenHash: string, accountId: string, now: string, device: DeviceLabel | null): Promise<string>;
+  session(tokenHash: string): Promise<Session | null>;
+  /** Record that the session reached the relay at `now` (callers throttle). */
+  touchSession(tokenHash: string, now: string): Promise<void>;
+  /** Rename the session's device; returns the updated row. */
+  labelSession(tokenHash: string, device: DeviceLabel): Promise<DeviceSession | null>;
+  /** The account's devices, most recently seen first. */
+  listSessions(accountId: string): Promise<DeviceSession[]>;
+  /**
+   * End the account's session `id` and spend the tickets it minted. Returns
+   * false when the account holds no session with that id — another
+   * account's id is "not found" too, never revocable.
+   */
+  deleteSessionById(accountId: string, id: string): Promise<boolean>;
+  /**
+   * One-shot doorbell-socket ticket (the session must never ride in a URL),
+   * bound to the session that minted it so signing that device out spends it.
+   */
+  putWatchTicket(tokenHash: string, accountId: string, expiresAtMs: number, sessionId: string): Promise<void>;
+  /** Atomic single-use redemption; null = unknown, spent, or expired.
+   *  `sessionId` is null for a ticket minted before tickets named sessions. */
+  consumeWatchTicket(tokenHash: string, nowMs: number): Promise<{ accountId: string; sessionId: string | null } | null>;
   /** Non-consuming lookup (billing tickets — valid until expiry, so a
    * cancelled checkout retries with its account binding intact). */
   ticketAccount(tokenHash: string, nowMs: number): Promise<string | null>;
-  deleteSession(tokenHash: string): Promise<void>;
   /** Returns the new total. Clamped at zero (deletes never go negative). */
   adjustBlobBytes(id: string, delta: number): Promise<number>;
   /**
@@ -178,10 +213,14 @@ export interface Mailbox {
   wipe(): Promise<void>;
   /**
    * Accept a WebSocket Upgrade — the change doorbell (`{type:"changed",seq}`
-   * on every append). Optional: a transport without sockets omits it and the
-   * route answers 501.
+   * on every append) — for session `sessionId` (null: a ticket that named no
+   * session). Optional: a transport without sockets omits it and the route
+   * answers 501.
    */
-  watch?(req: Request): Promise<Response>;
+  watch?(req: Request, sessionId: string | null): Promise<Response>;
+  /** Close the doorbell sockets session `sessionId` holds — its device was
+   *  signed out. Absent wherever `watch` is. */
+  dropWatchers?(sessionId: string): Promise<void>;
 }
 
 export interface BlobStore {

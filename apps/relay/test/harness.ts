@@ -73,14 +73,23 @@ export function newMailboxCore(maxBlobDeletions?: number): MailboxCore {
 /**
  * The Durable Object answers `watch` with a WebSocket upgrade (101), which a
  * plain `Response` cannot express outside the Workers runtime. The double
- * records which account's doorbell the router opened and answers 200; the
- * router's contract under test is who gets in, not the socket itself.
+ * records which account's doorbell the router opened, for which session, and
+ * which sessions' sockets it was told to close, and answers 200; the router's
+ * contract under test is who gets in and who is put out, not the socket itself.
  */
-function coreMailbox(core: MailboxCore, nowIso: () => string, onWatch: () => void): Mailbox {
+function coreMailbox(
+  core: MailboxCore,
+  nowIso: () => string,
+  onWatch: (sessionId: string | null) => void,
+  onDrop: (sessionId: string) => void,
+): Mailbox {
   return {
-    watch: async () => {
-      onWatch();
+    watch: async (_req, sessionId) => {
+      onWatch(sessionId);
       return new Response(null, { status: 200 });
+    },
+    dropWatchers: async (sessionId) => {
+      onDrop(sessionId);
     },
     append: async (events, maxEvents) => {
       const outcome = core.append(events, nowIso(), maxEvents);
@@ -155,6 +164,10 @@ export function makeRelay(
   let blobDeletionCap: number | undefined;
   /** Account ids whose doorbell socket the router opened, in order. */
   const watchOpens: string[] = [];
+  /** The session each of those sockets belongs to, in the same order. */
+  const watchSessions: (string | null)[] = [];
+  /** Sessions whose sockets the router closed (their device was signed out). */
+  const watchDrops: string[] = [];
   const reportPayloads = new Map<string, Uint8Array>();
   const background: Promise<unknown>[] = [];
   const blobFaults: BlobFaults = { failPut: null };
@@ -184,7 +197,15 @@ export function makeRelay(
       if (!mailbox) {
         const core = newMailboxCore(blobDeletionCap);
         mailboxCores.set(accountId, core);
-        mailbox = coreMailbox(core, nowIso, () => watchOpens.push(accountId));
+        mailbox = coreMailbox(
+          core,
+          nowIso,
+          (sessionId) => {
+            watchOpens.push(accountId);
+            watchSessions.push(sessionId);
+          },
+          (sessionId) => watchDrops.push(sessionId),
+        );
         mailboxes.set(accountId, mailbox);
       }
       return mailbox;
@@ -223,6 +244,27 @@ export function makeRelay(
     },
     reportPayloads,
     watchOpens,
+    watchSessions,
+    watchDrops,
+    /** A session row as stored — what the device list reads. */
+    sessionRow(id: string) {
+      return db
+        .query(`SELECT id, device_name, device_platform, created_at, last_seen_at FROM sessions WHERE id = ?1`)
+        .get(id) as {
+        id: string;
+        device_name: string | null;
+        device_platform: string | null;
+        created_at: string;
+        last_seen_at: string | null;
+      } | null;
+    },
+    /** Unexpired or not, the watch and billing tickets a session minted. */
+    ticketRows(sessionId: string): number {
+      const row = db.query(`SELECT COUNT(*) AS count FROM watch_tickets WHERE session_id = ?1`).get(sessionId) as {
+        count: number;
+      };
+      return Number(row.count);
+    },
     /** Cap the deletion feed of every mailbox created after this call. */
     capBlobDeletions(rows: number) {
       blobDeletionCap = rows;
@@ -286,11 +328,13 @@ export function del(path: string, session: string): Request {
   });
 }
 
-/** Full magic-link round trip in echo mode. */
-export async function login(handle: Handle, email: string) {
+/** Full magic-link round trip in echo mode; `device` labels the new session. */
+export async function login(handle: Handle, email: string, device?: unknown) {
   const requested = await handle(post("/v1/auth/request", { email }));
   const { devToken } = (await requested.json()) as { devToken: string };
-  const verified = await handle(post("/v1/auth/verify", { token: devToken }));
+  const verified = await handle(
+    post("/v1/auth/verify", device === undefined ? { token: devToken } : { token: devToken, device }),
+  );
   return (await verified.json()) as {
     session: string;
     accountId: string;

@@ -15,6 +15,11 @@ import {
   BLOB_UNTAGGED_UPLOAD,
   BLOB_UPLOAD_HEADER,
   BLOB_UPLOAD_ID_PATTERN,
+  DEVICE_LAST_SEEN_RESOLUTION_MS,
+  isDevicePlatform,
+  normalizeDeviceName,
+  type AccountDevice,
+  type DeviceLabel,
   type HlcStamp,
   type RelayErrorCode,
   type RelayErrorResponse,
@@ -41,7 +46,15 @@ import {
   verifyStripeSignature,
   StripeError,
 } from "./billing";
-import { isAccountTier, quotasForTier, resolveTier, type Account, type RelayPorts } from "./ports";
+import {
+  isAccountTier,
+  quotasForTier,
+  resolveTier,
+  type Account,
+  type DeviceSession,
+  type RelayPorts,
+  type Session,
+} from "./ports";
 import { foldClientIp, windowStartMs } from "./rate-limit-store";
 import { BILLING_PAGE, PAGE, resolveLang, type RelayLang } from "./i18n";
 
@@ -227,6 +240,24 @@ function isKeyMaterial(v: unknown): v is SyncKeyMaterial {
   return p.algo === "argon2id" && isFiniteNumber(p.t) && isFiniteNumber(p.m) && isFiniteNumber(p.p);
 }
 
+/**
+ * A device label from a request body: `{ name, platform }`, the name stored
+ * normalized (core normalizeDeviceName). "invalid" for anything else — a raw
+ * name is bounded before normalizing so a huge string costs nothing.
+ */
+const MAX_RAW_DEVICE_NAME = 256;
+function parseDeviceLabel(v: unknown): DeviceLabel | "invalid" {
+  if (typeof v !== "object" || v === null) return "invalid";
+  const label = v as Record<string, unknown>;
+  if (!isDevicePlatform(label.platform)) return "invalid";
+  if (label.name === null) return { name: null, platform: label.platform };
+  if (!isString(label.name) || label.name.length > MAX_RAW_DEVICE_NAME) return "invalid";
+  return { name: normalizeDeviceName(label.name), platform: label.platform };
+}
+
+/** Session ids are 32 lowercase hex digits (account-store newSessionId). */
+const SESSION_ID_SHAPE = /^[0-9a-f]{32}$/;
+
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Blob keys mirror the client registry: `<prefix>:<id>`, filesystem-ish. */
 const BLOB_KEY_SHAPE = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,255}$/;
@@ -310,12 +341,31 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
    * write-time only — pulls and reads never consult this. */
   const quotasOf = (account: Account) => quotasForTier(resolveTier(account, ports.now()), config);
 
-  async function authenticate(req: Request): Promise<Account | null> {
+  /**
+   * The bearer session behind a request, with its account. Notes that the
+   * device was seen — at most once per DEVICE_LAST_SEEN_RESOLUTION_MS, so the
+   * device list costs one D1 write per device per quarter hour, not one per
+   * request.
+   */
+  async function authenticateSession(
+    req: Request,
+  ): Promise<{ account: Account; session: Session; tokenHash: string } | null> {
     const header = req.headers.get("authorization") ?? "";
     if (!header.startsWith("Bearer ")) return null;
-    const accountId = await accounts.sessionAccount(await tokenHash(header.slice(7)));
-    if (!accountId) return null;
-    return accounts.get(accountId);
+    const hash = await tokenHash(header.slice(7));
+    const session = await accounts.session(hash);
+    if (!session) return null;
+    const account = await accounts.get(session.accountId);
+    if (!account) return null;
+    const lastSeenMs = session.lastSeenAt === null ? Number.NaN : Date.parse(session.lastSeenAt);
+    if (!(ports.now() - lastSeenMs < DEVICE_LAST_SEEN_RESOLUTION_MS)) {
+      await accounts.touchSession(hash, nowIso());
+    }
+    return { account, session, tokenHash: hash };
+  }
+
+  async function authenticate(req: Request): Promise<Account | null> {
+    return (await authenticateSession(req))?.account ?? null;
   }
 
   async function handleAuthRequest(req: Request): Promise<Response> {
@@ -460,13 +510,18 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
   async function handleAuthVerify(req: Request): Promise<Response> {
     const body = await readJson(req);
-    const token = typeof body === "object" && body !== null ? (body as Record<string, unknown>).token : undefined;
+    const fields = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+    const token = fields.token;
     if (!isString(token) || token.length === 0) return failure(400, "token is required");
+    // Checked before the token is spent: a malformed label must not burn a
+    // sign-in the user then has to request again.
+    const device = fields.device === undefined ? null : parseDeviceLabel(fields.device);
+    if (device === "invalid") return failure(400, "malformed device label");
     const email = await accounts.consumeMagicToken(await tokenHash(token), ports.now());
     if (!email) return failure(401, "invalid or expired token");
     const account = await accounts.findOrCreateByEmail(email, nowIso());
     const session = randomToken();
-    await accounts.putSession(await tokenHash(session), account.id, nowIso());
+    await accounts.putSession(await tokenHash(session), account.id, nowIso(), device);
     // `email` is the login-CSRF defense: the client can only ask the user for
     // an encryption passphrase AFTER showing which account the token opened
     // (docs/architecture/sync-engine.md). A token for an attacker's account must never
@@ -531,6 +586,54 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
     const seqs = await ports.mailboxFor(account.id).lookup(ids as string[]);
     return json(200, { seqs });
+  }
+
+  // ── Devices (the account's sessions) ──────────────────────────────────────
+  //
+  // Every session is one signed-in device. The list shows each by the name
+  // and platform it gave itself; any device may sign out any other of the
+  // same account (or itself — that is logout). Signing out deletes the
+  // session, spends the tickets it minted, and closes its doorbell sockets,
+  // so the device stops hearing about changes at once and its next request
+  // answers 401.
+
+  const deviceWire = (row: DeviceSession, currentId: string): AccountDevice => ({
+    ...row,
+    current: row.id === currentId,
+  });
+
+  async function revokeSession(accountId: string, sessionId: string): Promise<boolean> {
+    if (!(await accounts.deleteSessionById(accountId, sessionId))) return false;
+    try {
+      await ports.mailboxFor(accountId).dropWatchers?.(sessionId);
+    } catch (error) {
+      // The session is already gone, which is the sign-out. A socket left
+      // open only rings its device into a pull that answers 401, which
+      // signs it out all the same.
+      console.error("[relay] closing a signed-out session's doorbell failed", error);
+    }
+    return true;
+  }
+
+  async function handleListDevices(account: Account, session: Session): Promise<Response> {
+    const rows = await accounts.listSessions(account.id);
+    return json(200, { devices: rows.map((row) => deviceWire(row, session.id)) });
+  }
+
+  async function handleLabelDevice(req: Request, session: Session, hash: string): Promise<Response> {
+    const label = parseDeviceLabel(await readJson(req));
+    if (label === "invalid") return failure(400, "malformed device label");
+    const row = await accounts.labelSession(hash, label);
+    // Signed out between the gate and the write.
+    if (!row) return failure(401, "authentication required");
+    return json(200, { device: deviceWire(row, session.id) });
+  }
+
+  async function handleRevokeDevice(account: Account, id: string): Promise<Response> {
+    if (!SESSION_ID_SHAPE.test(id) || !(await revokeSession(account.id, id))) {
+      return failure(404, "no such device on this account");
+    }
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   // ── Snapshots (published projection checkpoints) ──────────────────────────
@@ -1242,16 +1345,18 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     // that ticket — consumed atomically on connect, worthless afterwards.
     if (req.method === "GET" && path === "/v1/events/watch") {
       const ticket = url.searchParams.get("ticket") ?? "";
-      const accountId = ticket ? await accounts.consumeWatchTicket(await tokenHash(ticket), ports.now()) : null;
-      if (!accountId) return failure(401, "a valid watch ticket is required");
-      const mailbox = ports.mailboxFor(accountId);
+      const redeemed = ticket ? await accounts.consumeWatchTicket(await tokenHash(ticket), ports.now()) : null;
+      if (!redeemed) return failure(401, "a valid watch ticket is required");
+      const mailbox = ports.mailboxFor(redeemed.accountId);
       if (!mailbox.watch) return failure(501, "watch is not supported by this deployment");
-      return mailbox.watch(req);
+      // The socket remembers its session, so signing that device out closes it.
+      return mailbox.watch(req, redeemed.sessionId);
     }
 
     // Everything below requires a session.
-    const account = await authenticate(req);
-    if (!account) return failure(401, "authentication required");
+    const authenticated = await authenticateSession(req);
+    if (!authenticated) return failure(401, "authentication required");
+    const { account, session } = authenticated;
     // ...and spends from the account's request budget. One gate for the whole
     // authenticated surface: no route below is cheap enough to leave uncapped
     // when a client loops, and real sync traffic sits far under the ceiling.
@@ -1262,9 +1367,20 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
 
     if (req.method === "POST" && path === "/v1/auth/logout") {
-      const header = req.headers.get("authorization") ?? "";
-      await accounts.deleteSession(await tokenHash(header.slice(7)));
+      await revokeSession(account.id, session.id);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    if (path === "/v1/devices") {
+      if (req.method === "GET") return handleListDevices(account, session);
+      return failure(405, "method not allowed");
+    }
+    if (path === "/v1/devices/current") {
+      if (req.method === "PUT") return handleLabelDevice(req, session, authenticated.tokenHash);
+      return failure(405, "method not allowed");
+    }
+    if (path.startsWith("/v1/devices/")) {
+      if (req.method === "DELETE") return handleRevokeDevice(account, path.slice("/v1/devices/".length));
+      return failure(405, "method not allowed");
     }
     if (req.method === "GET" && path === "/v1/account") {
       const tier = resolveTier(account, ports.now());
@@ -1316,7 +1432,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     if (req.method === "POST" && path === "/v1/events/watch-ticket") {
       const ticket = randomToken();
       // 60 seconds: long enough to open the socket, useless to an archived log.
-      await accounts.putWatchTicket(await tokenHash(ticket), account.id, ports.now() + 60_000);
+      await accounts.putWatchTicket(await tokenHash(ticket), account.id, ports.now() + 60_000, session.id);
       return json(200, { ticket });
     }
     if (req.method === "POST" && path === "/v1/billing/portal") {
@@ -1329,7 +1445,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // redeem as a billing ticket or vice versa. 15 minutes: the buyer may
       // read the plans before clicking Subscribe.
       const ticket = randomToken();
-      await accounts.putWatchTicket(await tokenHash(`billing:${ticket}`), account.id, ports.now() + 15 * 60_000);
+      await accounts.putWatchTicket(
+        await tokenHash(`billing:${ticket}`),
+        account.id,
+        ports.now() + 15 * 60_000,
+        session.id,
+      );
       return json(200, { ticket });
     }
     if (req.method === "GET" && path === "/v1/ai/models") {

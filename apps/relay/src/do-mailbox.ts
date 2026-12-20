@@ -38,11 +38,26 @@ export const MAX_DOORBELL_SOCKETS = 32;
 /** Close code for a socket evicted to admit a newer one (app-private range). */
 export const DOORBELL_SUPERSEDED = 4000;
 
+/** Close code for a socket whose device was signed out (its session ended). */
+export const DOORBELL_SIGNED_OUT = 4001;
+
+/** The request header carrying the watching session's id from the router to
+ *  the object. Internal: the object is reachable only through the Worker. */
+export const WATCH_SESSION_HEADER = "x-readaware-session";
+
+/** What a socket remembers about itself across hibernation. */
+type DoorbellAttachment = { openedAt?: unknown; sessionId?: unknown } | null;
+
 /** When a socket was admitted; sockets accepted before attachments existed
  *  read as the oldest possible. */
 function openedAt(ws: DoorbellSocket): number {
-  const attachment = ws.deserializeAttachment() as { openedAt?: unknown } | null;
+  const attachment = ws.deserializeAttachment() as DoorbellAttachment;
   return typeof attachment?.openedAt === "number" ? attachment.openedAt : 0;
+}
+
+/** The sockets session `sessionId` holds. */
+export function sessionSockets<S extends DoorbellSocket>(current: S[], sessionId: string): S[] {
+  return current.filter((ws) => (ws.deserializeAttachment() as DoorbellAttachment)?.sessionId === sessionId);
 }
 
 /**
@@ -87,8 +102,8 @@ export class AccountMailbox {
     }
   }
 
-  /** Admit a doorbell socket, evicting the oldest past the cap. */
-  private admit(ws: DoorbellSocket): void {
+  /** Admit a doorbell socket for `sessionId`, evicting the oldest past the cap. */
+  private admit(ws: DoorbellSocket, sessionId: string | null): void {
     for (const stale of doorbellEvictions(this.state.getWebSockets())) {
       try {
         stale.close(DOORBELL_SUPERSEDED, "superseded by a newer connection");
@@ -97,7 +112,19 @@ export class AccountMailbox {
       }
     }
     this.state.acceptWebSocket(ws);
-    ws.serializeAttachment({ openedAt: Date.now() });
+    ws.serializeAttachment({ openedAt: Date.now(), sessionId });
+  }
+
+  /** Close every socket of a signed-out session. Its device reconnects,
+   *  is refused a ticket (401), and shows itself signed out. */
+  private dropSession(sessionId: string): void {
+    for (const ws of sessionSockets(this.state.getWebSockets(), sessionId)) {
+      try {
+        ws.close(DOORBELL_SIGNED_OUT, "signed out");
+      } catch {
+        // Already closing — it is leaving the set either way.
+      }
+    }
   }
 
   /** Hibernation-API callback — inbound frames are ignored (doorbell is one-way). */
@@ -109,7 +136,7 @@ export class AccountMailbox {
     const url = new URL(req.url);
     if (url.pathname === "/watch" && req.headers.get("Upgrade")?.toLowerCase() === "websocket") {
       const pair = new WebSocketPair();
-      this.admit(pair[1] as DoorbellSocket);
+      this.admit(pair[1] as DoorbellSocket, req.headers.get(WATCH_SESSION_HEADER));
       return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
     }
     if (req.method === "POST" && url.pathname === "/append") {
@@ -152,6 +179,11 @@ export class AccountMailbox {
       const after = Number(url.searchParams.get("after") ?? "0");
       const limit = Number(url.searchParams.get("limit") ?? "500");
       return Response.json(this.core.blobDeletionsAfter(after, limit));
+    }
+    if (req.method === "POST" && url.pathname === "/watch/drop") {
+      const { sessionId } = (await req.json()) as { sessionId: string };
+      this.dropSession(sessionId);
+      return new Response(null, { status: 204 });
     }
     if (req.method === "POST" && url.pathname === "/wipe") {
       this.core.wipe();
@@ -220,10 +252,22 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
     async wipe() {
       await stub.fetch("https://mailbox/wipe", { method: "POST" });
     },
-    watch(req) {
+    watch(req, sessionId) {
       // Forward the Upgrade verbatim — the DO owns the socket, and the
-      // 101 + webSocket pair pass back through the worker untouched.
-      return stub.fetch("https://mailbox/watch", req);
+      // 101 + webSocket pair pass back through the worker untouched — adding
+      // only which session it belongs to.
+      const forwarded = new Request("https://mailbox/watch", req);
+      forwarded.headers.delete(WATCH_SESSION_HEADER);
+      if (sessionId !== null) forwarded.headers.set(WATCH_SESSION_HEADER, sessionId);
+      return stub.fetch("https://mailbox/watch", forwarded);
+    },
+    async dropWatchers(sessionId) {
+      const res = await stub.fetch("https://mailbox/watch/drop", {
+        method: "POST",
+        body: JSON.stringify({ sessionId }),
+        headers: { "content-type": "application/json" },
+      });
+      if (!res.ok) throw new Error(`mailbox could not close a signed-out session's sockets (${res.status})`);
     },
   };
 }

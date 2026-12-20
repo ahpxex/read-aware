@@ -70,7 +70,9 @@ export type AuthRequestBody = { email: string; lang?: string };
 /** `devToken` is present only when the relay runs in echo mode (local dev). */
 export type AuthRequestResponse = { ok: true; devToken?: string };
 
-export type AuthVerifyBody = { token: string };
+/** `device` names the device the new session belongs to (the account's
+ *  device list); relays that predate device lists ignore it. */
+export type AuthVerifyBody = { token: string; device?: DeviceLabel };
 export type AuthVerifyResponse = {
   session: string;
   accountId: string;
@@ -82,6 +84,86 @@ export type AuthVerifyResponse = {
   /** null until the first device publishes key material. */
   keys: SyncKeyMaterial | null;
 };
+
+// ── /v1/devices ──────────────────────────────────────────────────────────────
+
+/**
+ * Every session the relay holds is one signed-in device. A device names
+ * itself when it signs in (`AuthVerifyBody.device`) and may rename itself
+ * later (`PUT /v1/devices/current`); any device of the account can list the
+ * others (`GET /v1/devices`) and sign one out (`DELETE /v1/devices/:id`),
+ * which ends that session, its doorbell socket included.
+ */
+export const DEVICE_PLATFORMS = ["macos", "windows", "linux", "ios", "android", "web"] as const;
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
+
+export const isDevicePlatform = (value: unknown): value is DevicePlatform =>
+  typeof value === "string" && (DEVICE_PLATFORMS as readonly string[]).includes(value);
+
+/** User-perceived characters a device name keeps (`normalizeDeviceName`). */
+export const DEVICE_NAME_MAX_LENGTH = 64;
+
+// Control and invisible formatting code points would let a name look blank or
+// reorder the text around it in another device's list.
+const DEVICE_NAME_HIDDEN = /[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
+
+// Intl.Segmenter is in every runtime the protocol runs in (Workers, the
+// webviews, Bun) but not in this package's TypeScript lib — the same
+// structural typing book-layout.ts uses.
+type GraphemeSegmenter = { segment(text: string): Iterable<{ segment: string }> };
+let graphemes: GraphemeSegmenter | null = null;
+function graphemeSegmenter(): GraphemeSegmenter {
+  graphemes ??= new (
+    Intl as unknown as {
+      Segmenter: new (locale?: string, options?: { granularity: "grapheme" }) => GraphemeSegmenter;
+    }
+  ).Segmenter(undefined, { granularity: "grapheme" });
+  return graphemes;
+}
+
+/**
+ * A device name as the relay stores and every device shows it: hidden code
+ * points removed, whitespace collapsed, at most DEVICE_NAME_MAX_LENGTH
+ * characters. null when nothing visible is left — the list then names the device
+ * by its platform.
+ */
+export function normalizeDeviceName(raw: string): string | null {
+  // Line breaks and tabs are spacing, not hidden: they become spaces first.
+  const visible = raw.replace(/\s+/gu, " ").replace(DEVICE_NAME_HIDDEN, "").replace(/ +/g, " ").trim();
+  if (!visible) return null;
+  // Clamped by user-perceived characters, so an emoji or a letter with its
+  // accents is never cut in half.
+  const graphemes = Array.from(graphemeSegmenter().segment(visible), ({ segment }) => segment);
+  if (graphemes.length <= DEVICE_NAME_MAX_LENGTH) return visible;
+  return graphemes.slice(0, DEVICE_NAME_MAX_LENGTH).join("").trim();
+}
+
+/** How a device names itself. `name` null: it has no name it can tell. */
+export type DeviceLabel = { name: string | null; platform: DevicePlatform };
+
+/** PUT /v1/devices/current. */
+export type LabelDeviceBody = DeviceLabel;
+
+export type AccountDevice = {
+  /** Public id of the session — what DELETE /v1/devices/:id takes. Never the credential. */
+  id: string;
+  /** null: the device never named itself (signed in before device names existed). */
+  name: string | null;
+  platform: DevicePlatform | null;
+  /** ISO timestamps. */
+  createdAt: string;
+  /** When the device last reached the relay, to within DEVICE_LAST_SEEN_RESOLUTION_MS. */
+  lastSeenAt: string;
+  /** The device that asked. */
+  current: boolean;
+};
+
+/** How stale `AccountDevice.lastSeenAt` may be: the relay records a device's
+ *  requests at most this often, so tracking costs no write per request. */
+export const DEVICE_LAST_SEEN_RESOLUTION_MS = 15 * 60_000;
+
+export type DevicesResponse = { devices: AccountDevice[] };
+export type DeviceResponse = { device: AccountDevice };
 
 // ── /v1/account ──────────────────────────────────────────────────────────────
 

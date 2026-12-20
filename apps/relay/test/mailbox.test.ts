@@ -6,7 +6,13 @@
  */
 import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { AccountMailbox, DOORBELL_SUPERSEDED, MAX_DOORBELL_SOCKETS, doorbellEvictions } from "../src/do-mailbox";
+import {
+  AccountMailbox,
+  DOORBELL_SIGNED_OUT,
+  DOORBELL_SUPERSEDED,
+  MAX_DOORBELL_SOCKETS,
+  doorbellEvictions,
+} from "../src/do-mailbox";
 import { MailboxCore } from "../src/mailbox-core";
 import { newMailboxCore, sealed, sqlOver, transactOver } from "./harness";
 
@@ -112,7 +118,21 @@ function mailboxWithSockets(sockets: FakeSocket[]) {
         headers: { "content-type": "application/json" },
       }),
     );
-  return { append };
+  const drop = (sessionId: string) =>
+    mailbox.fetch(
+      new Request("https://mailbox/watch/drop", {
+        method: "POST",
+        body: JSON.stringify({ sessionId }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
+  return { append, drop };
+}
+
+function sessionSocket(sessionId: string | null): FakeSocket {
+  const ws = fakeSocket(1);
+  ws.attachment = { openedAt: 1, sessionId };
+  return ws;
 }
 
 describe("the doorbell", () => {
@@ -133,5 +153,23 @@ describe("the doorbell", () => {
     expect(doorbellEvictions([...held.slice(1), legacy])).toEqual([legacy]);
     expect(doorbellEvictions([...held, fakeSocket(5_000)])).toEqual([held[0], held[1]]);
     expect(DOORBELL_SUPERSEDED).toBeGreaterThanOrEqual(4000);
+  });
+
+  test("a signed-out device's sockets close; every other device keeps ringing", async () => {
+    const phone = sessionSocket("phone");
+    const phoneTab = sessionSocket("phone");
+    const mac = sessionSocket("mac");
+    const legacy = sessionSocket(null); // opened with a ticket that named no session
+    const sockets = [phone, phoneTab, mac, legacy];
+    const { append, drop } = mailboxWithSockets(sockets);
+    expect((await drop("phone")).status).toBe(204);
+    expect([phone.closed, phoneTab.closed]).toEqual([DOORBELL_SIGNED_OUT, DOORBELL_SIGNED_OUT]);
+    expect([mac.closed, legacy.closed]).toEqual([null, null]);
+    expect(DOORBELL_SIGNED_OUT).not.toBe(DOORBELL_SUPERSEDED);
+
+    expect((await append([sealed("after")])).status).toBe(200);
+    expect(phone.sent).toEqual([]);
+    expect(mac.sent).toEqual([JSON.stringify({ type: "changed", seq: 1 })]);
+    expect(legacy.sent).toHaveLength(1);
   });
 });

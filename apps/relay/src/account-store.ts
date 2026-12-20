@@ -7,8 +7,14 @@
  * Magic-link and session tokens are stored as SHA-256 hashes: a leaked
  * database yields nothing replayable.
  */
-import type { SnapshotMeta, SyncKeyMaterial, SyncTier } from "@read-aware/core";
-import { isAccountTier, type Account, type AccountStore } from "./ports";
+import {
+  isDevicePlatform,
+  type DeviceLabel,
+  type SnapshotMeta,
+  type SyncKeyMaterial,
+  type SyncTier,
+} from "@read-aware/core";
+import { isAccountTier, type Account, type AccountStore, type DeviceSession, type Session } from "./ports";
 
 export type D1Like = {
   prepare(sql: string): {
@@ -41,6 +47,33 @@ type SnapshotRow = {
   device_id: string;
   created_at: string;
 };
+
+type DeviceSessionRow = {
+  id: string;
+  device_name: string | null;
+  device_platform: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+};
+
+const DEVICE_SESSION_COLUMNS = "id, device_name, device_platform, created_at, last_seen_at";
+
+function rowToDeviceSession(row: DeviceSessionRow): DeviceSession {
+  return {
+    id: row.id,
+    name: row.device_name,
+    // Written only through isDevicePlatform; anything else reads as unknown.
+    platform: isDevicePlatform(row.device_platform) ? row.device_platform : null,
+    createdAt: row.created_at,
+    lastSeenAt: row.last_seen_at ?? row.created_at,
+  };
+}
+
+/** A session's public id: 128 random bits, hex — the same shape migration
+ *  0011 gave the sessions that predate it. */
+function newSessionId(): string {
+  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function rowToSnapshot(row: SnapshotRow): SnapshotMeta {
   return {
@@ -130,13 +163,13 @@ export class SqlAccountStore implements AccountStore {
     return row?.email ?? null;
   }
 
-  async putWatchTicket(tokenHash: string, accountId: string, expiresAtMs: number): Promise<void> {
+  async putWatchTicket(tokenHash: string, accountId: string, expiresAtMs: number, sessionId: string): Promise<void> {
     await this.db
       .prepare(
-        `INSERT OR REPLACE INTO watch_tickets (token_hash, account_id, expires_at_ms)
-         VALUES (?1, ?2, ?3)`,
+        `INSERT OR REPLACE INTO watch_tickets (token_hash, account_id, expires_at_ms, session_id)
+         VALUES (?1, ?2, ?3, ?4)`,
       )
-      .bind(tokenHash, accountId, expiresAtMs)
+      .bind(tokenHash, accountId, expiresAtMs, sessionId)
       .run();
   }
 
@@ -153,15 +186,18 @@ export class SqlAccountStore implements AccountStore {
     return row?.account_id ?? null;
   }
 
-  async consumeWatchTicket(tokenHash: string, nowMs: number): Promise<string | null> {
+  async consumeWatchTicket(
+    tokenHash: string,
+    nowMs: number,
+  ): Promise<{ accountId: string; sessionId: string | null } | null> {
     const row = await this.db
       .prepare(
         `DELETE FROM watch_tickets WHERE token_hash = ?1 AND expires_at_ms > ?2
-         RETURNING account_id`,
+         RETURNING account_id, session_id`,
       )
       .bind(tokenHash, nowMs)
-      .first<{ account_id: string }>();
-    return row?.account_id ?? null;
+      .first<{ account_id: string; session_id: string | null }>();
+    return row ? { accountId: row.account_id, sessionId: row.session_id } : null;
   }
 
   async putOauthState(
@@ -201,23 +237,62 @@ export class SqlAccountStore implements AccountStore {
     };
   }
 
-  async putSession(tokenHash: string, accountId: string, now: string): Promise<void> {
+  async putSession(tokenHash: string, accountId: string, now: string, device: DeviceLabel | null): Promise<string> {
+    const id = newSessionId();
     await this.db
-      .prepare(`INSERT INTO sessions (token_hash, account_id, created_at) VALUES (?1, ?2, ?3)`)
-      .bind(tokenHash, accountId, now)
+      .prepare(
+        `INSERT INTO sessions (token_hash, account_id, created_at, id, device_name, device_platform, last_seen_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?3)`,
+      )
+      .bind(tokenHash, accountId, now, id, device?.name ?? null, device?.platform ?? null)
       .run();
+    return id;
   }
 
-  async sessionAccount(tokenHash: string): Promise<string | null> {
+  async session(tokenHash: string): Promise<Session | null> {
     const row = await this.db
-      .prepare(`SELECT account_id FROM sessions WHERE token_hash = ?1`)
+      .prepare(`SELECT id, account_id, last_seen_at FROM sessions WHERE token_hash = ?1`)
       .bind(tokenHash)
-      .first<{ account_id: string }>();
-    return row?.account_id ?? null;
+      .first<{ id: string; account_id: string; last_seen_at: string | null }>();
+    return row ? { id: row.id, accountId: row.account_id, lastSeenAt: row.last_seen_at } : null;
   }
 
-  async deleteSession(tokenHash: string): Promise<void> {
-    await this.db.prepare(`DELETE FROM sessions WHERE token_hash = ?1`).bind(tokenHash).run();
+  async touchSession(tokenHash: string, now: string): Promise<void> {
+    await this.db.prepare(`UPDATE sessions SET last_seen_at = ?2 WHERE token_hash = ?1`).bind(tokenHash, now).run();
+  }
+
+  async labelSession(tokenHash: string, device: DeviceLabel): Promise<DeviceSession | null> {
+    const row = await this.db
+      .prepare(
+        `UPDATE sessions SET device_name = ?2, device_platform = ?3
+          WHERE token_hash = ?1 RETURNING ${DEVICE_SESSION_COLUMNS}`,
+      )
+      .bind(tokenHash, device.name, device.platform)
+      .first<DeviceSessionRow>();
+    return row ? rowToDeviceSession(row) : null;
+  }
+
+  async listSessions(accountId: string): Promise<DeviceSession[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${DEVICE_SESSION_COLUMNS} FROM sessions WHERE account_id = ?1
+          ORDER BY COALESCE(last_seen_at, created_at) DESC, created_at DESC`,
+      )
+      .bind(accountId)
+      .all<DeviceSessionRow>();
+    return results.map(rowToDeviceSession);
+  }
+
+  async deleteSessionById(accountId: string, id: string): Promise<boolean> {
+    // The account is part of the match: an id from another account deletes
+    // nothing, exactly like an id that never existed.
+    const row = await this.db
+      .prepare(`DELETE FROM sessions WHERE account_id = ?1 AND id = ?2 RETURNING id`)
+      .bind(accountId, id)
+      .first<{ id: string }>();
+    if (!row) return false;
+    await this.db.prepare(`DELETE FROM watch_tickets WHERE session_id = ?1`).bind(id).run();
+    return true;
   }
 
   async setTierByEmail(email: string, tier: SyncTier, tierExpiresAtMs: number | null): Promise<Account | null> {

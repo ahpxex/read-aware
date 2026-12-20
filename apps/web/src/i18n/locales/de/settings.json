@@ -267,8 +267,8 @@
     "provider": "KI-Anbieter",
     "readaware": {
       "description": "Integrierte Modelle, kein eigener API-Schlüssel nötig — die Nutzung wird monatlich in Credits gemäß Tarif gemessen.",
-      "notConnected": "Verbinde zuerst dein Konto unter „Daten & Sync“ — das Abo meldet sich damit an.",
-      "requiresPaid": "Integrierte KI erfordert den Pro- oder Max-Tarif; der kostenlose Tarif nutzt deinen eigenen Schlüssel.",
+      "notConnected": "Integrierte KI gehört zu einem ReadAware-Konto. Melde dich zuerst auf der Seite „Konto“ an.",
+      "requiresPaid": "Integrierte KI gibt es in den Tarifen Pro und Max; in deinem Tarif nutzt du einen eigenen Schlüssel.",
       "credits": "{{used}} / {{total}} Credits diesen Monat verbraucht",
       "creditsUnlimited": "{{used}} Credits diesen Monat verbraucht (unbegrenzt)"
     },
@@ -779,6 +779,7 @@
       "changePlan": "Tarif ändern",
       "storageFull": "Der Platz für deine Bibliothek ist voll. Lesen, Notizen und Downloads funktionieren weiter; neue Bücher warten auf diesem Gerät, bis wieder Platz ist.",
       "bookTooLarge": "Einige Bücher sind größer, als dein Tarif erlaubt. Sie bleiben auf diesem Gerät und öffnen sich hier wie gewohnt.",
+      "builtInAi": "{{plan}} enthält integrierte KI – ganz ohne eigenen Schlüssel.",
       "gain": {
         "storage": "{{to}} für Buchdateien (jetzt {{from}})",
         "storageUnlimited": "Unbegrenzt Platz für Buchdateien (jetzt {{from}})",

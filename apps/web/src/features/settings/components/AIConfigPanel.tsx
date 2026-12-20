@@ -11,8 +11,12 @@ import { cn } from "@read-aware/ui/cn";
 import { Trans, useTranslation } from "../../../i18n";
 import { useExternalLink } from "../../../hooks/useExternalLink";
 import { useReactiveSetting } from "../../../hooks/useReactiveSetting";
+import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
+import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
+import { planOffer } from "../lib/plan-value";
+import { PlanOffer } from "./PlanOffer";
 import { useAIConnectionTest } from "../hooks/useAIConnectionTest";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import {
@@ -85,11 +89,31 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
   // The ReadAware subscription rides the sync account: the panel reads its
   // tier + credits to render an honest status line, but the relay is the
   // enforcement point either way — offline the panel lets the attempt through
-  // and the proxy answers.
+  // and the proxy answers. A plugin transport has no ReadAware account.
   const sync = useSyncConnection();
-  const subscriptionInfo = useSyncAccountInfo(sync.connected && provider === "readaware");
+  const accountConnected = sync.connected && sync.connectedTransport === null;
+  const withoutOwnKey = provider !== "readaware" && !apiKey.trim();
+  const subscriptionInfo = useSyncAccountInfo(accountConnected && (provider === "readaware" || withoutOwnKey));
   const subscriptionCredits = subscriptionInfo?.limits?.aiMonthlyCredits;
-  const subscriptionReady = sync.connected && (subscriptionInfo === null || subscriptionCredits !== 0);
+  const subscriptionReady = accountConnected && (subscriptionInfo === null || subscriptionCredits !== 0);
+  // The value moment for built-in AI: no key of the reader's own and a plan
+  // without it. Offered here only, where the missing key is visible.
+  const purchaseAllowed = useExternalPurchaseAllowed();
+  const purchase = usePlanPurchase(purchaseAllowed);
+  const aiOffer =
+    subscriptionInfo && subscriptionCredits === 0 && (provider === "readaware" || withoutOwnKey)
+      ? planOffer({ kind: "built-in-ai" }, subscriptionInfo, purchaseAllowed)
+      : null;
+  const aiOfferView = aiOffer && (
+    <PlanOffer
+      offer={aiOffer}
+      lead={t("dataSync.offer.builtInAi", { plan: t(`dataSync.tier.${aiOffer.plan.tier}`) })}
+      busy={purchase.working}
+      // Both hand-offs report their own failures (toast + log).
+      onCheckout={(plan) => void purchase.checkout(plan)}
+      onOpenPortal={() => void purchase.openPortal()}
+    />
+  );
 
   const parsedCustomMaxOutputTokens = parsePositiveInteger(customMaxOutputTokens);
   const hasInvalidCustomMaxOutputTokens =
@@ -284,8 +308,10 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
             <Caption as="p" className="leading-relaxed">
               {t("aiConfig.readaware.description")}
             </Caption>
-            {!sync.connected ? (
+            {!accountConnected ? (
               <p className="text-xs leading-relaxed text-fg-muted">{t("aiConfig.readaware.notConnected")}</p>
+            ) : aiOfferView ? (
+              aiOfferView
             ) : subscriptionInfo ? (
               <p className="text-xs leading-relaxed text-fg-muted">
                 {t("dataSync.connected.plan", {
@@ -351,6 +377,9 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
             />
           </Caption>
         )}
+
+        {/* No key yet: the plan that brings built-in AI instead. */}
+        {provider !== "readaware" && aiOfferView}
 
         {/* The simple setup has one model. Fast follows it unless the advanced
             override is enabled below. */}

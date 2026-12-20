@@ -267,8 +267,8 @@
     "provider": "Proveedor de IA",
     "readaware": {
       "description": "Modelos integrados, sin necesidad de tu propia clave API: el uso se mide cada mes en créditos según tu plan.",
-      "notConnected": "Conecta primero tu cuenta en «Datos y sincronización»; la suscripción inicia sesión con ella.",
-      "requiresPaid": "La IA integrada requiere el plan Pro o Max; el plan gratuito usa tu propia clave.",
+      "notConnected": "La IA integrada viene con una cuenta de ReadAware. Primero inicia sesión en la página Cuenta.",
+      "requiresPaid": "La IA integrada viene con los planes Pro y Max; con tu plan, usa una clave propia.",
       "credits": "{{used}} / {{total}} créditos usados este mes",
       "creditsUnlimited": "{{used}} créditos usados este mes (sin límite)"
     },
@@ -779,6 +779,7 @@
       "changePlan": "Cambiar de plan",
       "storageFull": "El espacio de tu biblioteca está lleno. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que haya sitio.",
       "bookTooLarge": "Algunos libros superan lo que admite tu plan. Se quedan en este dispositivo y se abren aquí como siempre.",
+      "builtInAi": "{{plan}} incluye IA integrada, sin necesidad de clave.",
       "gain": {
         "storage": "{{to}} para archivos de libros (ahora {{from}})",
         "storageUnlimited": "Espacio ilimitado para archivos de libros (ahora {{from}})",

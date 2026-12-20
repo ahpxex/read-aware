@@ -267,8 +267,8 @@
     "provider": "AI 供應商",
     "readaware": {
       "description": "內建模型，無需自己的 API key——用量按方案以 credits 逐月計量。",
-      "notConnected": "請先在「資料與同步」裡連接帳號，訂閱使用該帳號登入。",
-      "requiresPaid": "內建 AI 需要 Pro 或 Max 方案；免費方案請使用自己的 key。",
+      "notConnected": "內建 AI 隨 ReadAware 帳號提供。請先在「帳號」頁登入。",
+      "requiresPaid": "內建 AI 包含在 Pro 和 Max 方案中；目前方案請使用你自己的 key。",
       "credits": "本月已用 {{used}} / {{total}} credits",
       "creditsUnlimited": "本月已用 {{used}} credits（不限量）"
     },
@@ -778,6 +778,7 @@
       "changePlan": "更換方案",
       "storageFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
       "bookTooLarge": "有些書超出了目前方案能同步的大小。它們會留在此裝置上，照常開啟。",
+      "builtInAi": "{{plan}} 方案附帶內建 AI，無需自己的 key。",
       "gain": {
         "storage": "書籍檔案空間 {{to}}（目前為 {{from}}）",
         "storageUnlimited": "書籍檔案空間不限（目前為 {{from}}）",

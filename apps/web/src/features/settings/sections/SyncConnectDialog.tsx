@@ -188,7 +188,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
     }
     setPassphraseError(null);
     try {
-      await sync.finishConnect(verification, passphrase);
+      await sync.finishConnect(verification, { kind: "passphrase", passphrase });
       reset();
       onClose();
       toast({

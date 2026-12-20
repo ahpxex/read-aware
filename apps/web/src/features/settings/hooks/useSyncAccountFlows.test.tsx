@@ -89,7 +89,10 @@ if (process.env.SYNC_FLOW_HOOK_CASE === "1") {
       });
       expect(flows.connectOpen).toBe(true);
       await act(async () => {
-        await flows.sync.finishConnect({ session: "s", accountId: "a", email: "e" } as never, "user-only-passphrase");
+        await flows.sync.finishConnect({ session: "s", accountId: "a", email: "e" } as never, {
+          kind: "passphrase",
+          passphrase: "user-only-passphrase",
+        });
         flows.setConnectOpen(false);
       });
       expect(await request).toEqual({ action: "connect", status: "completed" });

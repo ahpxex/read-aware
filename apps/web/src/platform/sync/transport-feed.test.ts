@@ -6,8 +6,15 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { PluginSyncTransportSession, SealedEventWire } from "@read-aware/plugin-types";
-import { deriveMasterKey } from "../sync-envelope";
-import { establishEncryptionWithStore, transportKeyMaterialStore, WrongPassphraseError } from "./connect";
+import { deriveMasterKey, fromBase64 } from "../sync-envelope";
+import {
+  establishEncryptionWithStore,
+  NoAccountKeysError,
+  transportKeyMaterialStore,
+  WrongPassphraseError,
+  WrongRecoveryKeyError,
+} from "./connect";
+import { encodeRecoveryKey, parseRecoveryKey } from "./recovery-key";
 import {
   createTransportFeedRelay,
   UNREADABLE_GRACE_MS,
@@ -467,29 +474,72 @@ describe("transport feed: listed batches that cannot be read", () => {
 
 describe("transport key material", () => {
   const derive = (p: string, s: string) => deriveMasterKey(p, s, TEST_KDF);
+  const passphrase = (value: string) => ({ kind: "passphrase" as const, passphrase: value });
+  const recoveryKey = (masterKeyBase64: string) => ({
+    kind: "recoveryKey" as const,
+    masterKey: parseRecoveryKey(encodeRecoveryKey(fromBase64(masterKeyBase64))),
+  });
 
   test("first device mints and publishes; the second verifies with the same passphrase", async () => {
     const remote = fakeSession();
     const store = transportKeyMaterialStore(remote.session);
-    const first = await establishEncryptionWithStore(store, "共享口令", {
+    const first = await establishEncryptionWithStore(store, passphrase("共享口令"), {
       derive,
       kdfParams: TEST_KDF,
     });
-    const second = await establishEncryptionWithStore(store, "共享口令", { derive });
-    expect(second).toBe(first);
+    expect(first.createdKeys).toBe(true);
+    const second = await establishEncryptionWithStore(store, passphrase("共享口令"), { derive });
+    expect(second).toEqual({ masterKeyBase64: first.masterKeyBase64, createdKeys: false });
   });
 
   test("a wrong passphrase fails loudly against published material", async () => {
     const remote = fakeSession();
     const store = transportKeyMaterialStore(remote.session);
-    await establishEncryptionWithStore(store, "正确口令", { derive, kdfParams: TEST_KDF });
-    await expect(establishEncryptionWithStore(store, "错误口令", { derive })).rejects.toThrow(WrongPassphraseError);
+    await establishEncryptionWithStore(store, passphrase("正确口令"), { derive, kdfParams: TEST_KDF });
+    await expect(establishEncryptionWithStore(store, passphrase("错误口令"), { derive })).rejects.toThrow(
+      WrongPassphraseError,
+    );
+  });
+
+  test("a later device opens the remote with the recovery key instead of the passphrase", async () => {
+    const remote = fakeSession();
+    const store = transportKeyMaterialStore(remote.session);
+    const first = await establishEncryptionWithStore(store, passphrase("忘掉的口令"), { derive, kdfParams: TEST_KDF });
+    const recovered = await establishEncryptionWithStore(store, recoveryKey(first.masterKeyBase64), {
+      // The recovery key needs no derivation at all.
+      derive: () => {
+        throw new Error("a recovery key must not run the KDF");
+      },
+    });
+    expect(recovered).toEqual({ masterKeyBase64: first.masterKeyBase64, createdKeys: false });
+  });
+
+  test("another account's recovery key is refused as a wrong recovery key", async () => {
+    const remote = fakeSession();
+    const store = transportKeyMaterialStore(remote.session);
+    await establishEncryptionWithStore(store, passphrase("正确口令"), { derive, kdfParams: TEST_KDF });
+    const elsewhere = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
+    const refusal = establishEncryptionWithStore(store, recoveryKey(elsewhere), { derive });
+    await expect(refusal).rejects.toThrow(WrongRecoveryKeyError);
+    await expect(establishEncryptionWithStore(store, recoveryKey(elsewhere), { derive })).rejects.toThrow(
+      WrongPassphraseError,
+    );
+  });
+
+  test("a recovery key never mints: a remote without key material is refused and left untouched", async () => {
+    const remote = fakeSession();
+    const store = transportKeyMaterialStore(remote.session);
+    const someKey = Buffer.from(new Uint8Array(32).fill(7)).toString("base64");
+    await expect(establishEncryptionWithStore(store, recoveryKey(someKey), { derive })).rejects.toThrow(
+      NoAccountKeysError,
+    );
+    expect(remote.metas.has("keys")).toBe(false);
   });
 
   test("losing the publish race adopts the winner's material", async () => {
     const remote = fakeSession();
     const winner = transportKeyMaterialStore(remote.session);
-    const winnerKey = await establishEncryptionWithStore(winner, "共享口令", {
+    const winnerKey = await establishEncryptionWithStore(winner, passphrase("共享口令"), {
       derive,
       kdfParams: TEST_KDF,
     });
@@ -501,18 +551,20 @@ describe("transport key material", () => {
       },
       putMetaIfAbsent: remote.session.putMetaIfAbsent,
     });
-    const loserKey = await establishEncryptionWithStore(loser, "共享口令", {
+    const loserKey = await establishEncryptionWithStore(loser, passphrase("共享口令"), {
       derive,
       kdfParams: TEST_KDF,
     });
-    expect(loserKey).toBe(winnerKey);
+    expect(loserKey).toEqual({ masterKeyBase64: winnerKey.masterKeyBase64, createdKeys: false });
   });
 
   test("corrupt key material fails closed instead of minting over it", async () => {
     const remote = fakeSession();
     remote.metas.set("keys", new TextEncoder().encode("{not json"));
     const store = transportKeyMaterialStore(remote.session);
-    await expect(establishEncryptionWithStore(store, "任意口令", { derive })).rejects.toThrow(/not valid JSON/);
+    await expect(establishEncryptionWithStore(store, passphrase("任意口令"), { derive })).rejects.toThrow(
+      /not valid JSON/,
+    );
   });
 });
 

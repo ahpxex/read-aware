@@ -10,9 +10,12 @@ import { i18n } from "../../../i18n";
 import {
   establishEncryption,
   establishEncryptionWithStore,
+  NoAccountKeysError,
   transportKeyMaterialStore,
   verifySignInToken,
   WrongPassphraseError,
+  WrongRecoveryKeyError,
+  type EncryptionSecret,
   type SignInVerification,
 } from "../../../platform/sync/connect";
 import {
@@ -43,7 +46,14 @@ import {
   type RegisteredSyncTransport,
 } from "../../../platform/sync/transport-registry";
 
-export { SyncConnectionBusyError, WrongPassphraseError };
+export { NoAccountKeysError, SyncConnectionBusyError, WrongPassphraseError, WrongRecoveryKeyError };
+export type { EncryptionSecret };
+
+/** What a finished connect tells the dialog that ran it. */
+export type ConnectOutcome = {
+  /** This device set the account's passphrase: it offers the recovery kit next. */
+  createdKeys: boolean;
+};
 
 /** "abc" | "…#abc" | "…/abc" → "abc": accept a pasted link or a bare token. */
 export function parseMagicToken(input: string): string {
@@ -98,23 +108,23 @@ export function useSyncConnection() {
     [],
   );
 
-  /** Phase 2: passphrase → master key → durable connection. Takes the
-   *  verification phase 1 returned — there is no path to a passphrase that
-   *  didn't pass through the email being shown. */
+  /** Phase 2: passphrase (or recovery key) → master key → durable
+   *  connection. Takes the verification phase 1 returned — there is no path
+   *  to a passphrase that didn't pass through the email being shown. */
   const finishConnect = useCallback(
-    (verification: SignInVerification, passphrase: string, source?: DomainActor): Promise<void> =>
+    (verification: SignInVerification, secret: EncryptionSecret, source?: DomainActor): Promise<ConnectOutcome> =>
       runSyncConnectionOperation(async (origin) => {
         // The fresh session lives in this closure until the whole connect
         // succeeds — establishEncryption's publishKeys must already carry it
         // (the regression that once burned a live sign-in token), while
         // nothing durable is written before persistConnection.
-        const masterKeyBase64 = await establishEncryption(
+        const { masterKeyBase64, createdKeys } = await establishEncryption(
           createRelayClient({
             baseUrl: relayBaseUrl(),
             session: () => verification.session,
           }),
           verification,
-          passphrase,
+          secret,
         );
         await persistConnection(
           {
@@ -124,6 +134,7 @@ export function useSyncConnection() {
           },
           origin,
         );
+        return { createdKeys };
       }, source),
     [],
   );
@@ -170,14 +181,15 @@ export function useSyncConnection() {
     [],
   );
 
-  /** The transport counterpart of `finishConnect`: passphrase ritual against
-   *  the remote's key-material object, then a durable profile binding. */
+  /** The transport counterpart of `finishConnect`: passphrase (or recovery
+   *  key) ritual against the remote's key-material object, then a durable
+   *  profile binding. */
   const connectTransport = useCallback(
-    (ref: string, passphrase: string, source?: DomainActor): Promise<void> =>
+    (ref: string, secret: EncryptionSecret, source?: DomainActor): Promise<ConnectOutcome> =>
       runSyncConnectionOperation(async (origin) => {
         const session = await openTransport(ref);
-        const masterKeyBase64 = await withTransportSession(session, () =>
-          establishEncryptionWithStore(transportKeyMaterialStore(session), passphrase),
+        const { masterKeyBase64, createdKeys } = await withTransportSession(session, () =>
+          establishEncryptionWithStore(transportKeyMaterialStore(session), secret),
         );
         await persistTransportConnection(
           {
@@ -187,6 +199,7 @@ export function useSyncConnection() {
           },
           origin,
         );
+        return { createdKeys };
       }, source),
     [],
   );

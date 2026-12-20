@@ -101,7 +101,7 @@ if (process.env.SYNC_TRANSPORT_FLOW_HOOK_CASE === "1") {
       expect(flows.connectRef).toBe(webdav.ref);
       expect(connects).toBe(0);
       await act(async () => {
-        await flows.sync.connectTransport(webdav.ref, "user-only-passphrase");
+        await flows.sync.connectTransport(webdav.ref, { kind: "passphrase", passphrase: "user-only-passphrase" });
         flows.setConnectRef(null);
       });
       expect(await request).toEqual({ action: "connect", status: "completed" });

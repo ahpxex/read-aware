@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { deriveMasterKey, type PlainEvent } from "../sync-envelope";
-import { establishEncryption, InvalidSignInResponseError, verifySignInToken, WrongPassphraseError } from "./connect";
+import { deriveMasterKey, fromBase64, type PlainEvent } from "../sync-envelope";
+import {
+  establishEncryption,
+  InvalidSignInResponseError,
+  NoAccountKeysError,
+  verifySignInToken,
+  WrongPassphraseError,
+  WrongRecoveryKeyError,
+} from "./connect";
+import { encodeRecoveryKey, parseRecoveryKey } from "./recovery-key";
 import { RelayError } from "./relay-client";
 import { createSyncEngine, nextSyncDelayMs, type SyncCycleProgress, type SyncRelayApi } from "./sync-engine";
 
@@ -775,6 +783,7 @@ describe("connect flow", () => {
     };
   }
   const derive = (p: string, s: string) => deriveMasterKey(p, s, TEST_KDF);
+  const passphrase = (value: string) => ({ kind: "passphrase" as const, passphrase: value });
 
   test("phase 1 reports the account email — the identity the UI must show", async () => {
     const relay = fakeAuthRelay("acc-1");
@@ -813,18 +822,58 @@ describe("connect flow", () => {
     const relay = fakeAuthRelay("acc-1");
     const firstVerification = await verifySignInToken(relay, "t1");
     relay.serveSession(firstVerification.session);
-    const first = await establishEncryption(relay, firstVerification, "鲸鱼在唱歌", { derive });
+    const first = await establishEncryption(relay, firstVerification, passphrase("鲸鱼在唱歌"), { derive });
+    expect(first.createdKeys).toBe(true);
 
     const secondVerification = await verifySignInToken(relay, "t2");
     relay.serveSession(secondVerification.session);
-    const second = await establishEncryption(relay, secondVerification, "鲸鱼在唱歌", { derive });
-    expect(second).toBe(first);
+    const second = await establishEncryption(relay, secondVerification, passphrase("鲸鱼在唱歌"), { derive });
+    expect(second).toEqual({ masterKeyBase64: first.masterKeyBase64, createdKeys: false });
 
     const thirdVerification = await verifySignInToken(relay, "t3");
     relay.serveSession(thirdVerification.session);
-    await expect(establishEncryption(relay, thirdVerification, "打错了", { derive })).rejects.toThrow(
+    await expect(establishEncryption(relay, thirdVerification, passphrase("打错了"), { derive })).rejects.toThrow(
       WrongPassphraseError,
     );
+  });
+
+  test("a device that forgot the passphrase joins with the account's recovery key", async () => {
+    material.clear();
+    const relay = fakeAuthRelay("acc-4");
+    const firstVerification = await verifySignInToken(relay, "t1");
+    relay.serveSession(firstVerification.session);
+    const first = await establishEncryption(relay, firstVerification, passphrase("鲸鱼在唱歌"), { derive });
+    const written = encodeRecoveryKey(fromBase64(first.masterKeyBase64));
+
+    const laterVerification = await verifySignInToken(relay, "t2");
+    relay.serveSession(laterVerification.session);
+    // Typed by hand: lower case, spaces for dashes.
+    const typed = parseRecoveryKey(written.toLowerCase().replaceAll("-", " "));
+    const later = await establishEncryption(
+      relay,
+      laterVerification,
+      { kind: "recoveryKey", masterKey: typed },
+      {
+        derive,
+      },
+    );
+    expect(later).toEqual({ masterKeyBase64: first.masterKeyBase64, createdKeys: false });
+
+    // Another account's key is well formed, and still refused.
+    const foreign = { kind: "recoveryKey" as const, masterKey: new Uint8Array(32).fill(9) };
+    await expect(establishEncryption(relay, laterVerification, foreign, { derive })).rejects.toThrow(
+      WrongRecoveryKeyError,
+    );
+  });
+
+  test("a recovery key cannot start an account no device has set a passphrase for", async () => {
+    material.clear();
+    const relay = fakeAuthRelay("acc-5");
+    const verification = await verifySignInToken(relay, "t1");
+    relay.serveSession(verification.session);
+    const key = { kind: "recoveryKey" as const, masterKey: new Uint8Array(32).fill(3) };
+    await expect(establishEncryption(relay, verification, key, { derive })).rejects.toThrow(NoAccountKeysError);
+    expect(material.has("acc-5")).toBe(false);
   });
 
   test("the first device's key publish already carries the fresh session", async () => {
@@ -833,7 +882,7 @@ describe("connect flow", () => {
     const verification = await verifySignInToken(relay, "t");
     // No serveSession — the exact regression that burned a live sign-in
     // token on first deploy: publishing before the session is served 401s.
-    await expect(establishEncryption(relay, verification, "鲸鱼在唱歌", { derive })).rejects.toThrow(/401/);
+    await expect(establishEncryption(relay, verification, passphrase("鲸鱼在唱歌"), { derive })).rejects.toThrow(/401/);
   });
 
   test("losing the publish race falls back to verifying the winner's material", async () => {
@@ -856,9 +905,10 @@ describe("connect flow", () => {
       },
     };
     const verification = await verifySignInToken(race, "t");
-    const result = await establishEncryption(race, verification, "共享口令", { derive });
-    // The loser ends with the WINNER's key (their salt), not its own minting.
-    expect(result).toBe(Buffer.from(winnerKey).toString("base64"));
+    const result = await establishEncryption(race, verification, passphrase("共享口令"), { derive });
+    // The loser ends with the WINNER's key (their salt), not its own minting —
+    // and it was not this device that created it.
+    expect(result).toEqual({ masterKeyBase64: Buffer.from(winnerKey).toString("base64"), createdKeys: false });
   });
 });
 

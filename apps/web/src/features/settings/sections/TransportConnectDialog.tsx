@@ -98,7 +98,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
     }
     setPassphraseError(null);
     try {
-      await sync.connectTransport(transport.ref, passphrase);
+      await sync.connectTransport(transport.ref, { kind: "passphrase", passphrase });
       setPassphrase("");
       onClose();
       toast({

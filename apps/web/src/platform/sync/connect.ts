@@ -6,7 +6,10 @@
  *     it opened (`email`) alongside the session. Burning the token here is
  *     fine: the sign-in email/OAuth page is still valid to re-request.
  *  2. `establishEncryption` — passphrase → master key, verified against (or
- *     published as) the account's key material.
+ *     published as) the account's key material. A device that joins an
+ *     account may bring the account's recovery key instead of the passphrase
+ *     (recovery-key.ts): it IS the master key, checked against the same key
+ *     material.
  *
  * The boundary is the login-CSRF defense: a sign-in token can be delivered by
  * a THIRD PARTY (a deep link from any web page, a pasted "code"), so the UI
@@ -46,11 +49,55 @@ export type SignInVerification = {
 
 /** Thrown when the typed passphrase does not open this account's data. */
 export class WrongPassphraseError extends Error {
-  constructor() {
-    super("the passphrase does not match this account's key check");
+  constructor(message = "the passphrase does not match this account's key check") {
+    super(message);
     this.name = "WrongPassphraseError";
   }
 }
+
+/**
+ * A well-formed recovery key that is not this account's. A kind of wrong
+ * passphrase — the same refusal, classified the same way — so the UI can
+ * name what was typed.
+ */
+export class WrongRecoveryKeyError extends WrongPassphraseError {
+  constructor() {
+    super("the recovery key does not match this account's key check");
+    this.name = "WrongRecoveryKeyError";
+  }
+}
+
+/**
+ * A recovery key offered to an account no device has set a passphrase for.
+ * There is no key for it to recover: the first device sets the passphrase,
+ * and its recovery key exists from then on.
+ */
+export class NoAccountKeysError extends Error {
+  constructor() {
+    super("sync: this account has no encryption key yet; the first device sets a passphrase");
+    this.name = "NoAccountKeysError";
+  }
+}
+
+/**
+ * What opens an account's encryption: the passphrase, which derives the
+ * master key, or the recovery key, which is the master key written down.
+ */
+export type EncryptionSecret =
+  | { kind: "passphrase"; passphrase: string }
+  | { kind: "recoveryKey"; masterKey: Uint8Array };
+
+/** Phase 2's result. */
+export type EstablishedEncryption = {
+  masterKeyBase64: string;
+  /**
+   * True when THIS device created the account's key material — the first
+   * device, the one the passphrase was just chosen on. Only it offers the
+   * recovery kit as the last step of connecting; a later device opened a key
+   * that already existed (and may already have a kit).
+   */
+  createdKeys: boolean;
+};
 
 /** A 2xx response that cannot safely cross the user-visible identity gate. */
 export class InvalidSignInResponseError extends Error {
@@ -152,29 +199,40 @@ export type KeyMaterialStore = {
 /**
  * The passphrase ritual against any key-material store.
  *
- * A later device (the store has material) verifies, never mints. The first
- * device mints salt + key + check and publishes them; if it loses the publish
- * race, the other device's material is canonical and the passphrase must open
- * THAT or the connect fails.
+ * A later device (the store has material) verifies, never mints — with the
+ * passphrase or with the recovery key, both checked against the same key
+ * check. The first device mints salt + key + check from a passphrase and
+ * publishes them; if it loses the publish race, the other device's material
+ * is canonical and the passphrase must open THAT or the connect fails. A
+ * recovery key can only open material that exists: it never mints.
  */
 export async function establishEncryptionWithStore(
   store: KeyMaterialStore,
-  passphrase: string,
+  secret: EncryptionSecret,
   options: { derive?: DeriveFn; kdfParams?: KdfParams } = {},
-): Promise<string> {
+): Promise<EstablishedEncryption> {
   const derive = options.derive ?? deriveMasterKey;
-  const verifyAgainst = (material: SyncKeyMaterial): Uint8Array => {
-    const key = derive(passphrase, material.kdfSalt, material.kdfParams);
+  const open = (material: SyncKeyMaterial): Uint8Array => {
+    if (secret.kind === "recoveryKey") {
+      if (!verifyKeyCheck(secret.masterKey, material.keyCheck)) throw new WrongRecoveryKeyError();
+      return secret.masterKey;
+    }
+    const key = derive(secret.passphrase, material.kdfSalt, material.kdfParams);
     if (!verifyKeyCheck(key, material.keyCheck)) throw new WrongPassphraseError();
     return key;
   };
+  const joined = (material: SyncKeyMaterial): EstablishedEncryption => ({
+    masterKeyBase64: toBase64(open(material)),
+    createdKeys: false,
+  });
 
   const existing = await store.load();
-  if (existing) return toBase64(verifyAgainst(existing));
+  if (existing) return joined(existing);
+  if (secret.kind === "recoveryKey") throw new NoAccountKeysError();
 
   const params = options.kdfParams ?? DEFAULT_KDF_PARAMS;
   const salt = newKdfSalt();
-  const key = derive(passphrase, salt, params);
+  const key = derive(secret.passphrase, salt, params);
   const published = await store.publish({
     kdfSalt: salt,
     kdfParams: params,
@@ -182,15 +240,16 @@ export async function establishEncryptionWithStore(
   });
   if (published.outcome === "conflict") {
     // Another device published first while we were deriving. Their material is
-    // canonical; our passphrase must open THEIRS or the connect fails.
+    // canonical; our passphrase must open THEIRS or the connect fails — and
+    // that device, not this one, created the key.
     if (!published.keys) throw new Error("sync: key conflict without canonical material");
-    return toBase64(verifyAgainst(published.keys));
+    return joined(published.keys);
   }
-  return toBase64(key);
+  return { masterKeyBase64: toBase64(key), createdKeys: true };
 }
 
 /**
- * Phase 2: passphrase → master key. `relay` MUST already serve
+ * Phase 2: passphrase (or recovery key) → master key. `relay` MUST already serve
  * `verification.session` (its 409-conflict path calls the authenticated
  * account endpoint); wire the client with the session provider before
  * calling — the regression this once caused burned a live sign-in token.
@@ -198,9 +257,9 @@ export async function establishEncryptionWithStore(
 export async function establishEncryption(
   relay: Pick<RelayClient, "publishKeys">,
   verification: SignInVerification,
-  passphrase: string,
+  secret: EncryptionSecret,
   options: { derive?: DeriveFn; kdfParams?: KdfParams } = {},
-): Promise<string> {
+): Promise<EstablishedEncryption> {
   return establishEncryptionWithStore(
     {
       // Phase 1 already fetched the account's material; re-asking the relay
@@ -210,7 +269,7 @@ export async function establishEncryption(
       // uses `this.account()` on its 409 path.
       publish: (keys) => relay.publishKeys(keys),
     },
-    passphrase,
+    secret,
     options,
   );
 }

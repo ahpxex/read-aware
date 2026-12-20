@@ -137,6 +137,43 @@ describe("a desktop, an iPhone and an Android phone on one account", () => {
     await opensAt(iphone, CHAPTER_3_HEADING);
   });
 
+  test("a book open on both phones is offered the place read later on the desktop, and moves only when asked", async () => {
+    // Both phones have the book open at chapter 3, where they last read it.
+    for (const phone of [iphone, android]) {
+      await openBook(phone, BOOKS.refactoring.title);
+      await expect(bookPage(phone).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport({
+        timeout: 20_000,
+      });
+    }
+    // Meanwhile the reader turns back to chapter 1 on the desktop.
+    await openBook(desktop, BOOKS.refactoring.title);
+    const contents = await openReaderPanel(desktop, "Table of contents");
+    await contents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(bookPage(desktop).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
+    await backToShelf(desktop);
+
+    // Each phone offers that place, by the section the desktop's page was at
+    // (its first page of chapter 1 also begins "The Starting Point", as the
+    // reader's own header says), and stays where it is until asked.
+    const offers = [iphone, android].map((phone) =>
+      phone.getByRole("group", { name: "Reading position from another device" }),
+    );
+    for (const [index, phone] of [iphone, android].entries()) {
+      await expect(offers[index]).toBeVisible({ timeout: ARRIVES });
+      await expect(offers[index]).toContainText("Another device left off in The Starting Point");
+      await expect(bookPage(phone).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport();
+    }
+    // The iPhone goes there; the Android phone stays.
+    await offers[0].getByRole("button", { name: "Go there", exact: true }).click();
+    await expect(offers[0]).toHaveCount(0);
+    await expect(bookPage(iphone).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport({
+      timeout: 20_000,
+    });
+    await offers[1].getByRole("button", { name: "Stay here" }).click();
+    await expect(offers[1]).toHaveCount(0);
+    await expect(bookPage(android).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport();
+  });
+
   test("highlights made on all three devices at once reach every device", async () => {
     await Promise.all([
       highlight(desktop, BY_NOW, "good idea"),

@@ -1344,6 +1344,7 @@ pub fn run() {
             storage::sync_released_blobs,
             storage::sync_mark_blobs_released,
             storage::sync_blobs_deleted_remotely,
+            storage::sync_reverify_relay_blobs,
             storage::put_blob,
             storage::get_blob,
             storage::get_blob_info,

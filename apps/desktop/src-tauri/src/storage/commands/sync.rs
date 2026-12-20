@@ -237,6 +237,18 @@ pub async fn sync_blobs_deleted_remotely(
     .await
 }
 
+/// The relay's capped deletion feed dropped rows this device had not read:
+/// every key it believed the relay held goes back to verification.
+#[tauri::command]
+pub async fn sync_reverify_relay_blobs(app: tauri::AppHandle) -> Result<i64, CommandError> {
+    crate::storage::blocking("sync_reverify_relay_blobs", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        sync_reverify_relay_blobs_inner(&mut conn)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn sync_mark_blobs_failed(
     keys: Vec<String>,

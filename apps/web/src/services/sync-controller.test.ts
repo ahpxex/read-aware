@@ -43,9 +43,16 @@ function fixture() {
     tierExpiresAtMs: null,
     hasBilling: true,
     blobBytesUsed: 42,
+    recordBytesUsed: 7,
     eventsUsed: 4,
     aiCreditsUsed: 0.5,
-    limits: { maxBlobBytes: 10, maxAccountBlobBytes: null, maxAccountEvents: 100, aiMonthlyCredits: 5 },
+    limits: {
+      maxBlobBytes: 10,
+      maxAccountBlobBytes: null,
+      maxAccountRecordBytes: 1_000,
+      maxAccountEvents: 100,
+      aiMonthlyCredits: 5,
+    },
   };
   const adapter = {
     supported: () => true,

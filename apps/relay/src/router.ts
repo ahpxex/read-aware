@@ -20,6 +20,7 @@ import {
   normalizeDeviceName,
   type AccountDevice,
   type DeviceLabel,
+  syncBlobLedger,
   type HlcStamp,
   type RelayErrorCode,
   type RelayErrorResponse,
@@ -699,7 +700,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     if (previous && previous.blobKey !== meta.blobKey) {
       // Reclaim the superseded file's quota; the row already points at the new one.
       const freed = await deleteStored(account.id, previous.blobKey);
-      if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
+      if (freed > 0) await accounts.adjustStoredBytes(account.id, syncBlobLedger(previous.blobKey), -freed);
     }
     return json(200, { snapshot: meta });
   }
@@ -733,7 +734,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
   // Resuming: an interrupted upload asks how many of its own parts, from part
   // 0, the relay holds (BLOB_HEAD_STAGED_HEADER) and sends only the rest.
   //
-  // Accounting: parts count toward the account total AS THEY ARE STAGED, which
+  // Accounting: every object counts against one of the account's two ledgers,
+  // chosen by its key (core `syncBlobLedger`): files (the plan's storage) or
+  // reading data (event bodies, checkpoints; a fair-use ceiling). A part
+  // shares its key's prefix and so its ledger, and every replacement, sweep
+  // and delete below stays within one key — no write ever moves bytes
+  // between ledgers. Parts count toward their ledger AS THEY ARE STAGED, which
   // keeps "cost to the operator" and "usage shown to the user" the same number
   // with no separate staging ledger. A resumed upload sends only the parts the
   // relay lacks and a re-staged part replaces its predecessor in the ledger,
@@ -813,10 +819,27 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     return freed;
   }
 
+  /** The ledger `key` counts against, its limit for this account, and how a
+   *  refusal of it reads. The reading-data refusal keeps "account blob quota"
+   *  in its wording: clients that predate its code classify by that phrase,
+   *  and an account out of room is what it is to them. */
+  function ledgerQuota(account: Account, key: string) {
+    const quotas = quotasOf(account);
+    return syncBlobLedger(key) === "records"
+      ? {
+          limit: quotas.maxAccountRecordBytes,
+          refused: () => failure(413, "account blob quota for reading data exceeded", "relay/record-quota-exceeded"),
+        }
+      : {
+          limit: quotas.maxAccountBlobBytes,
+          refused: () => failure(413, "account blob quota exceeded", "relay/blob-quota-exceeded"),
+        };
+  }
+
   /**
-   * Put one object under the account's blob ledger, replacing whatever
-   * `storageKey` holds — and, with `supersedes`, the parts of `supersedes.key`
-   * the write makes obsolete (a whole blob replacing a chunked one, or a
+   * Put one object under the ledger its key counts against (`syncBlobLedger`),
+   * replacing whatever `storageKey` holds — and, with `supersedes`, the parts
+   * of `supersedes.key` the write makes obsolete (a whole blob replacing a chunked one, or a
    * commit replacing every other version).
    *
    * The ledger (a D1 row) and the shelf (R2) cannot commit together, so the
@@ -850,6 +873,8 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     options: { supersedes?: { key: string; parts: PartObject[] }; upload?: string } = {},
   ): Promise<{ admitted: true; bytesUsed: number } | { admitted: false }> {
     const { supersedes, upload } = options;
+    const ledger = syncBlobLedger(storageKey);
+    const adjust = (delta: number) => accounts.adjustStoredBytes(accountId, ledger, delta);
     const previous = (await blobs.head(accountId, storageKey)) ?? 0;
     const superseded = supersedes ? supersedes.parts.reduce((sum, part) => sum + part.size, 0) : 0;
     const grow = Math.max(0, bytes.length - previous);
@@ -857,10 +882,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
     let used: number | null = null;
     if (grow > 0) {
-      used = await accounts.adjustBlobBytes(accountId, grow);
+      used = await adjust(grow);
       // grow > 0 means shrink is 0: the settled total is `used − superseded`.
       if (quota !== null && grow > superseded && used - superseded > quota) {
-        await accounts.adjustBlobBytes(accountId, -grow);
+        await adjust(-grow);
         return { admitted: false };
       }
     }
@@ -869,7 +894,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       await blobs.put(accountId, storageKey, bytes, upload);
     } catch (error) {
       if (grow > 0) {
-        await accounts.adjustBlobBytes(accountId, -grow).catch((rollbackError: unknown) => {
+        await adjust(-grow).catch((rollbackError: unknown) => {
           // The ledger keeps the reservation: an over-charge, never lost data.
           console.error("[relay] could not release a failed blob write's reservation", rollbackError);
         });
@@ -881,12 +906,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       supersedes && supersedes.parts.length > 0
         ? await sweepSuperseded(accountId, supersedes.key, supersedes.parts)
         : 0;
-    if (shrink + swept > 0) used = await accounts.adjustBlobBytes(accountId, -(shrink + swept));
+    if (shrink + swept > 0) used = await adjust(-(shrink + swept));
     if (used === null) {
       // A same-size overwrite moved no ledger bytes; report the standing total.
       const current = await accounts.get(accountId);
       if (!current) throw new Error("relay: account vanished during a blob write");
-      used = current.blobBytesUsed;
+      used = ledger === "records" ? current.recordBytesUsed : current.blobBytesUsed;
     }
     return { admitted: true, bytesUsed: used };
   }
@@ -984,15 +1009,9 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       if (bytes.length > MAX_PART_BYTES) {
         return failure(413, `blob part exceeds ${MAX_PART_BYTES} bytes`, "relay/blob-part-too-large");
       }
-      const written = await putAccounted(
-        account.id,
-        partKey(key, part, upload),
-        bytes,
-        quotasOf(account).maxAccountBlobBytes,
-      );
-      if (!written.admitted) {
-        return failure(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
-      }
+      const quota = ledgerQuota(account, key);
+      const written = await putAccounted(account.id, partKey(key, part, upload), bytes, quota.limit);
+      if (!written.admitted) return quota.refused();
       return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 
@@ -1030,12 +1049,11 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       if (quotas.maxBlobBytes !== null && bytes.length > quotas.maxBlobBytes) {
         return failure(413, `blob exceeds ${quotas.maxBlobBytes} bytes`, "relay/blob-too-large");
       }
-      const written = await putAccounted(account.id, key, bytes, quotas.maxAccountBlobBytes, {
+      const quota = ledgerQuota(account, key);
+      const written = await putAccounted(account.id, key, bytes, quota.limit, {
         supersedes: { key, parts: await partObjects(account.id, key) },
       });
-      if (!written.admitted) {
-        return failure(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
-      }
+      if (!written.admitted) return quota.refused();
       return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 
@@ -1068,7 +1086,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         return failure(503, "too many unfinished blob deletions", "relay/blob-deletion-backlog");
       }
       const freed = await deleteStored(account.id, key, parts);
-      if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
+      if (freed > 0) await accounts.adjustStoredBytes(account.id, syncBlobLedger(key), -freed);
       await mailbox.finishBlobDeletion(key, held);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -1389,6 +1407,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         email: account.email,
         keys: account.keys,
         blobBytesUsed: account.blobBytesUsed,
+        recordBytesUsed: account.recordBytesUsed,
         tier,
         tierExpiresAtMs: account.tierExpiresAtMs,
         eventsUsed: await ports.mailboxFor(account.id).count(),

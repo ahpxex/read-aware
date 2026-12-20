@@ -181,8 +181,14 @@ export type SyncTier = "free" | "sync" | "pro" | "max" | "staff";
 export type SyncTierLimits = {
   /** Per single blob upload. */
   maxBlobBytes: number | null;
-  /** Per account, total blob bytes. */
+  /** Per account, total bytes of FILES: book files, covers and fonts — every
+   *  blob that is not reading data (`syncBlobLedger`). The plan's storage. */
   maxAccountBlobBytes: number | null;
+  /** Per account, total bytes of READING DATA stored as blobs: bodies of
+   *  events too large for one record and published projection checkpoints
+   *  (`syncBlobLedger` "records"). A fair-use bound far above any reading
+   *  life, never the plan's selling point: reading data syncs on every plan. */
+  maxAccountRecordBytes: number | null;
   /** Per account, total events in the mailbox. */
   maxAccountEvents: number | null;
   /** Bundled-AI budget per month; 0 = BYOK only (free tier), null = unmetered. */
@@ -193,7 +199,11 @@ export type AccountResponse = {
   accountId: string;
   email: string;
   keys: SyncKeyMaterial | null;
+  /** Bytes counted against `limits.maxAccountBlobBytes` (files). */
   blobBytesUsed: number;
+  /** Bytes counted against `limits.maxAccountRecordBytes` (reading data).
+   *  Relays that predate the split omit it and count both in `blobBytesUsed`. */
+  recordBytesUsed: number;
   /** Already resolved: an expired paid tier reads as "free" here. */
   tier: SyncTier;
   /** When the paid tier lapses (ms epoch); null = never / not applicable. */
@@ -308,6 +318,27 @@ export const BLOB_UNTAGGED_UPLOAD = "untagged";
 /** The shape the relay accepts for an upload id (the client sends 32 hex digits). */
 export const BLOB_UPLOAD_ID_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
+// ── Which ledger a blob counts against ───────────────────────────────────────
+
+/**
+ * Blob key prefixes that hold READING DATA rather than files: the body of an
+ * event too large for one mailbox record (sync-envelope v2 references) and a
+ * published projection checkpoint. Both are the reading record itself —
+ * progress, highlights, notes, memory, conversations — in another shape, so
+ * they count against `maxAccountRecordBytes`, never against the plan's file
+ * storage. A chunked blob's parts (`<key>#…`) share their key's prefix.
+ */
+export const SYNC_RECORD_BLOB_PREFIXES = ["eventbody:", "snapshot:"] as const;
+
+export type SyncBlobLedger = "files" | "records";
+
+/** The quota a blob key counts against. Anything not known to be reading
+ *  data — book files, covers, fonts, a prefix a newer client invents — is a
+ *  file, so an unknown key can never slip past the plan's storage cap. */
+export function syncBlobLedger(key: string): SyncBlobLedger {
+  return SYNC_RECORD_BLOB_PREFIXES.some((prefix) => key.startsWith(prefix)) ? "records" : "files";
+}
+
 // ── DELETE /v1/blobs, /v1/blob-deletions ─────────────────────────────────────
 
 /**
@@ -393,6 +424,9 @@ export const RELAY_ERROR_CODES = [
   // Too many deletions were begun and not finished: the bytes stay and the
   // delete is retried later.
   "relay/blob-deletion-backlog",
+  // The account's reading-data ledger (`maxAccountRecordBytes`) is full: a
+  // fair-use bound, distinct from the file storage `blob-quota-exceeded` names.
+  "relay/record-quota-exceeded",
 ] as const;
 export type RelayErrorCode = (typeof RELAY_ERROR_CODES)[number];
 

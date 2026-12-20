@@ -55,6 +55,7 @@ type Env = {
   RELAY_ORIGIN?: string;
   /** Free-tier quota overrides (integers); defaults in DEFAULT_CONFIG. */
   MAX_ACCOUNT_BLOB_BYTES?: string;
+  MAX_ACCOUNT_RECORD_BYTES?: string;
   MAX_ACCOUNT_EVENTS?: string;
   /** Enables /v1/admin/* (tier assignment). Unset ⇒ those routes answer 501. */
   ADMIN_TOKEN?: string;
@@ -167,6 +168,7 @@ function portsFromEnv(env: Env, ctx?: { waitUntil(promise: Promise<unknown>): vo
       webAppOrigin: env.WEB_APP_ORIGIN ?? env.APP_ORIGIN ?? DEFAULT_CONFIG.webAppOrigin,
       relayOrigin: env.RELAY_ORIGIN ?? DEFAULT_CONFIG.relayOrigin,
       maxAccountBlobBytes: Number(env.MAX_ACCOUNT_BLOB_BYTES) || DEFAULT_CONFIG.maxAccountBlobBytes,
+      maxAccountRecordBytes: Number(env.MAX_ACCOUNT_RECORD_BYTES) || DEFAULT_CONFIG.maxAccountRecordBytes,
       maxAccountEvents: Number(env.MAX_ACCOUNT_EVENTS) || DEFAULT_CONFIG.maxAccountEvents,
       adminToken: env.ADMIN_TOKEN ?? null,
     },

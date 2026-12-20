@@ -166,11 +166,16 @@ export class HostSyncService implements HostSyncPort {
       tier: account.tier,
       hasBilling: account.hasBilling,
       blobBytesUsed: count(account.blobBytesUsed),
+      // Relays that predate the reading-data ledger send neither of its
+      // fields: their blobBytesUsed holds that data, under no separate ceiling.
+      recordBytesUsed: account.recordBytesUsed === undefined ? 0 : count(account.recordBytesUsed),
       eventsUsed: count(account.eventsUsed),
       aiCreditsUsed: count(account.aiCreditsUsed),
       limits: {
         maxBlobBytes: quota(account.limits?.maxBlobBytes),
         maxAccountBlobBytes: quota(account.limits?.maxAccountBlobBytes),
+        maxAccountRecordBytes:
+          account.limits?.maxAccountRecordBytes === undefined ? null : quota(account.limits.maxAccountRecordBytes),
         maxAccountEvents: quota(account.limits?.maxAccountEvents),
         aiMonthlyCredits: quota(account.limits?.aiMonthlyCredits),
       },

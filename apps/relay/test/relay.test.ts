@@ -1043,8 +1043,10 @@ describe("snapshots (published projection checkpoints)", () => {
     await handle(post("/v1/events", { events: [sealed("e1"), sealed("e2"), sealed("e3")] }, session));
     await handle(putBytes("/v1/blobs/snapshot%3Av26%3Adevice-a%3A1", new Uint8Array(100), session));
     await handle(put("/v1/snapshots", meta("snapshot:v26:device-a:1", 1), session));
-    const before = (await (await handle(get("/v1/account", session))).json()) as { blobBytesUsed: number };
-    expect(before.blobBytesUsed).toBe(100);
+    type Usage = { blobBytesUsed: number; recordBytesUsed: number };
+    // A checkpoint is reading data: it never takes room from the book files.
+    const before = (await (await handle(get("/v1/account", session))).json()) as Usage;
+    expect(before).toMatchObject({ blobBytesUsed: 0, recordBytesUsed: 100 });
 
     await handle(putBytes("/v1/blobs/snapshot%3Av26%3Adevice-b%3A3", new Uint8Array(150), session));
     // Staler than what is published (frontier 1 ≥ ... no: 3 > 1, so accepted); first try a stale one.
@@ -1059,8 +1061,8 @@ describe("snapshots (published projection checkpoints)", () => {
     expect(fresher.status).toBe(200);
     // The superseded blob is gone and its bytes refunded.
     expect((await handle(head("/v1/blobs/snapshot%3Av26%3Adevice-a%3A1", session))).status).toBe(404);
-    const after = (await (await handle(get("/v1/account", session))).json()) as { blobBytesUsed: number };
-    expect(after.blobBytesUsed).toBe(150 + 10);
+    const after = (await (await handle(get("/v1/account", session))).json()) as Usage;
+    expect(after).toMatchObject({ blobBytesUsed: 0, recordBytesUsed: 150 + 10 });
     const { snapshot } = (await (await handle(get("/v1/snapshots?schema=26", session))).json()) as {
       snapshot: { blobKey: string };
     };

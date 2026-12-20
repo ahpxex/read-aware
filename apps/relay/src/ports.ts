@@ -11,6 +11,7 @@ import {
   type DeviceLabel,
   type DevicePlatform,
   type SealedEventWire,
+  type SyncBlobLedger,
   type SnapshotMeta,
   type SyncKeyMaterial,
   type SyncTier,
@@ -30,7 +31,10 @@ export type Account = {
   id: string;
   email: string;
   keys: SyncKeyMaterial | null;
+  /** The files ledger: book files, covers, fonts (core `syncBlobLedger`). */
   blobBytesUsed: number;
+  /** The reading-data ledger: event bodies and published checkpoints. */
+  recordBytesUsed: number;
   /** As stored — resolve through `resolveTier` before reading quotas off it. */
   tier: SyncTier;
   tierExpiresAtMs: number | null;
@@ -66,12 +70,21 @@ export function resolveTier(account: Pick<Account, "tier" | "tierExpiresAtMs">, 
  * - max: 100 GiB + 25M events — an order of magnitude of headroom,
  *   worst case ≈ $1.50/month/account.
  * - staff: internal accounts, unmetered.
+ * Storage is two ledgers (core `syncBlobLedger`): the plan's FILE storage
+ * above, and reading data — event bodies and checkpoints — under
+ * maxAccountRecordBytes, a fair-use ceiling on every plan (1 GiB free, the
+ * file quota's size on paid) so a library that fills its files never stops
+ * notes or chats from syncing. Both at the ceiling, sync's worst case is
+ * ≈ $0.30/month.
  * Per-file stays 100 MB on every paid tier: the Worker buffers uploads and
  * Cloudflare caps request bodies at 100 MB on non-enterprise plans anyway —
  * raising it needs multipart upload work, not a bigger constant.
  *
- * Events ladder reads 50k → 2.5M → 25M: a clean 50× / 10× story, and event
- * rows are so small the cost difference is noise.
+ * Events: free carries the data plans' 2.5M (max 25M). Reading data is not
+ * what the ladder sells, so the free ceiling is a fair-use bound, not a
+ * product limit; each record is at most SYNC_MAX_EVENT_BYTES, and the
+ * per-account request budget (AccountRequestLimiter) paces how fast any
+ * account can fill it.
  *
  * aiMonthlyCredits is the bundled-AI budget (1 credit = $0.001; ai-proxy.ts):
  * free = 0 — bundled AI is a paid feature, BYOK is always available; an
@@ -89,6 +102,7 @@ export function quotasForTier(tier: SyncTier, config: RelayConfig): SyncTierLimi
       ...syncPlan("free").limits,
       maxBlobBytes: config.maxBlobBytes,
       maxAccountBlobBytes: config.maxAccountBlobBytes,
+      maxAccountRecordBytes: config.maxAccountRecordBytes,
       maxAccountEvents: config.maxAccountEvents,
     };
   }
@@ -160,8 +174,9 @@ export interface AccountStore {
   /** Non-consuming lookup (billing tickets — valid until expiry, so a
    * cancelled checkout retries with its account binding intact). */
   ticketAccount(tokenHash: string, nowMs: number): Promise<string | null>;
-  /** Returns the new total. Clamped at zero (deletes never go negative). */
-  adjustBlobBytes(id: string, delta: number): Promise<number>;
+  /** Move one storage ledger (files or records) by `delta`; returns its new
+   *  total. Clamped at zero (deletes never go negative). */
+  adjustStoredBytes(id: string, ledger: SyncBlobLedger, delta: number): Promise<number>;
   /**
    * The tier write seam, admin flavor — keyed by email, that is how an
    * operator identifies an account. Returns the updated account, or null
@@ -328,6 +343,10 @@ export type RelayConfig = {
    * must never be able to run the operator's R2 bill up (docs/architecture/sync-engine.md
    * §11). Paid tiers read their own numbers from `quotasForTier`. */
   maxAccountBlobBytes: number | null;
+  /** Per free-tier account, total bytes of reading data stored as blobs
+   * (event bodies, published checkpoints); null = uncapped. The same bill
+   * guard, sized as fair use: reading data is never what the plans sell. */
+  maxAccountRecordBytes: number | null;
   /** Per free-tier account, total events in the mailbox; null = uncapped.
    * Same guard for DO storage. */
   maxAccountEvents: number | null;
@@ -373,12 +392,15 @@ export const DEFAULT_CONFIG: RelayConfig = {
   maxPullLimit: 500,
   maxHaveIds: 2_000,
   maxBlobBytes: syncPlan("free").limits.maxBlobBytes ?? 50 * 1024 * 1024,
-  // Free-tier defaults, deliberately tight: 50 MB of books and 50k events per
-  // account. 1000 free accounts at the cap ≈ 50 GB R2 ≈ $0.60/month — the
-  // worst case is bounded and known. Raise per deployment via env vars
-  // (MAX_ACCOUNT_BLOB_BYTES / MAX_ACCOUNT_EVENTS). Paid tiers read their
+  // Free-tier defaults from the plan catalog: 50 MB of book files, reading
+  // data under fair-use ceilings (1 GiB of event bodies and checkpoints,
+  // 2.5M events). 1000 free accounts with full files ≈ 50 GB R2 ≈ $0.75/month;
+  // the reading-data ceilings bound the worst case, which no reader reaches.
+  // Override per deployment via env vars (MAX_ACCOUNT_BLOB_BYTES /
+  // MAX_ACCOUNT_RECORD_BYTES / MAX_ACCOUNT_EVENTS). Paid tiers read their
   // quotas off the account row's tier through `quotasForTier` instead.
   maxAccountBlobBytes: syncPlan("free").limits.maxAccountBlobBytes,
+  maxAccountRecordBytes: syncPlan("free").limits.maxAccountRecordBytes,
   maxAccountEvents: syncPlan("free").limits.maxAccountEvents,
   adminToken: null,
   maxAiRequestBytes: 2 * 1024 * 1024,

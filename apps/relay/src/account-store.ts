@@ -11,6 +11,7 @@ import {
   isDevicePlatform,
   type DeviceLabel,
   type SnapshotMeta,
+  type SyncBlobLedger,
   type SyncKeyMaterial,
   type SyncTier,
 } from "@read-aware/core";
@@ -33,6 +34,7 @@ type AccountRow = {
   kdf_params_json: string | null;
   key_check: string | null;
   blob_bytes_used: number;
+  record_bytes_used: number;
   tier: string;
   tier_expires_at_ms: number | null;
   stripe_customer_id: string | null;
@@ -100,6 +102,7 @@ function rowToAccount(row: AccountRow): Account {
     email: row.email,
     keys,
     blobBytesUsed: Number(row.blob_bytes_used),
+    recordBytesUsed: Number(row.record_bytes_used),
     // A row can only hold an unknown tier if someone hand-edited the column;
     // read it as free rather than granting quotas the code never defined.
     tier: isAccountTier(row.tier) ? row.tier : "free",
@@ -325,16 +328,20 @@ export class SqlAccountStore implements AccountStore {
     return row ? rowToAccount(row) : null;
   }
 
-  async adjustBlobBytes(id: string, delta: number): Promise<number> {
+  async adjustStoredBytes(id: string, ledger: SyncBlobLedger, delta: number): Promise<number> {
+    // One fixed statement per ledger: the column name never comes from input.
     const row = await this.db
       .prepare(
-        `UPDATE accounts SET blob_bytes_used = MAX(0, blob_bytes_used + ?2)
-          WHERE id = ?1 RETURNING blob_bytes_used`,
+        ledger === "records"
+          ? `UPDATE accounts SET record_bytes_used = MAX(0, record_bytes_used + ?2)
+              WHERE id = ?1 RETURNING record_bytes_used AS used`
+          : `UPDATE accounts SET blob_bytes_used = MAX(0, blob_bytes_used + ?2)
+              WHERE id = ?1 RETURNING blob_bytes_used AS used`,
       )
       .bind(id, delta)
-      .first<{ blob_bytes_used: number }>();
-    if (!row) throw new Error("relay: unknown account in adjustBlobBytes");
-    return Number(row.blob_bytes_used);
+      .first<{ used: number }>();
+    if (!row) throw new Error("relay: unknown account in adjustStoredBytes");
+    return Number(row.used);
   }
 
   async deleteAccount(id: string): Promise<void> {

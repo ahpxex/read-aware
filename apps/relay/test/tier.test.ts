@@ -59,18 +59,31 @@ describe("the admin tier seam", () => {
 
 describe("what /v1/account reports", () => {
   test("a fresh account is free with the config baseline and zeroed usage", async () => {
-    const { handle } = makeRelay({ maxAccountBlobBytes: 1000, maxAccountEvents: 7 });
+    const { handle } = makeRelay({ maxAccountBlobBytes: 1000, maxAccountRecordBytes: 3000, maxAccountEvents: 7 });
     const { session } = await login(handle, "reader@example.com");
     const account = await accountOf(handle, session);
     expect(account.tier).toBe("free");
     expect(account.limits).toEqual({
       maxBlobBytes: 50 * 1024 * 1024,
       maxAccountBlobBytes: 1000,
+      maxAccountRecordBytes: 3000,
       maxAccountEvents: 7,
       aiMonthlyCredits: 0,
     });
     expect(account.eventsUsed).toBe(0);
     expect(account.blobBytesUsed).toBe(0);
+    expect(account.recordBytesUsed).toBe(0);
+  });
+
+  test("by default the free plan caps book files, not reading data", async () => {
+    const { handle } = makeRelay();
+    const { session } = await login(handle, "reader@example.com");
+    const { limits } = await accountOf(handle, session);
+    expect(limits.maxAccountBlobBytes).toBe(50 * 1024 * 1024);
+    // Fair-use ceilings: the same event ceiling as the data plans, and
+    // reading-data blobs on a ledger of their own, far above the file cap.
+    expect(limits.maxAccountEvents).toBe(2_500_000);
+    expect(limits.maxAccountRecordBytes).toBe(1024 * 1024 * 1024);
   });
 
   test("eventsUsed counts stored events, not redeliveries", async () => {
@@ -88,6 +101,7 @@ describe("what /v1/account reports", () => {
     await setTier(handle, { email: "reader@example.com", tier: "staff" });
     const account = await accountOf(handle, session);
     expect(account.limits.maxAccountBlobBytes).toBeNull();
+    expect(account.limits.maxAccountRecordBytes).toBeNull();
     expect(account.limits.maxAccountEvents).toBeNull();
   });
 });

@@ -22,8 +22,20 @@ const profile: SyncProfile = {
 function account(tier: SyncTier, patch: Partial<SyncAccountInfo> = {}): SyncAccountInfo {
   const limits =
     tier === "free"
-      ? { maxBlobBytes: 50 * MB, maxAccountBlobBytes: GB, maxAccountEvents: 50_000, aiMonthlyCredits: 0 }
-      : { maxBlobBytes: 200 * MB, maxAccountBlobBytes: 20 * GB, maxAccountEvents: null, aiMonthlyCredits: 2_000 };
+      ? {
+          maxBlobBytes: 50 * MB,
+          maxAccountBlobBytes: GB,
+          maxAccountRecordBytes: GB,
+          maxAccountEvents: 50_000,
+          aiMonthlyCredits: 0,
+        }
+      : {
+          maxBlobBytes: 200 * MB,
+          maxAccountBlobBytes: 20 * GB,
+          maxAccountRecordBytes: 20 * GB,
+          maxAccountEvents: null,
+          aiMonthlyCredits: 2_000,
+        };
   return {
     email: "reader@example.com",
     blobBytesUsed: 412 * MB,
@@ -253,6 +265,7 @@ export const RelayWithoutLimits: Story = {
       limits: {
         maxBlobBytes: null,
         maxAccountBlobBytes: null,
+        maxAccountRecordBytes: null,
         maxAccountEvents: null,
         aiMonthlyCredits: null,
       },

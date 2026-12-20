@@ -26,7 +26,11 @@ export type HostSyncSnapshot = {
 export type HostSyncAccount = {
   tier: SyncTier;
   hasBilling: boolean;
+  /** Book files, covers and fonts — the plan's storage. */
   blobBytesUsed: number;
+  /** Reading data stored as blobs (long events' bodies, checkpoints); 0 from
+   *  relays that predate this ledger and count it in `blobBytesUsed`. */
+  recordBytesUsed: number;
   eventsUsed: number;
   aiCreditsUsed: number;
   limits: SyncTierLimits;

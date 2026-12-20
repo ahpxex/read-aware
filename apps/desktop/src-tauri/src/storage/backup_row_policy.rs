@@ -57,6 +57,9 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         | "context_bundle_source_clock"
         | "plugin_document_generations"
         | "projection_checkpoints"
+        // Which logged events this build holds back; replaying the restored
+        // log reaches the same verdicts again.
+        | "dormant_events"
         | "book_removal_cleanup"
         | "user_font_removal_cleanup"
         | "blobs"

@@ -34,22 +34,23 @@ pub fn row_to_event(row: &rusqlite::Row) -> rusqlite::Result<EventRow> {
 
 // --- Local HLC stamps minted natively ---
 
-/// The newest stamp the log holds, from any device, or a restored checkpoint's
-/// frontier when that is newer (a still-backfilling log): every new local
-/// stamp must sort after it.
+/// The newest stamp the projections reflect, from any device, or a restored
+/// checkpoint's frontier when that is newer (a still-backfilling log): every
+/// new local stamp must sort after it. Dormant events are left out
+/// (`dormant::in_effect_frontier`): a far-future stamp waiting for its time
+/// must not drag this device's clock along with it.
 pub fn log_frontier(conn: &Connection) -> Result<Option<(i64, i64)>, CommandError> {
-    Ok(conn
+    let logged =
+        super::dormant::in_effect_frontier(conn)?.map(|(wall, counter, _)| (wall, counter));
+    let checkpoint: Option<(i64, i64)> = conn
         .query_row(
-            "SELECT hlc_wall_ms, hlc_counter FROM (
-                SELECT hlc_wall_ms, hlc_counter FROM domain_events
-                UNION ALL
-                SELECT hlc_wall_ms, hlc_counter FROM projection_checkpoints
-             )
+            "SELECT hlc_wall_ms, hlc_counter FROM projection_checkpoints
              ORDER BY hlc_wall_ms DESC, hlc_counter DESC LIMIT 1",
             [],
             |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
         )
-        .optional()?)
+        .optional()?;
+    Ok(logged.max(checkpoint))
 }
 
 /// Stamps for `count` new events of this device, strictly after the log
@@ -58,10 +59,8 @@ pub fn log_frontier(conn: &Connection) -> Result<Option<(i64, i64)>, CommandErro
 /// take the same stamps between this read and the insert.
 pub fn next_local_stamps(tx: &Transaction<'_>, count: usize) -> Result<Vec<Hlc>, CommandError> {
     let device_id = ensure_local_device(tx)?;
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|error| CommandError::internal(format!("system clock before 1970: {error}")))?
-        .as_millis() as i64;
+    // A clock set before 1970 reads as 0 and simply continues the frontier.
+    let now = super::dormant::wall_now();
     // Same millisecond as (or a clock behind) the frontier: continue its
     // counter; otherwise start the current millisecond fresh.
     let (wall, mut counter) = match log_frontier(tx)? {
@@ -270,21 +269,19 @@ pub struct MergeReport {
     /// backfill's completion replays them.
     #[serde(default)]
     pub deferred: bool,
+    /// Events the merge left dormant (`dormant.rs`): in the log, not applied
+    /// yet — written by a newer version, or stamped far past every trusted
+    /// clock. They do not fail the merge; the pull cursor moves past them.
+    /// With `replayed`, the count for the whole replayed tail.
+    #[serde(default)]
+    pub dormant: usize,
 }
 
-/// The log's newest HLC stamp, as an ordering key. None on an empty log.
+/// The newest HLC stamp the projections reflect, as an ordering key. None on
+/// an empty log. A dormant event past it is not part of the projections, so
+/// an event sorting below it still extends what they reflect.
 fn max_hlc_key(tx: &Transaction<'_>) -> Result<Option<(i64, i64, String)>, CommandError> {
-    tx.query_row(
-        "SELECT hlc_wall_ms, hlc_counter, hlc_device FROM domain_events
-         ORDER BY hlc_wall_ms DESC, hlc_counter DESC, hlc_device DESC LIMIT 1",
-        [],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-    )
-    .map(Some)
-    .or_else(|e| match e {
-        rusqlite::Error::QueryReturnedNoRows => Ok(None),
-        other => Err(other.into()),
-    })
+    super::dormant::in_effect_frontier(tx)
 }
 
 fn hlc_key(ev: &EventRow) -> (i64, i64, String) {
@@ -328,6 +325,7 @@ pub fn apply_remote_events_inner(
         applied: 0,
         replayed: false,
         deferred: false,
+        dormant: 0,
     };
     if fresh.is_empty() {
         tx.commit()?;
@@ -351,13 +349,17 @@ pub fn apply_remote_events_inner(
         Some(h) => hlc_key(fresh[0]) > *h,
     };
     if extends_frontier {
+        let now = super::dormant::wall_now();
         for ev in fresh {
-            if apply::apply_event(&tx, ev)? {
-                report.applied += 1;
+            match super::dormant::apply_logged(&tx, ev, now)? {
+                super::dormant::Outcome::Changed => report.applied += 1,
+                super::dormant::Outcome::Unchanged => {}
+                super::dormant::Outcome::Dormant => report.dormant += 1,
             }
         }
-    } else if replay_projections(&tx, data_dir)?.is_some() {
+    } else if let Some(replay) = replay_projections(&tx, data_dir)? {
         report.replayed = true;
+        report.dormant = replay.events_dormant;
     } else {
         // No valid base and the log is incomplete: leave the projections as
         // they are (stale but coherent) and let the backfill finish the job.
@@ -456,12 +458,19 @@ pub fn finalize_staged_events_inner(
     data_dir: &Path,
 ) -> Result<Option<RebuildReport>, CommandError> {
     let tx = conn.transaction()?;
+    // Also the moment dormant events are reconsidered (boot and every pull
+    // start): an update that can apply them, or a far-future stamp whose time
+    // came, turns into a replay here.
+    super::dormant::settle_in(&tx, data_dir, super::dormant::wall_now())?;
     if !projections_stale(&tx)? {
+        tx.commit()?;
         return Ok(None);
     }
     // None here means "no valid base and the log is incomplete": the marker
-    // stays set and the backfill's completion finalizes instead.
+    // stays set (with whatever the settling above decided) and the
+    // backfill's completion finalizes instead.
     let Some(report) = replay_projections(&tx, data_dir)? else {
+        tx.commit()?;
         return Ok(None);
     };
     set_projections_stale(&tx, false)?;
@@ -481,6 +490,9 @@ pub struct RebuildReport {
     /// only the tail past `checkpoint`.
     pub events_replayed: usize,
     pub events_applied: usize,
+    /// Of the replayed events, those left dormant (`dormant.rs`).
+    #[serde(default)]
+    pub events_dormant: usize,
     pub rows: std::collections::BTreeMap<String, i64>,
     /// The checkpoint the replay started from (its registry id), if any.
     #[serde(default)]
@@ -559,22 +571,39 @@ fn derived_row_counts(
 /// This is the ground truth `verify_projections` diffs against; ordinary
 /// merges go through `replay_projections`, which starts from a checkpoint.
 pub fn replay_into(tx: &Transaction<'_>) -> Result<RebuildReport, CommandError> {
-    for table in apply::DERIVED_TABLES {
+    for table in apply::DERIVED_TABLES
+        .iter()
+        .chain(super::dormant::REPLAY_STATE_TABLES)
+    {
         tx.execute(&format!("DELETE FROM {table}"), [])?;
     }
-    let mut applied = 0usize;
-    let replayed = for_each_event_after(tx, None, |ev| {
-        if apply::apply_event(tx, ev)? {
-            applied += 1;
-        }
-        Ok(())
-    })?;
+    let (replayed, applied, dormant) = replay_tail(tx, None)?;
     Ok(RebuildReport {
         events_replayed: replayed,
         events_applied: applied,
+        events_dormant: dormant,
         rows: derived_row_counts(tx)?,
         checkpoint: None,
     })
+}
+
+/// Apply the log past `after` in HLC order through the merge rule
+/// (`dormant::apply_logged`): (events seen, applied with a change, dormant).
+fn replay_tail(
+    tx: &Transaction<'_>,
+    after: Option<&checkpoints::HlcKey>,
+) -> Result<(usize, usize, usize), CommandError> {
+    let now = super::dormant::wall_now();
+    let (mut applied, mut dormant) = (0usize, 0usize);
+    let replayed = for_each_event_after(tx, after, |ev| {
+        match super::dormant::apply_logged(tx, ev, now)? {
+            super::dormant::Outcome::Changed => applied += 1,
+            super::dormant::Outcome::Unchanged => {}
+            super::dormant::Outcome::Dormant => dormant += 1,
+        }
+        Ok(())
+    })?;
+    Ok((replayed, applied, dormant))
 }
 
 /// Bring the projections to `f(log)` the cheap way: restore the newest valid
@@ -595,16 +624,11 @@ pub fn replay_projections(
         match checkpoints::restore_checkpoint(tx, data_dir, &base) {
             Ok(()) => {
                 let after = checkpoints::hlc_key_of(&base.hlc);
-                let mut applied = 0usize;
-                let replayed = for_each_event_after(tx, Some(&after), |ev| {
-                    if apply::apply_event(tx, ev)? {
-                        applied += 1;
-                    }
-                    Ok(())
-                })?;
+                let (replayed, applied, dormant) = replay_tail(tx, Some(&after))?;
                 return Ok(Some(RebuildReport {
                     events_replayed: replayed,
                     events_applied: applied,
+                    events_dormant: dormant,
                     rows: derived_row_counts(tx)?,
                     checkpoint: Some(base.id),
                 }));

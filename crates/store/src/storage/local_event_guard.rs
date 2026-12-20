@@ -49,16 +49,18 @@ pub fn validate_new_event(conn: &Connection, event: &EventRow) -> Result<(), Com
     if exists {
         return Err(invalid());
     }
-    let frontier: Option<checkpoints::HlcKey> = conn
+    // The frontier local stamps follow: what the projections reflect (a
+    // dormant far-future stamp is not part of the state inspected), or a
+    // restored checkpoint's frontier when that is newer.
+    let checkpoint: Option<checkpoints::HlcKey> = conn
         .query_row(
-            "SELECT hlc_wall_ms,hlc_counter,hlc_device FROM (
-            SELECT hlc_wall_ms,hlc_counter,hlc_device FROM domain_events
-            UNION ALL SELECT hlc_wall_ms,hlc_counter,hlc_device FROM projection_checkpoints
-         ) ORDER BY hlc_wall_ms DESC,hlc_counter DESC,hlc_device DESC LIMIT 1",
+            "SELECT hlc_wall_ms,hlc_counter,hlc_device FROM projection_checkpoints
+             ORDER BY hlc_wall_ms DESC,hlc_counter DESC,hlc_device DESC LIMIT 1",
             [],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?;
+    let frontier = super::dormant::in_effect_frontier(conn)?.max(checkpoint);
     if frontier.is_some_and(|key| checkpoints::hlc_key_of(&event.hlc) <= key) {
         // The stamp is not past the log frontier: another writer on this
         // device (the CLI, or a restored checkpoint) moved it. Re-minting

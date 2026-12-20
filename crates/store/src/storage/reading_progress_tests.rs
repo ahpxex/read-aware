@@ -365,8 +365,9 @@ fn legacy_events_follow_their_own_clock_and_equal_clocks_break_by_position() {
 
 #[test]
 fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_legacy_data() {
-    let mut conn = test_conn();
-    super::super::schema::run_migrations_up_to(&mut conn, 53).unwrap();
+    // Events are committed through today's rules, then the database is put
+    // back into the v53 shape (`revert_to_v53`).
+    let mut conn = migrated_conn();
     commit_events_inner(
         &mut conn,
         &[
@@ -376,6 +377,7 @@ fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_
         ],
     )
     .unwrap();
+    revert_to_v53(&conn);
     // Recreate the v53 furthest-position projection and an unrelated legacy field.
     conn.execute("UPDATE books SET progress_json=?1,progress_percent=30,progress_observed_at=2000,author='Legacy author' WHERE id='b1'",
         params![json!({"currentLocation":300,"totalLocations":1000,"progressPercent":30,"cfi":at(300)["locator"]}).to_string()]).unwrap();
@@ -421,7 +423,9 @@ fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_
 /// v68's memory content key.
 fn revert_to_v53(conn: &Connection) {
     conn.execute_batch(
-        "DROP TRIGGER trg_blob_remote_release_queue;
+        "DROP INDEX ix_dormant_events_reason_hlc;
+         DROP TABLE dormant_events;
+         DROP TRIGGER trg_blob_remote_release_queue;
          DROP TRIGGER trg_blob_remote_release_revive;
          DROP TRIGGER trg_blob_remote_release_insert;
          DROP TABLE blob_remote_release;

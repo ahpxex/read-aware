@@ -217,6 +217,32 @@ pub fn invalidate_checkpoints_behind(
     Ok(removed)
 }
 
+/// Drop every checkpoint whose frontier is at or past `key`: their tables
+/// settled the events from `key` on under a verdict that no longer holds (a
+/// dormant event that can now apply, or one that must now wait).
+pub fn invalidate_checkpoints_from(
+    conn: &Connection,
+    data_dir: &Path,
+    key: &HlcKey,
+) -> Result<usize, CommandError> {
+    let stale: Vec<(i64, String)> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, blob_key FROM projection_checkpoints
+              WHERE (hlc_wall_ms, hlc_counter, hlc_device) >= (?1, ?2, ?3)",
+        )?;
+        let rows = stmt
+            .query_map(params![key.0, key.1, key.2], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        rows
+    };
+    for (id, blob_key) in &stale {
+        delete_checkpoint(conn, data_dir, *id, blob_key)?;
+    }
+    Ok(stale.len())
+}
+
 pub fn delete_checkpoint(
     conn: &Connection,
     data_dir: &Path,
@@ -290,6 +316,16 @@ fn copy_table_out(
     Ok(n)
 }
 
+/// What a checkpoint holds of the live database: the projections, then the
+/// state derived alongside them (which events are dormant). Parents of a
+/// foreign key come after their children, as in `DERIVED_TABLES`.
+fn checkpoint_tables() -> impl DoubleEndedIterator<Item = &'static str> {
+    apply::DERIVED_TABLES
+        .iter()
+        .chain(super::dormant::REPLAY_STATE_TABLES)
+        .copied()
+}
+
 /// Write the checkpoint file: derived tables, blob manifest, meta. The file
 /// lands complete-or-absent (temp path + rename by the caller).
 fn write_checkpoint_file(
@@ -304,7 +340,7 @@ fn write_checkpoint_file(
          PRAGMA synchronous = OFF;",
     )?;
     out.execute_batch("BEGIN")?;
-    for table in apply::DERIVED_TABLES {
+    for table in checkpoint_tables() {
         copy_table_out(main, &out, table, &format!("SELECT * FROM \"{table}\""))?;
     }
     copy_table_out(
@@ -397,7 +433,7 @@ pub fn read_checkpoint_meta(file: &Connection) -> Result<CheckpointFileMeta, Com
 /// manifest. Runs inside the caller's transaction; the file is read through
 /// its own read-only connection so no ATTACH has to happen mid-transaction.
 fn restore_tables_from_file(tx: &Transaction<'_>, file: &Connection) -> Result<(), CommandError> {
-    for table in apply::DERIVED_TABLES {
+    for table in checkpoint_tables() {
         let live_cols = table_columns(tx, table)?;
         let file_cols = table_columns(file, table)?;
         if live_cols != file_cols {
@@ -409,10 +445,10 @@ fn restore_tables_from_file(tx: &Transaction<'_>, file: &Connection) -> Result<(
     }
     // Delete children first, then restore parents first. Interleaving each
     // table's delete/insert would cascade away newly restored alias rows.
-    for table in apply::DERIVED_TABLES {
+    for table in checkpoint_tables() {
         tx.execute(&format!("DELETE FROM \"{table}\""), [])?;
     }
-    for table in apply::DERIVED_TABLES.iter().rev() {
+    for table in checkpoint_tables().rev() {
         let live_cols = table_columns(tx, table)?;
         let file_cols = table_columns(file, table)?;
         let mut select =
@@ -486,18 +522,15 @@ pub fn restore_checkpoint(
 
 // ─── Creation ────────────────────────────────────────────────────────────────
 
+/// The checkpoint's frontier is the newest event the tables REFLECT: a
+/// dormant event past it is part of the tail a restore replays, so a straggler
+/// that sorts below a far-future stamp does not invalidate the checkpoint.
 fn max_log_key(conn: &Connection) -> Result<Option<(HlcKey, i64)>, CommandError> {
     let count: i64 = conn.query_row("SELECT COUNT(*) FROM domain_events", [], |r| r.get(0))?;
     if count == 0 {
         return Ok(None);
     }
-    let key = conn.query_row(
-        "SELECT hlc_wall_ms, hlc_counter, hlc_device FROM domain_events
-         ORDER BY hlc_wall_ms DESC, hlc_counter DESC, hlc_device DESC LIMIT 1",
-        [],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-    )?;
-    Ok(Some((key, count)))
+    Ok(super::dormant::in_effect_frontier(conn)?.map(|key| (key, count)))
 }
 
 fn events_cursor_seq(conn: &Connection) -> Result<Option<i64>, CommandError> {
@@ -848,8 +881,9 @@ pub fn restore_bootstrap_checkpoint(
             invalidate_checkpoints_behind(&tx, data_dir, &min, None)?;
             events::set_projections_stale_conn(&tx, true)?;
         } else {
+            let now = super::dormant::wall_now();
             events::for_each_event_after(&tx, Some(&frontier), |ev| {
-                apply::apply_event(&tx, ev)?;
+                super::dormant::apply_logged(&tx, ev, now)?;
                 Ok(())
             })?;
         }

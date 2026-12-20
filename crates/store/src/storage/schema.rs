@@ -1133,6 +1133,26 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
             DELETE FROM blob_remote_release WHERE blob_key = new.key;
          END;",
     ),
+    (
+        71,
+        "dormant_events",
+        // Logged events the projections do not reflect yet (dormant.rs): a
+        // payload this build cannot apply (`unsupported`), or a stamp too far
+        // ahead of every clock this device can trust (`ahead`). Derived from
+        // the log like a projection: a replay or a checkpoint restore rewrites
+        // it, so it is never synced or merged.
+        "CREATE TABLE dormant_events (
+            event_id    TEXT PRIMARY KEY,
+            event_type  TEXT NOT NULL,
+            reason      TEXT NOT NULL CHECK (reason IN ('unsupported', 'ahead')),
+            detail      TEXT NOT NULL DEFAULT '',
+            hlc_wall_ms INTEGER NOT NULL,
+            hlc_counter INTEGER NOT NULL,
+            hlc_device  TEXT NOT NULL
+         );
+         CREATE INDEX ix_dormant_events_reason_hlc
+            ON dormant_events (reason, hlc_wall_ms, hlc_counter, hlc_device);",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1151,7 +1171,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 70;
+pub const SCHEMA_VERSION: i64 = 71;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

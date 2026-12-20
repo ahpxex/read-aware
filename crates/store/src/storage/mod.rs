@@ -115,6 +115,7 @@ pub mod blob_reclaim;
 pub use blob_reclaim::*;
 pub mod events;
 pub use events::*;
+pub mod dormant;
 pub mod sync;
 pub use sync::*;
 pub mod reading_time;

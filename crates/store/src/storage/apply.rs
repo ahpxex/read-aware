@@ -1165,12 +1165,21 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
         "entity.merged" => return entities::merge(tx, p, &at, &ev.id),
 
         // ── Forward compatibility ───────────────────────────────────────────
-        // Skipping is the contract (an older build must accept a newer log),
-        // but the skip must leave a trace: "a newer device wrote data this
-        // version cannot project" is exactly what a user will report as data
-        // loss, and the log line is the only way to tell the two apart.
+        // An older build must accept a newer log, so the event is accepted —
+        // and noted as dormant, so the build that knows the type applies it
+        // in log order once it runs here (`dormant::settle_in`). The log
+        // line tells "a newer device wrote data this version cannot project"
+        // apart from data loss.
         other => {
-            log::warn!("skipping event type {other:?} unknown to this app version");
+            log::warn!(
+                "event type {other:?} is unknown to this app version; it waits for an update"
+            );
+            super::dormant::record(
+                tx,
+                ev,
+                super::dormant::REASON_UNSUPPORTED,
+                "unknown event type",
+            )?;
             return Ok(false);
         }
     }

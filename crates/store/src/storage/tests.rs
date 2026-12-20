@@ -13,6 +13,8 @@ mod context_bundle_publication_tests;
 mod context_bundle_tests;
 #[path = "conversation_insights_tests.rs"]
 mod conversation_insights_tests;
+#[path = "dormant_events_tests.rs"]
+mod dormant_events_tests;
 #[path = "profile_entities_tests.rs"]
 mod profile_entities_tests;
 #[path = "reading_progress_tests.rs"]
@@ -4719,16 +4721,37 @@ fn projection_repair_commits_drift_correction_and_rolls_back_failed_replay() {
     );
     conn.execute("UPDATE books SET title='kept on failure' WHERE id='b1'", [])
         .unwrap();
-    // A damaged history record makes replay fail after clearing derived tables.
+    // A storage failure makes replay fail after clearing derived tables; the
+    // whole repair rolls back.
+    conn.execute_batch("ALTER TABLE reminders RENAME TO reminders_unavailable")
+        .unwrap();
+    assert!(events::rebuild_projections_inner(&mut conn).is_err());
+    assert_eq!(
+        scalar::<String>(&conn, "SELECT title FROM books WHERE id='b1'"),
+        "kept on failure"
+    );
+    assert_eq!(
+        scalar::<i64>(&conn, "SELECT COUNT(*) FROM domain_events"),
+        1
+    );
+    conn.execute_batch("ALTER TABLE reminders_unavailable RENAME TO reminders")
+        .unwrap();
+    // A record this build cannot read is not a storage failure: merges and
+    // repairs replay by one rule, so it stays in the log, dormant, and the
+    // rest of the history is rebuilt around it.
     conn.execute(
         "UPDATE domain_events SET payload_json='{}' WHERE id='repair-e1'",
         [],
     )
     .unwrap();
-    assert!(events::rebuild_projections_inner(&mut conn).is_err());
+    let repaired = events::rebuild_projections_inner(&mut conn).unwrap();
+    assert_eq!(repaired.events_dormant, 1);
     assert_eq!(
-        scalar::<String>(&conn, "SELECT title FROM books WHERE id='b1'"),
-        "kept on failure"
+        scalar::<String>(
+            &conn,
+            "SELECT reason FROM dormant_events WHERE event_id='repair-e1'"
+        ),
+        "unsupported"
     );
     assert_eq!(
         scalar::<i64>(&conn, "SELECT COUNT(*) FROM domain_events"),

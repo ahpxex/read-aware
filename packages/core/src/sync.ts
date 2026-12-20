@@ -186,29 +186,43 @@ export type HaveEventsResponse = { seqs: Record<string, number> };
 export const BLOB_HEAD_BYTES_HEADER = "x-ra-blob-bytes";
 export const BLOB_HEAD_PARTS_HEADER = "x-ra-blob-parts";
 
-// ── Resumable chunked uploads ────────────────────────────────────────────────
+// ── Chunked uploads, one version per upload ──────────────────────────────────
 
 /**
  * One upload of a chunked blob is named by an opaque id the client derives
  * from the blob key, the part layout and the plaintext's digest under the
  * account key (sync-envelope `blobUploadId`): the same content uploaded again
  * gets the same id, different content a different one, and the relay learns
- * nothing about the content from it.
+ * nothing about the content from it. The id names a VERSION of the blob: its
+ * parts are stored apart from every other version's, so staging new content
+ * never touches the parts a committed version is read from.
  *
- *  - `PUT /v1/blobs/<key>?part=<i>&parts=<n>&upload=<id>` stages a part
- *    tagged with the id.
+ *  - `PUT /v1/blobs/<key>?part=<i>&parts=<n>&upload=<id>` stages part `i` of
+ *    that upload.
  *  - `HEAD /v1/blobs/<key>?upload=<id>&parts=<n>` answers 200 with
- *    BLOB_HEAD_STAGED_HEADER: how many parts, counting from part 0 and
- *    stopping at the first that is absent or carries another id, the relay
- *    holds for that upload. The client resumes at that part.
- *  - `PUT /v1/blobs/<key>?commit=1&parts=<n>&upload=<id>` refuses
- *    (`relay/blob-parts-missing`) unless every part carries the id, so two
- *    uploads of different content never publish as one blob.
+ *    BLOB_HEAD_STAGED_HEADER: how many of the upload's parts, counting from
+ *    part 0, the relay holds. An interrupted upload resumes at that part.
+ *  - `PUT /v1/blobs/<key>?commit=1&parts=<n>&upload=<id>` checks that every
+ *    part of that upload is there, then replaces the main object with a
+ *    descriptor naming the upload in one write, and only then sweeps the
+ *    parts of every other version of the key.
+ *  - `GET /v1/blobs/<key>` of a chunked blob carries BLOB_UPLOAD_HEADER: the
+ *    upload whose parts the descriptor names, or BLOB_UNTAGGED_UPLOAD for one
+ *    committed without an id. `GET ...?part=<i>&upload=<that value>` reads
+ *    that version's part, or 404 once a newer commit swept it; a download
+ *    pinned this way gets one whole version or fails, never a mix.
  *
- * A relay that predates this ignores `upload`: its HEAD answers 404 or omits
- * the header, and the client starts from part 0 as before.
+ * Without `upload` (older clients), parts are staged in place at the
+ * layout's original slots, commits and whole-blob PUTs work as they always
+ * did, and `?part=<i>` reads the version the descriptor names at that moment.
+ * A relay that predates this ignores `upload`: its staging HEAD answers 404
+ * or omits the header, its GET omits BLOB_UPLOAD_HEADER, and the client
+ * starts uploads from part 0 and reads parts unpinned, as before.
  */
 export const BLOB_HEAD_STAGED_HEADER = "x-ra-blob-staged";
+export const BLOB_UPLOAD_HEADER = "x-ra-blob-upload";
+/** BLOB_UPLOAD_HEADER of a chunked blob committed without an upload id. */
+export const BLOB_UNTAGGED_UPLOAD = "untagged";
 /** The shape the relay accepts for an upload id (the client sends 32 hex digits). */
 export const BLOB_UPLOAD_ID_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 

@@ -109,7 +109,8 @@ function memoryBlobStore(faults: BlobFaults): BlobStore {
       objects.set(path(accountId, key), { bytes, upload: upload ?? null });
     },
     async get(accountId, key) {
-      return objects.get(path(accountId, key))?.bytes ?? null;
+      const object = objects.get(path(accountId, key));
+      return object ? { bytes: object.bytes, upload: object.upload } : null;
     },
     async head(accountId, key) {
       return objects.get(path(accountId, key))?.bytes.length ?? null;
@@ -117,6 +118,12 @@ function memoryBlobStore(faults: BlobFaults): BlobStore {
     async stat(accountId, key) {
       const object = objects.get(path(accountId, key));
       return object ? { size: object.bytes.length, upload: object.upload } : null;
+    },
+    async list(accountId, prefix) {
+      const root = `${accountId}/`;
+      return [...objects.entries()]
+        .filter(([name]) => name.startsWith(`${root}${prefix}`))
+        .map(([name, object]) => ({ key: name.slice(root.length), size: object.bytes.length }));
     },
     async delete(accountId, key) {
       const existing = objects.get(path(accountId, key));

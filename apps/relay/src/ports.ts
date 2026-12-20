@@ -208,15 +208,18 @@ export interface Mailbox {
 }
 
 export interface BlobStore {
-  /** Replace `key` with `bytes`. `upload` tags a staged part with the upload
-   *  it belongs to (core `BLOB_HEAD_STAGED_HEADER`); without it the object
-   *  carries no tag, whatever the one it replaces carried. */
+  /** Replace `key` with `bytes`. `upload` tags a chunked blob's descriptor
+   *  with the upload whose parts it names (core BLOB_UPLOAD_HEADER); without
+   *  it the object carries no tag, whatever the one it replaces carried. */
   put(accountId: string, key: string, bytes: Uint8Array, upload?: string): Promise<void>;
-  get(accountId: string, key: string): Promise<Uint8Array | null>;
+  /** The bytes and the tag `put` stored with them, read together; null when absent. */
+  get(accountId: string, key: string): Promise<{ bytes: Uint8Array; upload: string | null } | null>;
   /** Byte size without fetching the bytes; null when absent. */
   head(accountId: string, key: string): Promise<number | null>;
-  /** Size and upload tag without fetching the bytes; null when absent. */
+  /** Size and tag without fetching the bytes; null when absent. */
   stat(accountId: string, key: string): Promise<{ size: number; upload: string | null } | null>;
+  /** Every object whose key starts with `prefix`, with its size. */
+  list(accountId: string, prefix: string): Promise<Array<{ key: string; size: number }>>;
   /** Returns the byte size freed (0 when the key was absent). */
   delete(accountId: string, key: string): Promise<number>;
   wipe(accountId: string): Promise<void>;

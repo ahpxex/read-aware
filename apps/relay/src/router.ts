@@ -12,6 +12,8 @@ import {
   BLOB_HEAD_BYTES_HEADER,
   BLOB_HEAD_PARTS_HEADER,
   BLOB_HEAD_STAGED_HEADER,
+  BLOB_UNTAGGED_UPLOAD,
+  BLOB_UPLOAD_HEADER,
   BLOB_UPLOAD_ID_PATTERN,
   type HlcStamp,
   type RelayErrorCode,
@@ -122,7 +124,7 @@ function billingReturnPage(lang: RelayLang, scheme: "readaware" | "readaware-dev
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, HEAD, POST, PUT, DELETE, OPTIONS",
-  "access-control-expose-headers": `${BLOB_HEAD_BYTES_HEADER}, ${BLOB_HEAD_PARTS_HEADER}, ${BLOB_HEAD_STAGED_HEADER}`,
+  "access-control-expose-headers": `${BLOB_HEAD_BYTES_HEADER}, ${BLOB_HEAD_PARTS_HEADER}, ${BLOB_HEAD_STAGED_HEADER}, ${BLOB_UPLOAD_HEADER}`,
   "access-control-allow-headers": "authorization, content-type",
   "access-control-max-age": "86400",
 };
@@ -593,8 +595,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     const previous = await accounts.putSnapshot(account.id, meta);
     if (previous && previous.blobKey !== meta.blobKey) {
       // Reclaim the superseded file's quota; the row already points at the new one.
-      const freed =
-        (await blobs.delete(account.id, previous.blobKey)) + (await sweepParts(account.id, previous.blobKey, 0));
+      const freed = await deleteStored(account.id, previous.blobKey);
       if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
     }
     return json(200, { snapshot: meta });
@@ -604,69 +605,116 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
   //
   // A whole blob in one request caps a book at whatever one Worker request may
   // buffer, so large files ride as SEALED PARTS instead (client protocol in
-  // apps/web sync-envelope.ts v2): each part is staged at the internal R2 key
-  // `<key>#<index>` (BLOB_KEY_SHAPE forbids '#', so parts can never collide
-  // with a client key), then a commit writes a 5-byte descriptor
-  // [2][partCount:u32be] at the main key. GET of the main key hands the client
-  // that descriptor; the leading version byte tells it whether to open a v1
-  // whole blob or fetch parts. The relay understands none of the contents —
-  // both formats are ciphertext, and part integrity/ordering is the client's
-  // AEAD (each part's AAD binds key+index+count), not ours.
+  // apps/web sync-envelope.ts v2): parts are staged one request each, then a
+  // commit writes a 5-byte descriptor [2][partCount:u32be] at the main key.
+  // GET of the main key hands the client that descriptor; the leading version
+  // byte tells it whether to open a v1 whole blob or fetch parts. The relay
+  // understands none of the contents — both formats are ciphertext, and part
+  // integrity/ordering is the client's AEAD (each part's AAD binds
+  // key+index+count), not ours.
   //
-  // Resuming: a part staged with `upload=<id>` carries that id as object
-  // metadata (core BLOB_HEAD_STAGED_HEADER). The id names one plaintext in one
-  // part layout, so an interrupted upload asks which leading parts already
-  // carry its id and sends only the rest; a part from another upload — an
-  // older committed version of the key, an abandoned upload of other
-  // content, an untagged part from an older client — does not count, and a
-  // commit naming the id refuses a run that mixes in such a part. Parts are
-  // still staged in place at `<key>#<index>`.
+  // Versions (core BLOB_UPLOAD_HEADER). Sealing draws a fresh nonce per part
+  // and the AAD does not name the content, so parts of two versions with the
+  // same part count open fine side by side: a reader must never be handed a
+  // mix. An upload with an id stages at `<key>#<upload>#<index>`, apart from
+  // every other version, and its commit replaces the main object with a
+  // descriptor TAGGED with that id in one write — the swap readers see
+  // atomically — before the parts of every other version are swept. A reader
+  // pins the version the descriptor it read names, so it gets that version's
+  // parts or a 404 once a later commit swept them; it never gets the next
+  // version's. An upload without an id (older clients) stages in place at
+  // `<key>#<index>` and commits an untagged descriptor, as it always did.
+  // BLOB_KEY_SHAPE forbids '#' and an upload id cannot contain it, so no part
+  // collides with a client key, another version, or the other layout.
   //
-  // Accounting: parts count toward the account total AS THEY ARE STAGED — an
-  // abandoned upload holds quota until resumed, re-staged, committed, or
-  // deleted, which keeps "cost to the operator" and "usage shown to the user"
-  // the same number with no separate staging ledger. A resumed upload sends
-  // only the parts the relay lacks, and a re-staged part replaces its
-  // predecessor in the ledger, so nothing is counted twice. Nothing sweeps
-  // an abandoned upload on a timer: the next upload of the key overwrites it
-  // and its commit sweeps any longer tail, and a key the library released is
-  // deleted, staged parts included, by the client's reclamation (DELETE
-  // below). There is deliberately NO per-file cap on a chunked blob: the
-  // per-part cap bounds each request, and the account quota is the real bill
-  // guard. (`maxBlobBytes` still caps the legacy single-request PUT.)
-  const partKey = (key: string, index: number) => `${key}#${index}`;
+  // Resuming: an interrupted upload asks how many of its own parts, from part
+  // 0, the relay holds (BLOB_HEAD_STAGED_HEADER) and sends only the rest.
+  //
+  // Accounting: parts count toward the account total AS THEY ARE STAGED, which
+  // keeps "cost to the operator" and "usage shown to the user" the same number
+  // with no separate staging ledger. A resumed upload sends only the parts the
+  // relay lacks and a re-staged part replaces its predecessor in the ledger,
+  // so nothing is counted twice. Staged parts that are never committed hold
+  // quota until something removes them: every commit or whole-blob write of
+  // the key sweeps all parts that are not the new version's (an abandoned
+  // upload, the superseded version, the in-place layout), and a key the
+  // library released is deleted with every part it has (DELETE below). There
+  // is deliberately NO per-file cap on a chunked blob: the per-part cap bounds
+  // each request, and the account quota is the real bill guard.
+  // (`maxBlobBytes` still caps the legacy single-request PUT.)
   const MAX_BLOB_PARTS = 100_000;
   // Sealed part = 8 MiB plaintext + 41 bytes of envelope; leave headroom.
   const MAX_PART_BYTES = 12 * 1024 * 1024;
+  const DESCRIPTOR_BYTES = 5;
 
-  /** Delete staged/stale parts of `key` starting at `from` until a gap;
-   *  returns the bytes freed. Parts are contiguous from 0 by construction. */
-  async function sweepParts(accountId: string, key: string, from: number): Promise<number> {
+  /** Where part `index` of a version lives: `upload` null is the in-place layout. */
+  const partKey = (key: string, index: number, upload: string | null) =>
+    upload === null ? `${key}#${index}` : `${key}#${upload}#${index}`;
+
+  /** A stored part of some version of a key; `index` -1 for a name neither layout writes. */
+  type PartObject = { key: string; size: number; upload: string | null; index: number };
+
+  /** Every stored part of `key`, of every version, committed or staged. */
+  async function partObjects(accountId: string, key: string): Promise<PartObject[]> {
+    const prefix = `${key}#`;
+    return (await blobs.list(accountId, prefix)).map((object) => {
+      const rest = object.key.slice(prefix.length);
+      const inPlace = /^(\d+)$/.exec(rest);
+      if (inPlace) return { ...object, upload: null, index: Number(inPlace[1]) };
+      const versioned = /^([A-Za-z0-9_-]+)#(\d+)$/.exec(rest);
+      if (versioned) return { ...object, upload: versioned[1], index: Number(versioned[2]) };
+      return { ...object, upload: null, index: -1 };
+    });
+  }
+
+  /** The version a main object names: its upload (null: in place) and part
+   *  count. Null when the object is not a chunked blob's descriptor. */
+  type Version = { upload: string | null; parts: number };
+  function descriptorVersion(main: { bytes: Uint8Array; upload: string | null }): Version | null {
+    const { bytes } = main;
+    if (bytes.length !== DESCRIPTOR_BYTES || bytes[0] !== 2) return null;
+    return { upload: main.upload, parts: new DataView(bytes.buffer, bytes.byteOffset).getUint32(1, false) };
+  }
+
+  /** The version `key` is committed as now; null without a chunked descriptor. */
+  async function committedVersion(accountId: string, key: string): Promise<Version | null> {
+    // Only a 5-byte object can be a descriptor: a whole blob is never fetched here.
+    if ((await blobs.stat(accountId, key))?.size !== DESCRIPTOR_BYTES) return null;
+    const main = await blobs.get(accountId, key);
+    return main ? descriptorVersion(main) : null;
+  }
+
+  const belongsTo = (part: PartObject, version: Version | null) =>
+    version !== null && part.upload === version.upload && part.index >= 0 && part.index < version.parts;
+
+  /**
+   * Delete superseded parts, listed before a write replaced `key`'s main
+   * object — except any of the version the main object names NOW: a commit
+   * of another version may have landed in between, and its parts stay.
+   * Returns the bytes freed.
+   */
+  async function sweepSuperseded(accountId: string, key: string, parts: PartObject[]): Promise<number> {
+    const current = await committedVersion(accountId, key);
     let freed = 0;
-    for (let index = from; index < MAX_BLOB_PARTS; index += 1) {
-      const size = await blobs.delete(accountId, partKey(key, index));
-      if (size === 0) break;
-      freed += size;
+    for (const part of parts) {
+      if (!belongsTo(part, current)) freed += await blobs.delete(accountId, part.key);
     }
     return freed;
   }
 
-  /** Bytes held by `key`'s parts from `from` until a gap — sweepParts' read-only twin. */
-  async function partBytes(accountId: string, key: string, from: number): Promise<number> {
-    let total = 0;
-    for (let index = from; index < MAX_BLOB_PARTS; index += 1) {
-      const size = await blobs.head(accountId, partKey(key, index));
-      if (size === null) break;
-      total += size;
-    }
-    return total;
+  /** Delete `key` entirely — its main object and every part of every
+   *  version (`parts`, when the caller already listed them). Returns the bytes freed. */
+  async function deleteStored(accountId: string, key: string, parts?: PartObject[]): Promise<number> {
+    let freed = await blobs.delete(accountId, key);
+    for (const part of parts ?? (await partObjects(accountId, key))) freed += await blobs.delete(accountId, part.key);
+    return freed;
   }
 
   /**
    * Put one object under the account's blob ledger, replacing whatever
    * `storageKey` holds — and, with `supersedes`, the parts of `supersedes.key`
-   * from `supersedes.from` on (a whole blob replacing a chunked one, or a
-   * commit dropping a longer upload's tail).
+   * the write makes obsolete (a whole blob replacing a chunked one, or a
+   * commit replacing every other version).
    *
    * The ledger (a D1 row) and the shelf (R2) cannot commit together, so the
    * order is chosen for its failure modes: nothing is removed before the
@@ -688,18 +736,19 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
    *     bytes in one ledger subtract.
    *
    * `quota: null` admits unconditionally (unmetered, or a commit whose parts
-   * were already admitted as they were staged). `upload` tags a staged part.
+   * were already admitted as they were staged). `upload` tags a descriptor
+   * with the version it names.
    */
   async function putAccounted(
     accountId: string,
     storageKey: string,
     bytes: Uint8Array,
     quota: number | null,
-    options: { supersedes?: { key: string; from: number }; upload?: string } = {},
+    options: { supersedes?: { key: string; parts: PartObject[] }; upload?: string } = {},
   ): Promise<{ admitted: true; bytesUsed: number } | { admitted: false }> {
     const { supersedes, upload } = options;
     const previous = (await blobs.head(accountId, storageKey)) ?? 0;
-    const superseded = supersedes ? await partBytes(accountId, supersedes.key, supersedes.from) : 0;
+    const superseded = supersedes ? supersedes.parts.reduce((sum, part) => sum + part.size, 0) : 0;
     const grow = Math.max(0, bytes.length - previous);
     const shrink = Math.max(0, previous - bytes.length);
 
@@ -725,7 +774,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       throw error;
     }
 
-    const swept = supersedes && superseded > 0 ? await sweepParts(accountId, supersedes.key, supersedes.from) : 0;
+    const swept =
+      supersedes && supersedes.parts.length > 0
+        ? await sweepSuperseded(accountId, supersedes.key, supersedes.parts)
+        : 0;
     if (shrink + swept > 0) used = await accounts.adjustBlobBytes(accountId, -(shrink + swept));
     if (used === null) {
       // A same-size overwrite moved no ledger bytes; report the standing total.
@@ -743,8 +795,13 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     if (part !== null && (!Number.isInteger(part) || part < 0 || part >= MAX_BLOB_PARTS)) {
       return failure(400, "malformed part index");
     }
-    const upload = url.searchParams.get("upload");
-    if (upload !== null && !BLOB_UPLOAD_ID_PATTERN.test(upload)) return failure(400, "malformed upload id");
+    const uploadParam = url.searchParams.get("upload");
+    // A read may pin the untagged version too; a write names an upload id.
+    const pinsUntagged = req.method === "GET" && uploadParam === BLOB_UNTAGGED_UPLOAD;
+    if (uploadParam !== null && !pinsUntagged && !BLOB_UPLOAD_ID_PATTERN.test(uploadParam)) {
+      return failure(400, "malformed upload id");
+    }
+    const upload = pinsUntagged ? null : uploadParam;
     /** `parts=<n>` of a staging status or a commit; null when malformed. */
     const partCount = (): number | null => {
       const parts = Number(url.searchParams.get("parts"));
@@ -752,17 +809,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     };
 
     if (req.method === "HEAD" && part === null && upload !== null) {
-      // Staging status of one upload: how many parts from 0 already carry
-      // its id. Parts are staged in order, so that run is where it resumes;
-      // the first part that is absent or belongs to another upload ends it.
+      // Staging status of one upload: how many of its parts, from part 0,
+      // are here. Parts are staged in order, so that is where it resumes.
       const parts = partCount();
       if (parts === null) return failure(400, "malformed parts count");
       let staged = 0;
-      while (staged < parts) {
-        const stat = await blobs.stat(account.id, partKey(key, staged));
-        if (stat === null || stat.upload !== upload) break;
-        staged += 1;
-      }
+      while (staged < parts && (await blobs.head(account.id, partKey(key, staged, upload))) !== null) staged += 1;
       return new Response(null, {
         status: 200,
         headers: { ...CORS_HEADERS, [BLOB_HEAD_STAGED_HEADER]: String(staged) },
@@ -772,22 +824,20 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     if (req.method === "HEAD" && part === null) {
       // "Do you already hold this?" without moving it: total sealed bytes and
       // the part count, so the client can compare against what its own
-      // bytes would seal to. A v2 descriptor is 5 bytes; its parts are
-      // summed so a half-staged upload never reads as complete.
+      // bytes would seal to. A descriptor's version is summed part by part,
+      // so a version with a part missing never reads as complete.
       const mainSize = await blobs.head(account.id, key);
       if (mainSize === null) return new Response(null, { status: 404, headers: CORS_HEADERS });
       let totalBytes = mainSize;
       let parts = 0;
-      if (mainSize === 5) {
-        const descriptor = await blobs.get(account.id, key);
-        if (descriptor && descriptor[0] === 2) {
-          parts = new DataView(descriptor.buffer, descriptor.byteOffset).getUint32(1, false);
-          totalBytes = 0;
-          for (let index = 0; index < parts; index += 1) {
-            const size = await blobs.head(account.id, partKey(key, index));
-            if (size === null) return new Response(null, { status: 404, headers: CORS_HEADERS });
-            totalBytes += size;
-          }
+      const version = mainSize === DESCRIPTOR_BYTES ? await committedVersion(account.id, key) : null;
+      if (version) {
+        parts = version.parts;
+        totalBytes = 0;
+        for (let index = 0; index < parts; index += 1) {
+          const size = await blobs.head(account.id, partKey(key, index, version.upload));
+          if (size === null) return new Response(null, { status: 404, headers: CORS_HEADERS });
+          totalBytes += size;
         }
       }
       return new Response(null, {
@@ -800,25 +850,43 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       });
     }
 
-    if (req.method === "GET") {
-      const bytes = await blobs.get(account.id, part === null ? key : partKey(key, part));
-      if (!bytes) return failure(404, "no such blob");
-      return new Response(bytes, {
+    if (req.method === "GET" && part === null) {
+      // The main object, and for a descriptor the version it names, read
+      // together: the reader pins its part reads to that version.
+      const main = await blobs.get(account.id, key);
+      if (!main) return failure(404, "no such blob");
+      const version = descriptorVersion(main);
+      const headers: Record<string, string> = { "content-type": "application/octet-stream", ...CORS_HEADERS };
+      if (version) headers[BLOB_UPLOAD_HEADER] = version.upload ?? BLOB_UNTAGGED_UPLOAD;
+      return new Response(main.bytes, { status: 200, headers });
+    }
+
+    if (req.method === "GET" && part !== null) {
+      // A pinned read gets the named version's part or nothing. An unpinned
+      // one (older clients) reads the version committed at this moment.
+      const version = uploadParam !== null ? upload : ((await committedVersion(account.id, key))?.upload ?? null);
+      const stored = await blobs.get(account.id, partKey(key, part, version));
+      if (!stored) return failure(404, "no such blob");
+      return new Response(stored.bytes, {
         status: 200,
         headers: { "content-type": "application/octet-stream", ...CORS_HEADERS },
       });
     }
 
     if (req.method === "PUT" && part !== null) {
-      // Stage one part of a chunked upload (a re-staged index replaces its part).
+      // Stage one part: in its upload's own run, or in place without an id
+      // (a re-staged index replaces its part either way).
       const bytes = new Uint8Array(await req.arrayBuffer());
       if (bytes.length === 0) return failure(400, "empty blob part");
       if (bytes.length > MAX_PART_BYTES) {
         return failure(413, `blob part exceeds ${MAX_PART_BYTES} bytes`, "relay/blob-part-too-large");
       }
-      const written = await putAccounted(account.id, partKey(key, part), bytes, quotasOf(account).maxAccountBlobBytes, {
-        upload: upload ?? undefined,
-      });
+      const written = await putAccounted(
+        account.id,
+        partKey(key, part, upload),
+        bytes,
+        quotasOf(account).maxAccountBlobBytes,
+      );
       if (!written.admitted) {
         return failure(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
       }
@@ -826,33 +894,33 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
 
     if (req.method === "PUT" && url.searchParams.get("commit") !== null) {
-      // Commit a chunked upload: verify the staged run, publish the
-      // descriptor, sweep whatever a previous (larger) upload left behind.
-      // Naming its upload, the commit also refuses a run in which another
-      // upload (other content under the same key) replaced a part: the
-      // client resumes from the first part that is not its own.
+      // Commit a chunked upload: verify its staged run, swap the descriptor
+      // naming it in, then sweep every other version's parts.
       const parts = partCount();
       if (parts === null) return failure(400, "malformed parts count");
       for (let index = 0; index < parts; index += 1) {
-        const stat = await blobs.stat(account.id, partKey(key, index));
-        if (stat === null) return failure(400, `missing staged part ${index}`, "relay/blob-parts-missing");
-        if (upload !== null && stat.upload !== upload) {
-          return failure(400, `staged part ${index} belongs to another upload`, "relay/blob-parts-missing");
+        if ((await blobs.head(account.id, partKey(key, index, upload))) === null) {
+          return failure(400, `missing staged part ${index}`, "relay/blob-parts-missing");
         }
       }
-      const descriptor = new Uint8Array(5);
+      const committing: Version = { upload, parts };
+      const superseded = (await partObjects(account.id, key)).filter((stored) => !belongsTo(stored, committing));
+      const descriptor = new Uint8Array(DESCRIPTOR_BYTES);
       descriptor[0] = 2;
       new DataView(descriptor.buffer).setUint32(1, parts, false);
       // Unmetered: the parts were admitted against the quota as they were
       // staged, and refusing their 5-byte descriptor would strand them.
-      const written = await putAccounted(account.id, key, descriptor, null, { supersedes: { key, from: parts } });
+      const written = await putAccounted(account.id, key, descriptor, null, {
+        supersedes: { key, parts: superseded },
+        upload: upload ?? undefined,
+      });
       if (!written.admitted) throw new Error("relay: an unmetered blob write was refused");
       return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 
     if (req.method === "PUT") {
       // Legacy/small path: the whole sealed blob in one request. It replaces
-      // the key's previous blob, whole or chunked (descriptor and parts).
+      // the key's previous blob, whole or chunked (descriptor and all parts).
       const quotas = quotasOf(account);
       const bytes = new Uint8Array(await req.arrayBuffer());
       if (bytes.length === 0) return failure(400, "empty blob");
@@ -860,7 +928,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         return failure(413, `blob exceeds ${quotas.maxBlobBytes} bytes`, "relay/blob-too-large");
       }
       const written = await putAccounted(account.id, key, bytes, quotas.maxAccountBlobBytes, {
-        supersedes: { key, from: 0 },
+        supersedes: { key, parts: await partObjects(account.id, key) },
       });
       if (!written.admitted) {
         return failure(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
@@ -891,12 +959,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // of such unannounced deletions takes no more until retries announce
       // them: the bytes stay rather than go unannounced.
       const mailbox = ports.mailboxFor(account.id);
-      const held =
-        (await blobs.head(account.id, key)) !== null || (await blobs.head(account.id, partKey(key, 0))) !== null;
+      const parts = await partObjects(account.id, key);
+      const held = (await blobs.head(account.id, key)) !== null || parts.length > 0;
       if (held && !(await mailbox.beginBlobDeletion(key))) {
         return failure(503, "too many unfinished blob deletions", "relay/blob-deletion-backlog");
       }
-      const freed = (await blobs.delete(account.id, key)) + (await sweepParts(account.id, key, 0));
+      const freed = await deleteStored(account.id, key, parts);
       if (freed > 0) await accounts.adjustBlobBytes(account.id, -freed);
       await mailbox.finishBlobDeletion(key, held);
       return new Response(null, { status: 204, headers: CORS_HEADERS });

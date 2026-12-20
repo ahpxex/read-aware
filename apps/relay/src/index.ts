@@ -20,13 +20,17 @@ export { AccountMailbox };
 
 type R2Like = {
   put(key: string, value: Uint8Array, options?: { customMetadata?: Record<string, string> }): Promise<unknown>;
-  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; size: number } | null>;
+  get(key: string): Promise<{
+    arrayBuffer(): Promise<ArrayBuffer>;
+    size: number;
+    customMetadata?: Record<string, string>;
+  } | null>;
   head(key: string): Promise<{ size: number; customMetadata?: Record<string, string> } | null>;
   delete(key: string): Promise<void>;
   list(options: {
     prefix: string;
     cursor?: string;
-  }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
+  }): Promise<{ objects: { key: string; size: number }[]; truncated: boolean; cursor?: string }>;
 };
 
 type Env = {
@@ -76,7 +80,9 @@ function r2BlobStore(bucket: R2Like): BlobStore {
     },
     async get(accountId, key) {
       const object = await bucket.get(path(accountId, key));
-      return object ? new Uint8Array(await object.arrayBuffer()) : null;
+      return object
+        ? { bytes: new Uint8Array(await object.arrayBuffer()), upload: object.customMetadata?.upload ?? null }
+        : null;
     },
     async head(accountId, key) {
       const object = await bucket.head(path(accountId, key));
@@ -85,6 +91,17 @@ function r2BlobStore(bucket: R2Like): BlobStore {
     async stat(accountId, key) {
       const object = await bucket.head(path(accountId, key));
       return object ? { size: object.size, upload: object.customMetadata?.upload ?? null } : null;
+    },
+    async list(accountId, prefix) {
+      const objects: Array<{ key: string; size: number }> = [];
+      const root = `${accountId}/`;
+      let cursor: string | undefined;
+      do {
+        const page = await bucket.list({ prefix: `${root}${prefix}`, cursor });
+        for (const object of page.objects) objects.push({ key: object.key.slice(root.length), size: object.size });
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+      return objects;
     },
     async delete(accountId, key) {
       const head = await bucket.head(path(accountId, key));

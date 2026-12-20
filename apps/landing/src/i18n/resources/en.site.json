@@ -57,12 +57,12 @@
     "pluginAlt": "The ReadAware plugin panel — dictionary, themes, and RSS reader installed, each in its own sandbox, some handing the assistant new tools.",
     "pluginCaption": "Voices, dictionaries, themes, feeds — and tools the assistant picks up.",
     "syncTitle": "Your reading follows you",
-    "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Free accounts include 50 MB; paid plans expand storage. The sync relay stores ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
+    "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Sync through the ReadAware relay (50 MB free; paid plans expand storage) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Remote storage only ever holds ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
     "inShortTitle": "In short",
     "notes": [
       {
         "title": "One engine, every format",
-        "body": "EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF open in the same reader, with the same selection, highlights, and progress. Nothing is converted; the original file is what you keep."
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics open in the same reader, with the same selection, highlights, and progress. Nothing is converted; the original file is what you keep."
       },
       {
         "title": "Aware, not archival",
@@ -109,7 +109,7 @@
     "finePrint": [
       "AI credits: 1 credit = $0.001 of model usage at list price. A typical question costs 2–4 credits, so 5,000 credits is roughly a thousand conversations. Credits reset monthly.",
       "ReadAware charges no AI subscription fee for using your own key on any plan. Your model provider may charge for API usage.",
-      "Synced data is end-to-end encrypted. The server stores ciphertext it cannot read; the passphrase never leaves your devices.",
+      "Synced data is end-to-end encrypted. The server stores ciphertext it cannot read; the passphrase never leaves your devices. Prefer self-hosting? The WebDAV Sync plugin syncs the same encrypted library through your own WebDAV server (Nextcloud, Jianguoyun, etc.) for free, with no ReadAware account needed.",
       "Built-in AI requests pass through our relay to the model provider over TLS and are never logged or stored — only token counts are metered. If that trade-off isn't for you, use your own key.",
       "Downgrading never deletes anything. Over-quota accounts keep reading and downloading their data; only new uploads pause."
     ],

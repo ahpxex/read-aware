@@ -31,9 +31,9 @@ export const Route = createFileRoute("/epub-reader-for-windows")({
 
       <h2>Not just EPUB</h2>
       <p>
-        The same reader opens MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF, with the same selection, highlights, and
-        progress in every format. A DRM-free Kindle file reads as comfortably as an EPUB; a comic archive sits on the
-        same shelf as your novels.
+        The same reader opens MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comic
+        archives, with the same selection, highlights, and progress in every format. A DRM-free Kindle file reads as
+        comfortably as an EPUB; a comic archive sits on the same shelf as your novels.
       </p>
 
       <div className="my-10">
@@ -54,9 +54,10 @@ export const Route = createFileRoute("/epub-reader-for-windows")({
 
       <h2>Your desktop reading, on your phone too</h2>
       <p>
-        ReadAware also runs on macOS, Linux, and <Link to="/epub-reader-for-android/">Android</Link>. With the optional
-        sync plan, your books, highlights, and place in each of them follow you between machines, end-to-end encrypted —
-        the relay only ever stores ciphertext.
+        ReadAware also runs on macOS, Linux, <Link to="/epub-reader-for-android/">Android</Link>, and iOS (public
+        TestFlight beta). With optional end-to-end encrypted sync — through the ReadAware relay (50 MB free) or your own
+        WebDAV server via the WebDAV Sync plugin — your books, highlights, and place in each of them follow you between
+        machines, while the remote server only ever stores ciphertext.
       </p>
     </TopicPage>
   ),

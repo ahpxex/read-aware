@@ -57,12 +57,12 @@
     "pluginAlt": "El panel de plugins de ReadAware: diccionario, temas y lector RSS, cada uno en su sandbox; algunos ponen nuevas herramientas en manos del asistente.",
     "pluginCaption": "Voces, diccionarios, temas, fuentes — y herramientas que el asistente adopta.",
     "syncTitle": "Tu lectura te sigue",
-    "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos. Las cuentas gratuitas incluyen 50 MB; los planes de pago amplían el almacenamiento. El relay de sincronización solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
+    "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos, a través del relé de ReadAware (50 MB gratis; los planes de pago amplían el almacenamiento) o de tu propio servidor WebDAV (Nextcloud, etc.) mediante el plugin de sincronización WebDAV, sin cuenta de ReadAware. El servidor solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
     "inShortTitle": "En resumen",
     "notes": [
       {
         "title": "Un solo motor, todos los formatos",
-        "body": "EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML y PDF se abren en el mismo lector, con la misma selección, subrayados y progreso. Nada se convierte; el archivo original es lo que conservas."
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML y cómics CBZ, CBR, CB7 y CBT se abren en el mismo lector, con la misma selección, subrayados y progreso. Nada se convierte; el archivo original es lo que conservas."
       },
       {
         "title": "Atento, no archivador",
@@ -109,7 +109,7 @@
     "finePrint": [
       "Créditos de IA: 1 crédito = $0.001 de uso del modelo a precio de lista. Una pregunta típica cuesta 2–4 créditos; 5.000 créditos son alrededor de mil conversaciones. Se restablecen cada mes.",
       "Usar tu propia clave no requiere una suscripción de IA de ReadAware en ningún plan. El proveedor del modelo puede cobrar por las llamadas API.",
-      "Los datos sincronizados van cifrados de extremo a extremo. El servidor solo guarda texto cifrado que no puede leer; la frase de contraseña nunca sale de tus dispositivos.",
+      "Los datos sincronizados van cifrados de extremo a extremo. El servidor solo guarda texto cifrado que no puede leer; la frase de contraseña nunca sale de tus dispositivos. Si prefieres alojarlos tú mismo, el plugin de sincronización WebDAV sincroniza la misma biblioteca cifrada gratis mediante tu propio servidor WebDAV (como Nextcloud), sin cuenta de ReadAware.",
       "Las peticiones de la IA integrada pasan por nuestro relé hacia el proveedor del modelo por TLS y nunca se registran ni se almacenan: solo se miden los recuentos de tokens. Si ese equilibrio no te convence, usa tu propia clave.",
       "Bajar de plan nunca borra nada. Las cuentas por encima de la cuota siguen leyendo y descargando sus datos; solo se pausan las subidas nuevas."
     ],

@@ -108,8 +108,15 @@ export function availableLocales(pathname: string): readonly Locale[] {
   }
   if (base.startsWith("/docs")) return DOCS_LOCALES;
   if (base.startsWith("/blog")) return BLOG_LOCALES;
-  if (base === "/epub-reader-for-android" || base === "/epub-reader-for-windows" || base === "/calibre-alternative")
-    return ["en", "zh"];
+  if (
+    base === "/ai-ebook-reader" ||
+    base === "/epub-reader-for-android" ||
+    base === "/epub-reader-for-windows" ||
+    base === "/calibre-alternative"
+  ) {
+    return ["en", "zh", "zh-hant", "ja"];
+  }
+  if (base === "/koodo-reader-alternative") return ["en", "zh"];
   return [];
 }
 

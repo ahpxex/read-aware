@@ -1,14 +1,26 @@
 # ReadAware
 
-> ReadAware is a free, open-source (AGPL-3.0), local-first ebook reader for macOS, Windows, Linux, and Android. It reads DRM-free EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF directly. Offline reading, highlights, and notes need no account. Optional AI builds reading memory and sends relevant text to your selected remote model provider: BYOK requires no ReadAware AI subscription, but provider charges may apply. Optional sync is end-to-end encrypted; free accounts include 50 MB, paid plans expand storage, and Pro/Max include built-in AI. Local storage does not mean AI inference is offline.
+> ReadAware is a free, open-source (AGPL-3.0), local-first ebook reader and AI reading workspace for macOS, Windows, Linux, Android, and iOS (public TestFlight beta). It reads DRM-free EPUB, MOBI, AZW3, FB2, PDF, TXT, HTML, DOCX, ODT, RTF, Markdown, and comic archives (CBZ, CBR, CB7, CBT) directly without format conversion. Offline reading, library management (tags, series, ratings, batch editing), highlights, and notes need no account. The desktop app imports existing Calibre libraries directly from `metadata.db`, and imports highlights and notes from Kindle (`My Clippings.txt`), KOReader (`.sdr` sidecar Lua files), and Kobo (`KoboReader.sqlite`). Optional AI builds durable reading memory across books and sends relevant context to your chosen model provider: BYOK requires no ReadAware AI subscription, though provider fees apply. Optional end-to-end encrypted sync runs through either the ReadAware relay (50 MB free; paid plans expand storage, and Pro/Max include built-in AI) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Local storage and sync encryption do not make remote AI inference offline.
+
+For a complete, single-file technical and comparison reference, see [llms-full.txt](https://readaware.app/llms-full.txt).
+
+## Guides & comparisons
+
+- [AI ebook reader](https://readaware.app/ai-ebook-reader/): persistent reading memory across your library, BYOK or built-in AI, and how ReadAware differs from PDF chat tools
+- [Open-source ebook reader](https://readaware.app/open-source-ebook-reader/): AGPL-3.0, local-first architecture, WebDAV and relay sync, and comparison with Readest, KOReader, Koodo Reader, Foliate, and Calibre
+- [Calibre alternative](https://readaware.app/calibre-alternative/): library management compared with Calibre, what is left out on purpose, and direct `metadata.db` Calibre library import
+- [KOReader alternative](https://readaware.app/koreader-alternative/): calm bookshelf and desktop/mobile experience with direct `.sdr` sidecar highlight import
+- [Koodo Reader alternative](https://readaware.app/koodo-reader-alternative/): lightweight Tauri reader, end-to-end encrypted WebDAV or relay sync, and reading memory compared with Koodo Reader
+- [EPUB reader for Windows](https://readaware.app/epub-reader-for-windows/): x64 installer, MSI, portable ZIP, SmartScreen signing note, and desktop-to-mobile sync
+- [EPUB reader for Android](https://readaware.app/epub-reader-for-android/): signed ARM64 APK, device requirements, and end-to-end encrypted desktop sync
+- [CBZ & CBR comic reader](https://readaware.app/cbz-cbr-reader/): CBZ, CBR, CB7, and CBT comic archives on the same shelf as your books
 
 ## Docs
 
-- [Plans and pricing](https://readaware.app/pricing/): free reader, 50 MB free sync, paid storage and built-in AI
+- [Plans and pricing](https://readaware.app/pricing/): free reader, free self-hosted WebDAV sync, 50 MB free relay sync, paid storage and built-in AI
 - [Privacy](https://readaware.app/privacy/): local storage, encrypted sync, remote AI processing, and website measurement
-
 - [Overview](https://readaware.app/docs/): what ReadAware is and how the pieces fit together
-- [Download & install](https://readaware.app/docs/install/): installers for macOS, Windows, Linux, and Android
+- [Download & install](https://readaware.app/docs/install/): installers for macOS, Windows, Linux, Android, and iOS TestFlight
 - [Getting started](https://readaware.app/docs/getting-started/): import books, read, highlight, and talk to the assistant
 - [Plugin system](https://readaware.app/docs/plugins/): sandboxed plugins and the built-in marketplace
 - [Build a plugin](https://readaware.app/docs/plugins/develop/): template, manifest, commands and shortcuts, local install
@@ -29,17 +41,24 @@
 - [Your library is not a cloud feature](https://readaware.app/blog/local-first/): the local-first design and why data lives on-device
 - [Reading that remembers](https://readaware.app/blog/reading-that-remembers/): why memory, not chat history, is the product
 
+## Localized guides (Simplified Chinese, Traditional Chinese, Japanese)
+
+- [AI 电子书阅读器](https://readaware.app/zh/ai-ebook-reader/): 持久阅读记忆、自带 Key 与隐私边界
+- [Calibre 替代](https://readaware.app/zh/calibre-alternative/): 书库管理对比、有意不做的功能与 Calibre 书库导入
+- [Koodo Reader 替代](https://readaware.app/zh/koodo-reader-alternative/): Tauri 轻量阅读、WebDAV 端到端加密同步与 AI 记忆对比
+- [Windows EPUB 阅读器](https://readaware.app/zh/epub-reader-for-windows/): EXE、MSI、便携版与签名状态
+- [安卓 EPUB 阅读器](https://readaware.app/zh/epub-reader-for-android/): 官方 APK、设备要求、真实截图与同步额度
+- [AI 電子書閱讀器（繁體中文）](https://readaware.app/zh-hant/ai-ebook-reader/): 本機優先閱讀記憶、自備 API Key 與隱私邊界
+- [Calibre 替代（繁體中文）](https://readaware.app/zh-hant/calibre-alternative/): 書庫管理比較與直接匯入 Calibre 書庫
+- [Windows EPUB 閱讀器（繁體中文）](https://readaware.app/zh-hant/epub-reader-for-windows/): EXE、MSI、免安裝版與 SmartScreen 說明
+- [Android EPUB 閱讀器（繁體中文）](https://readaware.app/zh-hant/epub-reader-for-android/): 官方簽名 APK、裝置需求與加密同步
+- [AI 電子書籍リーダー（日本語）](https://readaware.app/ja/ai-ebook-reader/): 読書メモリ、BYOK、プライバシー境界
+- [Calibre の代替（日本語）](https://readaware.app/ja/calibre-alternative/): 書庫管理の比較と Calibre ライブラリ取り込み
+- [Windows 向け EPUB リーダー（日本語）](https://readaware.app/ja/epub-reader-for-windows/): EXE・MSI・ポータブル版と SmartScreen の案内
+- [Android 向け EPUB リーダー（日本語）](https://readaware.app/ja/epub-reader-for-android/): 公式署名済み APK・対応環境・暗号化同期
+
 ## Optional
 
-- [安卓 EPUB 阅读器](https://readaware.app/zh/epub-reader-for-android/): 官方 APK、设备要求、真实截图与同步额度
-- [Windows EPUB 阅读器](https://readaware.app/zh/epub-reader-for-windows/): EXE、MSI、便携版与签名状态
-- [Calibre 替代](https://readaware.app/zh/calibre-alternative/): 书库管理对比、有意不做的功能与 Calibre 书库导入
-
-- [Open-source ebook reader](https://readaware.app/open-source-ebook-reader/): the open-source story — AGPL-3.0, local-first, DRM-free
-- [EPUB reader for Windows](https://readaware.app/epub-reader-for-windows/): reading EPUB (and more) on Windows
-- [EPUB reader for Android](https://readaware.app/epub-reader-for-android/): the Android app and desktop sync
-- [CBZ & CBR comic reader](https://readaware.app/cbz-cbr-reader/): comic archives on the same shelf as your books
-- [Calibre alternative](https://readaware.app/calibre-alternative/): library management compared with Calibre, what is left out on purpose, and importing a Calibre library
 - [Changelog](https://readaware.app/changelog/): what changed in each release
-- [GitHub repository](https://github.com/ahpxex/read-aware): source code and release downloads
+- [GitHub repository](https://github.com/ahpxex/read-aware): source code, `ra` CLI, and release downloads
 - [Plugin marketplace registry](https://github.com/ahpxex/readaware-plugins): community plugin submissions

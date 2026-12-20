@@ -85,7 +85,7 @@ export const Route = createFileRoute("/zh/calibre-alternative")({
             <tr>
               <td>多设备</td>
               <td>内容服务器、发送到设备</td>
-              <td>端到端加密同步，桌面和 Android</td>
+              <td>端到端加密同步（ReadAware 中继或自建 WebDAV），桌面、Android 与 iOS 测试版</td>
             </tr>
             <tr>
               <td>开源协议</td>
@@ -105,9 +105,10 @@ export const Route = createFileRoute("/zh/calibre-alternative")({
 
       <h2>读书才是重点</h2>
       <p>
-        EPUB、MOBI、AZW3、FB2、PDF、CBZ、CBR、TXT 和 HTML
-        都在同一个阅读器里打开，共用划线、笔记和阅读进度。不做格式转换，导入的是什么文件，留下的就是什么文件。可重排的电子书能调整字体、行距和页边距；PDF
-        和漫画保留原有版式。
+        EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT
+        漫画都在同一个阅读器里打开，共用划线、笔记和阅读进度。不做格式转换，导入的是什么文件，留下的就是什么文件。可重排的电子书能调整字体、行距和页边距；PDF
+        和漫画保留原有版式。也支持从 Kindle（<code>My Clippings.txt</code>）、KOReader（<code>.sdr</code> 边车文件）和
+        Kobo（<code>KoboReader.sqlite</code>）导入已有的划线和笔记。
       </p>
 
       <div className="my-10">

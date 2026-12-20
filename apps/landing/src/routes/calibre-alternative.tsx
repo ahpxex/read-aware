@@ -88,7 +88,7 @@ export const Route = createFileRoute("/calibre-alternative")({
             <tr>
               <td>Between devices</td>
               <td>Content server, send to device</td>
-              <td>End-to-end encrypted sync, desktop and Android</td>
+              <td>End-to-end encrypted sync via ReadAware relay or your own WebDAV server</td>
             </tr>
             <tr>
               <td>License</td>
@@ -110,9 +110,11 @@ export const Route = createFileRoute("/calibre-alternative")({
 
       <h2>Reading is the main event</h2>
       <p>
-        EPUB, MOBI, AZW3, FB2, PDF, CBZ, CBR, TXT, and HTML open in one reader with the same highlights, notes, and
-        reading progress — no conversion, so the file you import is the file you keep. Reflowable books let you set the
-        font, spacing, and margins; PDFs and comics keep their layout.
+        EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics open in one reader
+        with the same highlights, notes, and reading progress — no conversion, so the file you import is the file you
+        keep. Reflowable books let you set the font, spacing, and margins; PDFs and comics keep their layout. You can
+        also import existing highlights and notes from Kindle (<code>My Clippings.txt</code>), KOReader (
+        <code>.sdr</code> sidecars), and Kobo (<code>KoboReader.sqlite</code>).
       </p>
 
       <div className="my-10">

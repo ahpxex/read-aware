@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DownloadMenu } from "./DownloadMenu";
 import { DownloadSection } from "./DownloadSection";
@@ -9,6 +10,14 @@ import { useDocumentLang } from "../hooks/useDocumentLang";
 import { useLatestRelease } from "../hooks/useLatestRelease";
 import { useSiteCopy } from "../i18n/use-site-copy";
 import { LOCALES, LOCALE_CHOICE_KEY, type Locale } from "../lib/i18n";
+import { topicPagesForLocale } from "../lib/topic-pages";
+
+const GUIDES_LABEL: Partial<Record<Locale, string>> = {
+  en: "Guides and comparisons: ",
+  zh: "专题与对比：",
+  "zh-hant": "專題與比較：",
+  ja: "ガイドと比較：",
+};
 
 const BOT_USER_AGENT = /bot|crawl|spider|slurp|yandex|baidu|sogou|duckduck|bingpreview|lighthouse|petalbot/i;
 const SEARCH_REFERRER_HOST =
@@ -75,6 +84,7 @@ export function HomePage({ locale }: { locale: Locale }) {
     downloadFor: (name: string) => t("home.download.downloadFor", { name }),
   };
   const freeLine = release.tag ? t("home.freeLineWithTag", { tag: release.tag }) : t("home.freeLine");
+  const topicPages = topicPagesForLocale(locale);
 
   return (
     <div className="min-h-screen bg-paper text-fg">
@@ -153,6 +163,22 @@ export function HomePage({ locale }: { locale: Locale }) {
                 </div>
               ))}
             </dl>
+            {topicPages.length > 0 && (
+              <p className="mt-6 text-[0.9375rem] leading-[1.9] text-fg-muted">
+                {GUIDES_LABEL[locale]}
+                {topicPages.map((page, index) => (
+                  <span key={page.path}>
+                    {index > 0 && " · "}
+                    <Link
+                      to={page.path as never}
+                      className="underline underline-offset-4 transition-colors hover:text-fg"
+                    >
+                      {page.label}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            )}
           </section>
 
           {/* Download */}

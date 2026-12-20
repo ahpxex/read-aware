@@ -201,20 +201,35 @@ function socialTags(routePath, title, description) {
 }
 
 const TOPIC_SOFTWARE_TARGETS = {
+  "/ai-ebook-reader": {
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
+    downloadUrl: DOWNLOAD_URL,
+    screenshot: `${SITE_ORIGIN}/screenshots/context-light.webp`,
+  },
   "/open-source-ebook-reader": {
-    operatingSystem: "macOS, Windows, Linux, Android",
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
     downloadUrl: DOWNLOAD_URL,
     screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
   },
   "/cbz-cbr-reader": {
-    operatingSystem: "macOS, Windows, Linux, Android",
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
     downloadUrl: DOWNLOAD_URL,
     screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
   },
   "/calibre-alternative": {
-    operatingSystem: "macOS, Windows, Linux, Android",
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
     downloadUrl: DOWNLOAD_URL,
     screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
+  },
+  "/koreader-alternative": {
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
+    downloadUrl: DOWNLOAD_URL,
+    screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
+  },
+  "/koodo-reader-alternative": {
+    operatingSystem: "macOS, Windows, Linux, Android, iOS",
+    downloadUrl: DOWNLOAD_URL,
+    screenshot: `${SITE_ORIGIN}/screenshots/reader-light.webp`,
   },
   "/epub-reader-for-windows": {
     operatingSystem: "Windows",
@@ -228,12 +243,20 @@ const TOPIC_SOFTWARE_TARGETS = {
   },
 };
 
+const SOFTWARE_FEATURE_LIST = [
+  "Direct offline reading for DRM-free EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics",
+  "Persistent cross-book AI reading memory with Bring Your Own API Key (BYOK) or optional built-in plans",
+  "End-to-end encrypted sync via ReadAware relay (50 MB free) or self-hosted WebDAV Sync plugin",
+  "Sandboxed plugin marketplace for dictionaries, TTS voices, editorial themes, RSS feeds, and assistant tools",
+  "Direct Calibre library import (metadata.db) and Kindle, KOReader, and Kobo highlight import",
+];
+
 /** SoftwareApplication structured data for homepages and software entry pages. */
 function softwareApplicationJsonLd(routePath, description) {
   const base = basePathOf(routePath);
   const target = isHomepage(routePath)
     ? {
-        operatingSystem: "macOS, Windows, Linux, Android",
+        operatingSystem: "macOS, Windows, Linux, Android, iOS",
         downloadUrl: DOWNLOAD_URL,
         screenshot: `${SITE_ORIGIN}/screenshots/shelf-light.webp`,
       }
@@ -251,8 +274,14 @@ function softwareApplicationJsonLd(routePath, description) {
     operatingSystem: target.operatingSystem,
     softwareVersion: CHANGELOG[0].version,
     license: LICENSE_URL,
+    isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     downloadUrl: target.downloadUrl,
+    releaseNotes: `${SITE_ORIGIN}/changelog/`,
+    softwareHelp: { "@type": "CreativeWork", url: `${SITE_ORIGIN}/docs/` },
+    sameAs: [GITHUB_URL],
+    publisher: ORGANIZATION,
+    featureList: SOFTWARE_FEATURE_LIST,
     inLanguage: localeOf(routePath).hreflang,
   };
   return jsonLdScript(data);
@@ -327,8 +356,8 @@ const DOCS_LEAF_LABELS = {
   "/docs/plugins/publishing": "pluginsPublishing",
 };
 
-/** BreadcrumbList structured data for /docs and /blog hierarchies. */
-function breadcrumbJsonLd(routePath, post) {
+/** BreadcrumbList structured data for /docs, /blog, and topic-page hierarchies. */
+function breadcrumbJsonLd(routePath, post, plainTitle) {
   const { locale, prefix } = localeOf(routePath);
   const base = basePathOf(routePath);
   const site = SITE_RESOURCES[locale];
@@ -354,6 +383,8 @@ function breadcrumbJsonLd(routePath, post) {
   } else if (post) {
     crumbs.push({ name: site.chrome.blog, path: `${prefix}/blog` });
     crumbs.push({ name: post.text[locale]?.title ?? post.text.en.title, path: routePath });
+  } else if (TOPIC_SOFTWARE_TARGETS[base]) {
+    crumbs.push({ name: plainTitle.replace(/\s*—\s*ReadAware$/, ""), path: routePath });
   } else {
     return "";
   }
@@ -368,6 +399,25 @@ function breadcrumbJsonLd(routePath, post) {
       item: canonicalUrl(crumb.path),
     })),
   });
+}
+
+/**
+ * Secondary-locale plugin developer sub-docs stay live and linked for visitors,
+ * but excluding them from sitemap.xml keeps Googlebot's crawl budget focused on
+ * high-value product, topic, blog, pricing, and EN/ZH documentation routes.
+ */
+const SECONDARY_SITEMAP_LOCALES = new Set(["de", "es", "fr", "ja", "ru", "zh-hant"]);
+const LOW_DEMAND_SECONDARY_DOCS = new Set(["de", "es", "fr", "ru"]);
+function isSitemapRoute(routePath) {
+  const { locale } = localeOf(routePath);
+  const base = basePathOf(routePath);
+  if (SECONDARY_SITEMAP_LOCALES.has(locale) && (base === "/docs/plugins" || base.startsWith("/docs/plugins/"))) {
+    return false;
+  }
+  if (LOW_DEMAND_SECONDARY_DOCS.has(locale) && base === "/docs/getting-started") {
+    return false;
+  }
+  return true;
 }
 
 function resourcePreloads(routePath) {
@@ -433,7 +483,7 @@ for (const routePath of paths) {
     socialTags(routePath, plainTitle, plainDescription),
     post ? `<meta property="article:published_time" content="${post.date}" />` : "",
     post ? blogPostingJsonLd(routePath, plainDescription, post) : "",
-    breadcrumbJsonLd(routePath, post),
+    breadcrumbJsonLd(routePath, post, plainTitle),
     softwareApplicationJsonLd(routePath, plainDescription),
     routePath === "/" ? websiteJsonLd() : "",
     ...(routePath === "/"
@@ -452,10 +502,13 @@ for (const routePath of paths) {
   console.log(`prerendered ${routePath} -> ${relative(appDir, outFile)}`);
 }
 
-// Every prerendered page, with its language variants, in one sitemap. The
-// static robots.txt in public/ points crawlers at it.
-const sitemapEntries = paths.map((routePath) => {
-  const variants = localeVariants(routePath);
+// Focused sitemap: core product pages, topic/comparison pages, blogs, pricing,
+// changelog, and EN/ZH full docs. Secondary-locale plugin developer sub-docs
+// remain live and crawlable via internal navigation without diluting sitemap
+// crawl priority.
+const sitemapPaths = paths.filter(isSitemapRoute);
+const sitemapEntries = sitemapPaths.map((routePath) => {
+  const variants = localeVariants(routePath).filter((entry) => isSitemapRoute(entry.path));
   const links =
     variants.length < 2
       ? []
@@ -476,7 +529,7 @@ const sitemap = [
   "",
 ].join("\n");
 await writeFile(join(distDir, "sitemap.xml"), sitemap);
-console.log(`wrote sitemap.xml (${paths.length} URLs)`);
+console.log(`wrote sitemap.xml (${sitemapPaths.length} URLs of ${paths.length} prerendered routes)`);
 await writeFile(
   join(distDir, "search-manifest.json"),
   JSON.stringify(validateManifest({ version: 1, pages: searchPages })),

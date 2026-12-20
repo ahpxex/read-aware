@@ -22,6 +22,22 @@ export type TopicFaq = { question: string; answer: string };
  * section. The FAQ is also emitted as FAQPage JSON-LD — same strings as the
  * visible answers, so the structured data can never say more than the page.
  */
+export type TopicLocale = "en" | "zh" | "zh-hant" | "ja";
+
+const FAQ_HEADING: Record<TopicLocale, string> = {
+  en: "Questions",
+  zh: "常见问题",
+  "zh-hant": "常見問題",
+  ja: "よくある質問",
+};
+
+const MORE_ABOUT: Record<TopicLocale, string> = {
+  en: "More about ReadAware: ",
+  zh: "进一步了解 ReadAware：",
+  "zh-hant": "進一步了解 ReadAware：",
+  ja: "ReadAware についてさらに詳しく：",
+};
+
 export function TopicPage({
   title,
   lead,
@@ -35,7 +51,7 @@ export function TopicPage({
   faqs: TopicFaq[];
   children: ReactNode;
   platform?: PlatformId;
-  locale?: "en" | "zh";
+  locale?: TopicLocale;
 }) {
   useDocumentLang(locale);
   const { t } = useTranslation("site");
@@ -76,9 +92,7 @@ export function TopicPage({
             <div className="doc-prose mt-10">{children}</div>
 
             <section className="mt-14">
-              <h2 className="text-[1.375rem] font-medium leading-[1.25] tracking-normal">
-                {locale === "zh" ? "常见问题" : "Questions"}
-              </h2>
+              <h2 className="text-[1.375rem] font-medium leading-[1.25] tracking-normal">{FAQ_HEADING[locale]}</h2>
               <dl className="mt-4">
                 {faqs.map(({ question, answer }, index) => (
                   <div key={question} className={index === 0 ? "py-4" : "border-t border-border py-4"}>
@@ -91,11 +105,14 @@ export function TopicPage({
             </section>
 
             <p className="mt-12 text-[0.9375rem] leading-[1.9] text-fg-muted">
-              {locale === "zh" ? "进一步了解 ReadAware：" : "More about ReadAware: "}
+              {MORE_ABOUT[locale]}
               {siblings.map((page, index) => (
                 <span key={page.path}>
                   {index > 0 && " · "}
-                  <Link to={page.path} className="underline underline-offset-4 transition-colors hover:text-fg">
+                  <Link
+                    to={page.path as never}
+                    className="underline underline-offset-4 transition-colors hover:text-fg"
+                  >
                     {page.label}
                   </Link>
                 </span>

@@ -34,26 +34,85 @@ export const Route = createFileRoute("/open-source-ebook-reader")({
 
       <h2>Every format, one reader</h2>
       <p>
-        EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF open in the same reader, with the same selection,
-        highlights, and reading progress. Nothing is converted and nothing is uploaded: the file you import is the file
-        you keep, and your annotations stay attached to the original text. ReadAware reads DRM-free files; DRM-protected
-        books are surfaced as unsupported rather than half-working. Coming from Calibre? See how ReadAware works as a{" "}
-        <Link to="/calibre-alternative/">modern Calibre alternative</Link>.
+        EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and comic archives (CBZ, CBR, CB7, CBT) open in
+        the same reader, with the same selection, highlights, and reading progress. Nothing is converted and nothing is
+        uploaded: the file you import is the file you keep, and your annotations stay attached to the original text.
+        ReadAware reads DRM-free files; DRM-protected books are surfaced as unsupported rather than half-working. Coming
+        from Calibre or KOReader? See how ReadAware works as a{" "}
+        <Link to="/calibre-alternative/">modern Calibre alternative</Link> or{" "}
+        <Link to="/koreader-alternative/">KOReader companion and desktop alternative</Link>.
       </p>
 
-      <h2>Local-first, no account</h2>
+      <h2>Local-first, encrypted sync — relay or your own WebDAV</h2>
       <p>
-        Everything — your books, highlights, notes, and the memory the app builds from them — lives in a local database
-        on your device. Import, read, annotate, and search all work offline. There is no sign-up to start reading, and
-        if the project disappeared tomorrow, your library would still open on your machine.
+        Everything — your books, highlights, notes, and the memory the app builds from them — lives in a local SQLite
+        database on your device. Import, read, annotate, and search all work offline with no sign-up. When you want your
+        library on multiple devices, end-to-end encrypted sync works through either the ReadAware relay (50 MB free;
+        paid plans expand storage) or your own WebDAV server (Nextcloud, Jianguoyun, or any standard WebDAV host) using
+        the WebDAV Sync plugin, with no ReadAware account required.
       </p>
+
+      <h2>How ReadAware compares with other open-source readers</h2>
+      <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Reader</th>
+              <th>Best suited for</th>
+              <th>Sync &amp; self-hosting</th>
+              <th>AI &amp; extensions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>ReadAware</strong>
+              </td>
+              <td>Desktop, Android, iOS beta; calm reading + library + memory</td>
+              <td>E2E encrypted ReadAware relay or self-hosted WebDAV plugin</td>
+              <td>Built-in reading memory (BYOK or plan) + sandboxed agent plugins</td>
+            </tr>
+            <tr>
+              <td>Calibre</td>
+              <td>Power library database, format conversion, USB device push</td>
+              <td>Content server, send to device</td>
+              <td>Python plugin ecosystem; separate viewer window</td>
+            </tr>
+            <tr>
+              <td>KOReader</td>
+              <td>Dedicated E-Ink hardware (Kindle, Kobo, PocketBook)</td>
+              <td>OPDS, progress sync server, WebDAV</td>
+              <td>Lua plugins; focused on deep E-Ink layout control</td>
+            </tr>
+            <tr>
+              <td>Readest</td>
+              <td>Cross-platform + web reading, parallel translation, TTS</td>
+              <td>Built-in cloud sync</td>
+              <td>Translation and TTS workflows; no local-first memory agent</td>
+            </tr>
+            <tr>
+              <td>Koodo Reader</td>
+              <td>Multi-format desktop &amp; web reader (Electron)</td>
+              <td>WebDAV, S3, Dropbox, OneDrive</td>
+              <td>Core sync/backup features vary across open/commercial tiers</td>
+            </tr>
+            <tr>
+              <td>Foliate</td>
+              <td>Minimalist native GTK reader for Linux desktops</td>
+              <td>Local files only</td>
+              <td>Clean single-desktop reading without sync or AI</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2>An AI assistant on your own key</h2>
       <p>
         The built-in assistant answers questions about a passage, a book, or your whole shelf — from your own reading,
         not a generic summary. It runs on an API key you bring, so requests go straight from your machine to the
-        provider you chose, with no ReadAware server in the middle. Optional paid plans add built-in AI and end-to-end
-        encrypted sync between devices; the reader itself is free and complete.
+        provider you chose, with no ReadAware server in the middle. Read more on how the{" "}
+        <Link to="/ai-ebook-reader/">AI ebook reader and reading memory</Link> work. Optional paid plans add built-in AI
+        and expanded relay storage; the reader itself is free and complete.
       </p>
 
       <div className="my-10">
@@ -94,6 +153,11 @@ const FAQS: TopicFaq[] = [
     question: "Does it read DRM-protected books?",
     answer:
       "No. ReadAware reads DRM-free files and tells you clearly when a file is DRM-protected instead of failing halfway. Books you own without DRM — EPUB, MOBI, AZW3, FB2, PDF, and comic archives — open directly.",
+  },
+  {
+    question: "Can I sync without using ReadAware's servers?",
+    answer:
+      "Yes. Install the WebDAV Sync plugin from the built-in marketplace to sync your end-to-end encrypted library through Nextcloud, Jianguoyun, or any standard WebDAV server — free and with no ReadAware account required.",
   },
   {
     question: "Can ReadAware replace Calibre?",

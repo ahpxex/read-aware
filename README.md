@@ -52,9 +52,11 @@ extends the reader — and the agent — from the inside.
 - **Pick up on another device.** Sync books, reading progress, annotations,
   conversations, and memory with end-to-end encryption, through the ReadAware
   relay or your own WebDAV server.
-- **Bring almost any book.** EPUB, MOBI, AZW3, FB2, PDF, TXT, HTML, CBZ, and
-  CBR share one reading, selection, annotation, and progress model, with no
-  format conversion.
+- **Bring almost any book — and your existing library.** EPUB, MOBI, AZW3, FB2,
+  PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics share
+  one reading, selection, annotation, and progress model with no format
+  conversion. Import a whole Calibre library from `metadata.db` or bring
+  highlights and notes across from Kindle, KOReader, and Kobo.
 
 <table>
   <tr>

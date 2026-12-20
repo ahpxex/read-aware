@@ -57,12 +57,12 @@
     "pluginAlt": "Le panneau de plugins de ReadAware — dictionnaire, thèmes et lecteur RSS, chacun dans son bac à sable, certains confiant de nouveaux outils à l'assistant.",
     "pluginCaption": "Voix, dictionnaires, thèmes, flux — et des outils que l'assistant adopte.",
     "syncTitle": "Votre lecture vous suit",
-    "syncBody": "La synchronisation optionnelle, chiffrée de bout en bout, transporte livres, surlignages, notes, position de lecture et mémoire entre appareils. Les comptes gratuits incluent 50 Mo ; les formules payantes augmentent la capacité. Le relais de synchronisation ne stocke que du contenu chiffré. Disponible sur ordinateur et Android, et en bêta publique TestFlight sur iOS.",
+    "syncBody": "La synchronisation optionnelle, chiffrée de bout en bout, transporte livres, surlignages, notes, position de lecture et mémoire entre appareils — via le relais ReadAware (50 Mo gratuits ; les formules payantes augmentent la capacité) ou votre propre serveur WebDAV (Nextcloud, etc.) grâce au plugin WebDAV Sync, sans compte ReadAware. Le serveur ne stocke que du contenu chiffré. Disponible sur ordinateur et Android, et en bêta publique TestFlight sur iOS.",
     "inShortTitle": "En bref",
     "notes": [
       {
         "title": "Un seul moteur, tous les formats",
-        "body": "EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML et PDF s'ouvrent dans le même lecteur, avec la même sélection, les mêmes surlignages et la même progression. Rien n'est converti ; le fichier original est ce que vous gardez."
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML ainsi que les bandes dessinées CBZ, CBR, CB7 et CBT s'ouvrent dans le même lecteur, avec la même sélection, les mêmes surlignages et la même progression. Rien n'est converti ; le fichier original est ce que vous gardez."
       },
       {
         "title": "Attentif, pas archiviste",
@@ -109,7 +109,7 @@
     "finePrint": [
       "Crédits IA : 1 crédit = 0,001 $ d'usage du modèle au tarif public. Une question typique coûte 2 à 4 crédits ; 5 000 crédits représentent environ mille conversations. Remise à zéro chaque mois.",
       "Aucun abonnement IA ReadAware n'est requis pour utiliser votre propre clé, quel que soit le plan. Le fournisseur du modèle peut facturer les appels API.",
-      "Les données synchronisées sont chiffrées de bout en bout. Le serveur ne stocke qu'un chiffrement illisible ; la phrase secrète ne quitte jamais vos appareils.",
+      "Les données synchronisées sont chiffrées de bout en bout. Le serveur ne stocke qu'un chiffrement illisible ; la phrase secrète ne quitte jamais vos appareils. Si vous préférez l'auto-hébergement, le plugin WebDAV Sync synchronise gratuitement la même bibliothèque chiffrée via votre propre serveur WebDAV (Nextcloud, etc.), sans compte ReadAware.",
       "Les requêtes de l'IA intégrée transitent par notre relais vers le fournisseur du modèle en TLS et ne sont jamais journalisées ni stockées — seuls les décomptes de tokens sont mesurés. Si ce compromis ne vous convient pas, utilisez votre propre clé.",
       "Rétrograder ne supprime jamais rien. Un compte au-dessus du quota continue de lire et de télécharger ses données ; seuls les nouveaux envois sont suspendus."
     ],

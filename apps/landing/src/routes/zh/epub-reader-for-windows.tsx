@@ -24,8 +24,8 @@ export const Route = createFileRoute("/zh/epub-reader-for-windows")({
     >
       <h2>电子书、文档和漫画放在同一个书架</h2>
       <p>
-        ReadAware 直接读取 EPUB、MOBI、AZW3、FB2、TXT、HTML、PDF、CBZ 和
-        CBR，无需转换。可重排电子书能调整字体、行距和页边距；PDF
+        ReadAware 直接读取 EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT
+        漫画，无需转换。可重排电子书能调整字体、行距和页边距；PDF
         和漫画保留原有固定版式。所有格式共用书架、批注和阅读进度，受 DRM 保护的文件除外。
       </p>
       <div className="my-8">
@@ -52,7 +52,8 @@ export const Route = createFileRoute("/zh/epub-reader-for-windows")({
       <p>
         无需账号或订阅即可导入、阅读和批注。可选端到端加密同步让你在
         <Link to="/zh/epub-reader-for-android/">Android 手机</Link>
-        继续阅读；免费账户有 50 MB 同步额度，付费方案扩容并可包含内置 AI。
+        继续阅读：既可使用 ReadAware 中继（免费账户含 50 MB 额度，付费方案扩容），也可通过 WebDAV 同步插件连接
+        Nextcloud、坚果云等自建 WebDAV 服务器，无需 ReadAware 账号。
       </p>
       <p>
         AI 需要联网，并把相关选文、问题和上下文交给所选模型服务商。自带 API Key 不向 ReadAware 付 AI

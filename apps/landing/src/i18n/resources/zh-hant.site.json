@@ -57,12 +57,12 @@
     "pluginAlt": "ReadAware 外掛面板——字典、主題、RSS 閱讀器各自裝在沙盒裡，有的還給伴讀帶來新工具。",
     "pluginCaption": "語音、字典、主題、訂閱源——還有交到伴讀手裡的新工具。",
     "syncTitle": "你的閱讀跟著你走",
-    "syncBody": "可選端對端加密同步在裝置間傳遞書籍、劃線、筆記、閱讀位置和記憶。免費帳號包含 50 MB 額度，付費方案擴充容量。同步中繼只儲存密文。支援桌面端與 Android，iOS 提供公開 TestFlight 測試版。",
+    "syncBody": "可選端對端加密同步在裝置間傳遞書籍、劃線、筆記、閱讀位置和記憶。既可透過 ReadAware 中繼同步（免費帳號含 50 MB 額度，付費方案擴充容量），也可透過 WebDAV 同步外掛連接你自己的 WebDAV 伺服器（Nextcloud、堅果雲等），無需 ReadAware 帳號。遠端始終只儲存密文。支援桌面端與 Android，iOS 提供公開 TestFlight 測試版。",
     "inShortTitle": "簡單來說",
     "notes": [
       {
         "title": "一個引擎，支援所有格式",
-        "body": "EPUB、MOBI、AZW3、FB2、CBZ、CBR、TXT、HTML 和 PDF 都在同一個閱讀器中開啟，使用相同的選取、劃線和進度。什麼都不會轉換；你保留的就是原始檔案。"
+        "body": "EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT 漫畫都在同一個閱讀器中開啟，使用相同的選取、劃線和進度。什麼都不會轉換；你保留的就是原始檔案。"
       },
       {
         "title": "懂你，而非存檔",
@@ -109,7 +109,7 @@
     "finePrint": [
       "AI credits：1 credit = $0.001 的模型用量（按牌價）。一次典型提問花 2–4 credits，5,000 credits 約等於一千次對話。每月重置。",
       "所有方案均可自備 Key，無需向 ReadAware 支付 AI 訂閱費；模型服務商可能收取 API 使用費。",
-      "同步資料端到端加密。伺服器只存它讀不懂的密文；通行短語永遠不離開你的裝置。",
+      "同步資料端到端加密。伺服器只存它讀不懂的密文；通行短語永遠不離開你的裝置。若偏好自架同步，安裝 WebDAV 同步外掛即可免費透過 Nextcloud 等 WebDAV 伺服器同步加密書庫，無需 ReadAware 帳號。",
       "內建 AI 的請求經我們的中繼轉發給模型服務商（TLS 加密），永不記錄、永不儲存——只計量 token 數。不接受這個取捨，就用自己的 key。",
       "降級永遠不刪資料。超出配額的帳號照常閱讀、照常下載，只是暫停新的上傳。"
     ],

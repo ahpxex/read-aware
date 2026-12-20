@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiEbookReaderRouteImport } from './routes/ai-ebook-reader'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CalibreAlternativeRouteImport } from './routes/calibre-alternative'
 import { Route as CbzCbrReaderRouteImport } from './routes/cbz-cbr-reader'
@@ -17,6 +18,8 @@ import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as EpubReaderForAndroidRouteImport } from './routes/epub-reader-for-android'
 import { Route as EpubReaderForWindowsRouteImport } from './routes/epub-reader-for-windows'
+import { Route as KoodoReaderAlternativeRouteImport } from './routes/koodo-reader-alternative'
+import { Route as KoreaderAlternativeRouteImport } from './routes/koreader-alternative'
 import { Route as OpenSourceEbookReaderRouteImport } from './routes/open-source-ebook-reader'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -44,9 +47,13 @@ import { Route as FrDocsRouteImport } from './routes/fr/docs'
 import { Route as FrPricingRouteImport } from './routes/fr/pricing'
 import { Route as FrPrivacyRouteImport } from './routes/fr/privacy'
 import { Route as JaIndexRouteImport } from './routes/ja/index'
+import { Route as JaAiEbookReaderRouteImport } from './routes/ja/ai-ebook-reader'
 import { Route as JaBlogRouteImport } from './routes/ja/blog'
+import { Route as JaCalibreAlternativeRouteImport } from './routes/ja/calibre-alternative'
 import { Route as JaChangelogRouteImport } from './routes/ja/changelog'
 import { Route as JaDocsRouteImport } from './routes/ja/docs'
+import { Route as JaEpubReaderForAndroidRouteImport } from './routes/ja/epub-reader-for-android'
+import { Route as JaEpubReaderForWindowsRouteImport } from './routes/ja/epub-reader-for-windows'
 import { Route as JaPricingRouteImport } from './routes/ja/pricing'
 import { Route as JaPrivacyRouteImport } from './routes/ja/privacy'
 import { Route as RuIndexRouteImport } from './routes/ru/index'
@@ -55,17 +62,23 @@ import { Route as RuDocsRouteImport } from './routes/ru/docs'
 import { Route as RuPricingRouteImport } from './routes/ru/pricing'
 import { Route as RuPrivacyRouteImport } from './routes/ru/privacy'
 import { Route as ZhHantIndexRouteImport } from './routes/zh-hant/index'
+import { Route as ZhHantAiEbookReaderRouteImport } from './routes/zh-hant/ai-ebook-reader'
+import { Route as ZhHantCalibreAlternativeRouteImport } from './routes/zh-hant/calibre-alternative'
 import { Route as ZhHantChangelogRouteImport } from './routes/zh-hant/changelog'
 import { Route as ZhHantDocsRouteImport } from './routes/zh-hant/docs'
+import { Route as ZhHantEpubReaderForAndroidRouteImport } from './routes/zh-hant/epub-reader-for-android'
+import { Route as ZhHantEpubReaderForWindowsRouteImport } from './routes/zh-hant/epub-reader-for-windows'
 import { Route as ZhHantPricingRouteImport } from './routes/zh-hant/pricing'
 import { Route as ZhHantPrivacyRouteImport } from './routes/zh-hant/privacy'
 import { Route as ZhIndexRouteImport } from './routes/zh/index'
+import { Route as ZhAiEbookReaderRouteImport } from './routes/zh/ai-ebook-reader'
 import { Route as ZhBlogRouteImport } from './routes/zh/blog'
 import { Route as ZhCalibreAlternativeRouteImport } from './routes/zh/calibre-alternative'
 import { Route as ZhChangelogRouteImport } from './routes/zh/changelog'
 import { Route as ZhDocsRouteImport } from './routes/zh/docs'
 import { Route as ZhEpubReaderForAndroidRouteImport } from './routes/zh/epub-reader-for-android'
 import { Route as ZhEpubReaderForWindowsRouteImport } from './routes/zh/epub-reader-for-windows'
+import { Route as ZhKoodoReaderAlternativeRouteImport } from './routes/zh/koodo-reader-alternative'
 import { Route as ZhPricingRouteImport } from './routes/zh/pricing'
 import { Route as ZhPrivacyRouteImport } from './routes/zh/privacy'
 import { Route as DeDocsIndexRouteImport } from './routes/de/docs/index'
@@ -145,6 +158,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AiEbookReaderRoute = AiEbookReaderRouteImport.update({
+  id: '/ai-ebook-reader',
+  path: '/ai-ebook-reader',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
@@ -178,6 +196,16 @@ const EpubReaderForAndroidRoute = EpubReaderForAndroidRouteImport.update({
 const EpubReaderForWindowsRoute = EpubReaderForWindowsRouteImport.update({
   id: '/epub-reader-for-windows',
   path: '/epub-reader-for-windows',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoodoReaderAlternativeRoute = KoodoReaderAlternativeRouteImport.update({
+  id: '/koodo-reader-alternative',
+  path: '/koodo-reader-alternative',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoreaderAlternativeRoute = KoreaderAlternativeRouteImport.update({
+  id: '/koreader-alternative',
+  path: '/koreader-alternative',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpenSourceEbookReaderRoute = OpenSourceEbookReaderRouteImport.update({
@@ -316,9 +344,19 @@ const JaIndexRoute = JaIndexRouteImport.update({
   path: '/ja/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JaAiEbookReaderRoute = JaAiEbookReaderRouteImport.update({
+  id: '/ja/ai-ebook-reader',
+  path: '/ja/ai-ebook-reader',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JaBlogRoute = JaBlogRouteImport.update({
   id: '/ja/blog',
   path: '/ja/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaCalibreAlternativeRoute = JaCalibreAlternativeRouteImport.update({
+  id: '/ja/calibre-alternative',
+  path: '/ja/calibre-alternative',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JaChangelogRoute = JaChangelogRouteImport.update({
@@ -329,6 +367,16 @@ const JaChangelogRoute = JaChangelogRouteImport.update({
 const JaDocsRoute = JaDocsRouteImport.update({
   id: '/ja/docs',
   path: '/ja/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaEpubReaderForAndroidRoute = JaEpubReaderForAndroidRouteImport.update({
+  id: '/ja/epub-reader-for-android',
+  path: '/ja/epub-reader-for-android',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaEpubReaderForWindowsRoute = JaEpubReaderForWindowsRouteImport.update({
+  id: '/ja/epub-reader-for-windows',
+  path: '/ja/epub-reader-for-windows',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JaPricingRoute = JaPricingRouteImport.update({
@@ -371,6 +419,17 @@ const ZhHantIndexRoute = ZhHantIndexRouteImport.update({
   path: '/zh-hant/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZhHantAiEbookReaderRoute = ZhHantAiEbookReaderRouteImport.update({
+  id: '/zh-hant/ai-ebook-reader',
+  path: '/zh-hant/ai-ebook-reader',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZhHantCalibreAlternativeRoute =
+  ZhHantCalibreAlternativeRouteImport.update({
+    id: '/zh-hant/calibre-alternative',
+    path: '/zh-hant/calibre-alternative',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ZhHantChangelogRoute = ZhHantChangelogRouteImport.update({
   id: '/zh-hant/changelog',
   path: '/zh-hant/changelog',
@@ -381,6 +440,18 @@ const ZhHantDocsRoute = ZhHantDocsRouteImport.update({
   path: '/zh-hant/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZhHantEpubReaderForAndroidRoute =
+  ZhHantEpubReaderForAndroidRouteImport.update({
+    id: '/zh-hant/epub-reader-for-android',
+    path: '/zh-hant/epub-reader-for-android',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ZhHantEpubReaderForWindowsRoute =
+  ZhHantEpubReaderForWindowsRouteImport.update({
+    id: '/zh-hant/epub-reader-for-windows',
+    path: '/zh-hant/epub-reader-for-windows',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ZhHantPricingRoute = ZhHantPricingRouteImport.update({
   id: '/zh-hant/pricing',
   path: '/zh-hant/pricing',
@@ -394,6 +465,11 @@ const ZhHantPrivacyRoute = ZhHantPrivacyRouteImport.update({
 const ZhIndexRoute = ZhIndexRouteImport.update({
   id: '/zh/',
   path: '/zh/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZhAiEbookReaderRoute = ZhAiEbookReaderRouteImport.update({
+  id: '/zh/ai-ebook-reader',
+  path: '/zh/ai-ebook-reader',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ZhBlogRoute = ZhBlogRouteImport.update({
@@ -426,6 +502,12 @@ const ZhEpubReaderForWindowsRoute = ZhEpubReaderForWindowsRouteImport.update({
   path: '/zh/epub-reader-for-windows',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZhKoodoReaderAlternativeRoute =
+  ZhKoodoReaderAlternativeRouteImport.update({
+    id: '/zh/koodo-reader-alternative',
+    path: '/zh/koodo-reader-alternative',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ZhPricingRoute = ZhPricingRouteImport.update({
   id: '/zh/pricing',
   path: '/zh/pricing',
@@ -806,6 +888,7 @@ const ZhDocsPluginsPublishingRoute = ZhDocsPluginsPublishingRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai-ebook-reader': typeof AiEbookReaderRoute
   '/blog': typeof BlogRouteWithChildren
   '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
@@ -813,6 +896,8 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRouteWithChildren
   '/epub-reader-for-android': typeof EpubReaderForAndroidRoute
   '/epub-reader-for-windows': typeof EpubReaderForWindowsRoute
+  '/koodo-reader-alternative': typeof KoodoReaderAlternativeRoute
+  '/koreader-alternative': typeof KoreaderAlternativeRoute
   '/open-source-ebook-reader': typeof OpenSourceEbookReaderRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -834,25 +919,35 @@ export interface FileRoutesByFullPath {
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
   '/ja/blog': typeof JaBlogRouteWithChildren
+  '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
   '/ja/changelog': typeof JaChangelogRoute
   '/ja/docs': typeof JaDocsRouteWithChildren
+  '/ja/epub-reader-for-android': typeof JaEpubReaderForAndroidRoute
+  '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
+  '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
   '/zh-hant/docs': typeof ZhHantDocsRouteWithChildren
+  '/zh-hant/epub-reader-for-android': typeof ZhHantEpubReaderForAndroidRoute
+  '/zh-hant/epub-reader-for-windows': typeof ZhHantEpubReaderForWindowsRoute
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
+  '/zh/ai-ebook-reader': typeof ZhAiEbookReaderRoute
   '/zh/blog': typeof ZhBlogRouteWithChildren
   '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/docs': typeof ZhDocsRouteWithChildren
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
   '/zh/epub-reader-for-windows': typeof ZhEpubReaderForWindowsRoute
+  '/zh/koodo-reader-alternative': typeof ZhKoodoReaderAlternativeRoute
   '/zh/pricing': typeof ZhPricingRoute
   '/zh/privacy': typeof ZhPrivacyRoute
   '/blog/': typeof BlogIndexRoute
@@ -938,11 +1033,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-ebook-reader': typeof AiEbookReaderRoute
   '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
   '/changelog': typeof ChangelogRoute
   '/epub-reader-for-android': typeof EpubReaderForAndroidRoute
   '/epub-reader-for-windows': typeof EpubReaderForWindowsRoute
+  '/koodo-reader-alternative': typeof KoodoReaderAlternativeRoute
+  '/koreader-alternative': typeof KoreaderAlternativeRoute
   '/open-source-ebook-reader': typeof OpenSourceEbookReaderRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -961,19 +1059,29 @@ export interface FileRoutesByTo {
   '/fr/changelog': typeof FrChangelogRoute
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
+  '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
   '/ja/changelog': typeof JaChangelogRoute
+  '/ja/epub-reader-for-android': typeof JaEpubReaderForAndroidRoute
+  '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
+  '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
+  '/zh-hant/epub-reader-for-android': typeof ZhHantEpubReaderForAndroidRoute
+  '/zh-hant/epub-reader-for-windows': typeof ZhHantEpubReaderForWindowsRoute
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
+  '/zh/ai-ebook-reader': typeof ZhAiEbookReaderRoute
   '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
   '/zh/epub-reader-for-windows': typeof ZhEpubReaderForWindowsRoute
+  '/zh/koodo-reader-alternative': typeof ZhKoodoReaderAlternativeRoute
   '/zh/pricing': typeof ZhPricingRoute
   '/zh/privacy': typeof ZhPrivacyRoute
   '/blog': typeof BlogIndexRoute
@@ -1060,6 +1168,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ai-ebook-reader': typeof AiEbookReaderRoute
   '/blog': typeof BlogRouteWithChildren
   '/calibre-alternative': typeof CalibreAlternativeRoute
   '/cbz-cbr-reader': typeof CbzCbrReaderRoute
@@ -1067,6 +1176,8 @@ export interface FileRoutesById {
   '/docs': typeof DocsRouteWithChildren
   '/epub-reader-for-android': typeof EpubReaderForAndroidRoute
   '/epub-reader-for-windows': typeof EpubReaderForWindowsRoute
+  '/koodo-reader-alternative': typeof KoodoReaderAlternativeRoute
+  '/koreader-alternative': typeof KoreaderAlternativeRoute
   '/open-source-ebook-reader': typeof OpenSourceEbookReaderRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1088,25 +1199,35 @@ export interface FileRoutesById {
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
   '/ja/blog': typeof JaBlogRouteWithChildren
+  '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
   '/ja/changelog': typeof JaChangelogRoute
   '/ja/docs': typeof JaDocsRouteWithChildren
+  '/ja/epub-reader-for-android': typeof JaEpubReaderForAndroidRoute
+  '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
+  '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
   '/zh-hant/docs': typeof ZhHantDocsRouteWithChildren
+  '/zh-hant/epub-reader-for-android': typeof ZhHantEpubReaderForAndroidRoute
+  '/zh-hant/epub-reader-for-windows': typeof ZhHantEpubReaderForWindowsRoute
   '/zh-hant/pricing': typeof ZhHantPricingRoute
   '/zh-hant/privacy': typeof ZhHantPrivacyRoute
+  '/zh/ai-ebook-reader': typeof ZhAiEbookReaderRoute
   '/zh/blog': typeof ZhBlogRouteWithChildren
   '/zh/calibre-alternative': typeof ZhCalibreAlternativeRoute
   '/zh/changelog': typeof ZhChangelogRoute
   '/zh/docs': typeof ZhDocsRouteWithChildren
   '/zh/epub-reader-for-android': typeof ZhEpubReaderForAndroidRoute
   '/zh/epub-reader-for-windows': typeof ZhEpubReaderForWindowsRoute
+  '/zh/koodo-reader-alternative': typeof ZhKoodoReaderAlternativeRoute
   '/zh/pricing': typeof ZhPricingRoute
   '/zh/privacy': typeof ZhPrivacyRoute
   '/blog/': typeof BlogIndexRoute
@@ -1194,6 +1315,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ai-ebook-reader'
     | '/blog'
     | '/calibre-alternative'
     | '/cbz-cbr-reader'
@@ -1201,6 +1323,8 @@ export interface FileRouteTypes {
     | '/docs'
     | '/epub-reader-for-android'
     | '/epub-reader-for-windows'
+    | '/koodo-reader-alternative'
+    | '/koreader-alternative'
     | '/open-source-ebook-reader'
     | '/pricing'
     | '/privacy'
@@ -1222,25 +1346,35 @@ export interface FileRouteTypes {
     | '/fr/docs'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/ja/ai-ebook-reader'
     | '/ja/blog'
+    | '/ja/calibre-alternative'
     | '/ja/changelog'
     | '/ja/docs'
+    | '/ja/epub-reader-for-android'
+    | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/zh-hant/ai-ebook-reader'
+    | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
     | '/zh-hant/docs'
+    | '/zh-hant/epub-reader-for-android'
+    | '/zh-hant/epub-reader-for-windows'
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
+    | '/zh/ai-ebook-reader'
     | '/zh/blog'
     | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/docs'
     | '/zh/epub-reader-for-android'
     | '/zh/epub-reader-for-windows'
+    | '/zh/koodo-reader-alternative'
     | '/zh/pricing'
     | '/zh/privacy'
     | '/blog/'
@@ -1326,11 +1460,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ai-ebook-reader'
     | '/calibre-alternative'
     | '/cbz-cbr-reader'
     | '/changelog'
     | '/epub-reader-for-android'
     | '/epub-reader-for-windows'
+    | '/koodo-reader-alternative'
+    | '/koreader-alternative'
     | '/open-source-ebook-reader'
     | '/pricing'
     | '/privacy'
@@ -1349,19 +1486,29 @@ export interface FileRouteTypes {
     | '/fr/changelog'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/ja/ai-ebook-reader'
+    | '/ja/calibre-alternative'
     | '/ja/changelog'
+    | '/ja/epub-reader-for-android'
+    | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
     | '/ru/changelog'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/zh-hant/ai-ebook-reader'
+    | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
+    | '/zh-hant/epub-reader-for-android'
+    | '/zh-hant/epub-reader-for-windows'
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
+    | '/zh/ai-ebook-reader'
     | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/epub-reader-for-android'
     | '/zh/epub-reader-for-windows'
+    | '/zh/koodo-reader-alternative'
     | '/zh/pricing'
     | '/zh/privacy'
     | '/blog'
@@ -1447,6 +1594,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ai-ebook-reader'
     | '/blog'
     | '/calibre-alternative'
     | '/cbz-cbr-reader'
@@ -1454,6 +1602,8 @@ export interface FileRouteTypes {
     | '/docs'
     | '/epub-reader-for-android'
     | '/epub-reader-for-windows'
+    | '/koodo-reader-alternative'
+    | '/koreader-alternative'
     | '/open-source-ebook-reader'
     | '/pricing'
     | '/privacy'
@@ -1475,25 +1625,35 @@ export interface FileRouteTypes {
     | '/fr/docs'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/ja/ai-ebook-reader'
     | '/ja/blog'
+    | '/ja/calibre-alternative'
     | '/ja/changelog'
     | '/ja/docs'
+    | '/ja/epub-reader-for-android'
+    | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/zh-hant/ai-ebook-reader'
+    | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
     | '/zh-hant/docs'
+    | '/zh-hant/epub-reader-for-android'
+    | '/zh-hant/epub-reader-for-windows'
     | '/zh-hant/pricing'
     | '/zh-hant/privacy'
+    | '/zh/ai-ebook-reader'
     | '/zh/blog'
     | '/zh/calibre-alternative'
     | '/zh/changelog'
     | '/zh/docs'
     | '/zh/epub-reader-for-android'
     | '/zh/epub-reader-for-windows'
+    | '/zh/koodo-reader-alternative'
     | '/zh/pricing'
     | '/zh/privacy'
     | '/blog/'
@@ -1580,6 +1740,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AiEbookReaderRoute: typeof AiEbookReaderRoute
   BlogRoute: typeof BlogRouteWithChildren
   CalibreAlternativeRoute: typeof CalibreAlternativeRoute
   CbzCbrReaderRoute: typeof CbzCbrReaderRoute
@@ -1587,6 +1748,8 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRouteWithChildren
   EpubReaderForAndroidRoute: typeof EpubReaderForAndroidRoute
   EpubReaderForWindowsRoute: typeof EpubReaderForWindowsRoute
+  KoodoReaderAlternativeRoute: typeof KoodoReaderAlternativeRoute
+  KoreaderAlternativeRoute: typeof KoreaderAlternativeRoute
   OpenSourceEbookReaderRoute: typeof OpenSourceEbookReaderRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1602,25 +1765,35 @@ export interface RootRouteChildren {
   FrDocsRoute: typeof FrDocsRouteWithChildren
   FrPricingRoute: typeof FrPricingRoute
   FrPrivacyRoute: typeof FrPrivacyRoute
+  JaAiEbookReaderRoute: typeof JaAiEbookReaderRoute
   JaBlogRoute: typeof JaBlogRouteWithChildren
+  JaCalibreAlternativeRoute: typeof JaCalibreAlternativeRoute
   JaChangelogRoute: typeof JaChangelogRoute
   JaDocsRoute: typeof JaDocsRouteWithChildren
+  JaEpubReaderForAndroidRoute: typeof JaEpubReaderForAndroidRoute
+  JaEpubReaderForWindowsRoute: typeof JaEpubReaderForWindowsRoute
   JaPricingRoute: typeof JaPricingRoute
   JaPrivacyRoute: typeof JaPrivacyRoute
   RuChangelogRoute: typeof RuChangelogRoute
   RuDocsRoute: typeof RuDocsRouteWithChildren
   RuPricingRoute: typeof RuPricingRoute
   RuPrivacyRoute: typeof RuPrivacyRoute
+  ZhHantAiEbookReaderRoute: typeof ZhHantAiEbookReaderRoute
+  ZhHantCalibreAlternativeRoute: typeof ZhHantCalibreAlternativeRoute
   ZhHantChangelogRoute: typeof ZhHantChangelogRoute
   ZhHantDocsRoute: typeof ZhHantDocsRouteWithChildren
+  ZhHantEpubReaderForAndroidRoute: typeof ZhHantEpubReaderForAndroidRoute
+  ZhHantEpubReaderForWindowsRoute: typeof ZhHantEpubReaderForWindowsRoute
   ZhHantPricingRoute: typeof ZhHantPricingRoute
   ZhHantPrivacyRoute: typeof ZhHantPrivacyRoute
+  ZhAiEbookReaderRoute: typeof ZhAiEbookReaderRoute
   ZhBlogRoute: typeof ZhBlogRouteWithChildren
   ZhCalibreAlternativeRoute: typeof ZhCalibreAlternativeRoute
   ZhChangelogRoute: typeof ZhChangelogRoute
   ZhDocsRoute: typeof ZhDocsRouteWithChildren
   ZhEpubReaderForAndroidRoute: typeof ZhEpubReaderForAndroidRoute
   ZhEpubReaderForWindowsRoute: typeof ZhEpubReaderForWindowsRoute
+  ZhKoodoReaderAlternativeRoute: typeof ZhKoodoReaderAlternativeRoute
   ZhPricingRoute: typeof ZhPricingRoute
   ZhPrivacyRoute: typeof ZhPrivacyRoute
   DeIndexRoute: typeof DeIndexRoute
@@ -1639,6 +1812,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-ebook-reader': {
+      id: '/ai-ebook-reader'
+      path: '/ai-ebook-reader'
+      fullPath: '/ai-ebook-reader'
+      preLoaderRoute: typeof AiEbookReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog': {
@@ -1688,6 +1868,20 @@ declare module '@tanstack/react-router' {
       path: '/epub-reader-for-windows'
       fullPath: '/epub-reader-for-windows'
       preLoaderRoute: typeof EpubReaderForWindowsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/koodo-reader-alternative': {
+      id: '/koodo-reader-alternative'
+      path: '/koodo-reader-alternative'
+      fullPath: '/koodo-reader-alternative'
+      preLoaderRoute: typeof KoodoReaderAlternativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/koreader-alternative': {
+      id: '/koreader-alternative'
+      path: '/koreader-alternative'
+      fullPath: '/koreader-alternative'
+      preLoaderRoute: typeof KoreaderAlternativeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/open-source-ebook-reader': {
@@ -1879,11 +2073,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JaIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ja/ai-ebook-reader': {
+      id: '/ja/ai-ebook-reader'
+      path: '/ja/ai-ebook-reader'
+      fullPath: '/ja/ai-ebook-reader'
+      preLoaderRoute: typeof JaAiEbookReaderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ja/blog': {
       id: '/ja/blog'
       path: '/ja/blog'
       fullPath: '/ja/blog'
       preLoaderRoute: typeof JaBlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/calibre-alternative': {
+      id: '/ja/calibre-alternative'
+      path: '/ja/calibre-alternative'
+      fullPath: '/ja/calibre-alternative'
+      preLoaderRoute: typeof JaCalibreAlternativeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ja/changelog': {
@@ -1898,6 +2106,20 @@ declare module '@tanstack/react-router' {
       path: '/ja/docs'
       fullPath: '/ja/docs'
       preLoaderRoute: typeof JaDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/epub-reader-for-android': {
+      id: '/ja/epub-reader-for-android'
+      path: '/ja/epub-reader-for-android'
+      fullPath: '/ja/epub-reader-for-android'
+      preLoaderRoute: typeof JaEpubReaderForAndroidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/epub-reader-for-windows': {
+      id: '/ja/epub-reader-for-windows'
+      path: '/ja/epub-reader-for-windows'
+      fullPath: '/ja/epub-reader-for-windows'
+      preLoaderRoute: typeof JaEpubReaderForWindowsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ja/pricing': {
@@ -1956,6 +2178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZhHantIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zh-hant/ai-ebook-reader': {
+      id: '/zh-hant/ai-ebook-reader'
+      path: '/zh-hant/ai-ebook-reader'
+      fullPath: '/zh-hant/ai-ebook-reader'
+      preLoaderRoute: typeof ZhHantAiEbookReaderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh-hant/calibre-alternative': {
+      id: '/zh-hant/calibre-alternative'
+      path: '/zh-hant/calibre-alternative'
+      fullPath: '/zh-hant/calibre-alternative'
+      preLoaderRoute: typeof ZhHantCalibreAlternativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zh-hant/changelog': {
       id: '/zh-hant/changelog'
       path: '/zh-hant/changelog'
@@ -1968,6 +2204,20 @@ declare module '@tanstack/react-router' {
       path: '/zh-hant/docs'
       fullPath: '/zh-hant/docs'
       preLoaderRoute: typeof ZhHantDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh-hant/epub-reader-for-android': {
+      id: '/zh-hant/epub-reader-for-android'
+      path: '/zh-hant/epub-reader-for-android'
+      fullPath: '/zh-hant/epub-reader-for-android'
+      preLoaderRoute: typeof ZhHantEpubReaderForAndroidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh-hant/epub-reader-for-windows': {
+      id: '/zh-hant/epub-reader-for-windows'
+      path: '/zh-hant/epub-reader-for-windows'
+      fullPath: '/zh-hant/epub-reader-for-windows'
+      preLoaderRoute: typeof ZhHantEpubReaderForWindowsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zh-hant/pricing': {
@@ -1989,6 +2239,13 @@ declare module '@tanstack/react-router' {
       path: '/zh'
       fullPath: '/zh/'
       preLoaderRoute: typeof ZhIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh/ai-ebook-reader': {
+      id: '/zh/ai-ebook-reader'
+      path: '/zh/ai-ebook-reader'
+      fullPath: '/zh/ai-ebook-reader'
+      preLoaderRoute: typeof ZhAiEbookReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zh/blog': {
@@ -2031,6 +2288,13 @@ declare module '@tanstack/react-router' {
       path: '/zh/epub-reader-for-windows'
       fullPath: '/zh/epub-reader-for-windows'
       preLoaderRoute: typeof ZhEpubReaderForWindowsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh/koodo-reader-alternative': {
+      id: '/zh/koodo-reader-alternative'
+      path: '/zh/koodo-reader-alternative'
+      fullPath: '/zh/koodo-reader-alternative'
+      preLoaderRoute: typeof ZhKoodoReaderAlternativeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zh/pricing': {
@@ -2805,6 +3069,7 @@ const ZhDocsRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AiEbookReaderRoute: AiEbookReaderRoute,
   BlogRoute: BlogRouteWithChildren,
   CalibreAlternativeRoute: CalibreAlternativeRoute,
   CbzCbrReaderRoute: CbzCbrReaderRoute,
@@ -2812,6 +3077,8 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRouteWithChildren,
   EpubReaderForAndroidRoute: EpubReaderForAndroidRoute,
   EpubReaderForWindowsRoute: EpubReaderForWindowsRoute,
+  KoodoReaderAlternativeRoute: KoodoReaderAlternativeRoute,
+  KoreaderAlternativeRoute: KoreaderAlternativeRoute,
   OpenSourceEbookReaderRoute: OpenSourceEbookReaderRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
@@ -2827,25 +3094,35 @@ const rootRouteChildren: RootRouteChildren = {
   FrDocsRoute: FrDocsRouteWithChildren,
   FrPricingRoute: FrPricingRoute,
   FrPrivacyRoute: FrPrivacyRoute,
+  JaAiEbookReaderRoute: JaAiEbookReaderRoute,
   JaBlogRoute: JaBlogRouteWithChildren,
+  JaCalibreAlternativeRoute: JaCalibreAlternativeRoute,
   JaChangelogRoute: JaChangelogRoute,
   JaDocsRoute: JaDocsRouteWithChildren,
+  JaEpubReaderForAndroidRoute: JaEpubReaderForAndroidRoute,
+  JaEpubReaderForWindowsRoute: JaEpubReaderForWindowsRoute,
   JaPricingRoute: JaPricingRoute,
   JaPrivacyRoute: JaPrivacyRoute,
   RuChangelogRoute: RuChangelogRoute,
   RuDocsRoute: RuDocsRouteWithChildren,
   RuPricingRoute: RuPricingRoute,
   RuPrivacyRoute: RuPrivacyRoute,
+  ZhHantAiEbookReaderRoute: ZhHantAiEbookReaderRoute,
+  ZhHantCalibreAlternativeRoute: ZhHantCalibreAlternativeRoute,
   ZhHantChangelogRoute: ZhHantChangelogRoute,
   ZhHantDocsRoute: ZhHantDocsRouteWithChildren,
+  ZhHantEpubReaderForAndroidRoute: ZhHantEpubReaderForAndroidRoute,
+  ZhHantEpubReaderForWindowsRoute: ZhHantEpubReaderForWindowsRoute,
   ZhHantPricingRoute: ZhHantPricingRoute,
   ZhHantPrivacyRoute: ZhHantPrivacyRoute,
+  ZhAiEbookReaderRoute: ZhAiEbookReaderRoute,
   ZhBlogRoute: ZhBlogRouteWithChildren,
   ZhCalibreAlternativeRoute: ZhCalibreAlternativeRoute,
   ZhChangelogRoute: ZhChangelogRoute,
   ZhDocsRoute: ZhDocsRouteWithChildren,
   ZhEpubReaderForAndroidRoute: ZhEpubReaderForAndroidRoute,
   ZhEpubReaderForWindowsRoute: ZhEpubReaderForWindowsRoute,
+  ZhKoodoReaderAlternativeRoute: ZhKoodoReaderAlternativeRoute,
   ZhPricingRoute: ZhPricingRoute,
   ZhPrivacyRoute: ZhPrivacyRoute,
   DeIndexRoute: DeIndexRoute,

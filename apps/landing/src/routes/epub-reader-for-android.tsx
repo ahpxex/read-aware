@@ -33,17 +33,18 @@ export const Route = createFileRoute("/epub-reader-for-android")({
 
       <h2>Every format in your pocket</h2>
       <p>
-        EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML, and PDF all open in the same reader with the same selection,
-        highlights, and progress — including comic archives, so your manga and comics live beside your novels. Nothing
-        is converted; the original file is what you keep.
+        EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comic archives all open in
+        the same reader with the same selection, highlights, and progress — so your manga and comics live beside your
+        novels. Nothing is converted; the original file is what you keep.
       </p>
 
       <h2>Pick up on your phone where your desktop left off</h2>
       <p>
         With optional sync, the book you were reading at your desk is open at the same paragraph on your phone — books,
         highlights, notes, reading position, and the memory the assistant builds from all of it. Sync is end-to-end
-        encrypted: the relay only stores ciphertext, so nobody in the middle can read what you read. ReadAware also runs
-        on <Link to="/epub-reader-for-windows/">Windows</Link>, macOS, and Linux.
+        encrypted through either the ReadAware relay (50 MB free) or your own WebDAV server via the WebDAV Sync plugin:
+        the remote server only stores ciphertext, so nobody in the middle can read what you read. ReadAware also runs on{" "}
+        <Link to="/epub-reader-for-windows/">Windows</Link>, macOS, Linux, and iOS (TestFlight beta).
       </p>
 
       <h2>Installing the APK</h2>

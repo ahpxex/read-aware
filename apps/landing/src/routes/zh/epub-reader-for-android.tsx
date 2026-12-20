@@ -24,8 +24,8 @@ export const Route = createFileRoute("/zh/epub-reader-for-android")({
     >
       <h2>读自己的文件，不必进入书店</h2>
       <p>
-        ReadAware 直接读取 EPUB、MOBI、AZW3、FB2、PDF、TXT、HTML、CBZ 和
-        CBR，无需转换格式。书架、划线、笔记和阅读进度保存在设备上；没有广告，也不需要为了打开一本书注册账号。受 DRM
+        ReadAware 直接读取 EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT
+        漫画，无需转换格式。书架、划线、笔记和阅读进度保存在设备上；没有广告，也不需要为了打开一本书注册账号。受 DRM
         保护的书籍不支持导入。
       </p>
       <AndroidReaderPlate locale="zh" />
@@ -41,8 +41,9 @@ export const Route = createFileRoute("/zh/epub-reader-for-android")({
       </p>
       <h2>手机与电脑，接着读同一段</h2>
       <p>
-        可选同步使用端到端加密，传输书籍、批注、笔记和阅读进度。免费账户有 50 MB 同步额度，Sync 付费方案扩容；Pro 和 Max
-        还包含内置 AI。请妥善保管加密口令，服务端无法代你恢复。桌面端支持
+        可选同步使用端到端加密，传输书籍、批注、笔记和阅读进度。既可以用 ReadAware 中继（免费账户有 50 MB 同步额度，Sync
+        付费方案扩容，Pro 和 Max 还包含内置 AI），也可以通过 WebDAV 同步插件连接 Nextcloud、坚果云等自己的 WebDAV
+        服务器，无需 ReadAware 账号。请妥善保管加密口令，服务端无法代你恢复。桌面端支持
         <Link to="/zh/epub-reader-for-windows/">Windows</Link>、macOS 和 Linux。
       </p>
       <h2>本地阅读与远程 AI 分开选择</h2>

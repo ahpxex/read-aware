@@ -1,0 +1,88 @@
+# ReadAware — Complete Product & Technical Reference
+
+Canonical site: https://readaware.app/
+Repository: https://github.com/ahpxex/read-aware
+Plugin registry: https://github.com/ahpxex/readaware-plugins
+License: AGPL-3.0
+Current stable release: v0.7.0 (Recalire)
+
+## What ReadAware is
+
+ReadAware is a free, open-source (AGPL-3.0), local-first ebook reader, library manager, and AI reading workspace built with Tauri 2, Rust (`crates/store`), React 19, and `foliate-js`.
+
+Unlike browser wrappers or cloud bookstores, ReadAware stores your library, annotations, reading progress, and reading memory in an on-device SQLite database with full-text search (FTS) — no account, no cloud upload, and no vector database are required. Optional AI builds durable memory from your reading and highlights across books, and optional end-to-end encrypted sync runs through either the ReadAware relay or your own WebDAV server.
+
+## Platforms & distribution
+
+- **macOS**: Signed and notarized `.dmg` builds for Apple Silicon (`arm64`) and Intel (`x64`).
+- **Windows**: `x64` setup `.exe`, `.msi`, and portable `.zip`. Currently unsigned (may show a Windows SmartScreen prompt on first launch). No native Windows ARM64 package yet.
+- **Linux**: `x64` `.AppImage`, `.deb`, and `.rpm`.
+- **Android**: Signed `arm64` `.apk` (Android 7.0 / API 24+, current Android System WebView). Distributed via GitHub Releases (not yet on Google Play).
+- **iOS**: Public TestFlight beta (`https://testflight.apple.com/join/Za2HV7kF`). App Store release not yet published.
+- **Headless CLI (`ra`)**: Rust binary sharing the same on-device SQLite store and import pipeline (`apps/cli`), working standalone whether or not the desktop app is running.
+
+## Supported formats (direct reading, no conversion)
+
+- **Ebooks**: EPUB, MOBI, AZW3, FB2
+- **Documents**: PDF, DOCX (Word), ODT (OpenDocument), RTF, Markdown, TXT, HTML
+- **Comics**: CBZ, CBR, CB7, CBT
+
+All formats share the same library, metadata, tags, ratings, highlights, notes, and reading progress. DRM-protected files are not cracked or stripped; ReadAware surfaces DRM clearly as unsupported.
+
+## Library management & migration
+
+- **Metadata & organization**: Title, authors and author-sort, series and number, publisher, publication date, language, ISBN/identifiers, description, custom tags (rename/merge/remove), half-star ratings, collections, batch editing, duplicate detection, and cover selection (embedded, Open Library lookup plugin, or custom image).
+- **Calibre library import**: Built-in `Calibre Import` plugin on desktop reads Calibre's `metadata.db` directly without requiring Calibre to be installed or running, never modifying the Calibre folder. Imports one best format per book plus metadata, tags, ratings, and covers; re-running imports only newly added books.
+- **Highlight & note import**:
+  - **Kindle**: `My Clippings.txt` (multi-language, reconciles edited highlights and attaches notes).
+  - **KOReader**: `<book>.sdr/metadata.<ext>.lua` sidecar files (both current `annotations` list and older `highlight`/`bookmarks` format, preserving colors and timestamps).
+  - **Kobo**: `KoboReader.sqlite` opened read-only, preserving passages, notes, and timestamps.
+  - Each highlight is placed only where its passage can be matched reliably.
+
+## AI reading assistant & memory architecture
+
+- **Durable reading memory, not a transcript dump**: One core agent orchestrates deterministic retrieval over on-device SQLite FTS, reading progress, scope, relevance, and feedback. In-book chat is one persistent surface per book; global chat supports user-created threads; memory stays unified rather than fragmenting per thread.
+- **Shelf and passage awareness**: Ask about a passage, a whole book, or your entire shelf (including natural-language library filtering, metadata/tag updates, and cross-book recall).
+- **Extensible via plugins**: Sandboxed marketplace plugins (dictionary, TTS read-aloud, editorial themes, RSS feeds, sentence-by-sentence focus reader, Open Library, Calibre Import, WebDAV Sync) can expose tools directly to the assistant.
+- **Privacy boundary**: Local reading, highlights, notes, search, and library management work 100% offline. AI is optional and remote: when invoked, relevant passages and context are sent to your chosen model provider. BYOK (Bring Your Own Key) connects directly to your provider with no ReadAware AI subscription fee (provider API fees apply). Built-in AI on Pro/Max passes through the ReadAware relay over TLS; request content is never logged or stored, and only token counts are metered.
+
+## Sync & encryption
+
+ReadAware uses an end-to-end encrypted event-log sync engine (`crates/store`). All books, highlights, notes, reading positions, conversations, and memory are encrypted on-device with your passphrase before upload; remote storage holds ciphertext only, and the passphrase never leaves your devices.
+
+Two sync backends use the same engine:
+1. **ReadAware relay**: Free accounts include 50 MB of encrypted sync; paid plans expand storage (Sync $5/mo for 10 GB; Pro $20/mo for 10 GB + 5,000 AI credits; Max $50/mo for 100 GB + 30,000 AI credits).
+2. **Self-hosted WebDAV**: Install/enable the first-party **WebDAV Sync** plugin to sync through Nextcloud, Jianguoyun (坚果云), or any standard WebDAV server. Free and requires no ReadAware account.
+
+## Honest comparison with related tools
+
+- **vs Calibre**: Both manage metadata, tags, series, ratings, and batch edits. ReadAware centers the reading experience, reads original files without conversion, adds AI memory and E2E sync, and imports Calibre libraries via `metadata.db`. Calibre remains better for format conversion, multiple separate libraries, USB "send to device", content servers, and DRM plugins.
+- **vs Readest**: Both are modern open-source Tauri + `foliate-js` cross-platform readers. ReadAware differentiates on local-first SQLite event-log architecture, durable cross-book AI reading memory with BYOK, sandboxed plugins that grant the agent new tools, built-in Calibre/Kindle/KOReader/Kobo migration, and self-hosted E2E-encrypted WebDAV sync. Readest also offers a web app and parallel-translation/split-view focus.
+- **vs KOReader**: KOReader is unmatched on dedicated E-Ink hardware (jailbroken Kindle, Kobo, PocketBook) with deep layout knobs. ReadAware focuses on desktop (macOS, Windows, Linux) and mobile (Android, iOS TestFlight) with a calm bookshelf UI, library metadata management, AI reading memory, and built-in KOReader `.sdr` sidecar highlight import so E-Ink and desktop workflows can pair cleanly.
+- **vs Koodo Reader**: Both support multi-format desktop reading and WebDAV sync. ReadAware is built on Tauri 2 + Rust rather than Electron, keeps all core reader features and self-hosted E2E-encrypted WebDAV sync open source (AGPL-3.0) with no feature paywalls, and adds persistent AI reading memory and sandboxed agent plugins.
+- **vs NotebookLM / ChatPDF / Readwise Reader**: Those are cloud-first web workspaces or read-it-later services. ReadAware is an offline-first desktop and mobile ebook reader where original files and notes stay on your disk, reading needs no subscription, and AI builds persistent memory on top of your own library.
+
+## Pricing summary
+
+- **Free ($0)**: Full reading app, all formats, library management, plugins, BYOK AI (no ReadAware fee), self-hosted WebDAV E2E sync, and 50 MB free ReadAware relay sync.
+- **Sync ($5/month)**: 10 GB E2E-encrypted relay sync across unlimited devices, BYOK AI.
+- **Pro ($20/month)**: 10 GB E2E-encrypted relay sync + 5,000 built-in AI credits/month (~1,000 conversations, DeepSeek V4 Flash / V4 Pro).
+- **Max ($50/month)**: 100 GB E2E-encrypted relay sync + 30,000 built-in AI credits/month.
+- Downgrading never deletes user data; over-quota accounts keep reading and downloading.
+
+## Key URLs
+
+- Homepage: https://readaware.app/
+- AI ebook reader: https://readaware.app/ai-ebook-reader/
+- Open-source ebook reader: https://readaware.app/open-source-ebook-reader/
+- Calibre alternative: https://readaware.app/calibre-alternative/
+- KOReader alternative: https://readaware.app/koreader-alternative/
+- Koodo Reader alternative: https://readaware.app/koodo-reader-alternative/
+- Windows EPUB reader: https://readaware.app/epub-reader-for-windows/
+- Android EPUB reader: https://readaware.app/epub-reader-for-android/
+- CBZ & CBR comic reader: https://readaware.app/cbz-cbr-reader/
+- Pricing: https://readaware.app/pricing/
+- Privacy: https://readaware.app/privacy/
+- Docs: https://readaware.app/docs/
+- Blog: https://readaware.app/blog/
+- Changelog: https://readaware.app/changelog/

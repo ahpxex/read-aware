@@ -57,12 +57,12 @@
     "pluginAlt": "Das Plugin-Panel von ReadAware — Wörterbuch, Themes und RSS-Reader, jedes in seiner Sandbox, manche geben dem Assistenten neue Werkzeuge.",
     "pluginCaption": "Stimmen, Wörterbücher, Themes, Feeds — und Werkzeuge für den Assistenten.",
     "syncTitle": "Dein Lesen folgt dir",
-    "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten. Kostenlose Konten enthalten 50 MB; bezahlte Tarife erweitern den Speicher. Das Sync-Relay speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
+    "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten — über das ReadAware-Relay (50 MB kostenlos, bezahlte Tarife erweitern den Speicher) oder über deinen eigenen WebDAV-Server (z. B. Nextcloud) per WebDAV-Sync-Plugin ohne ReadAware-Konto. Der Server speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
     "inShortTitle": "Kurz gesagt",
     "notes": [
       {
         "title": "Eine Engine, jedes Format",
-        "body": "EPUB, MOBI, AZW3, FB2, CBZ, CBR, TXT, HTML und PDF öffnen sich im selben Reader, mit derselben Auswahl, denselben Markierungen und demselben Fortschritt. Nichts wird konvertiert; die Originaldatei ist das, was du behältst."
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML sowie CBZ-, CBR-, CB7- und CBT-Comics öffnen sich im selben Reader, mit derselben Auswahl, denselben Markierungen und demselben Fortschritt. Nichts wird konvertiert; die Originaldatei ist das, was du behältst."
       },
       {
         "title": "Aufmerksam, nicht archivierend",
@@ -109,7 +109,7 @@
     "finePrint": [
       "KI-Credits: 1 Credit = 0,001 $ Modellnutzung zum Listenpreis. Eine typische Frage kostet 2–4 Credits; 5.000 Credits sind rund tausend Gespräche. Monatlicher Reset.",
       "Mit deinem eigenen Schlüssel brauchst du in keinem Tarif ein ReadAware-KI-Abo. Dein Modellanbieter kann API-Nutzung berechnen.",
-      "Synchronisierte Daten sind Ende-zu-Ende-verschlüsselt. Der Server speichert nur unlesbaren Geheimtext; die Passphrase verlässt deine Geräte nie.",
+      "Synchronisierte Daten sind Ende-zu-Ende-verschlüsselt. Der Server speichert nur unlesbaren Geheimtext; die Passphrase verlässt deine Geräte nie. Mit dem WebDAV-Sync-Plugin kannst du dieselbe verschlüsselte Bibliothek kostenlos und ohne ReadAware-Konto über deinen eigenen WebDAV-Server (z. B. Nextcloud) synchronisieren.",
       "Anfragen der integrierten KI laufen über unser Relay per TLS zum Modellanbieter und werden nie protokolliert oder gespeichert — gemessen werden nur Token-Zahlen. Wenn dir dieser Kompromiss nicht passt, nimm deinen eigenen Schlüssel.",
       "Ein Downgrade löscht niemals etwas. Konten über dem Kontingent lesen und laden weiter; nur neue Uploads pausieren."
     ],

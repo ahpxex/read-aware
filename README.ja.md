@@ -54,8 +54,11 @@ ReadAware は macOS、Windows、Linux、Android、iOS で使える無料のオ�
 - **別のデバイスで続きを。** ReadAware の同期リレーまたは自分の WebDAV
   サーバーを通じて、本・読書進捗・注釈・会話・記憶をエンドツーエンド暗号化
   して同期します。
-- **ほとんどの本を持ち込める。** EPUB、MOBI、AZW3、FB2、PDF、TXT、HTML、
-  CBZ、CBR が形式変換なしで、共通の閲覧・選択・注釈・進捗モデルを共有します。
+- **ほとんどの本を持ち込め、既存ライブラリも移行できる。** EPUB、MOBI、AZW3、
+  FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML、さらに CBZ・CBR・CB7・CBT
+  コミックが形式変換なしで共通の閲覧・選択・注釈・進捗モデルを共有します。
+  デスクトップ版では `metadata.db` から Calibre ライブラリを取り込み、Kindle・
+  KOReader・Kobo のハイライトやメモもそのまま移行できます。
 
 <table>
   <tr>

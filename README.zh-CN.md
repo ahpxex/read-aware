@@ -46,8 +46,10 @@ iOS。它的中心是一个 agent——能调用工具、结合上下文回答�
 - **看见习惯的形成。** 阅读时长统计让进度跨书籍、跨会话可见。
 - **换台设备，接着读。** 通过 ReadAware 同步中继或自己的 WebDAV 服务器，
   端到端加密同步书籍、阅读进度、批注、对话和记忆。
-- **几乎什么书都能读。** EPUB、MOBI、AZW3、FB2、PDF、TXT、HTML、CBZ、CBR
-  共用同一套阅读、选择、批注和进度模型，无需格式转换。
+- **几乎什么书都能读，也能把旧书库带过来。** EPUB、MOBI、AZW3、FB2、PDF、
+  DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT 漫画共用同一套
+  阅读、选择、批注和进度模型，无需格式转换；桌面端可直接从 `metadata.db`
+  导入 Calibre 书库，也可从 Kindle、KOReader 和 Kobo 导入已有高亮与笔记。
 
 <table>
   <tr>

@@ -12,11 +12,21 @@ type ProgressProps = {
   max?: number;
   size?: keyof typeof sizeClasses;
   label?: string;
+  /** The bar's accessible name when no visible `label` names it. */
+  ariaLabel?: string;
   showValue?: boolean;
   className?: string;
 };
 
-export function Progress({ value, max = 100, size = "md", label, showValue = false, className }: ProgressProps) {
+export function Progress({
+  value,
+  max = 100,
+  size = "md",
+  label,
+  ariaLabel,
+  showValue = false,
+  className,
+}: ProgressProps) {
   const { t } = useTranslation("ui");
   const maximum = Number.isFinite(max) && max > 0 ? max : 100;
   const current = value === null ? undefined : Math.min(maximum, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -42,7 +52,7 @@ export function Progress({ value, max = 100, size = "md", label, showValue = fal
         aria-valuemin={current === undefined ? undefined : 0}
         aria-valuemax={current === undefined ? undefined : maximum}
         aria-busy={current === undefined || undefined}
-        aria-label={label ?? t("progress")}
+        aria-label={label ?? ariaLabel ?? t("progress")}
         className={cn("w-full overflow-hidden rounded-full bg-fill-strong", sizeClasses[size])}
       >
         <div

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button";
+import { Progress } from "./Progress";
 import { SettingsRow } from "./SettingsRow";
 import { Toggle } from "./Toggle";
 
@@ -49,6 +50,16 @@ export const WithButtonControl: Story = {
         Check now
       </Button>
     ),
+  },
+};
+
+/** Block content under the row, across its full width — here a usage meter. */
+export const WithDetail: Story = {
+  args: {
+    borderless: true,
+    title: "Book files",
+    description: "412 MB of 1 GB",
+    detail: <Progress value={412} max={1024} size="sm" label="Book files" />,
   },
 };
 

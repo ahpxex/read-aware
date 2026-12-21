@@ -46,6 +46,8 @@ export type NativeShell = {
   callsTo(command: string): InvokeArgs[];
   /** A native event, delivered to the app's listeners as Rust's `emit` would. */
   emit(event: string, payload?: unknown): Promise<void>;
+  /** How many of the app's listeners on `event` are live: registered and not yet unlistened. */
+  listeners(event: string): number;
   /** Removes the shell; throws if the app called a command the test never answered. */
   restore(): void;
 };
@@ -118,9 +120,22 @@ export function installNativeShell(): NativeShell {
   // refuses) is served that answer instead.
   const internals = (window as unknown as { __TAURI_INTERNALS__: { invoke: TauriInvoke } }).__TAURI_INTERNALS__;
   const bus = internals.invoke;
+  // Live listeners by event, as the bus registers and drops them (the id
+  // `listen` resolves to is the one `unlisten` names).
+  const live = new Map<string, Set<number>>();
   internals.invoke = (command, args, options) => {
     const answer = command.startsWith("plugin:event|") ? answers.get(command) : undefined;
     if (answer) return answer(args);
+    if (command === "plugin:event|listen") {
+      const { event, handler } = args as { event: string; handler: number };
+      live.set(event, (live.get(event) ?? new Set()).add(handler));
+    } else if (command === "plugin:event|unlisten") {
+      const { event, eventId } = args as { event: string; eventId: number };
+      live.get(event)?.delete(eventId);
+      // The mock's bus looks the listener up as `id`, which Tauri's `unlisten`
+      // does not send: without it the bus would keep calling a dropped listener.
+      return bus(command, { event, eventId, id: eventId }, options);
+    }
     const sent = (options as { headers?: HeadersInit } | undefined)?.headers;
     headers = sent ? Object.fromEntries(new Headers(sent)) : undefined;
     return bus(command, args, options);
@@ -147,6 +162,7 @@ export function installNativeShell(): NativeShell {
       return calls.filter((call) => call.command === command).map((call) => call.args ?? {});
     },
     emit: (event, payload) => emitEvent(event, payload),
+    listeners: (event) => live.get(event)?.size ?? 0,
     restore() {
       // clearMocks() works on the global window, which a DOM test may have
       // removed already; the bridge is taken off the window it was put on.

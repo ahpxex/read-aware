@@ -6080,7 +6080,10 @@ The transport contract is dumb storage, not a protocol peer:
   `null` for a listed batch it cannot read whole yet (absent, or only partly
   written) and `[]` only for a batch that really holds no events;
 - blobs in the engine's v1/v2 envelope formats (main object, sealed parts,
-  and a commit that must verify completeness before writing the descriptor);
+  and a commit that must verify completeness before writing the descriptor),
+  each object replaced only whole: a write that dies half-way must not leave
+  torn bytes where another upload of the same key already stood (the WebDAV
+  plugin writes to `staging/` and MOVEs into place);
 - small named meta objects with create-only `putMetaIfAbsent` — the
   first-writer-wins ritual key material relies on.
 

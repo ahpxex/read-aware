@@ -1,7 +1,7 @@
 /**
  * In-memory WebDAV server behind a fetch-shaped function — enough of the
  * protocol for the client and transport suites: GET / PUT (If-None-Match) /
- * DELETE / MKCOL / PROPFIND Depth 0|1 with a multistatus body. Paths are
+ * MOVE / DELETE / MKCOL / PROPFIND Depth 0|1 with a multistatus body. Paths are
  * decoded URL segments, so what the tests see mirrors what a real server's
  * filesystem would hold.
  */
@@ -17,6 +17,8 @@ export type FakeWebdav = {
   ignoreIfNoneMatch: boolean;
   /** When set, every request answers this status. */
   failWith: number | null;
+  /** When true, MOVE answers 501 (a server without it). */
+  noMove: boolean;
 };
 
 const decodePath = (url: string): string => {
@@ -47,6 +49,7 @@ export function fakeWebdavServer(): FakeWebdav {
     requests,
     ignoreIfNoneMatch: false,
     failWith: null,
+    noMove: false,
     async fetchFn(url, init = {}) {
       const method = (init.method ?? "GET").toUpperCase();
       const path = decodePath(url);
@@ -70,6 +73,21 @@ export function fakeWebdavServer(): FakeWebdav {
         }
         files.set(path, bytes);
         return new Response(null, { status: 201 });
+      }
+
+      if (method === "MOVE") {
+        if (server.noMove) return new Response(null, { status: 501 });
+        const stored = files.get(path);
+        if (!stored) return new Response(null, { status: 404 });
+        const destination = decodePath(headers.get("destination") ?? "");
+        const parent = destination.split("/").slice(0, -1).join("/");
+        if (parent && !collections.has(parent)) return new Response(null, { status: 409 });
+        const existed = files.has(destination);
+        if (existed && headers.get("overwrite") === "F") return new Response(null, { status: 412 });
+        // One step: the destination is the whole source or what it was.
+        files.delete(path);
+        files.set(destination, stored);
+        return new Response(null, { status: existed ? 204 : 201 });
       }
 
       if (method === "DELETE") {

@@ -2705,7 +2705,12 @@ export type PluginMemoryCandidateProvider = {
 //  - **Blobs mirror the relay's envelope formats** (v1 whole / v2 descriptor
 //    + parts): `putBlob`/`getBlob` move the main object, `putBlobPart` stages
 //    one sealed part, `commitBlob` must verify all parts exist and then write
-//    the descriptor the engine reads back via `getBlob`.
+//    the descriptor the engine reads back via `getBlob`. A blob object (main
+//    or part) is replaced only whole: two devices may upload the same key at
+//    once (a content-addressed font), and a write that dies half-way must not
+//    leave its torn bytes where the other upload's whole copy stood — write
+//    it elsewhere and move it into place where the storage can. Whole copies
+//    of one key are interchangeable.
 //  - **Meta objects** are small named files next to the data (key material,
 //    markers). `putMetaIfAbsent` must be create-only: when the object already
 //    exists it reports `"exists"` and leaves it untouched — that is the

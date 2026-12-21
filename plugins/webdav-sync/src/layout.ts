@@ -9,6 +9,10 @@
  *   blobs/<encoded-key>             a blob's main object (v1 seal or v2
  *                                   descriptor)
  *   blobs/<encoded-key>.parts/<i>   sealed parts of a chunked blob
+ *   staging/<session>-<n>           a blob object being written; it is moved
+ *                                   whole onto its place in blobs/ (see
+ *                                   transport.ts), so a write that dies
+ *                                   half-way only ever tears a staged copy
  *
  * Blob keys contain characters hostile to remote filesystems (`bookfile:<id>`
  * has a colon — illegal on Windows-backed servers), so a key becomes a
@@ -31,6 +35,12 @@ export function metaPath(name: string): string[] {
 
 export const EVENTS_DIR = "events";
 export const BLOBS_DIR = "blobs";
+export const STAGING_DIR = "staging";
+
+/** A staged write: unique to one session's one write. */
+export function stagedPath(session: string, write: number): string[] {
+  return [STAGING_DIR, `${session}-${write}`];
+}
 
 export function deviceDir(deviceId: string): string[] {
   return [EVENTS_DIR, deviceId];

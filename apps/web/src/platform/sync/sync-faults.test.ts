@@ -473,6 +473,10 @@ describe("WebDAV: what a real server and network do", () => {
 });
 
 describe("WebDAV: a server out of space", () => {
+  /** A full disk refuses every file written outside the event batches. */
+  const fileWrites = (route: { method: string; path: string }) =>
+    route.method === "PUT" && !route.path.includes("/events/");
+
   test("takes the refused file once it has room again, without being told", async () => {
     const folder = webdavFolder();
     const a = new ModelDevice("dev-a", clock, feedCursorPosition);
@@ -480,7 +484,7 @@ describe("WebDAV: a server out of space", () => {
     const fontKey = importFont(a, "font-1", fileBytes(90));
     importBook(a, "book-1", fileBytes(200, 2));
     // The disk is full: every upload into the blobs tree answers 507.
-    folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);
+    folder.network.inject(fileWrites, { kind: "status", status: 507 }, 1_000);
     const engine = engineOn(a, folder.device("dev-a"));
     const outcome = await engine.syncOnce();
     expect(outcome.uploadErrorCode).toBe("sync/quota");
@@ -511,7 +515,7 @@ describe("WebDAV: a server out of space", () => {
     const a = new ModelDevice("dev-a", clock, feedCursorPosition);
     importBook(a, "book-1", fileBytes(300, 1));
     importBook(a, "book-2", fileBytes(100, 2));
-    folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);
+    folder.network.inject(fileWrites, { kind: "status", status: 507 }, 1_000);
     const engine = engineOn(a, folder.device("dev-a"));
     expect((await engine.syncOnce()).uploadErrorCode).toBe("sync/quota");
     folder.network.heal();
@@ -528,19 +532,17 @@ describe("WebDAV: a server out of space", () => {
     const a = new ModelDevice("dev-a", clock, feedCursorPosition);
     importBook(a, "book-1", fileBytes(300, 1));
     importBook(a, "book-2", fileBytes(100, 2));
-    folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);
+    folder.network.inject(fileWrites, { kind: "status", status: 507 }, 1_000);
     const engine = engineOn(a, folder.device("dev-a"));
     await engine.syncOnce();
-    const blobPuts = () =>
-      folder.network.log.filter((entry) => entry.method === "PUT" && entry.path.includes("/blobs"));
-    const before = blobPuts().length;
+    const filePuts = () => folder.network.log.filter(fileWrites).length;
+    const before = filePuts();
+    // Inside the wait nothing is asked; after it, only the smaller file, once.
     await engine.syncOnce();
+    expect(filePuts()).toBe(before);
     wall += 31 * 60_000;
     await engine.syncOnce();
-    // Only the smaller file asked again, once.
-    const asked = folder.network.log.slice(-20).filter((entry) => entry.method === "MKCOL" || entry.method === "PUT");
-    expect(asked.length).toBeGreaterThan(0);
-    expect(blobPuts().length - before).toBeLessThanOrEqual(1);
+    expect(filePuts() - before).toBe(1);
     expect(a.blobState("bookfile:book-1")).toBe("rejected");
     expect(a.blobState("bookfile:book-2")).toBe("rejected");
   });

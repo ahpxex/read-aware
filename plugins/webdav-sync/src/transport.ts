@@ -11,6 +11,14 @@
  *    a complete JSON document) is reported as unreadable, never as empty: the
  *    host retries it and alone decides when it has been abandoned;
  *  - `putMetaIfAbsent` is first-writer-wins;
+ *  - every object in the blobs tree is replaced only whole: it is written to
+ *    a path no other write uses (staging/, see layout.ts) and then moved onto
+ *    its place. A PUT that dies half-way on a server that keeps what arrived
+ *    tears only that staged copy — never a part or a main object another
+ *    upload of the same key (the same font imported on two devices) already
+ *    wrote, which a later commit would then publish torn. Whole copies of a
+ *    key are interchangeable: each part is sealed alone, under its key,
+ *    index and count. A server without MOVE gets the plain PUT;
  *  - `commitBlob` refuses to write the descriptor while any part is missing,
  *    so a torn upload can never look complete.
  */
@@ -21,12 +29,13 @@ import {
   blobMainPath,
   blobPartPath,
   blobPartsDir,
-  BLOBS_DIR,
   deviceDir,
   EVENTS_DIR,
   metaPath,
   parseBatchName,
   parsePartName,
+  STAGING_DIR,
+  stagedPath,
 } from "./layout";
 
 /** Sealed-envelope shape check — a foreign file in the events tree (or a
@@ -55,6 +64,32 @@ export function createWebdavTransportSession(options: {
   endpointId: string;
 }): PluginSyncTransportSession {
   const { client, endpointId } = options;
+  /** Names this session's staged writes apart from every other session's. */
+  const session = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  let writes = 0;
+  /** Null until the server has answered a MOVE. */
+  let moves: boolean | null = null;
+
+  /** Put `bytes` at `path` in one step (see the module comment). */
+  async function publish(path: string[], bytes: Uint8Array): Promise<void> {
+    if (moves !== false) {
+      writes += 1;
+      const staged = stagedPath(session, writes);
+      await client.ensureCollections([STAGING_DIR]);
+      await client.put(staged, bytes);
+      await client.ensureCollections(path.slice(0, -1));
+      if ((await client.move(staged, path)) === "moved") {
+        moves = true;
+        return;
+      }
+      moves = false;
+      await client.remove(staged);
+    }
+    await client.ensureCollections(path.slice(0, -1));
+    await client.put(path, bytes);
+  }
 
   return {
     endpointId,
@@ -130,17 +165,11 @@ export function createWebdavTransportSession(options: {
       }
     },
 
-    async putBlob(key, bytes) {
-      await client.ensureCollections([BLOBS_DIR]);
-      await client.put(blobMainPath(key), bytes);
-    },
+    putBlob: (key, bytes) => publish(blobMainPath(key), bytes),
 
     getBlob: (key) => client.get(blobMainPath(key)),
 
-    async putBlobPart(key, index, _parts, bytes) {
-      await client.ensureCollections(blobPartsDir(key));
-      await client.put(blobPartPath(key, index), bytes);
-    },
+    putBlobPart: (key, index, _parts, bytes) => publish(blobPartPath(key, index), bytes),
 
     async commitBlob(key, parts) {
       const files = (await client.listChildren(blobPartsDir(key))) ?? [];
@@ -165,8 +194,7 @@ export function createWebdavTransportSession(options: {
       const descriptor = new Uint8Array(5);
       descriptor[0] = 2;
       new DataView(descriptor.buffer).setUint32(1, parts, false);
-      await client.ensureCollections([BLOBS_DIR]);
-      await client.put(blobMainPath(key), descriptor);
+      await publish(blobMainPath(key), descriptor);
     },
 
     async getBlobPart(key, index) {

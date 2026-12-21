@@ -1,8 +1,8 @@
 /**
  * A small WebDAV client over the plugin sandbox's `network.fetch` (the Rust
  * HTTP client — no CORS, custom verbs pass through). Only what the transport
- * needs: GET / PUT (optionally create-only) / DELETE / MKCOL chains / PROPFIND
- * Depth-1 listings / a reachability probe.
+ * needs: GET / PUT (optionally create-only) / MOVE / DELETE / MKCOL chains /
+ * PROPFIND Depth-1 listings / a reachability probe.
  *
  * Failure vocabulary: HTTP statuses that have a meaning in the sync contract
  * become errors carrying a stable `code` (`sync/unauthorized`, `sync/quota`,
@@ -183,6 +183,19 @@ export function createWebdavClient(options: WebdavClientOptions) {
     return "stored";
   }
 
+  /**
+   * MOVE an object onto another path, replacing whatever stands there in one
+   * step (`Overwrite: T`). `"unsupported"` from a server that does not
+   * implement MOVE (405, 501).
+   */
+  async function move(from: string[], to: string[]): Promise<"moved" | "unsupported"> {
+    const url = urlFor(from);
+    const res = await request("MOVE", url, { headers: { destination: urlFor(to), overwrite: "T" } });
+    if (res.status === 405 || res.status === 501) return "unsupported";
+    if (!res.ok) throw webdavError(res.status, "MOVE", url);
+    return "moved";
+  }
+
   /** DELETE an object; a 404 is already the desired state. */
   async function remove(segments: string[]): Promise<void> {
     const url = urlFor(segments);
@@ -283,5 +296,5 @@ export function createWebdavClient(options: WebdavClientOptions) {
     return (closing = Promise.all(pending).then(() => {}));
   }
 
-  return { get, put, remove, ensureCollections, listChildren, probe, close };
+  return { get, put, move, remove, ensureCollections, listChildren, probe, close };
 }

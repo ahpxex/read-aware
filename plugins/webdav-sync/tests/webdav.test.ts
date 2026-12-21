@@ -317,4 +317,53 @@ describe("transport session", () => {
     expect(server.files.has("base/blobs/bookfile%3Abig.parts/2")).toBe(false);
     expect(server.files.has("base/blobs/bookfile%3Abig.parts/0")).toBe(true);
   });
+
+  test("an upload torn half-way never tears what another upload of the same key wrote", async () => {
+    const server = fakeWebdavServer();
+    const first = sessionFor(server);
+    // The other device's connection dies mid-PUT; the server keeps what arrived.
+    const tearing = createWebdavTransportSession({
+      client: createWebdavClient({
+        baseUrl: BASE,
+        username: "reader",
+        password: "s3cret",
+        fetchFn: async (url, init = {}) => {
+          if (init.method === "PUT" && init.body instanceof Uint8Array) {
+            const body = init.body;
+            await server.fetchFn(url, { ...init, body: body.slice(0, body.length / 2) });
+            throw new TypeError("network connection lost mid-upload");
+          }
+          return server.fetchFn(url, init);
+        },
+        timeoutMs: 1_000,
+      }),
+      endpointId: "reader@dav.test/base",
+    });
+    await first.putBlobPart("userfont:same", 0, 2, bytes("part-0 from the first"));
+    await expect(tearing.putBlobPart("userfont:same", 0, 2, bytes("part-0 from the other"))).rejects.toThrow();
+    await expect(tearing.putBlob("cover:same", bytes("a cover from the other"))).rejects.toThrow();
+    await first.putBlobPart("userfont:same", 1, 2, bytes("part-1"));
+    await first.commitBlob("userfont:same", 2);
+    await first.putBlob("cover:same", bytes("a cover from the first"));
+    expect(new TextDecoder().decode(await first.getBlobPart("userfont:same", 0))).toBe("part-0 from the first");
+    expect(new TextDecoder().decode((await first.getBlob("cover:same"))!)).toBe("a cover from the first");
+    // Only the torn staged copies are left behind; every finished write moved.
+    const staged = [...server.files.keys()].filter((path) => path.startsWith("base/staging/"));
+    expect(staged).toHaveLength(2);
+  });
+
+  test("a server without MOVE still gets every object, written in place", async () => {
+    const server = fakeWebdavServer();
+    server.noMove = true;
+    const session = sessionFor(server);
+    await session.putBlob("cover:b1", bytes("cover"));
+    await session.putBlobPart("bookfile:big", 0, 1, bytes("part-0"));
+    await session.commitBlob("bookfile:big", 1);
+    expect(new TextDecoder().decode((await session.getBlob("cover:b1"))!)).toBe("cover");
+    expect(new TextDecoder().decode(await session.getBlobPart("bookfile:big", 0))).toBe("part-0");
+    expect([...(await session.getBlob("bookfile:big"))!]).toEqual([2, 0, 0, 0, 1]);
+    expect([...server.files.keys()].filter((path) => path.startsWith("base/staging/"))).toEqual([]);
+    // Asked once: the later writes go straight to their place.
+    expect(server.requests.filter((request) => request.method === "MOVE")).toHaveLength(1);
+  });
 });

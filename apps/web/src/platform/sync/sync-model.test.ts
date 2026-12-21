@@ -123,6 +123,37 @@ describe("histories a random run once broke", () => {
     });
   });
 
+  test("a font two devices upload at once stays whole when one of the uploads is torn", async () => {
+    await runScenario({
+      backend: "webdav",
+      batchSize: 2,
+      tightQuota: false,
+      commands: [
+        { t: "join" },
+        { t: "write", dev: 1, kind: "font", n: 271 },
+        { t: "write", dev: 2, kind: "font", n: 607 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "start", dev: 0, op: "sync", n: 0 },
+        { t: "start", dev: 2, op: "sync", n: 0 },
+        { t: "deliver", pick: 3, fate: "ok" },
+        { t: "start", dev: 1, op: "sync", n: 0 },
+        { t: "deliver", pick: 21, fate: "ok" },
+        { t: "deliver", pick: 16, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 22, fate: "ok" },
+        { t: "deliver", pick: 32, fate: "ok" },
+        { t: "deliver", pick: 1, fate: "truncate" },
+        { t: "write", dev: 1, kind: "note", n: 0 },
+        { t: "write", dev: 1, kind: "font", n: 742 },
+        { t: "write", dev: 2, kind: "unfont", n: 0 },
+        { t: "tier", paid: false },
+      ],
+    });
+  });
+
   test("a device that bootstraps over its own unconfirmed font keeps the font's file", async () => {
     const report = await runScenario({
       backend: "relay",

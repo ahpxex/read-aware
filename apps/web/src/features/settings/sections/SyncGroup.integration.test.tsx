@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore, useAtom } from "jotai";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
@@ -98,6 +99,13 @@ async function launchSignedIn(): Promise<Peer> {
 const PUSH: RelayRoute = { method: "POST", path: /^\/v1\/events(\?|$)/ };
 const PULL: RelayRoute = { method: "GET", path: /^\/v1\/events(\?|$)/ };
 
+/** Settings → Data & Sync, from the header. */
+async function openDataSync() {
+  await app.user.click(app.screen.getByRole("button", { name: "Settings" }));
+  await app.user.click(await app.screen.findByRole("button", { name: "Data & Sync" }));
+  return app.screen.findByRole("heading", { name: "Data & Sync" });
+}
+
 const note = (id: string, wallMs: number, deviceId = "device-mac"): PlainEvent => ({
   id,
   type: "shelf.created",
@@ -168,4 +176,194 @@ test("the header popover kept open through a run says what the run moved", async
   ).toBeDefined();
   expect(device.applied.map((event) => event.id)).toEqual(expect.arrayContaining(["evt-a", "evt-b"]));
   expect(app.screen.getByText(/^Last synced /)).toBeDefined();
+}, 15_000);
+
+test("Sync now brings in what another device wrote", async () => {
+  const phone = await launchSignedIn();
+  await openDataSync();
+  await lastSynced();
+  await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("evt-phone"), { timeout: 3_000 });
+  expect(await lastSynced()).toBeDefined();
+}, 15_000);
+
+test("another device's write rings the doorbell, and this device pulls it without being asked", async () => {
+  const phone = await launchSignedIn();
+  await eventually(() => expect(relay.openDoorbells).toBe(1), { timeout: 3_000 });
+  await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
+
+  relay.ring();
+
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("evt-phone"), { timeout: 3_000 });
+}, 15_000);
+
+/**
+ * Every failure a cycle can end in that the reader is told about, as the
+ * relay (or the network) produces it, with the Status row's words and
+ * whether Sync now stays offered.
+ */
+const failures: Array<{
+  name: string;
+  route: RelayRoute;
+  fault: Parameters<TestRelay["fault"]>[1];
+  says: string;
+}> = [
+  {
+    name: "the network is gone",
+    route: { path: "/v1/" },
+    fault: "offline",
+    says: "Can't reach the sync server. It will retry automatically.",
+  },
+  {
+    name: "the server is down",
+    route: PULL,
+    fault: { status: 503 },
+    says: "The sync server is temporarily unavailable. It will retry automatically.",
+  },
+  {
+    name: "the server limits requests",
+    route: PULL,
+    fault: { status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
+    says: "Syncing is being rate-limited. It will retry automatically.",
+  },
+  {
+    name: "another service answers on the relay's address",
+    route: PULL,
+    fault: "html",
+    says: "The sync server address answered as a different service. Check the server address.",
+  },
+];
+
+for (const failure of failures) {
+  test(`a sync that fails because ${failure.name} says so on Data & Sync`, async () => {
+    device.queue(note("evt-1", 1_755_000_000_001));
+    relay.fault(failure.route, failure.fault);
+    await launchSignedIn();
+    await openDataSync();
+
+    expect(await app.screen.findByText(failure.says, undefined, { timeout: 3_000 })).toBeDefined();
+    expect(app.screen.getByRole("button", { name: "Sync now" })).toBeDefined();
+    // The cycle's raw failure stays in the log.
+    expect(app.screen.queryByText(/status \d{3}|TypeError/)).toBeNull();
+  }, 15_000);
+}
+
+test("a Sync now the server is down for is reported as a failed action, with the cause", async () => {
+  await launchSignedIn();
+  await openDataSync();
+  await lastSynced();
+  relay.fault(PULL, { status: 502, error: "bad gateway" });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Error");
+  expect(toast.textContent).toContain("The sync server is temporarily unavailable. It will retry automatically.");
+  expect(toast.textContent).not.toContain("bad gateway");
+}, 15_000);
+
+test("an offline device syncs again as soon as the network is back", async () => {
+  const undo = relay.fault({ path: "/v1/" }, "offline");
+  await launchSignedIn();
+  await openDataSync();
+  await app.screen.findByText("Can't reach the sync server. It will retry automatically.", undefined, {
+    timeout: 3_000,
+  });
+
+  undo();
+  await act(async () => {
+    app.window.dispatchEvent(new app.window.Event("online"));
+  });
+
+  expect(await lastSynced()).toBeDefined();
+  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
+}, 15_000);
+
+test("a window brought back to the front catches up on what it missed", async () => {
+  const phone = await launchSignedIn();
+  await openDataSync();
+  await lastSynced();
+  await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
+
+  await act(async () => {
+    app.window.dispatchEvent(new app.window.Event("focus"));
+  });
+
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("evt-phone"), { timeout: 3_000 });
+}, 15_000);
+
+test("a rate-limited sync comes back when the server said it could", async () => {
+  const undo = relay.fault(PULL, { status: 429, code: "relay/rate-limited", retryAfterSeconds: 1 });
+  await launchSignedIn();
+  await openDataSync();
+  await app.screen.findByText("Syncing is being rate-limited. It will retry automatically.", undefined, {
+    timeout: 3_000,
+  });
+  undo();
+
+  // No click: the scheduler waits out the server's Retry-After, then runs.
+  expect(await app.screen.findByText(/^Last synced /, undefined, { timeout: 4_000 })).toBeDefined();
+}, 15_000);
+
+test("a session the relay no longer accepts pauses sync and leads to the Account page", async () => {
+  const phone = await launchSignedIn();
+  await openDataSync();
+  await lastSynced();
+  // Signed out from the phone's device list.
+  const [own] = (await phone.devices()).filter((entry) => !entry.current);
+  await phone.signOut(own!.id);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  expect(
+    await app.screen.findByText("Paused — this device needs to sign in again. Everything here is safe.", undefined, {
+      timeout: 3_000,
+    }),
+  ).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+  await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
+  expect(await app.screen.findByRole("heading", { name: "Account" })).toBeDefined();
+}, 15_000);
+
+test("a library the relay holds no more of raises one notice that leads to the plan", async () => {
+  relay.restore();
+  // An account that may hold only the one event the phone already wrote.
+  relay = installRelay({ maxAccountEvents: 1 });
+  device.queue(note("evt-1", 1_755_000_000_001));
+  const phone = await signedIn();
+  await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
+  await launch();
+
+  const notice = await app.screen.findByRole("status", undefined, { timeout: 3_000 });
+  expect(notice.textContent).toContain("Your library space is full");
+  expect(notice.textContent).toContain("Reading and downloads keep working.");
+  // What other devices wrote still arrives.
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("evt-phone"), { timeout: 3_000 });
+
+  await app.user.click(app.within(notice).getByRole("button", { name: "See plan" }));
+  expect(await app.screen.findByRole("heading", { name: "Account" })).toBeDefined();
+  expect(device.outbox.map((event) => event.id)).toEqual(["evt-1"]);
+}, 15_000);
+
+test("synced reading data at its limit raises the reading-data notice and says so on Data & Sync", async () => {
+  device.queue(note("evt-1", 1_755_000_000_001));
+  relay.fault(PUSH, {
+    status: 413,
+    code: "relay/record-quota-exceeded",
+    error: "account blob quota for reading data exceeded",
+  });
+  await launchSignedIn();
+
+  const notice = await app.screen.findByRole("status", undefined, { timeout: 3_000 });
+  expect(notice.textContent).toContain("Your reading data has reached its limit");
+  await app.user.click(app.within(notice).getByRole("button", { name: "Dismiss" }));
+  await openDataSync();
+  expect(
+    await app.screen.findByText(
+      "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
+    ),
+  ).toBeDefined();
 }, 15_000);

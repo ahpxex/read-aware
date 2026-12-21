@@ -32,6 +32,18 @@ const KEEP_ORIGINAL_MAX_BYTES: usize = 512 * 1024;
 const SVG_MAX_BYTES: usize = 1024 * 1024;
 const JPEG_QUALITY: u8 = 85;
 
+/// Largest picture decoded as a cover, in pixels. A book's images are
+/// untrusted, and a PNG or GIF of a few kilobytes can declare gigapixels: a
+/// 300 dpi scan of a large-format page is under 20 megapixels, so this
+/// leaves room for any real cover and rejects a bomb before its pixels are
+/// allocated.
+const DECODE_MAX_PIXELS: u64 = 32 * 1024 * 1024;
+/// Most bytes one decode may allocate: [`DECODE_MAX_PIXELS`] in RGBA, or
+/// half that many in 16-bit RGBA.
+const DECODE_MAX_BYTES: u64 = 4 * DECODE_MAX_PIXELS;
+/// Longest side decoded: a strip a few pixels high is no cover either.
+const DECODE_MAX_SIDE: u32 = 16 * 1024;
+
 /// Shortest side an in-book image must have to stand in as a cover when the
 /// book declares none. Rules out spacer GIFs, drop caps and ornaments while
 /// letting a modest frontispiece through.
@@ -43,10 +55,30 @@ pub fn plausible_cover(bytes: &[u8]) -> bool {
     if image_mime(bytes) == Some("image/svg+xml") {
         return bytes.len() <= SVG_MAX_BYTES;
     }
-    match image::load_from_memory(bytes) {
-        Ok(decoded) => decoded.width().min(decoded.height()) >= FALLBACK_MIN_SIDE,
-        Err(_) => false,
+    decode_cover(bytes)
+        .is_some_and(|decoded| decoded.width().min(decoded.height()) >= FALLBACK_MIN_SIDE)
+}
+
+/// Decode a raster cover within the bounds above. `None` for bytes that are
+/// not an image this build reads, and for an image past the bounds: it is
+/// not a usable cover either way, and the book records none.
+fn decode_cover(bytes: &[u8]) -> Option<image::DynamicImage> {
+    let mut reader = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(DECODE_MAX_SIDE);
+    limits.max_image_height = Some(DECODE_MAX_SIDE);
+    limits.max_alloc = Some(DECODE_MAX_BYTES);
+    reader.limits(limits);
+    let decoder = reader.into_decoder().ok()?;
+    let (width, height) = image::ImageDecoder::dimensions(&decoder);
+    if u64::from(width) * u64::from(height) > DECODE_MAX_PIXELS
+        || image::ImageDecoder::total_bytes(&decoder) > DECODE_MAX_BYTES
+    {
+        return None;
     }
+    image::DynamicImage::from_decoder(decoder).ok()
 }
 
 /// Blob key that holds a book's cover.
@@ -72,7 +104,7 @@ pub fn normalize_cover(cover: &CoverImage) -> Option<NormalizedCover> {
             mime: "image/svg+xml".to_owned(),
         });
     }
-    let decoded = image::load_from_memory(&cover.bytes).ok()?;
+    let decoded = decode_cover(&cover.bytes)?;
     let (width, height) = (decoded.width(), decoded.height());
     if width == 0 || height == 0 {
         return None;
@@ -91,7 +123,16 @@ pub fn normalize_cover(cover: &CoverImage) -> Option<NormalizedCover> {
     let resized = if fits {
         decoded
     } else {
-        decoded.resize(
+        // Lanczos3 weighs dozens of source pixels for every target pixel,
+        // which on a picture many times the box costs seconds. An area
+        // average first brings it to twice the box, cheaply and without
+        // aliasing; Lanczos3 then does the last, visible step.
+        let near = if width > 2 * COVER_MAX_WIDTH || height > 2 * COVER_MAX_HEIGHT {
+            decoded.thumbnail(2 * COVER_MAX_WIDTH, 2 * COVER_MAX_HEIGHT)
+        } else {
+            decoded
+        };
+        near.resize(
             COVER_MAX_WIDTH,
             COVER_MAX_HEIGHT,
             image::imageops::FilterType::Lanczos3,
@@ -738,6 +779,82 @@ mod tests {
         assert!(!plausible_cover(&png(600, 8)));
         assert!(plausible_cover(&png(200, 300)));
         assert!(!plausible_cover(b"not an image"));
+    }
+
+    /// A PNG whose header declares `width`×`height` 8-bit grey and whose
+    /// data is a few bytes: what a hostile book embeds as a cover.
+    fn declared_png(width: u32, height: u32) -> Vec<u8> {
+        fn crc32(bytes: &[u8]) -> u32 {
+            let mut crc = !0u32;
+            for &byte in bytes {
+                crc ^= u32::from(byte);
+                for _ in 0..8 {
+                    crc = (crc >> 1) ^ (0xEDB8_8320 & (crc & 1).wrapping_neg());
+                }
+            }
+            !crc
+        }
+        fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            let start = out.len();
+            out.extend_from_slice(kind);
+            out.extend_from_slice(data);
+            let crc = crc32(&out[start..]);
+            out.extend_from_slice(&crc.to_be_bytes());
+        }
+        let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+        let mut header = width.to_be_bytes().to_vec();
+        header.extend_from_slice(&height.to_be_bytes());
+        header.extend_from_slice(&[8, 0, 0, 0, 0]);
+        chunk(&mut out, b"IHDR", &header);
+        chunk(
+            &mut out,
+            b"IDAT",
+            &miniz_oxide::deflate::compress_to_vec_zlib(&[0; 64], 1),
+        );
+        chunk(&mut out, b"IEND", &[]);
+        out
+    }
+
+    #[test]
+    fn a_picture_past_the_decode_bounds_is_no_cover_and_costs_nothing() {
+        // Found by fuzzing the MOBI reader: a 2 MB book whose image declared
+        // 19712×16975 grey decoded 334 MB of pixels and took half a minute to
+        // resample. Past the bounds, a picture is refused from its header.
+        for (width, height) in [(19_712, 16_975), (6_000, 6_000), (40_000, 64), (64, 40_000)] {
+            let bytes = declared_png(width, height);
+            let (plausible, normalized) = crate::fuzz_regressions::finishes_within(
+                std::time::Duration::from_secs(5),
+                move || {
+                    let cover = CoverImage {
+                        bytes: bytes.clone(),
+                        mime: "image/png".into(),
+                    };
+                    (plausible_cover(&bytes), normalize_cover(&cover))
+                },
+            );
+            assert!(!plausible, "{width}x{height}");
+            assert_eq!(normalized, None, "{width}x{height}");
+        }
+    }
+
+    #[test]
+    fn the_largest_picture_decoded_still_shrinks_into_the_box() {
+        // Just inside the pixel bound, and far wider than the box.
+        let (width, height) = (8_192, 4_096);
+        let mut out = Cursor::new(Vec::new());
+        image::GrayImage::from_pixel(width, height, image::Luma([90]))
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        let cover = CoverImage {
+            bytes: out.into_inner(),
+            mime: "image/png".into(),
+        };
+        assert!(plausible_cover(&cover.bytes));
+        let normalized = normalize_cover(&cover).unwrap();
+        let decoded = image::load_from_memory(&normalized.bytes).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (600, 300));
+        assert!(decoded.to_luma8().get_pixel(300, 150)[0].abs_diff(90) <= 2);
     }
 
     #[test]

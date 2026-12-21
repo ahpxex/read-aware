@@ -1,13 +1,15 @@
 /**
  * A plugin's declared model choices (llm 1.8) against the AI connection
  * settings: the active provider, the app model each choice follows, and the
- * user's pick under that provider. Follows every write to the connection record,
- * whether made here, in Settings → AI, or by a sync pull.
+ * user's pick under that provider. Follows every change to the connection
+ * record, whether made here, in Settings → AI, or by a sync pull, including a
+ * save the store refuses and rolls back: the snapshot it renders from is the
+ * store's, so it re-renders on each change of it, not only on durable commits.
  */
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
-import { localKV, onLocalKVCommit } from "@/platform/local-store";
+import { localKV, onLocalKVChange } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import {
   AI_CONFIG_KEY,
@@ -21,8 +23,8 @@ import {
 const log = createLogger("plugin-model-choices");
 
 function subscribe(onChange: () => void): () => void {
-  return onLocalKVCommit((commit) => {
-    if (commit.entries.some((entry) => entry.key === AI_CONFIG_KEY)) onChange();
+  return onLocalKVChange((key) => {
+    if (key === AI_CONFIG_KEY) onChange();
   });
 }
 const readRecord = () => localKV.getItem(AI_CONFIG_KEY);

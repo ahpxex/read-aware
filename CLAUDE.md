@@ -208,7 +208,9 @@ plus checks that no promise rejection is discarded without a log or a comment, t
 no caught failure's own text reaches a user-facing surface, that corners use the
 design system's named radii, that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
-(not `transform`), that imports use the apps' path aliases, and that every built-in
+(not `transform`), that imports use the apps' path aliases, that web tests stand in
+for the native side only through the native shell (no hand-installed
+`__TAURI_INTERNALS__`, no spy on `platform/ipc`), and that every built-in
 plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`).
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain
 pinned in `rust-toolchain.toml` (bump it together with the workflows' `toolchain:`).

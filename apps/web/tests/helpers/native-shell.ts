@@ -17,8 +17,12 @@ import type { InvokeArgs } from "@tauri-apps/api/core";
 import { emit as emitEvent } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 
-/** One call the app made, with the arguments it passed. */
-export type NativeCall = { command: string; args: InvokeArgs | undefined };
+/**
+ * One call the app made, with the arguments it passed and the headers it sent
+ * along (a raw-bytes command such as `library_provide_cover` names what the
+ * bytes are for in them).
+ */
+export type NativeCall = { command: string; args: InvokeArgs | undefined; headers?: Record<string, string> };
 
 export type NativeShell = {
   /**
@@ -89,10 +93,14 @@ export function installNativeShell(): NativeShell {
   const calls: NativeCall[] = [];
   const unanswered: string[] = [];
   const logs: NativeLog[] = [];
+  // Tauri's mock hands its callback no options; the invoke below sets the
+  // headers of the call it passes on, which the mock reaches synchronously.
+  let headers: Record<string, string> | undefined;
 
   mockIPC(
     (command, args) => {
-      calls.push({ command, args });
+      calls.push(headers ? { command, args, headers } : { command, args });
+      headers = undefined;
       if (command === LOG) {
         const { level, message } = args as { level: number; message: string };
         logs.push({ level, message });
@@ -112,7 +120,10 @@ export function installNativeShell(): NativeShell {
   const bus = internals.invoke;
   internals.invoke = (command, args, options) => {
     const answer = command.startsWith("plugin:event|") ? answers.get(command) : undefined;
-    return answer ? answer(args) : bus(command, args, options);
+    if (answer) return answer(args);
+    const sent = (options as { headers?: HeadersInit } | undefined)?.headers;
+    headers = sent ? Object.fromEntries(new Headers(sent)) : undefined;
+    return bus(command, args, options);
   };
 
   const shell: NativeShell = {

@@ -144,6 +144,19 @@ function installedRow(plugin: Partial<InstalledPlugin> & { manifest: PluginManif
   return { enabled: true, builtin: false, installSource: "marketplace", ...plugin };
 }
 
+test("a registry that cannot be reached is an error with a retry, never the empty marketplace", async () => {
+  network.fail();
+  await openMarketplace();
+
+  expect(await app.screen.findByText("Could not load the marketplace.")).toBeDefined();
+  expect(app.screen.queryByText("No plugins published yet.")).toBeNull();
+
+  network = marketplace();
+  network.list([release("word-count", "1.0.0")]);
+  await app.user.click(app.screen.getByRole("button", { name: "Retry" }));
+  expect(await app.screen.findByText("Word Count")).toBeDefined();
+});
+
 test("a listing older than the installed plugin is not offered as an update", async () => {
   // The auto-updater already moved Word Count on; a mirror's cached registry still lists 1.1.0.
   getDefaultStore().set(installedPluginsAtom, [installedRow({ manifest: release("word-count", "1.2.0") })]);
@@ -153,6 +166,84 @@ test("a listing older than the installed plugin is not offered as an update", as
   await app.screen.findByText("Word Count");
   expect(app.screen.queryByRole("button", { name: "Update" })).toBeNull();
   expect(app.screen.getByText("Installed")).toBeDefined();
+});
+
+test("cancelling consent installs nothing: no file is staged and nothing starts", async () => {
+  pluginFiles();
+  network.list([release("word-count", "1.0.0")]);
+  network.publish(release("word-count", "1.0.0", { permissions: ["library:read"] }));
+  await openMarketplace();
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  const consent = await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+  expect(consent.textContent).toContain("Read library");
+  await app.user.click(app.screen.getByRole("button", { name: "Cancel" }));
+
+  expect(app.native.callsTo("plugins_stage_files")).toEqual([]);
+  expect(sandboxes.starts).toEqual([]);
+  expect(getDefaultStore().get(installedPluginsAtom)).toEqual([]);
+  expect(app.screen.getByRole("button", { name: "Install" }).hasAttribute("disabled")).toBe(false);
+});
+
+test("an install the disk refuses says why in the app's words and lists nothing as installed", async () => {
+  pluginFiles();
+  app.native.fail("plugins_stage_files", "fs/no-space", "No space left on device (os error 28)");
+  network.list([release("word-count", "1.0.0")]);
+  network.publish(release("word-count", "1.0.0"));
+  await openMarketplace();
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+  // The page behind the dialog is hidden from the accessibility tree: this is the dialog's Install.
+  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The disk is full. Free up space and try again.");
+  expect(toast.textContent).not.toContain("os error");
+  expect(getDefaultStore().get(installedPluginsAtom)).toEqual([]);
+  expect(sandboxes.starts).toEqual([]);
+  expect(app.screen.getByRole("button", { name: "Install" }).hasAttribute("disabled")).toBe(false);
+});
+
+test("installing from the marketplace stages the listed release, starts it under the consented grant and says so", async () => {
+  pluginFiles();
+  network.list([release("word-count", "1.0.0")]);
+  network.publish(release("word-count", "1.0.0", { permissions: ["library:read"] }));
+  await openMarketplace();
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Word Count installed and enabled");
+  expect(
+    app.native
+      .callsTo("plugins_stage_files")
+      .map(({ files }) => (files as Array<{ path: string }>).map((file) => file.path)),
+  ).toEqual([["manifest.json", "main.js"]]);
+  expect(sandboxes.starts.map(({ id, version, bookAccess }) => [id, version, bookAccess])).toEqual([
+    ["word-count", "1.0.0", { mode: "all" }],
+  ]);
+  expect(sandboxes.running("word-count")).toBe(true);
+  expect(getDefaultStore().get(installedPluginsAtom)).toMatchObject([
+    { manifest: { id: "word-count", version: "1.0.0" }, enabled: true, installSource: "marketplace" },
+  ]);
+  expect(await app.screen.findByText("Installed")).toBeDefined();
+});
+
+test("a double click on Install asks for consent once and fetches the release once", async () => {
+  pluginFiles();
+  network.list([release("word-count", "1.0.0")]);
+  network.publish(release("word-count", "1.0.0"));
+  await openMarketplace();
+
+  await app.user.dblClick(await app.screen.findByRole("button", { name: "Install" }));
+  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+
+  expect(network.fetched.filter((path) => path === "plugins/word-count/manifest.json")).toHaveLength(1);
+  await app.user.click(app.screen.getByRole("button", { name: "Cancel" }));
+  expect(app.screen.queryByRole("status")).toBeNull();
 });
 
 test("updating a plugin the reader turned off replaces its files without starting it", async () => {

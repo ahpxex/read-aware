@@ -559,8 +559,9 @@ export function FoliateReaderView({
       completionExitTimerRef.current = null;
     }, COMPLETION_FADE_MS);
   }, []);
-  // Owned here: the completion screen, which toggles it, unmounts when dismissed.
-  const finishedToggle = useFinishedToggle(selectedBook);
+  // Each reading starts from the book's record; the completion screen, which
+  // unmounts when dismissed, toggles it.
+  const finishedToggle = useFinishedToggle(selectedBook, readingSessionId);
   /**
    * Whether this reading session already asked the agent to look back. Kept
    * here rather than on the completion screen because that screen unmounts when

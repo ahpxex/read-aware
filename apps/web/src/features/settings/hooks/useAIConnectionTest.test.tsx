@@ -9,6 +9,7 @@ import { nativeConnectionTest } from "../lib/test-ai-connection";
 import { useAIConnectionTest } from "./useAIConnectionTest";
 import { useMaintenanceSurface } from "./useMaintenanceSurface";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.AI_TEST_FLOW_CASE === "1") {
   test("native click owns connection inference and actors receive only final statuses", async () => {
@@ -24,6 +25,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
     for (const [key, value] of Object.entries(globals))
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+    let shell: NativeShell | undefined;
     let response = "PRIVATE RESPONSE",
       flushes = 0,
       canTest = true;
@@ -63,7 +65,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
     const request = () => actor.context.services.maintenance.requestConnectionTest();
     try {
       await initI18n("en");
-      Object.assign(dom.window, { __TAURI_INTERNALS__: {} });
+      shell = installNativeShell();
       await act(async () => {
         root.render(
           <StrictMode>
@@ -173,6 +175,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);
         else Reflect.deleteProperty(globalThis, key);
       }
+      shell?.restore();
     }
   });
 } else {

@@ -7,6 +7,7 @@ import { ToastProvider } from "@read-aware/ui";
 import { createSettingsDomain } from "@/domain/settings/domain";
 import { initI18n } from "@/i18n";
 import { localKV } from "@/platform/local-store";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { shortcutBindingsAtom } from "@/state/ui";
 import { SHORTCUT_BINDINGS_KEY } from "../lib/shortcut-bindings";
 import { useShortcutPreferences } from "./useShortcutPreferences";
@@ -28,25 +29,22 @@ if (process.env.SHORTCUT_EDITOR_CASE === "1") {
     const disk = new Map<string, string>();
     const pending: Array<{ entries: [string, string][]; resolve(): void; reject(error: unknown): void }> = [];
     let hold = false;
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke: (command: string, args: { entries: [string, string][]; key: string; value: string }) => {
-          if (command === "local_device_get")
-            return Promise.resolve({ deviceId: "shortcut-editor", lastHlcWallMs: null, lastHlcCounter: null });
-          if (command === "desktop_startup_enabled") return Promise.resolve(false);
-          if (command !== "set_kv" && command !== "set_kv_batch") return Promise.resolve();
-          const entries = command === "set_kv" ? [[args.key, args.value] as [string, string]] : args.entries;
-          return new Promise<void>((resolve, reject) => {
-            const commit = () => {
-              for (const [key, value] of entries) disk.set(key, value);
-              resolve();
-            };
-            if (hold) pending.push({ entries, resolve: commit, reject });
-            else commit();
-          });
-        },
-      },
-    });
+    // Device-local KV writes land on `disk`, or wait in `pending` while `hold` is set.
+    const write = (entries: [string, string][]) =>
+      new Promise<void>((resolve, reject) => {
+        const commit = () => {
+          for (const [key, value] of entries) disk.set(key, value);
+          resolve();
+        };
+        if (hold) pending.push({ entries, resolve: commit, reject });
+        else commit();
+      });
+    const native = installNativeShell()
+      .answer("local_device_get", { deviceId: "shortcut-editor", lastHlcWallMs: null, lastHlcCounter: null })
+      // The settings domain reads the OS startup registration alongside the stored settings.
+      .answer("desktop_startup_enabled", false)
+      .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
+      .answer("set_kv_batch", (args: { entries: [string, string][] }) => write(args.entries));
     const root = createRoot(dom.window.document.getElementById("root")!);
     let editor!: ReturnType<typeof useShortcutPreferences>;
     function Harness() {
@@ -150,6 +148,7 @@ if (process.env.SHORTCUT_EDITOR_CASE === "1") {
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);
         else Reflect.deleteProperty(globalThis, key);
       }
+      native.restore();
     }
   });
 } else {

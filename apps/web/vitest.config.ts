@@ -19,7 +19,9 @@ export default mergeConfig(
       projects: [
         {
           extends: true,
-          plugins: [storybookTest({ configDir })],
+          // Motion off, as Settings → Appearance can set it: each story is
+          // checked in its settled state, not part-way through a fade.
+          plugins: [storybookTest({ configDir, initialGlobals: { motion: "reduced" } })],
           test: {
             name: "storybook",
             browser: {

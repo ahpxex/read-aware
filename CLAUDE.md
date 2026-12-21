@@ -108,6 +108,12 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   `packages/core/src/errors.ts` and `crates/store/src/error.rs`.
   Do not rename persisted codes. Import `invoke` through `platform/ipc`, which
   normalizes native failures, rather than directly from the Tauri API.
+- Every desktop command carries `#[crate::ipc::contract]` above `#[tauri::command]`
+  and fails with `CommandError`; its platform variants share one signature. After
+  changing a command, a type it sends or receives, or an error code, regenerate
+  `apps/desktop/src-tauri/ipc-contract.json` with
+  `READAWARE_WRITE_IPC_CONTRACT=1 cargo test -p read-aware-desktop --lib ipc::`;
+  the web tests' native shell checks stand-ins against it.
 - Log raw errors; show localized messages through `describeError` or
   `describeErrorCode` in `apps/web/src/i18n/describe-error.ts`. Raw error strings
   do not belong in user-facing messages.

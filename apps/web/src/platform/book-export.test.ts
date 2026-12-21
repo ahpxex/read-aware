@@ -1,40 +1,32 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import * as environment from "./environment";
 import { chooseExportFolder, exportBookFile, exportBookFiles } from "./book-export";
 
-const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell | undefined;
 let restore: (() => void) | undefined;
-afterEach(() => {
+function uninstall() {
   restore?.();
   restore = undefined;
-  if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-  else Reflect.deleteProperty(globalThis, "window");
-});
+  native?.restore();
+  native = undefined;
+}
+afterEach(uninstall);
 
 type Call = { command: string; args: Record<string, unknown> | undefined };
 
-/** A fake shell: `answer` replies to each command; every call is recorded. */
-function shell(android: boolean, answer: (call: Call) => unknown): Call[] {
+/** The native shell on Android or not: `answer` replies to each of `commands`. */
+function shell(android: boolean, commands: string[], answer: (call: Call) => unknown): NativeShell {
+  uninstall();
   const spy = spyOn(environment, "isAndroid").mockReturnValue(android);
   restore = () => spy.mockRestore();
-  const calls: Call[] = [];
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        async invoke(command: string, args?: Record<string, unknown>) {
-          const call = { command, args };
-          calls.push(call);
-          return answer(call);
-        },
-      },
-    },
-  });
-  return calls;
+  native = installNativeShell();
+  for (const command of commands) native.answer(command, (args: Record<string, unknown>) => answer({ command, args }));
+  return native;
 }
 
 test("one book and a selection are exported by id; the webview never names a path", async () => {
-  const calls = shell(false, ({ command }) =>
+  const host = shell(false, ["library_export_book", "library_export_books"], ({ command }) =>
     command === "library_export_book"
       ? true
       : { cancelled: false, results: [{ status: "exported", bookId: "a", fileName: "A.epub" }] },
@@ -42,25 +34,27 @@ test("one book and a selection are exported by id; the webview never names a pat
   expect(await exportBookFile("a")).toBe(true);
   const receipt = await exportBookFiles(["a", "b"], "grant");
   expect(receipt.results[0]).toEqual({ status: "exported", bookId: "a", fileName: "A.epub" });
-  expect(calls).toEqual([
+  expect(host.calls).toEqual([
     { command: "library_export_book", args: { bookId: "a" } },
     { command: "library_export_books", args: { bookIds: ["a", "b"], token: "grant" } },
   ]);
 });
 
 test("desktop and iOS choose the folder in one native call", async () => {
-  const calls = shell(false, () => "grant");
+  const host = shell(false, ["export_choose_folder"], () => "grant");
   expect(await chooseExportFolder("Pick a folder")).toBe("grant");
-  expect(calls).toEqual([{ command: "export_choose_folder", args: { title: "Pick a folder" } }]);
+  expect(host.calls).toEqual([{ command: "export_choose_folder", args: { title: "Pick a folder" } }]);
 });
+
+const PICK = ["export_folder_pick_start", "export_folder_pick_poll"];
 
 test("Android polls its parked pick and ignores an earlier pick's outcome", async () => {
   let started = 0;
   let polls = 0;
-  const calls = shell(true, ({ command, args }) => {
+  const host = shell(true, PICK, ({ command, args }) => {
     if (command === "export_folder_pick_start") {
       started = args?.generation as number;
-      return undefined;
+      return null;
     }
     polls += 1;
     if (polls === 1) return null; // the picker is still open
@@ -68,7 +62,7 @@ test("Android polls its parked pick and ignores an earlier pick's outcome", asyn
     return { generation: started, status: "picked", token: "fresh" };
   });
   expect(await chooseExportFolder("ignored on Android")).toBe("fresh");
-  expect(calls.map((call) => call.command)).toEqual([
+  expect(host.calls.map((call) => call.command)).toEqual([
     "export_folder_pick_start",
     "export_folder_pick_poll",
     "export_folder_pick_poll",
@@ -79,10 +73,10 @@ test("Android polls its parked pick and ignores an earlier pick's outcome", asyn
 /** An Android shell whose pick resolves at once with `outcome` for the generation started. */
 function androidPick(outcome: Record<string, unknown>) {
   let generation = 0;
-  shell(true, ({ command, args }) => {
+  shell(true, PICK, ({ command, args }) => {
     if (command === "export_folder_pick_start") {
       generation = args?.generation as number;
-      return undefined;
+      return null;
     }
     return { generation, ...outcome };
   });

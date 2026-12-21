@@ -383,6 +383,7 @@
     "removeBody": "<strong>{{name}}</strong>はすべてのデバイスから削除されます。使用中の書籍はデフォルトフォントに戻ります。",
     "importFailed": "このフォントファイルをインポートできませんでした。",
     "removeFailed": "このフォントを削除できませんでした。",
+    "importedReadFailed": "取り込んだフォントを読み込めませんでした。",
     "syncing": "同期中…",
     "cancel": "キャンセル",
     "removeConfirm": "削除"

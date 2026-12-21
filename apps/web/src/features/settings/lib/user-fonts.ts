@@ -45,7 +45,16 @@ export type UserFontPick = { path: string; name?: string };
 
 export const userFontsAtom = atom<UserFontEntry[]>([]);
 
+/**
+ * Why the newest registry read failed, or null once one succeeds. The list
+ * keeps its last good rows meanwhile; the pickers say the read failed rather
+ * than presenting what may be an empty or outdated list as the registry.
+ */
+export const userFontsReadFailureAtom = atom<unknown>(null);
+
 let initialized = false;
+/** The newest registry read started; only its answer may land. */
+let latestRead = 0;
 
 /**
  * Bind the atom to the projection for the app's lifetime: first populate,
@@ -55,29 +64,35 @@ let initialized = false;
 export function initializeUserFonts(): void {
   if (initialized) return;
   initialized = true;
-  const refresh = async () => {
-    try {
-      const fonts = await listUserFonts();
-      getDefaultStore().set(userFontsAtom, fonts);
-      // A remote removal leaves this device's stored `user:<id>` selection
-      // dangling — sweep it only against an authoritative list (never the
-      // pre-read placeholder, which would wipe every user: ref at boot).
-      sweepDanglingUserFonts(fonts);
-    } catch (error) {
-      log.warn("User font list read failed", error);
-    }
-  };
-  void refresh();
+  void refreshUserFonts();
   observeFontInvalidation(() => {
-    void refresh();
+    void refreshUserFonts();
   });
 }
 
-/** Re-read the registry (used after imports, which broadcast their event anyway). */
+/**
+ * Re-read the registry. Reads overlap (an import's event and a font's bytes
+ * arriving fire one each), so only the newest read started lands: an older
+ * answer that arrives late would bring back a removed font, drop an imported
+ * one, and sweep the reader's choice of it back to the default. Never
+ * rejects: a failure is logged and published in `userFontsReadFailureAtom`.
+ */
 export async function refreshUserFonts(): Promise<void> {
-  const fonts = await listUserFonts();
-  getDefaultStore().set(userFontsAtom, fonts);
-  sweepDanglingUserFonts(fonts);
+  const read = ++latestRead;
+  const store = getDefaultStore();
+  try {
+    const fonts = await listUserFonts();
+    if (read !== latestRead) return;
+    store.set(userFontsAtom, fonts);
+    store.set(userFontsReadFailureAtom, null);
+    // A remote removal leaves this device's stored `user:<id>` selection
+    // dangling — sweep it only against an authoritative list (never the
+    // pre-read placeholder, which would wipe every user: ref at boot).
+    sweepDanglingUserFonts(fonts);
+  } catch (error) {
+    log.warn("User font list read failed", error);
+    if (read === latestRead) store.set(userFontsReadFailureAtom, error);
+  }
 }
 
 /** The registry row behind a `user:` selection, or undefined when gone. */

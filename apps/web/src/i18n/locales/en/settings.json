@@ -383,6 +383,7 @@
     "removeBody": "<strong>{{name}}</strong> will be removed from all your devices. Books using it will fall back to the default font.",
     "importFailed": "Could not import this font file.",
     "removeFailed": "Could not remove this font.",
+    "importedReadFailed": "Could not read your imported fonts.",
     "syncing": "Syncing…",
     "cancel": "Cancel",
     "removeConfirm": "Remove"

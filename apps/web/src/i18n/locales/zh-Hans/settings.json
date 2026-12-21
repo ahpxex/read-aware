@@ -383,6 +383,7 @@
     "removeBody": "<strong>{{name}}</strong>将从你的所有设备上移除。使用它的书籍将回退到默认字体。",
     "importFailed": "无法导入这个字体文件。",
     "removeFailed": "无法移除这个字体。",
+    "importedReadFailed": "无法读取你导入的字体。",
     "syncing": "同步中…",
     "cancel": "取消",
     "removeConfirm": "移除"

@@ -16,7 +16,7 @@ import { useSystemFonts } from "./useSystemFonts";
 import { useCuratedFontFace } from "./useCuratedFontFace";
 import { usePluginFontFace } from "./usePluginFonts";
 import { useUserFontFace } from "./useUserFontFace";
-import { userFontsAtom } from "../lib/user-fonts";
+import { refreshUserFonts, userFontsAtom, userFontsReadFailureAtom } from "../lib/user-fonts";
 import { toPluginRef, parsePluginRef } from "@/features/plugins/lib/plugin-theme";
 import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
 
@@ -66,6 +66,8 @@ export function useFontChoices({ value, onChange, defaultLabel, fontWeight }: Fo
   const systemFailure = systemError ? describeError(systemError) : null;
   const pluginFonts = useAtomValue(pluginFontsAtom);
   const userFonts = useAtomValue(userFontsAtom);
+  const userFontsReadFailure = useAtomValue(userFontsReadFailureAtom);
+  const userFontsFailure = userFontsReadFailure ? describeError(userFontsReadFailure) : null;
   // A null value is the surface's own default — neither loader owns it.
   const loaded = value ?? NO_FONT;
   // Download + inject the active curated font so the preview/UI render it.
@@ -152,6 +154,9 @@ export function useFontChoices({ value, onChange, defaultLabel, fontWeight }: Fo
     systemLoading,
     systemFailure,
     retrySystemFonts,
+    /** The imported-font registry could not be read: its section may be empty or outdated. */
+    userFontsFailure,
+    retryUserFonts: refreshUserFonts,
     /** The chosen curated font's download: status, progress, retry. */
     fontFace,
     /** The imported-font registry rows the picker manages (empty off-Tauri). */

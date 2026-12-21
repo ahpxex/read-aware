@@ -383,6 +383,7 @@
     "removeBody": "<strong>{{name}}</strong> sera supprimée de tous vos appareils. Les livres qui l'utilisent reviendront à la police par défaut.",
     "importFailed": "Impossible d'importer ce fichier de police.",
     "removeFailed": "Impossible de supprimer cette police.",
+    "importedReadFailed": "Impossible de lire vos polices importées.",
     "syncing": "Synchronisation…",
     "cancel": "Annuler",
     "removeConfirm": "Supprimer"

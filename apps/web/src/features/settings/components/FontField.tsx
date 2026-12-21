@@ -96,12 +96,21 @@ export function FontField({ className, ...options }: FontFieldProps) {
   );
 }
 
-/** The download and device-list states under a font picker. */
+/** The download, imported-font and device-list states under a font picker. */
 export function FontChoiceStatus({ fonts }: { fonts: ReturnType<typeof useFontChoices> }) {
   const { t } = useTranslation("settings");
-  const { systemFailure, retrySystemFonts, fontFace } = fonts;
+  const { systemFailure, retrySystemFonts, userFontsFailure, retryUserFonts, fontFace } = fonts;
   return (
     <>
+      {userFontsFailure && (
+        <InlineError
+          compact
+          onRetry={userFontsFailure.retryable ? () => void retryUserFonts() : undefined}
+          retryLabel={t("font.retry")}
+        >
+          {t("font.importedReadFailed")} {userFontsFailure.body}
+        </InlineError>
+      )}
       {systemFailure && (
         <InlineError
           compact

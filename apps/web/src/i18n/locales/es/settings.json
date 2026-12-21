@@ -383,6 +383,7 @@
     "removeBody": "<strong>{{name}}</strong> se eliminará de todos tus dispositivos. Los libros que la usen volverán a la fuente predeterminada.",
     "importFailed": "No se pudo importar este archivo de fuente.",
     "removeFailed": "No se pudo eliminar esta fuente.",
+    "importedReadFailed": "No se pudieron leer tus fuentes importadas.",
     "syncing": "Sincronizando…",
     "cancel": "Cancelar",
     "removeConfirm": "Eliminar"

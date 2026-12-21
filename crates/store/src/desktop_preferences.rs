@@ -4,6 +4,11 @@
 use crate::error::CommandError;
 
 pub const GENERAL_KEY: &str = "read-aware-general-settings";
+/// Whether a running plugin provides reminders on this device (`true` or
+/// `false`, written by the webview as plugins start and stop). Reminders and
+/// reading notifications are a plugin's feature: without one running, this
+/// device neither rings reminders nor sends reading notifications.
+pub const REMINDERS_PROVIDER_KEY: &str = "device:reminders-provider";
 /// When reading notifications come unless the reader picks another time.
 pub const DEFAULT_READING_NOTIFICATION_TIME: &str = "21:00";
 
@@ -43,6 +48,27 @@ impl Default for DesktopPreferences {
     }
 }
 
+impl DesktopPreferences {
+    /// These preferences as delivery applies them: with no plugin providing
+    /// reminders, nothing rings and no reading notification is sent.
+    #[must_use]
+    pub fn with_reminders_provided(mut self, provided: bool) -> Self {
+        if !provided {
+            self.receive_reminders = false;
+            self.reading_notifications = false;
+        }
+        self
+    }
+}
+
+/// The `REMINDERS_PROVIDER_KEY` value. Absent or unreadable reads as provided,
+/// so a device keeps ringing until the webview has said otherwise (an install
+/// from before the key existed, or a first launch before plugins start).
+#[must_use]
+pub fn parse_reminders_provided(value: Option<&str>) -> bool {
+    value.is_none_or(|value| value.trim() != "false")
+}
+
 pub fn parse(value: Option<&str>) -> Result<DesktopPreferences, CommandError> {
     value.map_or_else(
         || Ok(DesktopPreferences::default()),
@@ -67,4 +93,30 @@ pub fn parse(value: Option<&str>) -> Result<DesktopPreferences, CommandError> {
             })
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reminders_are_provided_until_the_webview_says_otherwise() {
+        assert!(parse_reminders_provided(None));
+        assert!(parse_reminders_provided(Some("true")));
+        assert!(parse_reminders_provided(Some("not json")));
+        assert!(!parse_reminders_provided(Some("false")));
+        assert!(!parse_reminders_provided(Some(" false\n")));
+    }
+
+    #[test]
+    fn without_a_provider_nothing_rings_and_no_reading_notification_goes_out() {
+        let off = DesktopPreferences::default().with_reminders_provided(false);
+        assert!(!off.receive_reminders);
+        assert!(!off.reading_notifications);
+        // What the reader chose for each kind is kept for when a provider returns.
+        assert!(off.reading_daily_summary);
+        let on = DesktopPreferences::default().with_reminders_provided(true);
+        assert!(on.receive_reminders);
+        assert!(on.reading_notifications);
+    }
 }

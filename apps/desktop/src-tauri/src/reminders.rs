@@ -26,7 +26,8 @@ use crate::storage::Db;
 use jiff::tz::TimeZone;
 use jiff::Timestamp;
 use read_aware_store::desktop_preferences::{
-    parse as parse_preferences, DesktopPreferences, GENERAL_KEY,
+    parse as parse_preferences, parse_reminders_provided, DesktopPreferences, GENERAL_KEY,
+    REMINDERS_PROVIDER_KEY,
 };
 use read_aware_store::reading_notifications::{self as reading, ReadingStrings};
 use read_aware_store::reminder_delivery::{self as model, DeliveredOccurrence, DeliveryState};
@@ -322,16 +323,27 @@ pub(crate) fn show_main_window(app: &AppHandle) {
     let _ = app;
 }
 
-/// This device's settings; the defaults when unreadable, so reminders keep
-/// ringing.
+/// This device's settings as delivery applies them; the defaults when
+/// unreadable, so reminders keep ringing. With no plugin providing reminders
+/// (`REMINDERS_PROVIDER_KEY`), neither reminders nor reading notifications go out.
 fn preferences(conn: &Connection) -> DesktopPreferences {
-    match get_kv_inner(conn, GENERAL_KEY).and_then(|value| parse_preferences(value.as_deref())) {
+    let preferences = match get_kv_inner(conn, GENERAL_KEY)
+        .and_then(|value| parse_preferences(value.as_deref()))
+    {
         Ok(preferences) => preferences,
         Err(error) => {
             log::warn!("general settings unreadable; using the defaults: {error}");
             DesktopPreferences::default()
         }
-    }
+    };
+    let provided = match get_kv_inner(conn, REMINDERS_PROVIDER_KEY) {
+        Ok(value) => parse_reminders_provided(value.as_deref()),
+        Err(error) => {
+            log::warn!("reminders provider unreadable; delivering as before: {error}");
+            true
+        }
+    };
+    preferences.with_reminders_provided(provided)
 }
 
 fn run(app: AppHandle) {

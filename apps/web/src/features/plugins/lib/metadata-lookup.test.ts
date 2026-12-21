@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PluginMetadataProvider } from "@read-aware/plugin-types";
+import { onAppEvent } from "@/platform/app-events";
 import { registerPluginMetadataProvider } from "../runtime/plugin-metadata-provider";
 import { lookUpBookMetadata } from "./metadata-lookup";
 
@@ -96,4 +97,16 @@ test("any other failure of the cover is the lookup's failure", async () => {
   });
   await expect(lookUpBookMetadata("covers-test", "b1")).rejects.toThrow();
   expect(coverCalls()).toHaveLength(0);
+});
+
+test("the shelf hears that the book changed, so a provider's cover shows at once", async () => {
+  const changed: string[] = [];
+  const stop = onAppEvent("book-changed", (event) => changed.push(event.bookId));
+  try {
+    provider(async () => ({ bytes: new Uint8Array([0xff, 0xd8, 0xff, 1, 2]) }));
+    await lookUpBookMetadata("covers-test", "b1");
+    expect(changed).toEqual(["b1"]);
+  } finally {
+    stop();
+  }
 });

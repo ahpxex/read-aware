@@ -12,6 +12,7 @@ import type { PluginMetadataBook } from "@read-aware/plugin-types";
 import { userDomain } from "@/domain";
 import { recordProvidedMetadata } from "@/domain/library-metadata";
 import { recordProvidedCover } from "@/domain/library-covers";
+import { emitAppEvent } from "@/platform/app-events";
 import { onDomainEventBroadcast } from "@/platform/domain-events";
 import { createLogger } from "@/platform/logger";
 import { listMetadataProviders } from "../state/plugin-store";
@@ -64,11 +65,17 @@ export function lookUpBookMetadata(pluginId: string, bookId: string, signal?: Ab
     const origin = `plugin:${pluginId}` as EventOrigin;
     await recordProvidedMetadata(bookId, pluginId, fields, origin);
     let found = Object.keys(fields).length;
-    if (provider.lookupCover) {
-      const cover = await provider.lookupCover(input, signal ? AbortSignal.any([signal, timeout]) : timeout);
-      signal?.throwIfAborted();
-      if (cover && (await recordCover(bookId, pluginId, cover, origin))) found += 1;
-      else if (!cover) await recordProvidedCover(bookId, pluginId, null, origin);
+    try {
+      if (provider.lookupCover) {
+        const cover = await provider.lookupCover(input, signal ? AbortSignal.any([signal, timeout]) : timeout);
+        signal?.throwIfAborted();
+        if (cover && (await recordCover(bookId, pluginId, cover, origin))) found += 1;
+        else if (!cover) await recordProvidedCover(bookId, pluginId, null, origin);
+      }
+    } finally {
+      // The shelf repaints the book's row, where a provider's cover shows
+      // when the book has none of its own (docs/features/book-metadata.md).
+      emitAppEvent("book-changed", { bookId }, origin);
     }
     return found;
   };

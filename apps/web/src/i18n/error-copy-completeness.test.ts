@@ -10,7 +10,9 @@ import { initI18n, setLocale } from "./index";
 // plugin/object-access-denied each shipped that way), and an entry whose key is
 // missing from one catalog shows English there. The codes are read from the
 // shared vocabularies (packages/core errors.ts, the Rust CODE_* constants) and
-// from every literal code the TypeScript and Rust sources throw.
+// from every literal code the TypeScript and Rust sources throw; the native
+// ones exactly, from the IPC contract (core `NATIVE_ERROR_CODES`, which lint
+// keeps equal to apps/desktop/src-tauri/ipc-contract.json).
 
 const ROOT = new URL("../../../../", import.meta.url);
 
@@ -24,13 +26,17 @@ const RS_CONSTANT = /const CODE_\w+: &str = "([^"]+)"/g;
  * The baseline was taken when this test was added; a code leaves the list when
  * it gains copy, and the test fails while a listed code has copy or is no
  * longer thrown, so the list only shrinks. Add to it only for a code no person
- * reads: one answered to a model, a plugin or an HTTP client.
+ * reads: one answered to a plugin or an HTTP client. A code answered to the
+ * model is read too: a failed tool step shows its copy (ChatToolStep).
  */
 const WITHOUT_OWN_COPY: Record<string, string> = {
   // The generic line is their copy: a failure nothing classified.
   internal: "unclassified",
   "ipc/unknown": "unclassified",
-  // Answered in the local HTTP API's response body to the client that called it.
+  // Answered in the local HTTP API's response body to the client that called
+  // it. Over IPC, local-api/forbidden and local-api/invalid-input only guard
+  // the bridge commands against a caller other than the app's one window,
+  // which always passes them (local_api.rs `main_window`, a UUID session).
   "local-api/busy": "local API response",
   "local-api/forbidden": "local API response",
   "local-api/invalid-input": "local API response",
@@ -39,29 +45,6 @@ const WITHOUT_OWN_COPY: Record<string, string> = {
   "local-api/timeout": "local API response",
   "local-api/too-large": "local API response",
   "local-api/unauthorized": "local API response",
-  // Reader control answered to the agent's tools and plugin calls; reader
-  // surfaces word their own failures or swallow a superseded request.
-  "reader/invalid-target": "reader control",
-  "reader/no-history": "reader control",
-  "reader/no-session": "reader control",
-  "reader/out-of-scope": "reader control",
-  "reader/render-failed": "reader control",
-  "reader/stale-location": "reader control",
-  "reader/superseded": "reader control",
-  "reader/target-not-found": "reader control",
-  "reader/timeout": "reader control",
-  "reader/unavailable": "reader control",
-  // Durable job plans and their port, answered to the agent and plugin jobs.
-  "jobs/conflict": "durable jobs",
-  "jobs/forbidden": "durable jobs",
-  "jobs/interrupted": "durable jobs",
-  "jobs/invalid-plan": "durable jobs",
-  "jobs/not-found": "durable jobs",
-  "jobs/quota-exceeded": "durable jobs",
-  "jobs/unavailable": "durable jobs",
-  // Book text search arguments, answered to the agent's tools.
-  "library/invalid-cursor": "book text search",
-  "library/invalid-input": "book text search",
   // The plugin runtime's protocol, answered to the plugin code that called.
   "plugin/busy": "plugin runtime",
   "plugin/cancelled": "plugin runtime",
@@ -104,6 +87,7 @@ async function stableCodes(): Promise<Map<string, string>> {
   for (const [name, value] of Object.entries(core)) {
     if (name.startsWith("ERR_") && typeof value === "string") codes.set(value, `@read-aware/core ${name}`);
   }
+  for (const code of core.NATIVE_ERROR_CODES) if (!codes.has(code)) codes.set(code, "the desktop IPC contract");
   add(await scan("apps/web/src/", "**/*.{ts,tsx}", isTsTestFile, [TS_THROWN]));
   add(await scan("packages/", "*/src/**/*.{ts,tsx}", isTsTestFile, [TS_THROWN]));
   for (const base of ["crates/", "apps/desktop/src-tauri/src/", "apps/cli/src/"]) {

@@ -106,6 +106,15 @@ type CopyEntry = {
 
 const AI_SETTINGS: ErrorAction = "open-ai-settings";
 
+/**
+ * Copy by code. A code left out renders the generic line or the caller's
+ * fallback; only a code no person reads may be left out (`internal` and
+ * `ipc/unknown`, whose copy the generic line is; local API codes, which go
+ * to the HTTP client in the response body or guard commands only the app's
+ * own window calls; the plugin runtime's protocol), each listed with its
+ * reason in `error-copy-completeness.test.ts`, which fails for any other code
+ * the app or its native side can throw (native: `NATIVE_ERROR_CODES`).
+ */
 const CODE_COPY: Record<string, CopyEntry> = {
   "local-api/bind": { key: "localApiBind", retryable: false },
   "local-api/unavailable": { key: "localApiUnavailable", retryable: true },
@@ -171,6 +180,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "library/book-reappeared": { key: "bookRemovalReappeared", retryable: false },
   "library/cancelled": { key: "bookSearchCancelled", retryable: false },
   "library/invalid-query": { key: "bookSearchInvalid", retryable: false },
+  "library/invalid-cursor": { key: "bookSearchCursorInvalid", retryable: false },
+  "library/invalid-input": { key: "bookTextInvalidInput", retryable: false },
   "library/invalid-range": { key: "bookRangeInvalid", retryable: false },
   "library/range-not-found": { key: "bookRangeMissing", retryable: false },
   "library/range-ambiguous": { key: "bookRangeAmbiguous", retryable: false },
@@ -196,6 +207,15 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "changes/invalid-query": { key: "changesInvalid", retryable: false },
   "changes/unavailable": { key: "changesUnavailable", retryable: false },
   "jobs/unstable-source": { key: "jobsUnstableSource", retryable: false },
+  // Saved (durable) tasks fail to the agent's tools and plugin jobs; a failed
+  // tool step shows the reader this copy (ChatToolStep).
+  "jobs/conflict": { key: "jobsConflict", retryable: false },
+  "jobs/forbidden": { key: "jobsForbidden", retryable: false },
+  "jobs/interrupted": { key: "jobsInterrupted", retryable: false },
+  "jobs/invalid-plan": { key: "jobsInvalidPlan", retryable: false },
+  "jobs/not-found": { key: "jobsNotFound", retryable: false },
+  "jobs/quota-exceeded": { key: "jobsQuotaExceeded", retryable: false },
+  "jobs/unavailable": { key: "jobsUnavailable", retryable: false },
   "transaction/invalid-operation": { key: "transactionInvalid", retryable: false },
   "transaction/preview-expired": { key: "transactionPreviewExpired", retryable: false },
   "transaction/receipt-missing": { key: "transactionReceiptMissing", retryable: false },
@@ -279,6 +299,18 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "font/cleanup-stale": { key: "fontCleanupStale", retryable: true },
   "settings/shortcut-conflict": { key: "settingsShortcutConflict", retryable: false },
   "reader/playback-failed": { key: "readerPlaybackFailed", retryable: true },
+  // Reader control answers the agent's tools, plugins and the reader's own
+  // actions; a failed tool step shows the reader this copy (ChatToolStep).
+  "reader/invalid-target": { key: "readerInvalidTarget", retryable: false },
+  "reader/no-history": { key: "readerNoHistory", retryable: false },
+  "reader/no-session": { key: "readerNoSession", retryable: false },
+  "reader/out-of-scope": { key: "readerOutOfScope", retryable: false },
+  "reader/render-failed": { key: "readerRenderFailed", retryable: true },
+  "reader/stale-location": { key: "readerStaleLocation", retryable: false },
+  "reader/superseded": { key: "readerSuperseded", retryable: false },
+  "reader/target-not-found": { key: "readerTargetNotFound", retryable: false },
+  "reader/timeout": { key: "readerTimeout", retryable: true },
+  "reader/unavailable": { key: "readerUnavailable", retryable: true },
   "reader/segmentation-failed": { key: "readerSegmentationFailed", retryable: true },
   "annotations/conflict": { key: "annotationConflict", retryable: false },
   "annotations/unavailable": { key: "annotationUnavailable", retryable: false },

@@ -1,6 +1,7 @@
 import { curatedFacesFor } from "./curated-fonts";
 import type { CuratedFontFace } from "./curated-fonts-data.generated";
 import { createLogger } from "@/platform/logger";
+import { rememberedRead } from "@/platform/remembered-read";
 
 const log = createLogger("curated-fonts");
 
@@ -16,8 +17,6 @@ const log = createLogger("curated-fonts");
 const DB_NAME = "read-aware-fonts";
 const STORE = "faces";
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
@@ -27,10 +26,8 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function db(): Promise<IDBDatabase> {
-  if (!dbPromise) dbPromise = openDb();
-  return dbPromise;
-}
+/** The cache, opened once per session; a failed open is tried again next time. */
+const db = rememberedRead(openDb);
 
 function idbGet(database: IDBDatabase, key: string): Promise<ArrayBuffer | undefined> {
   return new Promise((resolve, reject) => {

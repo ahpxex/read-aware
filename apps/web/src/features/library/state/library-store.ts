@@ -27,7 +27,14 @@ function libraryProjection<T>() {
 }
 export const libraryBooksAtom = libraryProjection<LibraryBook>();
 export const libraryCollectionsAtom = libraryProjection<Collection>();
+/** The shelf holds a read of the store: true from the first load that succeeded. */
 export const libraryReadyAtom = atom(false);
+/**
+ * Why the shelf has nothing to show: the store could not be read, and no read
+ * has succeeded since. Null once one does. A failed reload of a shelf already
+ * read keeps that shelf and is reported where it happened instead.
+ */
+export const libraryLoadFailureAtom = atom<{ error: unknown } | null>(null);
 
 /**
  * Imports whose file is still being copied: full shelf records (final id,

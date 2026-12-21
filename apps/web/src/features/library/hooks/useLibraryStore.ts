@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import {
   actorFromEvent,
   causalActor,
@@ -16,6 +16,7 @@ import type { BookProgress, LibraryBook } from "../lib/library-types";
 import {
   libraryBooksAtom,
   libraryCollectionsAtom,
+  libraryLoadFailureAtom,
   libraryReadyAtom,
   patchBook,
   removeBooks,
@@ -39,14 +40,23 @@ type LibraryStoreOptions = {
  * Every load also queues engine jobs for books with an open question (no
  * cover verdict, PDF metadata never filled), which is how legacy and
  * interrupted imports catch up without the user opening them.
+ *
+ * The shelf is ready once a read succeeded. Until then a failed read is the
+ * shelf's state (`loadFailure`, shown in its place with `retryLoad`), never an
+ * empty library; once it has been read, a failed reload keeps what it shows
+ * and is reported.
  */
 export function useLibraryStore({ reportError }: LibraryStoreOptions) {
   const books = useAtomValue(libraryBooksAtom);
   const collections = useAtomValue(libraryCollectionsAtom);
   const libraryReady = useAtomValue(libraryReadyAtom);
+  const loadFailure = useAtomValue(libraryLoadFailureAtom);
   const setBooks = useSetAtom(libraryBooksAtom);
   const setCollections = useSetAtom(libraryCollectionsAtom);
   const setLibraryReady = useSetAtom(libraryReadyAtom);
+  const setLoadFailure = useSetAtom(libraryLoadFailureAtom);
+  // Read inside the serialized loop, where a render's value would be stale.
+  const atoms = useStore();
 
   const reads = useRef({
     causes: new ObservationCauses(),
@@ -87,6 +97,8 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
               const books = loadedBooks as LibraryBook[];
               setBooks(books, source);
               setCollections(loadedCollections, source);
+              setLoadFailure(null);
+              setLibraryReady(true);
               scheduleCatchUpEnrichment(books);
               scheduleMetadataBackfill().catch((error: unknown) =>
                 log.warn("Unable to schedule metadata extraction", error),
@@ -109,16 +121,22 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
             }
             // Leave causes pending for the next real refresh, without a retry loop.
             queue.needsFull = true;
-            reportError(error);
+            if (atoms.get(libraryReadyAtom)) reportError(error);
+            else {
+              // Nothing read yet: the failure is what the shelf shows, and
+              // the full read that retrying makes covers any book asked for.
+              log.error("Reading the library failed", error);
+              queue.ids.clear();
+              setLoadFailure({ error });
+            }
           }
-          if (mounted.current) setLibraryReady(true);
         }
       })().finally(() => {
         queue.running = null;
       });
       return queue.running;
     },
-    [reportError, setBooks, setCollections, setLibraryReady],
+    [atoms, reportError, setBooks, setCollections, setLibraryReady, setLoadFailure],
   );
   const loadLibrary = useCallback((origin: DomainActor = "system") => refresh(null, origin), [refresh]);
   const refreshBook = useCallback(
@@ -165,10 +183,14 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
     [setBooks],
   );
 
+  const retryLoad = useCallback(() => void loadLibrary("user"), [loadLibrary]);
+
   return {
     books,
     collections,
     libraryReady,
+    loadFailure,
+    retryLoad,
     loadLibrary,
     refreshBook,
     replaceBookInState,

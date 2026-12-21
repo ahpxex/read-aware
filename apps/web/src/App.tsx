@@ -518,6 +518,8 @@ function App() {
               <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
                 <LibraryWorkspace
                   isReady={library.libraryReady}
+                  loadFailure={library.loadFailure}
+                  onRetryLoad={library.retryLoad}
                   books={heldShelfBooks ?? library.books}
                   pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
                   collections={library.collections}

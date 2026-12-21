@@ -14,7 +14,8 @@
     "importTitle": "导入",
     "emptyTitle": "导入你的第一本书",
     "emptyCollection": "此收藏集中暂无书籍。",
-    "nothingToShow": "暂无内容。"
+    "nothingToShow": "暂无内容。",
+    "loadFailed": "没能读取书库"
   },
   "importNotice": {
     "duplicate_other": "已跳过 {{count}} 本已在你书库中的书籍。",

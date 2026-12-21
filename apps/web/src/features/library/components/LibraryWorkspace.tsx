@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { Books } from "@phosphor-icons/react";
-import { Body, Button, EmptyState, Skeleton } from "@read-aware/ui";
+import { Body, Button, EmptyState, InlineError, Skeleton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useTranslation } from "@/i18n";
+import { describeError, useTranslation } from "@/i18n";
 import { Shelf } from "@/features/shelf/components/Shelf";
 import { AddToCollectionDialog } from "@/features/shelf";
 import { BooksRemoveDialog } from "@/features/shelf/components/BookDialogs";
@@ -21,6 +21,10 @@ import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-
 
 type LibraryWorkspaceProps = {
   isReady: boolean;
+  /** The store could not be read and nothing has been read since: shown in the shelf's place. */
+  loadFailure?: { error: unknown } | null;
+  /** Read the store again after a failed load. */
+  onRetryLoad?: () => void;
   books: LibraryBook[];
   /** Prepared imports whose files are not durable yet. */
   pendingBooks?: LibraryBook[];
@@ -51,6 +55,8 @@ type LibraryWorkspaceProps = {
  */
 export const LibraryWorkspace = memo(function LibraryWorkspace({
   isReady,
+  loadFailure = null,
+  onRetryLoad,
   books,
   pendingBooks = [],
   collections,
@@ -68,7 +74,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   onDeleteCollection,
   onSetBooksCollection,
 }: LibraryWorkspaceProps) {
-  const { t } = useTranslation("shelf");
+  const { t } = useTranslation(["shelf", "common"]);
   const shelfView = useAtomValue(shelfViewAtom);
   const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
   const { active, ids, selectedIds, enter, exit, clear, toggle, selectAll } = useShelfSelection();
@@ -239,7 +245,10 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
         />
       )}
 
-      {!isReady ? (
+      {loadFailure ? (
+        // Not an empty library: what it holds is unknown until a read succeeds.
+        <LoadFailure error={loadFailure.error} onRetry={onRetryLoad} />
+      ) : !isReady ? (
         // Skeleton shelf mirroring the real grid (see Shelf.tsx), so the load
         // reads as the shelf taking shape rather than a bare loading notice.
         <div className="grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-5 md:grid-cols-5 md:gap-x-6 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
@@ -364,3 +373,21 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     </div>
   );
 });
+
+/** The shelf's place while the store cannot be read: why, and a retry when one can help. */
+function LoadFailure({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useTranslation(["shelf", "common"]);
+  const failure = describeError(error);
+  return (
+    <div className="ra-motion-fade-in flex flex-1 items-center justify-center py-16">
+      <InlineError
+        className="w-full max-w-md"
+        title={t("workspace.loadFailed")}
+        onRetry={failure.retryable ? onRetry : undefined}
+        retryLabel={t("common:errorBoundary.retry")}
+      >
+        {failure.body}
+      </InlineError>
+    </div>
+  );
+}

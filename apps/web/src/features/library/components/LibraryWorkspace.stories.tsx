@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import { activeCollectionAtom } from "@/state/ui";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { Collection, LibraryBook } from "../lib/library-types";
@@ -100,6 +101,21 @@ export const Default: Story = {};
 /** Still loading the library — skeletons rather than an empty state. */
 export const Loading: Story = {
   args: { isReady: false, books: [], collections: [] },
+};
+
+/**
+ * The store could not be read: what the library holds is unknown, so the
+ * shelf says so (with a retry, the failure being transient) instead of
+ * inviting a first import.
+ */
+export const LoadFailed: Story = {
+  args: {
+    isReady: false,
+    books: [],
+    collections: [],
+    loadFailure: { error: new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }) },
+    onRetryLoad: () => {},
+  },
 };
 
 /** A first run: nothing imported yet. */

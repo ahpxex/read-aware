@@ -16,7 +16,8 @@
     "importTitle": "Importer",
     "emptyTitle": "Importez votre premier livre",
     "emptyCollection": "Aucun livre dans cette collection.",
-    "nothingToShow": "Rien à afficher."
+    "nothingToShow": "Rien à afficher.",
+    "loadFailed": "Impossible de lire votre bibliothèque"
   },
   "importNotice": {
     "duplicate_one": "« {{title}} » est déjà dans votre bibliothèque.",

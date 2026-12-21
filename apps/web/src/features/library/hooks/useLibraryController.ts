@@ -82,6 +82,8 @@ export function useLibraryController() {
     books: store.books,
     collections: store.collections,
     libraryReady: store.libraryReady,
+    loadFailure: store.loadFailure,
+    retryLoad: store.retryLoad,
     replaceBookInState: store.replaceBookInState,
     applyOptimisticProgress: store.applyOptimisticProgress,
     pendingBooks: importer.pendingBooks,

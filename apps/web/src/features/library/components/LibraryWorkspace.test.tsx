@@ -1,0 +1,119 @@
+/**
+ * The shelf as the desktop app runs it: `LibraryWorkspace` over the library
+ * controller (`useLibraryController`: the store's load and live refresh, the
+ * shelf's commands and their rollback), the library domain and its event
+ * commit, wired the way `App` wires them. Only the native store answers
+ * (`library_load`, `library_list_collections`, `commit_events`, …).
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { getDefaultStore } from "jotai";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
+import { useLibraryController } from "../hooks/useLibraryController";
+import type { Collection, LibraryBookRow } from "../lib/library-types";
+import {
+  libraryBooksAtom,
+  libraryCollectionsAtom,
+  libraryLoadFailureAtom,
+  libraryReadyAtom,
+} from "../state/library-store";
+import { LibraryWorkspace } from "./LibraryWorkspace";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+  // The shelf's projection is the app's module state: each test starts from a shelf never read.
+  const store = getDefaultStore();
+  store.set(libraryBooksAtom, [], "system");
+  store.set(libraryCollectionsAtom, [], "system");
+  store.set(libraryReadyAtom, false);
+  store.set(libraryLoadFailureAtom, null);
+  store.set(activeCollectionAtom, null);
+  store.set(shelfSelectionAtom, { active: false, ids: [] });
+});
+afterEach(() => app.cleanup());
+
+/** The shelf, wired to the controller as `App` wires it. */
+function Shelf() {
+  const library = useLibraryController();
+  return (
+    <LibraryWorkspace
+      isReady={library.libraryReady}
+      loadFailure={library.loadFailure}
+      onRetryLoad={library.retryLoad}
+      books={library.books}
+      pendingBooks={library.pendingBooks}
+      collections={library.collections}
+      importingCount={library.importingCount}
+      onImport={library.openImportPicker}
+      onOpenBook={() => {}}
+      onRemoveBook={library.handleRemoveBook}
+      onToggleStar={library.handleToggleStar}
+      onUpdateBookMetadata={library.handleUpdateBookMetadata}
+      onBulkRemove={library.handleRemoveMany}
+      onCreateCollection={library.handleCreateCollection}
+      onRenameCollection={library.handleRenameCollection}
+      onOpenCollection={library.handleOpenCollection}
+      onDeleteCollection={library.handleDeleteCollection}
+      onSetBooksCollection={library.handleSetBooksCollection}
+    />
+  );
+}
+
+/** A `books` row as the store serves it: settled, cover checked, nothing to catch up on. */
+function row(id: string, title: string, patch: Partial<LibraryBookRow> = {}): LibraryBookRow {
+  return {
+    id,
+    title,
+    author: "Henry David Thoreau",
+    format: "epub",
+    fileName: `${id}.epub`,
+    mimeType: "application/epub+zip",
+    fileSize: 1024,
+    metadataStatus: "settled",
+    coverStatus: "none",
+    coverBlobKey: null,
+    coverLocal: false,
+    coverVersion: null,
+    shownCover: null,
+    fileLocal: true,
+    annotationCount: 0,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    lastOpenedAt: null,
+    progressPercent: 0,
+    readingStatus: "unread",
+    progress: null,
+    ...patch,
+  };
+}
+
+/** The store's shelf, read again on every library change. */
+function storeLibrary(books: LibraryBookRow[], collections: Collection[] = []) {
+  const state = { books, collections };
+  app.native.answer("library_load", () => state.books);
+  app.native.answer("library_list_collections", () => state.collections);
+  // Every full read asks which books still owe the file metadata extraction (book-enrichment.ts).
+  app.native.answer("library_books_needing_extraction", []);
+  return state;
+}
+
+test("a library the store cannot read is an error with a retry, never the empty shelf's invitation", async () => {
+  app.native.fail("library_load", "db/locked", "database is locked");
+  app.native.answer("library_list_collections", []);
+  await app.render(<Shelf />);
+
+  const alert = await app.screen.findByRole("alert");
+  expect(alert.textContent).toContain("Couldn't read your library");
+  // In the app's words, not the store's.
+  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).not.toContain("database is locked");
+  expect(app.screen.queryByText("Import your first book")).toBeNull();
+  // The failure is on the page; a toast on top would say it twice.
+  expect(app.screen.queryByRole("status")).toBeNull();
+
+  storeLibrary([row("walden", "Walden")]);
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+  expect(await app.screen.findByRole("button", { name: "Info about Walden" })).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
+});

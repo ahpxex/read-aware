@@ -15,7 +15,8 @@
     "importTitle": "Importieren",
     "emptyTitle": "Importiere dein erstes Buch",
     "emptyCollection": "Keine Bücher in dieser Sammlung.",
-    "nothingToShow": "Nichts anzuzeigen."
+    "nothingToShow": "Nichts anzuzeigen.",
+    "loadFailed": "Die Bibliothek konnte nicht gelesen werden"
   },
   "importNotice": {
     "duplicate_one": "„{{title}}“ ist bereits in deiner Bibliothek.",

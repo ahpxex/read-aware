@@ -14,7 +14,8 @@
     "importTitle": "インポート",
     "emptyTitle": "最初の本をインポート",
     "emptyCollection": "このコレクションには本がありません。",
-    "nothingToShow": "表示するものがありません。"
+    "nothingToShow": "表示するものがありません。",
+    "loadFailed": "ライブラリを読み込めませんでした"
   },
   "importNotice": {
     "duplicate_other": "すでにライブラリにある{{count}}冊の本をスキップしました。",

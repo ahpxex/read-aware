@@ -17,6 +17,7 @@ import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
 import { installRelay, type NetworkFault, type Peer, type RelayRoute, type TestRelay } from "@tests/helpers/sync-relay";
 import { SyncLimitToast } from "@/components/SyncLimitToast";
 import { SyncIndicator } from "@/features/sync";
+import { localDeviceId } from "@/platform/domain-events";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { SettingsDialog } from "../SettingsDialog";
@@ -154,7 +155,9 @@ test("a sync run reads the same in the header and on Data & Sync, from sending t
 }, 15_000);
 
 test("the header popover kept open through a run says what the run moved", async () => {
-  device.queue(note("evt-1", 1_755_000_000_001));
+  // This device's own change, stamped with the identity the app runs as: the
+  // app reads it once per process, so an earlier suite may have set another.
+  device.queue(note("evt-1", 1_755_000_000_001, await localDeviceId()));
   const phone = await signedIn();
   await phone.push([
     note("evt-a", 1_755_000_000_000, "device-phone"),

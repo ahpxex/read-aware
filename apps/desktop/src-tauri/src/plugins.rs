@@ -30,6 +30,49 @@ pub struct PluginEntry {
     pub builtin: bool,
 }
 
+/// One plugin on this device, as `plugins_list` reports it.
+#[derive(Serialize, Clone)]
+#[serde(untagged)]
+pub enum PluginListEntry {
+    /// Its files are installed.
+    Installed(PluginEntry),
+    /// Its files are gone but it still holds data here that uninstalling
+    /// clears: an uninstall removed the files and could not clear the data.
+    /// It is listed so that uninstalling it again can finish.
+    FilesRemoved(PluginLeftover),
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginLeftover {
+    pub id: String,
+    /// Always true: tells this entry from an installed one on the wire.
+    pub files_removed: bool,
+}
+
+impl PluginListEntry {
+    fn id(&self) -> &str {
+        match self {
+            Self::Installed(entry) => &entry.id,
+            Self::FilesRemoved(leftover) => &leftover.id,
+        }
+    }
+}
+
+/// The plugins holding data here (`plugin_data_owners`) that have no files
+/// among `entries` and whose id may still be listed (a retired id's data
+/// belongs to the migration that adopts it).
+fn leftovers(owners: Vec<String>, entries: &[PluginEntry]) -> Vec<PluginLeftover> {
+    owners
+        .into_iter()
+        .filter(|id| !retired_plugin_id(id) && !entries.iter().any(|entry| &entry.id == id))
+        .map(|id| PluginLeftover {
+            id,
+            files_removed: true,
+        })
+        .collect()
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginCandidate {
@@ -229,7 +272,7 @@ fn is_bundled_at(root: Option<&bundled::BundledRoot>, id: &str) -> bool {
 }
 
 #[tauri::command]
-pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginEntry>, CommandError> {
+pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginListEntry>, CommandError> {
     blocking("plugins_list", move || {
         let mut entries: Vec<PluginEntry> = Vec::new();
         let user_plugins = plugins_dir(&app)?;
@@ -254,8 +297,19 @@ pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginEntry>, Com
             }
         }
         list_plugin_dirs(&user_plugins, false, &mut entries);
-        entries.sort_by(|a, b| a.id.cmp(&b.id));
-        Ok(entries)
+        let owners = {
+            let db = app.state::<crate::storage::Db>();
+            let conn = db.0.lock()?;
+            crate::storage::plugin_data_owners(&conn)?
+        };
+        let leftovers = leftovers(owners, &entries);
+        let mut listed: Vec<PluginListEntry> = entries
+            .into_iter()
+            .map(PluginListEntry::Installed)
+            .chain(leftovers.into_iter().map(PluginListEntry::FilesRemoved))
+            .collect();
+        listed.sort_by(|a, b| a.id().cmp(b.id()));
+        Ok(listed)
     })
     .await
 }
@@ -952,6 +1006,38 @@ mod tests {
         assert_eq!(
             entries.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
             ["sample"]
+        );
+    }
+
+    #[test]
+    fn plugins_with_data_but_no_files_are_listed_as_files_removed() {
+        let temp = tempfile::tempdir().unwrap();
+        let plugins = temp.path();
+        write_plugin(&plugins.join("sample"), "sample", "1.0.0");
+        let mut entries = Vec::new();
+        list_plugin_dirs(plugins, false, &mut entries);
+
+        let owners = ["jumper", "sample", "word-count"]
+            .map(String::from)
+            .to_vec();
+
+        // An installed plugin's data is its own; a retired id's is adopted by
+        // its migration; only the plugin whose files are gone is a leftover.
+        assert_eq!(
+            leftovers(owners, &entries),
+            [PluginLeftover {
+                id: "word-count".into(),
+                files_removed: true
+            }]
+        );
+        let wire = serde_json::to_value(PluginListEntry::FilesRemoved(PluginLeftover {
+            id: "word-count".into(),
+            files_removed: true,
+        }))
+        .unwrap();
+        assert_eq!(
+            wire,
+            serde_json::json!({ "id": "word-count", "filesRemoved": true })
         );
     }
 

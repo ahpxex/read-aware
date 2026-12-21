@@ -15,7 +15,7 @@ import { describeError } from "@/i18n";
 import { localKV } from "@/platform/local-store";
 import { installedPluginsAtom, type InstalledPlugin } from "@/features/plugins";
 import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
-import { setPluginEnabled, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
+import { readInstalledPlugins, setPluginEnabled, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 
 let app: AppDom;
@@ -67,9 +67,9 @@ async function running() {
   await app.render(<PluginPage />);
 }
 
-async function confirmUninstall() {
+async function confirmUninstall(name = "Word Count") {
   await app.user.click(app.screen.getByRole("button", { name: "Uninstall" }));
-  const dialog = await app.screen.findByRole("dialog", { name: "Uninstall Word Count?" });
+  const dialog = await app.screen.findByRole("dialog", { name: `Uninstall ${name}?` });
   const confirm = app.screen.getAllByRole("button", { name: "Uninstall" }).find((button) => dialog.contains(button));
   await app.user.click(confirm!);
 }
@@ -140,4 +140,32 @@ test("an uninstall whose data the store will not clear leaves the plugin stopped
   expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }, { pluginId: "word-count" }]);
   expect(JSON.parse(localKV.getItem(ENABLED)!)).toEqual({});
   expect(JSON.parse(localKV.getItem(PINS)!)).toEqual([]);
+});
+
+test("a plugin whose files an earlier uninstall removed but whose data it kept is still listed after a restart, and uninstalling it again clears the data", async () => {
+  app.native.answer("set_kv", null).answer("delete_kv", null);
+  // The app was restarted: the shell finds no files for Word Count, only its data.
+  app.native.answer("plugins_list", [{ id: "word-count", filesRemoved: true }]);
+
+  const listed = await readInstalledPlugins();
+
+  // Listed under its id (its manifest went with its files), not running, and why.
+  expect(listed).toMatchObject([
+    { manifest: { id: "word-count", name: "word-count" }, enabled: false, builtin: false },
+  ]);
+  expect(describeError(listed[0]!.error).body).toBe(
+    "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
+  );
+  getDefaultStore().set(installedPluginsAtom, listed);
+  // Nothing is left to run.
+  await expect(setPluginEnabled("word-count", true)).rejects.toMatchObject({ code: "plugin/uninstall-incomplete" });
+  expect(sandboxes.running("word-count")).toBe(false);
+  await app.render(<PluginPage />);
+  app.native.answer("plugins_uninstall", null).answer("plugin_docs_clear", null);
+
+  await confirmUninstall("word-count");
+
+  await app.screen.findByText("Back on Plugins");
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }]);
+  expect(getDefaultStore().get(installedPluginsAtom)).toEqual([]);
 });

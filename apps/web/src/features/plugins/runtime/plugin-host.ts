@@ -154,9 +154,9 @@ export async function initializePlugins(): Promise<void> {
     // Advisory only — minAppVersion checks degrade to permissive.
   }
 
-  let entries;
+  let installed: InstalledPlugin[];
   try {
-    entries = await listPluginEntries();
+    installed = await readInstalledPlugins();
   } catch (error) {
     log.error("failed to enumerate installed plugins", error);
     // The failure is not remembered for the session: Settings → Plugins shows
@@ -176,8 +176,53 @@ export async function initializePlugins(): Promise<void> {
     log.error("virtual book binding recovery failed; registry preserved", error);
   }
 
+  setInstalledPlugins(installed, origin);
+
+  await Promise.all(
+    installed
+      .filter((plugin) => plugin.enabled && !plugin.error)
+      .map((plugin) => activatePlugin(plugin.manifest, origin)),
+  );
+  markPluginsReady();
+  // From here on the shell rings reminders only while a plugin provides them.
+  publishRemindersProvider();
+
+  // Any deletion path (shelf UI included) must release the virtual-book
+  // binding, or the registry leaks dead entries.
+  onAppEvent("book-removed", ({ bookId }) => unbindVirtualBook(bookId));
+
+  // Fallback teardown for an uncoordinated exit — disposables run synchronously;
+  // async deactivate() work races the process. The coordinated path is shutdownPlugins().
+  window.addEventListener("pagehide", () => {
+    for (const id of [...active.keys()]) void deactivatePlugin(id);
+  });
+}
+
+/** What a plugin listed without a readable manifest is shown as: its id. */
+function placeholderManifest(id: string): PluginManifest {
+  return { id, name: id, version: "0.0.0", schemaVersion: 1, requires: {} };
+}
+
+/**
+ * The plugins on this device as the shell lists them, as Settings shows them:
+ * each installed one with its saved state, a folder that cannot be read as
+ * broken, and one whose uninstall removed its files but not its data as
+ * partly uninstalled, so uninstalling it again finishes the job (its data
+ * outlives a restart; it must not be orphaned once its files are gone).
+ */
+export async function readInstalledPlugins(): Promise<InstalledPlugin[]> {
+  const entries = await listPluginEntries();
   const installed: InstalledPlugin[] = [];
   for (const entry of entries) {
+    if ("filesRemoved" in entry) {
+      installed.push({
+        manifest: placeholderManifest(entry.id),
+        enabled: false,
+        builtin: false,
+        error: new AppError(ERR_PLUGIN_UNINSTALL_INCOMPLETE, `"${entry.id}" has no files but kept its data`),
+      });
+      continue;
+    }
     try {
       const manifest = parseManifestJson(entry.manifest);
       if (manifest.id !== entry.id) {
@@ -201,39 +246,10 @@ export async function initializePlugins(): Promise<void> {
       });
     } catch (error) {
       // Keep the broken folder visible in settings instead of hiding it.
-      installed.push({
-        manifest: {
-          id: entry.id,
-          name: entry.id,
-          version: "0.0.0",
-          schemaVersion: 1,
-          requires: {},
-        },
-        enabled: false,
-        error: toError(error),
-      });
+      installed.push({ manifest: placeholderManifest(entry.id), enabled: false, error: toError(error) });
     }
   }
-  setInstalledPlugins(installed, origin);
-
-  await Promise.all(
-    installed
-      .filter((plugin) => plugin.enabled && !plugin.error)
-      .map((plugin) => activatePlugin(plugin.manifest, origin)),
-  );
-  markPluginsReady();
-  // From here on the shell rings reminders only while a plugin provides them.
-  publishRemindersProvider();
-
-  // Any deletion path (shelf UI included) must release the virtual-book
-  // binding, or the registry leaks dead entries.
-  onAppEvent("book-removed", ({ bookId }) => unbindVirtualBook(bookId));
-
-  // Fallback teardown for an uncoordinated exit — disposables run synchronously;
-  // async deactivate() work races the process. The coordinated path is shutdownPlugins().
-  window.addEventListener("pagehide", () => {
-    for (const id of [...active.keys()]) void deactivatePlugin(id);
-  });
+  return installed;
 }
 
 /** Coordinated shutdown: quiesce every active plugin so Worker writes reach native storage

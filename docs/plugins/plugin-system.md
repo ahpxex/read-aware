@@ -7137,6 +7137,11 @@ user configuration.
 If its files are removed but its documents cannot be cleared, the plugin stays
 listed as not running with `plugin/uninstall-incomplete`, so uninstalling it
 again finishes the job; until then it cannot be turned on or given book access.
+The listing comes from the data as well as the files: after a restart,
+`plugins_list` reports every plugin that still holds documents (assets
+included) or durable jobs but has no files as `{ id, filesRemoved: true }`, and
+Settings lists it under its id in the same state, so its data is never
+orphaned. A retired id's data is left to the migration that adopts it.
 
 ## 13. First-Party Coverage
 

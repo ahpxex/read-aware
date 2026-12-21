@@ -10,8 +10,18 @@ import type { PluginDocumentChange, PluginDocumentCommit } from "@read-aware/plu
 /** A plugin folder on disk: its id (folder name) and raw manifest text. */
 export type PluginDiskEntry = { id: string; manifest: string; builtin?: boolean };
 
-export function listPluginEntries(): Promise<PluginDiskEntry[]> {
-  return invoke<PluginDiskEntry[]>("plugins_list");
+/**
+ * A plugin whose files are gone but which still holds data on this device
+ * that uninstalling clears: an uninstall removed its files and could not
+ * clear its data. It is listed so that uninstalling it again can finish.
+ */
+export type PluginLeftoverEntry = { id: string; filesRemoved: true };
+
+/** The plugins on this device: those installed, and those only their data is left of. */
+export type PluginListEntry = PluginDiskEntry | PluginLeftoverEntry;
+
+export function listPluginEntries(): Promise<PluginListEntry[]> {
+  return invoke<PluginListEntry[]>("plugins_list");
 }
 
 export type PluginCandidateDiskEntry = {

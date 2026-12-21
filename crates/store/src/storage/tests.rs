@@ -3054,6 +3054,47 @@ fn plugin_document_snapshot_restores_the_pre_update_state_atomically() {
 }
 
 #[test]
+fn plugin_data_owners_are_the_plugins_whose_uninstall_has_data_to_clear() {
+    let mut conn = migrated_conn();
+    conn.execute_batch(
+        "INSERT INTO plugin_documents (plugin_id, collection, id, json, updated_at)
+           VALUES ('word-count', 'counts', 'b1', '{}', '2026-01-01T00:00:00Z'),
+                  ('word-count', 'counts', 'b2', '{}', '2026-01-01T00:00:00Z');
+         INSERT INTO durable_jobs (owner, id, plan_json, state_json, revision, created_at, updated_at)
+           VALUES ('plugin:rss-reader', 'fetch', '{}', '{}', 'r', 'now', 'now'),
+                  ('host:library', 'scan', '{}', '{}', 'r', 'now', 'now');
+         INSERT INTO atomic_receipts (owner, id, request_hash, metadata_json, receipt_json, revisions_json)
+           VALUES ('plugin:only-receipts', 'one', 'h', '{}', '{}', '{}');",
+    )
+    .unwrap();
+    // A row under an id no plugin could have is not a plugin's.
+    conn.execute(
+        "INSERT INTO plugin_documents (plugin_id, collection, id, json, updated_at)
+           VALUES ('../x', 'items', 'a', '{}', 'now')",
+        [],
+    )
+    .unwrap();
+
+    assert_eq!(
+        plugin_data_owners(&conn).unwrap(),
+        ["rss-reader", "word-count"]
+    );
+
+    let tx = conn.transaction().unwrap();
+    clear_plugin_data(&tx, "word-count").unwrap();
+    clear_plugin_data(&tx, "rss-reader").unwrap();
+    tx.commit().unwrap();
+    assert!(plugin_data_owners(&conn).unwrap().is_empty());
+    assert_eq!(
+        scalar::<i64>(
+            &conn,
+            "SELECT count(*) FROM durable_jobs WHERE owner='host:library'"
+        ),
+        1
+    );
+}
+
+#[test]
 fn kv_batch_commits_all_records_or_rolls_back() {
     let mut conn = migrated_conn();
     set_kv_batch_inner(&mut conn, vec![("first".into(), Some("original".into()))]).unwrap();

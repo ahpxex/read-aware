@@ -189,3 +189,57 @@ pub fn replace_plugin_documents(
     }
     Ok(())
 }
+
+// --- What uninstalling a plugin clears ---
+
+/// Clears what a plugin keeps on this device beyond its settings: its
+/// document collections (assets included), their generations, its receipts,
+/// durable jobs and change cursors, and the change log of its documents.
+/// Settings (KV), credentials and schema metadata stay, so a reinstall
+/// recovers them. The caller commits the transaction.
+pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), CommandError> {
+    let owner = format!("plugin:{plugin_id}");
+    tx.execute(
+        "DELETE FROM plugin_documents WHERE plugin_id = ?1",
+        params![plugin_id],
+    )?;
+    tx.execute(
+        "DELETE FROM plugin_document_generations WHERE plugin_id = ?1",
+        params![plugin_id],
+    )?;
+    tx.execute(
+        "DELETE FROM atomic_receipts WHERE owner = ?1",
+        params![owner],
+    )?;
+    tx.execute("DELETE FROM durable_jobs WHERE owner = ?1", params![owner])?;
+    tx.execute(
+        "DELETE FROM capability_change_cursors WHERE owner = ?1",
+        params![owner],
+    )?;
+    tx.execute(
+        "DELETE FROM capability_changes WHERE plugin_id = ?1",
+        params![plugin_id],
+    )?;
+    Ok(())
+}
+
+/// The plugins that still hold data here which uninstalling would clear:
+/// documents (assets included) or durable jobs, the data and the work a
+/// plugin left. A plugin among them whose files are gone is one whose
+/// uninstall removed its files but could not clear its data, listed so that
+/// uninstalling it again can finish. Bookkeeping that outlives a plugin's
+/// documents by design (the change log, receipts) does not count.
+pub fn plugin_data_owners(conn: &Connection) -> Result<Vec<String>, CommandError> {
+    let mut stmt = conn.prepare(
+        "SELECT plugin_id FROM plugin_documents
+         UNION SELECT substr(owner, 8) FROM durable_jobs WHERE substr(owner, 1, 7) = 'plugin:'
+         ORDER BY 1",
+    )?;
+    let owners = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(owners
+        .into_iter()
+        .filter(|id| crate::plugin_id::valid_plugin_id(id))
+        .collect())
+}

@@ -1,6 +1,6 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PluginDocumentChange } from "@read-aware/plugin-types";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { createPluginDocuments, normalizeDocumentChanges } from "./plugin-documents";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { AppError } from "@read-aware/core";
@@ -8,6 +8,11 @@ import { describeError } from "@/i18n/describe-error";
 import { initI18n } from "@/i18n";
 
 const revision = "a".repeat(32);
+let native: NativeShell;
+beforeEach(() => {
+  native = installNativeShell();
+});
+afterEach(() => native.restore());
 const change: PluginDocumentChange = {
   kind: "put",
   collection: "words",
@@ -72,7 +77,7 @@ test("private document context projects page data, conflict and corruption witho
   const lifecycle = new PluginLifecycleController([]);
   lifecycle.promote();
   const docs = createPluginDocuments("owner", lifecycle);
-  const invoke = spyOn(ipc, "invoke").mockResolvedValue({
+  native.answer("plugin_docs_page", {
     status: "ready",
     items: [{ id: "hello", json: '{"word":"hello"}', updatedAt: "now", revision }],
     nextCursor: "cursor",
@@ -85,20 +90,23 @@ test("private document context projects page data, conflict and corruption witho
       ],
       nextCursor: "cursor",
     });
-    expect(invoke).toHaveBeenLastCalledWith("plugin_docs_page", {
-      pluginId: "owner",
-      collection: "words",
-      query: { limit: 50, bookId: undefined, oldestFirst: undefined, cursor: undefined },
+    expect(native.calls.at(-1)).toEqual({
+      command: "plugin_docs_page",
+      args: {
+        pluginId: "owner",
+        collection: "words",
+        query: { limit: 50, bookId: undefined, oldestFirst: undefined, cursor: undefined },
+      },
     });
-    invoke.mockResolvedValue({ status: "stale-cursor" });
+    native.answer("plugin_docs_page", { status: "stale-cursor" });
     expect(await docs.collection("words").page({ cursor: "cursor" })).toEqual({ status: "stale-cursor" });
-    invoke.mockResolvedValue({ status: "conflict", index: 0 });
+    native.answer("plugin_docs_apply", { status: "conflict", index: 0 });
     expect(await docs.applyDocuments([change])).toEqual({ status: "conflict", index: 0 });
-    expect(invoke.mock.calls.at(-1)?.[1]).toMatchObject({
+    expect(native.calls.at(-1)?.args).toMatchObject({
       pluginId: "owner",
       changes: [{ collection: "words", json: '{"word":"hello"}', expectedRevision: null }],
     });
-    invoke.mockResolvedValue({ id: "broken", json: "bad", updatedAt: "now", revision });
+    native.answer("plugin_docs_get", { id: "broken", json: "bad", updatedAt: "now", revision });
     await expect(docs.collection("words").get("broken")).rejects.toMatchObject({ code: "db/error" });
     expect(() => docs.collection("words").page({ limit: 201 })).toThrow();
     expect(() => docs.collection("words").page({ cursor: "" })).toThrow();
@@ -108,48 +116,43 @@ test("private document context projects page data, conflict and corruption witho
   } finally {
     lifecycle.stop();
     await lifecycle.drainCleanups();
-    invoke.mockRestore();
   }
 });
 
 test("accepted document transactions drain on retirement; activation cannot write, migration can", async () => {
   const lifecycle = new PluginLifecycleController([]);
   const docs = createPluginDocuments("owner", lifecycle);
-  const invoke = spyOn(ipc, "invoke");
   let finish!: (value: unknown) => void;
-  invoke.mockImplementation(
+  native.answer(
+    "plugin_docs_apply",
     () =>
       new Promise((resolve) => {
         finish = resolve;
-      }) as never,
+      }),
   );
-  try {
-    expect(() => docs.applyDocuments([change])).toThrow("activating");
-    expect(invoke).not.toHaveBeenCalled();
-    lifecycle.beginMigration();
-    const write = docs.applyDocuments([change]);
-    lifecycle.stop();
-    let drained = false;
-    const drain = lifecycle.drainStorageWrites().then(() => {
-      drained = true;
-    });
-    await Promise.resolve();
-    expect(drained).toBe(false);
-    expect(() => docs.applyDocuments([change])).toThrow("stopped");
-    expect(() => docs.collection("words").page()).toThrow("stop");
-    finish({ status: "applied", documents: [{ collection: "words", id: "hello", revision }] });
-    expect((await write).status).toBe("applied");
-    await drain;
-    expect(drained).toBe(true);
-  } finally {
-    invoke.mockRestore();
-  }
+  expect(() => docs.applyDocuments([change])).toThrow("activating");
+  expect(native.calls).toEqual([]);
+  lifecycle.beginMigration();
+  const write = docs.applyDocuments([change]);
+  lifecycle.stop();
+  let drained = false;
+  const drain = lifecycle.drainStorageWrites().then(() => {
+    drained = true;
+  });
+  await Promise.resolve();
+  expect(drained).toBe(false);
+  expect(() => docs.applyDocuments([change])).toThrow("stopped");
+  expect(() => docs.collection("words").page()).toThrow("stop");
+  finish({ status: "applied", documents: [{ collection: "words", id: "hello", revision }] });
+  expect((await write).status).toBe("applied");
+  await drain;
+  expect(drained).toBe(true);
 });
 
 test("document observation snapshots its validated query and preserves private namespace", async () => {
   const lifecycle = new PluginLifecycleController([]),
     docs = createPluginDocuments("owner", lifecycle);
-  const invoke = spyOn(ipc, "invoke").mockResolvedValue({ status: "stale-cursor" });
+  native.answer("plugin_docs_page", { status: "stale-cursor" });
   const events: unknown[] = [],
     filter = { bookId: "book", cursor: "seen", limit: 3, query: "École 中文" };
   try {
@@ -167,14 +170,16 @@ test("document observation snapshots its validated query and preserves private n
     filter.bookId = "changed";
     filter.cursor = "new";
     filter.query = "changed";
-    expect(invoke).not.toHaveBeenCalled();
+    expect(native.calls).toEqual([]);
     lifecycle.promote();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(invoke).toHaveBeenCalledWith("plugin_docs_page", {
-      pluginId: "owner",
-      collection: "words",
-      query: { bookId: "book", cursor: "seen", limit: 3, oldestFirst: undefined, query: "École 中文" },
-    });
+    expect(native.callsTo("plugin_docs_page")).toEqual([
+      {
+        pluginId: "owner",
+        collection: "words",
+        query: { bookId: "book", cursor: "seen", limit: 3, oldestFirst: undefined, query: "École 中文" },
+      },
+    ]);
     expect(events).toEqual([
       { sequence: 1, status: "ready", result: { kind: "page", page: { status: "stale-cursor" } } },
     ]);
@@ -182,6 +187,5 @@ test("document observation snapshots its validated query and preserves private n
   } finally {
     lifecycle.stop();
     await lifecycle.drainCleanups();
-    invoke.mockRestore();
   }
 });

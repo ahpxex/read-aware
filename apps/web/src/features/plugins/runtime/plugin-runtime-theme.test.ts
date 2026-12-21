@@ -1,8 +1,8 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { PluginManifest, PluginRuntimeTheme } from "@read-aware/plugin-types";
 import { ResourceOwner } from "@/services/resource-owner";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { pluginThemesAtom, pluginSettingsPagesAtom, registerThemeContribution } from "../state/plugin-store";
 import { buildPluginContext } from "./plugin-context";
 import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
@@ -27,8 +27,14 @@ const input: PluginRuntimeTheme = {
   readerBackground: { assetKey: "picture", assetRevision: "a".repeat(32), opacity: 0.25, dim: 0.1 },
 };
 const cleanups: (() => void)[] = [];
+let native: NativeShell;
+beforeEach(() => {
+  // A promoted plugin recovers its durable jobs; these have none.
+  native = installNativeShell().answer("durable_job_list", []);
+});
 afterEach(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+  native.restore();
 });
 function fixture(permissions = manifest.permissions) {
   const runtime = buildPluginContext({ ...manifest, permissions }, "0.6.7", []);
@@ -36,7 +42,7 @@ function fixture(permissions = manifest.permissions) {
   return runtime;
 }
 function images() {
-  const invoke = spyOn(ipc, "invoke").mockResolvedValue({ id: "native" });
+  native.answer("resource_open_plugin_asset", { id: "native" });
   const open = spyOn(ResourceOwner.prototype, "importAsset").mockImplementation(async (read) => {
     await read();
     return {
@@ -56,9 +62,9 @@ function images() {
   const create = spyOn(URL, "createObjectURL").mockImplementation(() => `blob:background-${Math.random()}`);
   const revoke = spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   cleanups.push(() => {
-    for (const mock of [invoke, open, preview, release, create, revoke]) mock.mockRestore();
+    for (const mock of [open, preview, release, create, revoke]) mock.mockRestore();
   });
-  return { invoke, preview, release, create, revoke };
+  return { preview, release, create, revoke };
 }
 
 test("runtime image themes are permission-gated and discoverable through the Worker context", () => {
@@ -70,11 +76,9 @@ test("owned assets decode before staged publication; replacement and disposal re
   const mocks = images();
   const runtime = fixture();
   const first = await runtime.context.contributions.themes!.register(input);
-  expect(mocks.invoke).toHaveBeenCalledWith("resource_open_plugin_asset", {
-    pluginId: manifest.id,
-    key: "picture",
-    expectedRevision: "a".repeat(32),
-  });
+  expect(native.callsTo("resource_open_plugin_asset")).toEqual([
+    { pluginId: manifest.id, key: "picture", expectedRevision: "a".repeat(32) },
+  ]);
   expect(mocks.release).toHaveBeenCalledWith("owned");
   expect(mocks.create).not.toHaveBeenCalled();
   runtime.lifecycle.promote();

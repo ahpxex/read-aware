@@ -23,7 +23,7 @@ import * as entityDomain from "@/domain/entity-registry";
 import * as identityDomain from "@/domain/identity-consolidation";
 import * as contextAccess from "@/domain/context-bundle-access";
 import { AppError } from "@read-aware/core";
-import * as storagePolicyIpc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { identityHost } from "@tests/helpers/identity-host";
 import { deferred, entityHost, entityRevision } from "@tests/helpers/entity-host";
 import { PLUGIN_WIRE_LIMITS } from "./plugin-wire-budget";
@@ -99,7 +99,10 @@ test("storage policy Worker RPC stamps its own namespace and propagates storage 
     documents: { items: 3, valueBytes: 4 },
     assets: { items: 0, valueBytes: 0 },
   };
-  const native = spyOn(storagePolicyIpc, "invoke").mockResolvedValue(usage);
+  const native = installNativeShell()
+    // The promoted plugin recovers its durable jobs; it has none.
+    .answer("durable_job_list", [])
+    .answer("plugin_storage_usage", usage);
   const { worker, close } = await hostFixture();
   try {
     await worker.deliver({
@@ -108,17 +111,17 @@ test("storage policy Worker RPC stamps its own namespace and propagates storage 
       method: "services.storage.policy",
       args: worker.callbacks.encode([{ pluginId: "foreign" }]),
     });
-    expect(native).toHaveBeenLastCalledWith("plugin_storage_usage", { pluginId: "callback-host-test" });
+    expect(native.callsTo("plugin_storage_usage")).toEqual([{ pluginId: "callback-host-test" }]);
     expect(worker.sent.find((m) => m.t === "result" && m.id === 998)).toMatchObject({
       ok: true,
       value: { usage, syncStatus: "not-measured" },
     });
-    native.mockRejectedValue(new AppError("db/locked", "Storage locked"));
+    native.fail("plugin_storage_usage", "db/locked", "Storage locked");
     await worker.deliver({ t: "call", id: 999, method: "services.storage.policy", args: worker.callbacks.encode([]) });
     expect(worker.sent.find((m) => m.t === "result" && m.id === 999)).toMatchObject({ ok: false, code: "db/locked" });
   } finally {
     await close();
-    native.mockRestore();
+    native.restore();
   }
 });
 
@@ -1762,7 +1765,10 @@ test("ordinary API arguments can transfer callback ownership to a live view with
 
 test("plugin failures crossing the Worker boundary name the plugin in the log", async () => {
   const warn = spyOn(console, "warn").mockImplementation(() => {});
-  const native = spyOn(storagePolicyIpc, "invoke").mockRejectedValue(new AppError("db/locked", "Storage locked"));
+  const native = installNativeShell()
+    // The promoted plugin recovers its durable jobs; it has none.
+    .answer("durable_job_list", [])
+    .fail("plugin_storage_usage", "db/locked", "Storage locked");
   const { worker, close } = await hostFixture();
   try {
     // A host service the plugin called fails: logged once, with the host error, at the boundary.
@@ -1808,7 +1814,7 @@ test("plugin failures crossing the Worker boundary name the plugin in the log", 
     });
   } finally {
     await close();
-    native.mockRestore();
+    native.restore();
     warn.mockRestore();
   }
 });

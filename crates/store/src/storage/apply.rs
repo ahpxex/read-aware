@@ -543,8 +543,13 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
         // starring — regrouping a shelf is not reading activity.
         "book.addedToCollection" => {
             let id = require(p, "bookId", t)?;
+            // Only into a collection that exists: another device may have
+            // removed it before this filing (in log order), and a book filed
+            // in a removed collection would be on no shelf at all. The book
+            // stays where it was, as the removal had left it.
             tx.execute(
-                "UPDATE books SET collection_id = ?2 WHERE id = ?1",
+                "UPDATE books SET collection_id = ?2
+                  WHERE id = ?1 AND EXISTS (SELECT 1 FROM collections WHERE id = ?2)",
                 params![id, require(p, "collectionId", t)?],
             )?;
         }

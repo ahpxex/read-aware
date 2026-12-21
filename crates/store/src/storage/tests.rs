@@ -4922,3 +4922,69 @@ fn several_books_are_read_at_once_and_unknown_ids_are_left_out() {
     assert_eq!(titles, ["One", "Three"]);
     assert!(get_books_inner(&conn, &[]).unwrap().is_empty());
 }
+
+// ─── Found by the model-based sync tests (sync_model_tests.rs) ──────────────
+//
+// Each case below is a minimal interleaving the random schedules shrank to:
+// two devices act apart, then exchange their logs in both directions.
+
+/// Both devices end up holding the union of their logs: A takes B's events
+/// (the incremental path or a replay, whichever the stamps call for), and B
+/// takes A's.
+fn exchange(a: &mut Connection, b: &mut Connection) {
+    let from_b = all_events(b);
+    let from_a = all_events(a);
+    apply_remote_events_inner(a, &from_b).unwrap();
+    apply_remote_events_inner(b, &from_a).unwrap();
+}
+
+#[test]
+fn a_book_filed_into_a_collection_another_device_removed_stays_on_a_shelf() {
+    let mut a = migrated_conn();
+    let mut b = migrated_conn();
+    let shared = [
+        imported("e1", 1_000, "b1", "Dune"),
+        ev(
+            "e2",
+            1_100,
+            "collection.created",
+            serde_json::json!({ "collectionId": "c1", "name": "Sci-fi" }),
+        ),
+    ];
+    commit_events_inner(&mut a, &shared).unwrap();
+    apply_remote_events_inner(&mut b, &shared).unwrap();
+    // A removes the collection; B, not having seen that, files the book in it
+    // a moment later.
+    commit_events_inner(
+        &mut a,
+        &[ev_on(
+            "device-a",
+            "a1",
+            2_000,
+            "collection.removed",
+            serde_json::json!({ "collectionId": "c1" }),
+        )],
+    )
+    .unwrap();
+    commit_events_inner(
+        &mut b,
+        &[ev_on(
+            "device-b",
+            "b1",
+            3_000,
+            "book.addedToCollection",
+            serde_json::json!({ "bookId": "b1", "collectionId": "c1" }),
+        )],
+    )
+    .unwrap();
+    exchange(&mut a, &mut b);
+    for conn in [&a, &b] {
+        assert_eq!(scalar::<i64>(conn, "SELECT COUNT(*) FROM collections"), 0);
+        // Unfiled, so the shelf still shows it — not filed in a ghost.
+        assert_eq!(
+            scalar::<Option<String>>(conn, "SELECT collection_id FROM books WHERE id = 'b1'"),
+            None
+        );
+    }
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+}

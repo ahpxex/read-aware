@@ -48,7 +48,7 @@ export function useAgentThreads(): AgentThreads {
   useEffect(() => {
     const lifetime = new AbortController();
     const conversations = userDomain.conversations;
-    // Reads can overlap (the first one and a change's re-read); only the
+    // Reads can overlap (a retry's and a change's re-read); only the
     // latest one started may land, so a slow older read never overwrites it.
     let latest = 0;
     const load = async () => {
@@ -68,7 +68,7 @@ export function useAgentThreads(): AgentThreads {
       }
     };
     setLoading(true);
-    void load();
+    // The observation's first invalidation is the initial read.
     const stop = conversations.events.observeInvalidation(load);
     return () => {
       lifetime.abort();

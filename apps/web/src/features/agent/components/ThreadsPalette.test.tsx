@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
+import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { activeGlobalThreadAtom } from "@/features/ai";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
@@ -111,4 +112,12 @@ test("a delete that lands after the reader opened another thread leaves them on 
   await act(async () => land());
 
   expect(getDefaultStore().get(activeGlobalThreadAtom)).toBe("thread-poems");
+});
+
+test("opening the palette reads the threads once", async () => {
+  await openPalette([summary("thread-shelf", "Books by Martin Fowler")]);
+  await app.screen.findByRole("option", { name: /Books by Martin Fowler/ });
+  await wait(0);
+
+  expect(app.native.callsTo("ai_chat_list")).toHaveLength(1);
 });

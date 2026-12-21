@@ -34,8 +34,10 @@ async function withHook(
   let call = 0;
   const list = spyOn(conversations.queries, "listThreads").mockImplementation(() => reads[call++]!());
   let handler: Invalidate | null = null;
+  // As the domain's observation does, the first delivery is the initial read.
   const observe = spyOn(conversations.events, "observeInvalidation").mockImplementation((next) => {
     handler = next;
+    queueMicrotask(() => void handler?.({ revision: 0, source: "initial" } as never));
     return () => {
       handler = null;
     };

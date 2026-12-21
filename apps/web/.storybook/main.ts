@@ -9,7 +9,13 @@ const config: StorybookConfig = {
     "../src/**/*.mdx",
     "../src/**/*.stories.@(ts|tsx)",
   ],
-  addons: ["@storybook/addon-a11y", "@storybook/addon-docs", "@storybook/addon-onboarding"],
+  addons: [
+    "@storybook/addon-a11y",
+    "@storybook/addon-docs",
+    "@storybook/addon-onboarding",
+    // Runs every story as a test in Chromium (vitest.config.ts, `bun run test:stories`).
+    "@storybook/addon-vitest",
+  ],
   framework: "@storybook/react-vite",
   viteFinal: async (config) => {
     const { default: tailwindcss } = await import("@tailwindcss/vite");

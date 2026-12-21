@@ -56,6 +56,22 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
         run: bun run test:runtime
 
+  stories:
+    name: every story rendered and played in Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - name: Install the Chromium the story tests run in
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Render each story, run its play function and its a11y checks
+        working-directory: apps/web
+        run: bun run test:stories
+
   rust:
     name: rustfmt, clippy and native tests (Linux)
     runs-on: ubuntu-24.04

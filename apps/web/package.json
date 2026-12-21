@@ -14,6 +14,7 @@
     "typecheck": "bun run check:foliate && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p scripts && bun run typecheck:tests && tsc --noEmit -p .storybook",
     "typecheck:tests": "tsc --noEmit -p tests/tsconfig.json",
     "test:runtime": "bun scripts/run-runtime-regressions.ts",
+    "test:stories": "bun run build:foliate && vitest run --project storybook",
     "eval": "bun scripts/agent-evals.ts",
     "eval:snapshots": "bun scripts/agent-evals.ts snapshots",
     "test:desktop-contracts": "bun test tests/plugin-worker-fixtures.test.ts src/features/plugins/runtime/plugin-sandbox.integration.test.ts",
@@ -63,6 +64,7 @@
     "@storybook/addon-a11y": "^10.6.5",
     "@storybook/addon-docs": "^10.6.5",
     "@storybook/addon-onboarding": "^10.6.5",
+    "@storybook/addon-vitest": "10.6.5",
     "@storybook/react-vite": "^10.6.5",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-plugin": "^1.168.48",
@@ -73,15 +75,18 @@
     "@types/react-dom": "^19.3.0",
     "@types/semver": "^7.8.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "@vitest/browser-playwright": "5.1.2",
     "concurrently": "^10.0.6",
     "dependency-cruiser": "^18.7.0",
     "i18next-parser": "^9.4.0",
     "jsdom": "^30.1.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "5.5.207",
+    "playwright": "1.65.2",
     "storybook": "^10.6.5",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.8.3",
-    "vite": "^7.3.7"
+    "vite": "^7.3.7",
+    "vitest": "5.1.2"
   }
 }

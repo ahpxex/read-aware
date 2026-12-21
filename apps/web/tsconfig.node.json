@@ -9,5 +9,5 @@
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true
   },
-  "include": ["vite.config.ts", "build", "plugin-sandbox-policy.json"]
+  "include": ["vite.config.ts", "vitest.config.ts", "build", "plugin-sandbox-policy.json"]
 }

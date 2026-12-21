@@ -185,76 +185,54 @@ export async function removeUserFont(font: UserFontEntry): Promise<void> {
 
 /** Every stored `user:` ref whose id the registry no longer knows → default. */
 function sweepDanglingUserFonts(fonts: UserFontEntry[]): void {
-  const store = getDefaultStore();
   const known = new Set(fonts.map((font) => font.id));
-  const dangling = (value: ReaderFontFamily | null): boolean =>
-    value !== null && isUserFont(value) && !known.has(userFontId(value) ?? "");
-
-  const sweepPrefs = (value: ReaderSettingsPreferences): ReaderSettingsPreferences | null => {
-    const fontFamily = dangling(value.fontFamily) ? DEFAULT_READER_SETTINGS.fontFamily : value.fontFamily;
-    const languageFonts = value.languageFonts
-      ? Object.fromEntries(
-          Object.entries(value.languageFonts).map(([lang, font]) => [
-            lang,
-            dangling(font.fontFamily) ? { ...font, fontFamily: DEFAULT_READER_SETTINGS.fontFamily } : font,
-          ]),
-        )
-      : value.languageFonts;
-    if (fontFamily === value.fontFamily && languageFonts === value.languageFonts) return null;
-    return { ...value, fontFamily, languageFonts };
-  };
-
-  const prefs = store.get(readerPreferencesAtom);
-  const sweptPrefs = sweepPrefs(prefs);
-  if (sweptPrefs) store.set(readerPreferencesAtom, sweptPrefs);
-
-  const overrides = store.get(readerOverridesAtom);
-  let changed = false;
-  const nextOverrides = Object.fromEntries(
-    Object.entries(overrides).map(([bookId, override]) => {
-      const swept = sweepPrefs(override.settings);
-      if (!swept) return [bookId, override];
-      changed = true;
-      return [bookId, { ...override, settings: swept }];
-    }),
-  );
-  if (changed) store.set(readerOverridesAtom, nextOverrides);
-
-  const typography = getContentTypography();
-  if (dangling(typography.fontFamily)) {
-    saveContentTypography({ ...typography, fontFamily: null });
-    store.set(contentTypographyAtom, getContentTypography());
-  }
+  sweepFontReferences((value) => value !== null && isUserFont(value) && !known.has(userFontId(value) ?? ""));
 }
 
 /** Sweep local prefs/overrides that reference `user:<fontId>` → default font. */
 function sweepUserFontReferences(fontId: string): void {
   const ref = toUserFont(fontId);
-  const store = getDefaultStore();
-  const sweepPrefs = (value: ReaderSettingsPreferences): ReaderSettingsPreferences => {
-    const fontFamily = value.fontFamily === ref ? DEFAULT_READER_SETTINGS.fontFamily : value.fontFamily;
-    const languageFonts = value.languageFonts
+  sweepFontReferences((value) => value === ref);
+}
+
+/**
+ * `prefs` with every font choice `gone` names put back on the reader's
+ * default font, or null when it names none: an unchanged preference is not
+ * rewritten (nor, for the roaming ones, sent to other devices again).
+ */
+function withoutFonts(
+  prefs: ReaderSettingsPreferences,
+  gone: (value: ReaderFontFamily | null) => boolean,
+): ReaderSettingsPreferences | null {
+  const fallback = DEFAULT_READER_SETTINGS.fontFamily;
+  const fontFamily = gone(prefs.fontFamily) ? fallback : prefs.fontFamily;
+  const languageFonts =
+    prefs.languageFonts && Object.values(prefs.languageFonts).some((font) => gone(font.fontFamily))
       ? Object.fromEntries(
-          Object.entries(value.languageFonts).map(([lang, font]) => [
+          Object.entries(prefs.languageFonts).map(([lang, font]) => [
             lang,
-            font.fontFamily === ref ? { ...font, fontFamily: DEFAULT_READER_SETTINGS.fontFamily } : font,
+            gone(font.fontFamily) ? { ...font, fontFamily: fallback } : font,
           ]),
         )
-      : value.languageFonts;
-    return { ...value, fontFamily, languageFonts };
-  };
-  const prefs = store.get(readerPreferencesAtom);
-  const nextPrefs = sweepPrefs(prefs);
-  if (nextPrefs !== prefs) store.set(readerPreferencesAtom, nextPrefs);
+      : prefs.languageFonts;
+  if (fontFamily === prefs.fontFamily && languageFonts === prefs.languageFonts) return null;
+  return { ...prefs, fontFamily, languageFonts };
+}
+
+/** Puts every stored choice of a font `gone` names back on its default; writes only what changes. */
+function sweepFontReferences(gone: (value: ReaderFontFamily | null) => boolean): void {
+  const store = getDefaultStore();
+  const prefs = withoutFonts(store.get(readerPreferencesAtom), gone);
+  if (prefs) store.set(readerPreferencesAtom, prefs);
 
   const overrides = store.get(readerOverridesAtom);
   let changed = false;
   const nextOverrides = Object.fromEntries(
     Object.entries(overrides).map(([bookId, override]) => {
-      const swept = sweepPrefs(override.settings);
-      if (swept === override.settings) return [bookId, override];
+      const settings = withoutFonts(override.settings, gone);
+      if (!settings) return [bookId, override];
       changed = true;
-      return [bookId, { ...override, settings: swept }];
+      return [bookId, { ...override, settings }];
     }),
   );
   if (changed) store.set(readerOverridesAtom, nextOverrides);
@@ -262,7 +240,7 @@ function sweepUserFontReferences(fontId: string): void {
   // Content typography (chat/notes surfaces) has its own default — the app
   // sans — not the reader's.
   const typography = getContentTypography();
-  if (typography.fontFamily === ref) {
+  if (gone(typography.fontFamily)) {
     saveContentTypography({ ...typography, fontFamily: null });
     store.set(contentTypographyAtom, getContentTypography());
   }

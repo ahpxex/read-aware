@@ -9,14 +9,15 @@ import { act } from "react";
 import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import type { UserFontEntry } from "@/domain/fonts";
 import { readerPreferencesAtom } from "@/state/ui";
 import { FontField } from "../components/FontField";
 import { CONTENT_TYPOGRAPHY_KEY } from "./content-typography";
 import { READER_OVERRIDES_KEY } from "./reader-overrides";
-import { READER_PREFERENCES_KEY, toSystemFont, toUserFont } from "./reader-settings";
-import { refreshUserFonts, userFontsAtom, userFontsReadFailureAtom } from "./user-fonts";
+import { DEFAULT_READER_PREFERENCES, READER_PREFERENCES_KEY, toSystemFont, toUserFont } from "./reader-settings";
+import { refreshUserFonts, removeUserFont, userFontsAtom, userFontsReadFailureAtom } from "./user-fonts";
 
 let app: AppDom;
 beforeEach(async () => {
@@ -97,4 +98,57 @@ test("a registry the store cannot read is said under the picker, with a retry, n
       .get(userFontsAtom)
       .map((entry) => entry.name),
   ).toEqual(["Garamond Premier"]);
+});
+
+/** The preference and override keys the app wrote to the native store since `from` calls. */
+function preferenceWrites(from: number): string[] {
+  return app.native.calls
+    .slice(from)
+    .flatMap(({ command, args }) =>
+      command === "set_kv"
+        ? [(args as { key: string }).key]
+        : command === "set_kv_batch"
+          ? (args as { entries: [string, unknown][] }).entries.map(([key]) => key)
+          : [],
+    )
+    .filter((key) => key === READER_PREFERENCES_KEY || key === READER_OVERRIDES_KEY);
+}
+
+async function seedFontChoices(fontFamily: string) {
+  await seedLocalKV({
+    [READER_PREFERENCES_KEY]: JSON.stringify({
+      ...DEFAULT_READER_PREFERENCES,
+      fontFamily,
+      languageFonts: { ja: { fontFamily: toSystemFont("Hiragino Mincho ProN"), fontWeight: 400 } },
+    }),
+    [READER_OVERRIDES_KEY]: JSON.stringify({
+      "book-dune": { scope: "book", settings: { ...DEFAULT_READER_PREFERENCES, fontFamily } },
+    }),
+  });
+  app.native
+    .answer("commit_events", { appended: 1, applied: 1 })
+    .answer("user_fonts_release_files", null)
+    .answer("set_kv", null);
+}
+
+test("removing a font nothing uses leaves the reading preferences unwritten", async () => {
+  await seedFontChoices(toSystemFont("Georgia"));
+  const from = app.native.calls.length;
+
+  await removeUserFont(garamond);
+
+  expect(preferenceWrites(from)).toEqual([]);
+  expect(getDefaultStore().get(readerPreferencesAtom).fontFamily).toBe(toSystemFont("Georgia"));
+});
+
+test("removing a font the reader and a book use puts both back on the default font", async () => {
+  await seedFontChoices(toUserFont(garamond.id));
+  const from = app.native.calls.length;
+
+  await removeUserFont(garamond);
+
+  await eventually(() => expect(preferenceWrites(from).sort()).toEqual([READER_OVERRIDES_KEY, READER_PREFERENCES_KEY]));
+  const prefs = getDefaultStore().get(readerPreferencesAtom);
+  expect(prefs.fontFamily).toBe(DEFAULT_READER_PREFERENCES.fontFamily);
+  expect(prefs.languageFonts?.ja?.fontFamily).toBe(toSystemFont("Hiragino Mincho ProN"));
 });

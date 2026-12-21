@@ -10,7 +10,8 @@ import type { InstalledPlugin } from "./plugin-types";
 
 export type PluginInventoryEntry = {
   id: string;
-  version: string;
+  /** Absent when no manifest could be read (`InstalledPlugin.manifestUnread`). */
+  version?: string;
   enabled: boolean;
   /** `builtin`, `marketplace`, `local`, or `unknown` for installs that predate provenance. */
   source: "builtin" | "marketplace" | "local" | "unknown";
@@ -21,7 +22,7 @@ export type PluginInventoryEntry = {
 export function pluginInventoryOf(plugins: readonly InstalledPlugin[]): PluginInventoryEntry[] {
   return plugins.map((plugin) => ({
     id: plugin.manifest.id,
-    version: plugin.manifest.version,
+    ...(plugin.manifestUnread ? {} : { version: plugin.manifest.version }),
     enabled: plugin.enabled,
     source: plugin.builtin ? "builtin" : (plugin.installSource ?? "unknown"),
     ...(plugin.error ? { failure: errorCode(plugin.error) ?? "unknown" } : {}),

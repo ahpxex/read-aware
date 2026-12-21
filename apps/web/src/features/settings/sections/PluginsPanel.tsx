@@ -151,7 +151,10 @@ export function PluginsPanel() {
           {filteredInstalled.map((plugin) => {
             const { manifest } = plugin;
             const permissions = manifest.permissions ?? [];
-            const meta = [`v${manifest.version}`, plugin.builtin ? t("settings.builtin") : null].filter(Boolean);
+            const meta = [
+              plugin.manifestUnread ? null : `v${manifest.version}`,
+              plugin.builtin ? t("settings.builtin") : null,
+            ].filter(Boolean);
             return (
               <ItemList.Item
                 key={manifest.id}

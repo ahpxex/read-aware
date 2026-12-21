@@ -175,4 +175,10 @@ export type InstalledPlugin = {
   /** Why the plugin is not running (failed activation or a fatal runtime error).
    *  Settings render it through `describeError`; its message is log-only. */
   error?: Error;
+  /**
+   * Listed without a manifest the app could read (a broken folder, or one
+   * whose uninstall removed its files): `manifest` holds only its id, and its
+   * name and version are not known, so nothing shows or reports a version.
+   */
+  manifestUnread?: true;
 };

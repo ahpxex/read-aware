@@ -14,6 +14,12 @@ test("lists identity, provenance and failure codes, never settings or grants", (
       plugin("old", {}),
       plugin("broken", { installSource: "marketplace", error: new AppError("plugin/activation-failed", "boom") }),
       plugin("thrown", { installSource: "marketplace", error: new Error("no code") }),
+      // Listed without a readable manifest: its stand-in version is not reported.
+      plugin("leftover", {
+        manifestUnread: true,
+        enabled: false,
+        error: new AppError("plugin/uninstall-incomplete", "x"),
+      }),
     ]),
   ).toEqual([
     { id: "tts", version: "1.2.0", enabled: true, source: "builtin" },
@@ -21,5 +27,6 @@ test("lists identity, provenance and failure codes, never settings or grants", (
     { id: "old", version: "1.2.0", enabled: true, source: "unknown" },
     { id: "broken", version: "1.2.0", enabled: true, source: "marketplace", failure: "plugin/activation-failed" },
     { id: "thrown", version: "1.2.0", enabled: true, source: "marketplace", failure: "unknown" },
+    { id: "leftover", enabled: false, source: "unknown", failure: "plugin/uninstall-incomplete" },
   ]);
 });

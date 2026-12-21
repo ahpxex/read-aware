@@ -19,10 +19,15 @@ export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
   const permissions = manifest.permissions ?? [];
   const schedules = manifest.schedules ?? [];
   const items = [
-    {
-      label: t("settings.info.version"),
-      value: [manifest.version, plugin.builtin ? t("settings.builtin") : null].filter(Boolean).join(" · "),
-    },
+    // A plugin listed without a readable manifest has no version to show.
+    ...(plugin.manifestUnread
+      ? []
+      : [
+          {
+            label: t("settings.info.version"),
+            value: [manifest.version, plugin.builtin ? t("settings.builtin") : null].filter(Boolean).join(" · "),
+          },
+        ]),
     ...(manifest.author ? [{ label: t("settings.info.author"), value: manifest.author }] : []),
     {
       label: t("settings.permissions"),

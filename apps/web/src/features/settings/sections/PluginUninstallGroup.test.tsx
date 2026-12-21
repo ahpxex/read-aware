@@ -16,6 +16,8 @@ import { localKV } from "@/platform/local-store";
 import { installedPluginsAtom, type InstalledPlugin } from "@/features/plugins";
 import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
 import { readInstalledPlugins, setPluginEnabled, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
+import { PluginInfoGroup } from "./PluginInfoGroup";
+import { PluginsPanel } from "./PluginsPanel";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 
 let app: AppDom;
@@ -168,4 +170,22 @@ test("a plugin whose files an earlier uninstall removed but whose data it kept i
   await app.screen.findByText("Back on Plugins");
   expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }]);
   expect(getDefaultStore().get(installedPluginsAtom)).toEqual([]);
+});
+
+test("a plugin listed after a restart without its files shows no version it never declared", async () => {
+  // The app was restarted: the shell finds no files for Word Count, only its data.
+  app.native.answer("plugins_list", [{ id: "word-count", filesRemoved: true }]);
+  const listed = await readInstalledPlugins();
+  getDefaultStore().set(installedPluginsAtom, listed);
+
+  await app.render(
+    <>
+      <PluginsPanel />
+      <PluginInfoGroup plugin={listed[0]!} />
+    </>,
+  );
+
+  expect(app.screen.getAllByText("word-count").length).toBeGreaterThan(0);
+  expect(app.screen.queryByText(/0\.0\.0/)).toBeNull();
+  expect(app.screen.queryByText("Version")).toBeNull();
 });

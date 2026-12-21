@@ -198,7 +198,11 @@ export async function initializePlugins(): Promise<void> {
   });
 }
 
-/** What a plugin listed without a readable manifest is shown as: its id. */
+/**
+ * What a plugin listed without a readable manifest is shown as: its id. The
+ * version is a stand-in the plugin never declared; `manifestUnread` keeps it
+ * from being shown or reported.
+ */
 function placeholderManifest(id: string): PluginManifest {
   return { id, name: id, version: "0.0.0", schemaVersion: 1, requires: {} };
 }
@@ -217,6 +221,7 @@ export async function readInstalledPlugins(): Promise<InstalledPlugin[]> {
     if ("filesRemoved" in entry) {
       installed.push({
         manifest: placeholderManifest(entry.id),
+        manifestUnread: true,
         enabled: false,
         builtin: false,
         error: new AppError(ERR_PLUGIN_UNINSTALL_INCOMPLETE, `"${entry.id}" has no files but kept its data`),
@@ -246,7 +251,12 @@ export async function readInstalledPlugins(): Promise<InstalledPlugin[]> {
       });
     } catch (error) {
       // Keep the broken folder visible in settings instead of hiding it.
-      installed.push({ manifest: placeholderManifest(entry.id), enabled: false, error: toError(error) });
+      installed.push({
+        manifest: placeholderManifest(entry.id),
+        manifestUnread: true,
+        enabled: false,
+        error: toError(error),
+      });
     }
   }
   return installed;

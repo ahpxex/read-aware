@@ -680,7 +680,7 @@ export function requestInstallConsent(
       manifest,
       books: books.map((book) => ({ id: book.id, title: book.title })),
       currentGrant: structuredClone(installed?.bookAccess ?? { mode: "all" }),
-      ...(installed ? { installedVersion: installed.manifest.version } : {}),
+      ...(installed && !installed.manifestUnread ? { installedVersion: installed.manifest.version } : {}),
       resolve: (approved, grant = { mode: "all" }) => {
         signal?.removeEventListener("abort", abort);
         if (store.get(pluginInstallConsentAtom) === request) store.set(pluginInstallConsentAtom, null);

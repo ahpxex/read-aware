@@ -5420,23 +5420,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/sync/hooks/useBlobBookTitle.ts",
-    "to": "src/features/library/lib/library-db.ts",
-    "unresolvedTo": "@/features/library/lib/library-db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/update/hooks/useWhatsNewDialog.ts",
     "to": "src/features/settings/lib/general-settings.ts",
     "unresolvedTo": "@/features/settings/lib/general-settings",

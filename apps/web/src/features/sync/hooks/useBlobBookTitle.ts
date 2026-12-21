@@ -1,15 +1,14 @@
 /**
  * Resolve a sync blob key (`bookfile:<id>`, `cover:<id>`, or a chosen cover's
- * `cover:<id>:<sha256>`) to its book title
- * for the progress surfaces' "syncing <book>…" line. Titles come from one
- * shelf load, cached module-wide — the library changes rarely and a stale
- * title in a progress caption is harmless; a missed NEW book refreshes on the
- * next lookup because unknown ids retry once per key.
+ * `cover:<id>:<sha256>`) to its book title for the progress surfaces'
+ * "syncing <book>…" line. The title is the shelf's: the library's own
+ * projection (`libraryBooksAtom`), which the app keeps loaded and current, so
+ * a book the shelf gains (read at last, or arrived through this very sync) is
+ * named the moment it is there, and there is no second copy of the shelf to
+ * go stale or to remember a failed read.
  */
-import { useEffect, useState } from "react";
-import { isTauri } from "@/platform/environment";
-import { createLogger } from "@/platform/logger";
-import { listLibraryBooks } from "@/features/library/lib/library-db";
+import { useAtomValue } from "jotai";
+import { libraryBooksAtom } from "@/features/library";
 
 export function bookIdFromBlobKey(blobKey: string | null): string | null {
   if (!blobKey) return null;
@@ -22,54 +21,10 @@ export function bookIdFromBlobKey(blobKey: string | null): string | null {
   return null;
 }
 
-const log = createLogger("sync-progress");
-const titles = new Map<string, string>();
-/** Ids a load already failed to find — retried at most once per session key. */
-const missing = new Set<string>();
-let loading: Promise<void> | null = null;
-
-async function loadTitles(): Promise<void> {
-  loading ??= listLibraryBooks()
-    .then((books) => {
-      for (const book of books) titles.set(book.id, book.title);
-    })
-    // The caption then names no book; the transfer itself is unaffected.
-    .catch((error: unknown) => log.warn("Could not load book titles for sync progress", error))
-    .finally(() => {
-      loading = null;
-    });
-  await loading;
-}
-
+/** The title of the book `blobKey` belongs to; null when it names none the shelf holds. */
 export function useBlobBookTitle(blobKey: string | null): string | null {
+  const books = useAtomValue(libraryBooksAtom);
   const bookId = bookIdFromBlobKey(blobKey);
-  const [title, setTitle] = useState<string | null>(bookId ? (titles.get(bookId) ?? null) : null);
-
-  useEffect(() => {
-    if (!bookId || !isTauri()) {
-      setTitle(null);
-      return;
-    }
-    const cached = titles.get(bookId);
-    if (cached) {
-      setTitle(cached);
-      return;
-    }
-    if (missing.has(bookId)) {
-      setTitle(null);
-      return;
-    }
-    let cancelled = false;
-    void loadTitles().then(() => {
-      if (cancelled) return;
-      const resolved = titles.get(bookId) ?? null;
-      if (!resolved) missing.add(bookId);
-      setTitle(resolved);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [bookId]);
-
-  return bookId ? title : null;
+  if (!bookId) return null;
+  return books.find((book) => book.id === bookId)?.title ?? null;
 }

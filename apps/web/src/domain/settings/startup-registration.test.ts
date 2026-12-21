@@ -50,9 +50,8 @@ test("a general setting keeps the stored startup preference when the OS cannot r
 test("turning startup on or off still needs the OS state, and writes nothing without it", async () => {
   const seeded = app.native.callsTo("set_kv_batch").length;
 
-  const refused = createSettingsDomain("user").commands.update([{ path: "general.launchAtStartup", value: false }]);
-
-  expect(refused).rejects.toMatchObject({ code: "settings/unavailable" });
-  await refused.catch(() => undefined);
+  await expect(
+    createSettingsDomain("user").commands.update([{ path: "general.launchAtStartup", value: false }]),
+  ).rejects.toMatchObject({ code: "settings/unavailable" });
   expect(app.native.callsTo("set_kv_batch").length).toBe(seeded);
 });

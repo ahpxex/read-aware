@@ -23,11 +23,13 @@ type TabsProps = {
    *  Without this, panels size to their content. */
   fill?: boolean;
   className?: string;
-  /** Extra classes for the tab strip (`role="tablist"`) — e.g. horizontal
-   *  padding to inset the labels while the underline rule stays full-width. */
+  /** Extra classes for the tab strip (the row holding the `role="tablist"`
+   *  and `trailing`) — e.g. horizontal padding to inset the labels while the
+   *  underline rule stays full-width. */
   tabListClassName?: string;
   /** Actions rendered at the trailing edge of the tab strip row (e.g. the
-   *  active panel's primary action). Not part of the tab order semantics. */
+   *  active panel's primary action). They sit beside the tablist, not in it:
+   *  a tablist holds only tabs. */
   trailing?: ReactNode;
 };
 
@@ -55,7 +57,8 @@ export function Tabs({
     ready: false,
   });
   const id = useId();
-  const tabListRef = useRef<HTMLDivElement | null>(null);
+  // The strip positions the underline; the tablist inside it holds the tabs.
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function activateIndex(nextIndex: number) {
@@ -73,11 +76,11 @@ export function Tabs({
       return;
     }
 
-    const tabList = tabListRef.current;
+    const strip = stripRef.current;
     const activeTab = tabRefs.current[activeIndex];
-    if (!tabList || !activeTab) return;
+    if (!strip || !activeTab) return;
 
-    const listRect = tabList.getBoundingClientRect();
+    const listRect = strip.getBoundingClientRect();
     const tabRect = activeTab.getBoundingClientRect();
     setIndicatorStyle({
       x: tabRect.left - listRect.left,
@@ -92,13 +95,13 @@ export function Tabs({
 
   useEffect(() => {
     if (!usesUnderlineIndicator) return;
-    const tabList = tabListRef.current;
-    if (!tabList) return;
+    const strip = stripRef.current;
+    if (!strip) return;
 
     const observer = new ResizeObserver(() => {
       updateIndicator();
     });
-    observer.observe(tabList);
+    observer.observe(strip);
     tabRefs.current.forEach((tab) => {
       if (tab) observer.observe(tab);
     });
@@ -140,17 +143,14 @@ export function Tabs({
   return (
     <div className={cn(fill && "flex h-full min-h-0 flex-col", className)}>
       <div
-        ref={tabListRef}
-        role="tablist"
-        aria-label={ariaLabel ?? t("tabs")}
-        onKeyDown={handleKeyDown}
+        ref={stripRef}
         className={cn(
           "flex",
           fill && "shrink-0",
           usesUnderlineIndicator && "relative",
           stretch && "w-full",
-          (variant === "underline" || variant === "nav") && "gap-6 border-b border-border",
-          variant === "pill" && "gap-1 rounded-control bg-fill p-1",
+          usesUnderlineIndicator && "border-b border-border",
+          variant === "pill" && "rounded-control bg-fill p-1",
           tabListClassName,
         )}
       >
@@ -167,37 +167,49 @@ export function Tabs({
             }}
           />
         )}
-        {items.map((item, i) => {
-          const isActive = i === activeIndex;
-          const tabId = `${id}-tab-${i}`;
-          const panelId = `${id}-panel-${i}`;
+        <div
+          role="tablist"
+          aria-label={ariaLabel ?? t("tabs")}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            "flex",
+            stretch && "min-w-0 flex-1",
+            usesUnderlineIndicator && "gap-6",
+            variant === "pill" && "gap-1",
+          )}
+        >
+          {items.map((item, i) => {
+            const isActive = i === activeIndex;
+            const tabId = `${id}-tab-${i}`;
+            const panelId = `${id}-panel-${i}`;
 
-          return (
-            <button
-              key={i}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              id={tabId}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={panelId}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => activateIndex(i)}
-              className={cn(
-                "inline-flex items-center whitespace-nowrap font-sans text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-                stretch && "flex-1 justify-center text-center",
-                variant === "underline" && cn("pb-3", isActive ? "text-fg" : "text-fg-muted hover:text-fg"),
-                variant === "nav" && cn("pb-3", isActive ? "text-fg" : "text-fg-subtle hover:text-fg"),
-                variant === "pill" &&
-                  cn("rounded-mark px-3 py-1.5", isActive ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"),
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={i}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                id={tabId}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={panelId}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => activateIndex(i)}
+                className={cn(
+                  "inline-flex items-center whitespace-nowrap font-sans text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  stretch && "flex-1 justify-center text-center",
+                  variant === "underline" && cn("pb-3", isActive ? "text-fg" : "text-fg-muted hover:text-fg"),
+                  variant === "nav" && cn("pb-3", isActive ? "text-fg" : "text-fg-subtle hover:text-fg"),
+                  variant === "pill" &&
+                    cn("rounded-mark px-3 py-1.5", isActive ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"),
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
         {trailing && (
           <div
             className={cn(

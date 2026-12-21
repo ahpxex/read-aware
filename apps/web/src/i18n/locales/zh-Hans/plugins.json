@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} 申请了新的权限，请在 设置 → 插件 → 插件市场 中查看并确认",
     "installFailed": "安装失败，详情已写入应用日志。",
     "empty": "尚未安装插件。插件是一个包含 manifest.json 和 main.js 的文件夹。",
+    "listFailed": "无法列出已安装的插件",
     "uninstall": "卸载",
     "uninstallGroup": {
       "title": "卸载",

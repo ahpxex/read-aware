@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} 要求新的權限，請在 設定 → 外掛 → 外掛市集 中檢查並確認",
     "installFailed": "安裝失敗，詳情已寫入應用程式日誌。",
     "empty": "尚未安裝外掛。外掛是一個包含 manifest.json 和 main.js 的資料夾。",
+    "listFailed": "無法列出已安裝的外掛",
     "uninstall": "解除安裝",
     "uninstallGroup": {
       "title": "解除安裝",

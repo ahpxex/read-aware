@@ -44,6 +44,7 @@ import {
   registerFontContribution,
   registerThemeContribution,
   setInstalledPlugins,
+  setPluginsListFailure,
   updateInstalledPlugin,
 } from "../state/plugin-store";
 import { forgetPluginSettingsPin } from "../lib/pinned-plugin-settings";
@@ -114,7 +115,10 @@ function getInstalled(): InstalledPlugin[] {
   return getDefaultStore().get(installedPluginsAtom);
 }
 
-/** Boot entry — enumerate plugin folders and activate the enabled ones. */
+/**
+ * Boot entry — enumerate plugin folders and activate the enabled ones. A
+ * failed enumeration leaves the next call free to enumerate again.
+ */
 export async function initializePlugins(): Promise<void> {
   const origin = causalActor("system");
   if (!isTauri()) {
@@ -137,10 +141,15 @@ export async function initializePlugins(): Promise<void> {
     entries = await listPluginEntries();
   } catch (error) {
     log.error("failed to enumerate installed plugins", error);
-    // Nothing will register this session; unblock appearance fallbacks.
+    // The failure is not remembered for the session: Settings → Plugins shows
+    // it, and asking again (its retry) enumerates afresh.
+    initialized = false;
+    setPluginsListFailure(toError(error));
+    // Nothing is registered until then; unblock appearance fallbacks.
     markPluginsReady();
     return;
   }
+  setPluginsListFailure(null);
 
   try {
     const { listLibraryBooks } = await import("@/features/library/lib/library-db");

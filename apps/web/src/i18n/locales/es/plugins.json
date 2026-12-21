@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} pide permisos nuevos: revísalo en Ajustes → Plugins → Mercado",
     "installFailed": "La instalación falló. Los detalles están en el registro de la aplicación.",
     "empty": "No hay plugins instalados. Un plugin es una carpeta con manifest.json y main.js.",
+    "listFailed": "No se pudieron listar los plugins instalados",
     "uninstall": "Desinstalar",
     "uninstallGroup": {
       "title": "Desinstalar",

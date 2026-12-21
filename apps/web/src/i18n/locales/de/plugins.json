@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} benötigt neue Berechtigungen — prüfe es unter Einstellungen → Plugins → Marktplatz",
     "installFailed": "Installation fehlgeschlagen. Details stehen im App-Protokoll.",
     "empty": "Keine Plugins installiert. Ein Plugin ist ein Ordner mit manifest.json und main.js.",
+    "listFailed": "Die installierten Plugins konnten nicht aufgelistet werden",
     "uninstall": "Deinstallieren",
     "uninstallGroup": {
       "title": "Deinstallieren",

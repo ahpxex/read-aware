@@ -80,6 +80,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} asks for new permissions — review it in Settings → Plugins → Marketplace",
     "installFailed": "Install failed. Details are in the app log.",
     "empty": "No plugins installed. A plugin is a folder with a manifest.json and a main.js.",
+    "listFailed": "Couldn't list your installed plugins",
     "uninstall": "Uninstall",
     "uninstallGroup": {
       "title": "Uninstall",

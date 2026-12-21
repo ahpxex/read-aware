@@ -32,6 +32,8 @@ export { usePluginViewSource } from "./hooks/usePluginViewSource";
 // A plugin's settings page can be pinned to the Settings rail.
 export { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "./lib/pinned-plugin-settings";
 export { installedPluginsAtom } from "./state/plugin-store";
+// Settings → Plugins says when the installed plugins could not be listed.
+export { useInstalledPluginsListing } from "./hooks/useInstalledPluginsListing";
 // The `reminders` settings section is the page of the plugin that provides reminders.
 export { remindersProvider } from "./runtime/reminders-provider";
 

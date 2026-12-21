@@ -25,7 +25,7 @@ import { pluginUpdateWidensAuthority } from "../lib/plugin-authority";
 import { showPluginToast } from "../lib/plugin-toast";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom, pluginsListFailureAtom } from "../state/plugin-store";
 import { fetchMarketplaceRegistry, prepareMarketplaceInstall, type MarketplaceEntry } from "./marketplace";
 import { updatePluginFiles } from "./plugin-host";
 import { assertPluginManifestCanActivate } from "./plugin-manifest-readiness";
@@ -99,6 +99,9 @@ async function updateOne(plugin: InstalledPlugin, entry: MarketplaceEntry, appVe
 export async function updatePluginsFromMarketplace(): Promise<void> {
   // Installing needs the desktop shell; a plain browser has no plugins to update.
   if (!isTauri()) return;
+  // Installed plugins this session could not list are unknown, not none: a
+  // check now would update nothing and still count as the day's check.
+  if (getDefaultStore().get(pluginsListFailureAtom)) return;
   const state = readState();
   const now = Date.now();
   const appVersion = await getVersion();

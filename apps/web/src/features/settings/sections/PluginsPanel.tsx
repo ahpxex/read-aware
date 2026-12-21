@@ -13,8 +13,19 @@ import { useState } from "react";
 import { open as openFileDialog } from "@/platform/native-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
 import { CaretDown } from "@phosphor-icons/react";
-import { Button, buttonClassName, Caption, DropdownMenu, ItemList, Tabs, Toggle, useToast } from "@read-aware/ui";
+import {
+  Button,
+  buttonClassName,
+  Caption,
+  DropdownMenu,
+  InlineError,
+  ItemList,
+  Tabs,
+  Toggle,
+  useToast,
+} from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 import { isMobileOS, isTauri } from "@/platform/environment";
 import { settingsSectionRequestAtom } from "@/state/ui";
 import { libraryBooksAtom } from "@/features/library/state/library-store";
@@ -36,7 +47,7 @@ import {
 } from "@/features/plugins/runtime/plugin-host";
 import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
 import { createLogger } from "@/platform/logger";
-import { describePluginInstallFailure } from "@/features/plugins";
+import { describePluginInstallFailure, useInstalledPluginsListing } from "@/features/plugins";
 import { SettingsPage } from "../components/SettingsPage";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 
@@ -47,6 +58,7 @@ export function PluginsPanel() {
   const { t } = useTranslation(["plugins", "common"]);
   const { toast } = useToast();
   const installed = useAtomValue(installedPluginsAtom);
+  const listing = useInstalledPluginsListing();
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const [activeTab, setActiveTab] = useState(0);
@@ -120,7 +132,10 @@ export function PluginsPanel() {
         placeholder={t("settings.searchPlaceholder")}
       />
 
-      {installed.length === 0 ? (
+      {listing.failure ? (
+        // Unlisted is not empty: say so, never the empty list's hint.
+        <ListFailure error={listing.failure} onRetry={listing.retry} />
+      ) : installed.length === 0 ? (
         <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.empty")}</Caption>
       ) : filteredInstalled.length === 0 ? (
         <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
@@ -222,5 +237,21 @@ export function PluginsPanel() {
         ]}
       />
     </SettingsPage>
+  );
+}
+
+/** The installed plugins could not be listed; a retry is offered when one can work. */
+function ListFailure({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const { t } = useTranslation(["plugins", "common"]);
+  const failure = describeError(error);
+  return (
+    <InlineError
+      className="mt-1"
+      title={t("settings.listFailed")}
+      onRetry={failure.retryable ? onRetry : undefined}
+      retryLabel={t("common:errorBoundary.retry")}
+    >
+      {failure.body}
+    </InlineError>
   );
 }

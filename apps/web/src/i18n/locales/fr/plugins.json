@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} demande de nouvelles autorisations — vérifiez dans Réglages → Plugins → Marché",
     "installFailed": "L'installation a échoué. Les détails sont dans le journal de l'application.",
     "empty": "Aucune extension installée. Une extension est un dossier contenant manifest.json et main.js.",
+    "listFailed": "Impossible de lister les extensions installées",
     "uninstall": "Désinstaller",
     "uninstallGroup": {
       "title": "Désinstaller",

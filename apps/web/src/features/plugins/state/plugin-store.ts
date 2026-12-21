@@ -98,6 +98,17 @@ export function markPluginsReady(): void {
   store.set(pluginsReadyAtom, true);
 }
 
+/**
+ * Why this session could not list the installed plugins, or null. The list
+ * is then unknown, not empty: Settings → Plugins shows the failure (with a
+ * retry when one can work) instead of "no plugins installed".
+ */
+export const pluginsListFailureAtom = atom<Error | null>(null);
+
+export function setPluginsListFailure(error: Error | null): void {
+  store.set(pluginsListFailureAtom, error);
+}
+
 export function registerSelectionActionContribution(item: RegisteredSelectionAction, source?: DomainActor) {
   return selectionActionsRegistry.register(item, source);
 }

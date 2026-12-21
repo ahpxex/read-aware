@@ -86,6 +86,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} は新しい権限を求めています（設定 → プラグイン → マーケットプレイス で確認）",
     "installFailed": "インストールに失敗しました。詳細はアプリのログに記録されています。",
     "empty": "プラグインはまだありません。プラグインは manifest.json と main.js を含むフォルダです。",
+    "listFailed": "インストール済みのプラグインを一覧表示できませんでした",
     "uninstall": "アンインストール",
     "uninstallGroup": {
       "title": "アンインストール",

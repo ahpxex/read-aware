@@ -2059,8 +2059,10 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
     let mut books = BTreeSet::new();
     let mut merged_books = BTreeSet::new();
     let mut collections = BTreeSet::new();
+    // Each live annotation and bookmark, with the book it is on now: it lands
+    // only on a book that exists at its place in the log, then follows that
+    // book through merges and goes with it.
     let mut children: BTreeMap<String, (&str, String)> = BTreeMap::new();
-    let mut removed_children = BTreeSet::new();
     let mut preferences: BTreeMap<String, Value> = BTreeMap::new();
     // Per book: every observation (wall, counter or -1) a session reported.
     let mut observations: BTreeMap<String, Vec<(i64, i64)>> = BTreeMap::new();
@@ -2070,15 +2072,22 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
                 books.insert(s(ev, "bookId"));
             }
             "book.removed" => {
-                books.remove(&resolve(&alias, &s(ev, "bookId")));
+                let book = resolve(&alias, &s(ev, "bookId"));
+                children.retain(|_, (_, on)| *on != book);
+                books.remove(&book);
             }
             "book.merged" => {
                 let keep = resolve(&alias, &s(ev, "keepId"));
                 let merged = s(ev, "mergedId");
                 merged_books.insert(keep.clone());
                 merged_books.insert(merged.clone());
-                // A removed keeper leaves the merged record as it was.
-                if keep != merged && books.contains(&keep) {
+                // A merge joins two live records; otherwise it changes nothing.
+                if keep != merged && books.contains(&keep) && books.contains(&merged) {
+                    for (_, on) in children.values_mut() {
+                        if *on == merged {
+                            *on = keep.clone();
+                        }
+                    }
                     for target in alias.values_mut() {
                         if *target == merged {
                             *target = keep.clone();
@@ -2094,23 +2103,25 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
             "collection.removed" => {
                 collections.remove(&s(ev, "collectionId"));
             }
-            "highlight.created" => {
-                children.insert(s(ev, "highlightId"), ("annotations", s(ev, "bookId")));
-            }
-            "note.created" => {
-                children.insert(s(ev, "noteId"), ("annotations", s(ev, "bookId")));
-            }
-            "bookmark.created" => {
-                children.insert(s(ev, "bookmarkId"), ("bookmarks", s(ev, "bookId")));
+            "highlight.created" | "note.created" | "bookmark.created" => {
+                let (key, table) = match ev.event_type.as_str() {
+                    "highlight.created" => ("highlightId", "annotations"),
+                    "note.created" => ("noteId", "annotations"),
+                    _ => ("bookmarkId", "bookmarks"),
+                };
+                let book = resolve(&alias, &s(ev, "bookId"));
+                if books.contains(&book) {
+                    children.insert(s(ev, key), (table, book));
+                }
             }
             "highlight.removed" => {
-                removed_children.insert(s(ev, "highlightId"));
+                children.remove(&s(ev, "highlightId"));
             }
             "note.removed" => {
-                removed_children.insert(s(ev, "noteId"));
+                children.remove(&s(ev, "noteId"));
             }
             "bookmark.removed" => {
-                removed_children.insert(s(ev, "bookmarkId"));
+                children.remove(&s(ev, "bookmarkId"));
             }
             "preference.changed" => {
                 preferences.insert(s(ev, "key"), ev.payload["value"].clone());
@@ -2154,11 +2165,7 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
     for table in ["annotations", "bookmarks"] {
         let expected: BTreeSet<String> = children
             .iter()
-            .filter(|(id, (t, book))| {
-                *t == table
-                    && !removed_children.contains(*id)
-                    && books.contains(&resolve(&alias, book))
-            })
+            .filter(|(_, (t, _))| *t == table)
             .map(|(id, _)| id.clone())
             .collect();
         compare(table, &expected, &held(&format!("SELECT id FROM {table}"))?)?;

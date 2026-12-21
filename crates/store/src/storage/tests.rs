@@ -5226,6 +5226,72 @@ fn a_duplicate_merged_into_a_copy_another_device_removed_stays_as_the_one_copy()
 }
 
 #[test]
+fn a_copy_another_device_removed_is_not_merged_and_what_was_written_for_it_stays_gone() {
+    let mut a = migrated_conn();
+    let mut b = migrated_conn();
+    let mut c = migrated_conn();
+    let shared = [
+        imported("e1", 1_000, "b1", "Dune"),
+        imported("e2", 1_100, "b2", "Dune"),
+    ];
+    for conn in [&mut a, &mut b, &mut c] {
+        apply_remote_events_inner(conn, &shared).unwrap();
+    }
+    let note = |device: &str, id: &str, wall: i64| {
+        ev_on(
+            device,
+            id,
+            wall,
+            "note.created",
+            serde_json::json!({ "noteId": id, "bookId": "b2", "body": "x" }),
+        )
+    };
+    // B removes b2. A, not having seen that, notes it and then folds it into
+    // b1; C, having seen neither, notes b2 after both.
+    commit_events_inner(
+        &mut b,
+        &[ev_on(
+            "device-b",
+            "b-remove",
+            2_000,
+            "book.removed",
+            serde_json::json!({ "bookId": "b2" }),
+        )],
+    )
+    .unwrap();
+    commit_events_inner(
+        &mut a,
+        &[
+            note("device-a", "n-before", 2_500),
+            ev_on(
+                "device-a",
+                "a-merge",
+                3_000,
+                "book.merged",
+                serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+            ),
+        ],
+    )
+    .unwrap();
+    commit_events_inner(&mut c, &[note("device-c", "n-after", 3_500)]).unwrap();
+    exchange(&mut a, &mut b);
+    exchange(&mut a, &mut c);
+    exchange(&mut b, &mut c);
+    for conn in [&a, &b, &c] {
+        assert_eq!(
+            scalar::<String>(conn, "SELECT group_concat(id) FROM books"),
+            "b1"
+        );
+        // Both notes were written for b2 after its removal: neither lands,
+        // whichever side of the merge it falls on.
+        assert_eq!(scalar::<i64>(conn, "SELECT COUNT(*) FROM annotations"), 0);
+        assert_eq!(scalar::<i64>(conn, "SELECT COUNT(*) FROM book_aliases"), 0);
+    }
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut c));
+}
+
+#[test]
 fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     use super::events::projections_stale_conn;
     let staged = || {

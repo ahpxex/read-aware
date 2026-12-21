@@ -420,15 +420,19 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             if keep == merged {
                 return Ok(false);
             }
-            // A keeper another device removed first leaves nothing to fold
-            // into: the merged record stays as the one copy, with everything
-            // it holds, rather than moving its rows onto a book that is gone.
-            let keeper_exists: bool = tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
-                params![keep],
+            // A merge joins two live records. Another device may have removed
+            // one of them first (in log order): a removed keeper leaves
+            // nothing to fold into, so the merged record stays as the one
+            // copy with everything it holds; a removed merged record leaves
+            // nothing to fold, and no alias either, so what was written for
+            // it after its removal stays gone like any write for a removed
+            // book rather than reappearing on the keeper.
+            let both_exist: bool = tx.query_row(
+                "SELECT COUNT(*) = 2 FROM books WHERE id IN (?1, ?2)",
+                params![keep, merged],
                 |row| row.get(0),
             )?;
-            if !keeper_exists {
+            if !both_exist {
                 return Ok(false);
             }
             tx.execute(

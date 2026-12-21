@@ -624,10 +624,18 @@ pub struct FoldDone {
     pub has_text: bool,
 }
 
+/// Store one part of a text, reopening the text if it was complete: the
+/// records in `completions` that said what the whole text is (its parts,
+/// its length) no longer hold once one of its parts changes, so the text is
+/// complete again only when its last part is written again. A completed text
+/// is therefore always exactly its parts `0..parts`, whatever a writer sends
+/// after it — the readers walk the parts by that count and take offsets
+/// from that length.
 fn store_part(
     tx: &Transaction,
     table: &str,
     key: &str,
+    completions: &[&str],
     index: u32,
     part: u32,
     text: &str,
@@ -642,11 +650,18 @@ fn store_part(
         ),
         params![index, part, units as i64, text],
     )?;
+    for completion in completions {
+        tx.execute(
+            &format!("DELETE FROM {completion} WHERE {key} = ?1"),
+            [index],
+        )?;
+    }
     Ok(units as u64)
 }
 
 /// The parts stored for one text, and their total length; every part from 0
-/// to `parts - 1` must be there.
+/// to `parts - 1` must be there. Parts past the count are left from an
+/// earlier, longer write of the text and are dropped.
 fn stored_parts(
     tx: &Transaction,
     table: &str,
@@ -654,6 +669,10 @@ fn stored_parts(
     index: u32,
     parts: u32,
 ) -> Result<u64, CommandError> {
+    tx.execute(
+        &format!("DELETE FROM {table} WHERE {key} = ?1 AND part >= ?2"),
+        params![index, parts],
+    )?;
     let (count, max, units): (u32, Option<u32>, Option<i64>) = tx.query_row(
         &format!("SELECT COUNT(*), MAX(part), SUM(units) FROM {table} WHERE {key} = ?1"),
         [index],
@@ -685,6 +704,8 @@ pub fn put_pieces(
             &tx,
             "piece_text",
             "section_index",
+            // The folded text stands for the section it was folded from.
+            &["pieces", "piece_folds"],
             item.section_index,
             item.part,
             &item.text,
@@ -734,6 +755,7 @@ pub fn put_pieces(
             &tx,
             "piece_fold_text",
             "section_index",
+            &["piece_folds"],
             fold.section_index,
             fold.part,
             &fold.text,
@@ -1025,6 +1047,7 @@ pub fn put_chapters(
             &tx,
             "chapter_text",
             "chapter_index",
+            &["chapters"],
             item.chapter_index,
             item.part,
             &item.text,

@@ -369,6 +369,82 @@ struct VectorChapter {
     text: String,
 }
 
+/// A part written to a text after its last part reopens the text: what its
+/// completion said (the count of parts, the length) no longer holds. Before,
+/// a stray part past the count stayed readable, and a read from it ran the
+/// part counter past `u32::MAX`; a replaced part left a chapter's length
+/// wrong for the offsets its search hits are cut at.
+#[test]
+fn a_part_written_after_a_text_is_complete_reopens_it() {
+    let (dir, mut conn) = store();
+    let generation = begin(&mut conn, "book-1", "sha256:a", 1, &[0], false)
+        .unwrap()
+        .run
+        .generation;
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(0, text_of(0), 3),
+        Vec::new(),
+    )
+    .unwrap();
+    put_chapters(
+        &mut conn,
+        &generation,
+        chapter_items(0, "needle in text", 5),
+    )
+    .unwrap();
+    let stray = PieceItem {
+        section_index: 0,
+        part: u32::MAX,
+        text: "stray".into(),
+        done: None,
+    };
+    put_pieces(&mut conn, &generation, vec![stray], Vec::new()).unwrap();
+    assert!(read_piece(&conn, &generation, 0, u32::MAX, 100)
+        .unwrap()
+        .is_none());
+    let longer = ChapterItem {
+        chapter_index: 0,
+        part: 0,
+        text: "a much longer first part".into(),
+        done: None,
+    };
+    put_chapters(&mut conn, &generation, vec![longer]).unwrap();
+    // Nothing reopened is published.
+    let error = finalize(&mut conn, &generation, 1, None).unwrap_err();
+    assert_eq!(error.code, "library/invalid-input");
+
+    // Written whole again, both texts are exactly their parts once more.
+    put_pieces(
+        &mut conn,
+        &generation,
+        piece_items(0, text_of(0), 3),
+        Vec::new(),
+    )
+    .unwrap();
+    put_chapters(
+        &mut conn,
+        &generation,
+        chapter_items(0, "needle in text", 5),
+    )
+    .unwrap();
+    finalize(&mut conn, &generation, 1, None).unwrap();
+    let piece = read_piece(&conn, &generation, 0, 0, 100).unwrap().unwrap();
+    assert_eq!(piece.text.parts.concat(), text_of(0));
+    assert_eq!(piece.text.next_part, None);
+    let hits = search(
+        &|| Ok(open_reader(dir.path(), "book-1")?.unwrap()),
+        &generation,
+        &["needle".into()],
+        5,
+        None,
+        &|| false,
+    )
+    .unwrap();
+    assert_eq!(hits.len(), 1);
+}
+
 fn published(chapters: &[VectorChapter]) -> (tempfile::TempDir, Connection, String) {
     let (dir, mut conn) = store();
     let generation = begin(&mut conn, "book-1", "sha256:v", 1, &[0], false)

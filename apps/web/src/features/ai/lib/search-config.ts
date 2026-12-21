@@ -65,6 +65,11 @@ export function saveSearchConfig(config: SearchConfig): void {
   );
 }
 
+/** `config` as `getSearchConfig` reads it back once `saveSearchConfig` has stored it. */
+export function asStoredSearchConfig(config: SearchConfig): SearchConfig {
+  return { ...config, apiKey: config.apiKey.trim() };
+}
+
 /**
  * A settings draft after the stored configuration moved from `known` to
  * `next`: each field the store changed takes the stored value, every other

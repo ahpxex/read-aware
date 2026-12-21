@@ -3,11 +3,13 @@ import { WEB_PROVIDERS, isWebProviderId } from "@read-aware/agent";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
 import { useReactiveSetting } from "@/hooks/useReactiveSetting";
+import { onAppEvent } from "@/platform/app-events";
 import { flushLocalKV, onLocalKVChange } from "@/platform/local-store";
 import { flushSecretWrites, onSecretCommit } from "@/platform/secret-store";
 import { appHttpFetch } from "@/platform/http-client";
 import { createLogger } from "@/platform/logger";
 import {
+  asStoredSearchConfig,
   getSearchApiKey,
   getSearchConfig,
   mergeStoredSearchConfig,
@@ -30,14 +32,25 @@ export function useSearchConfig() {
   });
   const [config, setConfig] = useState(initial.config);
   const [readError, setReadError] = useState(initial.readError);
-  /** The stored configuration the draft last agreed with; see the follow effect. */
+  /** The stored configuration the draft last agreed with: read, or written by the form. */
   const stored = useRef(initial.config);
+  /** True while the form's own write runs; its synchronous notices are its own. */
+  const writing = useRef(false);
   const [revision, setRevision] = useState(0);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
   const active = useRef<AbortController | null>(null);
-  const { flush } = useReactiveSetting({ value: config, revision, persist: saveSearchConfig });
+  const persist = (value: SearchConfig) => {
+    stored.current = asStoredSearchConfig(value);
+    writing.current = true;
+    try {
+      saveSearchConfig(value);
+    } finally {
+      writing.current = false;
+    }
+  };
+  const { flush } = useReactiveSetting({ value: config, revision, persist });
   useEffect(
     () => () => {
       active.current?.abort();
@@ -48,11 +61,13 @@ export function useSearchConfig() {
   // Follow the stored configuration: a save the store refused (rolled back),
   // a sync pull or the `ra` CLI. A field the store changed since the draft
   // last agreed with it takes the stored value; the reader's other edits
-  // stay. The draft's own writes agree with themselves, so they change
-  // nothing here. The key field follows only keys that arrived from
-  // elsewhere: this device's own key commits trail the typing.
+  // stay. The form records what it writes as it writes it, so its own saves,
+  // and their commits arriving later, change nothing here. A refused key
+  // write has no change notice of its own, only the failure report that
+  // follows its rollback.
   useEffect(() => {
     const follow = () => {
+      if (writing.current) return;
       let failure: string | null = null;
       const next = getSearchConfig((error) => {
         failure = describeError(error).body;
@@ -65,14 +80,16 @@ export function useSearchConfig() {
     const stopConfig = onLocalKVChange((key) => {
       if (key === SEARCH_CONFIG_KEY) follow();
     });
-    const stopKeys = onSecretCommit((key, source) => {
-      if (!key.startsWith(SEARCH_KEY_SLOT_PREFIX)) return;
-      if (source === "remote") follow();
-      else stored.current = { ...stored.current, apiKey: getSearchApiKey(stored.current.provider) };
+    const stopKeys = onSecretCommit((key) => {
+      if (key.startsWith(SEARCH_KEY_SLOT_PREFIX)) follow();
+    });
+    const stopFailures = onAppEvent("local-write-failed", ({ kind }) => {
+      if (kind === "secret") follow();
     });
     return () => {
       stopConfig();
       stopKeys();
+      stopFailures();
     };
   }, []);
   const change = (next: Partial<SearchConfig>) => {

@@ -11,12 +11,17 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { SEARCH_CONFIG_KEY } from "@/features/ai/lib/search-config";
+import { deleteSecretAsync } from "@/platform/secret-store";
 import { SearchConfigPanel } from "./SearchConfigPanel";
 
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
   await seedLocalKV({ [SEARCH_CONFIG_KEY]: JSON.stringify({ enabled: true, provider: "tinyfish" }) });
+  // The credential snapshot is module state too: start every test without a
+  // TinyFish key, removed the way a synced removal lands (no roaming event).
+  app.native.answer("secret_delete", null);
+  await deleteSecretAsync("ai-api-key.search.tinyfish", "remote");
 });
 afterEach(() => app.cleanup());
 
@@ -67,4 +72,33 @@ test("a change from elsewhere does not undo the key being typed", async () => {
   // The typed key is still saved, with the switch as it now stands.
   await wait(400);
   expect(app.native.callsTo("secret_set").at(-1)).toMatchObject({ key: "ai-api-key.search.tinyfish", value: "tf-key" });
+});
+
+test("a key the credential store refuses to keep is taken back out of the field", async () => {
+  await renderPanel();
+  app.native.answer("set_kv", null);
+  app.native.fail("secret_set", "db/locked", "database is locked");
+
+  await app.user.type(app.screen.getByLabelText("Search API key"), "tf-refused");
+  await wait(400);
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect((app.screen.getByLabelText("Search API key") as HTMLInputElement).value).toBe("");
+});
+
+test("a key saved with a space after it keeps the space while the reader is still typing", async () => {
+  const toggle = await renderPanel();
+  app.native.answer("set_kv", null);
+  app.native.answer("secret_set", null);
+  const field = app.screen.getByLabelText("Search API key") as HTMLInputElement;
+
+  // One save carries the switch and the key (typed last, so no blur saves it alone).
+  await app.user.click(toggle);
+  await app.user.type(field, "tf-key ");
+  await wait(400);
+  expect(app.native.callsTo("secret_set").at(-1)).toMatchObject({ value: "tf-key" });
+  await app.user.type(field, "two");
+
+  expect(field.value).toBe("tf-key two");
 });

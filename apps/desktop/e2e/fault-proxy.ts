@@ -36,7 +36,14 @@ export type Fault =
   | { kind: "reset" }
   /** Forwarded and answered by the server, then the connection is cut before any of the answer. */
   | { kind: "lose-response" }
-  /** Forwarded and answered; the answer's body stops after `keep` (a fraction, ½ by default). */
+  /**
+   * Forwarded and answered; the answer's body stops after `keep` (a fraction,
+   * ½ by default) and the connection closes, as when the server dies
+   * mid-answer. It closes in order (FIN), after the kept bytes: a reset there
+   * would drop kept bytes still on their way, and WebKit, reading a large
+   * answer slower than it arrives, loses such a reset and waits on the body
+   * until the app's own deadline.
+   */
   | { kind: "truncate"; keep?: number }
   /** Forwarded after `ms`. */
   | { kind: "delay"; ms: number }
@@ -615,7 +622,8 @@ async function serve(socket: Socket<SocketData>, request: ParsedRequest): Promis
     const keep = Math.floor(body.byteLength * (fault.keep ?? 0.5));
     exchange.status = null;
     await respond(socket, request, response.status, response.statusText, headers, body, keep);
-    return cut();
+    socket.end();
+    return;
   }
   await respond(socket, request, response.status, response.statusText, headers, body);
 }

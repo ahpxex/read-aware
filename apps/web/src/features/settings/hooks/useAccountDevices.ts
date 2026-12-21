@@ -3,12 +3,17 @@
  * connection whose session the relay still honors), and the sign-out of
  * another device. Signing out THIS device is a disconnect — the caller runs
  * that through useSyncConnection, which also tears down the local credentials.
+ *
+ * A list the relay could not give (offline, the relay down) is read again
+ * when the network comes back and when a sync cycle reaches the relay, as the
+ * failure's own words promise ("It will retry automatically"); a list
+ * already read is not read again for either.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import type { AccountDevice } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import { RelayError } from "@/platform/sync/relay-client";
-import { syncRelayClient } from "@/platform/sync/sync-scheduler";
+import { getSyncStatusSnapshot, subscribeSyncStatus, syncRelayClient } from "@/platform/sync/sync-scheduler";
 import { orderAccountDevices } from "../lib/account-devices";
 
 const log = createLogger("sync");
@@ -18,6 +23,8 @@ export type AccountDevicesState =
   | { status: "loading" }
   | { status: "ready"; devices: AccountDevice[] }
   | { status: "failed"; error: unknown };
+
+const lastSyncAtOf = () => getSyncStatusSnapshot().lastSyncAt;
 
 export function useAccountDevices(active: boolean) {
   const [state, setState] = useState<AccountDevicesState>({ status: "idle" });
@@ -49,6 +56,21 @@ export function useAccountDevices(active: boolean) {
   }, [active, revision]);
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  // A completed cycle proves the relay answers again.
+  const lastSyncAt = useSyncExternalStore(subscribeSyncStatus, lastSyncAtOf, lastSyncAtOf);
+  const retryFailed = useEffectEvent(() => {
+    if (active && state.status === "failed") reload();
+  });
+  useEffect(() => retryFailed(), [lastSyncAt]);
+
+  // The network coming back is the other sign the relay can answer.
+  const failed = state.status === "failed";
+  useEffect(() => {
+    if (!active || !failed) return;
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [active, failed, reload]);
 
   /** Sign another device out. Resolves once the list reflects it; rejects
    *  (already logged) when the relay refused, for the caller to report. */

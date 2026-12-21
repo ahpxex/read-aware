@@ -17,6 +17,8 @@ pub mod desktop_preferences;
 pub mod error;
 pub mod fb2_metadata;
 pub mod file_name;
+#[cfg(test)]
+mod fuzz_regressions;
 pub mod import;
 pub mod kobo_annotations;
 pub mod metadata;

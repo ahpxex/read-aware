@@ -258,7 +258,7 @@ fn description_fields(xml: &str) -> DescriptiveFields {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
     let mut fields = DescriptiveFields::default();
-    let mut path: Vec<String> = Vec::new();
+    let mut path = ElementPath::default();
     let mut text = String::new();
     let mut person: Vec<String> = Vec::new();
     // The current person's names by part, for the sort name: "last, first
@@ -274,18 +274,17 @@ fn description_fields(xml: &str) -> DescriptiveFields {
         }
     };
     loop {
-        let in_section = |section: &str, path: &[String]| path.iter().any(|name| name == section);
         match reader.read_event() {
             Ok(Event::Start(element)) => {
                 let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
-                if name == "sequence" && in_section("description", &path) {
+                if name == "sequence" && path.within(Section::Description) {
                     sequence(&element, &mut fields);
                 }
                 path.push(name);
                 text.clear();
             }
             Ok(Event::Empty(element)) if element.local_name().as_ref() == b"sequence" => {
-                if in_section("description", &path) {
+                if path.within(Section::Description) {
                     sequence(&element, &mut fields);
                 }
             }
@@ -307,8 +306,8 @@ fn description_fields(xml: &str) -> DescriptiveFields {
             Ok(Event::End(_)) => {
                 let Some(name) = path.pop() else { break };
                 let parent = path.last().map(String::as_str);
-                let in_title = in_section("title-info", &path);
-                let in_publish = in_section("publish-info", &path);
+                let in_title = path.within(Section::TitleInfo);
+                let in_publish = path.within(Section::PublishInfo);
                 let value = clean(&text);
                 match (name.as_str(), parent) {
                     ("description", _) => break,
@@ -350,7 +349,7 @@ fn description_fields(xml: &str) -> DescriptiveFields {
                     ("keywords", _) if in_title => fields
                         .subjects
                         .extend(text.split([',', ';']).filter_map(clean)),
-                    ("p", _) if in_section("annotation", &path) && in_title => {
+                    ("p", _) if path.within(Section::Annotation) && in_title => {
                         annotation.extend(value)
                     }
                     ("lang", _) if in_title => fields.language = fields.language.take().or(value),
@@ -363,7 +362,7 @@ fn description_fields(xml: &str) -> DescriptiveFields {
                             fields.published.take().or_else(|| published_date(&text));
                     }
                     ("isbn", _) if in_publish => fields.add_identifier("isbn", &text),
-                    ("id", _) if in_section("document-info", &path) => {
+                    ("id", _) if path.within(Section::DocumentInfo) => {
                         fields.add_identifier("fb2", &text)
                     }
                     _ => {}
@@ -382,6 +381,72 @@ fn description_fields(xml: &str) -> DescriptiveFields {
         fields.published = written_year.and_then(|date| published_date(&date));
     }
     fields
+}
+
+/// The sections of `<description>` whose fields depend on where they sit.
+#[derive(Clone, Copy)]
+enum Section {
+    Description,
+    TitleInfo,
+    PublishInfo,
+    DocumentInfo,
+    Annotation,
+}
+
+impl Section {
+    const ALL: [Section; 5] = [
+        Section::Description,
+        Section::TitleInfo,
+        Section::PublishInfo,
+        Section::DocumentInfo,
+        Section::Annotation,
+    ];
+
+    fn of(name: &str) -> Option<Self> {
+        match name {
+            "description" => Some(Section::Description),
+            "title-info" => Some(Section::TitleInfo),
+            "publish-info" => Some(Section::PublishInfo),
+            "document-info" => Some(Section::DocumentInfo),
+            "annotation" => Some(Section::Annotation),
+            _ => None,
+        }
+    }
+}
+
+/// The open elements, and how many of them are each section. Asking whether
+/// an element sits inside a section is a count, not a walk up the path: a
+/// document nested a hundred thousand deep would otherwise make every
+/// closing tag walk the whole path again.
+#[derive(Default)]
+struct ElementPath {
+    names: Vec<String>,
+    open: [usize; Section::ALL.len()],
+}
+
+impl ElementPath {
+    fn push(&mut self, name: String) {
+        if let Some(section) = Section::of(&name) {
+            self.open[section as usize] += 1;
+        }
+        self.names.push(name);
+    }
+
+    fn pop(&mut self) -> Option<String> {
+        let name = self.names.pop()?;
+        if let Some(section) = Section::of(&name) {
+            self.open[section as usize] -= 1;
+        }
+        Some(name)
+    }
+
+    fn last(&self) -> Option<&String> {
+        self.names.last()
+    }
+
+    fn within(&self, section: Section) -> bool {
+        self.open[section as usize] > 0
+    }
 }
 
 fn attribute(element: &quick_xml::events::BytesStart<'_>, wanted: &[u8]) -> Option<String> {
@@ -496,6 +561,25 @@ mod tests {
         let metadata = extract_fb2_metadata_from_path(&path).unwrap();
         assert_eq!(metadata.title.as_deref(), Some("Отцы & дети"));
         assert!(metadata.cover.is_some());
+    }
+
+    /// Found by fuzzing: every closing tag walked the whole path of open
+    /// elements, so a document nested a hundred thousand deep (a megabyte
+    /// of `<p>`) took minutes to read.
+    #[test]
+    fn a_deeply_nested_document_is_read_in_linear_time() {
+        let depth = 200_000;
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="utf-8"?><FictionBook><description><title-info><book-title>Deep</book-title>{}{}<genre>sf</genre></title-info></description></FictionBook>"#,
+            "<p>".repeat(depth),
+            "</p>".repeat(depth)
+        );
+        let metadata = crate::fuzz_regressions::finishes_within(
+            crate::fuzz_regressions::REPLAY_LIMIT,
+            move || parse_fb2(&xml).unwrap(),
+        );
+        assert_eq!(metadata.title.as_deref(), Some("Deep"));
+        assert_eq!(metadata.fields.subjects, ["sf"]);
     }
 
     #[test]

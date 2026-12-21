@@ -183,6 +183,12 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
     // document's first entry is shared with spreadsheets and slides, so a
     // `.docx` needs its extension.
     if head.starts_with(&[0x50, 0x4b, 0x03, 0x04]) {
+        // A local file header is 30 bytes before its name: a file that ends
+        // sooner is a truncated archive, named nothing, which no reader opens
+        // (the web sniffer reads the missing bytes as zero and agrees).
+        if head.len() < 30 {
+            return Ok(None);
+        }
         let name_length = usize::from(head[26]) | (usize::from(head[27]) << 8);
         let first_entry = window(&head, 30, 30 + name_length);
         let lower = first_entry.to_ascii_lowercase();

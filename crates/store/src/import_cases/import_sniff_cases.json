@@ -40,6 +40,11 @@
   "format": null
  },
  {
+  "label": "zip-truncated-header",
+  "base64": "UEsDBAAAAAAAAAAAAAAAAAAAAAA=",
+  "format": null
+ },
+ {
   "label": "rar",
   "base64": "UmFyIRoHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   "format": "cbr"

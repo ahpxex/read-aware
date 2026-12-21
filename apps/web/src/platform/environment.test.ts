@@ -9,6 +9,7 @@ function setGlobal(name: string, value: unknown) {
 }
 
 function shell(tauri: boolean, userAgent: string, platform = "", maxTouchPoints = 0) {
+  // The bridge's presence is what `hostShell` detects, so the test sets the bare marker itself; no IPC is made.
   setGlobal("window", tauri ? { __TAURI_INTERNALS__: {} } : {});
   setGlobal("navigator", { userAgent, platform, maxTouchPoints });
   return hostShell();

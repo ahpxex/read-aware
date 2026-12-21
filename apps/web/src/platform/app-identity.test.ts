@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { appLinkScheme, hydrateAppIdentity, isDevProductName } from "./app-identity";
 
 describe("isDevProductName", () => {
@@ -22,13 +23,9 @@ describe("appLinkScheme", () => {
     // from the main config, which registers readaware://; answering
     // readaware-dev there rejected the app's own notification links (fd064bce).
     const savedDev = process.env.DEV;
-    const savedWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
     let productName = "ReadAware";
-    const shell = {
-      __TAURI_INTERNALS__: { invoke: async (command: string) => command === "plugin:app|name" && productName },
-    };
+    const native = installNativeShell().answer("plugin:app|name", () => productName);
     process.env.DEV = "true";
-    Object.defineProperty(globalThis, "window", { configurable: true, writable: true, value: shell });
     try {
       expect(import.meta.env.DEV).toBeTruthy();
       await hydrateAppIdentity();
@@ -42,8 +39,7 @@ describe("appLinkScheme", () => {
       await hydrateAppIdentity();
       if (savedDev === undefined) delete process.env.DEV;
       else process.env.DEV = savedDev;
-      if (savedWindow) Object.defineProperty(globalThis, "window", savedWindow);
-      else Reflect.deleteProperty(globalThis, "window");
+      native.restore();
     }
   });
 });

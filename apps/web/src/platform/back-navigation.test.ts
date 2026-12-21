@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { claimBackRequest, registerBackInterceptor, sendAppToBackground } from "./back-navigation";
 
 function backRequest(): Event {
@@ -49,32 +50,26 @@ test("interceptors are offered a back request newest first, and the first to cla
 
 test("at the shelf root back moves the Android task to the background, keeping the process", async () => {
   const dom = new JSDOM("", { url: "http://localhost" });
-  const calls: string[] = [];
-  Object.assign(dom.window, {
-    __TAURI_INTERNALS__: {
-      invoke: async (command: string) => {
-        calls.push(command);
-        return null;
-      },
-    },
-  });
   const globals = { window: dom.window, navigator: dom.window.navigator };
   const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  const native = installNativeShell().answer("move_task_to_back", null);
+  const calls = () => native.calls.map((call) => call.command);
   const userAgent = (value: string) =>
     Object.defineProperty(dom.window.navigator, "userAgent", { configurable: true, value });
   try {
     userAgent("Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36");
     sendAppToBackground();
     await Promise.resolve();
-    expect(calls).toEqual(["move_task_to_back"]);
+    expect(calls()).toEqual(["move_task_to_back"]);
 
     userAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15");
     sendAppToBackground();
     await Promise.resolve();
-    expect(calls).toEqual(["move_task_to_back"]);
+    expect(calls()).toEqual(["move_task_to_back"]);
   } finally {
+    native.restore();
     for (const [key, descriptor] of saved)
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else Reflect.deleteProperty(globalThis, key);

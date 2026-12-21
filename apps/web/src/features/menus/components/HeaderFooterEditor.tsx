@@ -93,6 +93,7 @@ export function HeaderFooterEditor() {
   const dropZone = (position: HeaderFooterPosition, align: "start" | "center" | "end") => (
     <div
       data-hf-zone={position}
+      role="list"
       aria-label={t(`menus.headerFooter.positions.${position}`)}
       className={cn(
         "flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1 rounded-control px-1 py-0.5",
@@ -132,6 +133,7 @@ export function HeaderFooterEditor() {
         <div className="flex items-center gap-2">
           <div
             data-hf-zone="hidden"
+            role="list"
             aria-label={t("menus.headerFooter.notShown")}
             className={cn(
               "flex min-h-9 flex-1 flex-wrap items-center gap-1 rounded-surface border border-dashed border-border px-1.5 py-1",
@@ -139,7 +141,10 @@ export function HeaderFooterEditor() {
             )}
           >
             {hidden.length === 0 ? (
-              <span className="px-1 font-sans text-xs text-fg-subtle">—</span>
+              // An empty list reads as such; the dash only shows it.
+              <span aria-hidden="true" className="px-1 font-sans text-xs text-fg-subtle">
+                —
+              </span>
             ) : (
               hidden.map((item) => chip(item, false))
             )}

@@ -1,34 +1,32 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
-// Runs in its own process: it installs a fake Tauri bridge on `window`, which
-// other suites in the shared test process must not see.
+// Runs in its own process: the secret store it imports keeps its pending writes
+// as module state, which other suites in the shared test process must not see.
 if (process.env.PLUGIN_SECRET_READS_CASE === "1") {
   const stored = new Map<string, string>();
   const writes: { resolve(): void; reject(error: unknown): void }[] = [];
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: (command: string, args: { key: string; value?: string }) => {
-          if (command === "secret_get") return Promise.resolve(stored.get(args.key) ?? null);
-          if (command === "secret_set" || command === "secret_delete") {
-            // The write lands when the test lets it.
-            return new Promise<void>((resolve, reject) =>
-              writes.push({
-                resolve: () => {
-                  if (command === "secret_set") stored.set(args.key, args.value!);
-                  else stored.delete(args.key);
-                  resolve();
-                },
-                reject,
-              }),
-            );
-          }
-          return Promise.resolve();
-        },
-      },
-    },
-  });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  /** The write lands when the test lets it. */
+  const held = (command: "secret_set" | "secret_delete") =>
+    native.answer(
+      command,
+      (args: { key: string; value?: string }) =>
+        new Promise<void>((resolve, reject) =>
+          writes.push({
+            resolve: () => {
+              if (command === "secret_set") stored.set(args.key, args.value!);
+              else stored.delete(args.key);
+              resolve();
+            },
+            reject,
+          }),
+        ),
+    );
+  native.answer("secret_get", (args: { key: string }) => stored.get(args.key) ?? null);
+  held("secret_set");
+  held("secret_delete");
   const { deletePluginSecret, getPluginSecret, setPluginSecret } = await import("./secret-store");
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -49,8 +47,8 @@ if (process.env.PLUGIN_SECRET_READS_CASE === "1") {
     const failed = setPluginSecret("webdav-sync", "password", "next-password", "user");
     const afterFailure = getPluginSecret("webdav-sync", "password");
     await tick();
-    writes.shift()!.reject({ code: "db/locked" });
-    await expect(failed).rejects.toThrow("db/locked");
+    writes.shift()!.reject({ code: "db/locked", message: "database is locked" });
+    await expect(failed).rejects.toMatchObject({ code: "db/locked" });
     expect(await afterFailure).toBe("app-password");
 
     // Two writes in a row: the read waits for both.

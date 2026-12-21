@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PERSISTENCE_SHUTDOWN_PROOF === "1") {
   type Pending = {
@@ -12,38 +13,30 @@ if (process.env.PERSISTENCE_SHUTDOWN_PROOF === "1") {
   let hold = false;
   const device = { deviceId: "shutdown-proof", lastHlcWallMs: null, lastHlcCounter: null };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke(command: string, args: Record<string, unknown>) {
-          if (command === "secret_keys") return Promise.resolve([]);
-          if (command === "restored_credentials_pending") return Promise.resolve([...credentialMarkers]);
-          if (
-            [
-              "secret_set",
-              "secret_delete",
-              "set_kv",
-              "set_kv_batch",
-              "local_device_get",
-              "commit_events",
-              "restored_credentials_publish",
-            ].includes(command) &&
-            hold
-          ) {
-            return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject })).then((value) => {
-              if (command === "secret_set" && args.roam && String(args.key).startsWith("ai-api-key"))
-                credentialMarkers.add(String(args.key));
-              if (command === "restored_credentials_publish") credentialMarkers.clear();
-              return value;
-            });
-          }
-          if (command === "local_device_get") return Promise.resolve(device);
-          return Promise.resolve();
-        },
-      },
-    },
-  });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  /** Answers `command` with `value`, or, while `hold` is set, keeps the call pending for the test to settle. */
+  const holdable = (command: string, value: (args: Record<string, unknown>) => unknown = () => null) =>
+    native.answer(command, (args: Record<string, unknown>) => {
+      if (!hold) return value(args);
+      return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject })).then((result) => {
+        if (command === "secret_set" && args.roam && String(args.key).startsWith("ai-api-key"))
+          credentialMarkers.add(String(args.key));
+        if (command === "restored_credentials_publish") credentialMarkers.clear();
+        return result;
+      });
+    });
+  native.answer("secret_keys", []).answer("restored_credentials_pending", () => [...credentialMarkers]);
+  for (const command of [
+    "secret_set",
+    "secret_delete",
+    "set_kv",
+    "set_kv_batch",
+    "commit_events",
+    "restored_credentials_publish",
+  ])
+    holdable(command);
+  holdable("local_device_get", () => device);
   const { ShutdownCoordinator } = await import("../services/shutdown");
   const { registerPersistenceShutdownOwners } = await import("./persistence-shutdown");
   const secrets = await import("./secret-store");

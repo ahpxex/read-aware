@@ -1,32 +1,33 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
-  type Call = { command: string; args: any };
-  const calls: Call[] = [];
-  let failWrite: unknown;
+  let failWrite: { code: string; message: string } | undefined;
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          calls.push({ command, args });
-          if (command === "local_device_get")
-            return { deviceId: "roaming-proof", lastHlcWallMs: null, lastHlcCounter: null };
-          // Simulate the event append failing: only the write carrying an event fails.
-          if (failWrite && (command === "commit_events" || (command === "set_kv_batch" && args.events?.length)))
-            throw failWrite;
-          if (command === "atomic_commit")
-            return {
-              status: "applied",
-              events: { appended: args.input.events.length, applied: args.input.events.length },
-              documents: [],
-            };
-          return undefined;
-        },
-      },
-    },
-  });
+  /** Simulates the event append failing: only the write carrying an event fails. */
+  const appending = (answer: (args: any) => unknown) => (args: any) => {
+    if (failWrite && (args.events?.length ?? 0) > 0) throw failWrite;
+    return answer(args);
+  };
+  const native = installNativeShell()
+    .answer("local_device_get", { deviceId: "roaming-proof", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("set_kv", null)
+    .answer("remove_kv", null)
+    .answer(
+      "set_kv_batch",
+      appending(() => null),
+    )
+    .answer(
+      "commit_events",
+      appending((args) => ({ appended: args.events.length, applied: args.events.length })),
+    )
+    .answer("atomic_commit", (args: any) => ({
+      status: "applied",
+      events: { appended: args.input.events.length, applied: args.input.events.length },
+      documents: [],
+    }));
+  afterAll(() => native.restore());
+  const calls = () => native.calls as { command: string; args: any }[];
   const { localKV } = await import("./local-store");
   await import("./roaming-preferences");
   const { onDomainEventBroadcast } = await import("./domain-events");
@@ -39,10 +40,12 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
   const failures: unknown[] = [];
   onAppEvent("local-write-failed", (failure) => failures.push(failure));
   const since = (start: number) =>
-    calls.slice(start).filter((call) => call.command !== "local_device_get" && !call.command.startsWith("plugin:log|"));
+    calls()
+      .slice(start)
+      .filter((call) => call.command !== "local_device_get");
 
   test("a roaming save commits its KV bytes and preference event in one native write", async () => {
-    const start = calls.length;
+    const start = calls().length;
     await localKV.setItemAsync("read-aware-ai-config", '{"provider":"custom","apiKey":"PRIVATE-KEY"}', "user");
     const [write] = since(start);
     expect(since(start)).toHaveLength(1);
@@ -56,11 +59,11 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     ]);
     expect(broadcasts.at(-1)).toEqual({ key: "read-aware-ai-config", value: { provider: "custom" } });
     await localKV.removeItemAsync("read-aware-app-settings");
-    expect(calls.at(-1)!.args.events[0].payload).toEqual({ key: "read-aware-app-settings", value: null });
+    expect(calls().at(-1)!.args.events[0].payload).toEqual({ key: "read-aware-app-settings", value: null });
   });
 
   test("the app settings roam without the device's e-ink mode", async () => {
-    const start = calls.length;
+    const start = calls().length;
     await localKV.setItemAsync("read-aware-app-settings", '{"theme":"dark","motion":"system","eink":"on"}', "user");
     const [write] = since(start);
     // This device keeps its own choice; the log never carries it to another.
@@ -88,7 +91,7 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
   });
 
   test("device-local keys, non-JSON values and remote overlays carry no event", async () => {
-    const start = calls.length;
+    const start = calls().length;
     await localKV.setItemAsync("read-aware-reader-settings", '{"fontSize":18}');
     await localKV.setItemAsync("read-aware-plugin.sample.raw", "not json");
     localKV.setItem("read-aware-app-settings", '{"theme":"remote"}', "remote");
@@ -97,7 +100,7 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
   });
 
   test("an atomic plan carries the preference events of its roaming settings", async () => {
-    const start = calls.length;
+    const start = calls().length;
     await commitAtomicHostPlan(
       {
         guards: [],

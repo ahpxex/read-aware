@@ -1,82 +1,76 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.ROAMING_SECRET_DURABILITY === "1") {
   const disk = new Map<string, string>();
   const events: { payload: { key: string; value: { sealed: string } | null } }[] = [];
   const pending: { key: string; resolve(): void; reject(error: unknown): void }[] = [];
-  const commands: string[] = [];
   const obligations = new Set<string>();
   let hold = false;
   let rows: { key: string; valueJson: string }[] = [];
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: (
-          command: string,
-          args: { key: string; value: string; roam?: boolean; onlyUnpublished?: boolean; events: typeof events },
-        ) => {
-          commands.push(command);
-          if (command === "secret_keys") return Promise.resolve([]);
-          if (command === "restored_credentials_pending") return Promise.resolve([...obligations]);
-          if (command === "restored_credentials_enqueue_current") {
-            for (const slot of disk.keys())
-              if (
-                slot.startsWith("ai-api-key") &&
-                (!args.onlyUnpublished || !rows.some((row) => row.key === `secret:${slot}`))
-              )
-                obligations.add(slot);
-            return Promise.resolve();
-          }
-          if (command === "restored_credentials_publish") {
-            const master = disk.get("sync.master-key");
-            if (!master) return Promise.resolve({ events: [], awaitingConnection: true });
-            const published = args.events
-              .filter((event) => obligations.has(event.payload.key.slice(7)))
-              .map((event) => {
-                const slot = event.payload.key.slice(7),
-                  value = disk.get(slot);
-                obligations.delete(slot);
-                return {
-                  ...event,
-                  payload: {
-                    key: event.payload.key,
-                    value: value ? { sealed: sealSecret(fromBase64(master), slot, value) } : null,
-                  },
-                };
-              });
-            events.push(...published);
-            return Promise.resolve({ events: published, awaitingConnection: false });
-          }
-          if (command === "local_device_get")
-            return Promise.resolve({ deviceId: "secret-proof", lastHlcWallMs: null, lastHlcCounter: null });
-          if (command === "preferences_load_all") return Promise.resolve(rows);
-          if (command === "commit_events") {
-            events.push(...args.events);
-            return Promise.resolve({ appended: args.events.length, applied: args.events.length });
-          }
-          if (command === "secret_set" || command === "secret_delete") {
-            return new Promise<void>((resolve, reject) => {
-              const commit = () => {
-                if (args.roam === false && obligations.has(args.key)) {
-                  reject({ code: "ui/superseded" });
-                  return;
-                }
-                if (command === "secret_delete") disk.delete(args.key);
-                else disk.set(args.key, args.value);
-                if (args.roam !== false && args.key.startsWith("ai-api-key")) obligations.add(args.key);
-                resolve();
-              };
-              if (hold) pending.push({ key: args.key, resolve: commit, reject });
-              else commit();
-            });
-          }
-          return Promise.resolve();
-        },
-      },
-    },
-  });
+  type Args = { key: string; value: string; roam?: boolean; onlyUnpublished?: boolean; events: typeof events };
+  /** A credential write that lands on `disk` when it commits; held while `hold` is set. */
+  const credentialWrite = (command: "secret_set" | "secret_delete") => (args: Args) =>
+    new Promise<void>((resolve, reject) => {
+      const commit = () => {
+        if (args.roam === false && obligations.has(args.key)) {
+          reject({ code: "ui/superseded", message: "superseded by a roaming write" });
+          return;
+        }
+        if (command === "secret_delete") disk.delete(args.key);
+        else disk.set(args.key, args.value);
+        if (args.roam !== false && args.key.startsWith("ai-api-key")) obligations.add(args.key);
+        resolve();
+      };
+      if (hold) pending.push({ key: args.key, resolve: commit, reject });
+      else commit();
+    });
+  const native = installNativeShell()
+    .answer("secret_keys", [])
+    .answer("restored_credentials_pending", () => [...obligations])
+    .answer("restored_credentials_enqueue_current", (args: Args) => {
+      for (const slot of disk.keys())
+        if (
+          slot.startsWith("ai-api-key") &&
+          (!args.onlyUnpublished || !rows.some((row) => row.key === `secret:${slot}`))
+        )
+          obligations.add(slot);
+      return null;
+    })
+    .answer("restored_credentials_publish", (args: Args) => {
+      const master = disk.get("sync.master-key");
+      if (!master) return { events: [], awaitingConnection: true };
+      const published = args.events
+        .filter((event) => obligations.has(event.payload.key.slice(7)))
+        .map((event) => {
+          const slot = event.payload.key.slice(7),
+            value = disk.get(slot);
+          obligations.delete(slot);
+          return {
+            ...event,
+            payload: {
+              key: event.payload.key,
+              value: value ? { sealed: sealSecret(fromBase64(master), slot, value) } : null,
+            },
+          };
+        });
+      events.push(...published);
+      return { events: published, awaitingConnection: false };
+    })
+    .answer("local_device_get", { deviceId: "secret-proof", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("preferences_load_all", () => rows)
+    .answer("commit_events", (args: Args) => {
+      events.push(...args.events);
+      return { appended: args.events.length, applied: args.events.length };
+    })
+    // A roaming setting and its preference event are written together; a
+    // plugin's value before its publication is accepted is written alone.
+    .answer("set_kv_batch", null)
+    .answer("set_kv", null)
+    .answer("secret_set", credentialWrite("secret_set"))
+    .answer("secret_delete", credentialWrite("secret_delete"));
+  afterAll(() => native.restore());
   const secrets = await import("./secret-store");
   const roaming = await import("./roaming-preferences");
   const { causalActor, actorCause, eventCause } = await import("./domain-actor");
@@ -236,13 +230,13 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
           masterKeyBase64: toBase64(key),
         }),
     ]) {
-      commands.length = 0;
+      const start = native.calls.length;
       hold = true;
       const result = connect().catch((error) => error);
       await tick();
       pending.shift()!.reject({ code: "fs/permission-denied" });
       expect((await result).code).toBe("fs/permission-denied");
-      expect(commands.filter((command) => !command.startsWith("plugin:log|"))).toEqual(["secret_set"]);
+      expect(native.calls.slice(start).map((call) => call.command)).toEqual(["secret_set"]);
       expect(pending).toHaveLength(0);
     }
   });

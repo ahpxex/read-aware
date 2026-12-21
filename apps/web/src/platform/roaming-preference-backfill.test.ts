@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.ROAMING_PREFERENCE_BACKFILL_PROOF === "1") {
   type Event = { type: string; aggregateId: string; payload: { key: string; value: unknown } };
@@ -7,38 +8,41 @@ if (process.env.ROAMING_PREFERENCE_BACKFILL_PROOF === "1") {
   // native committer does in the same transaction.
   const rows = new Map<string, string>([["read-aware-app-settings", '{"theme":"dark"}']]);
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: { events?: Event[] }) => {
-          if (command === "load_kv_all")
-            return {
-              "read-aware-migrated-v1": "1",
-              "read-aware-migrated-memories-v1": "1",
-              // Saved before roaming existed: a value with no event and no row.
-              "read-aware-ai-preferences": '{"memoryEnabled":false}',
-              // Already in the log.
-              "read-aware-app-settings": '{"theme":"dark"}',
-            };
-          if (command === "local_device_get")
-            return { deviceId: "backfill-proof", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "preferences_load_all") return [...rows].map(([key, valueJson]) => ({ key, valueJson }));
-          if (command === "commit_events") {
-            const events = args.events ?? [];
-            committed.push(...events);
-            for (const event of events)
-              if (event.type === "preference.changed") rows.set(event.payload.key, JSON.stringify(event.payload.value));
-            return { appended: events.length, applied: events.length };
-          }
-          if (command === "profile_initialize") return { migrated: false, snapshot: {} };
-          if (command === "reading_time_genesis") return 0;
-          // Boot's other loads (credentials, genesis reconciliation) find nothing.
-          return [];
-        },
-      },
-    },
-  });
+  const native = installNativeShell()
+    .answer("load_kv_all", {
+      "read-aware-migrated-v1": "1",
+      "read-aware-migrated-memories-v1": "1",
+      // Saved before roaming existed: a value with no event and no row.
+      "read-aware-ai-preferences": '{"memoryEnabled":false}',
+      // Already in the log.
+      "read-aware-app-settings": '{"theme":"dark"}',
+    })
+    .answer("local_device_get", { deviceId: "backfill-proof", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("preferences_load_all", () => [...rows].map(([key, valueJson]) => ({ key, valueJson })))
+    .answer("commit_events", (args: { events?: Event[] }) => {
+      const events = args.events ?? [];
+      committed.push(...events);
+      for (const event of events)
+        if (event.type === "preference.changed") rows.set(event.payload.key, JSON.stringify(event.payload.value));
+      return { appended: events.length, applied: events.length };
+    })
+    .answer("profile_initialize", { migrated: false, snapshot: {} })
+    .answer("reading_time_genesis", 0)
+    // Boot's other steps find nothing to do: the vocabulary handoff, sessions a
+    // crash left open, the reading time, credentials and genesis reconciliation.
+    .answer("vocabulary_migrate_to_plugin_documents", 0)
+    .answer("reading_sessions_pending", [])
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("secret_keys", [])
+    .answer("list_event_aggregate_ids", [])
+    .answer("library_load", [])
+    .answer("library_list_collections", [])
+    .answer("annotations_list", [])
+    .answer("ai_chat_load_all", [])
+    .answer("memories_list_all", [])
+    .answer("restored_credentials_enqueue_current", null)
+    .answer("restored_credentials_pending", []);
+  afterAll(() => native.restore());
   const { hydrateLocalStore } = await import("./local-store");
   const { hydrateRoamingPreferences } = await import("./roaming-preferences");
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));

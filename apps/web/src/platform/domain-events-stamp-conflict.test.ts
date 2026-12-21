@@ -1,30 +1,21 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { AppError, ERR_EVENT_HLC_CONFLICT } from "@read-aware/core";
-import * as ipc from "./ipc";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { dispatchMinted, retryStampConflicts, type EventRowWire } from "./domain-events";
-
-const restore: Array<() => void> = [];
-afterEach(() => {
-  for (const cleanup of restore.splice(0).reverse()) cleanup();
-});
 
 /** The log frontier another process (the CLI) has moved far ahead. */
 const FRONTIER = { deviceId: "device-a", lastHlcWallMs: 4_102_444_800_000, lastHlcCounter: 7 };
 
-function nativeLog() {
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async <T>(command: string) => {
-    if (command === "local_device_get") return FRONTIER as T;
-    throw new Error(`unexpected command ${command}`);
-  });
-  restore.push(() => invoke.mockRestore());
-  return invoke;
-}
+let native: NativeShell;
+beforeEach(() => {
+  native = installNativeShell().answer("local_device_get", FRONTIER);
+});
+afterEach(() => native.restore());
 
 const conflict = () => new AppError(ERR_EVENT_HLC_CONFLICT, "another event already holds this HLC stamp");
 const draft = { type: "book.metadataEdited" as const, payload: { bookId: "b1", title: "T" } };
 
 test("a stamp conflict re-mints past the log frontier and commits the fresh batch", async () => {
-  const invoke = nativeLog();
   const batches: EventRowWire[][] = [];
   const result = await dispatchMinted([draft], async (events) => {
     batches.push(events);
@@ -40,11 +31,10 @@ test("a stamp conflict re-mints past the log frontier and commits the fresh batc
     second.hlc.wallMs > FRONTIER.lastHlcWallMs ||
       (second.hlc.wallMs === FRONTIER.lastHlcWallMs && second.hlc.counter > FRONTIER.lastHlcCounter),
   ).toBe(true);
-  expect(invoke.mock.calls.filter(([command]) => command === "local_device_get").length).toBeGreaterThanOrEqual(1);
+  expect(native.callsTo("local_device_get").length).toBeGreaterThanOrEqual(1);
 });
 
 test("other failures are not retried", async () => {
-  nativeLog();
   let calls = 0;
   await expect(
     dispatchMinted([draft], async () => {
@@ -56,7 +46,6 @@ test("other failures are not retried", async () => {
 });
 
 test("a write that keeps losing its stamps gives up after three attempts", async () => {
-  nativeLog();
   let calls = 0;
   await expect(
     retryStampConflicts(async () => {
@@ -68,7 +57,6 @@ test("a write that keeps losing its stamps gives up after three attempts", async
 });
 
 test("each attempt reruns the write's own checks", async () => {
-  nativeLog();
   const checks: number[] = [];
   let attempt = 0;
   await retryStampConflicts(async () => {

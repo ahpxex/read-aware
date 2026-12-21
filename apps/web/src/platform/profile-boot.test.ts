@@ -1,6 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import * as ipc from "./ipc";
-import * as environment from "./environment";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import * as interim from "./interim-projections";
 import * as secrets from "./secret-store";
 import * as genesis from "./event-genesis";
@@ -9,16 +8,13 @@ import { hydrateLocalStore, localKV } from "./local-store";
 
 test("boot retires the summary mirror and attempts native initialization after legacy imports", async () => {
   const order: string[] = [];
+  // The boot steps after the KV read are the test's own stand-ins, so the read is the only native call.
+  const native = installNativeShell().answer("load_kv_all", {
+    "read-aware-migrated-v1": "1",
+    "read-aware-migrated-memories-v1": "1",
+    [profile.LEGACY_PROFILE_KEY]: "Legacy",
+  });
   const mocks = [
-    spyOn(environment, "isTauri").mockReturnValue(true),
-    spyOn(ipc, "invoke").mockImplementation(async <T>(command: string): Promise<T> => {
-      expect(command).toBe("load_kv_all");
-      return {
-        "read-aware-migrated-v1": "1",
-        "read-aware-migrated-memories-v1": "1",
-        [profile.LEGACY_PROFILE_KEY]: "Legacy",
-      } as T;
-    }),
     spyOn(interim, "hydrateInterimProjections").mockImplementation(async () => {
       order.push("interim");
     }),
@@ -39,7 +35,9 @@ test("boot retires the summary mirror and attempts native initialization after l
     expect(localKV.getItem(profile.LEGACY_PROFILE_KEY)).toBeNull();
     await hydrateLocalStore();
     expect(order).toHaveLength(4);
+    expect(native.calls.map((call) => call.command)).toEqual(["load_kv_all"]);
   } finally {
     for (const mock of mocks) mock.mockRestore();
+    native.restore();
   }
 });

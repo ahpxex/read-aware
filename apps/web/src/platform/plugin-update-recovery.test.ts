@@ -1,23 +1,17 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_RECOVERY_BOOT === "1") {
   let resolve!: (value: unknown) => void;
-  let failure: unknown;
-  const calls: string[] = [];
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: (command: string) => {
-          calls.push(command);
-          if (failure) return Promise.reject(failure);
-          return new Promise((value) => {
-            resolve = value;
-          });
-        },
-      },
-    },
-  });
+  const native = installNativeShell().answer(
+    "plugins_recovery_status",
+    () =>
+      new Promise((value) => {
+        resolve = value;
+      }),
+  );
+  afterAll(() => native.restore());
+  const calls = () => native.calls.map((call) => call.command);
   const { recoverPluginUpdates } = await import("./plugin-update-recovery");
   const { withPluginDataWrites } = await import("./plugin-data-access");
   const { PluginPreferencePublication } = await import("./plugin-preference-publication");
@@ -29,7 +23,7 @@ if (process.env.PLUGIN_RECOVERY_BOOT === "1") {
     });
     await Bun.sleep(0);
     expect(complete).toBe(false);
-    expect(calls).toEqual(["plugins_recovery_status"]);
+    expect(calls()).toEqual(["plugins_recovery_status"]);
     resolve([{ pluginId: "interrupted", code: "plugin/recovery-required" }]);
     await boot;
     expect(PluginPreferencePublication.blocks("read-aware-plugin.interrupted.settings")).toBe(true);
@@ -37,11 +31,11 @@ if (process.env.PLUGIN_RECOVERY_BOOT === "1") {
       code: "plugin/recovery-required",
     });
     await withPluginDataWrites(["healthy"], () => {});
-    expect(calls).toEqual(["plugins_recovery_status"]);
+    expect(calls()).toEqual(["plugins_recovery_status"]);
   });
 
   test("unreadable recovery state fails boot instead of pretending there are no unresolved updates", async () => {
-    failure = { code: "db/locked", message: "recovery metadata unavailable" };
+    native.fail("plugins_recovery_status", "db/locked", "recovery metadata unavailable");
     await expect(recoverPluginUpdates()).rejects.toMatchObject({ code: "db/locked" });
   });
 } else {

@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import {
   afterSecretWrites,
   deleteSecret,
@@ -15,20 +16,12 @@ import { localKV } from "./local-store";
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 if (process.env.SECRET_ORDERING_CASE === "1") {
   const pending: { command: string; resolve(): void; reject(error: unknown): void }[] = [];
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: (command: string) => {
-          if (command === "secret_keys") return Promise.resolve([]);
-          if (command === "secret_set" || command === "secret_delete" || command === "set_kv") {
-            return new Promise<void>((resolve, reject) => pending.push({ command, resolve, reject }));
-          }
-          return Promise.resolve();
-        },
-      },
-    },
-  });
+  // No key an older build left in the webview's storage: boot's hydrate reads it first.
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
+  const native = installNativeShell().answer("secret_keys", []);
+  afterAll(() => native.restore());
+  for (const command of ["secret_set", "secret_delete", "set_kv"])
+    native.answer(command, () => new Promise<void>((resolve, reject) => pending.push({ command, resolve, reject })));
   test("credential writes preserve newer optimism, roll back failures, and expose only committed slot notifications", async () => {
     await hydrateSecrets();
     const seen: unknown[] = [];
@@ -43,7 +36,7 @@ if (process.env.SECRET_ORDERING_CASE === "1") {
     expect(getSecret("ai-api-key.test")).toBe("synthetic-next");
     await tick();
     expect(pending).toHaveLength(1);
-    pending.shift()!.reject({ code: "db/locked" });
+    pending.shift()!.reject({ code: "db/locked", message: "database is locked" });
     await tick();
     expect(getSecret("ai-api-key.test")).toBe("synthetic-next");
     expect(seen).toEqual([]);
@@ -57,7 +50,7 @@ if (process.env.SECRET_ORDERING_CASE === "1") {
     );
     deleteSecret("ai-api-key.test");
     await tick();
-    pending.shift()!.reject({ code: "db/locked" });
+    pending.shift()!.reject({ code: "db/locked", message: "database is locked" });
     await afterSecretWrites(() => {});
     expect(getSecret("ai-api-key.test")).toBe("synthetic-next");
     expect(JSON.stringify(seen)).not.toContain("synthetic");

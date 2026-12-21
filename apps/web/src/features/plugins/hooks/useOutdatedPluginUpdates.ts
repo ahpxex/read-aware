@@ -22,7 +22,7 @@ export function useOutdatedPluginUpdates(
   );
   const offering = enabled && outdated;
   const { state } = useMarketplaceRegistry({ enabled: offering });
-  const { busyId, install } = useMarketplaceInstall(books);
+  const { installing, install } = useMarketplaceInstall(books);
 
   return (plugin: InstalledPlugin): PluginUpdateOffer | undefined => {
     // A local folder or zip is not the marketplace listing's plugin, even with the same id.
@@ -33,6 +33,6 @@ export function useOutdatedPluginUpdates(
       (candidate) => candidate.id === plugin.manifest.id && versionNewer(candidate.version, plugin.manifest.version),
     );
     if (!entry) return undefined;
-    return { version: entry.version, busy: busyId === entry.id, onUpdate: () => void install(entry) };
+    return { version: entry.version, busy: installing.has(entry.id), onUpdate: () => void install(entry) };
   };
 }

@@ -15,7 +15,7 @@
  *   changing whether the plugin is enabled.
  */
 import { getVersion } from "@tauri-apps/api/app";
-import { ERR_PLUGIN_UPDATE_REQUIRED, errorCode } from "@read-aware/core";
+import { ERR_PLUGIN_INSTALL_BUSY, ERR_PLUGIN_UPDATE_REQUIRED, errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { i18n } from "@/i18n";
 import { isTauri } from "@/platform/environment";
@@ -28,7 +28,7 @@ import type { InstalledPlugin } from "../lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import { installedPluginsAtom, pluginsListFailureAtom } from "../state/plugin-store";
 import { fetchMarketplaceRegistry, prepareMarketplaceInstall, type MarketplaceEntry } from "./marketplace";
-import { updatePluginFiles } from "./plugin-host";
+import { updatePluginFiles, withPluginInstall } from "./plugin-host";
 import { assertPluginManifestCanActivate } from "./plugin-manifest-readiness";
 
 const CHECK_KEY = "read-aware-plugin-update-check";
@@ -65,21 +65,28 @@ function readState(): CheckState {
 
 const log = createLogger("plugins");
 
-type UpdateOutcome = "updated" | "needs-consent" | "unsupported" | "failed";
+type UpdateOutcome = "updated" | "needs-consent" | "unsupported" | "busy" | "failed";
 
 async function updateOne(plugin: InstalledPlugin, entry: MarketplaceEntry, appVersion: string): Promise<UpdateOutcome> {
   try {
-    const release = await prepareMarketplaceInstall(entry);
-    try {
-      assertPluginManifestCanActivate(release.manifest, { appVersion, builtin: false });
-    } catch (error) {
-      log.info(`marketplace release ${entry.version} of "${entry.id}" cannot run on this app yet`, error);
-      return "unsupported";
-    }
-    if (pluginUpdateWidensAuthority(plugin.manifest, release.manifest)) return "needs-consent";
-    await updatePluginFiles(plugin.manifest.id, await release.download(), "system");
-    return "updated";
+    return await withPluginInstall(entry.id, async (claim): Promise<UpdateOutcome> => {
+      const release = await prepareMarketplaceInstall(entry);
+      try {
+        assertPluginManifestCanActivate(release.manifest, { appVersion, builtin: false });
+      } catch (error) {
+        log.info(`marketplace release ${entry.version} of "${entry.id}" cannot run on this app yet`, error);
+        return "unsupported";
+      }
+      if (pluginUpdateWidensAuthority(plugin.manifest, release.manifest)) return "needs-consent";
+      await updatePluginFiles(plugin.manifest.id, await release.download(), "system", claim);
+      return "updated";
+    });
   } catch (error) {
+    if (errorCode(error) === ERR_PLUGIN_INSTALL_BUSY) {
+      // The reader is installing or updating it right now; that install decides the version.
+      log.info(`automatic update of "${entry.id}" skipped: it is already being installed`);
+      return "busy";
+    }
     log.warn(`automatic update of "${entry.id}" to ${entry.version} failed`, error);
     return "failed";
   }

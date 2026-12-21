@@ -105,6 +105,13 @@ export function markPluginsReady(): void {
  */
 export const pluginsListFailureAtom = atom<Error | null>(null);
 
+/**
+ * The plugins being installed or updated right now, from the first step of
+ * the install to its last (the plugin host's `withPluginInstall`). Every view
+ * that offers an install reads it, so no view offers a second one.
+ */
+export const pluginInstallsAtom = atom<ReadonlySet<string>>(new Set<string>());
+
 export function setPluginsListFailure(error: Error | null): void {
   store.set(pluginsListFailureAtom, error);
 }

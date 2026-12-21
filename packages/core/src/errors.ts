@@ -78,6 +78,8 @@ export const ERR_PLUGIN_APP_UPDATE_REQUIRED = "plugin/app-update-required";
 /** An uninstall removed the plugin's files but could not clear its data: it
  *  cannot run, and uninstalling it again finishes the job. */
 export const ERR_PLUGIN_UNINSTALL_INCOMPLETE = "plugin/uninstall-incomplete";
+/** The plugin is already being installed or updated; one install of a plugin runs at a time. */
+export const ERR_PLUGIN_INSTALL_BUSY = "plugin/install-busy";
 /** Native software update checks and installs (desktop and Android). */
 export const ERR_UPDATE_UNAVAILABLE = "update/unavailable";
 export const ERR_UPDATE_NOT_READY = "update/not-ready";

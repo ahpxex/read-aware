@@ -184,6 +184,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "plugin/recovery-required": { key: "pluginRecoveryRequired", retryable: false },
   "plugin/data-busy": { key: "pluginDataBusy", retryable: true },
   "plugin/uninstall-incomplete": { key: "pluginUninstallIncomplete", retryable: false },
+  "plugin/install-busy": { key: "pluginInstallBusy", retryable: true },
   "transaction/conflict": { key: "transactionConflict", retryable: false },
   "changes/cursor-expired": { key: "changesExpired", retryable: false },
   "changes/cursor-scope-changed": { key: "changesScopeChanged", retryable: false },

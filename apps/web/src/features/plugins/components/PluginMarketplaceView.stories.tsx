@@ -66,7 +66,7 @@ const meta = {
   args: {
     state: { status: "ready", entries },
     installed: [],
-    busyId: null,
+    installing: new Set<string>(),
     query: "",
     desktop: true,
     onQueryChange: () => {},
@@ -116,7 +116,7 @@ export const MixedInstallStates: Story = {
 
 /** An install in flight: that row says so, and every other action is disabled. */
 export const Installing: Story = {
-  args: { busyId: "focus-timer" },
+  args: { installing: new Set(["focus-timer"]) },
 };
 
 /** Off the desktop shell there is nowhere to install to, so the action is dead. */

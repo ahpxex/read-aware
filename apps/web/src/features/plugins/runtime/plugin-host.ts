@@ -9,7 +9,13 @@
  * module only decides what may start and holds the handle for tearing it down.
  */
 import { causalActor, type DomainActor } from "@/platform/domain-actor";
-import { AppError, ERR_PLUGIN_UNINSTALL_INCOMPLETE, errorCode, toError } from "@read-aware/core";
+import {
+  AppError,
+  ERR_PLUGIN_INSTALL_BUSY,
+  ERR_PLUGIN_UNINSTALL_INCOMPLETE,
+  errorCode,
+  toError,
+} from "@read-aware/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getDefaultStore } from "jotai";
 import { withContributionActivation } from "../state/contribution-activation";
@@ -36,6 +42,7 @@ import {
   forgetPluginBookAccess,
   forgetPluginInstallSource,
   installedPluginsAtom,
+  pluginInstallsAtom,
   isPluginEnabled,
   markPluginsReady,
   persistPluginEnabled,
@@ -719,7 +726,8 @@ async function applyCandidate(
 
 export type PreparedPluginInstall = {
   manifest: PluginManifest;
-  complete(grant?: PluginBookAccess): Promise<InstalledPlugin>;
+  /** Installs the staged plugin; `claim` when the install already holds it (`withPluginInstall`). */
+  complete(grant?: PluginBookAccess, claim?: PluginInstallClaim): Promise<InstalledPlugin>;
   discard(): Promise<void>;
 };
 
@@ -728,10 +736,10 @@ function preparedCandidate(entry: PluginCandidateDiskEntry): PreparedPluginInsta
   let consumed = false;
   return {
     manifest,
-    async complete(grant?: PluginBookAccess) {
+    async complete(grant?: PluginBookAccess, claim?: PluginInstallClaim) {
       if (consumed) throw new Error("plugin candidate has already been consumed");
       consumed = true;
-      return applyCandidate(entry, grant, "user", "local");
+      return withPluginInstall(manifest.id, () => applyCandidate(entry, grant, "user", "local"), claim);
     },
     async discard() {
       if (consumed) return;
@@ -748,6 +756,39 @@ async function prepareStagedCandidate(staged: Promise<PluginCandidateDiskEntry>)
   } catch (error) {
     await discardCandidateAfterFailure(entry.token);
     throw error;
+  }
+}
+
+/** One install or update of one plugin in progress (`withPluginInstall`). */
+export type PluginInstallClaim = { readonly pluginId: string };
+const installClaims = new Map<string, PluginInstallClaim>();
+
+/**
+ * Runs one install or update of plugin `id`, from its first step (fetching
+ * the release, asking for consent) to its last, refusing another of the same
+ * plugin meanwhile (`plugin/install-busy`), whichever view or check asks. The
+ * plugins in progress are published to `pluginInstallsAtom`. A step inside the
+ * operation passes the claim on as `existing`.
+ */
+export async function withPluginInstall<T>(
+  id: string,
+  operation: (claim: PluginInstallClaim) => Promise<T>,
+  existing?: PluginInstallClaim,
+): Promise<T> {
+  if (existing) {
+    if (existing.pluginId !== id || installClaims.get(id) !== existing)
+      throw new AppError(ERR_PLUGIN_INSTALL_BUSY, `The install claim of "${existing.pluginId}" is not current`);
+    return operation(existing);
+  }
+  if (installClaims.has(id)) throw new AppError(ERR_PLUGIN_INSTALL_BUSY, `"${id}" is already being installed`);
+  const claim: PluginInstallClaim = { pluginId: id };
+  installClaims.set(id, claim);
+  getDefaultStore().set(pluginInstallsAtom, new Set(installClaims.keys()));
+  try {
+    return await operation(claim);
+  } finally {
+    installClaims.delete(id);
+    getDefaultStore().set(pluginInstallsAtom, new Set(installClaims.keys()));
   }
 }
 
@@ -771,12 +812,20 @@ export async function installPluginFiles(
   files: PluginFilePayload[],
   grant?: PluginBookAccess,
   origin: DomainActor = "user",
+  claim?: PluginInstallClaim,
 ): Promise<InstalledPlugin> {
   origin = causalActor(origin);
-  const entry = await stagePluginFiles(id, files);
-  const installed = getInstalled().find((plugin) => plugin.manifest.id === id);
-  if (installed && !installed.builtin && !installed.enabled) return replaceDisabledPluginFiles(entry, origin, grant);
-  return applyCandidate(entry, grant, origin, "marketplace");
+  return withPluginInstall(
+    id,
+    async () => {
+      const entry = await stagePluginFiles(id, files);
+      const installed = getInstalled().find((plugin) => plugin.manifest.id === id);
+      if (installed && !installed.builtin && !installed.enabled)
+        return replaceDisabledPluginFiles(entry, origin, grant);
+      return applyCandidate(entry, grant, origin, "marketplace");
+    },
+    claim,
+  );
 }
 
 /**
@@ -789,15 +838,22 @@ export async function updatePluginFiles(
   id: string,
   files: PluginFilePayload[],
   origin: DomainActor = "system",
+  claim?: PluginInstallClaim,
 ): Promise<InstalledPlugin> {
   origin = causalActor(origin);
-  if (!getInstalled().some((plugin) => plugin.manifest.id === id)) {
-    throw new AppError("plugin/invalid-argument", `"${id}" is not installed`);
-  }
-  const entry = await stagePluginFiles(id, files);
-  const installed = getInstalled().find((plugin) => plugin.manifest.id === id);
-  if (installed?.enabled) return applyCandidate(entry, undefined, origin, "marketplace");
-  return replaceDisabledPluginFiles(entry, origin);
+  return withPluginInstall(
+    id,
+    async () => {
+      if (!getInstalled().some((plugin) => plugin.manifest.id === id)) {
+        throw new AppError("plugin/invalid-argument", `"${id}" is not installed`);
+      }
+      const entry = await stagePluginFiles(id, files);
+      const installed = getInstalled().find((plugin) => plugin.manifest.id === id);
+      if (installed?.enabled) return applyCandidate(entry, undefined, origin, "marketplace");
+      return replaceDisabledPluginFiles(entry, origin);
+    },
+    claim,
+  );
 }
 
 async function replaceDisabledPluginFiles(

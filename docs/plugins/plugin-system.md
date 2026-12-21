@@ -7085,6 +7085,13 @@ accepts the unchanged baseline, rolling the files back on failure. Its data
 migrates on its next activation; an activation requested meanwhile waits for
 the replacement and starts the new version.
 
+One plugin is installed or updated by one install at a time, from fetching the
+release and asking for consent to committing its files. The host refuses a
+second install of the same plugin meanwhile with `plugin/install-busy`, whether
+the marketplace, a plugin's update action, a folder or zip install or the
+automatic updater asks, and every view that offers an install shows the one in
+progress. The automatic updater skips a plugin the reader is installing.
+
 #### Automatic marketplace updates
 
 [代码] After plugin initialization the app checks the marketplace registry once

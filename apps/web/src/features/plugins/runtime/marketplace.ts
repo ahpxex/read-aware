@@ -20,7 +20,7 @@ import {
 } from "../lib/plugin-types";
 import { localKV } from "@/platform/local-store";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
-import { installPluginFiles } from "./plugin-host";
+import { installPluginFiles, type PluginInstallClaim } from "./plugin-host";
 import type { PluginFilePayload } from "./plugin-backend";
 
 export const MARKETPLACE_REPO = "ahpxex/readaware-plugins";
@@ -174,7 +174,11 @@ export async function prepareMarketplaceInstall(entry: MarketplaceEntry): Promis
   manifest: PluginManifest;
   /** The release's files, manifest first — exactly the manifest validated here. */
   download: () => Promise<PluginFilePayload[]>;
-  complete: (grant?: import("@read-aware/plugin-types").PluginBookAccess) => Promise<InstalledPlugin>;
+  /** Downloads and installs it; `claim` when the install already holds it (`withPluginInstall`). */
+  complete: (
+    grant?: import("@read-aware/plugin-types").PluginBookAccess,
+    claim?: PluginInstallClaim,
+  ) => Promise<InstalledPlugin>;
 }> {
   const manifestText = await fetchText(`plugins/${entry.id}/manifest.json`);
   const manifest = parseManifestJson(manifestText);
@@ -192,6 +196,6 @@ export async function prepareMarketplaceInstall(entry: MarketplaceEntry): Promis
   return {
     manifest,
     download,
-    complete: async (grant) => installPluginFiles(manifest.id, await download(), grant),
+    complete: async (grant, claim) => installPluginFiles(manifest.id, await download(), grant, "user", claim),
   };
 }

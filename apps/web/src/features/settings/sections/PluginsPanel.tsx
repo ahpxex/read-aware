@@ -40,7 +40,11 @@ import {
   pluginTextVariants,
 } from "@/i18n/plugin-text";
 import { permissionNameKey } from "@/features/plugins/lib/plugin-types";
-import { preparePluginInstall, preparePluginZipInstall } from "@/features/plugins/runtime/plugin-host";
+import {
+  preparePluginInstall,
+  preparePluginZipInstall,
+  withPluginInstall,
+} from "@/features/plugins/runtime/plugin-host";
 import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
 import { createLogger } from "@/platform/logger";
 import { describePluginInstallFailure, useInstalledPluginsListing } from "@/features/plugins";
@@ -87,15 +91,18 @@ export function PluginsPanel() {
         const candidate =
           source === "folder" ? await preparePluginInstall(picked) : await preparePluginZipInstall(picked);
         try {
-          const consent = await requestInstallConsent(candidate.manifest, undefined, books);
-          if (!consent.approved) {
-            await candidate.discard();
-            return;
-          }
-          const plugin = await candidate.complete(consent.grant);
-          toast({
-            description: t("settings.installedToast", { name: pluginDisplayName(plugin.manifest) }),
-            variant: "success",
+          // Consent and install are one install of this plugin, so no other view starts one meanwhile.
+          await withPluginInstall(candidate.manifest.id, async (claim) => {
+            const consent = await requestInstallConsent(candidate.manifest, undefined, books);
+            if (!consent.approved) {
+              await candidate.discard();
+              return;
+            }
+            const plugin = await candidate.complete(consent.grant, claim);
+            toast({
+              description: t("settings.installedToast", { name: pluginDisplayName(plugin.manifest) }),
+              variant: "success",
+            });
           });
         } catch (error) {
           await candidate

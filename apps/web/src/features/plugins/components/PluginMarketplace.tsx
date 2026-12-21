@@ -27,13 +27,13 @@ export function PluginMarketplace({ refreshToken = 0 }: PluginMarketplaceProps) 
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const [query, setQuery] = useState("");
   const { state, reload } = useMarketplaceRegistry({ refreshToken });
-  const { busyId, install } = useMarketplaceInstall(libraryBooks.map(({ id, title }) => ({ id, title })));
+  const { installing, install } = useMarketplaceInstall(libraryBooks.map(({ id, title }) => ({ id, title })));
 
   return (
     <PluginMarketplaceView
       state={state}
       installed={installed}
-      busyId={busyId}
+      installing={installing}
       query={query}
       onQueryChange={setQuery}
       desktop={isTauri()}

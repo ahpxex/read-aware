@@ -245,6 +245,19 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     expect(toasts).toEqual([]);
     await host.setPluginEnabled("theme-schedule", false);
   });
+
+  test("the updater leaves a plugin the reader is installing to that install", async () => {
+    releases = new Map([["theme-schedule", release("theme-schedule", "1.1.0")]]);
+    registry = [...releases.values()].map(({ id, name, version }) => ({ id, name, version }));
+    reset([installed("theme-schedule", "1.0.1", false)]);
+    // The reader's own install of it is under way (its consent dialog is open, say).
+    await host.withPluginInstall("theme-schedule", async () => {
+      await updatePluginsFromMarketplace();
+      expect(commands).not.toContain("plugins_stage_files");
+    });
+    expect(plugins()[0]?.manifest.version).toBe("1.0.1");
+    expect(toasts).toEqual([]);
+  });
 } else {
   test("isolated plugin auto-update", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
@@ -254,6 +267,6 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("4 pass");
+    expect(output).toContain("5 pass");
   }, 30_000);
 }

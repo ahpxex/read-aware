@@ -95,6 +95,7 @@
     "exportTargetInvalid": "Der Speicherort dieses Exports ist nicht mehr gültig. Exportiere erneut und wähle den Speicherort.",
     "pluginDataBusy": "Dieses Plugin wird aktualisiert. Versuchen Sie danach erneut zu speichern.",
     "pluginUninstallIncomplete": "Die Dateien dieses Plugins wurden entfernt, seine Daten konnten aber nicht gelöscht werden, daher kann es nicht laufen. Deinstallieren Sie es erneut, um den Vorgang abzuschließen.",
+    "pluginInstallBusy": "Dieses Plugin wird bereits installiert. Versuchen Sie es erneut, wenn das abgeschlossen ist.",
     "pluginObjectAccessDenied": "Dieses Buch liegt außerhalb der Zugriffsrechte des Plugins. Prüfe den Buchzugriff in den Plugin-Einstellungen.",
     "pluginSettingsStale": "Dieses Plugin hat sich geändert. Schließen und öffnen Sie seine Einstellungen vor dem Speichern erneut.",
     "settingsUnavailable": "Die Einstellungen konnten nicht gelesen werden. Versuchen Sie es erneut.",

@@ -26,8 +26,8 @@ type PluginMarketplaceViewProps = {
   state: MarketplaceLoadState;
   /** What is already installed, for the installed / update / bundled labels. */
   installed: InstalledPlugin[];
-  /** The entry currently installing, or null. */
-  busyId: string | null;
+  /** The plugins being installed or updated, from any view (`pluginInstallsAtom`). */
+  installing: ReadonlySet<string>;
   query: string;
   onQueryChange: (query: string) => void;
   /** Installing needs the desktop shell; elsewhere the action is disabled. */
@@ -39,7 +39,7 @@ type PluginMarketplaceViewProps = {
 export function PluginMarketplaceView({
   state,
   installed,
-  busyId,
+  installing,
   query,
   onQueryChange,
   desktop,
@@ -133,10 +133,10 @@ export function PluginMarketplaceView({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={!desktop || busyId !== null}
+                  disabled={!desktop || installing.size > 0}
                   onClick={() => onInstall(entry)}
                 >
-                  {busyId === entry.id
+                  {installing.has(entry.id)
                     ? t("settings.installing")
                     : installedPlugin
                       ? t("settings.update")

@@ -8,13 +8,17 @@
  * (`tests/helpers/plugin-sandbox.ts`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { getDefaultStore } from "jotai";
+import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
+import { getDefaultStore, useAtomValue } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { localKV } from "@/platform/local-store";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
 import type { InstalledPlugin, PluginManifest } from "../lib/plugin-types";
-import { shutdownPlugins } from "../runtime/plugin-host";
+import { installPluginFiles, shutdownPlugins } from "../runtime/plugin-host";
 import { installedPluginsAtom, pluginInstallConsentAtom } from "../state/plugin-store";
+import { useOutdatedPluginUpdates } from "../hooks/useOutdatedPluginUpdates";
+import { PluginActivationError } from "./PluginActivationError";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";
 import { PluginMarketplace } from "./PluginMarketplace";
 
@@ -54,6 +58,8 @@ type Marketplace = {
   readonly fetched: string[];
   /** The registry fails from now on, as an unreachable mirror does. */
   fail(): void;
+  /** The next fetch of `path` waits, as a slow download does, until the returned function is called. */
+  hold(path: string): () => void;
 };
 
 /** The marketplace repo behind both mirrors. */
@@ -62,9 +68,15 @@ function marketplace(): Marketplace {
   let down = false;
   const folders = new Map<string, PluginManifest>();
   const fetched: string[] = [];
+  const held = new Map<string, Promise<void>>();
   globalThis.fetch = (async (input: string | URL) => {
     const path = input.toString().replace(/^https:\/\/[^/]+\/[^/]+\/[^/@]+(?:@main|\/main)\//, "");
     fetched.push(path);
+    const hold = held.get(path);
+    if (hold) {
+      held.delete(path);
+      await hold;
+    }
     if (down) throw new TypeError("Failed to fetch");
     if (path === "registry.json") {
       const entries = typeof registry === "function" ? await registry() : registry;
@@ -86,6 +98,11 @@ function marketplace(): Marketplace {
     fetched,
     fail() {
       down = true;
+    },
+    hold(path) {
+      let release!: () => void;
+      held.set(path, new Promise<void>((resolve) => (release = resolve)));
+      return release;
     },
   };
 }
@@ -271,4 +288,51 @@ test("updating a plugin the reader turned off replaces its files without startin
   ]);
   expect(sandboxes.starts).toEqual([]);
   expect(JSON.parse(localKV.getItem("read-aware-plugins-enabled") ?? "{}")).toEqual({ "word-count": false });
+});
+
+/** The update offer on an outdated plugin's page, as Settings shows it. */
+function OutdatedPluginPage() {
+  const plugin = useAtomValue(installedPluginsAtom).find((entry) => entry.manifest.id === "word-count")!;
+  const offer = useOutdatedPluginUpdates([plugin], []);
+  return plugin.error ? (
+    <PluginActivationError error={plugin.error} update={offer(plugin)} onCheckAppUpdate={() => {}} />
+  ) : null;
+}
+
+test("an update started on the plugin's page shows in the marketplace too, and the host refuses a second one", async () => {
+  pluginFiles();
+  getDefaultStore().set(installedPluginsAtom, [
+    installedRow({
+      manifest: release("word-count", "1.0.0"),
+      enabled: false,
+      bookAccess: { mode: "all" },
+      error: new AppError(ERR_PLUGIN_UPDATE_REQUIRED, "targets older host contracts"),
+    }),
+  ]);
+  app.native.answer("set_kv_batch", null);
+  network.list([release("word-count", "1.1.0")]);
+  network.publish(release("word-count", "1.1.0"));
+  const download = network.hold("plugins/word-count/main.js");
+  await app.render(
+    <>
+      <OutdatedPluginPage />
+      <PluginMarketplace />
+      <PluginInstallConsentDialog />
+    </>,
+  );
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Update to v1.1.0" }));
+  await approveConsent();
+  await eventually(() => expect(network.fetched).toContain("plugins/word-count/main.js"));
+
+  // The marketplace knows the plugin is being installed: it offers no second update.
+  const marketplaceUpdate = await app.screen.findByRole("button", { name: "Installing…" });
+  expect(marketplaceUpdate.hasAttribute("disabled")).toBe(true);
+  // Nor does the host take one, whoever asks.
+  await expect(installPluginFiles("word-count", [])).rejects.toMatchObject({ code: "plugin/install-busy" });
+
+  download();
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Word Count updated to v1.1.0");
+  expect(app.native.callsTo("plugins_stage_files")).toHaveLength(1);
 });

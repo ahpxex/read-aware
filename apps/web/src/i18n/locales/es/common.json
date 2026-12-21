@@ -95,6 +95,7 @@
     "exportTargetInvalid": "La ubicación de guardado de esta exportación ya no es válida. Vuelve a exportar y elige dónde guardarla.",
     "pluginDataBusy": "Este complemento se está actualizando. Intenta guardar de nuevo cuando termine.",
     "pluginUninstallIncomplete": "Se eliminaron los archivos de este complemento, pero no se pudieron borrar sus datos, así que no puede ejecutarse. Desinstálalo de nuevo para terminar.",
+    "pluginInstallBusy": "Este complemento ya se está instalando. Inténtalo de nuevo cuando termine.",
     "pluginObjectAccessDenied": "Este libro está fuera del acceso autorizado del plugin. Revisa su acceso a libros en la configuración de plugins.",
     "pluginSettingsStale": "Este complemento ha cambiado. Cierra y vuelve a abrir sus ajustes antes de guardar.",
     "settingsUnavailable": "No se pudieron leer los ajustes. Inténtalo de nuevo.",

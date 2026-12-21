@@ -14,6 +14,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom } from "@/features/ai";
+import { installedPluginsAtom } from "@/features/plugins";
 import { conversationCommands } from "@/domain/conversation-control";
 import { emitAppEvent, onAppEvent } from "@/platform/app-events";
 import { localKV } from "@/platform/local-store";
@@ -694,4 +695,32 @@ test("a proposed message still offered after the conversation is read again unch
   expect(await app.screen.findByText("In 1999.")).toBeDefined();
   expect(requests.map((request) => request.message.content)).toEqual(["When was it published?"]);
   expect(app.screen.queryByRole("status")).toBeNull();
+});
+
+test("a message a plugin proposes names the plugin, not its id", async () => {
+  transcripts({ "thread-plugin-proposal": [row("thread-plugin-proposal", 0, "user", "Who wrote Refactoring?")] });
+  getDefaultStore().set(installedPluginsAtom, [
+    {
+      manifest: { id: "word-count", name: "Word Count", version: "1.0.0", schemaVersion: 1, requires: {} },
+      enabled: true,
+    },
+  ]);
+  try {
+    await openThread("thread-plugin-proposal");
+    await app.screen.findByText("Who wrote Refactoring?");
+
+    await act(async () => {
+      await conversationCommands("plugin:word-count").requestTurn({
+        target: { kind: "global", id: "thread-plugin-proposal" },
+        action: "draft",
+        text: "Count the words in chapter one",
+      });
+    });
+
+    const proposal = await app.screen.findByRole("region", { name: "Use draft" });
+    expect(proposal.textContent).toContain("Word Count");
+    expect(proposal.textContent).not.toContain("plugin:word-count");
+  } finally {
+    getDefaultStore().set(installedPluginsAtom, []);
+  }
 });

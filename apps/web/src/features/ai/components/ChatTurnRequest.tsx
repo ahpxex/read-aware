@@ -1,6 +1,6 @@
 import { ArrowUp, ArrowCounterClockwise, PencilSimple, X } from "@phosphor-icons/react";
 import { Body, Caption, IconButton } from "@read-aware/ui";
-import type { PendingConversationTurn } from "@/domain/conversation-turn-requests";
+import type { ConversationTurnProposal } from "../hooks/useConversationTurnRequests";
 import { useTranslation } from "@/i18n";
 
 export function ChatTurnRequest({
@@ -8,7 +8,7 @@ export function ChatTurnRequest({
   onAccept,
   onDismiss,
 }: {
-  request: PendingConversationTurn | null;
+  request: ConversationTurnProposal | null;
   onAccept(id: string): void;
   onDismiss(id: string): void;
 }) {
@@ -21,9 +21,7 @@ export function ChatTurnRequest({
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <Body className="text-sm">{label}</Body>
-            <Caption className="break-all">
-              {request.owner === "agent" ? t("chat.turnRequest.agent") : request.owner}
-            </Caption>
+            <Caption className="break-words">{request.from}</Caption>
           </div>
           <IconButton
             label={t("chat.turnRequest.dismiss")}

@@ -1,10 +1,17 @@
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
 import type { ConversationTarget } from "@read-aware/core";
 import { conversationRuntime, conversationTurnRequests } from "@/domain/conversation-control";
 import { describeError, useTranslation } from "@/i18n";
+import { pluginDisplayName } from "@/i18n/plugin-text";
+import { installedPluginsAtom } from "@/features/plugins";
 import { createLogger } from "@/platform/logger";
 import type { ChatComposerHandle } from "../components/ChatComposer";
+import type { PendingConversationTurn } from "@/domain/conversation-turn-requests";
+
+/** A pending proposal and who made it, in the reader's words. */
+export type ConversationTurnProposal = PendingConversationTurn & { from: string };
 import type { BookConversation } from "./useBookConversation";
 
 const subscribe = (listener: () => void) => conversationRuntime.observe(listener);
@@ -51,8 +58,24 @@ export function useConversationTurnRequests(
     [targetKind, targetId, composerRef],
   );
 
+  const plugins = useAtomValue(installedPluginsAtom);
+  const pending = conversationTurnRequests.pending(target.id);
+  let request: ConversationTurnProposal | null = null;
+  if (pending) {
+    // A plugin is named as Settings names it; one no longer listed, by its id.
+    const pluginId = pending.owner.startsWith("plugin:") ? pending.owner.slice("plugin:".length) : null;
+    const plugin = pluginId ? plugins.find((entry) => entry.manifest.id === pluginId) : undefined;
+    const from =
+      pending.owner === "agent"
+        ? t("chat.turnRequest.agent")
+        : plugin
+          ? pluginDisplayName(plugin.manifest)
+          : (pluginId ?? pending.owner);
+    request = { ...pending, from };
+  }
+
   return {
-    request: conversationTurnRequests.pending(target.id),
+    request,
     accept: (id: string) => {
       try {
         conversationTurnRequests.accept(id);

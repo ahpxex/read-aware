@@ -61,8 +61,10 @@ export function SyncGroup() {
       supported={isTauri()}
       status={sync.status}
       accountInfo={accountInfo}
-      backlog={backlog}
-      bookBacklog={bookBacklog}
+      backlog={backlog.value}
+      backlogError={backlog.error}
+      bookBacklog={bookBacklog.value}
+      bookBacklogError={bookBacklog.error}
       movingBookTitle={movingBookTitle}
       onSyncNow={() => void handleSyncNow()}
       onOpenAccount={() => setSectionRequest("account")}

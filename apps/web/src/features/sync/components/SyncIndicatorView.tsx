@@ -28,6 +28,8 @@ import { SyncProgressDetail } from "./SyncProgressDetail";
 type SyncIndicatorViewProps = {
   status: SyncStatusSnapshot;
   backlog: SyncBacklog | null;
+  /** Why the outbox counts could not be read, if they could not. */
+  backlogError?: unknown;
   /** Title of the book currently moving, if any (see `useBlobBookTitle`). */
   movingTitle?: string | null;
   open: boolean;
@@ -39,6 +41,7 @@ type SyncIndicatorViewProps = {
 export function SyncIndicatorView({
   status,
   backlog,
+  backlogError = null,
   movingTitle = null,
   open,
   onOpenChange,
@@ -81,7 +84,7 @@ export function SyncIndicatorView({
       panelClassName="w-72"
     >
       <div className="space-y-3">
-        <SyncProgressDetail status={status} backlog={backlog} movingTitle={movingTitle} />
+        <SyncProgressDetail status={status} backlog={backlog} backlogError={backlogError} movingTitle={movingTitle} />
         <div className="flex justify-end">
           <Button size="sm" variant="outline" onClick={onOpenSettings}>
             {t("dataSync.indicator.openSettings")}

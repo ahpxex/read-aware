@@ -11,6 +11,7 @@ export {
   useSyncBacklog,
   useSyncBookBacklog,
   useSyncStatus,
+  type BacklogRead,
   type SyncBacklog,
   type SyncBookBacklogRow,
 } from "./hooks/useSyncStatus";

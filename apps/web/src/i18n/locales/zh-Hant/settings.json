@@ -629,6 +629,7 @@
       "pushing": "正在傳送變更… 已傳送 {{count}} 條",
       "blobs": "正在傳輸檔案… {{done}}/{{total}}",
       "pending": "待傳送：{{events}} 條變更、{{blobs}} 個檔案",
+      "pendingUnknown": "無法統計待同步的內容",
       "pendingNone": "沒有待傳送的內容",
       "lastCycle": "上次同步：接收 {{pulled}} 條 · 傳送 {{pushed}} 條 · 檔案 {{blobs}} 個",
       "bookUp": "正在上傳《{{title}}》",

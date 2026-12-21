@@ -57,8 +57,10 @@ export function TransportSyncGroup({
     <TransportSyncGroupView
       transports={transports}
       status={sync.status}
-      backlog={backlog}
-      bookBacklog={bookBacklog}
+      backlog={backlog.value}
+      backlogError={backlog.error}
+      bookBacklog={bookBacklog.value}
+      bookBacklogError={bookBacklog.error}
       movingBookTitle={movingBookTitle}
       connectDisabled={settingsUpdating}
       connectRef={flows.connectRef}

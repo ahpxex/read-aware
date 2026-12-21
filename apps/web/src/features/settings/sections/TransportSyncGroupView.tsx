@@ -28,7 +28,11 @@ type TransportSyncGroupViewProps = {
   transports: RegisteredSyncTransport[];
   status: SyncStatusSnapshot;
   backlog: SyncBacklog | null;
+  /** Why the outbox counts could not be read, if they could not. */
+  backlogError?: unknown;
   bookBacklog: SyncBookBacklogRow[] | null;
+  /** Why the per-book backlog could not be read, if it could not. */
+  bookBacklogError?: unknown;
   /** Title of the book whose blob is moving right now, if any. */
   movingBookTitle: string | null;
   /**
@@ -73,7 +77,9 @@ function TransportSyncRows({
   transports,
   status,
   backlog,
+  backlogError = null,
   bookBacklog,
+  bookBacklogError = null,
   movingBookTitle,
   connectDisabled = false,
   onConnectRefChange,
@@ -142,11 +148,12 @@ function TransportSyncRows({
       <SyncStatusRow
         status={status}
         backlog={backlog}
+        backlogError={backlogError}
         movingBookTitle={movingBookTitle}
         hint={t("dataSync.transport.manualHint")}
         onSyncNow={onSyncNow}
       />
-      <SyncBookBacklogRows bookBacklog={bookBacklog} />
+      <SyncBookBacklogRows bookBacklog={bookBacklog} error={bookBacklogError} />
       <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
       <SyncDisconnectDialog
         open={disconnectOpen}

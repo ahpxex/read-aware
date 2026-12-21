@@ -629,6 +629,7 @@
       "pushing": "変更を送信中… {{count}} 件送信済み",
       "blobs": "ファイルを転送中… {{done}}/{{total}}",
       "pending": "送信待ち：変更 {{events}} 件、ファイル {{blobs}} 件",
+      "pendingUnknown": "同期待ちの件数を取得できませんでした",
       "pendingNone": "送信待ちはありません",
       "lastCycle": "前回の同期：受信 {{pulled}} 件 · 送信 {{pushed}} 件 · ファイル {{blobs}} 件",
       "bookUp": "「{{title}}」をアップロード中",

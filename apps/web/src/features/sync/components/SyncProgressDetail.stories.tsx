@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import { SyncProgressDetail } from "./SyncProgressDetail";
 import {
   backlog,
@@ -74,6 +75,11 @@ export const SingleFileWithoutCycleTotals: Story = {
 /** Work still owed to the remote, polled while the popover is open. */
 export const WithBacklog: Story = {
   args: { status: pushing, backlog },
+};
+
+/** Counts the store could not read are said, not dropped as an empty outbox. */
+export const BacklogUnreadable: Story = {
+  args: { status: idle, backlogError: new AppError(ERR_DB_LOCKED, "database is locked") },
 };
 
 /** Settled under an open popover: the last sync time and what the cycle moved. */

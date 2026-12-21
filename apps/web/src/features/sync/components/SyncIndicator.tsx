@@ -55,7 +55,8 @@ export function SyncIndicator() {
       {(visible || open) && (
         <SyncIndicatorView
           status={status}
-          backlog={backlog}
+          backlog={backlog.value}
+          backlogError={backlog.error}
           movingTitle={movingTitle}
           open={open}
           onOpenChange={setOpen}

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
+import { AppError, ERR_DB_LOCKED, ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import {
   accountInfo,
   backlog,
@@ -80,6 +80,18 @@ export const Syncing: Story = {
 /** Settled but with work still waiting to send. */
 export const PendingBacklog: Story = {
   args: { backlog },
+};
+
+/**
+ * The store could not count what waits, nor list the books: said as such,
+ * never as an outbox with nothing in it.
+ */
+export const BacklogUnreadable: Story = {
+  args: {
+    backlogError: new AppError(ERR_DB_LOCKED, "database is locked"),
+    bookBacklog: null,
+    bookBacklogError: new AppError(ERR_DB_LOCKED, "database is locked"),
+  },
 };
 
 /** Never synced on this device yet. */

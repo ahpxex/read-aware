@@ -18,16 +18,24 @@ export function useSyncStatus() {
 
 export type SyncBacklog = { events: number; blobs: number };
 
+/**
+ * A backlog read while its consumer looks: the last value the store gave, or
+ * why it could not. A failed read drops the value it replaces, so stale counts
+ * never stand in for the ones that could not be read, and nothing read never
+ * passes for nothing waiting.
+ */
+export type BacklogRead<T> = { value: T | null; error: unknown };
+
 const BACKLOG_POLL_MS = 2_000;
 
 /**
- * Outbox counts while `active` (a popover open, the settings panel mounted).
- * Polls at a human pace during a running cycle so the numbers drain live;
- * otherwise refreshes once per activation and after each cycle completes.
+ * One store backlog while `active` (a popover open, the settings panel
+ * mounted). Polls at a human pace during a running cycle so the numbers drain
+ * live; otherwise refreshes once per activation and after each cycle completes.
  */
-export function useSyncBacklog(active: boolean): SyncBacklog | null {
+function useStoreBacklog<T>(active: boolean, command: string, what: string): BacklogRead<T> {
   const status = useSyncStatus();
-  const [backlog, setBacklog] = useState<SyncBacklog | null>(null);
+  const [read, setRead] = useState<BacklogRead<T>>({ value: null, error: null });
   const syncing = status.state === "syncing";
 
   useEffect(() => {
@@ -35,10 +43,11 @@ export function useSyncBacklog(active: boolean): SyncBacklog | null {
     let cancelled = false;
     const load = async () => {
       try {
-        const counts = await invoke<SyncBacklog>("sync_outbox_counts");
-        if (!cancelled) setBacklog(counts);
+        const value = await invoke<T>(command);
+        if (!cancelled) setRead({ value, error: null });
       } catch (error) {
-        log.warn("outbox count failed", error);
+        log.warn(`${what} failed`, error);
+        if (!cancelled) setRead({ value: null, error });
       }
     };
     void load();
@@ -52,9 +61,14 @@ export function useSyncBacklog(active: boolean): SyncBacklog | null {
       window.clearInterval(timer);
     };
     // lastSyncAt: one refresh after a cycle lands, so idle numbers are final.
-  }, [active, syncing, status.lastSyncAt]);
+  }, [active, syncing, status.lastSyncAt, command, what]);
 
-  return backlog;
+  return read;
+}
+
+/** Outbox counts (`sync_outbox_counts`) while `active`. */
+export function useSyncBacklog(active: boolean): BacklogRead<SyncBacklog> {
+  return useStoreBacklog<SyncBacklog>(active, "sync_outbox_counts", "Outbox count");
 }
 
 /** One book the relay doesn't hold yet, from `sync_book_backlog` (sync.rs). */
@@ -69,37 +83,7 @@ export type SyncBookBacklogRow = {
   localBytes: boolean;
 };
 
-/**
- * Per-book upload backlog for the Data & Sync panel — same activation and
- * pacing rules as the counts above, one query heavier.
- */
-export function useSyncBookBacklog(active: boolean): SyncBookBacklogRow[] | null {
-  const status = useSyncStatus();
-  const [rows, setRows] = useState<SyncBookBacklogRow[] | null>(null);
-  const syncing = status.state === "syncing";
-
-  useEffect(() => {
-    if (!active || !isTauri()) return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const backlog = await invoke<SyncBookBacklogRow[]>("sync_book_backlog");
-        if (!cancelled) setRows(backlog);
-      } catch (error) {
-        log.warn("book backlog failed", error);
-      }
-    };
-    void load();
-    if (!syncing)
-      return () => {
-        cancelled = true;
-      };
-    const timer = window.setInterval(() => void load(), BACKLOG_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [active, syncing, status.lastSyncAt]);
-
-  return rows;
+/** Per-book upload backlog (`sync_book_backlog`) for the Data & Sync panel, while `active`. */
+export function useSyncBookBacklog(active: boolean): BacklogRead<SyncBookBacklogRow[]> {
+  return useStoreBacklog<SyncBookBacklogRow[]>(active, "sync_book_backlog", "Book backlog");
 }

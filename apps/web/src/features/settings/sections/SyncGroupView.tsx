@@ -40,7 +40,11 @@ type SyncGroupViewProps = {
   /** Fetched from the relay, so quietly absent while offline. */
   accountInfo: SyncAccountInfo | null;
   backlog: SyncBacklog | null;
+  /** Why the outbox counts could not be read, if they could not. */
+  backlogError?: unknown;
   bookBacklog: SyncBookBacklogRow[] | null;
+  /** Why the per-book backlog could not be read, if it could not. */
+  bookBacklogError?: unknown;
   /** Title of the book whose blob is moving right now, if any. */
   movingBookTitle: string | null;
   onSyncNow: () => void;
@@ -63,7 +67,9 @@ export function SyncGroupView({
   status,
   accountInfo,
   backlog,
+  backlogError = null,
   bookBacklog,
+  bookBacklogError = null,
   movingBookTitle,
   onSyncNow,
   onOpenAccount,
@@ -162,6 +168,7 @@ export function SyncGroupView({
         borderless
         status={status}
         backlog={backlog}
+        backlogError={backlogError}
         movingBookTitle={movingBookTitle}
         // A rejected session makes "sync now" a guaranteed 401; signing in
         // again happens on the Account page, which this control opens.
@@ -176,6 +183,7 @@ export function SyncGroupView({
       />
       <SyncBookBacklogRows
         bookBacklog={bookBacklog}
+        error={bookBacklogError}
         overLimit={storageFull}
         notice={
           offer && (

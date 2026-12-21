@@ -630,6 +630,7 @@
       "pushing": "Sending changes… {{count}} sent",
       "blobs": "Transferring files… {{done}}/{{total}}",
       "pending": "Waiting to send: {{events}} changes, {{blobs}} files",
+      "pendingUnknown": "Couldn't count what's waiting to sync",
       "pendingNone": "Nothing waiting to send",
       "lastCycle": "Last cycle: {{pulled}} received · {{pushed}} sent · {{blobs}} files",
       "bookUp": "Uploading “{{title}}”",

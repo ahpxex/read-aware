@@ -630,6 +630,7 @@
       "pushing": "Änderungen werden gesendet… {{count}} gesendet",
       "blobs": "Dateien werden übertragen… {{done}}/{{total}}",
       "pending": "Zum Senden anstehend: {{events}} Änderungen, {{blobs}} Dateien",
+      "pendingUnknown": "Was zum Synchronisieren ansteht, konnte nicht gezählt werden",
       "pendingNone": "Nichts zum Senden anstehend",
       "lastCycle": "Letzter Durchlauf: {{pulled}} empfangen · {{pushed}} gesendet · {{blobs}} Dateien",
       "bookUp": "„{{title}}“ wird hochgeladen",

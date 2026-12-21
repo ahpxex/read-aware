@@ -11,9 +11,9 @@
  * a toast.
  */
 import type { ReactNode } from "react";
-import { Button, Dialog, SettingsRow } from "@read-aware/ui";
+import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
-import { formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
+import { describeError, formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "@/features/sync";
 import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
@@ -21,6 +21,8 @@ import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
 type SyncStatusRowProps = {
   status: SyncStatusSnapshot;
   backlog: SyncBacklog | null;
+  /** Why the outbox counts could not be read, if they could not: said, never left as "nothing waiting". */
+  backlogError?: unknown;
   /** Title of the book whose blob is moving right now, if any. */
   movingBookTitle: string | null;
   /** Appended after the idle line — a transport says its cadence is manual. */
@@ -38,6 +40,7 @@ type SyncStatusRowProps = {
 export function SyncStatusRow({
   status,
   backlog,
+  backlogError = null,
   movingBookTitle,
   hint,
   control,
@@ -73,7 +76,9 @@ export function SyncStatusRow({
               time: new Date(status.lastSyncAt).toLocaleTimeString(),
             })
           : t("dataSync.syncStatus.never"),
-        pending && t("dataSync.progress.pending", { events: pending.events, blobs: pending.blobs }),
+        backlogError !== null
+          ? t("dataSync.progress.pendingUnknown")
+          : pending && t("dataSync.progress.pending", { events: pending.events, blobs: pending.blobs }),
         hint,
       ]
         .filter(Boolean)
@@ -98,6 +103,8 @@ export function SyncStatusRow({
 
 type SyncBookBacklogRowsProps = {
   bookBacklog: SyncBookBacklogRow[] | null;
+  /** Why the backlog could not be read, if it could not: an error, not an empty list. */
+  error?: unknown;
   /** The account's library space is full; a transport has no limit. */
   overLimit?: boolean;
   /**
@@ -111,8 +118,20 @@ type SyncBookBacklogRowsProps = {
 /** Per-book upload backlog: which files the remote doesn't hold yet and why.
  *  Renders nothing when every book's file made it — the panel says nothing
  *  when there is nothing to say. */
-export function SyncBookBacklogRows({ bookBacklog, overLimit = false, notice }: SyncBookBacklogRowsProps) {
+export function SyncBookBacklogRows({
+  bookBacklog,
+  error = null,
+  overLimit = false,
+  notice,
+}: SyncBookBacklogRowsProps) {
   const { t } = useTranslation("settings");
+  if (error !== null)
+    return (
+      <SettingsRow
+        title={t("dataSync.books.title")}
+        description={<InlineError compact>{describeError(error).body}</InlineError>}
+      />
+    );
   if (bookBacklog === null) return null;
   const { quotaBlocked } = backlogLimits(bookBacklog);
   if (!quotaBlocked && !overLimit && bookBacklog.length === 0) return null;

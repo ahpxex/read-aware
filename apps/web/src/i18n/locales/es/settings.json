@@ -630,6 +630,7 @@
       "pushing": "Enviando cambios… {{count}} enviados",
       "blobs": "Transfiriendo archivos… {{done}}/{{total}}",
       "pending": "Pendiente de envío: {{events}} cambios, {{blobs}} archivos",
+      "pendingUnknown": "No se pudo contar lo pendiente de sincronizar",
       "pendingNone": "Nada pendiente de envío",
       "lastCycle": "Último ciclo: {{pulled}} recibidos · {{pushed}} enviados · {{blobs}} archivos",
       "bookUp": "Subiendo «{{title}}»",

@@ -29,6 +29,8 @@ import { SyncActivityMark } from "./SyncActivityMark";
 type SyncProgressDetailProps = {
   status: SyncStatusSnapshot;
   backlog: SyncBacklog | null;
+  /** Why the outbox counts could not be read, if they could not: said, never left out as "nothing waiting". */
+  backlogError?: unknown;
   /**
    * Title of the book whose file is moving, resolved by the caller (see
    * `useBlobBookTitle`). Null when nothing is moving or the id is unknown —
@@ -53,7 +55,12 @@ function Item({ icon, tone, children }: { icon: ReactNode; tone?: "error"; child
 
 const ICON = { size: 14, weight: "regular", "aria-hidden": true } as const;
 
-export function SyncProgressDetail({ status, backlog, movingTitle = null }: SyncProgressDetailProps) {
+export function SyncProgressDetail({
+  status,
+  backlog,
+  backlogError = null,
+  movingTitle = null,
+}: SyncProgressDetailProps) {
   const { t } = useTranslation("settings");
   const { progress } = status;
   const syncing = status.state === "syncing";
@@ -92,10 +99,14 @@ export function SyncProgressDetail({ status, backlog, movingTitle = null }: Sync
             {movingBook}
           </Item>
         )}
-        {hasBacklog && (
-          <Item icon={<UploadSimple {...ICON} />}>
-            {t("dataSync.progress.pending", { events: backlog.events, blobs: backlog.blobs })}
-          </Item>
+        {backlogError !== null ? (
+          <Item icon={<WarningCircle {...ICON} />}>{t("dataSync.progress.pendingUnknown")}</Item>
+        ) : (
+          hasBacklog && (
+            <Item icon={<UploadSimple {...ICON} />}>
+              {t("dataSync.progress.pending", { events: backlog.events, blobs: backlog.blobs })}
+            </Item>
+          )
         )}
         {!syncing && status.backfillRemaining > 0 && (
           <Item icon={<ArrowsClockwise {...ICON} />}>

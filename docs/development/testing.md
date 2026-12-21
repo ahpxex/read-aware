@@ -238,6 +238,55 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 各自操作，再互相交换日志），确认它在修复前失败，在根因处修复；属于设计如此的差异
 写进该文件开头的排除说明，而不是放宽判定。
 
+## 同步引擎与中继：真实中继、故障注入和随机历史
+
+`apps/web/src/platform/sync` 的引擎测试不再对着手写的假中继跑。
+`apps/web/tests/helpers/sync-relay.ts` 的 `realRelay()` 在进程内启动 `apps/relay` 本身
+（`@read-aware/relay/test-harness` 的 `makeRelay`：内存 SQLite 和对象存储），应用的
+relay client 经 `fetch` 直接调用它的请求处理器，所以路由、鉴权、限流、额度、分页、
+删除记录和检查点前置条件都是中继的真实实现。`sync-engine.test.ts`、`blob-reclaim.test.ts`、
+`sync-faults.test.ts` 和 `sync-model.test.ts` 都跑在它上面。WebDAV 一侧由
+`tests/helpers/sync-webdav.ts` 把 `plugins/webdav-sync` 的客户端和传输接到插件自带的
+假 WebDAV 服务器，再经应用的 `transport-feed.ts` 交给引擎。这两个后端和中继、插件包
+只能从测试引用（`lint:deps` 的 `sync-backends-only-in-tests` 规则）。
+
+- `sync-relay-contract.test.ts`：同一组协议场景依次跑真实中继、WebDAV 传输和
+  `sync-test-kit.ts` 的内存假中继，假中继因此不会和它代替的中继悄悄分叉。设计上的差异
+  按能力写明：只有编号邮箱（中继、假中继）对重复推送返回第一次的 seq、每个事件只拉到
+  一次、有 `haveEvents`、文件版本、检查点和额度；WebDAV 的一页可以超过请求的条数，
+  重复推送的事件可能被拉到两次（按 id 合并是幂等的）。
+- `sync-faults.test.ts`：引擎和后端之间逐个注入有名字的故障，再检查后续几轮收敛、
+  不丢、不重、不重复上传：提交后响应丢失、超时、5xx 和 429 连发、会话中途失效（401）、
+  事件和文件额度、同一页收到两次、响应被截断、并发请求乱序；以及在推送后确认前、
+  合并一页后提交游标前、文件分片上传和下载中途、发布检查点后、补齐旧日志中途杀掉应用，
+  用持久化的状态启动新引擎继续。WebDAV 另有残缺写入、丢失应答造成的重复批次、
+  423/5xx、列出后读到 404、多台设备同时写，以及服务器空间不足（507）后恢复。
+  设备一侧的存储是 `tests/helpers/sync-model-device.ts`，按原生存储的同步契约实现
+  （`sync_*` 表的状态迁移、投影过期时不释放文件等），文件开头写明它对照的原生代码。
+- `sync-model.test.ts`：用 fast-check 随机生成 2 到 4 台设备的历史：写入（笔记、超过
+  单条记录上限的大事件、导入书、移除书、导入和移除字体）、同步和取文件的操作、由测试
+  决定先后的请求投递（每个请求可能成功，或丢失、超时、5xx、429、截断、重复、写一半、
+  空间不足、被锁）、任意时刻崩溃、登出再登录、加入新设备、改方案、限流和时间流逝。
+  每段历史结束后修好网络、补齐操作，同步到没有东西再移动，然后检查：每台设备的日志
+  恰好是全部事件各一次，投影等于日志的重放；游标从不倒退也不跳过；确认过的事件和文件
+  不再上传；被引用的文件在后端和每台设备上逐字节相同；引擎能停下来（有限轮数内没有
+  再要做的事，不会空转）；用户可见的状态最后是正确的（没有残留的额度或错误提示）。
+  中继和 WebDAV 各跑一遍。
+
+模型测试默认每个后端 25 个场景，随 `bun test` 运行。跑得更久（在 `apps/web` 下）：
+
+```sh
+SYNC_MODEL_CASES=2000 bun test src/platform/sync/sync-model.test.ts
+SYNC_MODEL_CASES=3000 SYNC_MODEL_SEED=7 SYNC_MODEL_MAX_COMMANDS=200 bun test src/platform/sync/sync-model.test.ts -t "over webdav"
+```
+
+`SYNC_MODEL_SEED` 固定种子，换种子就是换一批场景；`SYNC_MODEL_MAX_COMMANDS`（默认 60）
+加长每段历史；`-t "over relay"` 或 `-t "over webdav"` 只跑一个后端。2000 个场景在中继上
+约十秒。失败时 fast-check 打印种子和收缩后的最小场景；把场景原样贴进该文件末尾
+“histories a random run once broke”一节，确认它在修复前失败，在根因处修复。
+属于后端设计如此的差异写进 `tests/helpers/sync-model.ts` 的判定里并说明原因，
+不要放宽判定。
+
 ## 选哪一层
 
 - 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。

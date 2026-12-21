@@ -145,6 +145,18 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
     };
   }
   const tick = () => Bun.sleep(0);
+  /**
+   * Lets the screen settle until `ready` holds. A click starts a chain of
+   * reads and writes that takes several turns, more of them on a loaded
+   * machine, so the page is waited for, not given a fixed number of turns.
+   */
+  async function until(ready: () => boolean, what: string) {
+    for (let turn = 0; turn < 200 && !ready(); turn++)
+      await act(async () => {
+        await Bun.sleep(5);
+      });
+    if (!ready()) throw new Error(`The page never showed ${what}`);
+  }
 
   test("the hook resolves scopes per recipe, publishes through the shared gate and reloads history with honest toasts", async () => {
     const f = environment();
@@ -368,8 +380,8 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         );
         await tick();
       });
+      await until(() => body().includes("No versions yet."), "the empty history");
       expect(body()).toContain("Context bundles");
-      expect(body()).toContain("No versions yet.");
       const capture = [...f.dom.window.document.querySelectorAll("button")].find(
         (button) => button.textContent === "Capture",
       )!;
@@ -378,7 +390,9 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         capture.click();
         await tick();
       });
-      expect(f.dom.window.document.querySelector("ul[aria-label=Versions]")!.querySelectorAll("li")).toHaveLength(1);
+      const versions = () => f.dom.window.document.querySelectorAll("ul[aria-label=Versions] > li").length;
+      await until(() => versions() > 0, "the captured version");
+      expect(versions()).toBe(1);
       const save = [...f.dom.window.document.querySelectorAll("button")].find(
         (button) => button.textContent === "Save…",
       )!;
@@ -386,6 +400,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         save.click();
         await tick();
       });
+      await until(() => f.calls.some((call) => call.op === "save"), "the save");
       expect(f.calls.filter((call) => call.op === "save")).toHaveLength(1);
       expect(body()).not.toContain("cb1:");
       await act(async () => {
@@ -402,6 +417,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         );
         await tick();
       });
+      await until(() => body().includes("available in the desktop app"), "the desktop-only notice");
       expect(body()).toContain("Context bundles are available in the desktop app.");
       expect(
         [...f.dom.window.document.querySelectorAll("button")].find((button) => button.textContent === "Capture")!
@@ -442,12 +458,14 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         );
         await tick();
       });
+      await until(() => rows() > 0, "the first page");
       expect(rows()).toBe(20);
       expect(body()).toContain("Showing 20 of 45 versions");
       await act(async () => {
         more()!.click();
         await tick();
       });
+      await until(() => rows() > 20, "the second page");
       expect(rows()).toBe(40);
       const pinned = f.calls.filter((call) => call.op === "history").at(-1)!.args as Record<string, unknown>;
       expect(pinned).toMatchObject({
@@ -459,6 +477,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         more()!.click();
         await tick();
       });
+      await until(() => rows() > 40, "the last page");
       expect(rows()).toBe(45);
       expect(body()).toContain("Showing 45 of 45 versions");
       expect(more()).toBeUndefined();
@@ -487,14 +506,15 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         );
         await tick();
       });
+      await until(() => rows() > 0, "the first page again");
       expect(rows()).toBe(20);
       f.archive.get(selector)!.push({ version: version(99) } as ContextBundle);
       f.calls.length = 0;
       await act(async () => {
         more()!.click();
         await tick();
-        await tick();
       });
+      await until(() => body().includes("of 46 versions"), "the restarted history");
       const reads = f.calls.filter((call) => call.op === "history").map((call) => call.args as Record<string, unknown>);
       expect(reads[0]).toMatchObject({ offset: 20 });
       expect(reads.at(-1)!.offset).toBeUndefined();

@@ -276,7 +276,13 @@ function App() {
   ];
 
   // Chat book cards → open the reader (the cards dispatch via an atom).
-  useOpenBookRequestHandler(library.books, handleOpenBook, reader.selectedBook?.id ?? null, library.libraryReady);
+  useOpenBookRequestHandler({
+    books: library.books,
+    openBook: handleOpenBook,
+    currentBookId: reader.selectedBook?.id ?? null,
+    ready: library.libraryReady,
+    loadFailure: library.loadFailure,
+  });
 
   // Spinner feedback on the clicked cover while the shelf holds.
   const openingBookId = shelfHandoff !== "idle" ? (reader.selectedBook?.id ?? null) : null;

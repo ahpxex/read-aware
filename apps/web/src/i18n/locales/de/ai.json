@@ -215,6 +215,7 @@
       "showFewer": "Weniger anzeigen",
       "missingBook": "Nicht mehr im Regal",
       "openBook": "{{title}} öffnen",
+      "openBookFailed": "Das Buch konnte nicht geöffnet werden",
       "saveWord": "Zum Vokabular hinzufügen",
       "removeWord": "Aus dem Vokabular entfernen"
     },

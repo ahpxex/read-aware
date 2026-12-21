@@ -64,7 +64,13 @@ function ChatWithShelf() {
   const library = useLibraryController();
   const [reading, setReading] = useState<string | null>(null);
   const open = (book: LibraryBook) => setReading(book.title);
-  useOpenBookRequestHandler(library.books, open, null, library.libraryReady);
+  useOpenBookRequestHandler({
+    books: library.books,
+    openBook: open,
+    currentBookId: null,
+    ready: library.libraryReady,
+    loadFailure: library.loadFailure,
+  });
   const book = library.libraryReady ? library.books.find((entry) => entry.id === "walden") : null;
   return (
     <>
@@ -102,4 +108,19 @@ test("a book card clicked on a shelf already read opens the book at once", async
   await app.user.click(app.screen.getByRole("button", { name: "Open Walden" }));
 
   expect(await app.screen.findByText("Reading Walden")).toBeDefined();
+});
+
+test("a book card clicked on a shelf that could not be read says why instead of doing nothing", async () => {
+  app.native.fail("library_load", "db/locked", "database is locked");
+  app.native.answer("library_list_collections", []);
+  await app.render(<ChatWithShelf />);
+  await eventually(() => expect(getDefaultStore().get(libraryLoadFailureAtom)).not.toBeNull());
+
+  await app.user.click(app.screen.getByRole("button", { name: "Open Walden" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't open the book");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  expect(app.screen.queryByText("Reading Walden")).toBeNull();
 });

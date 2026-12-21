@@ -215,6 +215,7 @@
       "showFewer": "Mostrar menos",
       "missingBook": "Ya no está en la estantería",
       "openBook": "Abrir {{title}}",
+      "openBookFailed": "No se pudo abrir el libro",
       "saveWord": "Añadir al vocabulario",
       "removeWord": "Quitar del vocabulario"
     },

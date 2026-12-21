@@ -238,6 +238,7 @@
       "showFewer": "Show fewer",
       "missingBook": "No longer on the shelf",
       "openBook": "Open {{title}}",
+      "openBookFailed": "Couldn't open the book",
       "saveWord": "Add to vocabulary",
       "removeWord": "Remove from vocabulary",
       "imageUnavailable": "Image unavailable",

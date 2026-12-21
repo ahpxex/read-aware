@@ -215,6 +215,7 @@
       "showFewer": "折りたたむ",
       "missingBook": "本棚にはもうありません",
       "openBook": "『{{title}}』を開く",
+      "openBookFailed": "本を開けませんでした",
       "saveWord": "単語帳に追加",
       "removeWord": "単語帳から削除"
     },

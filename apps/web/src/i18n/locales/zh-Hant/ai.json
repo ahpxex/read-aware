@@ -236,6 +236,7 @@
       "showFewer": "收起",
       "missingBook": "已不在書架上",
       "openBook": "打開《{{title}}》",
+      "openBookFailed": "無法打開這本書",
       "saveWord": "加入詞彙表",
       "removeWord": "從詞彙表移除",
       "imageUnavailable": "圖片暫時無法顯示",

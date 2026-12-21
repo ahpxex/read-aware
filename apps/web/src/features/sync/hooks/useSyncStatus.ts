@@ -28,26 +28,45 @@ export type BacklogRead<T> = { value: T | null; error: unknown };
 
 const BACKLOG_POLL_MS = 2_000;
 
+const UNREAD: BacklogRead<never> = { value: null, error: null };
+
 /**
  * One store backlog while `active` (a popover open, the settings panel
  * mounted). Polls at a human pace during a running cycle so the numbers drain
  * live; otherwise refreshes once per activation and after each cycle completes.
+ *
+ * A read never lands over a later one: a slow poll answered after the next
+ * would put back counts the outbox no longer has. A consumer that looks away drops
+ * what it read, so looking again never shows the last look's counts as now.
  */
 function useStoreBacklog<T>(active: boolean, command: string, what: string): BacklogRead<T> {
   const status = useSyncStatus();
-  const [read, setRead] = useState<BacklogRead<T>>({ value: null, error: null });
+  const [read, setRead] = useState<BacklogRead<T>>(UNREAD);
   const syncing = status.state === "syncing";
 
   useEffect(() => {
-    if (!active || !isTauri()) return;
+    if (!active || !isTauri()) {
+      setRead(UNREAD);
+      return;
+    }
     let cancelled = false;
+    let issued = 0;
+    let landed = 0;
     const load = async () => {
+      const request = ++issued;
+      // A read lands unless a later one already did; polls slower than their
+      // interval still show the newest answer to arrive.
+      const current = () => {
+        if (cancelled || request < landed) return false;
+        landed = request;
+        return true;
+      };
       try {
         const value = await invoke<T>(command);
-        if (!cancelled) setRead({ value, error: null });
+        if (current()) setRead({ value, error: null });
       } catch (error) {
         log.warn(`${what} failed`, error);
-        if (!cancelled) setRead({ value: null, error });
+        if (current()) setRead({ value: null, error });
       }
     };
     void load();

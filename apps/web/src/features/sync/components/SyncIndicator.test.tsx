@@ -95,3 +95,39 @@ test("a book that arrives on the shelf during its upload is named while it moves
 
   expect(await app.screen.findByText("Uploading “The Sea”")).toBeDefined();
 });
+
+test("the popover opened again shows no counts from its last opening while the store is read again", async () => {
+  app.native.answer("library_load", []);
+  app.native.answer("sync_outbox_counts", { events: 3, blobs: 1 });
+  const chip = await uploading("book-dune");
+  await app.user.click(chip);
+  await app.screen.findByText("Waiting to send: 3 changes, 1 files");
+  await app.user.click(chip);
+  await eventually(() => expect(app.screen.queryByText(/Waiting to send/)).toBeNull());
+
+  // The outbox drained meanwhile; this read is still on its way.
+  const read = Promise.withResolvers<{ events: number; blobs: number }>();
+  app.native.answer("sync_outbox_counts", () => read.promise);
+  await app.user.click(chip);
+  await app.screen.findByText(/Transferring files/);
+
+  expect(app.screen.queryByText(/Waiting to send/)).toBeNull();
+  read.resolve({ events: 0, blobs: 0 });
+  await eventually(() => expect(app.screen.queryByText(/Waiting to send/)).toBeNull());
+});
+
+test("a slow count overtaken by a later one never replaces it", async () => {
+  app.native.answer("library_load", []);
+  const slow = Promise.withResolvers<{ events: number; blobs: number }>();
+  app.native.answer("sync_outbox_counts", () => slow.promise);
+  await app.user.click(await uploading("book-dune"));
+
+  // While the cycle runs the popover polls; the next poll answers first.
+  app.native.answer("sync_outbox_counts", { events: 1, blobs: 0 });
+  await app.screen.findByText("Waiting to send: 1 changes, 0 files", undefined, { timeout: 3_000 });
+  slow.resolve({ events: 40, blobs: 2 });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(app.screen.queryByText("Waiting to send: 40 changes, 2 files")).toBeNull();
+  expect(app.screen.getByText("Waiting to send: 1 changes, 0 files")).toBeDefined();
+});

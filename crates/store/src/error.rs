@@ -11,11 +11,12 @@
 //! errors.ts) — add new codes there first, and never rename one: persisted
 //! surfaces and localized copy match on them.
 //!
-//! Legacy commands still returning `Result<T, String>` remain valid — the
-//! frontend maps those to the `ipc/unknown` code. Migrate a command by
-//! switching its signature and letting `?` classify through the `From` impls
-//! below; use `CommandError::context` where the old code prefixed a
-//! `format!("...: {e}")` context string.
+//! Every desktop command fails with this type: the IPC contract
+//! (apps/desktop/src-tauri/src/ipc.rs) refuses any other, and lists every code
+//! a `CommandError` is made with, read from the sources, so write a code as a
+//! literal or a `const` (a code chosen at run time picks among consts the
+//! function names). Let `?` classify through the `From` impls below; use
+//! `CommandError::context` to prefix a context string onto a cause.
 
 use serde::Serialize;
 

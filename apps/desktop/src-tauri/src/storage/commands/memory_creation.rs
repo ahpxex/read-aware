@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_create(
     event: EventRow,
@@ -19,6 +20,7 @@ pub async fn memory_create(
 
 /// Active memories in `scopes` with the same canonical text as one of
 /// `contents` (an indexed lookup; at most one per scope and text).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memories_with_content(
     scopes: Vec<String>,

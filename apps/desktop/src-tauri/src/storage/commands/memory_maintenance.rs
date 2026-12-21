@@ -4,6 +4,7 @@ use crate::storage::*;
 use crate::storage::{memory_mutations::MemorySnapshot, Db, EventRow};
 
 /// One ranked page of a scoped memory query, with revisions.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memories_snapshot(
     query: serde_json::Value,
@@ -19,6 +20,7 @@ pub async fn memories_snapshot(
 
 /// One id-ordered page of the active memory set, for maintenance that reads
 /// the whole store.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memories_snapshot_page(
     query: MemorySnapshotPageQuery,
@@ -32,6 +34,7 @@ pub async fn memories_snapshot_page(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_maintenance_commit(
     conditions: Vec<MemoryCondition>,

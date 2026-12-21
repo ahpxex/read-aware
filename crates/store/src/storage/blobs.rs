@@ -9,6 +9,7 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 // --- Filesystem blob store ----------------------------------------------------
 //
@@ -61,14 +62,14 @@ pub fn blob_file_name(key: &str) -> String {
     out
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BlobPutResult {
     pub sha256: String,
     pub byte_size: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BlobInfo {
     pub byte_size: u64,

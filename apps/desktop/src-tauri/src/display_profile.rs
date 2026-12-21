@@ -7,7 +7,7 @@
 //! stacks define for their refresh modes. Both are reported as found; the
 //! classification lives in one place on the web side.
 
-#[derive(Debug, Default, serde::Serialize)]
+#[derive(Debug, Default, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DisplayProfile {
     manufacturer: String,
@@ -73,6 +73,7 @@ pub(crate) fn build_field(env: &mut jni::JNIEnv, field: &str) -> String {
 /// app process may run. Either half failing leaves its fields empty: the web
 /// side then simply does not detect e-ink, and the user's toggle still works.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub(crate) async fn display_profile() -> Option<DisplayProfile> {
     // A JNI attach and a `getprop` child process: blocking work, off the async executor.
@@ -118,6 +119,7 @@ fn read_display_profile() -> Option<DisplayProfile> {
 /// Only Android reports a panel kind; elsewhere the command resolves to
 /// nothing (the web layer does not ask off Android).
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub(crate) fn display_profile() -> Option<DisplayProfile> {
     None

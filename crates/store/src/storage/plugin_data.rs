@@ -1,8 +1,9 @@
 //! Host-owned update baselines. KV, documents and schema belong to one rollback.
 use super::*;
+use schemars::JsonSchema;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginDataSnapshot {
     pub plugin_id: String,

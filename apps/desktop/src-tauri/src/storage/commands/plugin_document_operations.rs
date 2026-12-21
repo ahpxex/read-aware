@@ -1,6 +1,7 @@
 //! IPC commands over `read_aware_store::storage::plugin_document_operations`.
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_page(
     plugin_id: String,
@@ -16,6 +17,7 @@ pub async fn plugin_docs_page(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_apply(
     plugin_id: String,

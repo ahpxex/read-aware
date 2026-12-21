@@ -173,6 +173,7 @@ fn handoff(
     Ok(id)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_associated(
     app: tauri::AppHandle,

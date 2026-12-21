@@ -6,6 +6,7 @@ resolver = "2"
 members = [
   "apps/cli",
   "apps/desktop/src-tauri",
+  "apps/desktop/src-tauri/macros",
   "crates/store",
 ]
 # Vendored forks are path dependencies, not members: workspace commands must

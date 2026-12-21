@@ -3,13 +3,14 @@ use super::revision::{content_revision, is_content_revision};
 use super::{events::commit_events_in_transaction, EventRow};
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 #[cfg(test)]
 #[path = "book_classification_tests.rs"]
 mod tests;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookClassificationSnapshot {
     pub book_id: String,
@@ -17,7 +18,7 @@ pub struct BookClassificationSnapshot {
     pub spoiler_sensitive: Option<bool>,
     pub revision: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookClassificationReceipt {
     pub snapshot: BookClassificationSnapshot,

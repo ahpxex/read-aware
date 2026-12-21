@@ -5,11 +5,12 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 // --- Plugin documents (migration v10) ---
 
 /// One plugin document; mirrors the web `PluginDocumentRow` wire shape.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDocumentRow {
     pub id: String,
@@ -22,7 +23,7 @@ pub struct PluginDocumentRow {
     pub revision: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDocumentSnapshotRow {
     pub collection: String,

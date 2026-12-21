@@ -2,6 +2,7 @@
 use super::{events, local_event_guard, user_profile, EventRow};
 use crate::error::CommandError;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -25,7 +26,7 @@ pub struct Change {
     pub seeds: Vec<Seed>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OnboardingReceipt {
     status: &'static str,

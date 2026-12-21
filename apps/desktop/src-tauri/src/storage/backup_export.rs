@@ -5,11 +5,12 @@ use super::{backup_archive, backup_snapshot, backup_staging::BackupStaging, Data
 use crate::error::CommandError;
 use crate::save_targets::{self, Delivery, SaveIo, SaveTarget, SaveTargets};
 use age::secrecy::SecretString;
+use schemars::JsonSchema;
 use std::path::Path;
 use tauri::Manager;
 use tauri_plugin_dialog::FilePath;
 
-#[derive(Clone, serde::Serialize)]
+#[derive(Clone, serde::Serialize, JsonSchema)]
 #[serde(
     tag = "phase",
     rename_all = "camelCase",
@@ -26,7 +27,7 @@ pub enum ExportProgress {
     },
     VerifyingPrograms,
 }
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureReceipt {
     task_id: String,
@@ -78,6 +79,7 @@ fn missing_sources(
 }
 /// Source preparation may download these through the current sync scope before
 /// the final write fence. Capture independently rechecks the complete catalog.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_export_sources(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
     super::blocking("backup_export_sources", move || {
@@ -88,6 +90,7 @@ pub async fn backup_export_sources(app: tauri::AppHandle) -> Result<Vec<String>,
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_export_capture(
     app: tauri::AppHandle,
@@ -152,6 +155,7 @@ pub async fn backup_export_capture(
 /// for this task: the webview never names a path. The grant is bound to the
 /// window and task rather than a clock, because source preparation and capture
 /// of a large library can take arbitrarily long; write and cancel consume it.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_export_choose_destination(
     app: tauri::AppHandle,
@@ -226,6 +230,7 @@ fn write(
         Ok(Delivery::Export(staged)) => staged.present(io),
     }
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_export_write(
     app: tauri::AppHandle,
@@ -249,6 +254,7 @@ pub async fn backup_export_write(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_export_cancel(
     app: tauri::AppHandle,

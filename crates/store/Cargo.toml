@@ -44,6 +44,10 @@ memchr = "2"
 # concatenated tzdata) and bundles one only where the platform has none.
 jiff = "0.2"
 unicode-width = "0.2.3"
+# JSON Schema of the types the desktop app's IPC commands take and answer,
+# derived from their serde shape (the IPC contract, apps/desktop/src-tauri/src/ipc.rs).
+# `raw_value`: commands that pass JSON through untouched take a RawValue.
+schemars = { version = "1.2.3", features = ["raw_value"] }
 
 # macOS only: PDF covers render through PDFKit (pdf_metadata.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

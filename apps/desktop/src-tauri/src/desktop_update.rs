@@ -12,6 +12,7 @@
 //! module compiles everywhere and swaps the bodies: mobile gets stubs the
 //! frontend never calls.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::error::{CommandError, CODE_UPDATE_UNAVAILABLE};
@@ -28,7 +29,7 @@ pub struct DesktopUpdateState(
     #[cfg(desktop)] tokio::sync::Mutex<Option<tauri_plugin_updater::Update>>,
 );
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AvailableDesktopUpdate {
     current_version: String,
@@ -115,6 +116,7 @@ fn updater_error(
 /// GitHub's `releases/latest` never includes pre-releases). A found update is
 /// parked in state for `desktop_update_install`.
 #[cfg(desktop)]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn desktop_update_check(
     app: tauri::AppHandle,
@@ -162,6 +164,7 @@ pub async fn desktop_update_check(
 /// Downloads and installs the parked update, streaming progress to the
 /// webview as `ra-desktop-update-progress` events. The caller relaunches.
 #[cfg(desktop)]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn desktop_update_install(app: tauri::AppHandle) -> Result<(), CommandError> {
     use tauri::{Emitter, Manager};
@@ -219,6 +222,7 @@ pub async fn desktop_update_install(app: tauri::AppHandle) -> Result<(), Command
 // ── Mobile stubs: registered but never called (Android has android_update). ──
 
 #[cfg(not(desktop))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn desktop_update_check(
     _endpoint: Option<String>,
@@ -227,6 +231,7 @@ pub async fn desktop_update_check(
 }
 
 #[cfg(not(desktop))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn desktop_update_install() -> Result<(), CommandError> {
     Err(CommandError::new(

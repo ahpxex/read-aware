@@ -1,31 +1,32 @@
 use super::entity_registry as registry;
 use crate::error::CommandError;
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityIdentity {
     pub id: String,
     pub definition: Option<registry::EntityDefinition>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityAlias {
     pub entity_id: String,
     pub alias: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum EntityItem {
     Identity(EntityIdentity),
     Alias(EntityAlias),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityPage {
     pub kind: String,

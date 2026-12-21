@@ -4,6 +4,7 @@
 use super::FilePlan;
 use crate::error::CommandError;
 use rusqlite::{params, Transaction};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
@@ -12,7 +13,7 @@ const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
 fn invalid() -> CommandError {
     CommandError::new("backup/invalid-archive", "Invalid backup review page")
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum ReviewQuery {
     Events { after: Option<String>, limit: usize },
@@ -20,13 +21,13 @@ pub(crate) enum ReviewQuery {
     Programs { after: Option<String>, limit: usize },
     Credentials { after: Option<String>, limit: usize },
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct JsonPage {
     entries: Vec<Value>,
     next_after: Option<String>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub(crate) enum ReviewPage {
     Events(super::super::super::EventMatchPage),

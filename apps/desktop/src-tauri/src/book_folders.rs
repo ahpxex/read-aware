@@ -22,6 +22,7 @@ use crate::error::CommandError;
 use crate::external_open::is_book_path;
 #[cfg(desktop)]
 use crate::storage::blocking;
+use schemars::JsonSchema;
 #[cfg(any(desktop, test))]
 use std::path::{Path, PathBuf};
 
@@ -33,7 +34,7 @@ pub(crate) const MAX_FOLDER_BOOKS: usize = 5000;
 #[cfg(any(desktop, test))]
 const MAX_FOLDER_DEPTH: usize = 32;
 
-#[derive(serde::Serialize, Debug, PartialEq)]
+#[derive(serde::Serialize, Debug, PartialEq, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderBook {
     /// Absolute path the import pipeline reads.
@@ -43,7 +44,7 @@ pub struct FolderBook {
     pub size: u64,
 }
 
-#[derive(serde::Serialize, Debug)]
+#[derive(serde::Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderScan {
     pub root_name: String,
@@ -163,6 +164,7 @@ fn scan_folder(root: &Path) -> Result<FolderScan, CommandError> {
 /// folders. `None` when the user cancels. The path comes from the dialog
 /// alone, never from the webview.
 #[cfg(desktop)]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_folder_pick(
     app: tauri::AppHandle,
@@ -177,6 +179,7 @@ pub async fn book_folder_pick(
 
 /// Mobile picks through `book_folder_pick_start`/`_poll` instead.
 #[cfg(mobile)]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_pick() -> Option<FolderScan> {
     None
@@ -189,6 +192,7 @@ pub fn book_folder_pick() -> Option<FolderScan> {
 /// outcome with `book_folder_pick_poll`. No-op on desktop, which picks through
 /// the dialog and scans in one call, `book_folder_pick`.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_folder_pick_start(
     app: tauri::AppHandle,
@@ -214,6 +218,7 @@ pub async fn book_folder_pick_start(
 /// Collect (and clear) the parked folder-pick JSON, or `None` while the picker
 /// is open or the walk is still running.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_folder_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
     crate::storage::on_main_thread(&app, || {
@@ -280,6 +285,7 @@ fn ios_bridge() -> Result<FolderPickBridge, CommandError> {
 }
 
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_pick_start(generation: i32) -> Result<(), CommandError> {
     (ios_bridge()?.start)(generation);
@@ -287,6 +293,7 @@ pub fn book_folder_pick_start(generation: i32) -> Result<(), CommandError> {
 }
 
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_pick_poll() -> Result<Option<String>, CommandError> {
     extern "C" {
@@ -308,6 +315,7 @@ pub fn book_folder_pick_poll() -> Result<Option<String>, CommandError> {
 /// iOS: end the security-scoped access the last folder pick holds. The files
 /// it listed stay readable until then, so call it once their imports finished.
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_release() -> Result<(), CommandError> {
     (ios_bridge()?.release)();
@@ -315,10 +323,12 @@ pub fn book_folder_release() -> Result<(), CommandError> {
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_pick_start(_generation: i32) {}
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_pick_poll() -> Option<String> {
     None
@@ -327,6 +337,7 @@ pub fn book_folder_pick_poll() -> Option<String> {
 /// Android grants last as long as the activity, and desktop scans hold
 /// nothing: only iOS has access to give back.
 #[cfg(not(target_os = "ios"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_folder_release() {}
 

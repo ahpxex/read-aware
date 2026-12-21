@@ -3,6 +3,7 @@ use super::revision::{content_revision, is_content_revision};
 use super::{events::commit_events_in_transaction, row_to_annotation, Annotation, EventRow};
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -10,7 +11,7 @@ use std::collections::HashSet;
 #[path = "annotation_mutations_tests.rs"]
 mod tests;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationSnapshot {
     pub annotation: Annotation,
@@ -80,19 +81,19 @@ pub fn annotation_inspect_with_budget(
     Ok(snapshot)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AnnotationCondition {
     pub annotation_id: String,
     pub expected_revision: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationChangeReceipt {
     pub annotation_id: String,
     pub revision: Option<String>,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationCommitResult {
     pub atomic: bool,

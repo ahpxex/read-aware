@@ -12,6 +12,7 @@ use crate::{
     },
 };
 use rusqlite::{Connection, TransactionBehavior};
+use schemars::JsonSchema;
 use std::{collections::BTreeMap, path::Path};
 #[path = "backup_restore_private.rs"]
 mod private;
@@ -20,7 +21,7 @@ mod selection;
 
 /// Host-only result of the selected program's real staged probe/migration. A
 /// data-only namespace has no program/result. This is not plugin-facing IPC.
-#[derive(Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize, schemars::JsonSchema)]
 #[serde(tag = "mode", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum PluginBookAccess {
     All,
@@ -45,7 +46,7 @@ impl PluginBookAccess {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProgramResult {
     pub program: ProgramRef,
@@ -55,7 +56,7 @@ pub(crate) struct ProgramResult {
     pub has_migration: bool,
     pub migrated: Option<storage::PluginDataSnapshot>,
 }
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct RestoreRequest {
     /// Exactly the source-present blob file differences. Same bytes need no
@@ -65,7 +66,7 @@ pub(crate) struct RestoreRequest {
     pub program_results: BTreeMap<String, ProgramResult>,
     pub credentials: BTreeMap<String, CredentialChoice>,
 }
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RestoreReceipt {
     pub restore_id: String,

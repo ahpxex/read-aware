@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_load(
     conversation_id: String,
@@ -28,6 +29,7 @@ pub async fn ai_chat_load(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_load_all(app: tauri::AppHandle) -> Result<Vec<AiMessage>, CommandError> {
     crate::storage::blocking("ai_chat_load_all", move || {
@@ -55,6 +57,7 @@ pub async fn ai_chat_load_all(app: tauri::AppHandle) -> Result<Vec<AiMessage>, C
 /// It upserts only the rows it was handed and deletes nothing it doesn't know
 /// (peer rows merged through sync survive), except stale error stubs, which
 /// are device-local presentation no event describes.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_replace(
     conversation_id: String,
@@ -85,6 +88,7 @@ pub async fn ai_chat_replace(
 ///   current ones re-inserted whole. A stub never overwrites an event-backed
 ///   row with the same id.
 /// - `ai_conversations.updated_at` is bumped (device-local activity order).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_commit(
     conversation_id: String,
@@ -107,6 +111,7 @@ pub async fn ai_chat_commit(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_list(app: tauri::AppHandle) -> Result<Vec<AiChatSummary>, CommandError> {
     crate::storage::blocking("ai_chat_list", move || {

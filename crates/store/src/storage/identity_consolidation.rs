@@ -3,6 +3,7 @@ use super::revision::content_revision;
 use super::{entity_registry, memory_mutations, user_profile};
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -10,7 +11,7 @@ use serde_json::Value;
 #[path = "identity_consolidation_tests.rs"]
 mod tests;
 
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IdentitySource {
     pub memory_id: String,
@@ -34,7 +35,7 @@ pub struct ConsolidatedProfile {
     pub entity_evidence: Vec<EntityEvidence>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct IdentityConsolidationSnapshot {
     pub revision: String,

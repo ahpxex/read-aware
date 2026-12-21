@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memories_list_all(app: tauri::AppHandle) -> Result<Vec<Memory>, CommandError> {
     crate::storage::blocking("memories_list_all", move || {
@@ -18,6 +19,7 @@ pub async fn memories_list_all(app: tauri::AppHandle) -> Result<Vec<Memory>, Com
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_get(id: String, app: tauri::AppHandle) -> Result<Option<Memory>, CommandError> {
     crate::storage::blocking("memory_get", move || {
@@ -42,6 +44,7 @@ pub async fn memory_get(id: String, app: tauri::AppHandle) -> Result<Option<Memo
 /// `apps/web/src/platform/desktop-import.ts`); boot-time genesis
 /// reconciliation then synthesizes the creation events the log never saw.
 /// Every other write goes through `commit_events` — do not add callers.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_put(memory: Memory, app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("memory_put", move || {
@@ -75,6 +78,7 @@ pub async fn memory_put(memory: Memory, app: tauri::AppHandle) -> Result<(), Com
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn chapter_digests_list(
     book_id: String,

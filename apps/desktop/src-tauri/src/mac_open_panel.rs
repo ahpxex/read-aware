@@ -28,12 +28,13 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::error::CommandError;
 
 /// One picked book file descriptor returned directly from the native picker.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PickedBookFile {
     pub path: String,
@@ -918,12 +919,14 @@ pub(crate) async fn pick_folder(
 /// Pre-warm the reusable macOS `NSOpenPanel` once after the frontend finishes
 /// mounting and goes idle (`app-warmup.ts`). Safe to call repeatedly.
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_picker_warmup(app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::on_main_thread(&app, imp::warmup_on_main).await
 }
 
 #[cfg(not(target_os = "macos"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_picker_warmup() {}
 
@@ -931,6 +934,7 @@ pub fn book_picker_warmup() {}
 /// `beginWithCompletionHandler:` and stats picked files in one IPC round-trip.
 /// Returns `None` on cancel (or when focusing an already-open panel).
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_files_pick(
     app: tauri::AppHandle,
@@ -991,6 +995,7 @@ pub async fn book_files_pick(
 /// Off macOS the frontend uses `plugin-dialog` (desktop/iOS) or the Android
 /// parked picker; keep the command registered for `generate_handler!`.
 #[cfg(not(target_os = "macos"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_files_pick() -> Option<Vec<PickedBookFile>> {
     None
@@ -999,12 +1004,14 @@ pub fn book_files_pick() -> Option<Vec<PickedBookFile>> {
 /// Bring an already-open macOS `NSOpenPanel` back in front of the main window
 /// if the user clicks Import again while the standalone panel sits behind it.
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_picker_focus(app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::on_main_thread(&app, imp::focus_active_on_main).await
 }
 
 #[cfg(not(target_os = "macos"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_picker_focus() {}
 

@@ -6,6 +6,7 @@
 //! again on every `external-open-request` ping, so no ordering between the two
 //! sides can drop a request.
 
+use schemars::JsonSchema;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -20,7 +21,7 @@ pub(crate) const BOOK_EXTENSIONS: [&str; 23] = [
     "html", "htm", "pdf", "text", "xhtml", "md", "markdown", "docx", "odt", "rtf",
 ];
 
-#[derive(serde::Serialize, Debug)]
+#[derive(serde::Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ExternalOpenBatch {
     epoch: String,
@@ -204,6 +205,7 @@ pub fn park(app: &AppHandle, paths: Vec<String>) {
 }
 
 /// Drain the parked queue. The frontend owns dedupe/import from here.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn external_open_take(
     state: tauri::State<'_, ExternalOpenQueue>,
@@ -211,6 +213,7 @@ pub fn external_open_take(
     state.take()
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn external_open_is_current(
     state: tauri::State<'_, ExternalOpenQueue>,

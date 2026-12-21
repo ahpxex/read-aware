@@ -5,10 +5,11 @@ use super::{
 };
 use crate::error::CommandError;
 use rusqlite::{Connection, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::HashSet;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct IdentityConsolidationReceipt {
     pub revision: String,

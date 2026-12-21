@@ -2,8 +2,9 @@
 //! actual grants; it must never forward plugin-supplied event types or KV keys.
 use super::*;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ChangeSelector {
     #[serde(default)]
@@ -13,7 +14,7 @@ pub struct ChangeSelector {
     pub book_id: Option<String>,
     pub plugin_id: Option<String>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityChange {
     kind: String,
@@ -24,7 +25,7 @@ pub struct CapabilityChange {
     detail: Option<String>,
     event_id: Option<String>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityChangePage {
     changes: Vec<CapabilityChange>,

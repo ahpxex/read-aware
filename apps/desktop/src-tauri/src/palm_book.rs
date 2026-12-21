@@ -4,6 +4,7 @@
 //! The file itself is read by `read_aware_store::palm_book`.
 use base64::Engine as _;
 use read_aware_store::palm_book::{frame, resource_media_type, PalmBook, TextCoding};
+use schemars::JsonSchema;
 use serde::Serialize;
 use tauri::Manager;
 
@@ -12,7 +13,7 @@ use crate::error::CommandError;
 
 pub type PalmBooks = OpenBooks<PalmBook>;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedRecords {
     /// `sha256:<hex>`, the content version every consumer of the book shares.
@@ -28,6 +29,7 @@ pub struct OpenedRecords {
 
 /// The database's record table and its header record. `null` when the book's
 /// file is not on this device.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_records_open(
     book_id: String,

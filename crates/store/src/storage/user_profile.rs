@@ -4,6 +4,7 @@ use super::revision::content_revision;
 use super::{checkpoints, events, EventRow};
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 #[cfg(test)]
@@ -13,14 +14,14 @@ mod tests;
 const LEGACY_KEY: &str = "read-aware-agent-profile";
 const SUMMARY_LIMIT: usize = 16_000;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileSnapshot {
     pub summary: Option<String>,
     pub revision: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileMutationReceipt {
     pub changed: bool,
@@ -28,7 +29,7 @@ pub struct ProfileMutationReceipt {
     pub persistence: &'static str,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileInitializationReceipt {
     pub migrated: bool,

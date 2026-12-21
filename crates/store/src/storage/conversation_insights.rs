@@ -3,20 +3,21 @@ use super::revision::content_revision;
 use super::user_profile;
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 const INSIGHTS_KEY: &str = "read-aware-agent-insights";
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct InsightsTarget {
     kind: String,
     id: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct ConversationInsightsSnapshot {
     target: InsightsTarget,
     status: &'static str,

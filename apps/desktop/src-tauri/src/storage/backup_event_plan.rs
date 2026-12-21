@@ -15,7 +15,7 @@ mod target_snapshot;
 pub(crate) use rows::{FileMatchKind, FilePlan, ReviewPage, ReviewQuery, RowPlan};
 pub(crate) use rows::{RestoreReceipt, RestoreRequest};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum EventMatchKind {
     New,
@@ -46,7 +46,7 @@ impl EventMatchKind {
     }
 }
 
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EventMatch {
     pub source_id: String,
@@ -65,7 +65,7 @@ pub(crate) struct EventPlanReport {
     pub id_conflicts: u64,
     pub clock_conflicts: u64,
 }
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EventMatchPage {
     pub entries: Vec<EventMatch>,

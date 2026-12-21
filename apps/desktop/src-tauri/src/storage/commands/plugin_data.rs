@@ -2,6 +2,7 @@
 use crate::storage::*;
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_data_snapshot(
     plugin_id: String,
@@ -15,6 +16,7 @@ pub async fn plugin_data_snapshot(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_data_restore(
     plugin_id: String,

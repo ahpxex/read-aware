@@ -9,6 +9,7 @@ use tauri::Manager;
 /// events for pre-event-era rows: the projection already holds that state, so
 /// applying would be redundant. Every path that changes state uses
 /// `commit_events` instead.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn append_events(
     events: Vec<EventRow>,
@@ -29,6 +30,7 @@ pub async fn append_events(
 /// the event next to it, fire-and-forget — so a failure on either side left the
 /// two disagreeing with nothing to detect or repair it. Now the log leads and
 /// the tables derive from it: both land, or neither does.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn commit_events(
     events: Vec<EventRow>,
@@ -42,6 +44,7 @@ pub async fn commit_events(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn stage_remote_events(
     events: Vec<EventRow>,
@@ -58,6 +61,7 @@ pub async fn stage_remote_events(
     .map_err(|e| format!("stage_remote_events task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn finalize_staged_events(app: AppHandle) -> Result<Option<RebuildReport>, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -79,6 +83,7 @@ pub async fn finalize_staged_events(app: AppHandle) -> Result<Option<RebuildRepo
 /// than applying incrementally (see `apply_remote_events_inner`). The caller
 /// (the pull loop) is responsible for `hlc.observe()`-ing every stamp BEFORE
 /// invoking this, and for advancing `sync_cursors` after it returns.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn apply_remote_events(
     events: Vec<EventRow>,
@@ -100,6 +105,7 @@ pub async fn apply_remote_events(
 /// Distinct aggregate ids that already have an event of one of the given types.
 /// Backs the boot-time genesis reconciliation: the frontend synthesizes
 /// creation events for projection rows whose aggregate never entered the log.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn list_event_aggregate_ids(
     types: Vec<String>,
@@ -148,6 +154,7 @@ pub async fn list_event_aggregate_ids(
 /// `async` + `spawn_blocking`: a full replay is unbounded work (it scales with
 /// the log), and a synchronous command would run it on the main thread and
 /// freeze the window for its duration.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn rebuild_projections(app: AppHandle) -> Result<RebuildReport, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -170,6 +177,7 @@ pub async fn rebuild_projections(app: AppHandle) -> Result<RebuildReport, Comman
 /// exactly which table (and which rows) a write path failed to record.
 /// Same threading note as `rebuild_projections`: this replays the whole log
 /// (twice over, counting the snapshots), so it must stay off the main thread.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn verify_projections(app: AppHandle) -> Result<VerifyReport, CommandError> {
     tauri::async_runtime::spawn_blocking(move || verify_inner(&tauri::Manager::state::<Db>(&app)))

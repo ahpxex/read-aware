@@ -33,6 +33,7 @@ use read_aware_store::reading_notifications::{self as reading, ReadingStrings};
 use read_aware_store::reminder_delivery::{self as model, DeliveredOccurrence, DeliveryState};
 use read_aware_store::storage::{get_kv_inner, reminders_list_inner, ReminderRow};
 use rusqlite::Connection;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -142,7 +143,7 @@ impl ShellStrings {
 
 /// What a tapped notification asks the app to open: a reminder's, the
 /// missed-reminders summary, a reading notification's, or one a plugin posted.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedNotification {
     /// Absent for the missed-reminders summary and plugin notifications.
@@ -163,7 +164,7 @@ pub struct OpenedNotification {
 }
 
 /// An alarm ringing on desktop, as the webview receives it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RingingAlarm {
     pub reminder_id: String,
@@ -585,6 +586,7 @@ fn tick(app: &AppHandle) -> Result<Option<Duration>, CommandError> {
 // ── Commands ────────────────────────────────────────────────────────────────
 
 /// Every reminder, with when it next rings on this device.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_list(app: AppHandle) -> Result<Vec<ReminderRow>, CommandError> {
     crate::storage::blocking("reminders_list", move || {
@@ -597,6 +599,7 @@ pub async fn reminders_list(app: AppHandle) -> Result<Vec<ReminderRow>, CommandE
 
 /// Occurrences this device missed (it was not running or was asleep), oldest
 /// first.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_missed(app: AppHandle) -> Result<Vec<DeliveredOccurrence>, CommandError> {
     crate::storage::blocking("reminders_missed", move || {
@@ -607,6 +610,7 @@ pub async fn reminders_missed(app: AppHandle) -> Result<Vec<DeliveredOccurrence>
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_missed_clear(app: AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("reminders_missed_clear", move || {
@@ -623,6 +627,7 @@ pub async fn reminders_missed_clear(app: AppHandle) -> Result<(), CommandError> 
 }
 
 /// Ring this alarm again in `minutes` (1..=60), on this device only.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_snooze(
     app: AppHandle,
@@ -663,6 +668,7 @@ fn stop_ringing(app: &AppHandle, reminder_id: &str) {
 }
 
 /// The alarms ringing on this device, earliest first, until stopped or snoozed.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn reminders_ringing(app: AppHandle) -> Vec<RingingAlarm> {
     let mut ringing = app
@@ -674,12 +680,14 @@ pub fn reminders_ringing(app: AppHandle) -> Vec<RingingAlarm> {
 }
 
 /// Stop this reminder's ringing alarm.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn reminders_alarm_stop(app: AppHandle, reminder_id: String) {
     stop_ringing(&app, &reminder_id);
 }
 
 /// The notification the app was opened from, once.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedNotification> {
     app.try_state::<ReminderDelivery>().and_then(|delivery| {
@@ -696,7 +704,7 @@ pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedNotification> {
 /// plugin in the title ("<plugin>: <title>", from its installed manifest) so
 /// no plugin passes as the app; this re-checks the shape and the OS
 /// permission, and never prompts on a plugin's behalf.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginNotification {
     pub plugin_id: String,
@@ -713,6 +721,7 @@ const NOTIFICATION_BODY_MAX: usize = 1000;
 
 /// Posts a plugin's notification: `sent`, or `not-permitted` when this device
 /// does not allow the app's notifications.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn notifications_send(
     app: AppHandle,
@@ -771,6 +780,7 @@ pub async fn notifications_send(
 
 /// This device's permission to show notifications: `granted`, `denied` or
 /// `prompt`. With `request`, asks the user when the OS still can.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<String, CommandError> {
     use tauri_plugin_notification::PermissionState;
@@ -806,6 +816,7 @@ pub async fn reminders_permission(app: AppHandle, request: bool) -> Result<Strin
 /// `granted`, `denied`, `prompt` or `unsupported` (desktop, which rings them
 /// in its window, and iOS before 26). With `request`, asks the reader: iOS
 /// shows its prompt, Android opens the screen where they allow it.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reminders_alarm_permission(
     app: AppHandle,

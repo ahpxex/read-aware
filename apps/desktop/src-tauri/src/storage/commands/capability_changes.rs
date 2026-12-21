@@ -1,6 +1,7 @@
 //! IPC commands over `read_aware_store::storage::capability_changes`.
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn capability_changes_open(
     owner: String,
@@ -15,6 +16,7 @@ pub async fn capability_changes_open(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn capability_changes_read(
     owner: String,

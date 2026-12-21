@@ -7,6 +7,7 @@ use axum::{
     response::{IntoResponse, Response},
     Json, Router,
 };
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -55,7 +56,7 @@ struct Requests {
     session: String,
     pending: HashMap<String, oneshot::Sender<Reply>>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ApiStatus {
     enabled: bool,
@@ -71,7 +72,7 @@ struct ApiRequest {
     path: String,
     query: String,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 pub struct Reply {
     status: u16,
     body: Value,
@@ -198,6 +199,7 @@ fn main_window(window: &tauri::WebviewWindow) -> Result<(), CommandError> {
     }
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_status(
     app: tauri::AppHandle,
@@ -209,6 +211,7 @@ pub async fn local_api_status(
     load(&app, &mut inner).await?;
     Ok(status(&app, &inner))
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_attach(
     app: tauri::AppHandle,
@@ -241,6 +244,7 @@ pub async fn local_api_attach(
     }
     Ok(status(&app, &inner))
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_set_enabled(
     app: tauri::AppHandle,
@@ -280,6 +284,7 @@ pub async fn local_api_set_enabled(
     inner.error = None;
     Ok(status(&app, &inner))
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_token(
     app: tauri::AppHandle,
@@ -298,6 +303,7 @@ pub async fn local_api_token(
     }
     Ok(config.token.clone())
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_rotate_token(
     app: tauri::AppHandle,
@@ -324,6 +330,7 @@ pub async fn local_api_rotate_token(
     }
     Ok(status(&app, &inner))
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_api_complete(
     app: tauri::AppHandle,

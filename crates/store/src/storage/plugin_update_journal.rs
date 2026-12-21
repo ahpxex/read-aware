@@ -2,9 +2,10 @@
 //! events commit together; a restart never has to guess from a file's version.
 use super::*;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginUpdateJournal {
     pub update_id: String,

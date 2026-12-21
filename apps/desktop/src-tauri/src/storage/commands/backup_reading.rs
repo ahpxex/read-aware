@@ -4,6 +4,7 @@ use crate::storage::*;
 use crate::storage::{Db, EventRow};
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_close_reading_sessions(
     app: tauri::AppHandle,

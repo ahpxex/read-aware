@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::Db;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn identity_consolidation_snapshot(
     app: tauri::AppHandle,

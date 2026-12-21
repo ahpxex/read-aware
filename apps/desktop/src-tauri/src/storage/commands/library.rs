@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_load(app: tauri::AppHandle) -> Result<Vec<LibraryBook>, CommandError> {
     crate::storage::blocking("library_load", move || {
@@ -12,6 +13,7 @@ pub async fn library_load(app: tauri::AppHandle) -> Result<Vec<LibraryBook>, Com
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_get_book(
     id: String,
@@ -26,6 +28,7 @@ pub async fn library_get_book(
 }
 
 /// The books with these ids; ids with no book are left out.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_get_books(
     ids: Vec<String>,
@@ -49,6 +52,7 @@ pub async fn library_get_books(
 /// input: a migrated row is 'ready' only if this device holds its cover blob (a
 /// pre-v24 record's inline data URL is lifted into the store first); anything
 /// else starts 'unchecked' and the engine job re-extracts from the book file.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_put_book(
     book: LibraryBook,
@@ -125,6 +129,7 @@ pub async fn library_put_book(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_list_collections(
     app: tauri::AppHandle,
@@ -158,6 +163,7 @@ pub async fn library_list_collections(
 /// Every other write goes through `commit_events` — do not add callers.
 ///
 /// Upserts a collection; on conflict the original `created_at` is preserved.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_put_collection(
     collection: Collection,

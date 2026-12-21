@@ -2,6 +2,7 @@
 use super::events;
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension};
+use schemars::JsonSchema;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -15,7 +16,7 @@ pub const MEMBERSHIP: &str = "WITH known(id) AS (
     SELECT k.id,COALESCE(r.keep_id,k.id) FROM known k LEFT JOIN entity_redirects r ON r.merged_id=k.id
 ), roots(id) AS (SELECT DISTINCT root_id FROM membership)";
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityDefinition {
     pub kind: String,

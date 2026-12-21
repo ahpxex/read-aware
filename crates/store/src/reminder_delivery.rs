@@ -20,6 +20,7 @@ use crate::storage::{get_kv_inner, occurrences_between, reminders_list_inner};
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rusqlite::Connection;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -34,7 +35,7 @@ pub const MISSED_MAX: usize = 50;
 const PER_REMINDER: usize = 64;
 
 /// One occurrence that rang (or should have) on this device.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveredOccurrence {
     pub reminder_id: String,

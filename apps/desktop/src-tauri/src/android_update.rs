@@ -1,5 +1,6 @@
 #![cfg_attr(not(target_os = "android"), allow(dead_code))]
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::CommandError;
@@ -31,14 +32,14 @@ struct AndroidUpdateManifest {
 #[derive(Default)]
 pub struct AndroidUpdateState(tokio::sync::Mutex<Option<AndroidUpdateManifest>>);
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AvailableAndroidUpdate {
     current_version: String,
     version: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum AndroidInstallDisposition {
     InstallerStarted,
@@ -421,6 +422,7 @@ async fn installed_version_code(app: &tauri::AppHandle) -> Result<u64, CommandEr
 }
 
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn android_update_check(
     app: tauri::AppHandle,
@@ -455,6 +457,7 @@ pub async fn android_update_check(
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn android_update_check(
     _state: tauri::State<'_, AndroidUpdateState>,
@@ -463,6 +466,7 @@ pub async fn android_update_check(
 }
 
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn android_update_install(
     app: tauri::AppHandle,
@@ -479,6 +483,7 @@ pub async fn android_update_install(
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn android_update_install(
     _state: tauri::State<'_, AndroidUpdateState>,

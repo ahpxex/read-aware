@@ -50,6 +50,7 @@ pub fn on_exit_requested(app: &AppHandle, code: Option<i32>) -> bool {
     false
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn app_exit_confirm(app: AppHandle) -> Result<(), CommandError> {
     let state = app.state::<ExitCoordination>();

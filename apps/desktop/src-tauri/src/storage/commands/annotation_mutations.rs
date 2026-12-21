@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotation_inspect(
     id: String,
@@ -21,6 +22,7 @@ pub async fn annotation_inspect(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotations_commit(
     events: Vec<EventRow>,

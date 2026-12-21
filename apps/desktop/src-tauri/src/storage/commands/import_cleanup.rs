@@ -4,6 +4,7 @@ use crate::storage::*;
 use crate::storage::{DataDir, Db};
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_begin_import(
     app: tauri::AppHandle,
@@ -22,6 +23,7 @@ pub async fn library_begin_import(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_finish_import(
     app: tauri::AppHandle,

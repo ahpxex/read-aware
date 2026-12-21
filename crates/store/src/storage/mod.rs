@@ -137,12 +137,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use rusqlite::{params, Connection, Transaction};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Hybrid logical clock stamp. Mirrors `HlcStamp` in @read-aware/core.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Hlc {
     pub wall_ms: i64,
@@ -153,7 +154,7 @@ pub struct Hlc {
 /// One row of the append-only event log. Mirrors `DomainEventEnvelope`.
 /// The optional fields default at insert time (`schema_version` 1, `actor_id`
 /// 'local', `created_at` derived from the HLC wall time).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EventRow {
     pub id: String,
@@ -230,7 +231,7 @@ pub fn ensure_local_device(conn: &Connection) -> Result<String, CommandError> {
 /// this seed is what carries that guarantee over a relaunch. Scoping it to our
 /// own device would let a lagging wall clock mint stamps that sort before
 /// events already merged from a peer.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalDeviceInfo {
     pub device_id: String,

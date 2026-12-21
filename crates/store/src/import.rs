@@ -11,6 +11,7 @@ use std::io::{BufReader, Read};
 use std::path::Path;
 
 use rusqlite::{params, OptionalExtension};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -71,7 +72,7 @@ pub fn hash_file(path: &Path) -> Result<(String, i64), CommandError> {
 // --- Staging: bytes into the store, metadata and cover out ----------------
 
 /// How the cover question was settled at import.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum CoverOutcome {
     /// Stored under `cover:<bookId>` — commit `coverExtracted{ready}`.
@@ -295,7 +296,7 @@ pub fn stage_inner(
 // --- The whole import: one implementation for the app and the CLI ---------
 
 /// What the caller knows about the book file before it is read.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportBookRequest {
     /// A new UUID; recorded in the import intent before any byte is written.
@@ -329,7 +330,7 @@ pub enum ImportIntent {
     AlreadyRecorded,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", tag = "status")]
 pub enum ImportBookOutcome {
     #[serde(rename_all = "camelCase")]
@@ -558,7 +559,7 @@ mod tests;
 // --- Extracting again: books imported before an extractor knew a field ----
 
 /// What extracting a book's descriptive fields from its local file found.
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase", tag = "status")]
 pub enum FileMetadataOutcome {
     /// The native extractors read the file: the `book.metadataExtracted`

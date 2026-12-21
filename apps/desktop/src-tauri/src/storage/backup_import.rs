@@ -9,6 +9,7 @@ use super::{
 };
 use crate::error::CommandError;
 use age::secrecy::SecretString;
+use schemars::JsonSchema;
 use std::{
     collections::BTreeMap,
     fs::File,
@@ -17,7 +18,7 @@ use std::{
 };
 use tauri::Manager;
 
-#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ImportProgress {
     Decrypting,
@@ -31,7 +32,7 @@ pub enum ImportProgress {
 
 /// Count-only host report. No source paths, event payloads, row keys, plugin
 /// documents, credentials or private snapshot handles are serialized.
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceReceipt {
     task_id: String,
@@ -43,7 +44,7 @@ pub struct SourceReceipt {
     credentials: u64,
     plugin_programs: u64,
 }
-#[derive(Default, serde::Serialize)]
+#[derive(Default, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ComparisonCounts {
     source_only: u64,
@@ -52,13 +53,13 @@ pub struct ComparisonCounts {
     different: u64,
     unavailable: u64,
 }
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TableSummary {
     source_rows: u64,
     target_rows: u64,
 }
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanReceipt {
     task_id: String,
@@ -75,7 +76,7 @@ struct Reporter<F> {
     last: Instant,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportReceipt {
     task_id: String,
@@ -107,6 +108,7 @@ fn execute_plan(
     })
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_apply(
     app: tauri::AppHandle,
@@ -137,6 +139,7 @@ pub async fn backup_import_apply(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_stage_program(
     app: tauri::AppHandle,
@@ -157,6 +160,7 @@ pub async fn backup_import_stage_program(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_stage_storage(
     app: tauri::AppHandle,
@@ -320,6 +324,7 @@ fn build_plan(
     Ok(receipt)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_open(
     app: tauri::AppHandle,
@@ -344,6 +349,7 @@ pub async fn backup_import_open(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_plan(
     app: tauri::AppHandle,
@@ -372,6 +378,7 @@ pub async fn backup_import_plan(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_cancel(
     app: tauri::AppHandle,
@@ -386,6 +393,7 @@ pub async fn backup_import_cancel(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn backup_import_review(
     app: tauri::AppHandle,

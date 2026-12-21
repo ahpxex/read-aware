@@ -3,6 +3,7 @@ use super::plugin_docs::row_to_plugin_document;
 use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
 const PAGE_BYTES: usize = 4 * 1024 * 1024;
 const BATCH_BYTES: usize = 8 * 1024 * 1024;
@@ -30,7 +31,7 @@ fn validate_collection(value: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginDocumentPageQuery {
     pub book_id: Option<String>,
@@ -55,7 +56,7 @@ struct DocumentCursor {
     id: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum PluginDocumentPageResult {
     StaleCursor,
@@ -194,7 +195,7 @@ pub fn plugin_docs_page_inner(
     Ok(PluginDocumentPageResult::Ready { items, next_cursor })
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDocumentMutation {
     pub collection: String,
@@ -204,7 +205,7 @@ pub struct PluginDocumentMutation {
     pub operation: PluginDocumentOperation,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PluginDocumentOperation {
     #[serde(rename_all = "camelCase")]
@@ -217,7 +218,7 @@ pub enum PluginDocumentOperation {
     Check,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDocumentReceipt {
     collection: String,
@@ -225,7 +226,7 @@ pub struct PluginDocumentReceipt {
     revision: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum PluginDocumentCommitResult {
     Conflict {

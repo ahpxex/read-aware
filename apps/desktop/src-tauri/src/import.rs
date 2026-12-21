@@ -9,11 +9,12 @@ pub use read_aware_store::import::*;
 
 use crate::error::CommandError;
 use crate::storage::{DataDir, Db, ImportSession};
+use schemars::JsonSchema;
 use serde::Deserialize;
 use tauri::{AppHandle, Manager};
 
 /// Where the bytes are.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum ImportSource {
     Path {
@@ -27,7 +28,7 @@ pub enum ImportSource {
     Blob,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryImportRequest {
     #[serde(flatten)]
@@ -40,6 +41,7 @@ pub struct LibraryImportRequest {
 
 /// Import one book natively on every platform; on the blocking pool so hashing
 /// and copying a large book never stall the async runtime or the window thread.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_import(
     app: AppHandle,

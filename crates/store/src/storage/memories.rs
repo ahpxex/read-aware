@@ -4,11 +4,12 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 // --- Memories projection (agent long-term memory; docs/architecture/data-model.md) ---
 
 /// Mirrors `MemoryRecord` in packages/agent (…/src/ports.ts).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Memory {
     pub id: String,
@@ -87,7 +88,7 @@ pub fn bounded_memory_row(row: &rusqlite::Row) -> Result<Memory, CommandError> {
 
 /// Mirrors `ChapterDigest` in packages/agent (…/src/ports.ts). `characters`
 /// stays an opaque JSON string here — the TS port owns its shape.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterDigest {
     pub content_version: Option<String>,

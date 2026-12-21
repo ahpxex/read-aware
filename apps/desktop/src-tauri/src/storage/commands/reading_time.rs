@@ -18,6 +18,7 @@ use crate::storage::*;
 /// most that can be recovered from a sum.
 ///
 /// Idempotent: it does nothing once the log contains any `book.timeRecorded`.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_time_genesis(app: tauri::AppHandle) -> Result<usize, CommandError> {
     crate::storage::blocking("reading_time_genesis", move || {
@@ -28,6 +29,7 @@ pub async fn reading_time_genesis(app: tauri::AppHandle) -> Result<usize, Comman
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_time_load(app: tauri::AppHandle) -> Result<ReadingTimeWire, CommandError> {
     crate::storage::blocking("reading_time_load", move || {
@@ -41,6 +43,7 @@ pub async fn reading_time_load(app: tauri::AppHandle) -> Result<ReadingTimeWire,
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_time_scope(
     book_id: Option<String>,
@@ -55,6 +58,7 @@ pub async fn reading_time_scope(
 }
 
 /// One tracker tick: add `deltaMs` of active reading to its hour bucket.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_session_accrue(
     book_id: String,
@@ -80,6 +84,7 @@ pub async fn reading_session_accrue(
 }
 
 /// One page turn: the bucket's position becomes `progress`.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_session_position(
     book_id: String,
@@ -105,6 +110,7 @@ pub async fn reading_session_position(
 }
 
 /// Every open bucket (boot recovery closes what a crash left).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_sessions_pending(
     app: tauri::AppHandle,
@@ -117,6 +123,7 @@ pub async fn reading_sessions_pending(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_session_flush(
     events: Vec<EventRow>,
@@ -136,6 +143,7 @@ pub async fn reading_session_flush(
 /// the reading-time tables and clears the genesis stamp, so the next
 /// `reading_time_genesis` pass reconciles them with the log. Every other write
 /// goes through `commit_events` — do not add callers.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn reading_time_import(
     wire: ReadingTimeWire,

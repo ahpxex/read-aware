@@ -116,6 +116,7 @@ fn put(root: &Path, key: &str, mime: &str, bytes: &[u8]) -> Result<(), CommandEr
         .map_err(|error| CommandError::from(error.error))?;
     prune(root, SystemTime::now(), MAX_TOTAL, MAX_ENTRIES)
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn web_image_cache_get(
     app: tauri::AppHandle,
@@ -134,6 +135,7 @@ pub async fn web_image_cache_get(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn web_image_cache_put(
     app: tauri::AppHandle,

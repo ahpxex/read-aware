@@ -4,6 +4,7 @@ use crate::storage::Db;
 use crate::storage::*;
 use serde_json::Value;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memories_page(
     query: Value,

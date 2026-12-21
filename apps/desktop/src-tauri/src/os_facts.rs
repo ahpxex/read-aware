@@ -7,9 +7,10 @@
 //! the system it runs. Every field is what the platform answered, or `None`
 //! when it would not; nothing is inferred here.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OsFacts {
     /// `release` or `debug`. Release Android builds are minified by R8 and
@@ -28,7 +29,7 @@ pub struct OsFacts {
     pub android: Option<AndroidFacts>,
 }
 
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AndroidFacts {
     /// `Build.VERSION.SDK_INT`: behavior gates on this, not on `release`.

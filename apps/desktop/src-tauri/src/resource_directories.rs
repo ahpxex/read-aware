@@ -2,6 +2,7 @@
 use super::{invalid, missing, ResourceFiles, ResourceInfo, LIFETIME};
 use crate::error::CommandError;
 use cap_std::fs::Dir;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, sync::Mutex, time::Instant};
@@ -13,14 +14,14 @@ struct Grant {
 }
 #[derive(Default)]
 pub struct DirectoryGrants(Mutex<HashMap<String, Grant>>);
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Query {
     relative_path: Option<String>,
     cursor: Option<String>,
     limit: Option<usize>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     name: String,
@@ -28,7 +29,7 @@ pub struct Item {
     kind: &'static str,
     size: Option<u64>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Page {
     entries: Vec<Item>,
@@ -177,6 +178,7 @@ fn file(dir: &Dir, relative: &str) -> Result<std::fs::File, CommandError> {
     Ok(file.into_std())
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_directory(
     app: tauri::AppHandle,
@@ -187,6 +189,7 @@ pub async fn resource_open_directory(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_list_directory(
     app: tauri::AppHandle,
@@ -200,6 +203,7 @@ pub async fn resource_list_directory(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_directory_file(
     app: tauri::AppHandle,
@@ -221,6 +225,7 @@ pub async fn resource_open_directory_file(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_release_directory(
     app: tauri::AppHandle,

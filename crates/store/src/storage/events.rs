@@ -10,6 +10,7 @@
 use super::*;
 use crate::error::CommandError;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
 pub fn row_to_event(row: &rusqlite::Row) -> rusqlite::Result<EventRow> {
     let payload_str: String = row.get("payload_json")?;
@@ -207,7 +208,7 @@ pub fn append_events_inner(conn: &mut Connection, events: &[EventRow]) -> Result
 }
 
 /// What a `commit_events` call did.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CommitReport {
     /// Envelopes the log accepted (duplicates excluded).
@@ -252,7 +253,7 @@ pub fn commit_events_in_transaction(
 }
 
 /// What a `apply_remote_events` call did.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MergeReport {
     /// Envelopes the log accepted (already-merged duplicates excluded).
@@ -483,7 +484,7 @@ pub fn finalize_staged_events_inner(
 // --- Replay: rebuild + verify (proves the log is authoritative) ---
 
 /// Per-table row counts after a replay, plus how much of the log was consumed.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RebuildReport {
     /// Events applied by this replay — the whole log from an empty base, or
@@ -660,7 +661,7 @@ pub fn rebuild_projections_inner(conn: &mut Connection) -> Result<RebuildReport,
 }
 
 /// One table's disagreement between the live projection and a fresh replay.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TableDrift {
     pub table: String,
@@ -674,7 +675,7 @@ pub struct TableDrift {
     pub samples: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct VerifyReport {
     pub consistent: bool,

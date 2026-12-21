@@ -9,12 +9,13 @@
 use super::*;
 use crate::error::CommandError;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
 // --- Library projection (books + collections; book-file bytes via blob store) ---
 
 /// Mirrors `LibraryBook` in apps/web (…/library/lib/library-types.ts). The nested
 /// `progress` (ReaderProgress | null) is carried verbatim as JSON.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryBook {
     pub id: String,
@@ -112,7 +113,7 @@ pub struct LibraryBook {
 }
 
 /// The cover a book shows, wherever it comes from.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownCover {
     /// 'user', 'file' or 'plugin:<id>'.
@@ -129,7 +130,7 @@ fn default_cover_status() -> String {
 }
 
 /// Mirrors `Collection` in library-types.ts.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Collection {
     pub id: String,

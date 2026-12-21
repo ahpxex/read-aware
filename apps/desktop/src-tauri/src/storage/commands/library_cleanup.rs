@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{DataDir, Db};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_list_removal_cleanup(
     after: Option<String>,
@@ -17,6 +18,7 @@ pub async fn library_list_removal_cleanup(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_release_book_files(
     ids: Vec<String>,

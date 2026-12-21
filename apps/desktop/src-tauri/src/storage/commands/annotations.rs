@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotations_list(
     book_id: Option<String>,
@@ -16,6 +17,7 @@ pub async fn annotations_list(
 }
 
 /// Per-book note/highlight tallies for the stats page (host-only).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotation_counts(
     app: tauri::AppHandle,
@@ -28,6 +30,7 @@ pub async fn annotation_counts(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotation_get(
     id: String,
@@ -54,6 +57,7 @@ pub async fn annotation_get(
 /// migration (`apps/web/src/platform/desktop-import.ts`); boot-time genesis
 /// reconciliation then synthesizes the creation events the log never saw.
 /// Every other write goes through `commit_events` — do not add callers.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotation_put(
     annotation: Annotation,
@@ -99,6 +103,7 @@ pub async fn annotation_put(
 /// Full-text search over annotations (best matches first, BM25). The query is
 /// segmented exactly like the indexed text (CJK bigrams + word prefixes), so
 /// 2-char Chinese words match exactly and English words match by prefix.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotations_search(
     query: String,

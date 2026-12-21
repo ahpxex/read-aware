@@ -16,6 +16,7 @@
 /// `"CHN"`, …), or `None` when no App Store account is available (signed out,
 /// some simulators). Callers treat `None` as "not the US storefront".
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn app_store_storefront() -> Option<String> {
     use objc2_store_kit::SKPaymentQueue;
@@ -30,6 +31,7 @@ pub fn app_store_storefront() -> Option<String> {
 /// Off iOS every platform may sell externally; the command still resolves for
 /// `generate_handler!` and the webview short-circuits before calling it.
 #[cfg(not(target_os = "ios"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn app_store_storefront() -> Option<String> {
     None

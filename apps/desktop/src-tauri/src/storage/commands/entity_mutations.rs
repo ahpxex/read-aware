@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn entity_commit(
     event: EventRow,

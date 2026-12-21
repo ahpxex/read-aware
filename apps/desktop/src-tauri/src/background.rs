@@ -222,6 +222,7 @@ pub use desktop::{after_commit, initialize};
 
 /// The close button asks first: true when background mode hid the main window
 /// (desktop), false when the page should close and quit as usual.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn background_hide_main(app: tauri::AppHandle) -> bool {
     #[cfg(desktop)]

@@ -15,6 +15,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use schemars::JsonSchema;
 use serde::Serialize;
 use zip::ZipArchive;
 
@@ -26,7 +27,7 @@ const MAX_ENTRY_BYTES: u64 = 512 * 1024 * 1024;
 /// A document the engine parses as text (package, navigation, a page).
 const MAX_TEXT_BYTES: u64 = 64 * 1024 * 1024;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveEntry {
     pub name: String,

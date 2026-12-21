@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotations_page(
     input: AnnotationPageQuery,

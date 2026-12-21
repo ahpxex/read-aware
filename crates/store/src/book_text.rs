@@ -25,6 +25,7 @@
 //! interprets (block offsets, layouts, navigation) pass through as JSON.
 use crate::error::CommandError;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use sha2::{Digest, Sha256};
@@ -299,7 +300,7 @@ pub fn close_all(data_dir: &Path) -> Result<(), CommandError> {
     Ok(())
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Failure {
     pub section_index: u32,
@@ -307,7 +308,7 @@ pub struct Failure {
 }
 
 /// What the file holds, without its text.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TextRun {
     pub content_version: String,
@@ -412,7 +413,7 @@ fn new_generation(book_id: &str) -> String {
 }
 
 /// What a run starts from: the file's run, and the sections it already holds.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Begun {
     pub run: TextRun,
@@ -575,7 +576,7 @@ fn utf16_units(text: &str) -> usize {
 
 /// A section's text is complete with its last part, which carries what the
 /// section is: its length, and the offsets the reader interprets.
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PieceDone {
     pub parts: u32,
@@ -589,7 +590,7 @@ pub struct PieceDone {
     pub outline: Option<Box<RawValue>>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PieceItem {
     pub section_index: u32,
@@ -603,7 +604,7 @@ pub struct PieceItem {
 /// `foldSearchIndex` in foliate-js/src/search.ts), for finding the sections a
 /// search cannot match without reading them (`prefilter`): one part of it,
 /// and with the last part the locale it was folded in.
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FoldItem {
     pub section_index: u32,
@@ -613,7 +614,7 @@ pub struct FoldItem {
     pub done: Option<FoldDone>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FoldDone {
     pub parts: u32,
@@ -806,7 +807,7 @@ pub fn put_outcomes(
 }
 
 /// What cutting a section into chapters needs of it, without its text.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PieceCuts {
     pub section_index: u32,
@@ -865,7 +866,7 @@ pub fn piece_cuts(
 
 /// A bounded slice of a stored text: the parts from `from_part` up to the
 /// read budget (always at least one), and where to continue.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TextParts {
     pub parts: Vec<String>,
@@ -909,7 +910,7 @@ fn read_parts(
 }
 
 /// A section's stored text and offsets.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PieceRead {
     pub section_index: u32,
@@ -969,7 +970,7 @@ pub fn read_piece(
 }
 
 /// Where a slice of a section lands in a chapter's text (UTF-16 offsets).
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterSource {
     pub section_index: u32,
@@ -978,7 +979,7 @@ pub struct ChapterSource {
     pub at: u64,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterDone {
     pub parts: u32,
@@ -992,7 +993,7 @@ pub struct ChapterDone {
     pub layout: Box<RawValue>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterItem {
     pub chapter_index: u32,
@@ -1103,7 +1104,7 @@ pub fn finalize(
 }
 
 /// A chapter, without its text and layout.
-#[derive(Serialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterMeta {
     pub index: u32,
@@ -1156,7 +1157,7 @@ pub fn chapters(
 }
 
 /// A published chapter's text from `from_part`; its layout with the first part.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterRead {
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,5 +1,6 @@
 use crate::error::CommandError;
 use image::ImageDecoder;
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::fs::File;
 use std::io::{BufReader, Cursor};
@@ -31,6 +32,7 @@ fn preview(file: File) -> Result<Vec<u8>, CommandError> {
     Ok(bytes.into_inner())
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_image_preview(
     app: tauri::AppHandle,
@@ -62,13 +64,14 @@ fn decode(file: File) -> Result<image::RgbaImage, CommandError> {
         .to_rgba8())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct ImageReceipt {
     copied: bool,
     width: u32,
     height: u32,
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_copy_image(
     app: tauri::AppHandle,

@@ -1,10 +1,11 @@
 use super::{blobs::delete_blob_inner, events::projections_stale_conn, Db};
 use crate::error::CommandError;
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::path::Path;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookRemovalCleanup {
     pub book_id: String,
@@ -12,7 +13,7 @@ pub struct BookRemovalCleanup {
     pub removed_at: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookRemovalCleanupPage {
     pub items: Vec<BookRemovalCleanup>,

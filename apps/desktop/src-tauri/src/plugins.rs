@@ -10,6 +10,7 @@ use crate::tauri_error::tauri_error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use schemars::JsonSchema;
 use serde::Serialize;
 use tauri::Manager;
 
@@ -19,7 +20,7 @@ use crate::error::{
 };
 use crate::storage::blocking;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 pub struct PluginEntry {
     /// Folder name under plugins/ — must equal manifest.id (web checks too).
     pub id: String,
@@ -31,7 +32,7 @@ pub struct PluginEntry {
 }
 
 /// One plugin on this device, as `plugins_list` reports it.
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(untagged)]
 pub enum PluginListEntry {
     /// Its files are installed.
@@ -42,7 +43,7 @@ pub enum PluginListEntry {
     FilesRemoved(PluginLeftover),
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginLeftover {
     pub id: String,
@@ -73,7 +74,7 @@ fn leftovers(owners: Vec<String>, entries: &[PluginEntry]) -> Vec<PluginLeftover
         .collect()
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginCandidate {
     pub token: String,
@@ -271,6 +272,7 @@ fn is_bundled_at(root: Option<&bundled::BundledRoot>, id: &str) -> bool {
     root.is_some_and(|root| root.plugin_dir(id).join("manifest.json").is_file())
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginListEntry>, CommandError> {
     blocking("plugins_list", move || {
@@ -316,6 +318,7 @@ pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginListEntry>,
 
 /// Copy a selected folder into an inert, versioned candidate directory. Nothing
 /// under the active `<plugins>/<id>` path is touched here.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_stage_dir(
     app: tauri::AppHandle,
@@ -368,7 +371,7 @@ pub(crate) fn copy_dir(src: &Path, dest: &Path) -> Result<(), CommandError> {
     Ok(())
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, JsonSchema)]
 pub struct PluginFile {
     pub path: String,
     pub content: String,
@@ -394,6 +397,7 @@ fn valid_payload_path(path: &str) -> bool {
 
 /// Marketplace staging: the webview fetches files (CSP owns network policy)
 /// and Rust writes them to an inert candidate directory.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_stage_files(
     app: tauri::AppHandle,
@@ -505,6 +509,7 @@ pub(crate) fn commit_candidate_at(
 
 /// Commit a health-checked candidate. The candidate directory stays until its
 /// live Worker stops, so lazy module imports keep resolving for that instance.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_commit_candidate(
     app: tauri::AppHandle,
@@ -556,6 +561,7 @@ fn commit_journaled_candidate_at(
     commit_candidate_at(plugins, token)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_discard_candidate(
     app: tauri::AppHandle,
@@ -611,6 +617,7 @@ fn rollback_plugin_at(plugins: &Path, id: &str) -> Result<PluginEntry, CommandEr
     })
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_rollback(
     app: tauri::AppHandle,
@@ -622,6 +629,7 @@ pub async fn plugins_rollback(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_uninstall(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
     blocking("plugins_uninstall", move || {
@@ -847,6 +855,7 @@ fn zip_manifest(path: &Path) -> Result<(String, String), CommandError> {
 /// __MACOSX, symlinks, and path-traversing names are skipped. `zip_path` is
 /// what the file dialog returned: a plain path on desktop, a `content://`
 /// URI on Android, which is staged into the app cache before it is read.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_stage_zip(
     app: tauri::AppHandle,

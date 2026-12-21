@@ -4,7 +4,9 @@ use crate::error::CommandError;
 use crate::metadata::{image_mime, CoverImage};
 use crate::storage::get_blob_record_inner;
 pub use read_aware_store::covers::*;
+use schemars::JsonSchema;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_cover_backlog(
     app: tauri::AppHandle,
@@ -19,6 +21,7 @@ pub async fn library_cover_backlog(
 
 /// Restore a cover that is on record but missing on this device from the
 /// book's local file. The database lock is not held while the file is parsed.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_restore_local_cover(
     book_id: String,
@@ -57,7 +60,7 @@ pub async fn library_restore_local_cover(
 
 /// What a cover command committed, for the webview to broadcast (as an
 /// import's events are).
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverChange {
     pub events: Vec<crate::storage::EventRow>,
@@ -66,6 +69,7 @@ pub struct CoverChange {
 /// The reader picked an image for a book's cover. `path` is what the native
 /// picker returned (an Android content URI included); the bytes never cross
 /// IPC.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_choose_cover(
     book_id: String,
@@ -84,6 +88,7 @@ pub async fn library_choose_cover(
 /// sealed resources, checked and committed exactly like a picked file. The
 /// webview resolves the plugin's reference to this native id after checking
 /// that the resource belongs to the calling plugin.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_choose_cover_resource(
     book_id: String,
@@ -143,6 +148,7 @@ fn choose_cover_from(
 }
 
 /// The reader went back to the automatic cover (the file's, or a provider's).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_reset_cover(
     book_id: String,
@@ -162,6 +168,7 @@ pub async fn library_reset_cover(
 /// What a metadata provider found for a book's cover. Raw IPC body = the
 /// image bytes (empty: it found none); the book and provider ride in headers.
 /// The provider is the plugin the host registered, never what it claims.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_provide_cover(
     request: tauri::ipc::Request<'_>,
@@ -238,6 +245,7 @@ const MAX_PICKED_COVER_BYTES: u64 = 40 * 1024 * 1024;
 /// = the image bytes; the book id rides in a header. Returns the stored
 /// blob's identity, or `null` when the bytes were not a usable image — the
 /// caller then records `none` instead of `ready`.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_put_cover(
     request: tauri::ipc::Request<'_>,

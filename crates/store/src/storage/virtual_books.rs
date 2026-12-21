@@ -2,10 +2,11 @@
 //! Bindings are private source metadata, not a new synchronized domain event.
 use super::*;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 use std::collections::BTreeMap;
 
 const KEY: &str = "read-aware-virtual-books";
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VirtualBinding {
     plugin_id: String,

@@ -2,29 +2,30 @@
 //! never SQL, event envelopes or KV keys; the host freezes and authorizes those first.
 use super::*;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 use sha2::{Digest, Sha256};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AtomicAggregateGuard {
     pub aggregate_type: String,
     pub aggregate_id: String,
     pub revision: String,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AtomicSettingChange {
     pub key: String,
     pub expected: Option<String>,
     pub value: Option<String>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AtomicDocumentChanges {
     pub plugin_id: String,
     pub changes: Vec<PluginDocumentMutation>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AtomicCommitInput {
     pub journal: Option<AtomicJournal>,
@@ -35,7 +36,7 @@ pub struct AtomicCommitInput {
     pub settings: Vec<AtomicSettingChange>,
     pub documents: Vec<AtomicDocumentChanges>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AtomicJournal {
     pub id: String,
@@ -43,7 +44,7 @@ pub struct AtomicJournal {
     /// Host-owned semantic plan, inverse bytes and authorization targets.
     pub metadata: Value,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum AtomicCommitResult {
     Conflict {

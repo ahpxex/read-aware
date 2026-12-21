@@ -9,6 +9,7 @@ use crate::storage::book_metadata::{
 use crate::storage::{DataDir, Db};
 use read_aware_store::import::{extract_file_metadata, FileMetadataOutcome};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_get_book_metadata(
     book_id: String,
@@ -22,6 +23,7 @@ pub async fn library_get_book_metadata(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_list_tags(app: tauri::AppHandle) -> Result<Vec<TagSummary>, CommandError> {
     crate::storage::blocking("library_list_tags", move || {
@@ -33,6 +35,7 @@ pub async fn library_list_tags(app: tauri::AppHandle) -> Result<Vec<TagSummary>,
 }
 
 /// Books whose file values predate this build's extractors.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_books_needing_extraction(
     app: tauri::AppHandle,
@@ -46,6 +49,7 @@ pub async fn library_books_needing_extraction(
 }
 
 /// Read one book's descriptive fields from its local file (not committed).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_extract_file_metadata(
     book_id: String,

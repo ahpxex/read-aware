@@ -23,6 +23,7 @@ use std::io::Read;
 use std::path::Path;
 
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::Serialize;
 use sha2::Digest;
 use tauri::Manager;
@@ -396,7 +397,7 @@ pub(crate) fn parse_font_metadata(data: &[u8]) -> Result<FontMeta, CommandError>
 /// `userFont.imported` plus whether the row already existed (dedup note —
 /// the bytes were still copied/registered, so a manifest-only synced row
 /// gets its file).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FontStageResult {
     pub font_id: String,
@@ -416,6 +417,7 @@ pub struct FontStageResult {
 /// The picked file into the blob store, metadata parsed. The webview commits
 /// the matching `userFont.imported` event afterwards — staging does not
 /// write the registry projection (events own it).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn font_import_stage(
     app: tauri::AppHandle,
@@ -501,7 +503,7 @@ pub async fn font_import_stage(
 /// A registry row as the webview lists it (`userFontsAtom`). `bytes_local`
 /// distinguishes "registry knows it, bytes still syncing" — the row renders
 /// either way, with the fetch landing lazily.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UserFontRow {
     pub id: String,
@@ -549,6 +551,7 @@ pub(crate) fn list_user_fonts_inner(conn: &Connection) -> Result<Vec<UserFontRow
         .map_err(CommandError::from)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn user_fonts_list(app: tauri::AppHandle) -> Result<Vec<UserFontRow>, CommandError> {
     crate::storage::blocking("user_fonts_list", move || {
@@ -561,7 +564,7 @@ pub async fn user_fonts_list(app: tauri::AppHandle) -> Result<Vec<UserFontRow>, 
 
 /// Fonts the registry knows but whose bytes have not landed on this device —
 /// the font hydrator's work list (cover_backlog's twin).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FontBlobBacklogEntry {
     pub font_id: String,
@@ -587,6 +590,7 @@ pub(crate) fn user_font_backlog_inner(
         .map_err(CommandError::from)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn user_font_blob_backlog(
     app: tauri::AppHandle,
@@ -610,6 +614,7 @@ fn require_current_projections(conn: &Connection) -> Result<(), CommandError> {
 }
 
 /// Removal intents still owed release (font is gone, blob bytes still held).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn user_fonts_removal_backlog(
     app: tauri::AppHandle,
@@ -673,6 +678,7 @@ pub(crate) fn release_user_font_files_inner(
 /// Release a removed font's bytes on this device (called right after the
 /// local `userFont.removed` commit; remote devices converge via the boot
 /// recovery pass).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn user_fonts_release_files(
     ids: Vec<String>,

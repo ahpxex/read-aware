@@ -7,10 +7,11 @@ use super::{
 };
 use crate::error::CommandError;
 use rusqlite::{Connection, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MemoryCreation {
     pub memory: Memory,

@@ -3,6 +3,7 @@ use crate::storage::*;
 use read_aware_store::storage::plugin_storage_usage::*;
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_storage_usage(
     app: tauri::AppHandle,

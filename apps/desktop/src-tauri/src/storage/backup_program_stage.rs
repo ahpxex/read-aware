@@ -9,6 +9,7 @@ use crate::{
     },
 };
 use rusqlite::{params, Connection, Transaction};
+use schemars::JsonSchema;
 use std::{
     collections::BTreeMap,
     fs,
@@ -30,14 +31,14 @@ impl Drop for OwnedStage {
         }
     }
 }
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProgramStageRequest {
     pub id: String,
     pub choices: BTreeMap<String, ProgramChoice>,
     pub consented: bool,
 }
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ProgramStageReceipt {
     pub token: String,
@@ -158,7 +159,7 @@ impl FilePlan {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, JsonSchema)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",

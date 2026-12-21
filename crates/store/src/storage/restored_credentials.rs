@@ -67,7 +67,7 @@ pub fn enqueue_current(conn: &mut Connection, only_unpublished: bool) -> Result<
     tx.commit()?;
     Ok(())
 }
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicationReport {
     pub events: Vec<EventRow>,

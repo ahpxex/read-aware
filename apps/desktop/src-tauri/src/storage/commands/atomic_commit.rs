@@ -1,6 +1,7 @@
 //! IPC commands over `read_aware_store::storage::atomic_commit`.
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn atomic_commit(
     input: AtomicCommitInput,
@@ -14,6 +15,7 @@ pub async fn atomic_commit(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn atomic_aggregate_revisions(
     aggregates: Vec<(String, String)>,
@@ -27,6 +29,7 @@ pub async fn atomic_aggregate_revisions(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn atomic_receipt_get(
     owner: String,

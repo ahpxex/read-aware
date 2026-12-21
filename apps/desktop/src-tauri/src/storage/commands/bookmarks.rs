@@ -3,6 +3,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn bookmarks_list(
     book_id: Option<String>,
@@ -18,6 +19,7 @@ pub async fn bookmarks_list(
 
 /// One-transaction move of a plugin's private bookmark documents into the
 /// library (see `adopt_plugin_documents_inner`).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn bookmarks_adopt_plugin_documents(
     plugin_id: String,

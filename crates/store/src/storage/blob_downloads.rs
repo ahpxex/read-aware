@@ -22,6 +22,7 @@
 //! device-local scratch: neither the library database nor a backup knows it.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
@@ -43,7 +44,7 @@ struct Progress {
 
 /// Where a download starts: `next_part` parts are already on disk, and
 /// `token` names this session — a later open of the same key supersedes it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BlobDownloadStart {
     pub token: String,

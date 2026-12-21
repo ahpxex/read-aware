@@ -3,6 +3,7 @@
 use crate::error::CommandError;
 use crate::save_targets::SaveTarget;
 use crate::save_targets::{Delivery, SaveIo, SaveTargets};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::{
     collections::HashMap,
@@ -37,7 +38,7 @@ struct Entry {
 }
 #[derive(Default)]
 pub struct ResourceFiles(Mutex<HashMap<String, Entry>>);
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct ResourceInfo {
     id: String,
     size: u64,
@@ -201,6 +202,7 @@ fn save(
     )
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_file(
     app: tauri::AppHandle,
@@ -218,6 +220,7 @@ pub async fn resource_open_file(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_book(
     app: tauri::AppHandle,
@@ -240,6 +243,7 @@ pub async fn resource_open_book(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_create(app: tauri::AppHandle) -> Result<ResourceInfo, CommandError> {
     crate::storage::blocking("resource_create", move || {
@@ -251,7 +255,7 @@ pub async fn resource_create(app: tauri::AppHandle) -> Result<ResourceInfo, Comm
     .await
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverResourceInfo {
     #[serde(flatten)]
@@ -259,6 +263,7 @@ pub struct CoverResourceInfo {
     mime_type: String,
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_cover(
     app: tauri::AppHandle,
@@ -307,6 +312,7 @@ pub async fn resource_open_cover(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_append(
     app: tauri::AppHandle,
@@ -335,6 +341,7 @@ pub async fn resource_append(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_commit(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
     crate::storage::blocking("resource_commit", move || {
@@ -348,6 +355,7 @@ pub async fn resource_commit(app: tauri::AppHandle, id: String) -> Result<(), Co
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_commit_context(
     app: tauri::AppHandle,
@@ -363,6 +371,7 @@ pub async fn resource_commit_context(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_read(
     app: tauri::AppHandle,
@@ -380,6 +389,7 @@ pub async fn resource_read(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_save(
     app: tauri::AppHandle,
@@ -406,6 +416,7 @@ pub async fn resource_save(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_release(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
     crate::storage::blocking("resource_release", move || {
@@ -515,6 +526,7 @@ mod tests {
     }
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_store_plugin_asset(
     app: tauri::AppHandle,
@@ -548,7 +560,7 @@ pub async fn resource_store_plugin_asset(
     })
     .await
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetResourceInfo {
     #[serde(flatten)]
@@ -556,6 +568,7 @@ pub struct AssetResourceInfo {
     name: String,
     mime_type: String,
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn resource_open_plugin_asset(
     app: tauri::AppHandle,

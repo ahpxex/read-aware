@@ -1,9 +1,10 @@
 use super::events::projections_stale_conn;
 use crate::error::CommandError;
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReadingTimeCursor {
     pub book_id: String,
@@ -11,7 +12,7 @@ pub struct ReadingTimeCursor {
     pub local_hour: i64,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReadingTimeQuery {
     pub book_id: Option<String>,
@@ -20,7 +21,7 @@ pub struct ReadingTimeQuery {
     pub limit: Option<i64>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PendingReadingTime {
     #[serde(flatten)]
@@ -31,7 +32,7 @@ pub struct PendingReadingTime {
     pub position_at: Option<i64>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingTimeSnapshot {
     pub book_id: Option<String>,

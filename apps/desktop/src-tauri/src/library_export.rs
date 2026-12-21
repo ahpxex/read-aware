@@ -21,6 +21,7 @@ use crate::error::CommandError;
 use crate::save_targets::{self, Delivery, FolderTarget, SaveIo, SaveTargets};
 use crate::storage::{blocking, DataDir, Db};
 use read_aware_store::book_export::{self, BookExport, BookOriginal};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::fs::File;
 use std::time::Instant;
@@ -28,7 +29,7 @@ use tauri::Manager;
 
 /// The outcome of a bulk export. `cancelled` means the user backed out of the
 /// last platform step (the iOS export picker) and nothing was written.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BulkExport {
     cancelled: bool,
@@ -69,6 +70,7 @@ fn without_paths(results: Vec<BookExport>) -> Vec<BookExport> {
 /// Save one book's original file where the user picks in the save dialog.
 /// `false` when they cancel. Fails with `library/content-unavailable` when
 /// the book's file is not on this device.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_export_book(
     app: tauri::AppHandle,
@@ -110,6 +112,7 @@ pub async fn library_export_book(
 /// grant for `library_export_books`, or `None` when they cancel. iOS defers
 /// the choice to the export picker, so it grants at once. Android picks
 /// through `export_folder_pick_start` / `_poll` instead.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn export_choose_folder(
     app: tauri::AppHandle,
@@ -141,6 +144,7 @@ pub async fn export_choose_folder(
 
 /// Export each book's original file into the folder `token` grants. Every
 /// book is attempted and reported; one failure never stops the rest.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_export_books(
     app: tauri::AppHandle,
@@ -448,6 +452,7 @@ mod android {
 
 /// Android: open the system folder picker for a bulk export. No-op elsewhere,
 /// which choose through `export_choose_folder`.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn export_folder_pick_start(
     app: tauri::AppHandle,
@@ -477,7 +482,7 @@ struct ParkedPick {
 
 /// What the webview learns of a pick: the tree URI becomes a folder grant
 /// here and never crosses the bridge.
-#[derive(Serialize, Debug, PartialEq)]
+#[derive(Serialize, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderPick {
     generation: i32,
@@ -513,6 +518,7 @@ fn grant_parked_pick(parked: &str, targets: &SaveTargets) -> Result<FolderPick, 
 
 /// Android: collect (and clear) the parked export-folder pick, or `None`
 /// while the picker is open. Always `None` elsewhere.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn export_folder_pick_poll(
     app: tauri::AppHandle,

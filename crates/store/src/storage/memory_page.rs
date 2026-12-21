@@ -5,11 +5,12 @@
 use super::{memories::bounded_memory_row, schema::memory_match_expr, Memory};
 use crate::error::CommandError;
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MemoryPage {
     pub items: Vec<Memory>,

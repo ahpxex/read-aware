@@ -8,13 +8,14 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 // --- AI chat transcripts (per-book conversations + the global thread) ---
 
 /// Mirrors `ChatMessage` in apps/web (…/ai/lib/chat-types.ts); attachments and
 /// the assistant part timeline ride as opaque JSON strings until the
 /// event-sourced normalization lands.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AiMessage {
     pub id: String,
@@ -100,7 +101,7 @@ pub fn ai_chat_replace_inner(
 /// Only the columns `DIFF_SPECS` marks device-local for `ai_messages`:
 /// `parts_json` (the assistant's rendered structure) and `seq` (the saving
 /// device's display order).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AiMessagePresentation {
     pub id: String,
@@ -206,7 +207,7 @@ pub fn ai_chat_commit_inner(
 /// One row per non-empty conversation, newest-activity first: id, activity
 /// timestamp, message count, the first user message as a preview, and the
 /// generated title once the thread has one.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AiChatSummary {
     pub id: String,

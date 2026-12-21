@@ -5,6 +5,7 @@
 use read_aware_store::book_archive::{
     entry_media_type, entry_name_from_url_path, ArchiveEntry, BookArchive,
 };
+use schemars::JsonSchema;
 use serde::Serialize;
 use tauri::Manager;
 
@@ -15,7 +16,7 @@ use crate::error::CommandError;
 
 pub type BookArchives = OpenBooks<BookArchive>;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedArchive {
     /// `sha256:<hex>`, the content version every consumer of the book shares.
@@ -25,6 +26,7 @@ pub struct OpenedArchive {
 
 /// The archive's directory: what the engine builds its package from. `null`
 /// when the book's file is not on this device.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_archive_open(
     book_id: String,
@@ -47,6 +49,7 @@ pub async fn book_archive_open(
 /// Several entries as text in one round trip — the package document and the
 /// navigation the engine parses when it opens a book, or one page. An entry
 /// the archive does not have comes back as `null`.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_archive_texts(
     book_id: String,

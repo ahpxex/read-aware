@@ -9,6 +9,7 @@ use crate::book_format::BOOK_IMPORT_FORMATS;
 use crate::error::CommandError;
 use crate::storage::{get_blob_record_inner, get_book_inner, Db, LibraryBook};
 use rusqlite::Connection;
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -287,7 +288,7 @@ pub fn export_into_dir(original: &BookOriginal, dir: &Path) -> Result<PathBuf, C
 }
 
 /// What happened to one book of a bulk export.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum BookExport {
     /// The copy is in place; `file_name` is what it is called there.

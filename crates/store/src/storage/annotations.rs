@@ -5,11 +5,12 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 // --- Annotations projection (highlights + notes + asks; one typed table) ---
 
 /// Mirrors the `Annotation` union in apps/web (…/annotations/lib/annotation-types.ts).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Annotation {
     pub id: String,
@@ -61,7 +62,7 @@ pub fn row_to_annotation(row: &rusqlite::Row) -> rusqlite::Result<Annotation> {
     })
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct ObservedAnnotation {
     #[serde(flatten)]
     pub annotation: Annotation,
@@ -143,7 +144,7 @@ pub fn annotations_search_inner(
 }
 
 /// One book's note and highlight tallies.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookAnnotationCounts {
     pub book_id: String,

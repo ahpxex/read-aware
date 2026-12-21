@@ -4,6 +4,7 @@ use crate::storage::*;
 use crate::storage::{DataDir, Db, EventRow};
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn restored_credentials_enqueue_current(
     app: tauri::AppHandle,
@@ -17,6 +18,7 @@ pub async fn restored_credentials_enqueue_current(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn restored_credentials_pending(
     app: tauri::AppHandle,
@@ -29,6 +31,7 @@ pub async fn restored_credentials_pending(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn restored_credentials_publish(
     app: tauri::AppHandle,

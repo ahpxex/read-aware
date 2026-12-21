@@ -9,6 +9,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use schemars::JsonSchema;
 use serde::Serialize;
 use tauri::Manager;
 
@@ -22,7 +23,7 @@ const MAX_TOTAL_BYTES: usize = 256 * 1024;
 /// `readaware_<timestamp>.log` rotations (see build_log_plugin in lib.rs).
 const LOG_FILE_PREFIX: &str = "readaware";
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LogFileTail {
     pub name: String,
@@ -39,6 +40,7 @@ fn log_dir(app: &tauri::AppHandle) -> Result<PathBuf, CommandError> {
 }
 
 /// The log directory path, for the settings surface ("open log folder").
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn diagnostics_log_dir(app: tauri::AppHandle) -> Result<String, CommandError> {
     Ok(log_dir(&app)?.to_string_lossy().into_owned())
@@ -46,6 +48,7 @@ pub fn diagnostics_log_dir(app: tauri::AppHandle) -> Result<String, CommandError
 
 /// Build and operating-system facts (see `os_facts`). A JNI attach and a
 /// `getprop` child process on Android: blocking work, off the async executor.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn diagnostics_environment() -> Result<crate::os_facts::OsFacts, CommandError> {
     crate::storage::blocking("diagnostics_environment", || Ok(crate::os_facts::read())).await
@@ -54,6 +57,7 @@ pub async fn diagnostics_environment() -> Result<crate::os_facts::OsFacts, Comma
 /// Tails of the app's log files, newest file first, capped at
 /// `MAX_TOTAL_BYTES` across the set. Newest-first means the cap always spends
 /// its budget on the most recent history.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn diagnostics_read_logs(
     app: tauri::AppHandle,

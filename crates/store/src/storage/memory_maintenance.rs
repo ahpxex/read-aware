@@ -6,6 +6,7 @@ use super::{
 };
 use crate::error::CommandError;
 use rusqlite::{Connection, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -13,7 +14,7 @@ use std::collections::HashSet;
 #[path = "memory_maintenance_tests.rs"]
 mod tests;
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemoryCondition {
     pub memory_id: String,
@@ -31,7 +32,7 @@ fn conflict() -> CommandError {
 /// maintenance reads the whole store this way: a page holds at most `limit`
 /// rows and stops early at its byte budget (always with at least one row), so
 /// no store is too large to read, and `nextAfter` resumes at the next id.
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemorySnapshotPageQuery {
     pub after: Option<String>,
@@ -39,7 +40,7 @@ pub struct MemorySnapshotPageQuery {
     pub limit: Option<usize>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MemorySnapshotPage {
     pub items: Vec<MemorySnapshot>,

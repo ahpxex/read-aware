@@ -1,13 +1,14 @@
 //! Metadata only, scoped to the requesting plugin by the host bridge.
 use super::*;
+use schemars::JsonSchema;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDataUsage {
     items: u64,
     value_bytes: u64,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginStorageUsage {
     kv: PluginDataUsage,

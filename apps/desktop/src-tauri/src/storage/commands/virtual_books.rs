@@ -2,6 +2,7 @@
 use crate::storage::*;
 use read_aware_store::storage::virtual_books::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn virtual_book_create(
     events: Vec<EventRow>,
@@ -26,6 +27,7 @@ pub async fn virtual_book_create(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn virtual_book_prune(
     book_ids: Vec<String>,

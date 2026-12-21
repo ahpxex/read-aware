@@ -2,9 +2,10 @@
 use super::{identity_consolidation as identity, user_profile};
 use crate::error::CommandError;
 use rusqlite::Connection;
+use schemars::JsonSchema;
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileContextSnapshot {
     pub profile: user_profile::ProfileSnapshot,

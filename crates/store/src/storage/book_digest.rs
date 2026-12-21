@@ -3,6 +3,7 @@ use super::revision::{content_revision, is_content_revision};
 use super::{book_classification, events::commit_events_in_transaction, EventRow};
 use crate::error::CommandError;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -32,7 +33,7 @@ pub fn book_digest_receipt_inner(
 #[path = "book_digest_tests.rs"]
 mod tests;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookDigestSnapshot {
     pub book_id: String,

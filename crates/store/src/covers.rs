@@ -165,7 +165,7 @@ pub fn cover_from_data_url(data_url: &str) -> Option<CoverImage> {
 /// them, not just the shown one, so a backup of this device holds every cover
 /// its books refer to. The blob row an event left behind is manifest-only
 /// until the relay hands the bytes over.
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverBacklogEntry {
     pub book_id: String,
@@ -194,7 +194,7 @@ pub fn cover_backlog_inner(conn: &Connection) -> Result<Vec<CoverBacklogEntry>, 
 }
 
 /// What restoring a cover that is on record but missing here did.
-#[derive(Debug, PartialEq, serde::Serialize)]
+#[derive(Debug, PartialEq, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum LocalCoverRestore {
     /// Extracted again from this device's copy of the book and stored under
@@ -556,7 +556,7 @@ pub fn image_cover_keys_of(conn: &Connection, book_id: &str) -> Result<Vec<Strin
         .collect())
 }
 
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct StoredCover {
     pub cover_blob_key: String,

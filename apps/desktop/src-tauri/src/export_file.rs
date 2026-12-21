@@ -16,6 +16,7 @@ use crate::save_targets::{self, Delivery, SaveIo, SaveTargets};
 use crate::storage::blocking;
 
 /// Open the native save dialog. `None` when the user cancels.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn export_choose_target(
     app: tauri::AppHandle,
@@ -35,6 +36,7 @@ pub async fn export_choose_target(
 /// `export_choose_target`. `base64: true` marks binary content that crossed
 /// the IPC encoded. `false` when the user cancelled at the iOS export picker
 /// (where the real destination choice happens).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn write_export_file(
     app: tauri::AppHandle,

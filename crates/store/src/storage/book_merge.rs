@@ -6,6 +6,7 @@ use super::{
 };
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::path::Path;
 
@@ -28,7 +29,7 @@ pub fn current(conn: &Connection) -> Result<(), CommandError> {
     Ok(())
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MergeMember {
     pub id: String,
@@ -36,32 +37,32 @@ pub struct MergeMember {
     pub author: String,
     pub created_at: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct MergePreview {
     pub revision: String,
     pub keep: MergeMember,
     pub merged: Vec<MergeMember>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicateGroup {
     book_id: String,
     title: String,
     count: i64,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicatePage {
     groups: Vec<DuplicateGroup>,
     total: usize,
     next_offset: Option<usize>,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct BookRedirect {
     pub from: String,
     pub to: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MergeReceipt {
     committed: bool,

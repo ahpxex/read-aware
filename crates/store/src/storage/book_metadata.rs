@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use crate::error::CommandError;
 use crate::plugin_id::valid_plugin_id;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -487,7 +488,7 @@ fn source_rank(source: &str) -> (u8, &str) {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MetadataValue {
     pub source: String,
@@ -495,7 +496,7 @@ pub struct MetadataValue {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MetadataField {
     pub field: String,
@@ -508,7 +509,7 @@ pub struct MetadataField {
     pub candidates: Vec<MetadataValue>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookMetadataRecord {
     pub book_id: String,
@@ -583,7 +584,7 @@ pub fn book_tags_inner(conn: &Connection, book_id: &str) -> Result<Vec<String>, 
     Ok(rows.collect::<Result<Vec<String>, _>>()?)
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TagSummary {
     pub name: String,

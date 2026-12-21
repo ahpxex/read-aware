@@ -18,11 +18,12 @@
 //! there reports nothing available, and the web layer offers no item.
 
 use crate::error::CommandError;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// What this platform can do with selected text. The web layer offers exactly
 /// these, so the menu never shows an item the host cannot perform.
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TextServices {
     /// The system dictionary (macOS, iOS).
@@ -34,7 +35,7 @@ pub struct TextServices {
 }
 
 /// An installed app that accepts `ACTION_PROCESS_TEXT`.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TextApp {
     package: String,
@@ -46,7 +47,7 @@ pub struct TextApp {
 
 /// The app to launch: `package` and `activity` from `TextApp`. Off Android the
 /// command stub still deserializes it, so the fields go unread there.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 #[serde(rename_all = "camelCase")]
 pub struct TextAppTarget {
@@ -55,7 +56,7 @@ pub struct TextAppTarget {
 }
 
 /// A rectangle in CSS pixels from the webview's top-left corner.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 pub struct ViewportRect {
     left: f64,
@@ -69,7 +70,7 @@ pub struct ViewportRect {
 
 /// The typography of the text being looked up where the reader shows it.
 /// Only macOS redraws the term, so only macOS reads it.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct LookUpFont {
     /// The computed `font-family` list in order, unquoted; generic families
@@ -85,7 +86,7 @@ pub struct LookUpFont {
 /// box; macOS redraws the term there (in `font`) under its popover, and iPad
 /// points its popover at it. Where there is no system dictionary the command
 /// stub still deserializes it, so its fields go unread there.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 pub struct LookUpRequest {
@@ -120,6 +121,7 @@ fn bounded_text(text: &str) -> Result<String, CommandError> {
 // ── Capabilities ────────────────────────────────────────────────────────────
 
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_services_list() -> TextServices {
     TextServices {
@@ -129,6 +131,7 @@ pub fn text_services_list() -> TextServices {
 }
 
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_services_list() -> TextServices {
     TextServices {
@@ -140,6 +143,7 @@ pub fn text_services_list() -> TextServices {
 /// Queried on the UI thread each time: the user installs and removes apps
 /// while ReadAware runs, and the web layer refreshes on resume.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn text_services_list(app: tauri::AppHandle) -> Result<TextServices, CommandError> {
     let json = crate::storage::on_main_thread(&app, || {
@@ -173,6 +177,7 @@ pub async fn text_services_list(app: tauri::AppHandle) -> Result<TextServices, C
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_services_list() -> TextServices {
     TextServices::default()
@@ -186,6 +191,7 @@ pub fn text_services_list() -> TextServices {
 /// line box and font; the baseline is placed where that font's ascent and
 /// descent sit centred in the line box, as the browser lays out an inline box.
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn text_service_look_up(
     window: tauri::WebviewWindow,
@@ -395,6 +401,7 @@ pub extern "C" fn ra_register_text_look_up_bridge(bridge: LookUpBridge) {
 /// the text on iPad. The bridge hops to the main thread itself and returns
 /// whether a window was there to present from.
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_service_look_up(request: LookUpRequest) -> Result<(), CommandError> {
     let bridge = LOOK_UP_BRIDGE
@@ -420,6 +427,7 @@ pub fn text_service_look_up(request: LookUpRequest) -> Result<(), CommandError> 
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_service_look_up(request: LookUpRequest) -> Result<(), CommandError> {
     let _ = request;
@@ -434,6 +442,7 @@ pub fn text_service_look_up(request: LookUpRequest) -> Result<(), CommandError> 
 /// activity reports `"missing"` when the app is gone (uninstalled since the
 /// list was read), which the web layer answers by refreshing the list.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn text_service_open(
     app: tauri::AppHandle,
@@ -458,6 +467,7 @@ pub async fn text_service_open(
 /// Offer `text` to the system share sheet (`ACTION_SEND`, text/plain), for
 /// dictionaries that only receive shared text.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn text_service_share(app: tauri::AppHandle, text: String) -> Result<(), CommandError> {
     let text = bounded_text(&text)?;
@@ -520,6 +530,7 @@ fn activity_outcome(
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_service_open(target: TextAppTarget, text: String) -> Result<(), CommandError> {
     let _ = (target, text);
@@ -530,6 +541,7 @@ pub fn text_service_open(target: TextAppTarget, text: String) -> Result<(), Comm
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn text_service_share(text: String) -> Result<(), CommandError> {
     let _ = text;

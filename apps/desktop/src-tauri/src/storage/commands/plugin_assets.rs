@@ -3,6 +3,7 @@ use crate::storage::*;
 use read_aware_store::storage::plugin_assets::*;
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_asset_get(
     app: AppHandle,
@@ -17,6 +18,7 @@ pub async fn plugin_asset_get(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_asset_list(
     app: AppHandle,
@@ -32,6 +34,7 @@ pub async fn plugin_asset_list(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_asset_policy(
     app: AppHandle,
@@ -45,6 +48,7 @@ pub async fn plugin_asset_policy(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_asset_delete(
     app: AppHandle,

@@ -4,8 +4,9 @@
 //! current snapshot to the webview's boot overlay and post-pull refresh.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PreferenceRow {
     pub key: String,

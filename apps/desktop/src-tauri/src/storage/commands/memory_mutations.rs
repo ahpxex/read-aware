@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_inspect(
     id: String,
@@ -16,6 +17,7 @@ pub async fn memory_inspect(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn memory_commit(
     event: EventRow,

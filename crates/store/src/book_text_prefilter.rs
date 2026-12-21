@@ -16,11 +16,12 @@ use super::scan::{
 use crate::error::CommandError;
 use memchr::memmem::Finder;
 use rusqlite::{params, Connection};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// The query folded in one locale.
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Needle {
     pub locale: String,
@@ -29,7 +30,7 @@ pub struct Needle {
 
 /// The candidates from a section on: in order, up to the number asked for.
 /// Every section in scope before `through` that is not listed cannot match.
-#[derive(Serialize, Debug, PartialEq)]
+#[derive(Serialize, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Candidates {
     pub sections: Vec<u32>,

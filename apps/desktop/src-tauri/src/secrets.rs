@@ -6,6 +6,7 @@ pub use read_aware_store::secrets::*;
 use rusqlite::{params, OptionalExtension};
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn secret_set(
     app: tauri::AppHandle,
@@ -21,6 +22,7 @@ pub async fn secret_set(
     .map_err(|e| format!("secret_set task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn secret_get(
     app: tauri::AppHandle,
@@ -31,6 +33,7 @@ pub async fn secret_get(
         .map_err(|e| format!("secret_get task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn secret_delete(
     app: tauri::AppHandle,
@@ -47,6 +50,7 @@ pub async fn secret_delete(
 
 /// Stored secret key names under a prefix (names only, never values) —
 /// lets hydration discover per-provider slots without a hardcoded roster.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn secret_keys(
     app: tauri::AppHandle,

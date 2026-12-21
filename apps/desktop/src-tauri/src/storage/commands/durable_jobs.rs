@@ -1,6 +1,7 @@
 //! IPC commands over `read_aware_store::storage::durable_jobs`.
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn durable_job_get(
     owner: String,
@@ -15,6 +16,7 @@ pub async fn durable_job_get(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn durable_job_create(
     owner: String,
@@ -31,6 +33,7 @@ pub async fn durable_job_create(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn durable_job_checkpoint(
     owner: String,
@@ -47,6 +50,7 @@ pub async fn durable_job_checkpoint(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn durable_job_list(
     owner: String,
@@ -63,6 +67,7 @@ pub async fn durable_job_list(
 }
 
 /// Startup discovery is host-only and reveals no plans or plugin owners.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn durable_agent_job_owners(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
     crate::storage::blocking("durable_agent_job_owners", move || {

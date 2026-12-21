@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_put(
     plugin_id: String,
@@ -21,6 +22,7 @@ pub async fn plugin_docs_put(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_get(
     plugin_id: String,
@@ -36,6 +38,7 @@ pub async fn plugin_docs_get(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_delete(
     plugin_id: String,
@@ -51,6 +54,7 @@ pub async fn plugin_docs_delete(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_list(
     plugin_id: String,
@@ -69,6 +73,7 @@ pub async fn plugin_docs_list(
 }
 
 /// Uninstall wipe — documents die with the plugin (their declared lifecycle).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_clear(
     plugin_id: String,
@@ -87,6 +92,7 @@ pub async fn plugin_docs_clear(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_snapshot(
     plugin_id: String,
@@ -100,6 +106,7 @@ pub async fn plugin_docs_snapshot(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_restore(
     plugin_id: String,
@@ -117,6 +124,7 @@ pub async fn plugin_docs_restore(
 /// One-time migration: the retired core vocabulary projection moves into the
 /// built-in dictionary plugin's document collection (dictionary/words), then
 /// the source rows are deleted. Idempotent (second run finds no rows).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn vocabulary_migrate_to_plugin_documents(
     app: tauri::AppHandle,

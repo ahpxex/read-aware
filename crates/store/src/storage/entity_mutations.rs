@@ -1,10 +1,11 @@
 use super::{entity_registry as registry, events, local_event_guard, EventRow};
 use crate::error::CommandError;
 use rusqlite::{params, Connection, Transaction, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityMutationReceipt {
     pub entity_id: String,

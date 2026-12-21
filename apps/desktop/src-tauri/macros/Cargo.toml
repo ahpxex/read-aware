@@ -1,0 +1,19 @@
+[package]
+name = "read-aware-desktop-macros"
+version = "0.1.0"
+description = "The desktop shell's IPC contract macros: each Tauri command describes its arguments and result for the checked-in IPC contract (src/ipc.rs)."
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[lib]
+proc-macro = true
+
+[dependencies]
+# All three already in the tree through tauri-macros, same versions.
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
+# Tauri derives an argument's IPC key with heck (tauri-macros); the contract
+# must name it the same way.
+heck = "0.5"

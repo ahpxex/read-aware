@@ -20,6 +20,7 @@ use super::scan::{
 use crate::error::CommandError;
 use aho_corasick::{AhoCorasick, MatchKind};
 use rusqlite::params;
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -27,7 +28,7 @@ const SNIPPET_RADIUS: usize = 160;
 const MAX_HITS_PER_CHAPTER_PER_QUERY: usize = 3;
 const DEDUPE_BUCKET_CHARS: u64 = 200;
 
-#[derive(Serialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Hit {
     pub chapter_index: u32,

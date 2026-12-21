@@ -6,6 +6,7 @@ static REVISION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::ne
 #[cfg(target_os = "macos")]
 static AVAILABLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn window_input_revision(
     window: tauri::WebviewWindow,

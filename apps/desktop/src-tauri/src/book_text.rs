@@ -38,6 +38,7 @@ fn text_changed(app: &AppHandle) -> Result<(), CommandError> {
     advance_context_source(&conn)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_state(
     app: AppHandle,
@@ -49,6 +50,7 @@ pub async fn book_text_state(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_begin(
     app: AppHandle,
@@ -79,6 +81,7 @@ pub async fn book_text_begin(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_put_pieces(
     app: AppHandle,
@@ -95,6 +98,7 @@ pub async fn book_text_put_pieces(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_put_outcomes(
     app: AppHandle,
@@ -111,6 +115,7 @@ pub async fn book_text_put_outcomes(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_piece_cuts(
     app: AppHandle,
@@ -128,6 +133,7 @@ pub async fn book_text_piece_cuts(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_read_piece(
     app: AppHandle,
@@ -145,6 +151,7 @@ pub async fn book_text_read_piece(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_reset_chapters(
     app: AppHandle,
@@ -159,6 +166,7 @@ pub async fn book_text_reset_chapters(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_put_chapters(
     app: AppHandle,
@@ -174,6 +182,7 @@ pub async fn book_text_put_chapters(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_finalize(
     app: AppHandle,
@@ -192,6 +201,7 @@ pub async fn book_text_finalize(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_chapters(
     app: AppHandle,
@@ -208,6 +218,7 @@ pub async fn book_text_chapters(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn book_text_read_chapter(
@@ -234,6 +245,7 @@ pub async fn book_text_read_chapter(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_outline(
     app: AppHandle,
@@ -258,6 +270,7 @@ fn reader(app: &AppHandle, book_id: &str) -> Result<rusqlite::Connection, Comman
     })
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn book_text_search(
@@ -295,6 +308,7 @@ pub async fn book_text_search(
     result
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_fold_locales(
     app: AppHandle,
@@ -307,6 +321,7 @@ pub async fn book_text_fold_locales(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn book_text_search_candidates(
@@ -346,6 +361,7 @@ pub async fn book_text_search_candidates(
     result
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn book_text_cancel_search(app: AppHandle, search_id: String) -> Result<(), CommandError> {
     if let Some(flag) = app.state::<Searches>().0.lock()?.get(&search_id) {
@@ -354,6 +370,7 @@ pub fn book_text_cancel_search(app: AppHandle, search_id: String) -> Result<(), 
     Ok(())
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_text_remove(app: AppHandle, book_id: String) -> Result<(), CommandError> {
     crate::storage::blocking("book_text_remove", move || {

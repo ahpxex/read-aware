@@ -8,6 +8,7 @@ use crate::storage::*;
 /// re-minted inside the same transaction so the very next write works. The
 /// caller reloads the webview afterwards — in-memory JS state is stale by
 /// definition once this returns.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn wipe_all_data(app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("wipe_all_data", move || {

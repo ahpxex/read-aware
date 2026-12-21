@@ -4,6 +4,7 @@ use crate::storage::Db;
 use crate::storage::*;
 use serde_json::Value;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn entity_query(query: Value, app: tauri::AppHandle) -> Result<EntityPage, CommandError> {
     crate::storage::blocking("entity_query", move || {

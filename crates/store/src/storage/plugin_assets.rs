@@ -2,6 +2,7 @@
 //! registry; metadata joins the existing private namespace snapshot/rollback.
 //! The reserved collection cannot be opened through the public documents API.
 use super::*;
+use schemars::JsonSchema;
 use std::{
     collections::BTreeSet,
     fs::{self, File},
@@ -21,7 +22,7 @@ struct AssetData {
     size: u64,
     sha256: String,
 }
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAsset {
     pub key: String,
@@ -31,19 +32,19 @@ pub struct PluginAsset {
     pub size: u64,
     pub updated_at: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAssetReceipt {
     pub asset: PluginAsset,
     pub cleanup_pending: bool,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAssetPage {
     pub items: Vec<PluginAsset>,
     pub next_after: Option<String>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAssetPolicy {
     storage: &'static str,
@@ -55,7 +56,7 @@ pub struct PluginAssetPolicy {
     used_assets: usize,
     used_bytes: u64,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAssetDeletion {
     pub deleted: bool,

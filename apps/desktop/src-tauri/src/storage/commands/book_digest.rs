@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_digest_inspect(
     id: String,
@@ -17,6 +18,7 @@ pub async fn book_digest_inspect(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_digest_commit(
     event: EventRow,
@@ -32,6 +34,7 @@ pub async fn book_digest_commit(
 }
 
 /// Host checkpoint reconciliation checks an immutable event, never an old projection.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn book_digest_receipt(
     event: EventRow,

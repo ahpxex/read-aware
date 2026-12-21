@@ -7,6 +7,7 @@
 //! writes a projection — the pull path lands through `apply_remote_events`.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 /// The engine's stable code for "the account is out of blob room"
 /// (`ERR_SYNC_QUOTA` in @read-aware/core) — what a quota refusal leaves in
@@ -15,7 +16,7 @@ pub const CODE_SYNC_QUOTA: &str = "sync/quota";
 
 // ── sync_profile (single row) ────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncProfile {
     pub sync_enabled: bool,
@@ -77,7 +78,7 @@ pub fn sync_profile_set_inner(
 
 // ── sync_cursors (per feed) ──────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncCursor {
     pub feed_name: String,
@@ -246,7 +247,7 @@ pub fn sync_mark_events_failed_inner(
 
 // ── Blob outbox ──────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncBlobTask {
     pub key: String,
@@ -354,7 +355,7 @@ pub fn sync_quota_rejected_blobs_inner(
 /// surfaces show. Includes events waiting for their book file. COUNT-only:
 /// the UI asks on every popover open, and shipping full rows to count them
 /// would read the whole outbox each time.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncOutboxCounts {
     pub events: i64,
@@ -528,7 +529,7 @@ pub fn sync_resolve_blobs_inner(
 /// carries its reason — today that means the account quota). `local_bytes`
 /// distinguishes "this device has the file and owes the upload" from a
 /// manifest-only ghost that some OTHER device still owes.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncBookBacklogRow {
     pub book_id: String,

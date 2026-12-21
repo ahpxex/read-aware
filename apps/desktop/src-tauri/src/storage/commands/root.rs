@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn local_device_get(app: tauri::AppHandle) -> Result<LocalDeviceInfo, CommandError> {
     crate::storage::blocking("local_device_get", move || {
@@ -23,6 +24,7 @@ pub async fn local_device_get(app: tauri::AppHandle) -> Result<LocalDeviceInfo, 
 
 /// Load the entire `app_kv` store as a `{ key: value_json }` map. Called once at
 /// boot to hydrate the synchronous in-memory snapshot the settings modules read.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn load_kv_all(
     app: tauri::AppHandle,
@@ -44,6 +46,7 @@ pub async fn load_kv_all(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn get_kv(app: tauri::AppHandle, key: String) -> Result<Option<String>, CommandError> {
     blocking("get_kv", move || {
@@ -55,6 +58,7 @@ pub async fn get_kv(app: tauri::AppHandle, key: String) -> Result<Option<String>
 }
 
 /// Upsert one config key (write-through from `localKV.setItem`).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn set_kv(key: String, value: String, app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("set_kv", move || {
@@ -71,6 +75,7 @@ pub async fn set_kv(key: String, value: String, app: tauri::AppHandle) -> Result
 /// A settings command can span several preference records, but commits all or
 /// none. Roaming keys pass their `preference.changed` events so the log entry
 /// commits with the KV write.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn set_kv_batch(
     entries: Vec<(String, Option<String>)>,
@@ -89,6 +94,7 @@ pub async fn set_kv_batch(
 }
 
 /// Delete one config key (write-through from `localKV.removeItem`).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn delete_kv(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("delete_kv", move || {
@@ -104,6 +110,7 @@ pub async fn delete_kv(key: String, app: tauri::AppHandle) -> Result<(), Command
 
 /// Replace one namespaced KV snapshot in a single transaction. Plugin update
 /// recovery uses this instead of racing individual fire-and-forget writes.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn replace_kv_prefix(
     prefix: String,

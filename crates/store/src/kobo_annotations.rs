@@ -10,6 +10,7 @@
 use crate::error::CommandError;
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
@@ -23,7 +24,7 @@ const MAX_TEXT_CHARS: usize = 48_000;
 /// The longest note body the annotation commands accept.
 const MAX_NOTE_CHARS: usize = 100_000;
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KoboAnnotation {
     /// The highlighted passage, as the device rendered it.
@@ -39,7 +40,7 @@ pub struct KoboAnnotation {
     pub position: Option<f64>,
 }
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KoboBook {
     pub volume_id: String,
@@ -48,7 +49,7 @@ pub struct KoboBook {
     pub annotations: Vec<KoboAnnotation>,
 }
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KoboExport {
     pub books: Vec<KoboBook>,

@@ -4,6 +4,7 @@ use crate::storage::*;
 use tauri::Manager;
 
 /// The schema version this build cuts and accepts checkpoints under.
+#[crate::ipc::contract]
 #[tauri::command]
 pub fn checkpoint_schema_version() -> i64 {
     SCHEMA_VERSION
@@ -11,6 +12,7 @@ pub fn checkpoint_schema_version() -> i64 {
 
 /// Cut a local checkpoint if enough happened since the last one (see
 /// `maintain_checkpoints`). Off the main thread: it copies every derived table.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn checkpoint_maintain(app: AppHandle) -> Result<Option<CheckpointInfo>, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -23,6 +25,7 @@ pub async fn checkpoint_maintain(app: AppHandle) -> Result<Option<CheckpointInfo
     .map_err(|e| format!("checkpoint_maintain task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn checkpoint_prepare_publish(app: AppHandle) -> Result<CheckpointInfo, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -37,6 +40,7 @@ pub async fn checkpoint_prepare_publish(app: AppHandle) -> Result<CheckpointInfo
     .map_err(|e| format!("checkpoint_prepare_publish task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn checkpoint_mark_published(id: i64, app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("checkpoint_mark_published", move || {
@@ -47,6 +51,7 @@ pub async fn checkpoint_mark_published(id: i64, app: tauri::AppHandle) -> Result
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn checkpoint_restore_bootstrap(
     blob_key: String,
@@ -62,6 +67,7 @@ pub async fn checkpoint_restore_bootstrap(
     .map_err(|e| format!("checkpoint_restore_bootstrap task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_backfill_status(
     app: tauri::AppHandle,
@@ -74,6 +80,7 @@ pub async fn sync_backfill_status(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_backfill_events(
     events: Vec<EventRow>,
@@ -90,6 +97,7 @@ pub async fn sync_backfill_events(
     .map_err(|e| format!("sync_backfill_events task failed: {e}"))?
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_backfill_settle(app: AppHandle) -> Result<Option<BackfillStatus>, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {

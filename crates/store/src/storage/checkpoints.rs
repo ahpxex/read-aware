@@ -31,6 +31,7 @@
 //! checkpoint from another build is simply not used and the log wins.
 use super::*;
 use crate::error::CommandError;
+use schemars::JsonSchema;
 
 use rusqlite::types::Value as SqlValue;
 use rusqlite::OpenFlags;
@@ -50,7 +51,7 @@ pub const CODE_SYNC_LOG_INCOMPLETE: &str = "sync/log-incomplete";
 pub const CODE_SYNC_CHECKPOINT_MISMATCH: &str = "sync/checkpoint-mismatch";
 pub const CODE_SYNC_CHECKPOINT_PRECONDITION: &str = "sync/checkpoint-precondition";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckpointInfo {
     pub id: i64,
@@ -742,7 +743,7 @@ pub fn mark_checkpoint_published(conn: &Connection, id: i64) -> Result<(), Comma
 
 // ─── Bootstrap restore ───────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BackfillStatus {
     /// The bootstrap checkpoint's frontier seq — the backfill's finish line.
@@ -912,7 +913,7 @@ pub fn backfill_status(conn: &Connection) -> Result<Option<BackfillStatus>, Comm
     }))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BackfillReport {
     pub appended: usize,

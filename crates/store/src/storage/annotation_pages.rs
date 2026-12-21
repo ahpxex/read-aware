@@ -4,9 +4,10 @@ use super::{row_to_annotation, Annotation};
 use crate::error::CommandError;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use rusqlite::{params_from_iter, Connection};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Default, Deserialize, Clone)]
+#[derive(Debug, Default, Deserialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AnnotationPageQuery {
     pub book_id: Option<String>,
@@ -16,7 +17,7 @@ pub struct AnnotationPageQuery {
     pub cursor: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationPage {
     pub items: Vec<Annotation>,

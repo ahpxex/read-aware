@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn context_bundle_source_revision(app: tauri::AppHandle) -> Result<String, CommandError> {
     crate::storage::blocking("context_bundle_source_revision", move || {
@@ -13,6 +14,7 @@ pub async fn context_bundle_source_revision(app: tauri::AppHandle) -> Result<Str
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn context_bundle_publish(
     app: tauri::AppHandle,

@@ -2,6 +2,7 @@
 //! receives this raw state interface; public ports authorize the whole plan.
 use super::*;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
 fn invalid(message: &str) -> CommandError {
     CommandError::new("jobs/invalid-plan", message)
@@ -12,7 +13,7 @@ fn identity(owner: &str, id: &str) -> Result<(), CommandError> {
     }
     Ok(())
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DurableJobRecord {
     owner: String,

@@ -5,6 +5,7 @@
 //! locally nor land a row the reader cannot open.
 use crate::error::CommandError;
 use rusqlite::{params, Connection, Transaction};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -149,7 +150,7 @@ pub fn apply_renamed(
 
 /// One projected bookmark — what `bookmarks_list` returns (camelCase serde),
 /// the `Bookmark` read model in packages/core.
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookmarkRow {
     pub id: String,
@@ -197,7 +198,7 @@ pub fn bookmarks_list_inner(
 }
 
 /// One plugin document to adopt and the `bookmark.created` event it becomes.
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BookmarkAdoption {
     pub document_id: String,

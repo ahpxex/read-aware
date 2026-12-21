@@ -13,11 +13,12 @@
 //! `name` is `None` when the platform would not say; the list then names the
 //! device by its platform, in the reader's language.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::error::CommandError;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceIdentity {
     pub name: Option<String>,
@@ -50,6 +51,7 @@ pub fn read() -> DeviceIdentity {
 
 /// A JNI attach on Android and a system call or file read elsewhere:
 /// blocking work, off the async executor.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn device_identity() -> Result<DeviceIdentity, CommandError> {
     crate::storage::blocking("device_identity", || Ok(read())).await

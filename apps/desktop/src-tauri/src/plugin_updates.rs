@@ -2,6 +2,7 @@
 //! journal. Recovery runs before frontend KV hydration or roaming overlays.
 use crate::{error::CommandError, plugins, storage};
 use rusqlite::Connection;
+use schemars::JsonSchema;
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
@@ -171,7 +172,7 @@ pub(crate) fn finish_at(
     storage::finish_plugin_update(conn, update_id)
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginRecoveryFailure {
     pub plugin_id: String,
@@ -248,6 +249,7 @@ pub(crate) fn recover_at(
     Ok(failed)
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_begin(
     app: tauri::AppHandle,
@@ -263,6 +265,7 @@ pub async fn plugins_update_begin(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_get(
     app: tauri::AppHandle,
@@ -275,6 +278,7 @@ pub async fn plugins_update_get(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_accept(
     app: tauri::AppHandle,
@@ -290,6 +294,7 @@ pub async fn plugins_update_accept(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_rollback(
     app: tauri::AppHandle,
@@ -303,6 +308,7 @@ pub async fn plugins_update_rollback(
     })
     .await
 }
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_finish(
     app: tauri::AppHandle,
@@ -318,6 +324,7 @@ pub async fn plugins_update_finish(
 }
 /// Read-only boot result. Recovery itself must never be triggered by a webview
 /// reload while old native calls may still be finishing in this process.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_recovery_status(
     app: tauri::AppHandle,

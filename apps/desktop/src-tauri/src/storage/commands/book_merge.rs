@@ -5,6 +5,7 @@ use crate::storage::{DataDir, Db, EventRow};
 use rusqlite::OptionalExtension;
 use tauri::Manager;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_merge_preview(
     app: tauri::AppHandle,
@@ -21,6 +22,7 @@ pub async fn library_merge_preview(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_duplicate_groups(
     app: tauri::AppHandle,
@@ -35,6 +37,7 @@ pub async fn library_duplicate_groups(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_resolve_book(
     app: tauri::AppHandle,
@@ -45,6 +48,7 @@ pub async fn library_resolve_book(
             [&book_id], |row| row.get(0)).optional().map_err(Into::into) }).await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_merge_commit(
     app: tauri::AppHandle,

@@ -3,6 +3,7 @@ use crate::error::CommandError;
 use crate::storage::*;
 use crate::storage::{Db, EventRow};
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn profile_inspect(app: tauri::AppHandle) -> Result<ProfileSnapshot, CommandError> {
     crate::storage::blocking("profile_inspect", move || {
@@ -13,6 +14,7 @@ pub async fn profile_inspect(app: tauri::AppHandle) -> Result<ProfileSnapshot, C
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn profile_initialize(
     event: EventRow,
@@ -26,6 +28,7 @@ pub async fn profile_initialize(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn profile_commit(
     event: EventRow,

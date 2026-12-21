@@ -7,6 +7,7 @@ use crate::error::CommandError;
 use read_aware_store::kobo_annotations::{read_kobo_annotations, KoboExport};
 use std::fs::File;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotations_read_kobo(
     app: tauri::AppHandle,

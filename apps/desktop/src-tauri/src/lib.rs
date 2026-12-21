@@ -26,6 +26,9 @@ mod file_associations;
 mod folder_dialog;
 mod fonts;
 mod import;
+mod ipc;
+#[cfg(test)]
+mod ipc_error_codes;
 mod library_export;
 mod local_api;
 mod mac_open_panel;
@@ -65,7 +68,8 @@ mod window_state;
 
 // Modules that live in the shared store crate keep their `crate::` paths.
 use read_aware_store::{error, metadata};
-use tauri::Manager;
+use schemars::JsonSchema;
+use tauri::{generate_handler, Manager};
 
 use error::CommandError;
 use storage::blocking;
@@ -90,6 +94,7 @@ fn open_picked_book(app: &tauri::AppHandle, path: &str) -> Result<std::fs::File,
 /// it. Routes through the fs plugin so Android `content://` picks resolve too
 /// (fstat on the provider's descriptor; pipe-backed providers report 0, which
 /// the shelf tolerates — Android normally supplies sizes from the picker).
+#[crate::ipc::contract]
 #[tauri::command]
 async fn book_file_size(app: tauri::AppHandle, path: String) -> Result<u64, CommandError> {
     blocking("book_file_size", move || {
@@ -109,6 +114,7 @@ const BOOK_HEAD_MAX_BYTES: usize = 1024 * 1024;
 /// First `length` bytes of a picked book, for content sniffing when the file
 /// name carries no usable extension. Streams through the fs plugin (no Seek),
 /// so pipe-backed content providers work too.
+#[crate::ipc::contract]
 #[tauri::command]
 async fn read_book_head(
     app: tauri::AppHandle,
@@ -167,6 +173,7 @@ fn inherit_system_proxy() {
 /// so the reader chrome reclaims the space. Off Android it is a no-op so the
 /// command still resolves for `generate_handler!`.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn set_status_bar_hidden(app: tauri::AppHandle, hidden: bool) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -203,6 +210,7 @@ async fn set_status_bar_hidden(app: tauri::AppHandle, hidden: bool) -> Result<()
 /// insets listener only re-fires when the insets themselves change. Off
 /// Android it is a no-op so the command still resolves for `generate_handler!`.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn sync_safe_area(app: tauri::AppHandle) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -227,6 +235,7 @@ async fn sync_safe_area(app: tauri::AppHandle) -> Result<(), CommandError> {
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn sync_safe_area() {}
 
@@ -236,6 +245,7 @@ fn sync_safe_area() {}
 /// claim on the keys. Off Android it is a no-op so the command still resolves
 /// for `generate_handler!` — iOS offers no public API for volume-key capture.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn set_volume_key_capture(app: tauri::AppHandle, captured: bool) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -265,6 +275,7 @@ async fn set_volume_key_capture(app: tauri::AppHandle, captured: bool) -> Result
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn set_volume_key_capture(_captured: bool) {}
 
@@ -274,6 +285,7 @@ fn set_volume_key_capture(_captured: bool) {}
 /// system finish() the activity instead would tear down the whole Tauri
 /// process and turn every return into a cold start. No-op off Android.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn move_task_to_back(app: tauri::AppHandle) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -298,6 +310,7 @@ async fn move_task_to_back(app: tauri::AppHandle) -> Result<(), CommandError> {
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn move_task_to_back() {}
 
@@ -308,6 +321,7 @@ fn move_task_to_back() {}
 /// is why this exists instead of tauri-plugin-dialog on Android. The webview
 /// collects the outcome by polling `book_pick_poll`. No-op off Android.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn book_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -337,6 +351,7 @@ async fn book_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), C
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn book_pick_start(_generation: i32) {}
 
@@ -345,6 +360,7 @@ fn book_pick_start(_generation: i32) {}
 /// `Some("<generation>\n<uri>…")`. Plain request/response IPC — the reliable
 /// channel — so the result cannot be lost the way pushed responses are.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn book_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
     on_main_thread(&app, move || {
@@ -374,6 +390,7 @@ async fn book_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, Command
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn book_pick_poll() -> Option<String> {
     None
@@ -383,6 +400,7 @@ fn book_pick_poll() -> Option<String> {
 /// Single-purpose twin of the book pick commands rather than a generalized
 /// one, because the result lands in an activity field the request code owns.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn font_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
@@ -412,10 +430,12 @@ async fn font_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), C
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn font_pick_start(_generation: i32) {}
 
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn font_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
     on_main_thread(&app, move || {
@@ -445,6 +465,7 @@ async fn font_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, Command
 }
 
 #[cfg(not(target_os = "android"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn font_pick_poll() -> Option<String> {
     None
@@ -468,6 +489,7 @@ pub extern "C" fn ra_register_status_bar_bridge(bridge: extern "C" fn(bool)) {
 }
 
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 fn set_status_bar_hidden(hidden: bool) {
     match STATUS_BAR_BRIDGE.get() {
@@ -477,12 +499,13 @@ fn set_status_bar_hidden(hidden: bool) {
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn set_status_bar_hidden(_hidden: bool) {}
 
 /// A battery snapshot for the reader header/footer strips: `level` is a 0..1
 /// fraction. `None` where the host can't report one (desktops, simulators).
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, JsonSchema)]
 struct BatteryStatus {
     level: f64,
     charging: bool,
@@ -505,6 +528,7 @@ fn report_battery_failure(env: &mut jni::JNIEnv, method: &str, err: jni::errors:
 /// runs on. JNI failure or an unreadable battery reads as `None`; the web
 /// layer renders nothing for the item.
 #[cfg(target_os = "android")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn battery_status() -> Result<Option<BatteryStatus>, CommandError> {
     use tao::platform::android::prelude::main_android_context;
@@ -553,6 +577,7 @@ pub extern "C" fn ra_register_battery_bridge(bridge: extern "C" fn(*mut f32, *mu
 }
 
 #[cfg(target_os = "ios")]
+#[crate::ipc::contract]
 #[tauri::command]
 fn battery_status() -> Option<BatteryStatus> {
     let bridge = BATTERY_BRIDGE.get()?;
@@ -571,6 +596,7 @@ fn battery_status() -> Option<BatteryStatus> {
 /// Desktop has no pull API for battery state; the command still resolves for
 /// `generate_handler!` and the web layer never offers the item off mobile.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn battery_status() -> Option<BatteryStatus> {
     None
@@ -583,6 +609,7 @@ fn battery_status() -> Option<BatteryStatus> {
 /// is brought back up. The frontend only calls this on macOS desktop; off macOS
 /// it is a no-op so the command still resolves for `generate_handler!`.
 #[cfg(target_os = "macos")]
+#[crate::ipc::contract]
 #[tauri::command]
 async fn set_traffic_lights_visible(
     window: tauri::WebviewWindow,
@@ -617,6 +644,7 @@ async fn set_traffic_lights_visible(
 }
 
 #[cfg(not(target_os = "macos"))]
+#[crate::ipc::contract]
 #[tauri::command]
 fn set_traffic_lights_visible(_visible: bool) {}
 
@@ -628,6 +656,7 @@ fn set_traffic_lights_visible(_visible: bool) {}
 /// excluded. Windows walks DirectWrite's system font collection; Linux asks
 /// fontconfig via `fc-list`. Anywhere else returns an empty list and the picker
 /// falls back to the built-in presets. The frontend dedupes and sorts.
+#[crate::ipc::contract]
 #[tauri::command]
 async fn list_system_fonts(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
     // NSFontManager is AppKit: main thread only.
@@ -905,6 +934,350 @@ fn understudy_isolated() -> bool {
     {
         false
     }
+}
+
+/// Every IPC command the webview can call, as one list: `run` builds the
+/// invoke handler from it and the IPC contract (`ipc.rs`) reads each
+/// command's description from it, so the two cannot disagree. Each command
+/// carries `#[crate::ipc::contract]` above its `#[tauri::command]`.
+macro_rules! ipc_commands {
+    ($then:ident) => {
+        $then![
+            import::library_import,
+            storage::library_begin_import,
+            storage::library_finish_import,
+            web_image_cache::web_image_cache_get,
+            web_image_cache::web_image_cache_put,
+            covers::library_put_cover,
+            covers::library_cover_backlog,
+            covers::library_restore_local_cover,
+            fonts::font_import_stage,
+            fonts::user_fonts_list,
+            fonts::user_font_blob_backlog,
+            fonts::user_fonts_removal_backlog,
+            fonts::user_fonts_release_files,
+            font_pick_start,
+            font_pick_poll,
+            storage::append_events,
+            storage::commit_events,
+            storage::durable_agent_job_owners,
+            storage::capability_changes_open,
+            storage::capability_changes_read,
+            storage::durable_job_create,
+            storage::durable_job_get,
+            storage::durable_job_list,
+            storage::durable_job_checkpoint,
+            storage::atomic_commit,
+            storage::atomic_receipt_get,
+            storage::atomic_aggregate_revisions,
+            storage::virtual_book_create,
+            storage::virtual_book_prune,
+            storage::apply_remote_events,
+            storage::stage_remote_events,
+            storage::finalize_staged_events,
+            storage::rebuild_projections,
+            storage::verify_projections,
+            storage::list_event_aggregate_ids,
+            storage::local_device_get,
+            storage::sync_profile_get,
+            storage::sync_profile_set,
+            storage::sync_profile_touch,
+            storage::sync_adopt_account,
+            storage::sync_outbox_counts,
+            storage::sync_unverified_events,
+            storage::sync_resolve_events,
+            storage::sync_assume_events_missing,
+            storage::sync_unverified_blobs,
+            storage::sync_resolve_blobs,
+            storage::sync_assume_blobs_missing,
+            storage::checkpoint_schema_version,
+            storage::checkpoint_maintain,
+            storage::checkpoint_prepare_publish,
+            storage::checkpoint_mark_published,
+            storage::checkpoint_restore_bootstrap,
+            storage::sync_backfill_status,
+            storage::sync_backfill_events,
+            storage::sync_backfill_settle,
+            storage::sync_book_backlog,
+            storage::preferences_load_all,
+            storage::wipe_all_data,
+            storage::sync_cursor_get,
+            storage::sync_cursor_set,
+            storage::sync_outbox_events,
+            storage::sync_mark_events_pushed,
+            storage::sync_mark_events_failed,
+            storage::sync_outbox_blobs,
+            storage::sync_mark_blobs_pushed,
+            storage::sync_mark_blobs_failed,
+            storage::sync_mark_blobs_rejected,
+            storage::sync_quota_rejected_blobs,
+            storage::sync_requeue_blobs,
+            storage::sync_released_blobs,
+            storage::sync_mark_blobs_released,
+            storage::sync_blobs_deleted_remotely,
+            storage::sync_reverify_relay_blobs,
+            storage::put_blob,
+            storage::get_blob,
+            storage::get_blob_info,
+            storage::get_blob_range,
+            book_archive::book_archive_open,
+            book_text::book_text_state,
+            book_text::book_text_begin,
+            book_text::book_text_put_pieces,
+            book_text::book_text_put_outcomes,
+            book_text::book_text_piece_cuts,
+            book_text::book_text_read_piece,
+            book_text::book_text_reset_chapters,
+            book_text::book_text_put_chapters,
+            book_text::book_text_finalize,
+            book_text::book_text_chapters,
+            book_text::book_text_read_chapter,
+            book_text::book_text_outline,
+            book_text::book_text_search,
+            book_text::book_text_cancel_search,
+            book_text::book_text_fold_locales,
+            book_text::book_text_search_candidates,
+            book_text::book_text_remove,
+            book_archive::book_archive_texts,
+            palm_book::book_records_open,
+            storage::delete_blob,
+            storage::blob_read_open,
+            storage::blob_read_chunk,
+            storage::blob_read_close,
+            storage::blob_write_open,
+            storage::blob_write_chunk,
+            storage::blob_write_chunk_raw,
+            storage::blob_write_commit,
+            storage::blob_write_abort,
+            storage::blob_download_open,
+            storage::blob_download_append,
+            storage::blob_download_append_raw,
+            storage::blob_download_seal_part,
+            storage::blob_download_commit,
+            storage::blob_download_discard,
+            secrets::secret_get,
+            local_api::local_api_attach,
+            local_api::local_api_status,
+            local_api::local_api_set_enabled,
+            local_api::local_api_token,
+            local_api::local_api_rotate_token,
+            local_api::local_api_complete,
+            storage::restored_credentials_pending,
+            storage::restored_credentials_enqueue_current,
+            storage::restored_credentials_publish,
+            secrets::secret_keys,
+            secrets::secret_set,
+            secrets::secret_delete,
+            storage::load_kv_all,
+            storage::get_kv,
+            storage::set_kv,
+            storage::set_kv_batch,
+            storage::delete_kv,
+            storage::replace_kv_prefix,
+            storage::library_load,
+            storage::library_get_book,
+            storage::library_get_books,
+            covers::library_choose_cover,
+            covers::library_choose_cover_resource,
+            covers::library_reset_cover,
+            covers::library_provide_cover,
+            storage::library_get_book_metadata,
+            storage::library_list_tags,
+            storage::library_books_needing_extraction,
+            storage::library_extract_file_metadata,
+            storage::library_put_book,
+            storage::library_release_book_files,
+            storage::library_list_removal_cleanup,
+            storage::library_list_collections,
+            storage::library_put_collection,
+            storage::library_duplicate_groups,
+            storage::library_merge_preview,
+            storage::library_merge_commit,
+            storage::library_resolve_book,
+            storage::annotations_list,
+            storage::bookmarks_list,
+            reminders::reminders_list,
+            reminders::reminders_missed,
+            reminders::reminders_missed_clear,
+            reminders::reminders_snooze,
+            reminders::reminders_take_opened,
+            reminders::reminders_ringing,
+            reminders::reminders_alarm_stop,
+            reminders::reminders_permission,
+            reminders::reminders_alarm_permission,
+            reminders::notifications_send,
+            background::background_hide_main,
+            storage::bookmarks_adopt_plugin_documents,
+            storage::annotations_search,
+            storage::annotations_page,
+            storage::annotation_counts,
+            storage::annotation_inspect,
+            storage::annotations_commit,
+            storage::annotation_get,
+            storage::annotation_put,
+            storage::memories_list_all,
+            storage::memories_page,
+            storage::memory_inspect,
+            storage::memory_commit,
+            storage::profile_inspect,
+            storage::profile_context,
+            storage::context_bundle_source_revision,
+            storage::context_bundle_publish,
+            storage::conversation_insights_snapshot,
+            storage::book_context_snapshot,
+            storage::context_bundle_history,
+            storage::context_bundle_read,
+            storage::profile_initialize,
+            storage::profile_commit,
+            storage::onboarding_commit,
+            storage::entity_query,
+            storage::entity_commit,
+            storage::identity_consolidation_snapshot,
+            storage::identity_consolidation_commit,
+            storage::book_classification_inspect,
+            storage::book_classification_commit,
+            storage::book_digest_inspect,
+            storage::book_digest_commit,
+            storage::book_digest_receipt,
+            storage::memory_create,
+            storage::memories_with_content,
+            storage::memories_snapshot,
+            storage::memories_snapshot_page,
+            storage::memory_maintenance_commit,
+            storage::chapter_digests_list,
+            storage::memory_get,
+            storage::memory_put,
+            storage::ai_chat_load,
+            storage::ai_chat_load_all,
+            storage::ai_chat_list,
+            storage::ai_chat_replace,
+            storage::ai_chat_commit,
+            storage::plugin_storage_usage,
+            storage::plugin_docs_put,
+            storage::plugin_docs_get,
+            storage::plugin_docs_delete,
+            storage::plugin_docs_list,
+            storage::plugin_docs_page,
+            storage::plugin_docs_apply,
+            storage::plugin_docs_clear,
+            storage::plugin_docs_snapshot,
+            storage::plugin_docs_restore,
+            storage::plugin_data_snapshot,
+            storage::plugin_data_restore,
+            storage::vocabulary_migrate_to_plugin_documents,
+            storage::reading_time_genesis,
+            storage::reading_time_load,
+            storage::reading_time_snapshot,
+            storage::reading_time_scope,
+            storage::reading_session_accrue,
+            storage::reading_session_position,
+            storage::reading_sessions_pending,
+            storage::reading_session_flush,
+            storage::backup_close_reading_sessions,
+            storage::backup_export::backup_export_sources,
+            storage::backup_export::backup_export_capture,
+            storage::backup_export::backup_export_choose_destination,
+            storage::backup_export::backup_export_write,
+            storage::backup_export::backup_export_cancel,
+            storage::backup_import::backup_import_open,
+            storage::backup_import::backup_import_plan,
+            storage::backup_import::backup_import_cancel,
+            storage::backup_import::backup_import_review,
+            storage::backup_import::backup_import_apply,
+            storage::backup_import::backup_import_stage_program,
+            storage::backup_import::backup_import_stage_storage,
+            storage::reading_time_import,
+            external_open::external_open_take,
+            external_open::external_open_is_current,
+            diagnostics::diagnostics_read_logs,
+            diagnostics::diagnostics_environment,
+            diagnostics::diagnostics_log_dir,
+            device_identity::device_identity,
+            book_file_size,
+            read_book_head,
+            export_file::export_choose_target,
+            export_file::write_export_file,
+            library_export::library_export_book,
+            library_export::export_choose_folder,
+            library_export::library_export_books,
+            library_export::export_folder_pick_start,
+            library_export::export_folder_pick_poll,
+            resources::resource_open_file,
+            annotation_import::annotations_read_kobo,
+            resources::external::resource_open_associated,
+            resources::directories::resource_open_directory,
+            resources::directories::resource_list_directory,
+            resources::directories::resource_open_directory_file,
+            resources::directories::resource_release_directory,
+            resources::resource_open_book,
+            resources::resource_open_cover,
+            resources::resource_store_plugin_asset,
+            resources::resource_open_plugin_asset,
+            storage::plugin_asset_get,
+            storage::plugin_asset_list,
+            storage::plugin_asset_policy,
+            storage::plugin_asset_delete,
+            resource_images::resource_copy_image,
+            resource_images::resource_image_preview,
+            resources::resource_create,
+            resources::resource_append,
+            resources::resource_commit,
+            resources::resource_commit_context,
+            resources::resource_read,
+            resources::resource_save,
+            resources::resource_release,
+            android_update::android_update_check,
+            android_update::android_update_install,
+            desktop_update::desktop_update_check,
+            desktop_startup::desktop_startup_enabled,
+            exit_coordination::app_exit_confirm,
+            desktop_update::desktop_update_install,
+            set_status_bar_hidden,
+            sync_safe_area,
+            battery_status,
+            text_services::text_services_list,
+            text_services::text_service_look_up,
+            text_services::text_service_open,
+            text_services::text_service_share,
+            display_profile::display_profile,
+            set_volume_key_capture,
+            storefront::app_store_storefront,
+            move_task_to_back,
+            book_pick_start,
+            book_pick_poll,
+            mac_open_panel::book_files_pick,
+            mac_open_panel::book_picker_focus,
+            mac_open_panel::book_picker_warmup,
+            book_folders::book_folder_pick,
+            book_folders::book_folder_pick_start,
+            book_folders::book_folder_pick_poll,
+            book_folders::book_folder_release,
+            set_traffic_lights_visible,
+            window_input::window_input_revision,
+            list_system_fonts,
+            plugins::plugins_list,
+            plugins::plugins_stage_dir,
+            plugins::plugins_stage_zip,
+            plugins::plugins_stage_files,
+            plugins::plugins_commit_candidate,
+            plugin_updates::plugins_update_begin,
+            plugin_updates::plugins_update_get,
+            plugin_updates::plugins_update_accept,
+            plugin_updates::plugins_update_rollback,
+            plugin_updates::plugins_update_finish,
+            plugin_updates::plugins_recovery_status,
+            plugins::plugins_discard_candidate,
+            plugins::plugins_rollback,
+            plugins::plugins_uninstall,
+        ]
+    };
+}
+
+/// The contract description of every command in `ipc_commands!`.
+#[cfg(test)]
+pub(crate) fn ipc_contract_commands() -> Vec<fn(&mut ipc::Contract)> {
+    use read_aware_desktop_macros::contracts;
+    ipc_commands!(contracts).to_vec()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1274,334 +1647,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![
-            import::library_import,
-            storage::library_begin_import,
-            storage::library_finish_import,
-            web_image_cache::web_image_cache_get,
-            web_image_cache::web_image_cache_put,
-            covers::library_put_cover,
-            covers::library_cover_backlog,
-            covers::library_restore_local_cover,
-            fonts::font_import_stage,
-            fonts::user_fonts_list,
-            fonts::user_font_blob_backlog,
-            fonts::user_fonts_removal_backlog,
-            fonts::user_fonts_release_files,
-            font_pick_start,
-            font_pick_poll,
-            storage::append_events,
-            storage::commit_events,
-            storage::durable_agent_job_owners,
-            storage::capability_changes_open,
-            storage::capability_changes_read,
-            storage::durable_job_create,
-            storage::durable_job_get,
-            storage::durable_job_list,
-            storage::durable_job_checkpoint,
-            storage::atomic_commit,
-            storage::atomic_receipt_get,
-            storage::atomic_aggregate_revisions,
-            storage::virtual_book_create,
-            storage::virtual_book_prune,
-            storage::apply_remote_events,
-            storage::stage_remote_events,
-            storage::finalize_staged_events,
-            storage::rebuild_projections,
-            storage::verify_projections,
-            storage::list_event_aggregate_ids,
-            storage::local_device_get,
-            storage::sync_profile_get,
-            storage::sync_profile_set,
-            storage::sync_profile_touch,
-            storage::sync_adopt_account,
-            storage::sync_outbox_counts,
-            storage::sync_unverified_events,
-            storage::sync_resolve_events,
-            storage::sync_assume_events_missing,
-            storage::sync_unverified_blobs,
-            storage::sync_resolve_blobs,
-            storage::sync_assume_blobs_missing,
-            storage::checkpoint_schema_version,
-            storage::checkpoint_maintain,
-            storage::checkpoint_prepare_publish,
-            storage::checkpoint_mark_published,
-            storage::checkpoint_restore_bootstrap,
-            storage::sync_backfill_status,
-            storage::sync_backfill_events,
-            storage::sync_backfill_settle,
-            storage::sync_book_backlog,
-            storage::preferences_load_all,
-            storage::wipe_all_data,
-            storage::sync_cursor_get,
-            storage::sync_cursor_set,
-            storage::sync_outbox_events,
-            storage::sync_mark_events_pushed,
-            storage::sync_mark_events_failed,
-            storage::sync_outbox_blobs,
-            storage::sync_mark_blobs_pushed,
-            storage::sync_mark_blobs_failed,
-            storage::sync_mark_blobs_rejected,
-            storage::sync_quota_rejected_blobs,
-            storage::sync_requeue_blobs,
-            storage::sync_released_blobs,
-            storage::sync_mark_blobs_released,
-            storage::sync_blobs_deleted_remotely,
-            storage::sync_reverify_relay_blobs,
-            storage::put_blob,
-            storage::get_blob,
-            storage::get_blob_info,
-            storage::get_blob_range,
-            book_archive::book_archive_open,
-            book_text::book_text_state,
-            book_text::book_text_begin,
-            book_text::book_text_put_pieces,
-            book_text::book_text_put_outcomes,
-            book_text::book_text_piece_cuts,
-            book_text::book_text_read_piece,
-            book_text::book_text_reset_chapters,
-            book_text::book_text_put_chapters,
-            book_text::book_text_finalize,
-            book_text::book_text_chapters,
-            book_text::book_text_read_chapter,
-            book_text::book_text_outline,
-            book_text::book_text_search,
-            book_text::book_text_cancel_search,
-            book_text::book_text_fold_locales,
-            book_text::book_text_search_candidates,
-            book_text::book_text_remove,
-            book_archive::book_archive_texts,
-            palm_book::book_records_open,
-            storage::delete_blob,
-            storage::blob_read_open,
-            storage::blob_read_chunk,
-            storage::blob_read_close,
-            storage::blob_write_open,
-            storage::blob_write_chunk,
-            storage::blob_write_chunk_raw,
-            storage::blob_write_commit,
-            storage::blob_write_abort,
-            storage::blob_download_open,
-            storage::blob_download_append,
-            storage::blob_download_append_raw,
-            storage::blob_download_seal_part,
-            storage::blob_download_commit,
-            storage::blob_download_discard,
-            secrets::secret_get,
-            local_api::local_api_attach,
-            local_api::local_api_status,
-            local_api::local_api_set_enabled,
-            local_api::local_api_token,
-            local_api::local_api_rotate_token,
-            local_api::local_api_complete,
-            storage::restored_credentials_pending,
-            storage::restored_credentials_enqueue_current,
-            storage::restored_credentials_publish,
-            secrets::secret_keys,
-            secrets::secret_set,
-            secrets::secret_delete,
-            storage::load_kv_all,
-            storage::get_kv,
-            storage::set_kv,
-            storage::set_kv_batch,
-            storage::delete_kv,
-            storage::replace_kv_prefix,
-            storage::library_load,
-            storage::library_get_book,
-            storage::library_get_books,
-            covers::library_choose_cover,
-            covers::library_choose_cover_resource,
-            covers::library_reset_cover,
-            covers::library_provide_cover,
-            storage::library_get_book_metadata,
-            storage::library_list_tags,
-            storage::library_books_needing_extraction,
-            storage::library_extract_file_metadata,
-            storage::library_put_book,
-            storage::library_release_book_files,
-            storage::library_list_removal_cleanup,
-            storage::library_list_collections,
-            storage::library_put_collection,
-            storage::library_duplicate_groups,
-            storage::library_merge_preview,
-            storage::library_merge_commit,
-            storage::library_resolve_book,
-            storage::annotations_list,
-            storage::bookmarks_list,
-            reminders::reminders_list,
-            reminders::reminders_missed,
-            reminders::reminders_missed_clear,
-            reminders::reminders_snooze,
-            reminders::reminders_take_opened,
-            reminders::reminders_ringing,
-            reminders::reminders_alarm_stop,
-            reminders::reminders_permission,
-            reminders::reminders_alarm_permission,
-            reminders::notifications_send,
-            background::background_hide_main,
-            storage::bookmarks_adopt_plugin_documents,
-            storage::annotations_search,
-            storage::annotations_page,
-            storage::annotation_counts,
-            storage::annotation_inspect,
-            storage::annotations_commit,
-            storage::annotation_get,
-            storage::annotation_put,
-            storage::memories_list_all,
-            storage::memories_page,
-            storage::memory_inspect,
-            storage::memory_commit,
-            storage::profile_inspect,
-            storage::profile_context,
-            storage::context_bundle_source_revision,
-            storage::context_bundle_publish,
-            storage::conversation_insights_snapshot,
-            storage::book_context_snapshot,
-            storage::context_bundle_history,
-            storage::context_bundle_read,
-            storage::profile_initialize,
-            storage::profile_commit,
-            storage::onboarding_commit,
-            storage::entity_query,
-            storage::entity_commit,
-            storage::identity_consolidation_snapshot,
-            storage::identity_consolidation_commit,
-            storage::book_classification_inspect,
-            storage::book_classification_commit,
-            storage::book_digest_inspect,
-            storage::book_digest_commit,
-            storage::book_digest_receipt,
-            storage::memory_create,
-            storage::memories_with_content,
-            storage::memories_snapshot,
-            storage::memories_snapshot_page,
-            storage::memory_maintenance_commit,
-            storage::chapter_digests_list,
-            storage::memory_get,
-            storage::memory_put,
-            storage::ai_chat_load,
-            storage::ai_chat_load_all,
-            storage::ai_chat_list,
-            storage::ai_chat_replace,
-            storage::ai_chat_commit,
-            storage::plugin_storage_usage,
-            storage::plugin_docs_put,
-            storage::plugin_docs_get,
-            storage::plugin_docs_delete,
-            storage::plugin_docs_list,
-            storage::plugin_docs_page,
-            storage::plugin_docs_apply,
-            storage::plugin_docs_clear,
-            storage::plugin_docs_snapshot,
-            storage::plugin_docs_restore,
-            storage::plugin_data_snapshot,
-            storage::plugin_data_restore,
-            storage::vocabulary_migrate_to_plugin_documents,
-            storage::reading_time_genesis,
-            storage::reading_time_load,
-            storage::reading_time_snapshot,
-            storage::reading_time_scope,
-            storage::reading_session_accrue,
-            storage::reading_session_position,
-            storage::reading_sessions_pending,
-            storage::reading_session_flush,
-            storage::backup_close_reading_sessions,
-            storage::backup_export::backup_export_sources,
-            storage::backup_export::backup_export_capture,
-            storage::backup_export::backup_export_choose_destination,
-            storage::backup_export::backup_export_write,
-            storage::backup_export::backup_export_cancel,
-            storage::backup_import::backup_import_open,
-            storage::backup_import::backup_import_plan,
-            storage::backup_import::backup_import_cancel,
-            storage::backup_import::backup_import_review,
-            storage::backup_import::backup_import_apply,
-            storage::backup_import::backup_import_stage_program,
-            storage::backup_import::backup_import_stage_storage,
-            storage::reading_time_import,
-            external_open::external_open_take,
-            external_open::external_open_is_current,
-            diagnostics::diagnostics_read_logs,
-            diagnostics::diagnostics_environment,
-            diagnostics::diagnostics_log_dir,
-            device_identity::device_identity,
-            book_file_size,
-            read_book_head,
-            export_file::export_choose_target,
-            export_file::write_export_file,
-            library_export::library_export_book,
-            library_export::export_choose_folder,
-            library_export::library_export_books,
-            library_export::export_folder_pick_start,
-            library_export::export_folder_pick_poll,
-            resources::resource_open_file,
-            annotation_import::annotations_read_kobo,
-            resources::external::resource_open_associated,
-            resources::directories::resource_open_directory,
-            resources::directories::resource_list_directory,
-            resources::directories::resource_open_directory_file,
-            resources::directories::resource_release_directory,
-            resources::resource_open_book,
-            resources::resource_open_cover,
-            resources::resource_store_plugin_asset,
-            resources::resource_open_plugin_asset,
-            storage::plugin_asset_get,
-            storage::plugin_asset_list,
-            storage::plugin_asset_policy,
-            storage::plugin_asset_delete,
-            resource_images::resource_copy_image,
-            resource_images::resource_image_preview,
-            resources::resource_create,
-            resources::resource_append,
-            resources::resource_commit,
-            resources::resource_commit_context,
-            resources::resource_read,
-            resources::resource_save,
-            resources::resource_release,
-            android_update::android_update_check,
-            android_update::android_update_install,
-            desktop_update::desktop_update_check,
-            desktop_startup::desktop_startup_enabled,
-            exit_coordination::app_exit_confirm,
-            desktop_update::desktop_update_install,
-            set_status_bar_hidden,
-            sync_safe_area,
-            battery_status,
-            text_services::text_services_list,
-            text_services::text_service_look_up,
-            text_services::text_service_open,
-            text_services::text_service_share,
-            display_profile::display_profile,
-            set_volume_key_capture,
-            storefront::app_store_storefront,
-            move_task_to_back,
-            book_pick_start,
-            book_pick_poll,
-            mac_open_panel::book_files_pick,
-            mac_open_panel::book_picker_focus,
-            mac_open_panel::book_picker_warmup,
-            book_folders::book_folder_pick,
-            book_folders::book_folder_pick_start,
-            book_folders::book_folder_pick_poll,
-            book_folders::book_folder_release,
-            set_traffic_lights_visible,
-            window_input::window_input_revision,
-            list_system_fonts,
-            plugins::plugins_list,
-            plugins::plugins_stage_dir,
-            plugins::plugins_stage_zip,
-            plugins::plugins_stage_files,
-            plugins::plugins_commit_candidate,
-            plugin_updates::plugins_update_begin,
-            plugin_updates::plugins_update_get,
-            plugin_updates::plugins_update_accept,
-            plugin_updates::plugins_update_rollback,
-            plugin_updates::plugins_update_finish,
-            plugin_updates::plugins_recovery_status,
-            plugins::plugins_discard_candidate,
-            plugins::plugins_rollback,
-            plugins::plugins_uninstall,
-        ]);
+        .invoke_handler(ipc_commands!(generate_handler));
 
     // Understudy endpoint for e2e tests and agents (`understudy` feature, debug
     // builds only), on the desktop and in a simulator or emulator alike. A quit

@@ -16,6 +16,7 @@ use jiff::civil::{Date, Time, Weekday};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -321,7 +322,7 @@ pub fn apply_enabled_set(
 
 /// One projected reminder — what `reminders_list` returns (camelCase serde),
 /// the `Reminder` read model in packages/core.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReminderRow {
     pub id: String,

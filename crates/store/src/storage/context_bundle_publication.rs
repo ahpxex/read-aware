@@ -2,6 +2,7 @@
 use super::{context_bundle, events, local_event_guard, user_profile, EventRow};
 use crate::error::CommandError;
 use rusqlite::{params, Connection, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 pub const SOURCE_TABLES: &[&str] = &[
@@ -113,7 +114,7 @@ pub fn context_bundle_source_revision_inner(conn: &mut Connection) -> Result<Str
     Ok(value)
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BundlePublicationReceipt {
     pub version: String,

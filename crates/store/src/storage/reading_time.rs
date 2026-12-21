@@ -7,10 +7,11 @@
 use super::*;
 use crate::error::CommandError;
 use rusqlite::OptionalExtension;
+use schemars::JsonSchema;
 
 // --- Reading-time projection (migration v9) ---
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingTimeTotalRow {
     pub book_id: String,
@@ -21,7 +22,7 @@ pub struct ReadingTimeTotalRow {
     pub last_read_at: Option<i64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingTimeDailyRow {
     pub book_id: String,
@@ -29,7 +30,7 @@ pub struct ReadingTimeDailyRow {
     pub ms: i64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingTimeHourlyRow {
     pub book_id: String,
@@ -37,7 +38,7 @@ pub struct ReadingTimeHourlyRow {
     pub ms: i64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingTimeWire {
     pub totals: Vec<ReadingTimeTotalRow>,
@@ -485,7 +486,7 @@ pub fn reading_time_load_conn(
 // A crash loses nothing: the next boot closes whatever is still open.
 // [device-local] — never synced, never derived, never in a checkpoint.
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingSessionBucket {
     pub book_id: String,

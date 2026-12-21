@@ -109,6 +109,7 @@ pub(crate) fn commit<T>(
     result
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn desktop_startup_enabled(app: tauri::AppHandle) -> Result<bool, CommandError> {
     crate::storage::blocking("desktop_startup_enabled", move || {

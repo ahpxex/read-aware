@@ -2,6 +2,7 @@
 use crate::error::CommandError;
 use crate::storage::*;
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_profile_get(app: tauri::AppHandle) -> Result<SyncProfile, CommandError> {
     crate::storage::blocking("sync_profile_get", move || {
@@ -12,6 +13,7 @@ pub async fn sync_profile_get(app: tauri::AppHandle) -> Result<SyncProfile, Comm
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_profile_set(
     profile: SyncProfile,
@@ -27,6 +29,7 @@ pub async fn sync_profile_set(
 
 /// Stamp `last_push_at` / `last_pull_at` = now without racing a full
 /// profile write from another part of the loop.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_profile_touch(field: String, app: tauri::AppHandle) -> Result<(), CommandError> {
     crate::storage::blocking("sync_profile_touch", move || {
@@ -54,6 +57,7 @@ pub async fn sync_profile_touch(field: String, app: tauri::AppHandle) -> Result<
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_cursor_get(
     feed: String,
@@ -67,6 +71,7 @@ pub async fn sync_cursor_get(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_cursor_set(
     cursor: SyncCursor,
@@ -80,6 +85,7 @@ pub async fn sync_cursor_set(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_outbox_events(
     limit: i64,
@@ -94,6 +100,7 @@ pub async fn sync_outbox_events(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_events_pushed(
     assigned: Vec<(String, i64)>,
@@ -107,6 +114,7 @@ pub async fn sync_mark_events_pushed(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_events_failed(
     event_ids: Vec<String>,
@@ -121,6 +129,7 @@ pub async fn sync_mark_events_failed(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_outbox_blobs(
     limit: i64,
@@ -137,6 +146,7 @@ pub async fn sync_outbox_blobs(
 /// Also the "don't re-push what we just downloaded" switch: after a lazy blob
 /// fetch lands through `put_blob` (which enqueues it), the puller immediately
 /// marks it synced.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_pushed(
     keys: Vec<String>,
@@ -154,6 +164,7 @@ pub async fn sync_mark_blobs_pushed(
 /// `rejected` is EXCLUDED from the outbox query, so the loop stops re-uploading
 /// tens of megabytes into a guaranteed 413 every cycle. Re-enqueue happens
 /// naturally if the blob is ever re-put.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_rejected(
     keys: Vec<String>,
@@ -168,6 +179,7 @@ pub async fn sync_mark_blobs_rejected(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_quota_rejected_blobs(
     app: tauri::AppHandle,
@@ -182,6 +194,7 @@ pub async fn sync_quota_rejected_blobs(
 
 /// Put blobs back into the outbox (`pending`, error cleared) — the engine's
 /// answer to a quota refusal that no longer applies. Idempotent.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_requeue_blobs(
     keys: Vec<String>,
@@ -197,6 +210,7 @@ pub async fn sync_requeue_blobs(
 
 /// Keys this device released that no projection names any more — what the
 /// engine may delete from the relay (blob_reclaim.rs).
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_released_blobs(
     limit: i64,
@@ -210,6 +224,7 @@ pub async fn sync_released_blobs(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_released(
     keys: Vec<String>,
@@ -224,6 +239,7 @@ pub async fn sync_mark_blobs_released(
 }
 
 /// The relay's deletion feed: keys still named here go back to verification.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_blobs_deleted_remotely(
     keys: Vec<String>,
@@ -239,6 +255,7 @@ pub async fn sync_blobs_deleted_remotely(
 
 /// The relay's capped deletion feed dropped rows this device had not read:
 /// every key it believed the relay held goes back to verification.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_reverify_relay_blobs(app: tauri::AppHandle) -> Result<i64, CommandError> {
     crate::storage::blocking("sync_reverify_relay_blobs", move || {
@@ -249,6 +266,7 @@ pub async fn sync_reverify_relay_blobs(app: tauri::AppHandle) -> Result<i64, Com
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_failed(
     keys: Vec<String>,
@@ -263,6 +281,7 @@ pub async fn sync_mark_blobs_failed(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_outbox_counts(app: tauri::AppHandle) -> Result<SyncOutboxCounts, CommandError> {
     crate::storage::blocking("sync_outbox_counts", move || {
@@ -273,6 +292,7 @@ pub async fn sync_outbox_counts(app: tauri::AppHandle) -> Result<SyncOutboxCount
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_unverified_events(
     limit: i64,
@@ -286,6 +306,7 @@ pub async fn sync_unverified_events(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_resolve_events(
     known: Vec<(String, i64)>,
@@ -302,6 +323,7 @@ pub async fn sync_resolve_events(
 
 /// A transport that cannot answer "do you have these ids?" gets the
 /// pessimistic settlement: everything unverified owes a push.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_assume_events_missing(app: tauri::AppHandle) -> Result<i64, CommandError> {
     crate::storage::blocking("sync_assume_events_missing", move || {
@@ -318,6 +340,7 @@ pub async fn sync_assume_events_missing(app: tauri::AppHandle) -> Result<i64, Co
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_unverified_blobs(
     limit: i64,
@@ -331,6 +354,7 @@ pub async fn sync_unverified_blobs(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_resolve_blobs(
     present: Vec<String>,
@@ -347,6 +371,7 @@ pub async fn sync_resolve_blobs(
 
 /// Pessimistic settlement for a transport without HEAD: every unverified
 /// blob owes a push.
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_assume_blobs_missing(app: tauri::AppHandle) -> Result<i64, CommandError> {
     crate::storage::blocking("sync_assume_blobs_missing", move || {
@@ -363,6 +388,7 @@ pub async fn sync_assume_blobs_missing(app: tauri::AppHandle) -> Result<i64, Com
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_book_backlog(
     app: tauri::AppHandle,
@@ -409,6 +435,7 @@ pub async fn sync_book_backlog(
     .await
 }
 
+#[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_adopt_account(
     account_id: String,

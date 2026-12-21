@@ -3,19 +3,20 @@ use super::revision::{content_revision, is_content_revision};
 use super::{events::commit_events_in_transaction, EventRow, Memory};
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 #[cfg(test)]
 #[path = "memory_mutations_tests.rs"]
 mod tests;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MemorySnapshot {
     pub memory: Memory,
     pub revision: String,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MemoryMutationReceipt {
     pub memory_id: String,

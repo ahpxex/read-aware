@@ -83,6 +83,25 @@ test("oversized file metadata is clipped, never rejected", async () => {
   });
 });
 
+test("a list of escaped characters is cut to what the store admits for one value", async () => {
+  await withDom(() => {
+    // Sixty-four items of five hundred control characters are 192 KB of JSON,
+    // past the 128 KiB the store's projector admits for one value.
+    const long = (index: number) => `${index}${"\u0001".repeat(500)}`;
+    const fields = fieldsFromEngineMetadata({
+      author: Array.from({ length: 64 }, (_, index) => long(index)),
+      subject: Array.from({ length: 64 }, (_, index) => long(index)),
+      translator: Array.from({ length: 64 }, (_, index) => long(index)),
+    });
+    for (const list of [fields.authors!, fields.subjects!, fields.contributors!]) {
+      expect(new TextEncoder().encode(JSON.stringify(list)).length).toBeLessThanOrEqual(128 * 1024);
+      expect(list.length).toBeGreaterThan(30);
+      expect(list.length).toBeLessThan(64);
+    }
+    expect(fields.authors![1]!.startsWith("1")).toBe(true);
+  });
+});
+
 test("dates keep what they name", () => {
   expect(publishedDate("D:20010506120000")).toBe("2001-05-06");
   expect(publishedDate("1998-13")).toBe("1998");

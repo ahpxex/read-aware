@@ -53,6 +53,29 @@ fn clip(value: &str, max: usize) -> String {
     value.chars().take(max).collect()
 }
 
+/// A list's leading items, as many as keep the list's JSON within what the
+/// projector admits for one value
+/// ([`CORE_VALUE_MAX_BYTES`](crate::storage::book_metadata::CORE_VALUE_MAX_BYTES)).
+/// The caps above bound characters, but a control character takes six bytes
+/// once escaped: sixty-four items of five hundred would no longer fit, and
+/// one oversized value fails the whole import. Mirrors `engine-metadata.ts`.
+fn within_value_limit(items: impl IntoIterator<Item = serde_json::Value>) -> serde_json::Value {
+    let mut size = "[]".len();
+    let mut kept = Vec::new();
+    for item in items {
+        let item_size = serde_json::to_string(&item).map_or(usize::MAX, |json| json.len());
+        let next = size
+            .saturating_add(item_size)
+            .saturating_add(usize::from(!kept.is_empty()));
+        if next > crate::storage::book_metadata::CORE_VALUE_MAX_BYTES {
+            break;
+        }
+        size = next;
+        kept.push(item);
+    }
+    serde_json::Value::Array(kept)
+}
+
 impl DescriptiveFields {
     pub fn to_fields(&self) -> serde_json::Map<String, serde_json::Value> {
         use serde_json::{json, Value};
@@ -62,16 +85,17 @@ impl DescriptiveFields {
                 .map(|value| Value::from(clip(value, TEXT_MAX_CHARS)))
                 .unwrap_or(Value::Null)
         };
-        let items = |values: Vec<String>| -> Vec<String> {
-            values
-                .iter()
-                .take(LIST_MAX_ITEMS)
-                .map(|value| clip(value, LIST_ITEM_MAX_CHARS))
-                .collect()
+        let items = |values: Vec<String>| -> Value {
+            within_value_limit(
+                values
+                    .iter()
+                    .take(LIST_MAX_ITEMS)
+                    .map(|value| Value::from(clip(value, LIST_ITEM_MAX_CHARS))),
+            )
         };
         crate::storage::book_metadata::fields_object([
             ("subtitle", text(&self.subtitle)),
-            ("authors", json!(items(dedupe(&self.authors)))),
+            ("authors", items(dedupe(&self.authors))),
             (
                 "authorSort",
                 self.author_sort()
@@ -80,15 +104,11 @@ impl DescriptiveFields {
             ),
             (
                 "contributors",
-                Value::Array(
-                    self.contributors
-                        .iter()
-                        .take(LIST_MAX_ITEMS)
-                        .map(|(name, role)| {
-                            json!({ "name": clip(name, LIST_ITEM_MAX_CHARS), "role": clip(role, 16) })
-                        })
-                        .collect(),
-                ),
+                within_value_limit(self.contributors.iter().take(LIST_MAX_ITEMS).map(
+                    |(name, role)| {
+                        json!({ "name": clip(name, LIST_ITEM_MAX_CHARS), "role": clip(role, 16) })
+                    },
+                )),
             ),
             ("series", text(&self.series)),
             (
@@ -110,17 +130,13 @@ impl DescriptiveFields {
             ("language", text(&self.language)),
             (
                 "identifiers",
-                Value::Array(
-                    self.identifiers
-                        .iter()
-                        .take(LIST_MAX_ITEMS)
-                        .map(|(scheme, value)| {
-                            json!({ "scheme": clip(scheme, 32), "value": clip(value, 200) })
-                        })
-                        .collect(),
-                ),
+                within_value_limit(self.identifiers.iter().take(LIST_MAX_ITEMS).map(
+                    |(scheme, value)| {
+                        json!({ "scheme": clip(scheme, 32), "value": clip(value, 200) })
+                    },
+                )),
             ),
-            ("subjects", json!(items(dedupe(&self.subjects)))),
+            ("subjects", items(dedupe(&self.subjects))),
         ])
     }
 
@@ -477,6 +493,32 @@ mod tests {
             Some("One & two\n\nThree")
         );
         assert_eq!(plain_text("  "), None);
+    }
+
+    /// Sixty-four list items of five hundred control characters are 192 KB
+    /// of JSON, past the 128 KiB the projector admits for one value, which
+    /// failed the whole import. A list keeps the items that fit.
+    #[test]
+    fn a_list_of_escaped_characters_is_cut_to_the_value_limit() {
+        use crate::storage::book_metadata::CORE_VALUE_MAX_BYTES;
+        let long = |index: usize| format!("{index}{}", "\u{1}".repeat(LIST_ITEM_MAX_CHARS));
+        let fields = DescriptiveFields {
+            authors: (0..LIST_MAX_ITEMS).map(long).collect(),
+            subjects: (0..LIST_MAX_ITEMS).map(long).collect(),
+            contributors: (0..LIST_MAX_ITEMS)
+                .map(|index| (long(index), "\u{1}".repeat(16)))
+                .collect(),
+            ..DescriptiveFields::default()
+        }
+        .to_fields();
+        for key in ["authors", "subjects", "contributors"] {
+            let size = serde_json::to_string(&fields[key]).unwrap().len();
+            assert!(size <= CORE_VALUE_MAX_BYTES, "{key}: {size}");
+            let kept = fields[key].as_array().unwrap().len();
+            assert!(kept > 30 && kept < LIST_MAX_ITEMS, "{key}: {kept}");
+        }
+        // Items keep their order: the first ones are the ones kept.
+        assert!(fields["authors"][1].as_str().unwrap().starts_with('1'));
     }
 
     #[test]

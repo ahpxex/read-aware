@@ -38,9 +38,30 @@ const TEXT_MAX_CHARS = 2000;
 const DESCRIPTION_MAX_CHARS = 20_000;
 const LIST_MAX_ITEMS = 64;
 const LIST_ITEM_MAX_CHARS = 500;
+/** What the store's projector admits for one value (`CORE_VALUE_MAX_BYTES`). */
+const VALUE_MAX_BYTES = 128 * 1024;
 const clip = (value: string, max: number) => Array.from(value).slice(0, max).join("");
+const utf8 = new TextEncoder();
+/**
+ * A list's leading items, as many as keep the list's JSON within what the
+ * projector admits for one value. The caps above bound characters, but a
+ * control character takes six bytes once escaped: sixty-four items of five
+ * hundred would no longer fit. Mirrors `within_value_limit` in
+ * crates/store/src/metadata.rs.
+ */
+function withinValueLimit<T>(items: T[]): T[] {
+  let size = "[]".length;
+  const kept: T[] = [];
+  for (const item of items) {
+    const next = size + utf8.encode(JSON.stringify(item)).length + (kept.length ? 1 : 0);
+    if (next > VALUE_MAX_BYTES) break;
+    size = next;
+    kept.push(item);
+  }
+  return kept;
+}
 const clipItems = (values: string[]) =>
-  values.slice(0, LIST_MAX_ITEMS).map((value) => clip(value, LIST_ITEM_MAX_CHARS));
+  withinValueLimit(values.slice(0, LIST_MAX_ITEMS).map((value) => clip(value, LIST_ITEM_MAX_CHARS)));
 
 const names = (value: unknown): string[] =>
   (Array.isArray(value) ? value : value == null ? [] : [value])
@@ -147,14 +168,16 @@ export function fieldsFromEngineMetadata(metadata: EngineMetadata | undefined): 
   if (authors.length) fields.authors = authors;
   const sort = clip(authorSort(metadata.author), TEXT_MAX_CHARS);
   if (sort) fields.authorSort = sort;
-  const contributors = Object.entries(ROLE_RELATORS)
-    .flatMap(([role, relator]) =>
-      names((metadata as Record<string, unknown>)[role]).map((name) => ({
-        name: clip(name, LIST_ITEM_MAX_CHARS),
-        role: relator,
-      })),
-    )
-    .slice(0, LIST_MAX_ITEMS);
+  const contributors = withinValueLimit(
+    Object.entries(ROLE_RELATORS)
+      .flatMap(([role, relator]) =>
+        names((metadata as Record<string, unknown>)[role]).map((name) => ({
+          name: clip(name, LIST_ITEM_MAX_CHARS),
+          role: relator,
+        })),
+      )
+      .slice(0, LIST_MAX_ITEMS),
+  );
   if (contributors.length) fields.contributors = contributors;
   const found = series(metadata);
   if (found) {
@@ -169,9 +192,11 @@ export function fieldsFromEngineMetadata(metadata: EngineMetadata | undefined): 
   if (published) fields.published = published;
   const language = clean(Array.isArray(metadata.language) ? metadata.language[0] : metadata.language);
   if (language && language !== "und") fields.language = clip(language, TEXT_MAX_CHARS);
-  const ids = identifiers(metadata)
-    .slice(0, LIST_MAX_ITEMS)
-    .map((id) => ({ scheme: clip(id.scheme, 32), value: clip(id.value, 200) }));
+  const ids = withinValueLimit(
+    identifiers(metadata)
+      .slice(0, LIST_MAX_ITEMS)
+      .map((id) => ({ scheme: clip(id.scheme, 32), value: clip(id.value, 200) })),
+  );
   if (ids.length) fields.identifiers = ids;
   const subjects = clipItems(unique(names(metadata.subject)));
   if (subjects.length) fields.subjects = subjects;

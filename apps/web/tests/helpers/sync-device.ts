@@ -44,7 +44,7 @@ export type SyncDevice = {
   signedInAs(peer: Peer, session: string): Promise<void>;
   /** Starts the scheduler as the app does at boot, and waits for it to read the profile. */
   boot(): Promise<void>;
-  /** Stops the scheduler and waits for any cycle in flight. */
+  /** Stops the scheduler, waits for any cycle in flight and forgets the account's credentials. */
   stop(): Promise<void>;
 };
 
@@ -238,6 +238,11 @@ export async function installSyncDevice(
         restartSyncScheduler();
         // Waits for a cycle or blob read in flight: a backup drains them.
         await withSyncBackup(async () => undefined);
+        // Signed out as the app leaves it: the secret store's snapshot is
+        // module state, and a master key left in it would make the next
+        // suite's credential writes publish to an account.
+        await deleteSecretAsync("sync.session", "local");
+        await deleteSecretAsync("sync.master-key", "local");
       });
       await settle();
     },

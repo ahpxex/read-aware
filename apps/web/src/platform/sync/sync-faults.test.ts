@@ -10,7 +10,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { ModelDevice } from "@tests/helpers/sync-model-device";
-import { webdavFolder } from "@tests/helpers/sync-webdav";
+import { feedCursorPosition, webdavFolder } from "@tests/helpers/sync-webdav";
 import { blobContentDigest } from "../sync-envelope";
 import { createSyncEngine, type SyncRelayApi } from "./sync-engine";
 import { testMasterKey } from "./sync-test-kit";
@@ -42,7 +42,7 @@ function importBook(device: ModelDevice, bookId: string, bytes: Uint8Array) {
 function importFont(device: ModelDevice, fontId: string, bytes: Uint8Array) {
   const key = `userfont:${blobContentDigest(bytes)}`;
   device.putBlob(key, bytes);
-  device.commitLocal("font.imported", { fontId, blobKey: key });
+  device.commitLocal("userFont.imported", { fontId, blobKey: key });
   return key;
 }
 
@@ -51,23 +51,26 @@ const logIds = (device: ModelDevice) => [...device.log.keys()].sort();
 describe("WebDAV: a server out of space", () => {
   test("takes the refused file once it has room again, without being told", async () => {
     const folder = webdavFolder();
-    const a = new ModelDevice("dev-a", clock);
-    const b = new ModelDevice("dev-b", clock);
+    const a = new ModelDevice("dev-a", clock, feedCursorPosition);
+    const b = new ModelDevice("dev-b", clock, feedCursorPosition);
     const fontKey = importFont(a, "font-1", fileBytes(90));
     importBook(a, "book-1", fileBytes(200, 2));
     // The disk is full: every upload into the blobs tree answers 507.
     folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);
-    const outcome = await engineOn(a, folder.device("dev-a")).syncOnce();
+    const engine = engineOn(a, folder.device("dev-a"));
+    const outcome = await engine.syncOnce();
     expect(outcome.uploadErrorCode).toBe("sync/quota");
     expect(a.blobState(fontKey)).toBe("rejected");
-    // The user frees space. The app keeps running.
+    // The user frees space. The app keeps running: it does not ask at once.
     folder.network.heal();
-    const engine = engineOn(a, folder.device("dev-a"));
     expect((await engine.syncOnce()).uploadErrorCode).toBe("sync/quota");
     wall += 31 * 60_000;
+    // The smallest refused file asks first; once it lands the rest follow.
     const recovered = await engine.syncOnce();
     expect(recovered.uploadErrorCode).toBeUndefined();
     expect(a.blobState(fontKey)).toBe("synced");
+    expect(a.blobState("bookfile:book-1")).toBe("pending");
+    expect((await engine.syncOnce()).uploadErrorCode).toBeUndefined();
     expect(a.blobState("bookfile:book-1")).toBe("synced");
     // The book's import waited for its file, and now reaches the other device.
     await engine.syncOnce();
@@ -79,9 +82,26 @@ describe("WebDAV: a server out of space", () => {
     expect(await reader.fetchBlob(fontKey)).toBe("fetched");
   });
 
+  test("the cycle whose probe lands does not still report the server full", async () => {
+    const folder = webdavFolder();
+    const a = new ModelDevice("dev-a", clock, feedCursorPosition);
+    importBook(a, "book-1", fileBytes(300, 1));
+    importBook(a, "book-2", fileBytes(100, 2));
+    folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);
+    const engine = engineOn(a, folder.device("dev-a"));
+    expect((await engine.syncOnce()).uploadErrorCode).toBe("sync/quota");
+    folder.network.heal();
+    wall += 31 * 60_000;
+    const probed = await engine.syncOnce();
+    expect(probed).toMatchObject({ blobs: 1, uploadErrorCode: undefined });
+    expect(a.blobState("bookfile:book-2")).toBe("synced");
+    expect((await engine.syncOnce()).blobs).toBe(1);
+    expect(a.blobState("bookfile:book-1")).toBe("synced");
+  });
+
   test("asks with one file at a time while the server stays full", async () => {
     const folder = webdavFolder();
-    const a = new ModelDevice("dev-a", clock);
+    const a = new ModelDevice("dev-a", clock, feedCursorPosition);
     importBook(a, "book-1", fileBytes(300, 1));
     importBook(a, "book-2", fileBytes(100, 2));
     folder.network.inject((route) => route.path.includes("/blobs"), { kind: "status", status: 507 }, 1_000);

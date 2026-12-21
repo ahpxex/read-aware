@@ -23,6 +23,10 @@ import {
 } from "@/platform/sync/transport-feed";
 
 export const DAV_BASE = "https://dav.test/ReadAware";
+
+/** Where a feed cursor stands: its low 28 bits are the journal position, the
+ *  rest a tag of the journal (transport-feed.ts POSITION_SPAN). */
+export const feedCursorPosition = (cursor: number) => cursor % 2 ** 28;
 const ENDPOINT_ID = "reader@dav.test/ReadAware";
 
 export type DavFault =

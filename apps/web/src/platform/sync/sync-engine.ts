@@ -1143,7 +1143,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     quotaProbeKey = probe.key;
     await store.requeueBlobs([probe.key]);
     log.info(`asking the backend for room again with ${probe.key}`);
-    if (rejected.length > 1) reportUploadLimit(ERR_SYNC_QUOTA);
+    // No notice yet: the probe's own answer says whether room is still short.
     return 1;
   }
 
@@ -1192,6 +1192,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           const code = classifyBlobRejection(error);
           reportUploadLimit(code);
           await store.markBlobsRejected([task.key], code);
+          // That refusal is the backend's latest answer about its room.
+          if (code === ERR_SYNC_QUOTA && !relay.blobQuota) lastQuotaProbeAt = clock();
         } else {
           await store.markBlobsFailed([task.key], message);
         }

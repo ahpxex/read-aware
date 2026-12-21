@@ -11,9 +11,11 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
+import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installSyncDevice, settle, type SyncDevice } from "@tests/helpers/sync-device";
 import { installRelay, type Peer, type TestRelay } from "@tests/helpers/sync-relay";
 import { SyncDevicesMomentToast } from "@/components/SyncDevicesMomentToast";
+import { RECOVERY_KIT_KV_KEY } from "@/platform/sync/recovery-kit";
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
 import { syncNow } from "@/platform/sync/sync-scheduler";
 import { AccountPanel } from "./AccountPanel";
@@ -349,3 +351,99 @@ test("a sign-in token the sync server is down for is kept, and the server is nam
   await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
   expect(await app.screen.findByText(EMAIL)).toBeDefined();
 }, 15_000);
+
+test("signing another device out from the list ends its session on the relay", async () => {
+  const peer = await firstDevice();
+  await bootSignedIn(peer);
+  await renderAccount();
+  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" }, { timeout: 3_000 });
+  expect(app.within(devices).getByRole("listitem", { name: "Reader's iPhone" })).toBeDefined();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sign out Reader's iPhone" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Sign out Reader's iPhone?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Sign out" }));
+
+  await eventually(() => expect(app.within(devices).queryByRole("listitem", { name: "Reader's iPhone" })).toBeNull());
+  // The phone's next request is turned away: it is signed out.
+  await expect(peer.devices()).rejects.toThrow(/401/);
+}, 15_000);
+
+test("a device sign-out the sync server is down for says so and keeps the device listed", async () => {
+  const peer = await firstDevice();
+  await bootSignedIn(peer);
+  await renderAccount();
+  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" }, { timeout: 3_000 });
+  relay.fault({ method: "DELETE", path: "/v1/devices/" }, { status: 502, error: "bad gateway" });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sign out Reader's iPhone" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Sign out Reader's iPhone?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Sign out" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't sign that device out.");
+  expect(toast.textContent).toContain("The sync server is temporarily unavailable.");
+  expect(app.within(devices).getByRole("listitem", { name: "Reader's iPhone" })).toBeDefined();
+  expect((await peer.devices()).length).toBe(2);
+}, 15_000);
+
+test("the recovery kit is saved from the account page and the page remembers it", async () => {
+  const peer = await firstDevice();
+  await bootSignedIn(peer);
+  // Peers derive one key from one passphrase, so the kept record is stated.
+  await seedLocalKV({ [RECOVERY_KIT_KV_KEY]: null });
+  const saved = answerFileSave();
+  await renderAccount();
+  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Save recovery kit…" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Recovery kit saved.");
+  expect(app.native.callsTo("export_choose_target")).toEqual([
+    { filename: expect.stringMatching(/\.txt$/), extension: "txt" },
+  ]);
+  expect(saved.text()).toContain(`Account: ${EMAIL}`);
+  expect(saved.text()).toContain(`Recovery key: ${encodeRecoveryKey(peer.masterKey!)}`);
+  expect(await app.screen.findByRole("button", { name: "Save again…" })).toBeDefined();
+}, 15_000);
+
+test("a recovery kit the disk refused is not marked saved", async () => {
+  const peer = await firstDevice();
+  await bootSignedIn(peer);
+  await seedLocalKV({ [RECOVERY_KIT_KV_KEY]: null });
+  answerFileSave();
+  app.native.fail("resource_save", "fs/permission", "EACCES: permission denied");
+  await renderAccount();
+  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Save recovery kit…" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).not.toContain("EACCES");
+  expect(app.native.callsTo("resource_release")).toHaveLength(1);
+  expect(app.screen.getByRole("button", { name: "Save recovery kit…" })).toBeDefined();
+  expect(app.screen.getByText(/Not saved yet/)).toBeDefined();
+}, 15_000);
+
+/**
+ * Answers the desktop save path a text export takes: the bytes go into a
+ * native resource file in chunks, the reader picks a destination, and the
+ * shell writes the resource there. `text()` is what reached the file.
+ */
+function answerFileSave() {
+  let bytes = new Uint8Array(0);
+  app.native
+    .answer("resource_create", { id: "resource-1", size: 0 })
+    .answer("resource_append", (chunk: unknown) => {
+      const next = new Uint8Array(bytes.length + (chunk as Uint8Array).length);
+      next.set(bytes);
+      next.set(chunk as Uint8Array, bytes.length);
+      bytes = next;
+      return bytes.length;
+    })
+    .answer("resource_commit", null)
+    .answer("export_choose_target", "export-target-1")
+    .answer("resource_save", true)
+    .answer("resource_release", null);
+  return { text: () => new TextDecoder().decode(bytes) };
+}

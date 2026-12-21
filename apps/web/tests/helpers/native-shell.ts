@@ -28,6 +28,12 @@ export type NativeShell = {
   answer(command: string, answer: unknown): NativeShell;
   /** `command` fails from now on as a Rust command does, which the app's seam turns into an `IpcError`. */
   fail(command: string, code: string, message?: string): NativeShell;
+  /**
+   * Drops the test's answer for `command`: a command goes back to unanswered,
+   * one of Tauri's event plugin (`plugin:event|listen`) back to the shell's
+   * own event bus.
+   */
+  forget(command: string): NativeShell;
   /** Every call so far, in order (Tauri's plugins for events and logs aside). */
   readonly calls: readonly NativeCall[];
   /** What the app wrote to the native log (`platform/logger`), in order. */
@@ -39,6 +45,8 @@ export type NativeShell = {
   /** Removes the shell; throws if the app called a command the test never answered. */
   restore(): void;
 };
+
+type TauriInvoke = (command: string, args?: InvokeArgs, options?: unknown) => Promise<unknown>;
 
 /** One line the app logged; `level` is the log plugin's (1 trace … 5 error). */
 export type NativeLog = { level: number; message: string };
@@ -89,6 +97,15 @@ export function installNativeShell(): NativeShell {
     },
     { shouldMockEvents: true },
   );
+  // The event plugin is served by the mock's own bus, ahead of the callback
+  // above. A test that answers one of its commands (a listener the shell
+  // refuses) is served that answer instead.
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { invoke: TauriInvoke } }).__TAURI_INTERNALS__;
+  const bus = internals.invoke;
+  internals.invoke = (command, args, options) => {
+    const answer = command.startsWith("plugin:event|") ? answers.get(command) : undefined;
+    return answer ? answer(args) : bus(command, args, options);
+  };
 
   const shell: NativeShell = {
     answer(command, answer) {
@@ -97,6 +114,10 @@ export function installNativeShell(): NativeShell {
     },
     fail(command, code, message = code) {
       answers.set(command, () => Promise.reject({ code, message }));
+      return shell;
+    },
+    forget(command) {
+      answers.delete(command);
       return shell;
     },
     get calls() {

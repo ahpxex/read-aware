@@ -72,6 +72,7 @@ test("a delete the store refuses keeps the thread and says why", async () => {
 
 - `native.answer(command, value | (args) => value)`：这个命令此后返回什么，可以是异步函数。
 - `native.fail(command, code, message)`：这个命令此后像 Rust 命令一样失败。
+- `native.forget(command)`：去掉测试给这个命令的回答。Tauri 事件插件的命令（如 `plugin:event|listen`）默认由替身自己的事件总线处理；测试回答或让它失败（一个被拒绝的监听）后，`forget` 让它回到事件总线。
 - `native.calls`、`native.callsTo(command)`：应用调用过的命令和参数；`native.logs`：应用写进原生日志的内容。
 - `app.emit(event, payload)`：一个原生事件，在 `act()` 里送达。
 

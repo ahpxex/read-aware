@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   AppError,
+  ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_RATE_LIMITED,
   ERR_SYNC_TRANSPORT_MISMATCH,
   ERR_SYNC_UNAUTHORIZED,
 } from "@read-aware/core";
+import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
 import type { SyncProfile } from "@/platform/sync/sync-store";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
 import { backlog, failed, idle, snapshot, uploadingBook } from "@/features/sync/components/sync.fixtures";
 import type { SyncBookBacklogRow } from "@/features/sync/hooks/useSyncStatus";
-import type { useSyncConnection } from "../hooks/useSyncConnection";
+import { NoAccountKeysError, type useSyncConnection } from "../hooks/useSyncConnection";
 import { TransportSyncGroupView } from "./TransportSyncGroupView";
 
 const MB = 1024 * 1024;
@@ -163,6 +165,28 @@ export const FailedRateLimited: Story = {
   play: (context) => offersSyncNow(context, true),
 };
 
+/**
+ * The server refused a file as larger than it takes (a WebDAV server's 413):
+ * its own limit, which no plan changes, so neither the status nor the book's
+ * line mentions one, and Sync now can't pass it.
+ */
+export const FailedFileTooLarge: Story = {
+  args: {
+    status: transportFailure(ERR_SYNC_FILE_TOO_LARGE),
+    bookBacklog: [{ ...pendingBook, byteSize: 640 * MB, pushState: "rejected", lastError: ERR_SYNC_FILE_TOO_LARGE }],
+  },
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    await expect(
+      canvas.getByText(
+        "A file is larger than the sync server accepts. It stays on this device, and everything else keeps syncing.",
+      ),
+    ).toBeVisible();
+    await expect(canvas.getByText(/Larger than the sync server accepts — stays on this device/)).toBeVisible();
+    await offersSyncNow(context, false);
+  },
+};
+
 /** Not connected, the connect dialog open on a transport whose check answers with `probe`. */
 const connecting = (probeTransport: () => Promise<{ hasKeys: boolean }>) => ({
   connectRef: webdavTransport.ref,
@@ -223,5 +247,38 @@ export const ConnectCredentialsRefused: Story = {
     );
     await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
     await expect(dialog.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  },
+};
+
+/**
+ * The folder held keys when checked and was emptied before Connect: the
+ * recovery key has nothing to open, so the dialog asks for the passphrase
+ * this device sets, and offers no recovery key.
+ */
+export const ConnectFolderEmptiedSinceCheck: Story = {
+  args: {
+    ...connecting(async () => ({ hasKeys: true })),
+    sync: {
+      ...connecting(async () => ({ hasKeys: true })).sync,
+      connectTransport: () => Promise.reject(new NoAccountKeysError()),
+    },
+  },
+  play: async (context) => {
+    const dialog = await dialogSays(
+      context,
+      "This server already holds encrypted data. Enter the same passphrase that created it.",
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Use recovery key instead" }));
+    await userEvent.type(dialog.getByLabelText("Recovery key"), encodeRecoveryKey(new Uint8Array(32).fill(7)));
+    await userEvent.click(dialog.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(
+        dialog.getByText(
+          "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(dialog.getByLabelText("Encryption passphrase")).toBeVisible();
+    await expect(dialog.queryByRole("button", { name: "Use recovery key instead" })).not.toBeInTheDocument();
   },
 };

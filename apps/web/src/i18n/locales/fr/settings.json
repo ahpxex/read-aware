@@ -681,10 +681,13 @@
       "unverified": "Vérification de ce qui est déjà synchronisé",
       "failed": "Envoi inachevé — nouvel essai à venir",
       "rejectedQuota": "Attend de la place dans l’espace de votre bibliothèque",
+      "rejectedQuotaTransport": "En attente de place sur le serveur de synchronisation",
       "rejected": "Impossible à synchroniser — détails dans le journal de l’application",
       "awaitingOtherDevice": "En attente de l’appareil qui possède le fichier",
       "quotaFull": "L’espace de votre bibliothèque est plein. La lecture, les notes et les téléchargements continuent ; les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
-      "rejectedTooLarge": "Trop volumineux pour votre offre — reste sur cet appareil"
+      "quotaFullTransport": "Le serveur de synchronisation n'a plus de place. La lecture, les notes et les téléchargements continuent de fonctionner ; les nouveaux livres attendent sur cet appareil que le serveur ait de la place.",
+      "rejectedTooLarge": "Trop volumineux pour votre offre — reste sur cet appareil",
+      "rejectedTooLargeTransport": "Plus volumineux que ce qu'accepte le serveur de synchronisation — reste sur cet appareil"
     },
     "exportDialog": {
       "title": "Exporter une sauvegarde",

@@ -19,7 +19,7 @@ import { deletePluginSecret, deleteSecretAsync, setPluginSecret } from "@/platfo
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
-import { installWebdavServer, type WebdavServer } from "@tests/helpers/webdav-server";
+import { installWebdavServer, type DavRoute, type WebdavServer } from "@tests/helpers/webdav-server";
 import {
   seedWebdavSettings,
   startWebdavPlugin,
@@ -485,6 +485,38 @@ async function folderWithHistory(batches: number) {
     await phone.push([note(`note-${index}`, "device-phone", 1_000 + index)]);
   return phone;
 }
+
+test("the server refusing an upload as too large: the status names the server's limit, not a plan, and the book says it stays here", async () => {
+  await connected();
+  // The server's body-size limit, which a file passes: files are written to
+  // staging/ and moved into place, so the refusal meets that first PUT.
+  const refusesBodies = (route: DavRoute) => route.method === "PUT" && route.path.includes("/staging/");
+  server.network.inject(refusesBodies, { kind: "status", status: 413 });
+  app.native.answer("sync_book_backlog", [
+    {
+      bookId: "book-atlas",
+      title: "The Atlas",
+      byteSize: 40 * 1024 * 1024,
+      pushState: "rejected",
+      lastError: "sync/file-too-large",
+      localBytes: true,
+    },
+  ]);
+  // A note too long to travel inline sends its body ahead as a file.
+  device.queue({
+    ...note("long-note", "device-test"),
+    payload: { highlightId: "long-note", bookId: "book-dune", text: "Fear. ".repeat(20_000) },
+  });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  const tooLarge =
+    "A file is larger than the sync server accepts. It stays on this device, and everything else keeps syncing.";
+  await eventually(() => expect(statusRowSays(tooLarge)).toBe(true), { timeout: 5_000 });
+  expect(app.screen.queryByText(/your plan/)).toBeNull();
+  expect(app.screen.getByText(/Larger than the sync server accepts — stays on this device/)).toBeDefined();
+  expect(server.network.log.some((exchange) => refusesBodies(exchange) && exchange.outcome === "status")).toBe(true);
+}, 15_000);
 
 test("the server limiting requests from the start: the status says to wait, not that the server is out of reach", async () => {
   await connected();

@@ -681,10 +681,13 @@
       "unverified": "Wird mit dem bereits Synchronisierten abgeglichen",
       "failed": "Upload nicht abgeschlossen – wird erneut versucht",
       "rejectedQuota": "Wartet auf freien Platz für deine Bibliothek",
+      "rejectedQuotaTransport": "Wartet auf Platz auf dem Sync-Server",
       "rejected": "Konnte nicht synchronisiert werden – Details stehen im App-Protokoll",
       "awaitingOtherDevice": "Wartet auf das Gerät, auf dem die Datei liegt",
       "quotaFull": "Der Platz für deine Bibliothek ist voll. Lesen, Notizen und Downloads funktionieren weiter; neue Bücher warten auf diesem Gerät, bis wieder Platz ist.",
-      "rejectedTooLarge": "Zu groß für deinen Tarif – bleibt auf diesem Gerät"
+      "quotaFullTransport": "Der Sync-Server hat keinen Platz mehr. Lesen, Notizen und Herunterladen funktionieren weiter; neue Bücher warten auf diesem Gerät, bis der Server wieder Platz hat.",
+      "rejectedTooLarge": "Zu groß für deinen Tarif – bleibt auf diesem Gerät",
+      "rejectedTooLargeTransport": "Größer, als der Sync-Server annimmt — bleibt auf diesem Gerät"
     },
     "exportDialog": {
       "title": "Backup exportieren",

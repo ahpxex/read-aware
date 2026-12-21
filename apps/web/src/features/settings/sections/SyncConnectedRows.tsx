@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import { describeError, formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
-import type { ErrorAction } from "@/i18n/describe-error";
+import type { ErrorAction, SyncBackend } from "@/i18n/describe-error";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "@/features/sync";
 import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
@@ -125,6 +125,11 @@ type SyncBookBacklogRowsProps = {
   /** The account's library space is full; a transport has no limit. */
   overLimit?: boolean;
   /**
+   * Whose limits refused a file: the relay's are the plan's, a transport's
+   * are its server's (a WebDAV server's 507 and 413).
+   */
+  backend?: SyncBackend;
+  /**
    * What the reader can do about the limits the backlog shows (the plan
    * offer), under the list. When given it carries the full-library line
    * itself, so the row does not repeat it.
@@ -139,6 +144,7 @@ export function SyncBookBacklogRows({
   bookBacklog,
   error = null,
   overLimit = false,
+  backend = "relay",
   notice,
 }: SyncBookBacklogRowsProps) {
   const { t } = useTranslation("settings");
@@ -153,14 +159,17 @@ export function SyncBookBacklogRows({
   const { quotaBlocked } = backlogLimits(bookBacklog);
   if (!quotaBlocked && !overLimit && bookBacklog.length === 0) return null;
 
+  const transport = backend === "transport";
   const stateLabel = (row: SyncBookBacklogRow): string => {
     if (!row.localBytes) return t("dataSync.books.awaitingOtherDevice");
     if (row.pushState === "pending") return t("dataSync.books.pending");
     if (row.pushState === "unverified") return t("dataSync.books.unverified");
     if (row.pushState === "failed") return t("dataSync.books.failed");
     const code = rejectionCode(row);
-    if (code === ERR_SYNC_QUOTA) return t("dataSync.books.rejectedQuota");
-    if (code === ERR_SYNC_FILE_TOO_LARGE) return t("dataSync.books.rejectedTooLarge");
+    if (code === ERR_SYNC_QUOTA)
+      return t(transport ? "dataSync.books.rejectedQuotaTransport" : "dataSync.books.rejectedQuota");
+    if (code === ERR_SYNC_FILE_TOO_LARGE)
+      return t(transport ? "dataSync.books.rejectedTooLargeTransport" : "dataSync.books.rejectedTooLarge");
     return t("dataSync.books.rejected");
   };
 
@@ -170,7 +179,9 @@ export function SyncBookBacklogRows({
       description={
         <span className="block space-y-1.5">
           {(quotaBlocked || overLimit) && !notice && (
-            <span className="block text-fg">{t("dataSync.books.quotaFull")}</span>
+            <span className="block text-fg">
+              {t(transport ? "dataSync.books.quotaFullTransport" : "dataSync.books.quotaFull")}
+            </span>
           )}
           {bookBacklog.map((row) => (
             <span key={row.bookId} className="block">

@@ -681,10 +681,13 @@
       "unverified": "Comprobando lo que ya está sincronizado",
       "failed": "La subida no terminó; se volverá a intentar",
       "rejectedQuota": "Espera a que haya sitio en tu biblioteca",
+      "rejectedQuotaTransport": "Espera a que haya espacio en el servidor de sincronización",
       "rejected": "No se pudo sincronizar; los detalles están en el registro de la app",
       "awaitingOtherDevice": "Esperando al dispositivo que tiene el archivo",
       "quotaFull": "El espacio de tu biblioteca está lleno. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que haya sitio.",
-      "rejectedTooLarge": "Demasiado grande para tu plan; se queda en este dispositivo"
+      "quotaFullTransport": "El servidor de sincronización no tiene espacio. La lectura, las notas y las descargas siguen funcionando; los libros nuevos esperan en este dispositivo hasta que el servidor tenga espacio.",
+      "rejectedTooLarge": "Demasiado grande para tu plan; se queda en este dispositivo",
+      "rejectedTooLargeTransport": "Más grande de lo que acepta el servidor de sincronización — se queda en este dispositivo"
     },
     "exportDialog": {
       "title": "Exportar una copia de seguridad",

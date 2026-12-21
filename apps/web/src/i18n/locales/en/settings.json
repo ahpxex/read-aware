@@ -681,10 +681,13 @@
       "unverified": "Checking what's already synced",
       "failed": "Didn't finish uploading — will try again",
       "rejectedQuota": "Waits for room in your library space",
+      "rejectedQuotaTransport": "Waits for room on the sync server",
       "rejected": "Couldn't be synced — details are in the app log",
       "awaitingOtherDevice": "Waiting for the device that has the file",
       "quotaFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
-      "rejectedTooLarge": "Too large for your plan — stays on this device"
+      "quotaFullTransport": "The sync server is out of space. Reading, notes and downloads keep working; new books wait on this device until the server has room.",
+      "rejectedTooLarge": "Too large for your plan — stays on this device",
+      "rejectedTooLargeTransport": "Larger than the sync server accepts — stays on this device"
     },
     "exportDialog": {
       "title": "Export a backup",

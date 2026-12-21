@@ -153,7 +153,7 @@ function TransportSyncRows({
         hint={t("dataSync.transport.manualHint")}
         onSyncNow={onSyncNow}
       />
-      <SyncBookBacklogRows bookBacklog={bookBacklog} error={bookBacklogError} />
+      <SyncBookBacklogRows backend="transport" bookBacklog={bookBacklog} error={bookBacklogError} />
       <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
       <SyncDisconnectDialog
         open={disconnectOpen}

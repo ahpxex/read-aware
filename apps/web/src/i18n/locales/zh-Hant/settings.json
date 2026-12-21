@@ -680,10 +680,13 @@
       "unverified": "正在核對已同步的內容",
       "failed": "上傳未完成，稍後會重試",
       "rejectedQuota": "等待書庫騰出空間",
+      "rejectedQuotaTransport": "等待同步伺服器騰出空間",
       "rejected": "無法同步，詳情已寫入應用程式日誌",
       "awaitingOtherDevice": "等待持有檔案的裝置",
       "quotaFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
-      "rejectedTooLarge": "超出目前方案的大小，留在此裝置"
+      "quotaFullTransport": "同步伺服器的空間已滿。閱讀、筆記和下載不受影響；新書會留在本裝置上，等伺服器有空間後再同步。",
+      "rejectedTooLarge": "超出目前方案的大小，留在此裝置",
+      "rejectedTooLargeTransport": "超出同步伺服器接受的大小——留在本裝置上"
     },
     "exportDialog": {
       "title": "匯出備份",

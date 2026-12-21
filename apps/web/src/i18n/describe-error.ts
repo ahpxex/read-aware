@@ -419,9 +419,14 @@ const TRANSPORT_SYNC_COPY: Record<string, CopyEntry> = {
   // The same words, another fix: a transport's server, credentials and
   // connection are its plugin's settings, and it has no ReadAware plan.
   [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false, action: TRANSPORT_SETTINGS },
-  [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false },
+  // A WebDAV server answers 507 (out of space) and 413 (too large) as these
+  // codes: limits of the reader's own server, not of a ReadAware plan.
+  [ERR_SYNC_QUOTA]: { key: "syncQuotaTransport", retryable: false },
+  [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLargeTransport", retryable: false },
+  // The reading-data ceiling is the relay's alone (`relay/record-quota-exceeded`,
+  // mapped in relay-client); no transport reports it. The entry only keeps a
+  // stray code from offering a ReadAware plan to a device that syncs without one.
   [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false },
-  [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false },
 };
 
 function describeEntry(entry: CopyEntry): ErrorDescription {

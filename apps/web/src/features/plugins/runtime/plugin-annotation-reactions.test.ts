@@ -41,8 +41,9 @@ test.each(["all", "book"] as const)(
       .answer("durable_job_list", [])
       .answer("annotations_page", (args: any) => {
         expect(args.input.bookId).toBe("book");
+        // A page carries the rows alone; a writer reads its revision through `annotation_inspect`.
         return {
-          items: [...records.values()].map((row) => ({ ...row.annotation, revision: row.revision })),
+          items: [...records.values()].map((row) => row.annotation),
           nextCursor: null,
           consistency: "live",
         };

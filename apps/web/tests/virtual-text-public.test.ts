@@ -5,6 +5,7 @@ import { bindVirtualBook } from "@/features/plugins/lib/virtual-books";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { getPersistedBookTextIndex } from "@/features/library/lib/book-text-store";
 import { BOOK_TEXT_COMMANDS, createBookTextIpc } from "./helpers/book-text-ipc";
+import { libraryBookRow } from "./fixtures/native-rows";
 import { installNativeShell } from "./helpers/native-shell";
 import { createBookTextPort } from "@/features/ai/agent/ports/book-text-port";
 
@@ -12,17 +13,31 @@ test("registered virtual content flows through public text tasks, plugin text st
   withDom(async () => {
     const bookId = crypto.randomUUID(),
       registryKey = "read-aware-virtual-books";
-    const history = new Map<string, string>(),
+    // Each plugin's one text-state document, as `plugin_documents` keeps it (32-hex revisions).
+    const history = new Map<
+        string,
+        { id: string; json: string; bookId: string | null; anchor: string | null; updatedAt: string; revision: string }
+      >(),
       bookText = createBookTextIpc();
-    const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
+    const row = libraryBookRow(bookId, { title: "Feed", format: "virtual", fileLocal: false });
+    let revisions = 0;
     const native = installNativeShell()
-      .answer("plugin_docs_get", ({ pluginId }: { pluginId: string }) =>
-        history.has(pluginId) ? { json: history.get(pluginId) } : null,
+      .answer("plugin_docs_get", ({ pluginId }: { pluginId: string }) => history.get(pluginId) ?? null)
+      .answer(
+        "plugin_docs_put",
+        (args: { pluginId: string; id: string; json: string; bookId?: string | null; anchor?: string | null }) => {
+          const revision = (++revisions).toString(16).padStart(32, "0");
+          history.set(args.pluginId, {
+            id: args.id,
+            json: args.json,
+            bookId: args.bookId ?? null,
+            anchor: args.anchor ?? null,
+            updatedAt: new Date().toISOString(),
+            revision,
+          });
+          return null;
+        },
       )
-      .answer("plugin_docs_put", ({ pluginId, json }: { pluginId: string; json: string }) => {
-        history.set(pluginId, json);
-        return null;
-      })
       .answer("library_get_book", row)
       .answer("library_load", [row])
       // Each promoted plugin recovers its durable jobs; these have none.

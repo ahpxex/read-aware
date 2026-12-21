@@ -11,6 +11,7 @@ if (process.env.BACKUP_READING_PROOF === "1") {
     lastAt: 1020,
     progress: null,
     positionAt: null,
+    positionCounter: null,
   };
   let pending = [{ ...bucket }];
   let failure: string | null = null;
@@ -62,7 +63,8 @@ if (process.env.BACKUP_READING_PROOF === "1") {
         pending.push(row);
       }
       if (command === "reading_session_accrue") row.ms += args.deltaMs;
-      else Object.assign(row, { progress: args.progress, positionAt: args.atEpochMs });
+      // A turn later than every position seen takes the wall clock and counter 0.
+      else Object.assign(row, { progress: args.progress, positionAt: args.atEpochMs, positionCounter: 0 });
       return row;
     }
     if (command === "reading_session_flush") {
@@ -86,12 +88,21 @@ if (process.env.BACKUP_READING_PROOF === "1") {
         throw { code: failure, message: "synthetic failure" };
       }
       pending = [];
+      // The committed rows as Rust's `EventRow` writes them: unset columns are null.
       return args.events.map((event: any) => ({
         ...event,
+        schemaVersion: event.schemaVersion ?? null,
+        aggregateType: event.aggregateType ?? null,
+        aggregateId: event.aggregateId ?? null,
+        actorId: event.actorId ?? null,
+        origin: event.origin ?? null,
+        createdAt: event.createdAt ?? null,
         payload: { ...event.payload, ms: 37, endedAt: 1037 },
       }));
     }
-    // The export write and task retirements: answers the flow does not read.
+    // The export write lands the file (`false` would be a cancelled picker).
+    if (command === "backup_export_write") return true;
+    // Task retirements answer nothing.
     return null;
   };
   const native = installNativeShell();

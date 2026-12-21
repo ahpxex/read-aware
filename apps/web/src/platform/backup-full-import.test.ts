@@ -6,8 +6,6 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
     releaseOpen = Promise.withResolvers<void>();
   const planning = Promise.withResolvers<void>(),
     releasePlan = Promise.withResolvers<void>();
-  const checkingRows = Promise.withResolvers<void>(),
-    releaseCheck = Promise.withResolvers<void>();
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   const native = installNativeShell()
     .answer("plugin:dialog|open", "/synthetic/source.age")
@@ -41,18 +39,6 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
         files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
         pluginPrograms: 0,
       };
-    })
-    .answer("backup_import_check_rows", async (args: any) => {
-      expect(Object.keys(args).sort()).toEqual(["expectedRevision", "taskId"]);
-      expect(args.expectedRevision).toBe("updated-revision");
-      checkingRows.resolve();
-      await releaseCheck.promise;
-      return { revision: "updated-revision", selectedSourceRows: 1, issues: 0, constraintsPassed: true };
-    })
-    .answer("backup_import_choose_rows", (args: any) => {
-      expect(Object.keys(args).sort()).toEqual(["request", "taskId"]);
-      expect(args.request.expectedRevision).toBe("fixed-revision");
-      return { revision: "updated-revision", changed: 1 };
     })
     .answer("backup_import_review", (args: any) => {
       expect(Object.keys(args).sort()).toEqual(["query", "taskId"]);

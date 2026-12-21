@@ -136,7 +136,7 @@ test("sync notifications follow committed projection commands, including partial
     await tick();
     native.answer("apply_remote_events", async () => {
       await gate.promise;
-      return { applied: 1, appended: 1, replayed: false };
+      return { applied: 1, appended: 1, replayed: false, deferred: false, dormant: 0 };
     });
     const applying = store.applyRemote([]);
     await tick();
@@ -150,7 +150,7 @@ test("sync notifications follow committed projection commands, including partial
     await expect(store.applyRemote([])).rejects.toMatchObject({ code: "db/locked" });
     await tick();
     expect(seen.length).toBe(2);
-    native.answer("apply_remote_events", { applied: 0, appended: 0, replayed: false });
+    native.answer("apply_remote_events", { applied: 0, appended: 0, replayed: false, deferred: false, dormant: 0 });
     await store.applyRemote([]);
     await tick();
     expect(seen.length).toBe(2);
@@ -158,23 +158,34 @@ test("sync notifications follow committed projection commands, including partial
     await store.stageRemote([], []);
     await tick();
     expect(seen.length).toBe(2);
-    native.answer("finalize_staged_events", 3);
+    native.answer("finalize_staged_events", null);
     await store.finalizeStaged();
     await tick();
     expect(seen.length).toBe(3);
-    native.answer("checkpoint_restore_bootstrap", {});
+    native.answer("checkpoint_restore_bootstrap", {
+      id: 1,
+      blobKey: "private-key",
+      schemaVersion: 1,
+      hlc: { wallMs: 1, counter: 0, deviceId: "remote" },
+      remoteSeq: 3,
+      eventCount: 3,
+      byteSize: 64,
+      origin: "remote",
+      published: true,
+      createdAt: "2026-12-01T10:00:00.000Z",
+    });
     await store.restoreBootstrapCheckpoint("private-key");
     await tick();
     expect(seen.length).toBe(4);
-    native.answer("sync_backfill_events", { replayed: false });
+    native.answer("sync_backfill_events", { appended: 0, cursor: 0, complete: false, replayed: false });
     await store.backfillEvents([], []);
     await tick();
     expect(seen.length).toBe(4);
-    native.answer("sync_backfill_events", { replayed: true });
+    native.answer("sync_backfill_events", { appended: 1, cursor: 1, complete: false, replayed: true });
     await store.backfillEvents([], []);
     await tick();
     expect(seen.length).toBe(5);
-    native.answer("sync_backfill_settle", { complete: true });
+    native.answer("sync_backfill_settle", { frontierSeq: 1, cursor: 1, complete: true });
     await store.settleBackfill();
     await tick();
     expect(seen.length).toBe(6);

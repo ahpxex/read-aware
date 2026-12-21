@@ -24,7 +24,7 @@ test("a command that answers in time resolves with its answer, and one that fail
   native.answer("android_update_check", { currentVersion: "0.9.0", version: "1.0.0" });
   expect(await invokeWithTimeout("android_update_check", 50)).toEqual({ currentVersion: "0.9.0", version: "1.0.0" });
 
-  native.fail("android_update_install", "update/download-failed", "connection reset");
+  native.fail("android_update_install", "update/network", "Download Android update: connection reset");
   const failure = await invokeWithTimeout("android_update_install", 50).catch((error: unknown) => error);
-  expect((failure as AppError).code).toBe("update/download-failed");
+  expect((failure as AppError).code).toBe("update/network");
 });

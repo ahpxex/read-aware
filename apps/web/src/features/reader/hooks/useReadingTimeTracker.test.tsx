@@ -24,11 +24,22 @@ test("reading time reaches the store in whole milliseconds, losing none of the c
   const native = installNativeShell()
     .answer("reading_sessions_pending", [])
     .answer("local_device_get", { deviceId: "device", lastHlcWallMs: null, lastHlcCounter: null })
-    .answer("reading_session_accrue", ({ deltaMs }: { deltaMs?: number }) => {
-      // Tauri refuses arguments its i64 cannot take before the command runs, with a bare string.
-      if (!Number.isSafeInteger(deltaMs)) throw `invalid args \`deltaMs\` for command \`reading_session_accrue\``;
-      return null;
-    });
+    // Tauri refuses a `deltaMs` its i64 cannot take before the command runs; the shell holds every
+    // call's arguments to the command's contract, so a fractional one fails this test at restore.
+    .answer(
+      "reading_session_accrue",
+      (args: { bookId: string; localDay: string; localHour: number; deltaMs: number; atEpochMs: number }) => ({
+        bookId: args.bookId,
+        localDay: args.localDay,
+        localHour: args.localHour,
+        ms: args.deltaMs,
+        startedAt: args.atEpochMs,
+        lastAt: args.atEpochMs,
+        progress: null,
+        positionAt: null,
+        positionCounter: null,
+      }),
+    );
   const stored = () => native.callsTo("reading_session_accrue").map((args) => (args as { deltaMs: number }).deltaMs);
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   const { readingTraces } = await import("../lib/reading-trace-runtime");

@@ -23,7 +23,7 @@ const gate = () => createExternalPurchaseGate(() => invoke<string | null>("app_s
 
 test("a storefront lookup that fails hides purchases for that ask, and the next ask looks again", async () => {
   const allowed = gate();
-  app.native.fail("app_store_storefront", "ipc/unknown", "the bridge dropped the call");
+  app.native.reject("app_store_storefront", "the bridge dropped the call");
   expect(await allowed()).toBe(false);
 
   app.native.answer("app_store_storefront", "USA");

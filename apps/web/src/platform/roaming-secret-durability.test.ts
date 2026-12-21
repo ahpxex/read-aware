@@ -40,15 +40,23 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     })
     .answer("restored_credentials_publish", (args: Args) => {
       const master = disk.get("sync.master-key");
-      if (!master) return { events: [], awaitingConnection: true };
+      if (!master) return { events: [], sources: {}, awaitingConnection: true };
       const published = args.events
         .filter((event) => obligations.has(event.payload.key.slice(7)))
         .map((event) => {
           const slot = event.payload.key.slice(7),
             value = disk.get(slot);
           obligations.delete(slot);
+          // The committed row as Rust's `EventRow` writes it: unset columns are null.
+          const row = event as typeof event & Record<string, unknown>;
           return {
             ...event,
+            schemaVersion: row.schemaVersion ?? null,
+            aggregateType: row.aggregateType ?? null,
+            aggregateId: row.aggregateId ?? null,
+            actorId: row.actorId ?? null,
+            origin: row.origin ?? null,
+            createdAt: row.createdAt ?? null,
             payload: {
               key: event.payload.key,
               value: value ? { sealed: sealSecret(fromBase64(master), slot, value) } : null,
@@ -56,7 +64,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
           };
         });
       events.push(...published);
-      return { events: published, awaitingConnection: false };
+      return { events: published, sources: {}, awaitingConnection: false };
     })
     .answer("local_device_get", { deviceId: "secret-proof", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("preferences_load_all", () => rows)
@@ -93,7 +101,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     saveAIConfig({ provider: "openai", apiKey: "synthetic-rejected", model: "test" });
     await tick();
     expect(secretEvents()).toHaveLength(0);
-    pending.shift()!.reject({ code: "fs/permission-denied", message: "synthetic failure" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await secrets.afterSecretWrites(() => {});
     await tick();
     expect(decoded()).toEqual([]);
@@ -107,7 +115,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     await tick();
     expect(decoded()).toEqual([]); // Drain waits for the accepted write queue, then publishes its latest durable value.
     expect(secrets.getDurableSecret(slot)).toBe("synthetic-first");
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await secrets.afterSecretWrites(() => {});
     await tick();
     expect(secrets.getSecret(slot)).toBe("synthetic-first");
@@ -115,7 +123,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
 
     secrets.deleteSecret(slot);
     await tick();
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await secrets.afterSecretWrites(() => {});
     expect(decoded()).toEqual(["synthetic-first"]);
     secrets.deleteSecret(slot);
@@ -143,7 +151,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     await tick();
     expect(finished).toBe(false);
     expect(changed).toEqual([]);
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await refresh;
     expect(changed).toEqual([]);
     expect(secrets.getSecret(slot)).toBe("");
@@ -163,7 +171,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     const catchup = roaming.republishRoamingSecrets();
     await tick();
     expect(decoded()).toEqual(["synthetic-first", null]);
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await catchup;
     await tick();
     expect(decoded()).toEqual(["synthetic-first", null, "synthetic-remote"]);
@@ -174,7 +182,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     pending.shift()!.resolve();
     await tick();
     expect(decoded().at(-1)).toBe("synthetic-remote");
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await secrets.afterSecretWrites(() => {});
     await tick();
     expect(decoded().at(-1)).toBe("synthetic-old-master");
@@ -205,7 +213,7 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
     pending.shift()!.resolve();
     await tick();
     expect(pending[0].key).toBe(second);
-    pending.shift()!.reject({ code: "fs/permission-denied" });
+    pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
     await tick();
     expect(pending[0]?.key).toBe(second);
     pending.shift()!.resolve();
@@ -234,8 +242,8 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
       hold = true;
       const result = connect().catch((error) => error);
       await tick();
-      pending.shift()!.reject({ code: "fs/permission-denied" });
-      expect((await result).code).toBe("fs/permission-denied");
+      pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
+      expect((await result).code).toBe("fs/permission");
       expect(native.calls.slice(start).map((call) => call.command)).toEqual(["secret_set"]);
       expect(pending).toHaveLength(0);
     }

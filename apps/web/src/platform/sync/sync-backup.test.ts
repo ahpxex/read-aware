@@ -78,7 +78,7 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
     .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     .answer("user_fonts_removal_backlog", [])
     .answer("user_font_blob_backlog", [])
-    .answer("sync_outbox_counts", { events: 0, blobs: 0 })
+    .answer("sync_outbox_counts", { events: 0, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 })
     .answer("local_device_get", { deviceId: "sync-backup", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("get_blob", (args: any) => blobs.get(args.key) ?? new ArrayBuffer(0))
     .answer("get_blob_info", (args: any) =>

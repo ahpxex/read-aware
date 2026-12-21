@@ -169,7 +169,19 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
     await backup;
     holds.clear();
     await expect(migration.importKvConversationsIntoSqlite("bad JSON")).rejects.toThrow("not valid JSON");
-    memoryRows = [{ id: "memory" }];
+    // A memory as the WebView's own store kept it before SQLite.
+    memoryRows = [
+      {
+        id: "memory",
+        scope: "global",
+        kind: "preference",
+        content: "Prefers short chapters",
+        importance: 0.5,
+        evidenceCount: 1,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ];
     holds.add("memory_put");
     const imported = migration.importWebviewMemoriesIntoSqlite().catch((error) => error);
     let memoryCaptured = false;
@@ -178,7 +190,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
     });
     await tick();
     expect(memoryCaptured).toBe(false);
-    take("memory_put").reject({ code: "db/locked" });
+    take("memory_put").reject({ code: "db/locked", message: "database is locked" });
     expect(await imported).toMatchObject({ code: "db/locked" });
     await capture;
     expect(closedDatabases).toBe(1);
@@ -204,7 +216,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
     take("plugin_docs_put").resolve();
     await tick();
     expect(captured).toBe(false);
-    take("reading_time_import").reject({ code: "db/locked" });
+    take("reading_time_import").reject({ code: "db/locked", message: "database is locked" });
     await work;
     await backup;
     expect(cleared).toEqual(["read-aware-vocabulary"]);

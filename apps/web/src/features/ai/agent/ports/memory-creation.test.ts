@@ -23,11 +23,14 @@ const existing: MemoryRecord = {
   content: "Fact",
   importance: 0.5,
   evidenceCount: 1,
+  pinned: false,
+  status: "active",
   createdAt: "now",
   updatedAt: "now",
 };
 function fixture() {
-  own(spyOn(events, "mintEventRows").mockResolvedValue([]));
+  // The promotion event is minted as the app mints it, stamped with this install.
+  native.answer("local_device_get", { deviceId: "device-test", lastHlcWallMs: null, lastHlcCounter: null });
   const broadcast = own(spyOn(events, "broadcastDomainEventDrafts").mockImplementation(() => {}));
   native.answer("memory_create", { inserted: false, memory: existing });
   return { broadcast, port: createMemoryPort() };

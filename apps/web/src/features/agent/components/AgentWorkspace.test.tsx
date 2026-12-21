@@ -354,9 +354,23 @@ test("deleting the open thread while its reply streams stops the turn, then clea
   app.native.answer("ai_chat_commit", accept);
   app.native.answer("ai_chat_list", () => [
     ...(store["thread-shelf"]
-      ? [{ id: "thread-shelf", title: "Who wrote Refactoring?", updatedAt: today, messageCount: 1 }]
+      ? [
+          {
+            id: "thread-shelf",
+            title: "Who wrote Refactoring?",
+            updatedAt: today,
+            messageCount: 1,
+            preview: "Who wrote Refactoring?",
+          },
+        ]
       : []),
-    { id: "thread-novels", title: "Sort the novels by genre", updatedAt: today, messageCount: 2 },
+    {
+      id: "thread-novels",
+      title: "Sort the novels by genre",
+      updatedAt: today,
+      messageCount: 2,
+      preview: "Sort the novels by genre",
+    },
   ]);
   await openThread("thread-shelf");
   await send("Who wrote Refactoring?");
@@ -783,7 +797,8 @@ test("a message a plugin proposes names the plugin, not its id", async () => {
   }
 });
 
-const summary = (id: string, title: string) => ({ id, title, updatedAt: at, messageCount: 2 });
+/** A thread as `ai_chat_list` lists it: its first question is both its preview and, here, its title. */
+const summary = (id: string, title: string) => ({ id, title, updatedAt: at, messageCount: 2, preview: title });
 /** The two threads the draft tests move between, read from the store and listed in the palette. */
 function waldenAndDune(prefix: string) {
   const walden = `thread-${prefix}-walden`;

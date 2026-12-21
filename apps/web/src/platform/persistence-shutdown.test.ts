@@ -109,7 +109,17 @@ if (process.env.PERSISTENCE_SHUTDOWN_PROOF === "1") {
     expect(observed).not.toContain("secret:ai-api-key.proof");
     // Native code owns sealing and atomic marker retirement. This host check proves
     // shutdown waits for that receipt and the event observer it subsequently starts.
-    credential.resolve({ events, awaitingConnection: false });
+    // The committed rows as Rust's `EventRow` writes them: unset columns are null.
+    const committed = (credential.args.events as Record<string, unknown>[]).map((event) => ({
+      ...event,
+      schemaVersion: event.schemaVersion ?? null,
+      aggregateType: event.aggregateType ?? null,
+      aggregateId: event.aggregateId ?? null,
+      actorId: event.actorId ?? null,
+      origin: event.origin ?? null,
+      createdAt: event.createdAt ?? null,
+    }));
+    credential.resolve({ events: committed, sources: {}, awaitingConnection: false });
     await tick();
     expect(closed).toBe(false);
     expect(observed).toContain("secret:ai-api-key.proof");
@@ -146,7 +156,7 @@ if (process.env.PERSISTENCE_SHUTDOWN_PROOF === "1") {
       return receipt;
     });
     await tick();
-    take("secret_set").reject({ code: "db/locked" });
+    take("secret_set").reject({ code: "db/locked", message: "database is locked" });
     expect((await failed).code).toBe("db/locked");
     expect(secrets.getSecret("ai-api-key.failed")).toBe("");
     await tick();

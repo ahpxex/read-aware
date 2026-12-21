@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
 import { LibraryWorkspace } from "../components/LibraryWorkspace";
@@ -73,36 +74,31 @@ const walden = new File([new Uint8Array([80, 75, 3, 4])], "walden.epub", { type:
 
 /** A `books` row as the store serves it once the import committed. */
 function importedRow(id: string): LibraryBookRow {
-  return {
-    id,
+  return libraryBookRow(id, {
     title: "Walden",
     author: "Henry David Thoreau",
-    format: "epub",
     fileName: walden.name,
     mimeType: walden.type,
     fileSize: walden.size,
-    metadataStatus: "settled",
-    coverStatus: "none",
-    coverBlobKey: null,
-    coverLocal: false,
-    coverVersion: null,
-    shownCover: null,
-    fileLocal: true,
-    annotationCount: 0,
     createdAt: "2026-12-21T10:00:00.000Z",
     updatedAt: "2026-12-21T10:00:00.000Z",
-    lastOpenedAt: null,
-    progressPercent: 0,
-    readingStatus: "unread",
-    progress: null,
-  };
+  });
 }
 
 /** The store takes an import: staged, committed, then read back by its id. */
 function storeImports() {
   app.native.answer("library_begin_import", null);
-  app.native.answer("put_blob", { created: true });
-  app.native.answer("library_import", { status: "imported", cover: "none", metadataDeferred: false, events: [] });
+  app.native.answer("put_blob", {
+    sha256: "8dcc7e601606217f3b754766511182a916b17e9a26a94c9d887104eba92e9bb2",
+    byteSize: walden.size,
+  });
+  app.native.answer("library_import", ({ request }: { request: { bookId: string } }) => ({
+    status: "imported",
+    book: importedRow(request.bookId),
+    cover: "none",
+    metadataDeferred: false,
+    events: [],
+  }));
   app.native.answer("library_get_book", ({ id }: { id: string }) => importedRow(id));
   app.native.answer("library_finish_import", null);
 }

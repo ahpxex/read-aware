@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act, useState } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { libraryBooksAtom, type LibraryBook, type LibraryBookRow } from "@/features/library";
 // The shelf as `App` reads it: the controller and its readiness are not part of the library's public surface.
@@ -35,29 +36,7 @@ beforeEach(async () => {
 });
 afterEach(() => app.cleanup());
 
-const walden: LibraryBookRow = {
-  id: "walden",
-  title: "Walden",
-  author: "Henry David Thoreau",
-  format: "epub",
-  fileName: "walden.epub",
-  mimeType: "application/epub+zip",
-  fileSize: 1024,
-  metadataStatus: "settled",
-  coverStatus: "none",
-  coverBlobKey: null,
-  coverLocal: false,
-  coverVersion: null,
-  shownCover: null,
-  fileLocal: true,
-  annotationCount: 0,
-  createdAt: "2026-12-01T10:00:00.000Z",
-  updatedAt: "2026-12-01T10:00:00.000Z",
-  lastOpenedAt: null,
-  progressPercent: 0,
-  readingStatus: "unread",
-  progress: null,
-};
+const walden: LibraryBookRow = libraryBookRow("walden", { title: "Walden", author: "Henry David Thoreau" });
 
 /** A reply's card for Walden, over the shelf as `App` reads it. */
 function ChatWithShelf() {

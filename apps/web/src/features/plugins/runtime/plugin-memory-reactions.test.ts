@@ -31,6 +31,8 @@ test.each(["all", "book"] as const)(
           content: "initial",
           importance: 0.5,
           evidenceCount: 1,
+          pinned: false,
+          status: "active",
           createdAt: "now",
           updatedAt: "now",
         },

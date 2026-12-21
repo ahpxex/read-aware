@@ -16,6 +16,7 @@ import { localKV } from "@/platform/local-store";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
 import type { InstalledPlugin, PluginManifest } from "../lib/plugin-types";
 import { installPluginFiles, shutdownPlugins } from "../runtime/plugin-host";
+import type { PluginUpdateJournal } from "../runtime/plugin-update-journal";
 import { installedPluginsAtom, pluginInstallConsentAtom } from "../state/plugin-store";
 import { useOutdatedPluginUpdates } from "../hooks/useOutdatedPluginUpdates";
 import { PluginActivationError } from "./PluginActivationError";
@@ -122,6 +123,7 @@ function marketplace(): Marketplace {
  */
 function pluginFiles() {
   const staged = new Map<string, string>();
+  const journals = new Map<string, PluginUpdateJournal>();
   app.native
     .answer("plugins_stage_files", ({ id, files }: { id: string; files: Array<{ path: string; content: string }> }) => {
       const manifest = files.find((file) => file.path === "manifest.json")!.content;
@@ -135,22 +137,40 @@ function pluginFiles() {
       documents: [],
       schema: null,
     }))
-    .answer("plugins_update_begin", (args: { pluginId: string; updateId: string; candidateToken: string | null }) => ({
-      ...args,
-      hadPrevious: false,
-      baseline: { pluginId: args.pluginId, kv: {}, documents: [], schema: null },
-      phase: "prepared",
-      accepted: null,
-    }))
+    .answer("plugins_update_begin", (args: { pluginId: string; updateId: string; candidateToken: string | null }) => {
+      const journal: PluginUpdateJournal = {
+        ...args,
+        hadPrevious: false,
+        baseline: { pluginId: args.pluginId, kv: {}, documents: [], schema: null },
+        phase: "prepared",
+        accepted: null,
+      };
+      journals.set(args.updateId, journal);
+      return journal;
+    })
     .answer("plugins_commit_candidate", ({ token }: { token: string }) => ({
       id: JSON.parse(staged.get(token)!).id,
       manifest: staged.get(token)!,
+      builtin: false,
     }))
-    .answer("plugins_update_accept", (args: { updateId: string }) => ({
-      updateId: args.updateId,
-      phase: "accepted",
-      accepted: { kv: {}, documents: [], schema: null },
-    }))
+    // The native side answers with the whole journal, now accepted with the
+    // plugin's data as the host expected it.
+    .answer(
+      "plugins_update_accept",
+      (args: { updateId: string; expectedKv: Record<string, string>; expectedSchema?: string | null }) => {
+        const journal = journals.get(args.updateId)!;
+        return {
+          ...journal,
+          phase: "accepted",
+          accepted: {
+            pluginId: journal.pluginId,
+            kv: args.expectedKv,
+            documents: [],
+            schema: args.expectedSchema ?? null,
+          },
+        };
+      },
+    )
     .answer("plugins_update_finish", null)
     .answer("plugins_discard_candidate", null);
 }

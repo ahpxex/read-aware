@@ -94,6 +94,18 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   const { durableWrites } = await import("./write-settlement");
   const { onAppEvent } = await import("./app-events");
   const tick = () => Bun.sleep(0);
+  // The events `restored_credentials_publish` committed, as Rust's `EventRow`
+  // writes them: every optional column present, `null` when unset.
+  const published = (events: Record<string, unknown>[]) =>
+    events.map((event) => ({
+      ...event,
+      schemaVersion: event.schemaVersion ?? null,
+      aggregateType: event.aggregateType ?? null,
+      aggregateId: event.aggregateId ?? null,
+      actorId: event.actorId ?? null,
+      origin: event.origin ?? null,
+      createdAt: event.createdAt ?? null,
+    }));
   const take = (command: string) => {
     const index = pending.findIndex((item) => item.command === command);
     expect(index).toBeGreaterThanOrEqual(0);
@@ -136,7 +148,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
     expect(captured).toBe(false);
     const publication = take("restored_credentials_publish");
     expect(JSON.stringify(publication.args)).not.toContain("synthetic");
-    publication.resolve({ events: publication.args.events, awaitingConnection: false });
+    publication.resolve({ events: published(publication.args.events), sources: {}, awaitingConnection: false });
     await backup;
     expect(captured).toBe(true);
     expect(durableWrites.size).toBe(0);
@@ -172,7 +184,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
     controller.abort();
     await tick();
     expect(captured).toBe(false);
-    nativeWrite.resolve({ changed: true, revision: "next", persistence: "event-log" });
+    nativeWrite.resolve({ entityId: "e", canonicalId: "e", changed: true, revision: "next" });
     expect(await write).toMatchObject({ changed: true });
     await tick();
     expect(captured).toBe(false);

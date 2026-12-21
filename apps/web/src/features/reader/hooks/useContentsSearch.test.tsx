@@ -9,6 +9,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { EngineAPI } from "@foliate/engine-api";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { flushLocalKV, localKV } from "@/platform/local-store";
@@ -92,7 +93,7 @@ async function reopen(bookId: string, query: string) {
 
 /** A feed plugin whose single source is the virtual book `bookId`. */
 async function feedBook(bookId: string, html: string) {
-  const record = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
+  const record = libraryBookRow(bookId, { title: "Feed", format: "virtual", fileLocal: false });
   // The shelf reads the library again when a book's content changes.
   app.native.answer("library_get_book", record).answer("library_load", [record]);
   const plugin = buildPluginContext(

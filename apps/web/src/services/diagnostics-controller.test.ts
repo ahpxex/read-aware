@@ -151,7 +151,10 @@ test("settings diagnostics and actor diagnostics share the same native verificat
     await Promise.resolve();
     expect(native.calls.map((call) => call.command)).toEqual(["verify_projections"]);
     gate.resolve(flight);
-    expect(await settings).toBe(flight);
+    // The report crosses the bridge as JSON, so settings holds a copy of the
+    // native answer, stamped with its origin, rather than the object itself.
+    expect(await settings).toEqual(flight);
+    expect(eventCause(await settings)).toEqual(actorCause(origin));
     expect(await actor).toMatchObject({ onlyLiveRows: 2, onlyReplayedRows: 4 });
     expect(eventCause(await actor)).toEqual(actorCause(origin));
   } finally {

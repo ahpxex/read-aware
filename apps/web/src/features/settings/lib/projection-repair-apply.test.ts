@@ -36,7 +36,7 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
       calls++;
       await native.promise;
       if (fail) throw { code: "db/error", message: "transaction rolled back" };
-      return { eventsReplayed: 4, rows: { privateTable: 2 } };
+      return { eventsReplayed: 4, eventsApplied: 4, eventsDormant: 0, rows: { privateTable: 2 }, checkpoint: null };
     });
     const { applyProjectionRepair } = await import("./projection-repair-apply");
     const accepted = Promise.withResolvers<void>();

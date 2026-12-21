@@ -11,11 +11,25 @@
  * the list: native traffic a flow causes is part of what the test states.
  * It is not a second store: the answers are the test's fixtures, not a model
  * of `crates/store`, whose behaviour its own Rust tests and the desktop e2e
- * suites cover.
+ * suites cover. But it holds them to the desktop app's IPC contract
+ * (`native-contract.ts`, generated from the Rust commands): answering or
+ * failing a command the app does not register throws, so does an answer whose
+ * shape the command never sends or a failure code no native code sends, and
+ * every call the app makes is checked against what the command reads. A
+ * function answer's result and the calls are checked as they happen, and
+ * `restore()` fails the test with each mismatch, field by field.
  */
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import { emit as emitEvent } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  argumentProblems,
+  checkFailure,
+  commandContract,
+  isPluginCommand,
+  resultProblems,
+  wire,
+} from "./native-contract";
 
 /**
  * One call the app made, with the arguments it passed and the headers it sent
@@ -27,11 +41,26 @@ export type NativeCall = { command: string; args: InvokeArgs | undefined; header
 export type NativeShell = {
   /**
    * What `command` returns from now on: a value, or a function of the call's
-   * arguments (async allowed; a throw rejects the call).
+   * arguments (async allowed; a throw rejects the call, and must be what the
+   * command fails with, `{ code, message }`, or a `LostReply`). The value must be one the
+   * command can answer (`undefined` is the `null` of a command without a
+   * result), and reaches the app as it would over the bridge: as JSON, or as
+   * an `ArrayBuffer` for raw bytes.
    */
   answer(command: string, answer: unknown): NativeShell;
-  /** `command` fails from now on as a Rust command does, which the app's seam turns into an `IpcError`. */
+  /**
+   * `command` fails from now on as a Rust command does (`{ code, message }`),
+   * which the app's seam turns into an `IpcError`. The command must be able
+   * to fail, and `code` must be one the native side sends.
+   */
   fail(command: string, code: string, message?: string): NativeShell;
+  /**
+   * Calls to `command` are refused from now on before any command code runs,
+   * with a bare message: the bridge dropping the call, or a Tauri plugin's
+   * own error (plugins fail with text). The app's seam reports it as
+   * `ipc/unknown`.
+   */
+  reject(command: string, message: string): NativeShell;
   /**
    * Drops the test's answer for `command`: a command goes back to unanswered,
    * one of Tauri's event plugin (`plugin:event|listen`) back to the shell's
@@ -59,6 +88,24 @@ export type NativeLog = { level: number; message: string };
 
 /** What the shell rejects an unanswered command with. */
 export const UNANSWERED = "test/unanswered";
+
+/**
+ * What a function answer throws when the command ran but its reply never
+ * reached the app: the bridge hands the app a bare message instead, which the
+ * app's seam reports as `ipc/unknown`. Unlike `native.reject`, whatever the
+ * answer did before throwing has happened, as a command that committed
+ * before its reply was lost has.
+ */
+export class LostReply {
+  constructor(readonly message: string) {}
+}
+
+/** A coded failure, as a Rust command rejects. */
+function isCodedFailure(value: unknown): value is { code: string; message: string } {
+  if (typeof value !== "object" || value === null) return false;
+  const { code, message } = value as { code?: unknown; message?: unknown };
+  return typeof code === "string" && typeof message === "string" && Object.keys(value).length === 2;
+}
 
 /**
  * Tauri's own plugins the shell serves itself: events (`listen`, `emit`,
@@ -94,6 +141,8 @@ export function installNativeShell(): NativeShell {
   const answers = new Map<string, (args: InvokeArgs | undefined) => Promise<unknown>>();
   const calls: NativeCall[] = [];
   const unanswered: string[] = [];
+  /** Where the app or a test's answers disagreed with the IPC contract. */
+  const violations: string[] = [];
   const logs: NativeLog[] = [];
   // Tauri's mock hands its callback no options; the invoke below sets the
   // headers of the call it passes on, which the mock reaches synchronously.
@@ -107,6 +156,14 @@ export function installNativeShell(): NativeShell {
         const { level, message } = args as { level: number; message: string };
         logs.push({ level, message });
         return null;
+      }
+      if (!isPluginCommand(command)) {
+        try {
+          const problems = argumentProblems(command, args);
+          if (problems.length > 0) violations.push(`the app called ${command} with ${list(problems)}`);
+        } catch (error) {
+          violations.push(`the app called ${(error as Error).message}`);
+        }
       }
       const answer = answers.get(command);
       if (answer) return answer(args);
@@ -143,11 +200,55 @@ export function installNativeShell(): NativeShell {
 
   const shell: NativeShell = {
     answer(command, answer) {
-      answers.set(command, async (args) => (typeof answer === "function" ? answer(args ?? {}) : answer));
+      if (isPluginCommand(command)) {
+        answers.set(command, async (args) => (typeof answer === "function" ? answer(args ?? {}) : answer));
+        return shell;
+      }
+      commandContract(command);
+      if (typeof answer !== "function") {
+        const problems = resultProblems(command, answer);
+        if (problems.length > 0) throw new Error(`${command} never answers this: ${list(problems)}`);
+        answers.set(command, async () => wire(answer));
+        return shell;
+      }
+      answers.set(command, async (args) => {
+        let value: unknown;
+        try {
+          value = await answer(args ?? {});
+        } catch (failure) {
+          if (failure instanceof LostReply) throw failure.message;
+          if (!isCodedFailure(failure)) {
+            violations.push(
+              `a test answer for ${command} threw ${JSON.stringify(failure) ?? String(failure)}: a command fails with { code, message } (native.fail), or its reply is a LostReply`,
+            );
+          } else {
+            try {
+              checkFailure(command, failure.code);
+            } catch (error) {
+              violations.push((error as Error).message);
+            }
+          }
+          throw failure;
+        }
+        const problems = resultProblems(command, value);
+        if (problems.length > 0)
+          violations.push(`a test answer for ${command} is not what it answers: ${list(problems)}`);
+        return wire(value);
+      });
       return shell;
     },
     fail(command, code, message = code) {
+      if (isPluginCommand(command))
+        throw new Error(
+          `${command} belongs to a Tauri plugin, which fails with text: use native.reject(command, message)`,
+        );
+      checkFailure(command, code);
       answers.set(command, () => Promise.reject({ code, message }));
+      return shell;
+    },
+    reject(command, message) {
+      if (!isPluginCommand(command)) commandContract(command);
+      answers.set(command, () => Promise.reject(message));
       return shell;
     },
     forget(command) {
@@ -171,11 +272,19 @@ export function installNativeShell(): NativeShell {
         Reflect.deleteProperty(host, "__TAURI_INTERNALS__");
         Reflect.deleteProperty(host, "__TAURI_EVENT_PLUGIN_INTERNALS__");
       }
-      if (unanswered.length > 0)
-        throw new Error(
-          `The app called native commands the test did not answer: ${[...new Set(unanswered)].join(", ")}`,
-        );
+      const failures = [
+        ...(unanswered.length > 0
+          ? [`The app called native commands the test did not answer: ${[...new Set(unanswered)].join(", ")}`]
+          : []),
+        ...[...new Set(violations)].map((violation) => `IPC contract: ${violation}`),
+      ];
+      if (failures.length > 0) throw new Error(failures.join("\n"));
     },
   };
   return shell;
+}
+
+/** Problems as an indented list under the line that names them. */
+function list(problems: string[]): string {
+  return problems.length === 1 ? problems[0]! : `\n  ${problems.join("\n  ")}`;
 }

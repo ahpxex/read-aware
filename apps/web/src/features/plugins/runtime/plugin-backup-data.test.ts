@@ -151,7 +151,7 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     expect(finished).toBe(false);
     expect(drained).toBe(false);
     expect(pending).toHaveLength(1);
-    pending.shift()!.reject({ code: "db/locked" });
+    pending.shift()!.reject({ code: "db/locked", message: "database is locked" });
     expect((await write).code).toBe("db/locked");
     expect((await drain).code).toBe("db/locked");
     expect((await backup).message).toBe("cancelled");

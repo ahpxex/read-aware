@@ -7,9 +7,10 @@
  * (`useFinishedToggle`, for the reading session it is given).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
-import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { LibraryBook, LibraryBookRow } from "@/features/library/lib/library-types";
 import { useFinishedToggle } from "../hooks/useFinishedToggle";
 import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
 
@@ -21,30 +22,23 @@ beforeEach(async () => {
 });
 afterEach(() => app.cleanup());
 
+/** The book's row as the store answers it (`library_get_book`). */
+const row = (id: string, title: string, readingStatus: LibraryBookRow["readingStatus"]): LibraryBookRow =>
+  libraryBookRow(id, {
+    title,
+    author: "Frank Herbert",
+    fileSize: 1,
+    createdAt: "2026-12-20",
+    updatedAt: "2026-12-20",
+    progressPercent: 100,
+    readingStatus,
+  });
+/** The book as the reader holds it: the store's row with its cover resolved. */
 const book = (id: string, title: string, readingStatus: LibraryBook["readingStatus"]): LibraryBook => ({
-  id,
-  title,
-  author: "Frank Herbert",
-  format: "epub",
-  fileName: `${id}.epub`,
-  mimeType: "application/epub+zip",
-  fileSize: 1,
-  coverStatus: "none",
-  coverBlobKey: null,
-  coverLocal: false,
-  coverVersion: null,
-  fileLocal: true,
-  annotationCount: 0,
-  createdAt: "2026-12-20",
-  updatedAt: "2026-12-20",
-  lastOpenedAt: null,
-  progressPercent: 100,
-  readingStatus,
-  progress: null,
-  progressObservedAt: null,
-  progressObservedCounter: null,
+  ...row(id, title, readingStatus),
   coverUrl: null,
 });
+const duneRow = row("book-dune", "Dune", "reading");
 const dune = book("book-dune", "Dune", "reading");
 
 function CompletionHarness({ book, sessionId = "session-1" }: { book: LibraryBook; sessionId?: string }) {
@@ -80,7 +74,7 @@ function committed() {
 
 test("two quick toggles the store both refuses leave the book as the store has it, and each says why", async () => {
   app.native.answer("annotations_list", []);
-  app.native.answer("library_get_book", dune);
+  app.native.answer("library_get_book", duneRow);
   const held = heldCommits();
   await app.render(<CompletionHarness book={dune} />);
 
@@ -110,7 +104,7 @@ test("two quick toggles the store both refuses leave the book as the store has i
 
 test("each reading starts from the book's own record, not from the book the reader held before", async () => {
   app.native.answer("annotations_list", []);
-  app.native.answer("library_get_book", dune);
+  app.native.answer("library_get_book", duneRow);
   app.native.answer("commit_events", { appended: 1, applied: 1 });
   await app.render(<CompletionHarness book={dune} sessionId="session-1" />);
   await app.user.click(await app.screen.findByRole("button", { name: "Mark as finished" }));
@@ -130,7 +124,7 @@ test("each reading starts from the book's own record, not from the book the read
 
 test("a toggle the store keeps stays, and the last page tells the reader nothing went wrong", async () => {
   app.native.answer("annotations_list", []);
-  app.native.answer("library_get_book", dune);
+  app.native.answer("library_get_book", duneRow);
   app.native.answer("commit_events", { appended: 1, applied: 1 });
   await app.render(<CompletionHarness book={dune} />);
 

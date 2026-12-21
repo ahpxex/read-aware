@@ -93,7 +93,7 @@ test("cover preparation may await backup, but file persistence and its verdict d
   native.answer("library_put_cover", async () => {
     entered.resolve();
     await release.promise;
-    return { coverBlobKey: `cover:${f.book.id}` };
+    return { coverBlobKey: `cover:${f.book.id}`, sha256: "hash" };
   });
   const work = enrichFromOpenBook(f.book, parsed);
   await entered.promise;

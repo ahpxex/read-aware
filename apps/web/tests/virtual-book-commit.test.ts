@@ -3,12 +3,14 @@ import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { localKV, flushLocalKV } from "@/platform/local-store";
 import { getVirtualBookBinding, recoverVirtualBookBindings } from "@/features/plugins/lib/virtual-books";
 import type { EventRowWire } from "@/platform/domain-events";
+import type { LibraryBookRow } from "@/features/library/lib/library-types";
+import { libraryBookRow } from "./fixtures/native-rows";
 import { installNativeShell } from "./helpers/native-shell";
 
 test("public virtual creation waits for its atomic receipt, coalesces duplicate binding calls, isolates owners and recovers orphan metadata", async () => {
   const key = "read-aware-virtual-books",
     kv = new Map<string, string>();
-  const books = new Map<string, { id: string; title: string; format: string; coverStatus: string }>();
+  const books = new Map<string, LibraryBookRow>();
   let reject = false,
     creates = 0,
     release: (() => void) | undefined;
@@ -37,12 +39,14 @@ test("public virtual creation waits for its atomic receipt, coalesces duplicate 
       const events = args.events as EventRowWire[];
       const event = events[0]!;
       expect(event.type).toBe("book.imported");
-      books.set(args.bookId as string, {
-        id: args.bookId as string,
-        title: (event.payload as { title: string }).title,
-        format: "virtual",
-        coverStatus: "none",
-      });
+      books.set(
+        args.bookId as string,
+        libraryBookRow(args.bookId as string, {
+          title: (event.payload as { title: string }).title,
+          format: "virtual",
+          fileLocal: false,
+        }),
+      );
       kv.set(key, args.replacementRegistry as string);
       return { appended: 2, applied: 2 };
     })

@@ -1,7 +1,7 @@
 import type { PluginUpdateJournal } from "./plugin-update-journal";
 import type { SandboxedPlugin } from "./plugin-worker-host";
 import { afterAll, expect, spyOn, test } from "bun:test";
-import { installNativeShell } from "@tests/helpers/native-shell";
+import { installNativeShell, LostReply } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   const { getDefaultStore } = await import("jotai");
@@ -134,7 +134,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
       journals.set(journal.updateId, journal);
       if (loseBeginReply) {
         loseBeginReply = false;
-        throw { code: "ipc/unknown", message: "reply lost after preparation" };
+        throw new LostReply("reply lost after preparation");
       }
       return structuredClone(journal);
     }
@@ -158,7 +158,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
         journal.accepted = snapshot();
         if (loseAcceptReply) {
           loseAcceptReply = false;
-          throw { code: "ipc/unknown", message: "reply lost after commit" };
+          throw new LostReply("reply lost after commit");
         }
       }
       return structuredClone(journal);
@@ -178,7 +178,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
       return;
     }
     if (command === "plugins_stage_files") return { id, token: "candidate-proof", manifest: JSON.stringify(candidate) };
-    if (command === "plugins_commit_candidate") return { id, manifest: JSON.stringify(candidate) };
+    if (command === "plugins_commit_candidate") return { id, manifest: JSON.stringify(candidate), builtin: false };
     if (command === "plugin_data_snapshot") return snapshot();
     if (command === "plugins_discard_candidate") return;
     // A roaming refresh backfills the credentials still unpublished; there are none.

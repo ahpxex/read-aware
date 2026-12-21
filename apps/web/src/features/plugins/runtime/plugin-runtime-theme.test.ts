@@ -42,7 +42,7 @@ function fixture(permissions = manifest.permissions) {
   return runtime;
 }
 function images() {
-  native.answer("resource_open_plugin_asset", { id: "native" });
+  native.answer("resource_open_plugin_asset", { id: "native", size: 4, name: "picture.png", mimeType: "image/png" });
   const open = spyOn(ResourceOwner.prototype, "importAsset").mockImplementation(async (read) => {
     await read();
     return {

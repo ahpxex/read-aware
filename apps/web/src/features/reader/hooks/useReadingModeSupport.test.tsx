@@ -7,6 +7,7 @@
  * (`book-text-changed`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
@@ -23,30 +24,18 @@ const SHA = "a".repeat(64);
 
 /** The PDF in the library, its file on this device. */
 function storePdf() {
-  app.native.answer("library_get_book", ({ id }: { id: string }) => ({
-    id,
-    title: "Field Notes",
-    author: "",
-    format: "pdf",
-    fileName: "field-notes.pdf",
-    mimeType: "application/pdf",
-    fileSize: 1,
-    coverStatus: "none",
-    coverBlobKey: null,
-    coverLocal: false,
-    coverVersion: null,
-    fileLocal: true,
-    annotationCount: 0,
-    createdAt: "2026-12-20",
-    updatedAt: "2026-12-20",
-    lastOpenedAt: null,
-    progressPercent: 0,
-    readingStatus: "unread",
-    progress: null,
-    progressObservedAt: null,
-    progressObservedCounter: null,
-  }));
-  app.native.answer("get_blob_info", { key: `bookfile:${BOOK}`, sha256: SHA, size: 1 });
+  app.native.answer("library_get_book", ({ id }: { id: string }) =>
+    libraryBookRow(id, {
+      title: "Field Notes",
+      format: "pdf",
+      fileName: "field-notes.pdf",
+      mimeType: "application/pdf",
+      fileSize: 1,
+      createdAt: "2026-12-20",
+      updatedAt: "2026-12-20",
+    }),
+  );
+  app.native.answer("get_blob_info", { sha256: SHA, byteSize: 1, mimeType: "application/pdf" });
 }
 
 /** The book's text as extracted to the end: with a text layer or without (a scan). */

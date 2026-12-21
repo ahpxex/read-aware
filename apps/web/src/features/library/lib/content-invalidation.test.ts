@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import { localKV, flushLocalKV } from "@/platform/local-store";
 import { bindVirtualBook, resolveContentProvider } from "@/features/plugins/lib/virtual-books";
@@ -12,7 +13,7 @@ import { createReaderPort } from "@/features/ai/agent/ports/reader-port";
 test("formal plugin invalidation bypasses stale active content and rejects a read invalidated in flight", async () => {
   const bookId = "invalidation-book",
     key = "read-aware-virtual-books";
-  const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
+  const row = libraryBookRow(bookId, { title: "Feed", format: "virtual", fileLocal: false });
   const native = installNativeShell()
     .answer("library_get_book", row)
     .answer("library_load", [row])

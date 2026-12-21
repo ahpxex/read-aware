@@ -15,7 +15,13 @@ if (process.env.FULL_EXPORT_PROOF === "1") {
       return "/synthetic/backup.age";
     })
     .answer("backup_export_sources", () => sources)
-    .answer("sync_profile_get", { syncEnabled: false })
+    .answer("sync_profile_get", {
+      syncEnabled: false,
+      remoteAccountId: null,
+      encryptionKeyRef: null,
+      lastPushAt: null,
+      lastPullAt: null,
+    })
     .answer("backup_export_capture", async (args: any) => {
       expect(args.password).toBeUndefined();
       expect(args.destination).toBeUndefined();

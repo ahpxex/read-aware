@@ -12,7 +12,6 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
   const native = installNativeShell()
     .answer("local_device_get", { deviceId: "roaming-proof", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("set_kv", null)
-    .answer("remove_kv", null)
     .answer(
       "set_kv_batch",
       appending(() => null),

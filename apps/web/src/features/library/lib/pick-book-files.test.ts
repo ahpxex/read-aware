@@ -86,11 +86,8 @@ describe("pickBookFilesNative", () => {
  * leaving the import guard locked until the app was killed.)
  */
 describe("pickBookFilesNative on Android", () => {
-  /**
-   * Answers book_pick_start/book_pick_poll; `parked(generation)` scripts each
-   * poll, a string thrown being how the bridge fails a poll.
-   */
-  function androidShell(parked: (generation: number, poll: number) => string | null | { thrown: string }) {
+  /** Answers book_pick_start/book_pick_poll; `parked(generation)` scripts each poll. */
+  function androidShell(parked: (generation: number, poll: number) => string | null) {
     track(spyOn(environment, "isAndroid").mockReturnValue(true));
     const openSpy = track(spyOn(dialog, "open").mockResolvedValue(null));
     let generation = -1;
@@ -100,11 +97,7 @@ describe("pickBookFilesNative on Android", () => {
         generation = args.generation;
         return null;
       })
-      .answer("book_pick_poll", () => {
-        const result = parked(generation, ++polls);
-        if (result !== null && typeof result === "object") throw result.thrown;
-        return result;
-      })
+      .answer("book_pick_poll", () => parked(generation, ++polls))
       .answer("book_file_size", 777);
     return { openSpy, calls: () => native.calls.map((call) => call.command) };
   }
@@ -137,7 +130,9 @@ describe("pickBookFilesNative on Android", () => {
     await expect(pickBookFilesNative(t)).rejects.toMatchObject({ code: "ui/unavailable" });
     for (const spy of spies.splice(0)) spy.mockRestore();
 
-    androidShell(() => ({ thrown: "bridge went away" }));
+    androidShell(() => null);
+    // book_pick_poll itself never fails: the bridge drops the poll before it runs.
+    native.reject("book_pick_poll", "bridge went away");
     await expect(pickBookFilesNative(t)).rejects.toMatchObject({
       code: "ipc/unknown",
       command: "book_pick_poll",

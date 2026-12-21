@@ -1,6 +1,7 @@
 import { withDomainBackup } from "@/platform/domain-write-gate";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { TFunction } from "i18next";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import * as blobs from "@/platform/blob-store";
 import * as events from "@/platform/domain-events";
@@ -19,18 +20,39 @@ const source: BookImportSource = {
 };
 const t = ((key: string) => key) as TFunction<"shelf">;
 const hlc = { wallMs: 1_700_000_000_000, counter: 0, deviceId: "device-a" };
+/** An event row of the import's commit, as the native side returns it. */
+const committed = (id: string, type: string, stamp: typeof hlc, payload: Record<string, unknown>) => ({
+  id,
+  type,
+  hlc: stamp,
+  schemaVersion: 1,
+  aggregateType: "book",
+  aggregateId: "new",
+  actorId: null,
+  origin: "local",
+  createdAt: "2023-11-14T22:13:20.000Z",
+  payload,
+});
 /** What `library_import` answers for a committed import. */
 const imported = {
   status: "imported",
+  book: libraryBookRow("new", {
+    title: "New book",
+    format: "txt",
+    fileName: "book.txt",
+    mimeType: "text/plain",
+    fileSize: 7,
+  }),
   cover: "none",
   metadataDeferred: false,
   events: [
-    {
-      type: "book.imported",
-      hlc,
-      payload: { bookId: "new", title: "New book", fileSize: 7, sourceSha256: "content-hash" },
-    },
-    { type: "book.coverExtracted", hlc: { ...hlc, counter: 1 }, payload: { bookId: "new", status: "none" } },
+    committed("event-imported", "book.imported", hlc, {
+      bookId: "new",
+      title: "New book",
+      fileSize: 7,
+      sourceSha256: "content-hash",
+    }),
+    committed("event-cover", "book.coverExtracted", { ...hlc, counter: 1 }, { bookId: "new", status: "none" }),
   ],
 };
 const restore: Array<() => void> = [];
@@ -111,7 +133,7 @@ test("resource imports run natively and use content deduplication even with matc
 
 test("native resource duplicate receipt points to the existing book without another import event", async () => {
   const { native, put, broadcast, book } = setup();
-  native.answer("library_import", { status: "duplicate", book: { id: book.id } });
+  native.answer("library_import", { status: "duplicate", book: libraryBookRow(book.id) });
   expect(await importBook(source, { t, knownBooks: [book] })).toEqual({ status: "duplicate", book });
   expect(broadcast).not.toHaveBeenCalled();
   expect(put).not.toHaveBeenCalled();
@@ -246,7 +268,7 @@ test.each(["imported", "duplicate"])(
         controller.abort();
         retiring = owner.dispose();
         expect(released).toBe(false);
-        return status === "duplicate" ? { status, book: { id: book.id } } : imported;
+        return status === "duplicate" ? { status, book: libraryBookRow(book.id) } : imported;
       });
       expect(await importResourceBook(owner, ref.id, "agent", controller.signal)).toMatchObject({
         status,

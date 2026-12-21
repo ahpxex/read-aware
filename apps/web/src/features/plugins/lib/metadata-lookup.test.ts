@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PluginMetadataProvider } from "@read-aware/plugin-types";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { onAppEvent } from "@/platform/app-events";
 import { registerPluginMetadataProvider } from "../runtime/plugin-metadata-provider";
@@ -8,14 +9,14 @@ import { lookUpBookMetadata } from "./metadata-lookup";
 let native: NativeShell;
 const registrations: Array<{ dispose(): void }> = [];
 
-const row = { id: "b1", title: "Dune", author: "Frank Herbert", format: "epub", coverStatus: "none" };
+const row = libraryBookRow("b1", { title: "Dune", author: "Frank Herbert" });
 
 beforeEach(() => {
   native = installNativeShell()
     .answer("local_device_get", { deviceId: "lookup-test", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("library_get_book", row)
     .answer("library_load", [row])
-    .answer("library_get_book_metadata", { bookId: "b1", fields: [], tags: [], rating: null })
+    .answer("library_get_book_metadata", { bookId: "b1", fields: [], tags: [], rating: null, extractedVersion: null })
     .answer("commit_events", ({ events }: { events: unknown[] }) => ({
       appended: events.length,
       applied: events.length,

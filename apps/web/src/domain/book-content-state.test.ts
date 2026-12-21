@@ -1,7 +1,8 @@
 import { emitAppEvent } from "../platform/app-events";
 import { expect, test } from "bun:test";
 import { installNativeShell } from "@tests/helpers/native-shell";
-import { AppError, type BookContentObservation, type BookContentState } from "@read-aware/core";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
+import { AppError, type BookContentObservation, type BookContentState, type BookFormat } from "@read-aware/core";
 import { createContentStateObserver, getBookContentState } from "./book-content-state";
 import { localKV, flushLocalKV } from "../platform/local-store";
 import { bindVirtualBook } from "../features/plugins/lib/virtual-books";
@@ -14,10 +15,10 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test("source queries report local metadata, provider changes and invalidation without loading content or disclosing reading", async () => {
   const bookId = "content-state",
     key = "read-aware-virtual-books";
-  let format = "virtual",
+  let format: BookFormat = "virtual",
     exists = true,
     local = true;
-  const row = () => ({ id: bookId, title: "Book", format, coverStatus: "none" });
+  const row = () => libraryBookRow(bookId, { title: "Book", format, fileLocal: false });
   const native = installNativeShell()
     .answer("set_kv", null)
     .answer("delete_kv", null)

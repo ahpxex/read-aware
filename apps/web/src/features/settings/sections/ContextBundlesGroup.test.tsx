@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { ContextBundleHistoryQuery } from "@read-aware/core";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { ContextBundlesGroup } from "./ContextBundlesGroup";
 
@@ -16,7 +17,7 @@ beforeEach(async () => {
 afterEach(() => app.cleanup());
 
 const now = "2026-12-01T10:00:00.000Z";
-const book = { id: "b1", title: "The Locked Room", author: "Paul Auster", format: "epub", coverStatus: "none" };
+const book = libraryBookRow("b1", { title: "The Locked Room", author: "Paul Auster" });
 const thread = { id: "t1", title: "Plans", preview: "Plans", updatedAt: now, messageCount: 2 };
 
 /** An empty history for whatever selector the group asks about. */

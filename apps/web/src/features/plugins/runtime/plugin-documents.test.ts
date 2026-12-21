@@ -79,7 +79,7 @@ test("private document context projects page data, conflict and corruption witho
   const docs = createPluginDocuments("owner", lifecycle);
   native.answer("plugin_docs_page", {
     status: "ready",
-    items: [{ id: "hello", json: '{"word":"hello"}', updatedAt: "now", revision }],
+    items: [{ id: "hello", json: '{"word":"hello"}', bookId: null, anchor: null, updatedAt: "now", revision }],
     nextCursor: "cursor",
   });
   try {
@@ -106,7 +106,14 @@ test("private document context projects page data, conflict and corruption witho
       pluginId: "owner",
       changes: [{ collection: "words", json: '{"word":"hello"}', expectedRevision: null }],
     });
-    native.answer("plugin_docs_get", { id: "broken", json: "bad", updatedAt: "now", revision });
+    native.answer("plugin_docs_get", {
+      id: "broken",
+      json: "bad",
+      bookId: null,
+      anchor: null,
+      updatedAt: "now",
+      revision,
+    });
     await expect(docs.collection("words").get("broken")).rejects.toMatchObject({ code: "db/error" });
     expect(() => docs.collection("words").page({ limit: 201 })).toThrow();
     expect(() => docs.collection("words").page({ cursor: "" })).toThrow();

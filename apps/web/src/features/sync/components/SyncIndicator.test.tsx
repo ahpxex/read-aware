@@ -11,6 +11,7 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { driveSyncStatus, type SyncStatusDriver } from "@tests/helpers/sync-status";
 import { libraryBooksAtom, type LibraryBook } from "@/features/library";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { uploadingBook } from "./sync.fixtures";
 import { SyncIndicator } from "./SyncIndicator";
 
@@ -33,30 +34,14 @@ afterEach(async () => {
   getDefaultStore().set(libraryBooksAtom, []);
 });
 
-const book = (id: string, title: string): LibraryBook => ({
-  id,
-  title,
-  author: "",
-  format: "epub",
-  fileName: `${id}.epub`,
-  mimeType: "application/epub+zip",
-  fileSize: 1,
-  coverStatus: "none",
-  coverBlobKey: null,
-  coverLocal: false,
-  coverVersion: null,
-  fileLocal: true,
-  annotationCount: 0,
-  createdAt: "2026-12-20",
-  updatedAt: "2026-12-20",
-  lastOpenedAt: null,
-  progressPercent: 0,
-  readingStatus: "unread",
-  progress: null,
-  progressObservedAt: null,
-  progressObservedCounter: null,
-  coverUrl: null,
-});
+/** The shelf row the store answers for a book. */
+const row = (id: string, title: string) =>
+  libraryBookRow(id, { title, author: "", fileSize: 1, createdAt: "2026-12-20", updatedAt: "2026-12-20" });
+/** The same book as the library holds it, with its cover resolved. */
+/** What `sync_outbox_counts` answers. */
+type OutboxCounts = { events: number; blobs: number; unverifiedEvents: number; unverifiedBlobs: number };
+
+const book = (id: string, title: string): LibraryBook => ({ ...row(id, title), coverUrl: null });
 
 /** A cycle uploading `bookId`'s file, long enough for the chip to show. */
 async function uploading(bookId: string) {
@@ -71,13 +56,13 @@ async function uploading(bookId: string) {
 test("a book the shelf did not hold when its file first moved is named once the shelf has it", async () => {
   // The shelf could not be read yet: nothing names the book.
   app.native.fail("library_load", "db/locked", "database is locked");
-  app.native.answer("sync_outbox_counts", { events: 0, blobs: 1 });
+  app.native.answer("sync_outbox_counts", { events: 0, blobs: 1, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await app.user.click(await uploading("book-dune"));
   await eventually(() => expect(app.screen.getByText(/Transferring files/)).toBeDefined());
   expect(app.screen.queryByText(/Dune/)).toBeNull();
 
   // The shelf is read; the next cycle moves the same book.
-  app.native.answer("library_load", [book("book-dune", "Dune")]);
+  app.native.answer("library_load", [row("book-dune", "Dune")]);
   getDefaultStore().set(libraryBooksAtom, [book("book-dune", "Dune")]);
   await sync.completeCycle();
   await uploading("book-dune");
@@ -87,7 +72,7 @@ test("a book the shelf did not hold when its file first moved is named once the 
 
 test("a book that arrives on the shelf during its upload is named while it moves", async () => {
   app.native.answer("library_load", []);
-  app.native.answer("sync_outbox_counts", { events: 0, blobs: 1 });
+  app.native.answer("sync_outbox_counts", { events: 0, blobs: 1, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await app.user.click(await uploading("book-sea"));
   await eventually(() => expect(app.screen.getByText(/Transferring files/)).toBeDefined());
 
@@ -98,7 +83,7 @@ test("a book that arrives on the shelf during its upload is named while it moves
 
 test("the popover opened again shows no counts from its last opening while the store is read again", async () => {
   app.native.answer("library_load", []);
-  app.native.answer("sync_outbox_counts", { events: 3, blobs: 1 });
+  app.native.answer("sync_outbox_counts", { events: 3, blobs: 1, unverifiedEvents: 0, unverifiedBlobs: 0 });
   const chip = await uploading("book-dune");
   await app.user.click(chip);
   await app.screen.findByText("Waiting to send: 3 changes, 1 files");
@@ -106,26 +91,26 @@ test("the popover opened again shows no counts from its last opening while the s
   await eventually(() => expect(app.screen.queryByText(/Waiting to send/)).toBeNull());
 
   // The outbox drained meanwhile; this read is still on its way.
-  const read = Promise.withResolvers<{ events: number; blobs: number }>();
+  const read = Promise.withResolvers<OutboxCounts>();
   app.native.answer("sync_outbox_counts", () => read.promise);
   await app.user.click(chip);
   await app.screen.findByText(/Transferring files/);
 
   expect(app.screen.queryByText(/Waiting to send/)).toBeNull();
-  read.resolve({ events: 0, blobs: 0 });
+  read.resolve({ events: 0, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await eventually(() => expect(app.screen.queryByText(/Waiting to send/)).toBeNull());
 });
 
 test("a slow count overtaken by a later one never replaces it", async () => {
   app.native.answer("library_load", []);
-  const slow = Promise.withResolvers<{ events: number; blobs: number }>();
+  const slow = Promise.withResolvers<OutboxCounts>();
   app.native.answer("sync_outbox_counts", () => slow.promise);
   await app.user.click(await uploading("book-dune"));
 
   // While the cycle runs the popover polls; the next poll answers first.
-  app.native.answer("sync_outbox_counts", { events: 1, blobs: 0 });
+  app.native.answer("sync_outbox_counts", { events: 1, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await app.screen.findByText("Waiting to send: 1 changes, 0 files", undefined, { timeout: 3_000 });
-  slow.resolve({ events: 40, blobs: 2 });
+  slow.resolve({ events: 40, blobs: 2, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   expect(app.screen.queryByText("Waiting to send: 40 changes, 2 files")).toBeNull();

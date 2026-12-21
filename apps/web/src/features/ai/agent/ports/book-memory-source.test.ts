@@ -17,7 +17,8 @@ function own<T extends { mockRestore(): void }>(spy: T): T {
   restores.push(() => spy.mockRestore());
   return spy;
 }
-const row = (contentVersion?: string) => ({
+/** A digest row as `chapter_digests_list` answers it; an unversioned one carries `null`. */
+const row = (contentVersion: string | null = null) => ({
   bookId: "b",
   chapterIndex: 0,
   chapterHref: "chapter",
@@ -26,6 +27,8 @@ const row = (contentVersion?: string) => ({
   charactersJson: "[]",
   relationsJson: "[]",
   digestVersion: CHAPTER_DIGEST_VERSION,
+  flavor: null,
+  updatedAt: "2026-12-01T10:00:00.000Z",
 });
 
 test("production book memory reads exclude old, unversioned and outdated-format sources before graph/prompt consumers", async () => {

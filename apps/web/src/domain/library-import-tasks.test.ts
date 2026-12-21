@@ -3,6 +3,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { ResourceOwner, type ResourceAdapter } from "../services/resource-owner";
 import { createBookImportTasks } from "./library-import-tasks";
 import { installNativeShell } from "@tests/helpers/native-shell";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import * as blobs from "../platform/blob-store";
 import * as events from "../platform/domain-events";
 import * as library from "../features/library/lib/library-db";
@@ -42,12 +43,26 @@ function fixture() {
   /** What `library_import` answers for a committed import. */
   const staged = {
     status: "imported",
+    book: libraryBookRow("actual-book", {
+      title: "Book",
+      format: "txt",
+      fileName: "book.txt",
+      mimeType: "text/plain",
+      fileSize: 4,
+    }),
     cover: "none",
     metadataDeferred: false,
     events: [
       {
+        id: "event-imported",
         type: "book.imported",
         hlc: { wallMs: 1_700_000_000_000, counter: 0, deviceId: "device-a" },
+        schemaVersion: 1,
+        aggregateType: "book",
+        aggregateId: "actual-book",
+        actorId: null,
+        origin: "local",
+        createdAt: "2023-11-14T22:13:20.000Z",
         payload: { bookId: "actual-book", title: "Book" },
       },
     ],

@@ -26,7 +26,10 @@ if (process.env.ROAMING_PREFERENCE_BACKFILL_PROOF === "1") {
         if (event.type === "preference.changed") rows.set(event.payload.key, JSON.stringify(event.payload.value));
       return { appended: events.length, applied: events.length };
     })
-    .answer("profile_initialize", { migrated: false, snapshot: {} })
+    .answer("profile_initialize", {
+      migrated: false,
+      snapshot: { summary: null, revision: `profile2:${"0".repeat(64)}` },
+    })
     .answer("reading_time_genesis", 0)
     // Boot's other steps find nothing to do: the vocabulary handoff, sessions a
     // crash left open, the reading time, credentials and genesis reconciliation.

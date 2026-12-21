@@ -86,7 +86,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     .answer("restored_credentials_pending", [])
     .answer("reading_sessions_pending", [])
     .answer("library_cover_backlog", [])
-    .answer("sync_outbox_counts", { events: 0, blobs: 0 })
+    .answer("sync_outbox_counts", { events: 0, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 })
     .answer("local_device_get", { deviceId: "cadence", lastHlcWallMs: null, lastHlcCounter: null });
   afterAll(() => native.restore());
 

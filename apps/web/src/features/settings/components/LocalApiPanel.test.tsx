@@ -22,14 +22,19 @@ afterEach(async () => {
   await app.cleanup();
 });
 
-test("a bridge that failed to start is started again on refresh", async () => {
-  app.native.fail("plugin:event|listen", "ui/unavailable", "event listener refused");
+// Tauri's event plugin refuses a listener with text (a capability or event
+// name it does not allow), which asking again in the same view cannot fix; the
+// failed attempt is still forgotten, so the next visit to the panel attaches.
+test("a bridge that failed to start says so without a reload, and the next visit starts it", async () => {
+  app.native.reject("plugin:event|listen", "event listener refused");
   await app.render(<LocalApiPanel />);
-  const refresh = await app.screen.findByRole("button", { name: "Reload status" });
+  await app.screen.findByText("Something went wrong. Details are in the app log.");
+  expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
   expect(app.native.callsTo("local_api_attach")).toHaveLength(0);
 
   app.native.forget("plugin:event|listen");
-  await app.user.click(refresh);
+  await app.render(null);
+  await app.render(<LocalApiPanel />);
 
   const address = await app.screen.findByRole("textbox", { name: "API address" });
   expect((address as HTMLInputElement).value).toBe(STATUS.baseUrl);
@@ -49,9 +54,9 @@ test("a bridge the shell refused to attach is attached again on refresh", async 
 });
 
 test("a status that cannot be read for a reason asking again cannot fix says so, without a reload", async () => {
-  app.native.fail("local_api_status", "platform/desktop-only", "not on this platform");
+  app.native.fail("local_api_status", "secrets/unavailable", "Invalid local API credentials");
   await app.render(<LocalApiPanel />);
 
-  await app.screen.findByText("This is only available in the desktop app.");
+  await app.screen.findByText("The credential store can't be opened, so keys can't be saved or read.");
   expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
 });

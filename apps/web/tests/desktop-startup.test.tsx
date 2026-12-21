@@ -103,7 +103,10 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
       );
       expect(f.reads()).toBe(reads);
       expect(f.writes).toHaveLength(0);
-      f.adapter.read = async () => undefined;
+      // The OS refuses to say whether the app launches at login (desktop_startup.rs).
+      f.adapter.read = async () => {
+        throw { code: "settings/unavailable", message: "PRIVATE OS FAILURE" };
+      };
       await expect(agent.queries.read("general.launchAtStartup")).rejects.toMatchObject({
         code: "settings/unavailable",
       });

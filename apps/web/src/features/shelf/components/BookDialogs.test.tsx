@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { AppError, ERR_DB_LOCKED, type BookMetadataRecord, type TagSummary } from "@read-aware/core";
 import { wait } from "@read-aware/ui/testing";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import type { LibraryBook, LibraryBookRow } from "@/features/library";
 import { readingStatsAtom, readingStatsLoadFailureAtom } from "@/state/ui";
@@ -24,29 +25,7 @@ beforeEach(async () => {
 });
 afterEach(() => app.cleanup());
 
-const row: LibraryBookRow = {
-  id: "walden",
-  title: "Walden",
-  author: "Henry David Thoreau",
-  format: "epub",
-  fileName: "walden.epub",
-  mimeType: "application/epub+zip",
-  fileSize: 1024,
-  metadataStatus: "settled",
-  coverStatus: "none",
-  coverBlobKey: null,
-  coverLocal: false,
-  coverVersion: null,
-  shownCover: null,
-  fileLocal: true,
-  annotationCount: 0,
-  createdAt: "2026-12-01T10:00:00.000Z",
-  updatedAt: "2026-12-01T10:00:00.000Z",
-  lastOpenedAt: null,
-  progressPercent: 0,
-  readingStatus: "unread",
-  progress: null,
-};
+const row: LibraryBookRow = libraryBookRow("walden", { title: "Walden", author: "Henry David Thoreau" });
 const walden: LibraryBook = { ...row, coverUrl: null };
 
 function metadata(publisher: string, patch: Partial<BookMetadataRecord> = {}): BookMetadataRecord {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { changeBookTags, editBooks } from "./library-metadata";
 
 type Row = { id: string; tags?: string[]; rating?: number | null };
@@ -9,13 +10,21 @@ let rows: Row[] = [];
 let committed: Committed[][] = [];
 let native: NativeShell;
 
+/** A row as the store answers it: every field, with the test's tags and rating. */
+const stored = (row: Row) => libraryBookRow(row.id, { tags: row.tags ?? [], rating: row.rating ?? null });
+
 beforeEach(() => {
   rows = [];
   committed = [];
   native = installNativeShell()
     .answer("local_device_get", { deviceId: "metadata-test", lastHlcWallMs: null, lastHlcCounter: null })
-    .answer("library_get_book", (args: { id: string }) => rows.find((row) => row.id === args.id) ?? null)
-    .answer("library_get_books", (args: { ids: string[] }) => rows.filter((row) => args.ids.includes(row.id)))
+    .answer("library_get_book", (args: { id: string }) => {
+      const row = rows.find((candidate) => candidate.id === args.id);
+      return row ? stored(row) : null;
+    })
+    .answer("library_get_books", (args: { ids: string[] }) =>
+      rows.filter((row) => args.ids.includes(row.id)).map(stored),
+    )
     .answer("commit_events", (args: { events: { type: string; payloadJson?: string; payload?: unknown }[] }) => {
       const events = args.events.map((event) => ({
         type: event.type,

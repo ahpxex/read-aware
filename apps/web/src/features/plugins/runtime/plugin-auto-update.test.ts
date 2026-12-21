@@ -47,7 +47,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     .answer("set_kv", null)
     .answer("delete_kv", null)
     .answer("local_device_get", { deviceId: "auto-update", lastHlcWallMs: null, lastHlcCounter: null })
-    .answer("plugin_data_snapshot", (args: any) => ({ pluginId: args.id, kv: {}, documents: [], schema: null }))
+    .answer("plugin_data_snapshot", (args: any) => ({ pluginId: args.pluginId, kv: {}, documents: [], schema: null }))
     .answer("plugins_stage_files", (args: any) => {
       const manifest = args.files.find((file: { path: string }) => file.path === "manifest.json").content;
       return { id: args.id, token: `candidate:${args.id}`, manifest };
@@ -78,7 +78,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     native.answer("plugins_commit_candidate", async (args: any) => {
       await commitGate;
       const id = args.token.slice("candidate:".length);
-      return { id, manifest: JSON.stringify(releases.get(id)) };
+      return { id, manifest: JSON.stringify(releases.get(id)), builtin: false };
     });
   answerCommit();
   afterAll(() => native.restore());

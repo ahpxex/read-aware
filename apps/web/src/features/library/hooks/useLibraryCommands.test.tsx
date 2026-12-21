@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
 import type { LibraryBookRow } from "../lib/library-types";
@@ -63,30 +64,7 @@ function Shelf({ titles }: { titles: string[] }) {
 }
 
 function row(title: string, patch: Partial<LibraryBookRow> = {}): LibraryBookRow {
-  return {
-    id: "walden",
-    title,
-    author: "Henry David Thoreau",
-    format: "epub",
-    fileName: "walden.epub",
-    mimeType: "application/epub+zip",
-    fileSize: 1024,
-    metadataStatus: "settled",
-    coverStatus: "none",
-    coverBlobKey: null,
-    coverLocal: false,
-    coverVersion: null,
-    shownCover: null,
-    fileLocal: true,
-    annotationCount: 0,
-    createdAt: "2026-12-01T10:00:00.000Z",
-    updatedAt: "2026-12-01T10:00:00.000Z",
-    lastOpenedAt: null,
-    progressPercent: 0,
-    readingStatus: "unread",
-    progress: null,
-    ...patch,
-  };
+  return libraryBookRow("walden", { title, author: "Henry David Thoreau", ...patch });
 }
 
 /** The store's one book, read again on every library change and before every edit. */
@@ -204,8 +182,15 @@ function heldStoreCommits(store: { book: LibraryBookRow }) {
           events: args.events,
           land: () => {
             for (const { type, payload } of args.events) {
-              if (type === "book.metadataEdited")
-                store.book = { ...store.book, ...(payload as Partial<LibraryBookRow>) } as LibraryBookRow;
+              if (type === "book.metadataEdited") {
+                // The projection writes the edited title/author onto the row; `bookId` names the row.
+                const { title, author } = payload as Partial<LibraryBookRow>;
+                store.book = {
+                  ...store.book,
+                  ...(title === undefined ? {} : { title }),
+                  ...(author === undefined ? {} : { author }),
+                };
+              }
               if (type === "book.starred") store.book = { ...store.book, starred: payload.starred === true };
             }
             resolve({ appended: args.events.length, applied: args.events.length });

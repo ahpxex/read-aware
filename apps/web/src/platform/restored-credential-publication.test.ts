@@ -41,8 +41,15 @@ if (process.env.RESTORED_CREDENTIAL_PROOF === "1") {
         // One failure, as the Rust command sends it.
         throw { code, message: "synthetic failure" };
       }
+      // The committed rows as Rust's `EventRow` writes them: unset columns are null.
       const events = args.events.map((event: any) => ({
         ...event,
+        schemaVersion: event.schemaVersion ?? null,
+        aggregateType: event.aggregateType ?? null,
+        aggregateId: event.aggregateId ?? null,
+        actorId: event.actorId ?? null,
+        origin: event.origin ?? null,
+        createdAt: event.createdAt ?? null,
         payload: { key: event.payload.key, value: null },
       }));
       events.forEach((event: any) => pending.delete(event.payload.key.slice("secret:".length)));

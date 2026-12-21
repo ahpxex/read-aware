@@ -10,6 +10,7 @@ import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
@@ -66,30 +67,7 @@ function Shelf() {
 
 /** A `books` row as the store serves it: settled, cover checked, nothing to catch up on. */
 function row(id: string, title: string, patch: Partial<LibraryBookRow> = {}): LibraryBookRow {
-  return {
-    id,
-    title,
-    author: "Henry David Thoreau",
-    format: "epub",
-    fileName: `${id}.epub`,
-    mimeType: "application/epub+zip",
-    fileSize: 1024,
-    metadataStatus: "settled",
-    coverStatus: "none",
-    coverBlobKey: null,
-    coverLocal: false,
-    coverVersion: null,
-    shownCover: null,
-    fileLocal: true,
-    annotationCount: 0,
-    createdAt: "2026-12-01T10:00:00.000Z",
-    updatedAt: "2026-12-01T10:00:00.000Z",
-    lastOpenedAt: null,
-    progressPercent: 0,
-    readingStatus: "unread",
-    progress: null,
-    ...patch,
-  };
+  return libraryBookRow(id, { title, author: "Henry David Thoreau", ...patch });
 }
 
 /** The store's shelf, read again on every library change. */

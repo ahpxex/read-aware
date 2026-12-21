@@ -388,7 +388,14 @@ test("public document observation follows an event-bound transaction and refuses
   const done = deferred();
   type DocumentArgs = { pluginId: string; id: string; json: string; changes: { id: string; json: string }[] };
   const write = (change: { id: string; json: string }) => {
-    row = { id: change.id, json: change.json, revision: String(++writes).repeat(32), updatedAt: "now" };
+    row = {
+      id: change.id,
+      json: change.json,
+      bookId: null,
+      anchor: null,
+      revision: String(++writes).repeat(32),
+      updatedAt: "now",
+    };
   };
   const native = installNativeShell()
     // A promoted plugin recovers its durable jobs; this one has none.

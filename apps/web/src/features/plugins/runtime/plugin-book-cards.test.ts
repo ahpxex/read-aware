@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Id } from "@read-aware/core";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import { buildPluginContext } from "./plugin-context";
 import { getPluginAgentTools } from "./plugin-tools";
@@ -16,8 +17,8 @@ const manifest = {
 
 test("plugin book cards hydrate actual shelf metadata, enforce grants and preserve scope", async () => {
   const shelf = [
-    { id: "a", title: "Actual title", author: "Actual author", format: "epub", path: "/private/a" },
-    { id: "b", title: "Second title", format: "epub" },
+    libraryBookRow("a", { title: "Actual title", author: "Actual author", sourcePath: "/private/a" }),
+    libraryBookRow("b", { title: "Second title" }),
   ];
   const native = installNativeShell()
     .answer("library_load", shelf)

@@ -39,7 +39,8 @@ test("a dispatched clear retains its receipt and uses one event transaction, wit
   const native = installNativeShell().answer("commit_events", async () => {
     entered.resolve();
     await gate.promise;
-    return null;
+    // What the store reports for the (stubbed, empty) batch it was sent.
+    return { appended: 0, applied: 0 };
   });
   const mint = spyOn(events, "mintEventRows").mockResolvedValue([]);
   const off = events.onDomainEventBroadcast((event) => {

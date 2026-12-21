@@ -205,7 +205,7 @@ test("a star the store refuses comes off again, and says why", async () => {
   expect(app.screen.queryByRole("button", { name: "Unstar Walden" })).toBeNull();
 });
 
-test("a star on a book no longer in the library commits nothing, comes off and says so", async () => {
+test("a star on a book no longer in the library commits nothing, says so, and the book leaves the shelf", async () => {
   storeLibrary([row("walden", "Walden")]);
   await app.render(<Shelf />);
   await app.screen.findByRole("button", { name: "Star Walden" });
@@ -217,7 +217,9 @@ test("a star on a book no longer in the library commits nothing, comes off and s
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("This book is no longer in the library.");
   expect(app.native.callsTo("commit_events")).toEqual([]);
-  expect(app.screen.getByRole("button", { name: "Star Walden" })).toBeDefined();
+  // Read again, the shelf is the store's: Walden is gone from it.
+  await wait(0);
+  expect(app.screen.queryByRole("button", { name: "Info about Walden" })).toBeNull();
 });
 
 test("a library change during a read is read again, so the shelf never settles on the older read", async () => {

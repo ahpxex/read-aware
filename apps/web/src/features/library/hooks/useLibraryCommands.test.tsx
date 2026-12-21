@@ -1,0 +1,190 @@
+/**
+ * The shelf's optimistic book edits as the desktop app runs them: the library
+ * controller's commands (`useLibraryCommands`, inside `useLibraryController`)
+ * with the shelf's store read and live refresh, the library domain's
+ * commands and their event commit. Only the native store answers
+ * (`library_load`, `library_list_collections`, `library_get_book`,
+ * `commit_events`, …). The edits are made from the harness's buttons, as the
+ * book details dialog and the star make them.
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { getDefaultStore } from "jotai";
+import { act } from "react";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { emitAppEvent } from "@/platform/app-events";
+import type { LibraryBookRow } from "../lib/library-types";
+import {
+  libraryBooksAtom,
+  libraryCollectionsAtom,
+  libraryLoadFailureAtom,
+  libraryReadyAtom,
+} from "../state/library-store";
+import { useLibraryController } from "./useLibraryController";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+  // The shelf's projection is the app's module state: each test starts from a shelf never read.
+  const store = getDefaultStore();
+  store.set(libraryBooksAtom, [], "system");
+  store.set(libraryCollectionsAtom, [], "system");
+  store.set(libraryReadyAtom, false);
+  store.set(libraryLoadFailureAtom, null);
+  // Every library change also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+});
+afterEach(() => app.cleanup());
+
+/** The shelf's titles and stars, and the edits the details dialog and the star make. */
+function Shelf({ titles }: { titles: string[] }) {
+  const library = useLibraryController();
+  const walden = library.books.find((book) => book.id === "walden");
+  return (
+    <>
+      <ul aria-label="Shelf">
+        {library.books.map((book) => (
+          <li key={book.id}>{`${book.title}${book.starred ? " ★" : ""}`}</li>
+        ))}
+      </ul>
+      {walden &&
+        titles.map((title) => (
+          <button key={title} type="button" onClick={() => library.handleUpdateBookMetadata(walden, { title })}>
+            {`Retitle ${title}`}
+          </button>
+        ))}
+      {walden && (
+        <button type="button" onClick={() => library.handleToggleStar(walden)}>
+          Toggle star
+        </button>
+      )}
+    </>
+  );
+}
+
+function row(title: string, patch: Partial<LibraryBookRow> = {}): LibraryBookRow {
+  return {
+    id: "walden",
+    title,
+    author: "Henry David Thoreau",
+    format: "epub",
+    fileName: "walden.epub",
+    mimeType: "application/epub+zip",
+    fileSize: 1024,
+    metadataStatus: "settled",
+    coverStatus: "none",
+    coverBlobKey: null,
+    coverLocal: false,
+    coverVersion: null,
+    shownCover: null,
+    fileLocal: true,
+    annotationCount: 0,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    lastOpenedAt: null,
+    progressPercent: 0,
+    readingStatus: "unread",
+    progress: null,
+    ...patch,
+  };
+}
+
+/** The store's one book, read again on every library change and before every edit. */
+function storeBook(book: LibraryBookRow) {
+  const state = { book };
+  app.native.answer("library_load", () => [state.book]);
+  app.native.answer("library_list_collections", []);
+  app.native.answer("library_books_needing_extraction", []);
+  app.native.answer("library_get_book", () => state.book);
+  return state;
+}
+
+/** Every commit waits until the test settles it. */
+function heldCommits() {
+  const held: Array<{ resolve: (value: unknown) => void; reject: (error: unknown) => void }> = [];
+  app.native.answer("commit_events", () => new Promise((resolve, reject) => held.push({ resolve, reject })));
+  return held;
+}
+
+const shelf = () => app.screen.getByRole("list", { name: "Shelf" }).textContent;
+const locked = { code: "db/locked", message: "database is locked" };
+
+test("a retitle refused after the shelf read the store again leaves the store's title, not the one before the edit", async () => {
+  const store = storeBook(row("Walden"));
+  await app.render(<Shelf titles={["Walden; or, Life in the Woods"]} />);
+  await app.screen.findByText("Walden");
+  const held = heldCommits();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
+  expect(shelf()).toBe("Walden; or, Life in the Woods");
+  await eventually(() => expect(held).toHaveLength(1));
+  // Meanwhile another device's retitle syncs in, and the shelf reads the store again.
+  store.book = row("Walden (1854)");
+  await act(async () => emitAppEvent("library-changed", {}, "system"));
+  await app.screen.findByText("Walden (1854)");
+
+  await act(async () => held[0]!.reject(locked));
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  expect(shelf()).toBe("Walden (1854)");
+});
+
+test("a retitle refused after a later one was kept leaves the later title", async () => {
+  const store = storeBook(row("Walden"));
+  await app.render(<Shelf titles={["Walden; or, Life in the Woods", "Walden Pond"]} />);
+  await app.screen.findByText("Walden");
+  const held = heldCommits();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden Pond" }));
+  await eventually(() => expect(held).toHaveLength(2));
+  // The later retitle is kept first; the shelf reads the store again.
+  store.book = row("Walden Pond");
+  await act(async () => held[1]!.resolve({ appended: 1, applied: 1 }));
+  await eventually(() => expect(app.native.callsTo("library_load")).toHaveLength(2));
+
+  await act(async () => held[0]!.reject(locked));
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  expect(shelf()).toBe("Walden Pond");
+});
+
+test("two retitles the store both refuses leave the title the store has, not the first guess", async () => {
+  storeBook(row("Walden"));
+  await app.render(<Shelf titles={["Walden; or, Life in the Woods", "Walden Pond"]} />);
+  await app.screen.findByText("Walden");
+  const held = heldCommits();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden Pond" }));
+  expect(shelf()).toBe("Walden Pond");
+  await eventually(() => expect(held).toHaveLength(2));
+
+  await act(async () => held[0]!.reject(locked));
+  // While the second is on its way, it is what the shelf shows.
+  expect(shelf()).toBe("Walden Pond");
+  await act(async () => held[1]!.reject(locked));
+
+  await eventually(() => expect(app.screen.getAllByRole("status")).toHaveLength(2));
+  expect(shelf()).toBe("Walden");
+});
+
+test("a star refused after the store was read again leaves the store's star", async () => {
+  const store = storeBook(row("Walden"));
+  await app.render(<Shelf titles={[]} />);
+  await app.screen.findByText("Walden");
+  const held = heldCommits();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Toggle star" }));
+  expect(shelf()).toBe("Walden ★");
+  await eventually(() => expect(held).toHaveLength(1));
+  // Starred on another device meanwhile.
+  store.book = row("Walden", { starred: true });
+  await act(async () => emitAppEvent("library-changed", {}, "system"));
+
+  await act(async () => held[0]!.reject(locked));
+
+  await app.screen.findByRole("status");
+  // Read again, the book is the store's: starred.
+  await eventually(() => expect(shelf()).toBe("Walden ★"));
+});

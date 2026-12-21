@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useSetAtom } from "jotai";
 import { AppError } from "@read-aware/core";
 import { userDomain } from "@/domain";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
+import { OptimisticEdits, type Revert } from "../lib/optimistic-edits";
 import {
   libraryBooksAtom,
   libraryCollectionsAtom,
@@ -16,16 +17,48 @@ type LibraryCommandOptions = {
   reportError: (error: unknown) => void;
   /** Full reload — the rollback for optimistic writes that failed. */
   reload: () => Promise<void>;
+  /** Read one book again; its failure is reported by the store. */
+  refreshBook: (bookId: string) => Promise<void>;
 };
+
+type BookNames = { title: string; author: string };
+const sameNames = (a: BookNames, b: BookNames) => a.title === b.title && a.author === b.author;
 
 /**
  * User commands on the shelf: star, metadata edits, removal, collections.
  * Each applies optimistically to the store and rolls back (or reloads) when
  * the domain write fails, so the shelf never shows a change that did not stick.
+ *
+ * A book's star and its title and author can be edited again before the store
+ * answers, and the answers can come in any order: once none of a book's edits
+ * is on its way, it goes back to the newest value the store kept, unless a
+ * read of the store replaced what the edits showed meanwhile, and is read
+ * again (`OptimisticEdits`).
  */
-export function useLibraryCommands({ reportError, reload }: LibraryCommandOptions) {
+export function useLibraryCommands({ reportError, reload, refreshBook }: LibraryCommandOptions) {
   const setBooks = useSetAtom(libraryBooksAtom);
   const setCollections = useSetAtom(libraryCollectionsAtom);
+  const [starEdits] = useState(() => new OptimisticEdits<boolean>((a, b) => a === b));
+  const [nameEdits] = useState(() => new OptimisticEdits<BookNames>(sameNames));
+
+  /** Put a book's edited value back where the edits left it showing, then read the book again. */
+  const revertBook = useCallback(
+    <V>(
+      bookId: string,
+      revert: Revert<V> | null,
+      read: (book: LibraryBook) => V,
+      same: (a: V, b: V) => boolean,
+      write: (value: V) => Partial<LibraryBook>,
+    ) => {
+      if (!revert) return;
+      setBooks((current) =>
+        patchBook(current, bookId, (book) => (same(read(book), revert.from) ? { ...book, ...write(revert.to) } : book)),
+      );
+      // What was put back is the newest value known here; the store may have newer.
+      void refreshBook(bookId);
+    },
+    [refreshBook, setBooks],
+  );
 
   const handleCreateCollection = useCallback(
     async (name: string): Promise<Collection | null> => {
@@ -104,29 +137,52 @@ export function useLibraryCommands({ reportError, reload }: LibraryCommandOption
 
   const handleToggleStar = useCallback(
     (book: LibraryBook) => {
-      const nextStarred = !book.starred;
-      setBooks((current) => patchBook(current, book.id, { starred: nextStarred }));
-      void userDomain.library.commands.books.setStarred(book.id, nextStarred).catch((error) => {
-        setBooks((current) => patchBook(current, book.id, { starred: book.starred }));
-        reportError(error);
-      });
+      const starred = !!book.starred;
+      const edit = starEdits.begin(book.id, starred, !starred);
+      setBooks((current) => patchBook(current, book.id, { starred: !starred }));
+      const settle = (stored: boolean) =>
+        revertBook(
+          book.id,
+          edit.settle(stored),
+          (shown) => !!shown.starred,
+          (a, b) => a === b,
+          (value) => ({ starred: value }),
+        );
+      void userDomain.library.commands.books.setStarred(book.id, !starred).then(
+        () => settle(true),
+        (error: unknown) => {
+          reportError(error);
+          settle(false);
+        },
+      );
     },
-    [reportError, setBooks],
+    [reportError, revertBook, setBooks, starEdits],
   );
 
   const handleUpdateBookMetadata = useCallback(
     (book: LibraryBook, patch: BookMetadataPatch) => {
-      const title = patch.title?.trim() || book.title;
-      const author = patch.author?.trim() || book.author;
-      if (title === book.title && author === book.author) return;
+      const names = { title: patch.title?.trim() || book.title, author: patch.author?.trim() || book.author };
+      if (sameNames(names, book)) return;
 
-      setBooks((current) => patchBook(current, book.id, { title, author }));
-      void userDomain.library.commands.books.editMetadata(book.id, { title, author }).catch((error) => {
-        setBooks((current) => patchBook(current, book.id, { title: book.title, author: book.author }));
-        reportError(error);
-      });
+      const edit = nameEdits.begin(book.id, { title: book.title, author: book.author }, names);
+      setBooks((current) => patchBook(current, book.id, names));
+      const settle = (stored: boolean) =>
+        revertBook(
+          book.id,
+          edit.settle(stored),
+          (shown) => ({ title: shown.title, author: shown.author }),
+          sameNames,
+          (value) => value,
+        );
+      void userDomain.library.commands.books.editMetadata(book.id, names).then(
+        () => settle(true),
+        (error: unknown) => {
+          reportError(error);
+          settle(false);
+        },
+      );
     },
-    [reportError, setBooks],
+    [nameEdits, reportError, revertBook, setBooks],
   );
 
   const removeBooksById = useCallback(

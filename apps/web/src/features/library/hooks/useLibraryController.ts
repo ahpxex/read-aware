@@ -44,7 +44,7 @@ export function useLibraryController() {
 
   const store = useLibraryStore({ reportError });
   const importer = useBookImport({ reportError });
-  const commands = useLibraryCommands({ reportError, reload: store.loadLibrary });
+  const commands = useLibraryCommands({ reportError, reload: store.loadLibrary, refreshBook: store.refreshBook });
 
   const bookReadyPendingRef = useRef(new Set<string>());
 

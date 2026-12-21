@@ -36,6 +36,37 @@ const RETRY_BASE_MS = 15_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
 const misses = new Map<string, { count: number; nextAt: number; origin: DomainActor }>();
+
+/**
+ * Imported fonts whose file came back sealed under a key this account does not
+ * hold (another account's, another passphrase's). Asking again later still
+ * happens, as for any miss, but until a fetch lands the font is not "syncing":
+ * the pickers say it cannot be opened here. Published as an immutable set so
+ * `useSyncExternalStore` readers see each change.
+ */
+let undecodableFonts: ReadonlySet<string> = new Set();
+const undecodableListeners = new Set<() => void>();
+
+function markUndecodable(fontId: string, sealed: boolean): void {
+  if (undecodableFonts.has(fontId) === sealed) return;
+  const next = new Set(undecodableFonts);
+  if (sealed) next.add(fontId);
+  else next.delete(fontId);
+  undecodableFonts = next;
+  for (const listener of [...undecodableListeners]) listener();
+}
+
+/** The imported fonts whose synced file this device cannot decrypt. */
+export function getUndecodableFonts(): ReadonlySet<string> {
+  return undecodableFonts;
+}
+
+export function subscribeUndecodableFonts(listener: () => void): () => void {
+  undecodableListeners.add(listener);
+  return () => {
+    undecodableListeners.delete(listener);
+  };
+}
 let lastFetcher: BlobFetcher | null = null;
 let running = false;
 let generation = 0;
@@ -103,6 +134,7 @@ export async function hydrateMissingFonts(
       switch (result.outcome) {
         case "fetched":
           misses.delete(entry.fontId);
+          markUndecodable(entry.fontId, false);
           fetched += 1;
           emitAppEvent("user-fonts-changed", { fontId: entry.fontId }, source);
           break;
@@ -116,6 +148,8 @@ export async function hydrateMissingFonts(
         case "failed":
           if (result.reason === "unauthenticated") return fetched;
           log.warn(`font fetch for ${entry.fontId} failed (${result.reason}); will retry`);
+          // Only a fetch that lands clears it: a later network failure says nothing about the key.
+          if (result.reason === "undecodable") markUndecodable(entry.fontId, true);
           earliestRetry = Math.min(earliestRetry, noteMiss(entry.fontId, source));
           break;
       }
@@ -156,4 +190,6 @@ export function stopFontHydration(): void {
   retryTimer = null;
   misses.clear();
   lastFetcher = null;
+  // Another account (or none) follows: what this one could not open says nothing about it.
+  for (const fontId of undecodableFonts) markUndecodable(fontId, false);
 }

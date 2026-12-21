@@ -9,8 +9,11 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
-import { installRelay, type Peer, type TestRelay } from "@tests/helpers/sync-relay";
+import { installRelay, PEER_KDF, type Peer, type TestRelay } from "@tests/helpers/sync-relay";
+import { getDefaultStore } from "jotai";
 import { observeFontInvalidation } from "@/domain/fonts";
+import { deriveMasterKey } from "@/platform/sync-envelope";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { refreshUserFonts } from "../lib/user-fonts";
 import { FontList } from "./FontList";
 
@@ -88,23 +91,33 @@ afterEach(async () => {
       await app.cleanup();
     } finally {
       relay.restore();
+      getDefaultStore().set(settingsOpenAtom, false);
+      getDefaultStore().set(settingsSectionRequestAtom, null);
     }
   }
 });
 
-test("a font imported on another device is listed as syncing until its file arrives", async () => {
-  await device.boot();
-  // The registry follows the store as App.tsx binds it (initializeUserFonts),
-  // for this test's lifetime rather than the process's.
+/** The font list, its registry following the store as App.tsx binds it. */
+async function renderFontList() {
+  // initializeUserFonts, for this test's lifetime rather than the process's.
   void refreshUserFonts();
   observeFontInvalidation(() => refreshUserFonts(), registryBinding.signal);
   await app.render(<FontList value={null} defaultLabel="Book default" onChange={() => undefined} />);
+}
 
-  // The phone's import lands; its file is not on the relay yet.
+/** The phone's import arrives here; resolves with the font's row. */
+async function phoneImportArrives() {
   await peer.push([importedOnThePhone]);
   relay.ring();
-  const row = await app.screen.findByRole("button", { name: /EB Garamond/ }, { timeout: 5_000 });
-  expect(row.textContent).toContain("TTF · 40 KB · Syncing…");
+  return app.screen.findByRole("button", { name: /EB Garamond/ }, { timeout: 5_000 });
+}
+
+test("a font imported on another device is listed as syncing until its file arrives", async () => {
+  await device.boot();
+  await renderFontList();
+
+  // The phone's import lands; its file is not on the relay yet.
+  expect((await phoneImportArrives()).textContent).toContain("TTF · 40 KB · Syncing…");
 
   // The phone's upload finishes, and the next thing it writes rings this
   // device: a pull that brings new events starts the download afresh.
@@ -121,4 +134,35 @@ test("a font imported on another device is listed as syncing until its file arri
 
   await app.screen.findByText("TTF · 40 KB", undefined, { timeout: 5_000 });
   expect(app.screen.queryByText(/Syncing…/)).toBeNull();
+}, 15_000);
+
+test("a font that can't download because this device was signed out says so, and leads to signing in", async () => {
+  await device.boot();
+  await renderFontList();
+  expect((await phoneImportArrives()).textContent).toContain("Syncing…");
+
+  // The phone signs this device out; the next sync finds the session gone.
+  const here = (await peer.devices()).find((entry) => entry.name === "Reader's MacBook Pro");
+  await peer.signOut(here!.id);
+  relay.ring();
+
+  await app.screen.findByText("TTF · 40 KB · Sign in to download", undefined, { timeout: 5_000 });
+  expect(app.screen.queryByText(/Syncing…/)).toBeNull();
+  await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
+  expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
+  expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("account");
+}, 15_000);
+
+test("a font whose synced file is sealed under another key is said to be undecryptable, not syncing", async () => {
+  // Another account's key: this device's passphrase cannot open these bytes.
+  const foreign = deriveMasterKey("a different passphrase", "b3RoZXItc2FsdC1vdGhlci1zYWx0", PEER_KDF);
+  await peer.putBlob(FONT.blobKey, new Uint8Array([0, 1, 0, 0]), foreign);
+  await device.boot();
+  await renderFontList();
+  await phoneImportArrives();
+
+  await app.screen.findByText("TTF · 40 KB · Can't be decrypted", undefined, { timeout: 5_000 });
+  expect(app.screen.queryByText(/Syncing…/)).toBeNull();
+  expect(app.screen.getByText(/locked with a different key/)).toBeDefined();
+  expect(landed).toBe(false);
 }, 15_000);

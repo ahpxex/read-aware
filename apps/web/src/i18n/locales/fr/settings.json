@@ -386,6 +386,10 @@
     "removeFailed": "Impossible de supprimer cette police.",
     "importedReadFailed": "Impossible de lire vos polices importées.",
     "syncing": "Synchronisation…",
+    "signInToDownload": "Connectez-vous pour télécharger",
+    "locked": "Déchiffrement impossible",
+    "signInNote": "Les polices importées absentes de cet appareil se téléchargeront dès qu’il sera de nouveau connecté à la synchronisation.",
+    "lockedNote": "Le fichier synchronisé d’une police est chiffré avec une autre clé, d’un autre compte ou d’une autre phrase secrète : cet appareil ne peut pas l’ouvrir. Supprimez la police et importez de nouveau son fichier.",
     "cancel": "Annuler",
     "removeConfirm": "Supprimer"
   },

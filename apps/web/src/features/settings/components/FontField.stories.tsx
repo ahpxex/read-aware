@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
+import { installStoryFontDownloads } from "@/story-support/font-downloads";
+import { snapshot } from "@/features/sync/components/sync.fixtures";
 import { contributionKey } from "@/features/plugins/lib/plugin-types";
 import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
 import { CURATED_FONTS } from "../lib/curated-fonts";
@@ -164,6 +167,22 @@ const sampleUserFonts: UserFontEntry[] = [
 export const ImportedFonts: Story = {
   args: { value: toUserFont("a".repeat(64)) },
   decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads(),
+};
+
+/**
+ * This device's sync session was signed out elsewhere: the note under the
+ * field says the imported fonts not here wait for a sign-in, and leads there.
+ */
+export const ImportedFontsAwaitSignIn: Story = {
+  args: { value: toUserFont("a".repeat(64)) },
+  decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads({ status: snapshot({ state: "unauthenticated" }) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/download once it's signed in to sync again/)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Open Account" })).toBeVisible();
+  },
 };
 
 /**
@@ -174,6 +193,7 @@ export const ImportedFonts: Story = {
 export const AllSections: Story = {
   args: { value: toSystemFont("Iowan Old Style") },
   decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads(),
 };
 
 /** Wired up, so switching fonts (and any curated download) can be watched. */

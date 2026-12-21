@@ -16,6 +16,7 @@ import { useSystemFonts } from "./useSystemFonts";
 import { useCuratedFontFace } from "./useCuratedFontFace";
 import { usePluginFontFace } from "./usePluginFonts";
 import { useUserFontFace } from "./useUserFontFace";
+import { useUserFontDownloads } from "./useUserFontDownloads";
 import { refreshUserFonts, userFontsAtom, userFontsReadFailureAtom } from "../lib/user-fonts";
 import { toPluginRef, parsePluginRef } from "@/features/plugins/lib/plugin-theme";
 import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
@@ -76,6 +77,8 @@ export function useFontChoices({ value, onChange, defaultLabel, fontWeight }: Fo
   usePluginFontFace(loaded);
   // Imported fonts point at the synced blob store — no download either.
   useUserFontFace(loaded);
+  const { downloadOf: userFontDownload, openAccount } = useUserFontDownloads();
+  const pendingDownloads = useMemo(() => new Set(userFonts.map(userFontDownload)), [userFonts, userFontDownload]);
 
   const installedOptions = useMemo(() => {
     const opts = systemFonts.map((family) => ({ value: toSystemFont(family), label: family }));
@@ -161,5 +164,13 @@ export function useFontChoices({ value, onChange, defaultLabel, fontWeight }: Fo
     fontFace,
     /** The imported-font registry rows the picker manages (empty off-Tauri). */
     userFonts,
+    /** Where each imported font's file stands on this device (useUserFontDownloads). */
+    userFontDownload,
+    /** Some imported font waits for this device to sign in to sync again. */
+    userFontsAwaitSignIn: pendingDownloads.has("sign-in"),
+    /** Some imported font's synced file is sealed under a key this account does not hold. */
+    userFontsLocked: pendingDownloads.has("locked"),
+    /** Opens the Account page, where a signed-out device signs in again. */
+    openAccount,
   };
 }

@@ -386,6 +386,10 @@
     "removeFailed": "No se pudo eliminar esta fuente.",
     "importedReadFailed": "No se pudieron leer tus fuentes importadas.",
     "syncing": "Sincronizando…",
+    "signInToDownload": "Inicia sesión para descargar",
+    "locked": "No se puede descifrar",
+    "signInNote": "Las fuentes importadas que no están en este dispositivo se descargarán cuando vuelva a iniciar sesión en la sincronización.",
+    "lockedNote": "El archivo sincronizado de una fuente está cifrado con otra clave, de otra cuenta o de otra frase de sincronización, así que este dispositivo no puede abrirlo. Elimina la fuente y vuelve a importar su archivo.",
     "cancel": "Cancelar",
     "removeConfirm": "Eliminar"
   },

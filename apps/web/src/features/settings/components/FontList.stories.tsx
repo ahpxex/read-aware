@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
+import { installStoryFontDownloads } from "@/story-support/font-downloads";
+import { snapshot } from "@/features/sync/components/sync.fixtures";
 import { CURATED_FONTS } from "../lib/curated-fonts";
 import { toCuratedFont, toUserFont, type ReaderFontFamily } from "../lib/reader-settings";
 import { userFontsAtom } from "../lib/user-fonts";
@@ -78,4 +81,35 @@ const sampleUserFonts: UserFontEntry[] = [
 export const ImportedFonts: Story = {
   args: { value: toUserFont("a".repeat(64)) },
   decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads(),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("OTF · 23.1 MB · Syncing…")).toBeVisible();
+  },
+};
+
+/**
+ * This device's sync session was signed out elsewhere, so a font whose file
+ * is not here cannot arrive: the row says so, and the note leads to signing in.
+ */
+export const ImportedFontsAwaitSignIn: Story = {
+  args: { value: toUserFont("a".repeat(64)) },
+  decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads({ status: snapshot({ state: "unauthenticated" }) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("OTF · 23.1 MB · Sign in to download")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Open Account" })).toBeVisible();
+  },
+};
+
+/** A font whose synced file is sealed under another account's key: no retry opens it. */
+export const ImportedFontLocked: Story = {
+  args: { value: toUserFont("a".repeat(64)) },
+  decorators: [withAtoms(seed(userFontsAtom, sampleUserFonts))],
+  beforeEach: () => installStoryFontDownloads({ undecodable: ["b".repeat(64)] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("OTF · 23.1 MB · Can't be decrypted")).toBeVisible();
+    await expect(canvas.getByText(/locked with a different key/)).toBeVisible();
+  },
 };

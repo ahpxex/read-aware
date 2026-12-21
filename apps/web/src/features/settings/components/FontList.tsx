@@ -2,7 +2,7 @@ import { Check, CloudArrowDown, Plus, Trash } from "@phosphor-icons/react";
 import { Caption, IconButton, ItemList, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { toUserFont } from "../lib/reader-settings";
-import { fontMeta } from "../lib/font-meta";
+import { FONT_DOWNLOAD_LABEL, fontMeta } from "../lib/font-meta";
 import { useFontChoices, type FontChoicesOptions } from "../hooks/useFontChoices";
 import { useUserFontManager } from "../hooks/useUserFontManager";
 import { FontChoiceStatus } from "./FontField";
@@ -62,11 +62,12 @@ export function FontList({ className, ...options }: FontListProps) {
         {manager.userFonts.map((font) => {
           const ref = toUserFont(font.id);
           const selected = ref === fonts.selectValue;
+          const download = fonts.userFontDownload(font);
           return (
             <ItemList.Item
               key={font.id}
               title={font.name}
-              subtitle={fontMeta(font, t("font.syncing"))}
+              subtitle={fontMeta(font, download === "here" ? null : t(FONT_DOWNLOAD_LABEL[download]))}
               disclosure="none"
               selected={selected}
               onClick={ref ? () => fonts.choose(ref) : undefined}

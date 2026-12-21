@@ -3,7 +3,7 @@ import { CloudArrowDown, Plus, Trash } from "@phosphor-icons/react";
 import { Button, Caption, IconButton, InlineError, SearchSelect, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import { fontMeta } from "../lib/font-meta";
+import { FONT_DOWNLOAD_LABEL, fontMeta } from "../lib/font-meta";
 import { useFontChoices, type FontChoicesOptions } from "../hooks/useFontChoices";
 import { useUserFontManager } from "../hooks/useUserFontManager";
 import { UserFontRemoveDialog } from "./UserFontRemoveDialog";
@@ -27,29 +27,34 @@ export function FontField({ className, ...options }: FontFieldProps) {
   const selectOptions = useMemo(
     () => [
       ...fonts.curatedOptions,
-      ...fonts.importedOptions.map((option) => ({
-        value: option.value,
-        label: option.label,
-        group: t("font.imported"),
-        accessory: (
-          <span className="flex shrink-0 items-center gap-2 text-fg-subtle">
-            {!option.font.bytesLocal && <CloudArrowDown size={14} aria-hidden="true" />}
-            <span className="text-[11px]">{fontMeta(option.font, t("font.syncing"))}</span>
-            <IconButton
-              size="sm"
-              icon={<Trash size={13} />}
-              label={t("font.remove")}
-              onClick={(event) => {
-                event.stopPropagation();
-                manager.askRemoval(option.font);
-              }}
-            />
-          </span>
-        ),
-      })),
+      ...fonts.importedOptions.map((option) => {
+        const download = fonts.userFontDownload(option.font);
+        return {
+          value: option.value,
+          label: option.label,
+          group: t("font.imported"),
+          accessory: (
+            <span className="flex shrink-0 items-center gap-2 text-fg-subtle">
+              {!option.font.bytesLocal && <CloudArrowDown size={14} aria-hidden="true" />}
+              <span className="text-[11px]">
+                {fontMeta(option.font, download === "here" ? null : t(FONT_DOWNLOAD_LABEL[download]))}
+              </span>
+              <IconButton
+                size="sm"
+                icon={<Trash size={13} />}
+                label={t("font.remove")}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  manager.askRemoval(option.font);
+                }}
+              />
+            </span>
+          ),
+        };
+      }),
       ...fonts.installedOptions.map((option) => ({ ...option, group: t("font.installed") })),
     ],
-    [fonts.curatedOptions, fonts.importedOptions, fonts.installedOptions, manager, t],
+    [fonts.curatedOptions, fonts.importedOptions, fonts.installedOptions, fonts.userFontDownload, manager, t],
   );
 
   return (
@@ -99,9 +104,29 @@ export function FontField({ className, ...options }: FontFieldProps) {
 /** The download, imported-font and device-list states under a font picker. */
 export function FontChoiceStatus({ fonts }: { fonts: ReturnType<typeof useFontChoices> }) {
   const { t } = useTranslation("settings");
-  const { systemFailure, retrySystemFonts, userFontsFailure, retryUserFonts, fontFace } = fonts;
+  const {
+    systemFailure,
+    retrySystemFonts,
+    userFontsFailure,
+    retryUserFonts,
+    fontFace,
+    userFontsAwaitSignIn,
+    userFontsLocked,
+    openAccount,
+  } = fonts;
   return (
     <>
+      {/* Imported fonts whose file cannot arrive as things stand: say why, and
+          where the fix is, rather than leaving them "syncing" for good. */}
+      {userFontsAwaitSignIn && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2">
+          <Caption className="text-fg-muted">{t("font.signInNote")}</Caption>
+          <Button size="sm" variant="link" onClick={openAccount}>
+            {t("dataSync.openAccount")}
+          </Button>
+        </div>
+      )}
+      {userFontsLocked && <Caption className="mt-1.5 block text-fg-muted">{t("font.lockedNote")}</Caption>}
       {userFontsFailure && (
         <InlineError
           compact

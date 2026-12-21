@@ -386,6 +386,10 @@
     "removeFailed": "Diese Schrift konnte nicht entfernt werden.",
     "importedReadFailed": "Deine importierten Schriften konnten nicht gelesen werden.",
     "syncing": "Synchronisiert…",
+    "signInToDownload": "Zum Herunterladen anmelden",
+    "locked": "Nicht entschlüsselbar",
+    "signInNote": "Importierte Schriften, die nicht auf diesem Gerät sind, werden heruntergeladen, sobald es wieder bei der Synchronisierung angemeldet ist.",
+    "lockedNote": "Die synchronisierte Datei einer Schrift ist mit einem anderen Schlüssel verschlüsselt, aus einem anderen Konto oder mit einer anderen Passphrase, daher kann dieses Gerät sie nicht öffnen. Entfernen Sie die Schrift und importieren Sie ihre Datei erneut.",
     "cancel": "Abbrechen",
     "removeConfirm": "Entfernen"
   },

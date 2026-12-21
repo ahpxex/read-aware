@@ -386,6 +386,10 @@
     "removeFailed": "无法移除这个字体。",
     "importedReadFailed": "无法读取你导入的字体。",
     "syncing": "同步中…",
+    "signInToDownload": "登录后下载",
+    "locked": "无法解密",
+    "signInNote": "本设备上没有的导入字体，要在重新登录同步后才会下载。",
+    "lockedNote": "有字体在同步服务上的文件是用别的密钥加密的（来自另一个账号或另一个口令），本设备无法打开。请移除该字体，再重新导入它的文件。",
     "cancel": "取消",
     "removeConfirm": "移除"
   },

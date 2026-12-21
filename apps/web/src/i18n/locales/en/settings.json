@@ -386,6 +386,10 @@
     "removeFailed": "Could not remove this font.",
     "importedReadFailed": "Could not read your imported fonts.",
     "syncing": "Syncing…",
+    "signInToDownload": "Sign in to download",
+    "locked": "Can't be decrypted",
+    "signInNote": "Imported fonts that aren't on this device download once it's signed in to sync again.",
+    "lockedNote": "A font's synced file is locked with a different key, from another account or another passphrase, so this device can't open it. Remove the font and import its file again.",
     "cancel": "Cancel",
     "removeConfirm": "Remove"
   },

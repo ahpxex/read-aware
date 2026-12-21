@@ -11,6 +11,10 @@ import "../src/index.css";
 // Plugin secrets live in the desktop shell; spy mode keeps the module real and
 // lets `installStoryPluginSecrets` swap in an in-memory store per story.
 sb.mock(import("../src/platform/secret-store.ts"), { spy: true });
+// The sync status and font hydration's findings, which the font pickers read
+// from their singletons: a story installs its own (`installStoryFontDownloads`).
+sb.mock(import("../src/platform/sync/sync-scheduler.ts"), { spy: true });
+sb.mock(import("../src/platform/sync/font-hydrator.ts"), { spy: true });
 
 const preview: Preview = {
   beforeEach() {

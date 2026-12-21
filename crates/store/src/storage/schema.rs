@@ -1182,6 +1182,21 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // on their logged events. No schema change.
         "",
     ),
+    (
+        75,
+        "metadata_extracted_never_is_null",
+        // `book.merged` of two never-extracted books recorded generation 0
+        // (v64–v74) where the column's contract is NULL = never extracted, and
+        // a replay of a merge logged before v64 now yields NULL as well. No
+        // extractor ever wrote generation 0 (the first was 1), so a 0 can only
+        // be that merge's: give it the contract's NULL unless the log holds a
+        // generation-0 extraction after all.
+        "UPDATE books SET metadata_extracted = NULL
+          WHERE metadata_extracted = 0
+            AND NOT EXISTS (SELECT 1 FROM domain_events
+                             WHERE type = 'book.metadataExtracted'
+                               AND json_extract(payload_json, '$.version') = 0);",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1200,7 +1215,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 74;
+pub const SCHEMA_VERSION: i64 = 75;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

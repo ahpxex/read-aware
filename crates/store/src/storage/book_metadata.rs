@@ -390,11 +390,14 @@ pub fn merge(tx: &Transaction<'_>, merged: &str, keep: &str) -> Result<(), Comma
         params![merged, keep],
     )?;
     tx.execute("DELETE FROM book_tags WHERE book_id = ?1", params![merged])?;
+    // The higher generation stands; two never-extracted books stay never
+    // extracted (NULL), which a generation of 0 would misreport.
     tx.execute(
         "UPDATE books SET
             rating = COALESCE(rating, (SELECT rating FROM books WHERE id = ?1)),
-            metadata_extracted = MAX(COALESCE(metadata_extracted, 0),
-                COALESCE((SELECT metadata_extracted FROM books WHERE id = ?1), 0))
+            metadata_extracted = MAX(
+                COALESCE(metadata_extracted, (SELECT metadata_extracted FROM books WHERE id = ?1)),
+                COALESCE((SELECT metadata_extracted FROM books WHERE id = ?1), metadata_extracted))
           WHERE id = ?2",
         params![merged, keep],
     )?;

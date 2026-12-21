@@ -559,3 +559,66 @@ fn changing_the_names_drops_the_users_sort_name_unless_the_edit_gives_one() {
     assert_eq!(sort_of(&conn), None);
     assert_replays(conn);
 }
+
+/// Merging two books no extractor has read keeps "never extracted" (NULL):
+/// v64–v74 recorded generation 0 instead, and a merge logged before v64 left
+/// NULL in the row while its replay produced 0. Migration v75 turns those 0s
+/// back into NULL, so the upgraded rows, a replay and the contract agree.
+#[test]
+fn a_merge_of_never_extracted_books_stays_never_extracted_and_v75_settles_old_zeros() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(0, "keep"),
+            import(1, "dup"),
+            import(2, "read"),
+            import(3, "copy"),
+            event(
+                4,
+                "book.metadataExtracted",
+                json!({ "bookId": "copy", "version": 2, "fields": {} }),
+            ),
+            event(
+                5,
+                "book.merged",
+                json!({ "keepId": "keep", "mergedId": "dup" }),
+            ),
+            event(
+                6,
+                "book.merged",
+                json!({ "keepId": "read", "mergedId": "copy" }),
+            ),
+        ],
+    )
+    .unwrap();
+    let extracted = |conn: &Connection, id: &str| -> Option<i64> {
+        get_book_metadata_inner(conn, id)
+            .unwrap()
+            .unwrap()
+            .extracted_version
+    };
+    assert_eq!(
+        extracted(&conn, "keep"),
+        None,
+        "neither book was ever extracted"
+    );
+    assert_eq!(
+        extracted(&conn, "read"),
+        Some(2),
+        "the merged-away book's generation stands"
+    );
+
+    // What the v64–v74 merge rule left behind.
+    conn.execute(
+        "UPDATE books SET metadata_extracted = 0 WHERE id = 'keep'",
+        [],
+    )
+    .unwrap();
+    conn.execute("DELETE FROM schema_migrations WHERE version >= 75", [])
+        .unwrap();
+    run_migrations(&mut conn).unwrap();
+    assert_eq!(extracted(&conn, "keep"), None);
+    assert_eq!(extracted(&conn, "read"), Some(2));
+    assert_replays(conn);
+}

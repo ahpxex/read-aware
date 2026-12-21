@@ -944,6 +944,7 @@ dependencies = [
  "base64",
  "crc32fast",
  "image",
+ "libc",
  "libfuzzer-sys",
  "miniz_oxide 0.8.9",
  "read-aware-store",

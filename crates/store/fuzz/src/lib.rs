@@ -15,7 +15,7 @@ pub mod zip_spec;
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use read_aware_store::metadata::{
     BookMetadata, DESCRIPTION_MAX_CHARS, LIST_ITEM_MAX_CHARS, LIST_MAX_ITEMS, TEXT_MAX_CHARS,
@@ -69,16 +69,17 @@ pub fn mode(data: &[u8]) -> Option<Mode<'_>> {
     })
 }
 
-/// Longest one extraction may take on a fuzz input. libFuzzer's own
+/// Most CPU time one extraction may take on a fuzz input. libFuzzer's own
 /// `-timeout` catches a hang; this catches the slow-but-finishing input that
-/// a shelf import would still stall on.
+/// a shelf import would still stall on. CPU time, not the wall clock, so
+/// other work on the machine does not count against the reader.
 pub const SLOW: Duration = Duration::from_secs(5);
 
 /// What reading one more mebibyte of a file may add to [`SLOW`]: a reader
 /// that must go through the whole of a large file (an FB2 is one XML
-/// document of up to 96 MiB) is linear in it, which this allows, at the
-/// pace of an instrumented build on a loaded machine; a reader that is
-/// worse than linear still runs past it.
+/// document of up to 96 MiB) is linear in it, which this allows at the
+/// pace of an instrumented build; a reader that is worse than linear still
+/// runs past it.
 pub const SLOW_PER_MIB: Duration = Duration::from_millis(250);
 
 /// Run `f`, failing when it takes longer than [`SLOW`].
@@ -90,11 +91,23 @@ pub fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
 /// [`SLOW`] plus [`SLOW_PER_MIB`] for each mebibyte of the file.
 pub fn timed_over<T>(what: &str, bytes: usize, f: impl FnOnce() -> T) -> T {
     let limit = SLOW + SLOW_PER_MIB * u32::try_from(bytes >> 20).unwrap_or(u32::MAX);
-    let started = Instant::now();
+    let started = cpu_time();
     let value = f();
-    let took = started.elapsed();
+    let took = cpu_time().saturating_sub(started);
     assert!(took <= limit, "{what} took {took:?} over {bytes} bytes");
     value
+}
+
+/// The CPU time this process has used, over all its threads.
+fn cpu_time() -> Duration {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `now` is a valid timespec for the call to fill in.
+    let status = unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut now) };
+    assert_eq!(status, 0, "the process CPU clock is unreadable");
+    Duration::new(now.tv_sec as u64, now.tv_nsec as u32)
 }
 
 fn chars(value: &str) -> usize {

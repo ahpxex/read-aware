@@ -27,6 +27,9 @@ crc32fast = "1"
 serde_json = { version = "1", features = ["raw_value"] }
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
+# The time budget counts the process's CPU time, not the wall clock: a
+# loaded machine must not turn a fast read into a find.
+libc = "0.2"
 
 # Optimized, with debug assertions and overflow checks on: an arithmetic
 # overflow on file-derived numbers is a finding, not a wrap.

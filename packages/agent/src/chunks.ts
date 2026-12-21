@@ -35,6 +35,16 @@ export interface WebImageReference {
   caption: string;
 }
 
+/**
+ * How a tool call ended, for the reader:
+ * - "done": the tool returned its result.
+ * - "failed": the tool itself failed (it threw, or its call was refused).
+ * - "interrupted": the turn stopped before the tool could finish — the reader
+ *   stopped the reply, the thread was disposed, or its reading-context
+ *   permission was withdrawn — or the run ended without the tool's result.
+ */
+export type ToolStepOutcome = "done" | "failed" | "interrupted";
+
 export type ThreadChunk =
   | { type: "status"; status: string }
   | { type: "text"; text: string }
@@ -48,8 +58,12 @@ export type ThreadChunk =
       tool: string;
       /** 仅 start：原始工具入参，供 UI 提炼一行摘要（如检索词）。 */
       args?: unknown;
-      /** 仅 end。 */
+      /** 仅 end：模型看到的结果是不是错误（被打断的调用也是）。 */
       isError?: boolean;
+      /** 仅 end：这次调用在读者眼里的终态，见 `ToolStepOutcome`。 */
+      outcome?: ToolStepOutcome;
+      /** 仅 end 且 outcome 为 "failed"：工具抛出的稳定错误码（没有码的失败不带）。 */
+      errorCode?: string;
       /** update/end：工具返回给模型的可读文本，供调用轨迹 UI 展示。 */
       output?: string;
     }

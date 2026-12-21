@@ -5,7 +5,13 @@
  * ThreadChunk、轮末持久化两条 TurnRecord（doc §10）。
  * 书线程按**章节会话**装配上下文：同章节连续，换章节发新消息才重置（doc §5）。
  */
-import { Agent, type AgentEvent, type AgentMessage, type ThinkingLevel } from "@earendil-works/pi-agent-core";
+import {
+  Agent,
+  type AgentEvent,
+  type AgentMessage,
+  type AgentTool,
+  type ThinkingLevel,
+} from "@earendil-works/pi-agent-core";
 import type { Usage } from "@earendil-works/pi-ai";
 import type { ThreadChunk } from "../chunks";
 import {
@@ -43,7 +49,7 @@ import { resolveReadingPosition, type ChapterRange, type TurnReadingPosition } f
 import { renderExtensionContext } from "./extension-context";
 import { persistExtensionMemory } from "./extension-memory";
 import { formatPromptTurn, type ReadingCursor } from "./reading-cursor";
-import { toolResultText } from "./tool-trace";
+import { recordToolFailures, toolResultText, toolStepOutcome } from "./tool-trace";
 import { windowByTurns } from "./windowing";
 import { hasConversation, withConversation, withSystemPrompt } from "./transcript";
 import {
@@ -168,6 +174,8 @@ export class AgentThread {
   /** Ephemeral, cleared on new turns, model/context invalidation or disposal. */
   private retryCheckpoint?: RetryCheckpoint;
   private checkpointModel?: (messages: AgentMessage[]) => void;
+  /** What each of the current turn's tool calls threw, by call id, until its end is reported. */
+  private readonly toolErrors = new Map<string, unknown>();
   private busy = false;
   private disposed = false;
   /**
@@ -289,7 +297,7 @@ export class AgentThread {
       prepareNextTurnWithContext: ({ context }) => ({
         context: {
           ...context,
-          tools: buildModelTools(this.scope, this.deps, this.turnState),
+          tools: this.modelTools(),
         },
       }),
       // Agent 不转发 cacheRetention，只能在 streamFn 这层补：一轮多次往返共享
@@ -303,6 +311,11 @@ export class AgentThread {
     });
     this.agent = agent;
     return agent;
+  }
+
+  /** The tools the model may call in its next request, each keeping what it threw (see `recordToolFailures`). */
+  private modelTools(): AgentTool[] {
+    return recordToolFailures(buildModelTools(this.scope, this.deps, this.turnState), this.toolErrors);
   }
 
   private async refreshSystemPrompt(
@@ -362,11 +375,28 @@ export class AgentThread {
         readingCursor: permittedReadingCursor(input.readingCursor, call.permissions),
       };
       const emitted: ThreadChunk[] = [];
-      for await (const chunk of this.sendPermittedTurn(permitted, input, call, emitted)) {
-        call.assertAllowed();
-        if (chunk.type !== "metric" && chunk.type !== "status") emitted.push(chunk);
-        yield chunk;
+      // Calls the consumer saw start and not end, by id: tool name.
+      const open = new Map<string, string>();
+      let stopped: { error: unknown } | undefined;
+      try {
+        for await (const chunk of this.sendPermittedTurn(permitted, input, call, emitted)) {
+          call.assertAllowed();
+          if (chunk.type !== "metric" && chunk.type !== "status") emitted.push(chunk);
+          if (chunk.type === "tool-step" && chunk.phase === "start") open.set(chunk.id, chunk.tool);
+          if (chunk.type === "tool-step" && chunk.phase === "end") open.delete(chunk.id);
+          yield chunk;
+        }
+      } catch (error) {
+        stopped = { error };
       }
+      // Every call the consumer saw start ends, even when the turn stops before
+      // its result: a stop, a dispose or a withdrawn permission cuts it short
+      // (the gate above withholds its own end), and so does a run that fails
+      // under it. These ends carry no output, so nothing passes the gate.
+      for (const [id, tool] of open) {
+        yield { type: "tool-step", phase: "end", id, tool, isError: true, outcome: "interrupted" };
+      }
+      if (stopped) throw stopped.error;
     } finally {
       call.dispose();
       input.signal?.removeEventListener("abort", cancel);
@@ -383,6 +413,7 @@ export class AgentThread {
     if (this.disposed) throw new Error(`thread ${this.key} has been disposed`);
     if (this.busy) throw new Error(`thread ${this.key} is already streaming a turn`);
     this.busy = true;
+    this.toolErrors.clear();
     const resume =
       !input.reset && input.retry && this.retryCheckpoint?.inputKey === retryInputKey(localInput)
         ? this.retryCheckpoint
@@ -619,7 +650,7 @@ export class AgentThread {
       call.assertAllowed();
       // The loop preparation hook runs only after the first model response.
       // Build before attaching the abort listener, so a failed discovery cannot leak it.
-      agent.state.tools = buildModelTools(this.scope, this.deps, this.turnState);
+      agent.state.tools = this.modelTools();
 
       const userText = formatUserTurn(input.text, input.attachments);
       const basePromptText = formatPromptTurn(input.text, input.attachments, cursor, position);
@@ -776,13 +807,22 @@ export class AgentThread {
             break;
           }
           case "tool_execution_end": {
+            const thrown = this.toolErrors.get(event.toolCallId);
+            this.toolErrors.delete(event.toolCallId);
+            const outcome = toolStepOutcome(event.isError, input.signal?.aborted === true);
+            const output = toolResultText(event.result);
+            const code = outcome === "failed" ? errorCode(thrown) : undefined;
+            // The raw failure is for the log; the reader sees copy for its code.
+            if (outcome === "failed") this.deps.log?.warn(`tool ${event.toolName} failed`, thrown ?? output);
             yield {
               type: "tool-step",
               phase: "end",
               id: event.toolCallId,
               tool: event.toolName,
               isError: event.isError,
-              output: toolResultText(event.result),
+              outcome,
+              ...(code ? { errorCode: code } : {}),
+              output,
             };
             // 展示类工具（present_* / lookup_word）把卡片 payload 放在
             // AgentToolResult.details 里 —— 这里转成 reference chunk 流给 UI

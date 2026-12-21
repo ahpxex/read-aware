@@ -306,7 +306,8 @@ export function stepsFromParts(partsJson: string | null): TraceStep[] {
             name: str(part.tool) ?? "unknown",
             ...(part.input === undefined ? {} : { args: parseArgs(part.input) }),
             ...(output === undefined ? {} : { output }),
-            ...(part.state === "error" ? { isError: true } : {}),
+            // An interrupted call returned no result either; to a trace it did not succeed.
+            ...(part.state === "error" || part.state === "interrupted" ? { isError: true } : {}),
             ...(output !== undefined && output.length > PERSISTED_TOOL_OUTPUT_MAX_CHARS && output.endsWith("\n…")
               ? { outputTruncated: true }
               : {}),

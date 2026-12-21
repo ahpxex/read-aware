@@ -66,6 +66,11 @@ describe("stepsFromParts", () => {
     expect(steps[2]!.tool).toMatchObject({ isError: true });
     expect(steps[2]!.tool!.outputTruncated).toBeUndefined();
   });
+
+  test("an interrupted call did not succeed", () => {
+    const steps = stepsFromParts(JSON.stringify([{ type: "tool", tool: "web_fetch", state: "interrupted" }]));
+    expect(steps[0]!.tool).toMatchObject({ name: "web_fetch", isError: true });
+  });
 });
 
 describe("buildRealTraces", () => {

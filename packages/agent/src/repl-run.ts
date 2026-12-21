@@ -165,10 +165,11 @@ async function runTurn(scope: ThreadScope, text: string): Promise<void> {
             toolStarts.set(chunk.id, performance.now());
             const args = chunk.args === undefined ? "" : ` ${JSON.stringify(chunk.args)}`;
             meta(`[tool] ${chunk.tool}${args}`);
-          } else {
+          } else if (chunk.phase === "end") {
             const started = toolStarts.get(chunk.id);
             const elapsed = started === undefined ? "" : ` ${Math.round(performance.now() - started)}ms`;
-            meta(`[tool] ${chunk.tool} → ${chunk.isError ? "failed" : "ok"}${elapsed}`);
+            const code = chunk.errorCode ? ` (${chunk.errorCode})` : "";
+            meta(`[tool] ${chunk.tool} → ${chunk.outcome ?? (chunk.isError ? "failed" : "done")}${code}${elapsed}`);
           }
           break;
         case "metric": {

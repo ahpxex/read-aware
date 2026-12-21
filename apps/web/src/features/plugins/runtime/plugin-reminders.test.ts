@@ -339,8 +339,14 @@ describe("plugin reminder delivery", () => {
       const runtime = plugin(["reminders:write", "reminders:manage"]);
       const delivery = runtime.context.services.reminderDelivery!;
       const seen: number[] = [];
-      const observer = delivery.observe((event) => {
+      const leases: (string | undefined)[] = [];
+      const observer = delivery.observe(async (event, source) => {
         seen.push(event.revision);
+        // Each call carries a reaction lease that stays live across await, so
+        // the plugin can republish its page from it.
+        await settle();
+        leases.push(source?.reaction?.status);
+        runtime.context.withEvent(source);
       });
       await settle();
       expect(seen).toEqual([]);
@@ -356,6 +362,7 @@ describe("plugin reminder delivery", () => {
       doc.dispatchEvent(new Event("visibilitychange"));
       await settle();
       expect(seen).toEqual([1, 2, 3]);
+      expect(leases).toEqual(["ready", "ready", "ready"]);
       observer.dispose();
       win.dispatchEvent(new Event("focus"));
       await settle();

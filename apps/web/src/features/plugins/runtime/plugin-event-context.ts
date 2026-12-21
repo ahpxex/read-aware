@@ -103,6 +103,7 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
     [context.services.schedules, "observe", 1],
     [context.services.maintenance, "observe", 0],
     [context.services.sync, "observe", 0],
+    [context.services.reminderDelivery, "observe", 0],
     [context.services.session, "observeEnvironment", 0],
     [context.services.ui.window, "observe", 0],
     [context.services.ui.workspace, "observe", 1],
@@ -123,6 +124,7 @@ export function attachPluginEventReactions(context: PluginContext, reactions: Pl
         reactions.deliver(subscription, source ?? snapshot!, (reaction) => handler(snapshot, { reaction }));
       if (
         namespace !== context.services.sync &&
+        namespace !== context.services.reminderDelivery &&
         namespace !== context.services.maintenance &&
         namespace !== context.services.schedules &&
         namespace !== context.services.plugins &&

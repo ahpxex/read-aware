@@ -5037,7 +5037,7 @@ device's side of reminders, the part the shell cannot sync:
 | `alarmPermission()` | whether alarm reminders ring as real alarms here (Android's exact alarms, iOS's AlarmKit), or `unsupported` where they ring otherwise (desktop rings them in its window) |
 | `requestAlarmPermission()` | unless granted or unsupported, asks the reader: iOS prompts, Android opens its alarm screen and the answer arrives when the app resumes |
 | `missed()` / `clearMissed()` | the occurrences this device missed while closed or asleep, oldest first (`{ reminderId, title, bookId?, at }`), and emptying that list |
-| `observe(handler)` | a request to re-read, carrying `{ revision }` only: after `clearMissed`, when the app comes back to the foreground (a permission changed in system settings) and after any reminder change (a missed entry appears as delivery runs); not on subscribing, and disposed with the activation |
+| `observe(handler)` | a request to re-read, carrying `{ revision }` only: after `clearMissed`, when the app comes back to the foreground (a permission changed in system settings) and after any reminder change (a missed entry appears as delivery runs); not on subscribing, and disposed with the activation. Like the other observations, the handler's second argument is a delivery for `ctx.withEvent` |
 
 `reminders:manage` is reserved for built-in plugins, like `reader:modes`
 (`BUILTIN_ONLY_PERMISSIONS` in `packages/core/src/capabilities.ts`). Activation

@@ -6,6 +6,7 @@ import { useExternalBookOpens } from "@/features/library/hooks/useExternalBookOp
 import type { ExternalOpenBatch } from "@/features/library/lib/external-open";
 import type { BookImportSource, LibraryBook } from "@/features/library/lib/library-types";
 import type { ImportOutcome } from "@/features/library/lib/book-import";
+import { installNativeShell } from "./helpers/native-shell";
 
 if (process.env.EXTERNAL_OPEN_CASE === "1") {
   const tick = () => Bun.sleep(0);
@@ -20,45 +21,22 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
     const saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(globals))
       Object.defineProperty(globalThis, key, { configurable: true, value });
-    const callbacks = new Map<number, () => void>(),
-      listeners = new Set<number>();
     const batches: ExternalOpenBatch[] = [],
-      commands: string[] = [],
       imports: BookImportSource[][] = [],
       opened: string[] = [],
       errors: unknown[] = [];
-    let epoch = "first",
-      callbackId = 0;
+    let epoch = "first";
     const outcome: ImportOutcome[] = [{ status: "imported", book: { id: "imported-book" } as LibraryBook }];
     const adapter = {
       take: async (): Promise<ExternalOpenBatch> => batches.shift() ?? { epoch, paths: [] },
       size: async () => 123,
       import: async (): Promise<ImportOutcome[]> => outcome,
       current: async (value: string) => value === epoch,
-      listen: async () => {},
     };
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        transformCallback: (callback: () => void) => {
-          callbacks.set(++callbackId, callback);
-          return callbackId;
-        },
-        invoke: async (command: string, args: { epoch: string; handler: number; eventId: number }) => {
-          commands.push(command);
-          if (command === "external_open_take") return adapter.take();
-          if (command === "external_open_is_current") return adapter.current(args.epoch);
-          if (command === "book_file_size") return adapter.size();
-          if (command === "plugin:event|listen") {
-            await adapter.listen();
-            listeners.add(args.handler);
-            return args.handler;
-          }
-          if (command === "plugin:event|unlisten") listeners.delete(args.eventId);
-          return null;
-        },
-      },
-      __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (_event: string, id: number) => callbacks.delete(id) },
-    });
+    const native = installNativeShell()
+      .answer("external_open_take", () => adapter.take())
+      .answer("external_open_is_current", (args: { epoch: string }) => adapter.current(args.epoch))
+      .answer("book_file_size", () => adapter.size());
     const root = createRoot(dom.window.document.getElementById("root")!);
     const options = {
       enabled: true,
@@ -86,20 +64,20 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
     return {
       adapter,
       batches,
-      commands,
+      get commands() {
+        return native.calls.map((call) => call.command);
+      },
       imports,
       opened,
       errors,
-      listeners,
+      listeners: () => native.listeners("external-open-request"),
       render,
       outcome,
       queue: (path: string) => batches.push({ epoch, paths: [path] }),
       revoke: () => {
         epoch = `${epoch}-changed`;
       },
-      emit: () => {
-        for (const id of listeners) callbacks.get(id)?.();
-      },
+      emit: () => native.emit("external-open-request"),
       unmount: async () => {
         await act(async () => {
           root.unmount();
@@ -112,6 +90,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
           if (descriptor) Object.defineProperty(globalThis, key, descriptor);
           else Reflect.deleteProperty(globalThis, key);
         }
+        native.restore();
       },
     };
   }
@@ -139,8 +118,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       expect(f.commands.filter((command) => command === "external_open_take")).toHaveLength(1);
       f.queue("/books/warm.pdf");
       await act(async () => {
-        f.emit();
-        f.emit();
+        await Promise.all([f.emit(), f.emit()]);
         await tick();
       });
       expect(f.imports).toHaveLength(1);
@@ -155,7 +133,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       expect(f.errors).toEqual([]);
     } finally {
       await f.unmount();
-      expect(f.listeners.size).toBe(0);
+      expect(f.listeners()).toBe(0);
       f.close();
     }
   });
@@ -177,7 +155,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       f.queue("/books/new.epub");
       f.adapter.size = async () => 200;
       await act(async () => {
-        f.emit();
+        await f.emit();
         await tick();
       });
       expect(f.imports).toHaveLength(1);
@@ -223,7 +201,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       f.adapter.take = async () => f.batches.shift() ?? { epoch: "first", paths: [] };
       f.queue("/books/recovered.epub");
       await act(async () => {
-        f.emit();
+        await f.emit();
         await tick();
       });
       expect(f.opened).toEqual(["imported-book"]);
@@ -260,7 +238,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       await f.render();
       f.queue("/books/next.epub");
       await act(async () => {
-        f.emit();
+        await f.emit();
         await tick();
       });
       f.adapter.size = async () => 123;

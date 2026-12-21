@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import { AppError } from "@read-aware/core";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { localKV, flushLocalKV } from "@/platform/local-store";
 import { getVirtualBookBinding, recoverVirtualBookBindings } from "@/features/plugins/lib/virtual-books";
 import type { EventRowWire } from "@/platform/domain-events";
+import { installNativeShell } from "./helpers/native-shell";
 
 test("public virtual creation waits for its atomic receipt, coalesces duplicate binding calls, isolates owners and recovers orphan metadata", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
   const key = "read-aware-virtual-books",
     kv = new Map<string, string>();
   const books = new Map<string, { id: string; title: string; format: string; coverStatus: string }>();
@@ -14,61 +13,57 @@ test("public virtual creation waits for its atomic receipt, coalesces duplicate 
     creates = 0,
     release: (() => void) | undefined;
   let gate: Promise<void> | undefined;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: Record<string, unknown> = {}) => {
-          if (command === "local_device_get") return { deviceId: "binding-test", lastHlcWallMs: 0, lastHlcCounter: 0 };
-          if (command === "set_kv") {
-            kv.set(args.key as string, args.value as string);
-            return;
-          }
-          if (command === "delete_kv") {
-            kv.delete(args.key as string);
-            return;
-          }
-          if (command === "library_get_book") return books.get(args.id as string) ?? null;
-          if (command === "library_load") return [...books.values()];
-          if (command === "reading_time_load") return { totals: [], daily: [], hourly: [] };
-          if (command === "virtual_book_create") {
-            creates++;
-            await gate;
-            if (reject) throw new AppError("db/locked", "Atomic creation refused");
-            expect(args.expectedRegistry).toBe(kv.get(key) ?? null);
-            const events = args.events as EventRowWire[];
-            const event = events[0]!;
-            expect(event.type).toBe("book.imported");
-            books.set(args.bookId as string, {
-              id: args.bookId as string,
-              title: (event.payload as { title: string }).title,
-              format: "virtual",
-              coverStatus: "none",
-            });
-            kv.set(key, args.replacementRegistry as string);
-            return { appended: 2, applied: 2 };
-          }
-          if (command === "commit_events") {
-            const events = args.events as EventRowWire[];
-            for (const event of events) {
-              expect(event.type).toBe("book.metadataEdited");
-              const data = event.payload as { bookId: string; title: string };
-              books.get(data.bookId)!.title = data.title;
-            }
-            return { appended: events.length, applied: events.length };
-          }
-          if (command === "virtual_book_prune") {
-            if (reject) throw new AppError("db/locked", "Recovery refused");
-            expect(args.expectedRegistry).toBe(kv.get(key) ?? null);
-            for (const id of args.bookIds as string[]) expect(books.has(id)).toBe(false);
-            kv.set(key, args.replacementRegistry as string);
-            return;
-          }
-          throw Error(`Unexpected IPC ${command}`);
-        },
+  const refused = (message: string) => ({ code: "db/locked", message });
+  const native = installNativeShell()
+    .answer("local_device_get", { deviceId: "binding-test", lastHlcWallMs: 0, lastHlcCounter: 0 })
+    // Each promoted plugin recovers its durable jobs; these have none.
+    .answer("durable_job_list", [])
+    .answer("set_kv", (args: { key: string; value: string }) => {
+      kv.set(args.key, args.value);
+      return null;
+    })
+    .answer("delete_kv", (args: { key: string }) => {
+      kv.delete(args.key);
+      return null;
+    })
+    .answer("library_get_book", (args: { id: string }) => books.get(args.id) ?? null)
+    .answer("library_load", () => [...books.values()])
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("virtual_book_create", async (args: Record<string, unknown>) => {
+      creates++;
+      await gate;
+      if (reject) throw refused("Atomic creation refused");
+      expect(args.expectedRegistry).toBe(kv.get(key) ?? null);
+      const events = args.events as EventRowWire[];
+      const event = events[0]!;
+      expect(event.type).toBe("book.imported");
+      books.set(args.bookId as string, {
+        id: args.bookId as string,
+        title: (event.payload as { title: string }).title,
+        format: "virtual",
+        coverStatus: "none",
+      });
+      kv.set(key, args.replacementRegistry as string);
+      return { appended: 2, applied: 2 };
+    })
+    .answer("commit_events", (args: { events: EventRowWire[] }) => {
+      for (const event of args.events) {
+        expect(event.type).toBe("book.metadataEdited");
+        const data = event.payload as { bookId: string; title: string };
+        books.get(data.bookId)!.title = data.title;
+      }
+      return { appended: args.events.length, applied: args.events.length };
+    })
+    .answer(
+      "virtual_book_prune",
+      (args: { expectedRegistry: string | null; bookIds: string[]; replacementRegistry: string }) => {
+        if (reject) throw refused("Recovery refused");
+        expect(args.expectedRegistry).toBe(kv.get(key) ?? null);
+        for (const id of args.bookIds) expect(books.has(id)).toBe(false);
+        kv.set(key, args.replacementRegistry);
+        return null;
       },
-    },
-  });
+    );
   const saved = localKV.getItem(key);
   const make = (id: string) =>
     buildPluginContext(
@@ -158,7 +153,6 @@ test("public virtual creation waits for its atomic receipt, coalesces duplicate 
     if (saved === null) localKV.removeItem(key);
     else localKV.setItem(key, saved);
     await flushLocalKV();
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   }
 });

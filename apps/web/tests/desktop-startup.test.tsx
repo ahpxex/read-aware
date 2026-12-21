@@ -10,6 +10,7 @@ import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "@/features/setti
 import { initI18n } from "@/i18n";
 import { GeneralPanel } from "@/features/settings/sections/GeneralPanel";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { installNativeShell } from "./helpers/native-shell";
 
 if (process.env.DESKTOP_STARTUP_CASE === "1") {
   const tick = () => Bun.sleep(0);
@@ -30,29 +31,35 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
     let enabled = false;
     const adapter = { read: async (): Promise<unknown> => enabled, persist: async () => {} };
     let reads = 0;
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: { key: string; value: string; entries: [string, string | null][] }) => {
-          if (command === "desktop_startup_enabled") {
-            reads++;
-            return adapter.read();
-          }
-          if (command === "local_device_get")
-            return { deviceId: "startup-test", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command !== "set_kv" && command !== "set_kv_batch") return null;
-          const entries: [string, string | null][] = command === "set_kv" ? [[args.key, args.value]] : args.entries;
-          writes.push(entries);
-          await adapter.persist();
-          for (const [key, value] of entries) {
-            if (value === null) disk.delete(key);
-            else disk.set(key, value);
-            if (key === GENERAL_SETTINGS_KEY) enabled = value === null ? false : JSON.parse(value).launchAtStartup;
-          }
-        },
-      },
-    });
+    const write = async (entries: [string, string | null][]) => {
+      writes.push(entries);
+      await adapter.persist();
+      for (const [key, value] of entries) {
+        if (value === null) disk.delete(key);
+        else disk.set(key, value);
+        if (key === GENERAL_SETTINGS_KEY) enabled = value === null ? false : JSON.parse(value).launchAtStartup;
+      }
+      return null;
+    };
+    const native = installNativeShell()
+      .answer("desktop_startup_enabled", () => {
+        reads++;
+        return adapter.read();
+      })
+      .answer("local_device_get", { deviceId: "startup-test", lastHlcWallMs: null, lastHlcCounter: null })
+      .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
+      .answer("set_kv_batch", (args: { entries: [string, string | null][] }) => write(args.entries));
+    let restored = false;
+    const restoreNative = () => {
+      if (restored) return;
+      restored = true;
+      native.restore();
+    };
     return {
       dom,
+      native,
+      /** Takes the native shell away, like mobile and plain browser shells. */
+      leaveShell: restoreNative,
       disk,
       writes,
       adapter,
@@ -71,6 +78,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
           if (descriptor) Object.defineProperty(globalThis, key, descriptor);
           else Reflect.deleteProperty(globalThis, key);
         }
+        restoreNative();
       },
     };
   }
@@ -106,7 +114,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
       await expect(agent.queries.snapshot({ section: "general" })).rejects.toMatchObject({
         code: "settings/unavailable",
       });
-      Reflect.deleteProperty(f.dom.window, "__TAURI_INTERNALS__");
+      f.leaveShell();
       expect((await agent.queries.discover()).find((entry) => entry.path === "general.launchAtStartup")?.writable).toBe(
         false,
       );
@@ -121,6 +129,8 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
 
   test("authorized plugin and Agent writes await durable native results; later deltas never restore stale OS settings", async () => {
     const f = environment();
+    // The actor promoted below recovers its durable jobs; it has none.
+    f.native.answer("durable_job_list", []);
     const actor = buildPluginContext(
       {
         id: "startup-test",
@@ -283,9 +293,9 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
       root = createRoot(f.dom.window.document.getElementById("root")!);
     try {
       await initI18n("en");
-      // No __TAURI_INTERNALS__, like mobile and plain browser shells: startup
+      // No native shell, like mobile and plain browser shells: startup
       // registration is absent, not broken.
-      Reflect.deleteProperty(f.dom.window, "__TAURI_INTERNALS__");
+      f.leaveShell();
       await act(async () => {
         root.render(
           <StrictMode>

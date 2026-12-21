@@ -3,7 +3,6 @@ import { JSDOM } from "jsdom";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
-import { AppError } from "@read-aware/core";
 import { BaseDirectory } from "@tauri-apps/api/path";
 import { nativeDataLocation } from "@/platform/data-location";
 import { initI18n } from "@/i18n";
@@ -11,6 +10,7 @@ import { workspace } from "@/services/workspace";
 import { hostMaintenance } from "@/services/maintenance";
 import { DataLocationGroup } from "@/features/settings/sections/DataLocationGroup";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { installNativeShell } from "./helpers/native-shell";
 
 if (process.env.DATA_LOCATION_CASE === "1") {
   function environment() {
@@ -28,31 +28,36 @@ if (process.env.DATA_LOCATION_CASE === "1") {
     dom.window.HTMLElement.prototype.scrollIntoView = () => {};
     const calls: Array<{ command: string; args: unknown }> = [];
     const adapter = { read: async () => "/private/user/ReadAware", reveal: async () => {} };
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: unknown) => {
-          if (command === "plugin:path|resolve_directory") {
-            calls.push({ command, args });
-            return adapter.read();
-          }
-          if (command === "plugin:opener|reveal_item_in_dir") {
-            calls.push({ command, args });
-            return adapter.reveal();
-          }
-          return null; // Unrelated native logging in the host does not operate on files in this test.
-        },
-      },
-    });
+    // The adapter is the native side's answer; each call is recorded where it lands.
+    const native = installNativeShell()
+      .answer("plugin:path|resolve_directory", (args: unknown) => {
+        calls.push({ command: "plugin:path|resolve_directory", args });
+        return adapter.read();
+      })
+      .answer("plugin:opener|reveal_item_in_dir", (args: unknown) => {
+        calls.push({ command: "plugin:opener|reveal_item_in_dir", args });
+        return adapter.reveal();
+      });
+    let restored = false;
+    const restoreNative = () => {
+      if (restored) return;
+      restored = true;
+      native.restore();
+    };
     return {
       dom,
+      native,
       calls,
       adapter,
+      /** Takes the native shell away, as a browser preview has none. */
+      leaveShell: restoreNative,
       close: () => {
         dom.window.close();
         for (const [key, descriptor] of saved) {
           if (descriptor) Object.defineProperty(globalThis, key, descriptor);
           else Reflect.deleteProperty(globalThis, key);
         }
+        restoreNative();
       },
     };
   }
@@ -97,7 +102,7 @@ if (process.env.DATA_LOCATION_CASE === "1") {
         cause: "PRIVATE OPENER ERROR",
       });
       f.calls.length = 0;
-      Reflect.deleteProperty(f.dom.window, "__TAURI_INTERNALS__");
+      f.leaveShell();
       expect(nativeDataLocation.supported()).toBe(false);
       await expect(nativeDataLocation.read()).rejects.toMatchObject({ code: "platform/desktop-only" });
       expect(f.calls).toHaveLength(0);
@@ -109,6 +114,8 @@ if (process.env.DATA_LOCATION_CASE === "1") {
   test("the real settings group displays paths only to the user, actor navigation never clicks Reveal, and retirement blocks late navigation", async () => {
     const f = environment(),
       gate = Promise.withResolvers<void>();
+    // The actor promoted below recovers its durable jobs; it has none.
+    f.native.answer("durable_job_list", []);
     const navigate = spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
     const actor = buildPluginContext(
       {
@@ -192,8 +199,9 @@ if (process.env.DATA_LOCATION_CASE === "1") {
     const root = createRoot(f.dom.window.document.getElementById("root")!);
     try {
       await initI18n("en");
+      // A failure the app's copy calls transient, so trying again is honest advice.
       f.adapter.read = async () => {
-        throw new AppError("ipc/unknown", "PRIVATE READ ERROR", { retryable: true });
+        throw { code: "db/locked", message: "PRIVATE READ ERROR" };
       };
       const render = (key: string) =>
         root.render(
@@ -229,7 +237,7 @@ if (process.env.DATA_LOCATION_CASE === "1") {
       expect(f.dom.window.document.body.textContent).toContain("/new-mount");
       expect(f.dom.window.document.body.textContent).not.toContain("/old-mount");
       f.adapter.read = async () => {
-        throw new AppError("fs/permission", "PRIVATE DENIED");
+        throw { code: "fs/permission", message: "PRIVATE DENIED" };
       };
       await act(async () => {
         render("denied");

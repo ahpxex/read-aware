@@ -1,52 +1,36 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { withDom } from "./helpers/foliate-dom";
 import { localKV, flushLocalKV } from "@/platform/local-store";
-import * as blobs from "@/platform/blob-store";
 import { bindVirtualBook } from "@/features/plugins/lib/virtual-books";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { getPersistedBookTextIndex } from "@/features/library/lib/book-text-store";
-import { createBookTextIpc } from "./helpers/book-text-ipc";
+import { BOOK_TEXT_COMMANDS, createBookTextIpc } from "./helpers/book-text-ipc";
+import { installNativeShell } from "./helpers/native-shell";
 import { createBookTextPort } from "@/features/ai/agent/ports/book-text-port";
 
 test("registered virtual content flows through public text tasks, plugin text state and Agent with invalidation and retirement fences", async () =>
   withDom(async () => {
-    const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
     const bookId = crypto.randomUUID(),
       registryKey = "read-aware-virtual-books";
-    const bytes = new Map<string, Uint8Array>(),
-      history = new Map<string, string>(),
+    const history = new Map<string, string>(),
       bookText = createBookTextIpc();
-    const spies = [
-      spyOn(blobs, "getDesktopBlob").mockImplementation(async (key) => bytes.get(key) ?? null),
-      spyOn(blobs, "putDesktopBlob").mockImplementation(async (key, data) => {
-        bytes.set(key, new Uint8Array(data));
-        return { sha256: "fixture", byteSize: data.length };
-      }),
-      spyOn(blobs, "deleteDesktopBlob").mockImplementation(async (key) => {
-        bytes.delete(key);
-      }),
-    ];
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: {
-        __TAURI_INTERNALS__: {
-          invoke: async (command: string, args?: Record<string, string>) => {
-            if (command.startsWith("book_text_")) return bookText(command, args ?? {});
-            const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
-            if (command === "plugin_docs_get")
-              return history.has(args!.pluginId) ? { json: history.get(args!.pluginId) } : null;
-            if (command === "plugin_docs_put") {
-              history.set(args!.pluginId, args!.json);
-              return;
-            }
-            if (command === "library_get_book") return row;
-            if (command === "library_load") return [row];
-            if (command === "set_kv" || command === "delete_kv") return;
-            throw Error(`Unexpected IPC: ${command}`);
-          },
-        },
-      },
-    });
+    const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
+    const native = installNativeShell()
+      .answer("plugin_docs_get", ({ pluginId }: { pluginId: string }) =>
+        history.has(pluginId) ? { json: history.get(pluginId) } : null,
+      )
+      .answer("plugin_docs_put", ({ pluginId, json }: { pluginId: string; json: string }) => {
+        history.set(pluginId, json);
+        return null;
+      })
+      .answer("library_get_book", row)
+      .answer("library_load", [row])
+      // Each promoted plugin recovers its durable jobs; these have none.
+      .answer("durable_job_list", [])
+      .answer("set_kv", null)
+      .answer("delete_kv", null);
+    for (const command of BOOK_TEXT_COMMANDS)
+      native.answer(command, (args: Record<string, unknown>) => bookText(command, args));
     const savedRegistry = localKV.getItem(registryKey);
     const provider = buildPluginContext(
       {
@@ -132,8 +116,6 @@ test("registered virtual content flows through public text tasks, plugin text st
       if (savedRegistry === null) localKV.removeItem(registryKey);
       else localKV.setItem(registryKey, savedRegistry);
       await flushLocalKV();
-      for (const spy of spies) spy.mockRestore();
-      if (previous) Object.defineProperty(globalThis, "window", previous);
-      else Reflect.deleteProperty(globalThis, "window");
+      native.restore();
     }
   }));

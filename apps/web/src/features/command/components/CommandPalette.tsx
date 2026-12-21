@@ -37,7 +37,10 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation("command");
   const [query, setQuery] = useAtom(commandQueryAtom);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  // The highlighted command, by id and for the query it was chosen under: a
+  // list that changes under it (the library updating) keeps it highlighted,
+  // and a new query starts from its best match.
+  const [highlight, setHighlight] = useState<{ query: string; id: string } | null>(null);
   const { run, dismiss, busy } = useCommandExecution(isOpen, onClose, executeHost);
   const readingAiCommands = useReadingAiCommands(isOpen);
   const readingHistoryCommands = useReadingHistoryCommands(isOpen);
@@ -67,12 +70,15 @@ export function CommandPalette({
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   useEffect(() => {
-    if (isOpen) setSelectedIndex(0);
+    if (isOpen) setHighlight(null);
   }, [isOpen]);
 
-  useEffect(() => {
-    setSelectedIndex((index) => availableCommandIndex(flat, index));
-  }, [flat]);
+  const chosen = highlight?.query === query ? flat.findIndex((item) => item.id === highlight.id) : -1;
+  const selectedIndex = availableCommandIndex(flat, Math.max(chosen, 0));
+  const highlightAt = (index: number) => {
+    const item = flat[index];
+    if (item) setHighlight({ query, id: item.id });
+  };
 
   let runningIndex = -1;
 
@@ -86,7 +92,7 @@ export function CommandPalette({
         query={query}
         onQueryChange={setQuery}
         selectedIndex={selectedIndex}
-        onMove={(direction) => setSelectedIndex((index) => nextCommandIndex(flat, index, direction))}
+        onMove={(direction) => highlightAt(nextCommandIndex(flat, selectedIndex, direction))}
         onRun={() => {
           const item = flat[selectedIndex];
           if (item) void run(item);
@@ -120,7 +126,7 @@ export function CommandPalette({
                   selected={index === selectedIndex}
                   disabled={item.disabled || busy}
                   aria-checked={item.checked}
-                  onHover={() => setSelectedIndex(index)}
+                  onHover={() => highlightAt(index)}
                   onRun={() => {
                     void run(item);
                   }}

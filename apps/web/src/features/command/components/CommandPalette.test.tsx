@@ -8,6 +8,8 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore, useAtom } from "jotai";
+import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
+import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import type { Collection, LibraryBook } from "@/features/library";
@@ -80,18 +82,180 @@ function Palette({ ctx, extraItems }: { ctx: CommandContext; extraItems?: Comman
   );
 }
 
+/** A plugin command whose run the test settles. */
+function heldCommand(title: string) {
+  const runs: Array<{ resolve: () => void; reject: (error: unknown) => void; signal?: AbortSignal }> = [];
+  const item: CommandItem = {
+    id: `plugin-command-${title}`,
+    kind: "action",
+    group: "plugins",
+    title,
+    icon: null,
+    perform: (signal) =>
+      new Promise<void>((resolve, reject) => {
+        runs.push({ resolve, reject, signal });
+      }),
+  };
+  return { item, runs };
+}
+
 const search = () => app.screen.getByRole("combobox", { name: "Search books, collections, commands…" });
 /**
  * Whether `element` has focus. Compared, not matched with `toBe`: a failed
  * match prints both elements with React's fibers, which takes seconds.
  */
 const focused = (element: Element) => app.document.activeElement === element;
+const highlighted = () => app.screen.getAllByRole("option").find((option) => option.ariaSelected === "true");
 
 async function openPalette() {
   await app.user.click(app.screen.getByRole("button", { name: "Search" }));
   // The search takes focus once the panel is up.
   await eventually(() => expect(focused(search())).toBe(true));
 }
+
+test("the palette is a combobox over its options, and its active option is the one highlighted", async () => {
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+
+  const combobox = search();
+  const listbox = app.screen.getByRole("listbox");
+  expect(combobox.getAttribute("aria-expanded")).toBe("true");
+  expect(combobox.getAttribute("aria-controls")).toBe(listbox.id);
+  expect(combobox.getAttribute("aria-activedescendant")).toBe(highlighted()!.id);
+
+  await app.user.keyboard("{ArrowDown}");
+  expect(combobox.getAttribute("aria-activedescendant")).toBe(highlighted()!.id);
+  expect(app.screen.getAllByRole("option").indexOf(highlighted()!)).toBe(1);
+  // Up from the first option wraps to the last.
+  await app.user.keyboard("{ArrowUp}{ArrowUp}");
+  expect(highlighted() === app.screen.getAllByRole("option").at(-1)).toBe(true);
+});
+
+test("typing a query highlights its best match, so Enter runs what was searched for", async () => {
+  const calls = { imports: 0, folderImports: 0 };
+  await app.render(<Palette ctx={context(calls)} />);
+  await openPalette();
+  // Wandered down the list before deciding what to look for.
+  await app.user.keyboard("{ArrowDown}{ArrowDown}");
+
+  // "book" matches five options; its best, Import book, lists first.
+  await app.user.type(search(), "book");
+  expect(highlighted()?.textContent).toStartWith("Import book");
+  await app.user.keyboard("{Enter}");
+
+  expect(calls).toEqual({ imports: 1, folderImports: 0 });
+  expect(app.screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the highlight stays on its command while the library changes under the open palette", async () => {
+  const calls = { imports: 0, folderImports: 0 };
+  await app.render(<Palette ctx={context(calls)} />);
+  await openPalette();
+  await app.user.type(search(), "e");
+  while (!highlighted()?.textContent?.startsWith("Walden")) await app.user.keyboard("{ArrowDown}");
+
+  // A book is imported meanwhile: it lists between Emma and Walden, where Walden was.
+  const imported = book("eclogues", "Eclogues", "Virgil", "2026-12-21T10:00:00.000Z");
+  await app.render(<Palette ctx={{ ...context(calls), books: [imported, ...books] }} />);
+
+  expect(app.screen.getAllByRole("option")[1]!.textContent).toStartWith("Eclogues");
+  expect(highlighted()?.textContent).toStartWith("Walden");
+});
+
+test("a query that matches nothing says so instead of listing options, and Enter runs nothing", async () => {
+  const calls = { imports: 0, folderImports: 0 };
+  await app.render(<Palette ctx={context(calls)} />);
+  await openPalette();
+
+  await app.user.type(search(), "zzzzqx");
+  expect(app.screen.queryByRole("listbox")).toBeNull();
+  expect(search().getAttribute("aria-expanded")).toBe("false");
+  expect(search().hasAttribute("aria-activedescendant")).toBe(false);
+  expect(app.screen.getByText("No matches for “zzzzqx”")).toBeDefined();
+  await app.user.keyboard("{Enter}");
+
+  expect(calls).toEqual({ imports: 0, folderImports: 0 });
+  expect(app.screen.getByRole("dialog")).toBeDefined();
+});
+
+test("a command that fails keeps the palette open and says why in the app's words", async () => {
+  const command = heldCommand("Sync highlights");
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[command.item]} />);
+  await openPalette();
+  await app.user.type(search(), "sync highlights");
+
+  await app.user.keyboard("{Enter}");
+  await eventually(() => expect(command.runs).toHaveLength(1));
+  expect(app.screen.getByRole("dialog").getAttribute("aria-busy")).toBe("true");
+  // Enter again while it runs starts nothing new.
+  await app.user.keyboard("{Enter}");
+  expect(command.runs).toHaveLength(1);
+
+  command.runs[0]!.reject(new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  // Done running: the options can be run again.
+  await eventually(() => expect(app.screen.getByRole("dialog").getAttribute("aria-busy")).toBe("false"));
+  expect(highlighted()?.ariaDisabled).toBeNull();
+  // The palette is still there to run it again.
+  await app.user.keyboard("{Enter}");
+  await eventually(() => expect(command.runs).toHaveLength(2));
+  command.runs[1]!.resolve();
+  // Compared, not matched: a failed match prints the dialog with its fibers, which outlasts the wait.
+  await eventually(() => expect(app.screen.queryByRole("dialog") === null).toBe(true));
+});
+
+test("closing the palette while a command runs cancels it, and its late failure says nothing", async () => {
+  const command = heldCommand("Sync highlights");
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[command.item]} />);
+  await openPalette();
+  await app.user.type(search(), "sync highlights");
+  await app.user.keyboard("{Enter}");
+  await eventually(() => expect(command.runs).toHaveLength(1));
+
+  await app.user.keyboard("{Escape}");
+  expect(command.runs[0]!.signal?.aborted).toBe(true);
+  command.runs[0]!.reject(new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }));
+  await wait(0);
+
+  expect(app.screen.queryByRole("dialog")).toBeNull();
+  expect(app.screen.queryByRole("status")).toBeNull();
+});
+
+test("a disabled option is skipped by the arrows and runs neither by Enter nor by click", async () => {
+  let runs = 0;
+  const disabled: CommandItem = {
+    id: "plugin-command-disabled",
+    kind: "action",
+    group: "plugins",
+    title: "Sync highlights",
+    icon: null,
+    disabled: true,
+    perform: () => {
+      runs++;
+    },
+  };
+  const enabled: CommandItem = { ...disabled, id: "plugin-command-enabled", title: "Sync notes", disabled: false };
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[disabled, enabled]} />);
+  await openPalette();
+  await app.user.type(search(), "sync");
+
+  const options = app.screen.getAllByRole("option");
+  const off = options.find((option) => option.textContent?.includes("Sync highlights"))!;
+  expect(off.ariaDisabled).toBe("true");
+  expect(options.map((option) => option.textContent)).toEqual(["Sync notes↵", "Sync highlights", "EssaysCollection"]);
+  expect(highlighted()?.textContent).toContain("Sync notes");
+  await app.user.keyboard("{ArrowDown}");
+  expect(highlighted()?.textContent).toContain("Essays");
+  await app.user.keyboard("{ArrowUp}");
+  expect(highlighted()?.textContent).toContain("Sync notes");
+  await app.user.click(off);
+
+  expect(runs).toBe(0);
+  expect(app.screen.getByRole("dialog")).toBeDefined();
+});
 
 test("with no book open the palette offers none of the reading AI's actions on a book", async () => {
   await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
@@ -103,4 +267,16 @@ test("with no book open the palette offers none of the reading AI's actions on a
   await app.user.clear(search());
   await app.user.type(search(), "explain selection");
   expect(app.screen.queryByRole("option", { name: /Explain selection/ })).toBeNull();
+});
+
+test("reopening the palette starts from an empty search with the first option highlighted", async () => {
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  await openPalette();
+  await app.user.type(search(), "walden");
+  await app.user.keyboard("{Escape}");
+
+  await openPalette();
+
+  expect((search() as HTMLInputElement).value).toBe("");
+  expect(highlighted() === app.screen.getAllByRole("option")[0]).toBe(true);
 });

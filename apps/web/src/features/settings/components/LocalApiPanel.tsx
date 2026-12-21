@@ -23,13 +23,15 @@ export function LocalApiPanel() {
             />
           }
         />
-        {state.error && <InlineError>{state.error}</InlineError>}
-        {!state.status && state.error && (
-          <div>
-            <Button variant="outline" size="sm" onClick={() => void state.refresh()}>
-              {t("localApi.refresh")}
-            </Button>
-          </div>
+        {state.failure && (
+          <InlineError
+            // Reading the status again is offered only while it is unknown,
+            // and only when asking again can honestly help.
+            onRetry={!state.status && state.failure.retryable ? () => void state.refresh() : undefined}
+            retryLabel={t("localApi.refresh")}
+          >
+            {state.failure.body}
+          </InlineError>
         )}
         {state.status?.enabled && (
           <>

@@ -47,3 +47,11 @@ test("a bridge the shell refused to attach is attached again on refresh", async 
   await app.screen.findByRole("textbox", { name: "API address" });
   expect(app.native.callsTo("local_api_attach")).toHaveLength(2);
 });
+
+test("a status that cannot be read for a reason asking again cannot fix says so, without a reload", async () => {
+  app.native.fail("local_api_status", "platform/desktop-only", "not on this platform");
+  await app.render(<LocalApiPanel />);
+
+  await app.screen.findByText("This is only available in the desktop app.");
+  expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
+});

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { describeError, describeErrorCode, useTranslation } from "@/i18n";
+import { describeError, describeErrorCode, useTranslation, type ErrorDescription } from "@/i18n";
 import {
   readLocalApiStatus,
   setLocalApiEnabled,
@@ -21,21 +21,22 @@ export function useLocalApi() {
   const { toast } = useToast();
   const supported = supportsLocalApi();
   const [status, setStatus] = useState<LocalApiStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** Why the status is unknown or the server is not serving, in the app's words. */
+  const [failure, setFailure] = useState<ErrorDescription | null>(null);
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
   const mounted = useRef(false);
   const accept = useCallback((next: LocalApiStatus) => {
     if (!mounted.current) return;
     setStatus(next);
-    setError(next.errorCode ? (describeErrorCode(next.errorCode)?.body ?? null) : null);
+    setFailure(next.errorCode ? describeErrorCode(next.errorCode) : null);
   }, []);
   const refresh = useCallback(async () => {
     try {
       accept(await readLocalApiStatus());
     } catch (error) {
       log.error("Status read failed", error);
-      if (mounted.current) setError(describeError(error).body);
+      if (mounted.current) setFailure(describeError(error));
     }
   }, [accept]);
   useEffect(() => {
@@ -63,7 +64,7 @@ export function useLocalApi() {
   return {
     supported,
     status,
-    error,
+    failure,
     busy,
     refresh,
     change: (enabled: boolean) =>

@@ -73,14 +73,26 @@ test("a delete the store refuses keeps the thread and says why", async () => {
 - `native.answer(command, value | (args) => value)`：这个命令此后返回什么，可以是异步函数。
 - `native.fail(command, code, message)`：这个命令此后像 Rust 命令一样失败。
 - `native.forget(command)`：去掉测试给这个命令的回答。Tauri 事件插件的命令（如 `plugin:event|listen`）默认由替身自己的事件总线处理；测试回答或让它失败（一个被拒绝的监听）后，`forget` 让它回到事件总线。
-- `native.calls`、`native.callsTo(command)`：应用调用过的命令和参数；`native.logs`：应用写进原生日志的内容。
+- `native.calls`、`native.callsTo(command)`：应用调用过的命令和参数（带请求头的调用，如传原始字节的命令，另有 `headers`）；`native.logs`：应用写进原生日志的内容。
+- `native.listeners(event)`：应用在这个事件上还活着的监听数，用来断言取消监听。
 - `app.emit(event, payload)`：一个原生事件，在 `act()` 里送达。
 
 替身默认什么都不回答。流程调用了测试没有回答的命令时，调用以 `test/unanswered` 失败，`cleanup()` 再让测试失败并列出这些命令：一条流程会产生哪些原生调用，是测试要写明的内容。外壳默认只回答两样东西：本机设备身份（`local_device_get`，每个提交的事件都带着它）和设备本地设置的写入（`set_kv_batch`）。
 
 它不是第二个存储：回答是测试自己的数据，不模拟 `crates/store` 的行为。存储本身由 Rust 测试和端到端测试覆盖。应用的模块状态（默认 Jotai store、domain 缓存）在同一个测试进程里共享，和应用一样，测试自己设置它依赖的状态。
 
-不需要 DOM 的测试也可以直接用 `installNativeShell()`：没有窗口时它装一个只有原生桥的空窗口，`restore()` 时移除。
+不需要 DOM 的测试直接用 `installNativeShell()`：没有窗口时它装一个只有原生桥（和 `window.setTimeout` 这类计时器）的空窗口，`restore()` 时移除。测试自己搭了窗口的，先把窗口装好再调用它，替身就装在那个窗口上。
+
+### 原生端只有这一个替身
+
+应用的 web 测试要替原生端回答时，一律经原生端替身：组件和集成测试用 `installAppDom()`，不渲染界面的单元测试用 `installNativeShell()`。不要自己往窗口上装 `__TAURI_INTERNALS__`，不要 `spyOn` 或 `mock.module` 替换 `platform/ipc`，也不要直接引入 `@tauri-apps/api/mocks`。这样的替身绕过了 IPC 层的归一化：Rust 端的失败本应经它变成带错误码的 `IpcError`，绕过之后测试可能在真实的错误路径坏掉时照样通过，还会悄悄接受测试本来没想回答的命令。
+
+- 失败用 `native.fail(command, code, message)`，不要手写 `AppError` 或 `{ code, message }` 去抛。
+- 断言调用参数用 `native.callsTo(command)`，断言没有调用用 `native.calls`。
+- 有状态的回答（当作磁盘的 Map、挂起的 Promise、记录顺序）写成 `native.answer(command, (args) => …)`，可以是异步的。
+- 浏览器路径（`isTauri()` 为假）的测试不装替身。
+
+`bun run lint` 里的 `scripts/check-native-stand-ins.ts` 拒绝上面这些手写替身。例外只有本身就是替身或不在 `bun test` 里跑的文件，在脚本的 `ALLOWED` 里写明原因：原生端替身自己、智能体评测用的无头应用（`tests/headless/shell.ts`）、真实浏览器里的阅读器运行时测试（`tests/runtime/harness.ts`）。
 
 ## 选哪一层
 

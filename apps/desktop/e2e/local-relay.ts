@@ -6,8 +6,12 @@
  * (MAGIC_LINK_ECHO), which the app's connect dialog fills in, and the
  * developer's `.dev.vars` secrets (billing, admin) stay unloaded.
  *
- * It listens on `E2E_RELAY_ORIGIN`, the address baked into the e2e frontend,
- * so one test file at a time can use it.
+ * By default it listens on `E2E_RELAY_ORIGIN`, the address baked into the e2e
+ * frontend, so one test file at a time can use it that way. A relay started
+ * on another address (`LocalRelay.start({ origin: await freeOrigin() })`)
+ * serves devices launched with that address as their relay override
+ * (`launchReadAware({ relay })`), usually through the fault proxy, and runs
+ * beside any other.
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +23,7 @@ const WRANGLER = join(RELAY, "node_modules/.bin/wrangler");
 /** The D1 database's name in apps/relay/wrangler.jsonc. */
 const DATABASE = "read-aware-relay";
 /** Workerd's devtools port; wrangler's default (9229) is taken by any other `wrangler dev`. */
-const INSPECTOR_PORT = "9396";
+const INSPECTOR_PORT = 9396;
 
 /** Keeps wrangler non-interactive and without telemetry. */
 const WRANGLER_ENV = { WRANGLER_SEND_METRICS: "false", CI: "1" };
@@ -28,12 +32,21 @@ export class LocalRelay {
   private child: ReturnType<typeof Bun.spawn> | null = null;
   /** Processes frozen by `stall`, resumed by `unstall`. */
   private stalled: number[] = [];
-  private constructor(private readonly root: string) {}
+  private constructor(
+    private readonly root: string,
+    /** Where the relay listens. */
+    readonly origin: string,
+    private readonly inspectorPort: number,
+  ) {}
 
-  /** Applies the relay's migrations to a fresh state directory and starts the Worker on it. */
-  static async start(): Promise<LocalRelay> {
-    if (await answers()) {
-      throw new Error(`Something already answers on ${E2E_RELAY_ORIGIN}; the e2e relay needs that address.`);
+  /**
+   * Applies the relay's migrations to a fresh state directory and starts the
+   * Worker on it, on `E2E_RELAY_ORIGIN` unless `origin` says otherwise.
+   */
+  static async start(options: { origin?: string } = {}): Promise<LocalRelay> {
+    const origin = options.origin ?? E2E_RELAY_ORIGIN;
+    if (await answers(origin)) {
+      throw new Error(`Something already answers on ${origin}; the e2e relay needs that address.`);
     }
     const root = mkdtempSync(join(tmpdir(), "readaware-e2e-relay-"));
     const state = join(root, "state");
@@ -46,7 +59,7 @@ export class LocalRelay {
       RELAY,
       WRANGLER_ENV,
     );
-    const relay = new LocalRelay(root);
+    const relay = new LocalRelay(root, origin, origin === E2E_RELAY_ORIGIN ? INSPECTOR_PORT : await freePort());
     await relay.serve();
     return relay;
   }
@@ -63,8 +76,8 @@ export class LocalRelay {
     child.kill();
     await child.exited;
     const deadline = Date.now() + 10_000;
-    while (await answers()) {
-      if (Date.now() > deadline) throw new Error(`The e2e relay still answers on ${E2E_RELAY_ORIGIN} after halting.`);
+    while (await answers(this.origin)) {
+      if (Date.now() > deadline) throw new Error(`The e2e relay still answers on ${this.origin} after halting.`);
       await Bun.sleep(100);
     }
   }
@@ -84,10 +97,10 @@ export class LocalRelay {
     if (this.stalled.length > 0) return;
     const root = this.child?.pid;
     if (root === undefined) throw new Error("The e2e relay is not running; there is nothing to stall.");
-    const listeners = await listeningPids(Number(new URL(E2E_RELAY_ORIGIN).port));
+    const listeners = await listeningPids(Number(new URL(this.origin).port));
     const own = [];
     for (const pid of listeners) if (await descendsFrom(pid, root)) own.push(pid);
-    if (own.length === 0) throw new Error(`No process of the e2e relay listens on ${E2E_RELAY_ORIGIN}.`);
+    if (own.length === 0) throw new Error(`No process of the e2e relay listens on ${this.origin}.`);
     for (const pid of own) process.kill(pid, "SIGSTOP");
     this.stalled = own;
   }
@@ -101,8 +114,8 @@ export class LocalRelay {
   /** Brings a halted relay back with what it stored. */
   async resume(): Promise<void> {
     if (this.child) return;
-    if (await answers()) {
-      throw new Error(`Something already answers on ${E2E_RELAY_ORIGIN}; the e2e relay needs that address.`);
+    if (await answers(this.origin)) {
+      throw new Error(`Something already answers on ${this.origin}; the e2e relay needs that address.`);
     }
     await this.serve();
   }
@@ -111,7 +124,7 @@ export class LocalRelay {
   private async serve(): Promise<void> {
     const state = join(this.root, "state");
     const envFile = join(this.root, "empty.env");
-    const { hostname, port } = new URL(E2E_RELAY_ORIGIN);
+    const { hostname, port } = new URL(this.origin);
     const child = Bun.spawn(
       [
         WRANGLER,
@@ -119,13 +132,13 @@ export class LocalRelay {
         "--local",
         `--ip=${hostname}`,
         `--port=${port}`,
-        `--inspector-port=${INSPECTOR_PORT}`,
+        `--inspector-port=${this.inspectorPort}`,
         "--show-interactive-dev-session=false",
         `--persist-to=${state}`,
         `--env-file=${envFile}`,
         "--var=MAGIC_LINK_ECHO:1",
         "--var=APP_LINK_SCHEME:readaware-e2e",
-        `--var=RELAY_ORIGIN:${E2E_RELAY_ORIGIN}`,
+        `--var=RELAY_ORIGIN:${this.origin}`,
       ],
       {
         cwd: RELAY,
@@ -140,10 +153,10 @@ export class LocalRelay {
     this.child = child;
     process.once("exit", () => child.kill());
     const deadline = Date.now() + 60_000;
-    while (!(await answers())) {
+    while (!(await answers(this.origin))) {
       if (child.exitCode !== null || Date.now() > deadline) {
         await this.stop();
-        throw new Error(`The e2e relay did not start on ${E2E_RELAY_ORIGIN}:\n${(await output).slice(-6_000)}`);
+        throw new Error(`The e2e relay did not start on ${this.origin}:\n${(await output).slice(-6_000)}`);
       }
       await Bun.sleep(100);
     }
@@ -223,10 +236,23 @@ async function descendsFrom(pid: number, root: number): Promise<boolean> {
   return false;
 }
 
+/** A local TCP port nothing listens on right now. */
+export async function freePort(): Promise<number> {
+  const probe = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+  const { port } = probe;
+  probe.stop(true);
+  return port;
+}
+
+/** A loopback origin on a free port, for a relay that runs beside the one on `E2E_RELAY_ORIGIN`. */
+export async function freeOrigin(): Promise<string> {
+  return `http://127.0.0.1:${await freePort()}`;
+}
+
 /** The relay answers (any HTTP status) on its address. */
-async function answers(): Promise<boolean> {
+async function answers(origin: string): Promise<boolean> {
   try {
-    await fetch(`${E2E_RELAY_ORIGIN}/v1/account`, { signal: AbortSignal.timeout(1_000) });
+    await fetch(`${origin}/v1/account`, { signal: AbortSignal.timeout(1_000) });
     return true;
   } catch {
     return false;

@@ -8,6 +8,7 @@
  * compiled in as the acceptance identity, the only one that accepts isolated
  * launches.
  */
+import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -26,7 +27,7 @@ const E2E_CONFIG = join(DESKTOP, "src-tauri/tauri.e2e.conf.json");
 const EXE = process.platform === "win32" ? ".exe" : "";
 /** Cargo profile of the e2e build: its own output directory beside `bun run dev`'s. */
 const PROFILE = "e2e";
-const APP_BINARY = join(REPO_ROOT, "target", PROFILE, `read-aware-desktop${EXE}`);
+export const APP_BINARY = join(REPO_ROOT, "target", PROFILE, `read-aware-desktop${EXE}`);
 const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
 
 /**
@@ -93,7 +94,17 @@ export interface ReadAwareLaunchOptions {
   keepProfile?: boolean;
   /** The system language the app starts under; English unless a test asks for another. */
   locale?: string;
+  /**
+   * The sync relay this device talks to instead of `E2E_RELAY_ORIGIN`: a
+   * `LocalRelay` on another port, or a device's lane of the fault proxy
+   * (fault-proxy.ts). It goes into the developer relay override the app reads
+   * from its settings store (`read-aware-sync-relay-url`, sync-scheduler.ts).
+   */
+  relay?: string;
 }
+
+/** The app's settings key for the developer relay override (sync-scheduler.ts). */
+const RELAY_URL_KEY = "read-aware-sync-relay-url";
 
 /**
  * Set to `1` to keep every instance's profile, its `app.log` included, after
@@ -111,15 +122,31 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
     locale: options.locale ?? "en-US",
     seed: async (profile) => {
-      if (!options.library?.length) return;
+      if (!options.library?.length && !options.relay) return;
       await run([RA_BINARY, "--data-dir", profile.dataDir, "init"], REPO_ROOT);
-      await run(
-        [RA_BINARY, "--data-dir", profile.dataDir, "import", ...options.library.map((file) => resolve(file))],
-        REPO_ROOT,
-      );
+      if (options.library?.length) {
+        await run(
+          [RA_BINARY, "--data-dir", profile.dataDir, "import", ...options.library.map((file) => resolve(file))],
+          REPO_ROOT,
+        );
+      }
+      if (options.relay) setRelayOverride(profile.dataDir, options.relay);
     },
     ready: frontendMounted,
   });
+}
+
+/** Writes the developer relay override into a library's device-local settings (`app_kv`). */
+export function setRelayOverride(dataDir: string, relay: string): void {
+  const db = new Database(join(dataDir, "read-aware.db"));
+  try {
+    db.run(
+      "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+      [RELAY_URL_KEY, JSON.stringify(relay), new Date().toISOString()],
+    );
+  } finally {
+    db.close();
+  }
 }
 
 /** The frontend has mounted and dismissed its boot splash. */

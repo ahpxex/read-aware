@@ -50,8 +50,9 @@ function Interactive(props: Partial<ThreadsPaletteViewProps>) {
  * The Agent page's thread switcher, opened from the header's Threads button:
  * the same palette as ⌘K. The search has focus, ↑/↓ move the highlight and
  * Enter opens; threads are grouped by when each was last active, each with
- * its time, the open one checked. Delete sits at a row's end on hover or
- * while the row is highlighted.
+ * its time, the open one checked. Shift+Delete deletes the highlighted
+ * thread; a control at a row's end on hover or while the row is highlighted
+ * does the same by pointer.
  */
 const meta = {
   title: "Interface/Agent/ThreadsPalette",
@@ -74,13 +75,13 @@ export const Grouped: Story = {};
 export const SearchAndKeyboard: Story = {
   play: async () => {
     const page = within(document.body);
-    const field = await page.findByRole("searchbox", { name: "Search conversations" });
+    const field = await page.findByRole("combobox", { name: "Search conversations" });
     await waitFor(() => expect(field).toHaveFocus());
     await userEvent.type(field, "novels");
     await expect(page.queryByText("非洲长啥样")).toBeNull();
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await waitFor(() =>
-      expect(page.getByRole("button", { name: /Sort the novels/ })).toHaveAttribute("aria-current", "true"),
+      expect(page.getByRole("option", { name: /Sort the novels/ })).toHaveAttribute("aria-current", "true"),
     );
   },
 };
@@ -89,9 +90,29 @@ export const SearchAndKeyboard: Story = {
 export const SearchByFirstMessage: Story = {
   play: async () => {
     const page = within(document.body);
-    const field = await page.findByRole("searchbox", { name: "Search conversations" });
+    const field = await page.findByRole("combobox", { name: "Search conversations" });
     await userEvent.type(field, "读得最多");
-    await expect(page.getByRole("button", { name: /近一个月的阅读时长/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /近一个月的阅读时长/ })).toBeVisible();
+  },
+};
+
+/**
+ * The search is a combobox whose highlighted thread is its active
+ * descendant; Shift+Delete deletes that thread and the palette stays open.
+ */
+export const DeleteFromKeyboard: Story = {
+  play: async () => {
+    const page = within(document.body);
+    const field = await page.findByRole("combobox", { name: "Search conversations" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    const highlighted = page.getByRole("option", { name: /Millau Viaduct/ });
+    await expect(highlighted).toHaveAttribute("aria-selected", "true");
+    await expect(field).toHaveAttribute("aria-activedescendant", highlighted.id);
+    await userEvent.keyboard("{Shift>}{Delete}{/Shift}");
+    await waitFor(() => expect(page.queryByRole("option", { name: /Millau Viaduct/ })).toBeNull());
+    await expect(field).toHaveFocus();
+    await expect(page.getAllByRole("option")).toHaveLength(threads.length - 1);
   },
 };
 

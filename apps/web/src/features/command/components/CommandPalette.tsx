@@ -102,45 +102,46 @@ export function CommandPalette({
             </div>
           </>
         }
+        status={
+          flat.length === 0 ? (
+            <div className="px-4 py-12 text-center text-sm text-fg-muted">{t("noMatches", { query })}</div>
+          ) : undefined
+        }
       >
-        {flat.length === 0 ? (
-          <div className="px-4 py-12 text-center text-sm text-fg-muted">{t("noMatches", { query })}</div>
-        ) : (
-          groups.map((group) => (
-            <PaletteGroup key={group.group} label={t(`groups.${group.group}`)}>
-              {group.items.map((item) => {
-                runningIndex += 1;
-                const index = runningIndex;
-                return (
-                  <PaletteOption
-                    key={item.id}
-                    index={index}
-                    selected={index === selectedIndex}
-                    disabled={item.disabled || busy}
-                    aria-pressed={item.checked}
-                    onHover={() => setSelectedIndex(index)}
-                    onRun={() => {
-                      void run(item);
-                    }}
-                  >
-                    <span className="flex h-9 w-7 shrink-0 items-center justify-center overflow-hidden rounded-mark">
-                      {item.kind === "book" && item.coverUrl ? (
-                        <img src={item.coverUrl} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="flex h-7 w-7 items-center justify-center text-fg-muted">{item.icon}</span>
-                      )}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
-                      {item.subtitle && <span className="block truncate text-xs text-fg-muted">{item.subtitle}</span>}
-                    </span>
-                    {item.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
-                  </PaletteOption>
-                );
-              })}
-            </PaletteGroup>
-          ))
-        )}
+        {groups.map((group) => (
+          <PaletteGroup key={group.group} label={t(`groups.${group.group}`)}>
+            {group.items.map((item) => {
+              runningIndex += 1;
+              const index = runningIndex;
+              return (
+                <PaletteOption
+                  key={item.id}
+                  index={index}
+                  selected={index === selectedIndex}
+                  disabled={item.disabled || busy}
+                  aria-checked={item.checked}
+                  onHover={() => setSelectedIndex(index)}
+                  onRun={() => {
+                    void run(item);
+                  }}
+                >
+                  <span className="flex h-9 w-7 shrink-0 items-center justify-center overflow-hidden rounded-mark">
+                    {item.kind === "book" && item.coverUrl ? (
+                      <img src={item.coverUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-7 w-7 items-center justify-center text-fg-muted">{item.icon}</span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
+                    {item.subtitle && <span className="block truncate text-xs text-fg-muted">{item.subtitle}</span>}
+                  </span>
+                  {item.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
+                </PaletteOption>
+              );
+            })}
+          </PaletteGroup>
+        ))}
       </Palette>
     </>
   );

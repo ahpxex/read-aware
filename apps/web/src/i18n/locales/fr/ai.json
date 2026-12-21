@@ -271,7 +271,8 @@
         "previous30": "30 derniers jours",
         "older": "Plus ancien"
       },
-      "footerOpen": "↵ Ouvrir"
+      "footerOpen": "↵ Ouvrir",
+      "footerDelete": "⇧⌦ Supprimer"
     },
     "welcome": {
       "greetings": {

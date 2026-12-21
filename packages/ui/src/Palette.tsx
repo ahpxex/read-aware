@@ -1,5 +1,16 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
+import { IconButton } from "./IconButton";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
 import { SearchField } from "./SearchField";
@@ -19,10 +30,21 @@ type PaletteProps = {
   onMove: (direction: 1 | -1) => void;
   /** Enter: run the highlighted option. */
   onRun: () => void;
+  /**
+   * Shift+Delete (the browser address bar's "remove this suggestion"): remove
+   * the highlighted option. Each option's `remove` is the pointer's way to
+   * the same removal.
+   */
+  onRemove?: () => void;
   /** A run is in flight: the panel reports busy. */
   busy?: boolean;
-  /** The groups and options, or an empty state. */
-  children: ReactNode;
+  /** The groups and options (`PaletteGroup`, `PaletteOption`). */
+  children?: ReactNode;
+  /**
+   * Shown in place of the list when given: loading, a failure, no matches.
+   * It is not a list of options, so it never sits inside the listbox.
+   */
+  status?: ReactNode;
   /** A quiet line under the list: counts, key hints. */
   footer?: ReactNode;
 };
@@ -30,7 +52,9 @@ type PaletteProps = {
 /**
  * A command-palette surface: a search field over a keyboard-driven list,
  * centered high on the window above a dimmed backdrop. The search has focus;
- * ↑/↓ move the highlight, Enter runs it, Escape closes. The caller owns the
+ * ↑/↓ move the highlight, Enter runs it, Escape closes. It is an ARIA
+ * combobox: the search controls a listbox, and the highlight is its active
+ * descendant, so focus never leaves the field. The caller owns the
  * options (`PaletteGroup`, `PaletteOption`), the highlight and what running
  * means, so one frame serves the command center and narrower pickers alike.
  * Portaled to the body, so it lays out against the viewport from anywhere.
@@ -45,15 +69,20 @@ export function Palette({
   selectedIndex,
   onMove,
   onRun,
+  onRemove,
   busy = false,
   children,
+  status,
   footer,
 }: PaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const keys = useRef({ onClose, onMove, onRun });
-  keys.current = { onClose, onMove, onRun };
+  const listboxId = useId();
+  const [activeOptionId, setActiveOptionId] = useState<string | undefined>(undefined);
+  const keys = useRef({ onClose, onMove, onRun, onRemove });
+  keys.current = { onClose, onMove, onRun, onRemove };
+  const listed = status == null;
 
   useEffect(() => {
     if (!open) return;
@@ -86,24 +115,30 @@ export function Palette({
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         keys.current.onMove(event.key === "ArrowDown" ? 1 : -1);
-      } else if (
-        event.key === "Enter" &&
-        !event.isComposing &&
-        // A focused button (an option's action) keeps its own Enter.
-        !(event.target instanceof HTMLButtonElement)
-      ) {
+      } else if (event.key === "Enter" && !event.isComposing) {
         event.preventDefault();
         keys.current.onRun();
+      } else if (event.key === "Delete" && event.shiftKey && keys.current.onRemove) {
+        event.preventDefault();
+        keys.current.onRemove();
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    listRef.current?.querySelector(`[data-palette-index="${selectedIndex}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [open, selectedIndex, children]);
+  // The highlighted option is the field's active descendant, and is kept in
+  // view. Read from the list once it is drawn: an index with no option (an
+  // empty or still-loading list) names nothing.
+  useLayoutEffect(() => {
+    if (!open || !listed) {
+      setActiveOptionId(undefined);
+      return;
+    }
+    const option = listRef.current?.querySelector<HTMLElement>(`[data-palette-index="${selectedIndex}"]`);
+    setActiveOptionId(option?.id || undefined);
+    option?.scrollIntoView({ block: "nearest" });
+  }, [open, listed, selectedIndex, children]);
 
   if (!open) return null;
 
@@ -133,6 +168,12 @@ export function Palette({
             ref={inputRef}
             variant="plain"
             label={searchLabel}
+            role="combobox"
+            aria-expanded={listed}
+            aria-controls={listed ? listboxId : undefined}
+            aria-activedescendant={activeOptionId}
+            aria-autocomplete="list"
+            aria-keyshortcuts={onRemove ? "Shift+Delete" : undefined}
             value={query}
             maxLength={maxQueryLength}
             onChange={(event) => onQueryChange(event.target.value)}
@@ -140,9 +181,19 @@ export function Palette({
             className="w-full"
           />
         </div>
-        <div ref={listRef} className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2">
-          {children}
-        </div>
+        {listed ? (
+          <div
+            ref={listRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={searchLabel}
+            className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2"
+          >
+            <PaletteContext.Provider value={listboxId}>{children}</PaletteContext.Provider>
+          </div>
+        ) : (
+          <div className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2">{status}</div>
+        )}
         {footer && (
           <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-fg-subtle">
             {footer}
@@ -154,32 +205,45 @@ export function Palette({
   );
 }
 
+/** The listbox's id: options derive theirs from it, so the search can name the highlighted one. */
+const PaletteContext = createContext<string | null>(null);
+
 /** A labelled run of options. */
 export function PaletteGroup({ label, children }: { label: string; children: ReactNode }) {
+  const labelId = useId();
   return (
-    <div className="mb-1">
-      <div className="px-4 pt-2 pb-1 text-xs lowercase text-fg-subtle">{label}</div>
+    <div role="group" aria-labelledby={labelId} className="mb-1">
+      <div id={labelId} className="px-4 pt-2 pb-1 text-xs lowercase text-fg-subtle">
+        {label}
+      </div>
       {children}
     </div>
   );
 }
 
-type PaletteOptionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children"> & {
+type PaletteOptionProps = Omit<HTMLAttributes<HTMLDivElement>, "onClick" | "children" | "role" | "id"> & {
   /** Position in the caller's flat option order (the highlight's index). */
   index: number;
   selected: boolean;
+  disabled?: boolean;
   onRun: () => void;
   /** The pointer moved over it: the caller highlights it. */
   onHover: () => void;
   children: ReactNode;
-  /** Controls beside the option (a delete, say), shown while it is hovered or
-   *  highlighted. They sit next to the option's button, never inside it. */
-  actions?: ReactNode;
+  /**
+   * Removing this option by pointer: a control at its end, shown while it is
+   * hovered or highlighted. An option holds no controls and focus stays in the
+   * search, so the control is hidden from assistive technology and out of the
+   * tab order; the keyboard's way is the palette's `onRemove` (Shift+Delete),
+   * which the control's tooltip names. Both must remove the same way.
+   */
+  remove?: { label: string; icon: ReactNode; onRemove: () => void };
 };
 
 /**
  * One option: highlighted with a bar at its start, ↵ at its end when it can
- * run (actions take that place when given).
+ * run (the remove control takes that place when given). The pointer runs it with a click;
+ * the keyboard with Enter in the search.
  */
 export function PaletteOption({
   index,
@@ -187,11 +251,12 @@ export function PaletteOption({
   onRun,
   onHover,
   children,
-  actions,
-  disabled,
+  remove,
+  disabled = false,
   className,
   ...props
 }: PaletteOptionProps) {
+  const listboxId = useContext(PaletteContext);
   return (
     <div
       className="group/palette-option relative"
@@ -199,37 +264,52 @@ export function PaletteOption({
         if (!disabled) onHover();
       }}
     >
-      <button
-        type="button"
+      <div
+        role="option"
+        id={listboxId ? `${listboxId}-option-${index}` : undefined}
         data-palette-index={index}
         aria-selected={selected}
-        disabled={disabled}
-        onClick={onRun}
+        aria-disabled={disabled || undefined}
+        // The search keeps focus while the pointer picks an option.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (!disabled) onRun();
+        }}
         className={cn(
-          "relative flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
+          "relative flex w-full cursor-default items-center gap-3 px-4 py-2 text-left transition-colors",
           selected ? "bg-fg/[0.07]" : "hover:bg-fg/[0.04]",
-          disabled && "cursor-default opacity-50",
-          actions && "pr-12",
+          disabled && "opacity-50",
+          remove && "pr-12",
           className,
         )}
         {...props}
       >
         {selected && <span className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-fg" aria-hidden="true" />}
         {children}
-        {selected && !disabled && !actions && (
+        {selected && !disabled && !remove && (
           <span className="shrink-0 text-xs text-fg-subtle" aria-hidden="true">
             ↵
           </span>
         )}
-      </button>
-      {actions && (
+      </div>
+      {remove && (
         <div
+          aria-hidden="true"
           className={cn(
-            "absolute inset-y-0 right-3 flex items-center opacity-0 group-hover/palette-option:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+            "absolute inset-y-0 right-3 flex items-center opacity-0 group-hover/palette-option:opacity-100 pointer-coarse:opacity-100",
             selected && "opacity-100",
           )}
         >
-          {actions}
+          <IconButton
+            size="sm"
+            label={remove.label}
+            title={`${remove.label} (⇧⌦)`}
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={remove.onRemove}
+            className="text-fg-subtle hover:text-red-700"
+            icon={remove.icon}
+          />
         </div>
       )}
     </div>

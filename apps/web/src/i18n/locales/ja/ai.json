@@ -271,7 +271,8 @@
         "previous30": "過去 30 日間",
         "older": "それ以前"
       },
-      "footerOpen": "↵ 開く"
+      "footerOpen": "↵ 開く",
+      "footerDelete": "⇧⌦ 削除"
     },
     "welcome": {
       "greetings": {

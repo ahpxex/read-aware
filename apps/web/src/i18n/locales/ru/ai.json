@@ -271,7 +271,8 @@
         "previous30": "Последние 30 дней",
         "older": "Ранее"
       },
-      "footerOpen": "↵ Открыть"
+      "footerOpen": "↵ Открыть",
+      "footerDelete": "⇧⌦ Удалить"
     },
     "welcome": {
       "greetings": {

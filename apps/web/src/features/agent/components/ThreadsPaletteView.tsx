@@ -3,8 +3,9 @@
  * titles and first messages above the list, ↑/↓ to move, Enter to open, Escape to close.
  * Threads are grouped by when each was last active (today, yesterday, the
  * previous 7 and 30 days, then by month), newest first, each with its time;
- * the open one is checked. Deleting is a control at a row's end, shown on
- * hover or while the row is highlighted, and keeps the palette open.
+ * the open one is checked. Shift+Delete deletes the highlighted thread, as
+ * does a control at a row's end, shown on hover or while the row is
+ * highlighted; either keeps the palette open.
  *
  * Pure presentation: the list's reads, deletes and selection belong to the
  * container (`ThreadsPalette` with `useAgentThreads`), so empty, loading,
@@ -12,7 +13,7 @@
  */
 import { useMemo, useState } from "react";
 import { Check, Trash } from "@phosphor-icons/react";
-import { IconButton, InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
+import { InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import type { ThreadSummary } from "@read-aware/core";
 import { formatDate, useTranslation, type ErrorDescription } from "@/i18n";
@@ -108,73 +109,73 @@ export function ThreadsPaletteView({
         const row = flat[current];
         if (row) onSelect(row.id);
       }}
+      onRemove={() => {
+        const row = flat[current];
+        if (row) onDelete(row.id);
+      }}
       footer={
         <>
           <span>{t("command:results", { count: flat.length })}</span>
           <div className="flex gap-3">
             <span>{t("command:footer.navigate")}</span>
             <span>{t("agent.threads.footerOpen")}</span>
+            <span>{t("agent.threads.footerDelete")}</span>
             <span>{t("command:footer.close")}</span>
           </div>
         </>
       }
+      status={
+        isLoading && threads.length === 0 ? (
+          <div className="flex justify-center py-12">
+            <Spinner size="sm" />
+          </div>
+        ) : loadFailure ? (
+          <div className="px-4 py-6">
+            <InlineError
+              onRetry={loadFailure.retryable ? onRetry : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {loadFailure.body}
+            </InlineError>
+          </div>
+        ) : flat.length === 0 ? (
+          <div className="px-4 py-12 text-center text-sm text-fg-muted">
+            {trimmed ? t("agent.threads.noMatches", { query: query.trim() }) : t("agent.threads.empty")}
+          </div>
+        ) : undefined
+      }
     >
-      {isLoading && threads.length === 0 ? (
-        <div className="flex justify-center py-12">
-          <Spinner size="sm" />
-        </div>
-      ) : loadFailure ? (
-        <div className="px-4 py-6">
-          <InlineError
-            onRetry={loadFailure.retryable ? onRetry : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {loadFailure.body}
-          </InlineError>
-        </div>
-      ) : flat.length === 0 ? (
-        <div className="px-4 py-12 text-center text-sm text-fg-muted">
-          {trimmed ? t("agent.threads.noMatches", { query: query.trim() }) : t("agent.threads.empty")}
-        </div>
-      ) : (
-        groups.map((group) => (
-          <PaletteGroup key={group.key} label={groupLabel(group.key)}>
-            {group.items.map((row) => {
-              index += 1;
-              const rowIndex = index;
-              const isOpen = row.id === activeThreadId;
-              return (
-                <PaletteOption
-                  key={row.id}
-                  index={rowIndex}
-                  selected={rowIndex === current}
-                  aria-current={isOpen ? "true" : undefined}
-                  title={row.title}
-                  onHover={() => setHighlight(rowIndex)}
-                  onRun={() => onSelect(row.id)}
-                  actions={
-                    <IconButton
-                      size="sm"
-                      label={t("agent.threads.delete")}
-                      onClick={() => onDelete(row.id)}
-                      className="text-fg-subtle hover:text-red-600"
-                      icon={<Trash size={14} aria-hidden="true" />}
-                    />
-                  }
-                >
-                  <span className={cn("min-w-0 flex-1 truncate text-sm text-fg", isOpen && "font-medium")}>
-                    {row.title}
-                  </span>
-                  {isOpen && <Check size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
-                  <span className="shrink-0 text-xs text-fg-subtle tabular-nums">
-                    {timeOf(group.key, row.updatedAt)}
-                  </span>
-                </PaletteOption>
-              );
-            })}
-          </PaletteGroup>
-        ))
-      )}
+      {groups.map((group) => (
+        <PaletteGroup key={group.key} label={groupLabel(group.key)}>
+          {group.items.map((row) => {
+            index += 1;
+            const rowIndex = index;
+            const isOpen = row.id === activeThreadId;
+            return (
+              <PaletteOption
+                key={row.id}
+                index={rowIndex}
+                selected={rowIndex === current}
+                aria-current={isOpen ? "true" : undefined}
+                title={row.title}
+                onHover={() => setHighlight(rowIndex)}
+                onRun={() => onSelect(row.id)}
+                remove={{
+                  label: t("agent.threads.delete"),
+                  icon: <Trash size={14} aria-hidden="true" />,
+                  onRemove: () => onDelete(row.id),
+                }}
+              >
+                <span className={cn("min-w-0 flex-1 truncate text-sm text-fg", isOpen && "font-medium")}>
+                  {row.title}
+                </span>
+                {isOpen && <Check size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
+                <span className="shrink-0 text-xs text-fg-subtle tabular-nums">{timeOf(group.key, row.updatedAt)}</span>
+              </PaletteOption>
+            );
+          })}
+        </PaletteGroup>
+      ))}
     </Palette>
   );
 }

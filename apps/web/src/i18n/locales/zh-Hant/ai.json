@@ -306,7 +306,8 @@
         "previous30": "過去 30 天",
         "older": "更早"
       },
-      "footerOpen": "↵ 開啟"
+      "footerOpen": "↵ 開啟",
+      "footerDelete": "⇧⌦ 刪除"
     },
     "welcome": {
       "greetings": {

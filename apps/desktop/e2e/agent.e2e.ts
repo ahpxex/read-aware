@@ -78,7 +78,7 @@ describe("the agent, with a model connected", () => {
     assert(answered && listedBooks(answered).map((book) => book.title)).toEqual([BOOKS.refactoring.title]);
 
     await app.getByRole("button", { name: "Threads" }).click();
-    await expect(app.getByRole("button", { name: /Books by Martin Fowler/ })).toBeVisible();
+    await expect(app.getByRole("option", { name: /Books by Martin Fowler/ })).toBeVisible();
     await app.keyboard.press("Escape");
   });
 

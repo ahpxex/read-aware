@@ -75,8 +75,8 @@ describe("the library shelf", () => {
   test("finds a book by its author in the command palette and opens it", async () => {
     await app.keyboard.press("ControlOrMeta+K");
     const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
-    await palette.getByRole("searchbox").fill("fowler");
-    const result = palette.getByRole("button", { name: `${BOOKS.refactoring.title} ${BOOKS.refactoring.author}` });
+    await palette.getByRole("combobox").fill("fowler");
+    const result = palette.getByRole("option", { name: `${BOOKS.refactoring.title} ${BOOKS.refactoring.author}` });
     await expect(result).toBeVisible();
     await expect(palette.getByText("1 result")).toBeVisible();
     await app.keyboard.press("Enter");

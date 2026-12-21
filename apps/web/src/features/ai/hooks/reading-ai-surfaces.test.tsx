@@ -123,18 +123,18 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
       await act(async () => {
         more.click();
       });
-      for (const label of labels)
-        expect(
-          [...dom.window.document.querySelectorAll("button")].filter((button) => button.textContent === label).length,
-        ).toBe(2);
+      // Each action is offered twice: a menu button and a palette option.
+      const offers = (label: string | undefined) =>
+        [...dom.window.document.querySelectorAll('button, [role="option"]')].filter(
+          (offer) => offer.textContent === label,
+        );
+      for (const label of labels) expect(offers(label).length).toBe(2);
       for (const [index, action] of READING_AI_ACTIONS.entries()) {
         await act(async () => {
           const prefs = store.get(aiPreferencesAtom);
           store.set(aiPreferencesAtom, { ...prefs, features: { ...prefs.features, [action]: false } });
         });
-        expect(
-          [...dom.window.document.querySelectorAll("button")].some((button) => button.textContent === labels[index]),
-        ).toBe(false);
+        expect(offers(labels[index])).toHaveLength(0);
         await expect(readingAiActions.run(action)).rejects.toBeDefined();
       }
       await act(async () => {

@@ -35,8 +35,8 @@ describe("the RSS Reader plugin", () => {
   test("subscribes to a feed and reads its articles as a book", async () => {
     await app.keyboard.press("ControlOrMeta+K");
     const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
-    await palette.getByRole("searchbox").fill("RSS");
-    await palette.getByRole("button", { name: "RSS: subscriptions RSS Reader" }).click();
+    await palette.getByRole("combobox").fill("RSS");
+    await palette.getByRole("option", { name: "RSS: subscriptions RSS Reader" }).click();
     const rss = app.getByRole("dialog", { name: "RSS Reader" });
     await rss.getByRole("button", { name: "Add feed" }).click();
     await rss.getByRole("textbox", { name: "Feed URL" }).fill(web.url("/feeds/night-shift.xml"));
@@ -69,8 +69,8 @@ describe("the RSS Reader plugin", () => {
 
     await app.keyboard.press("ControlOrMeta+K");
     const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
-    await palette.getByRole("searchbox").fill("RSS");
-    await palette.getByRole("button", { name: "RSS: subscriptions RSS Reader" }).click();
+    await palette.getByRole("combobox").fill("RSS");
+    await palette.getByRole("option", { name: "RSS: subscriptions RSS Reader" }).click();
     const rss = app.getByRole("dialog", { name: "RSS Reader" });
     await expect(rss.getByRole("button", { name: /^Night Shift Notes/ })).toHaveCount(0);
     await rss.getByRole("button", { name: "Add feed" }).click();

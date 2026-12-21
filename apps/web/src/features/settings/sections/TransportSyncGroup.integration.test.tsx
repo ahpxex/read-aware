@@ -620,3 +620,48 @@ test("the server, username and folder stay on each device: another device's chan
   await eventually(() => expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!).basePath).toBe("Mine"));
   expect(publishedSettings()).toEqual([]);
 }, 20_000);
+
+test("two devices reaching one server by different addresses keep their own and sync on, never told to reconnect to the other's", async () => {
+  // A home server: this Mac reaches it on the LAN, the phone through its domain.
+  const LAN = "http://192.168.1.20:8080";
+  server = installWebdavServer(
+    app.native,
+    { origin: ORIGIN, username: "reader", password: PASSWORD },
+    { alsoAt: [LAN] },
+  );
+  await seedWebdavSettings({ serverUrl: `${LAN}/dav`, username: "reader" });
+  app.native.answer("preferences_load_all", () => preferenceProjection());
+  const phone = await connected();
+  // The phone's own connection, as builds before these settings stayed on
+  // their device sent it to every device of the folder.
+  await phone.push([
+    {
+      id: "pref-phone-domain",
+      type: "preference.changed",
+      hlc: { wallMs: Date.now(), counter: 0, deviceId: "device-phone" },
+      payload: { key: SETTINGS_KEY, value: { serverUrl: `${ORIGIN}/dav`, username: "reader" } },
+    },
+  ]);
+
+  // Cycle after cycle, both ways: the phone's address never moves this device's.
+  for (let cycle = 0; cycle < 3; cycle++) {
+    const id = `note-from-mac-${cycle}`;
+    device.queue(note(id, "device-test"));
+    await phone.push([note(`note-from-phone-${cycle}`, "device-phone")]);
+    await app.user.click(await app.screen.findByRole("button", { name: "Sync now" }));
+    await eventually(
+      () => {
+        expect(device.pushed.has(id)).toBe(true);
+        expect(device.applied.map((event) => event.id)).toContain(`note-from-phone-${cycle}`);
+      },
+      { timeout: 5_000 },
+    );
+    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+    expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${LAN}/dav`, username: "reader" });
+    expect(app.screen.queryByText(/Reconnect to adopt the new server/)).toBeNull();
+  }
+  expect(device.applied.map((event) => event.id)).toContain("pref-phone-domain");
+  expect((app.screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(`${LAN}/dav`);
+  // Nor does this device send its LAN address for the phone to adopt.
+  expect(publishedSettings()).toEqual([]);
+}, 30_000);

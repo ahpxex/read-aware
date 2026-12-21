@@ -267,10 +267,17 @@ type ClientConfig = { method: string; url: string; headers: Array<[string, strin
 
 /**
  * Serves the WebDAV account `username`/`password` at `origin` through the
- * HTTP plugin's commands on `native`. A request to any other origin, or one
- * the network loses, is refused as the Rust client refuses an unreachable host.
+ * HTTP plugin's commands on `native`, and at each of `alsoAt`: the same
+ * server under other addresses, as a home server is reached by its LAN
+ * address from one device and by a domain from another. A request to any
+ * other origin, or one the network loses, is refused as the Rust client
+ * refuses an unreachable host.
  */
-export function installWebdavServer(native: NativeShell, account: WebdavAccount): WebdavServer {
+export function installWebdavServer(
+  native: NativeShell,
+  account: WebdavAccount,
+  { alsoAt = [] }: { alsoAt?: readonly string[] } = {},
+): WebdavServer {
   const server = webdavServer(account);
   const pending = new Map<number, ClientConfig>();
   const bodies = new Map<number, Uint8Array[]>();
@@ -288,10 +295,13 @@ export function installWebdavServer(native: NativeShell, account: WebdavAccount)
       if (!config) throw "invalid request id";
       // The Rust client's own words for a host it cannot reach.
       const unreachable = `error sending request for url (${config.url})`;
-      if (new URL(config.url).origin !== account.origin) throw unreachable;
+      const url = new URL(config.url);
+      if (url.origin !== account.origin && !alsoAt.includes(url.origin)) throw unreachable;
+      // The server knows itself by one name: what reaches it by another is the same request.
+      const served = `${account.origin}${url.pathname}${url.search}`;
       let response: Response;
       try {
-        response = await server.network.fetchFn(config.url, {
+        response = await server.network.fetchFn(served, {
           method: config.method,
           headers: new Headers(config.headers),
           body: config.data ? new Uint8Array(config.data) : undefined,

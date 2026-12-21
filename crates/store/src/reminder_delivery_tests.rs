@@ -379,6 +379,14 @@ fn a_plan_the_os_took_records_its_fingerprint_and_nothing_else() {
 #[test]
 fn the_os_plan_is_stable_soonest_first_and_bounded() {
     let mut conn = conn();
+    // The book one reminder opens (a reminder links only a book that exists).
+    commit(
+        &mut conn,
+        "i",
+        "book.imported",
+        "2030-01-01T00:00:00Z",
+        json!({ "bookId": "b1", "title": "B", "format": "epub", "fileName": "b.epub" }),
+    );
     daily(&mut conn, "daily", "21:00", "2030-01-01T00:00:00Z");
     commit(
         &mut conn,

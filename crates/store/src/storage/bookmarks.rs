@@ -125,7 +125,7 @@ pub fn apply_created(
     };
     tx.execute(
         "INSERT INTO bookmarks (id, book_id, name, kind, target_json, chapter_href, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?2)
          ON CONFLICT(id) DO UPDATE SET
             book_id = excluded.book_id, name = excluded.name, kind = excluded.kind,
             target_json = excluded.target_json, chapter_href = excluded.chapter_href,

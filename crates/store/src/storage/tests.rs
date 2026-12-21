@@ -5064,3 +5064,92 @@ fn a_ranged_highlight_written_for_a_book_another_device_merged_away_survives() {
     }
     assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
 }
+
+#[test]
+fn what_a_device_writes_for_a_book_another_device_removed_does_not_bring_it_back() {
+    let mut a = migrated_conn();
+    let mut b = migrated_conn();
+    let shared = [imported("e1", 1_000, "b1", "Dune")];
+    commit_events_inner(&mut a, &shared).unwrap();
+    apply_remote_events_inner(&mut b, &shared).unwrap();
+    commit_events_inner(
+        &mut a,
+        &[ev_on(
+            "device-a",
+            "a1",
+            2_000,
+            "book.removed",
+            serde_json::json!({ "bookId": "b1" }),
+        )],
+    )
+    .unwrap();
+    // B, not having seen the removal, keeps working on the book.
+    let mut wall = 3_000;
+    let mut late = |kind: &str, payload: serde_json::Value| {
+        wall += 1;
+        ev_on("device-b", &format!("b{wall}"), wall, kind, payload)
+    };
+    let from_b = [
+        late(
+            "highlight.created",
+            serde_json::json!({ "highlightId": "h1", "bookId": "b1", "text": "x", "color": "yellow" }),
+        ),
+        late(
+            "note.created",
+            serde_json::json!({ "noteId": "n1", "bookId": "b1", "body": "x" }),
+        ),
+        late(
+            "bookmark.created",
+            serde_json::json!({
+                "bookmarkId": "k1", "bookId": "b1", "name": "Here",
+                "kind": "location", "target": { "contentVersion": "v1", "fraction": 0.5 },
+            }),
+        ),
+        late(
+            "book.tagsChanged",
+            serde_json::json!({ "bookId": "b1", "add": ["Desert"] }),
+        ),
+        late(
+            "book.metadataEdited",
+            serde_json::json!({ "bookId": "b1", "fields": { "publisher": "Chilton" } }),
+        ),
+        late(
+            "book.chapterDigested",
+            serde_json::json!({ "bookId": "b1", "chapterIndex": 0, "summary": "Arrakis" }),
+        ),
+        late(
+            "reminder.created",
+            serde_json::json!({
+                "reminderId": "r1", "title": "Read", "bookId": "b1",
+                "schedule": { "kind": "weekly", "time": "21:00", "weekdays": [1] },
+            }),
+        ),
+    ];
+    commit_events_inner(&mut b, &from_b).unwrap();
+    exchange(&mut a, &mut b);
+    for conn in [&a, &b] {
+        for table in [
+            "annotations",
+            "bookmarks",
+            "book_tags",
+            "book_metadata",
+            "chapter_digests",
+        ] {
+            assert_eq!(
+                scalar::<i64>(conn, &format!("SELECT COUNT(*) FROM {table}")),
+                0,
+                "{table}"
+            );
+        }
+        // The reminder is its own; it just opens nothing, as after the removal.
+        assert_eq!(
+            scalar::<Option<String>>(conn, "SELECT book_id FROM reminders WHERE id = 'r1'"),
+            None
+        );
+        assert_eq!(
+            scalar::<i64>(conn, "SELECT COUNT(*) FROM dormant_events"),
+            0
+        );
+    }
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+}

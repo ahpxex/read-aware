@@ -34,6 +34,11 @@
 //!   - **Order-tolerant.** A mutation for a row that does not exist is a silent
 //!     no-op (`UPDATE … WHERE id = ?`), not an error — a book with no
 //!     `book.imported` should not exist, and rebuild must reach that same state.
+//!     The same holds for the rows a book owns (annotations, bookmarks, tags,
+//!     metadata, covers, chapter digests): they land only while the book
+//!     exists (`INSERT … SELECT … WHERE EXISTS`), so a device that wrote for a
+//!     book another device had removed brings back no part of it; a
+//!     reminder keeps its own row and links no book, as on `book.removed`.
 //!   - **Forward-compatible.** An unknown event type is ignored, so a log
 //!     written by a newer build still replays on an older one.
 //!
@@ -1118,7 +1123,8 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 "INSERT INTO chapter_digests
                     (book_id, chapter_index, chapter_href, summary,
                      characters_json, relations_json, digest_version, flavor, updated_at, content_version)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+                 SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10
+                  WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
                  ON CONFLICT(book_id, chapter_index) DO UPDATE SET
                     chapter_href=excluded.chapter_href, summary=excluded.summary,
                     characters_json=excluded.characters_json,
@@ -1606,7 +1612,8 @@ fn upsert_annotation(
         "INSERT INTO annotations
             (id, book_id, type, cfi_range, chapter_href, text, color, style,
              content, created_at, updated_at, range_json)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10,?11)
+         SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10,?11
+          WHERE EXISTS (SELECT 1 FROM books WHERE id = ?2)
          ON CONFLICT(id) DO UPDATE SET
             book_id=excluded.book_id, type=excluded.type, cfi_range=excluded.cfi_range,
             chapter_href=excluded.chapter_href, text=excluded.text,

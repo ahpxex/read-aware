@@ -159,7 +159,7 @@ fn set_value(
 ) -> Result<(), CommandError> {
     tx.execute(
         "INSERT INTO book_metadata (book_id, field, source, value_json, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)
+         SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
          ON CONFLICT(book_id, field, source) DO UPDATE SET
             value_json = excluded.value_json, updated_at = excluded.updated_at",
         params![book_id, field, source, value.to_string(), at],
@@ -337,7 +337,8 @@ pub fn apply_tags_changed(
         let key = tag_key(&name);
         tx.execute(
             "INSERT INTO book_tags (book_id, tag_key, name)
-             VALUES (?1, ?2, COALESCE((SELECT name FROM book_tags WHERE tag_key = ?2 LIMIT 1), ?3))
+             SELECT ?1, ?2, COALESCE((SELECT name FROM book_tags WHERE tag_key = ?2 LIMIT 1), ?3)
+              WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
              ON CONFLICT(book_id, tag_key) DO NOTHING",
             params![book_id, key, name],
         )?;

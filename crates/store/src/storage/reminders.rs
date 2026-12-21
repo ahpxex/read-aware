@@ -258,7 +258,7 @@ pub fn apply_created(
     tx.execute(
         "INSERT INTO reminders
             (id, title, note, schedule_json, alarm, book_id, enabled, origin, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?8)
+         VALUES (?1, ?2, ?3, ?4, ?5, (SELECT id FROM books WHERE id = ?6), 1, ?7, ?8, ?8)
          ON CONFLICT(id) DO UPDATE SET
             title = excluded.title, note = excluded.note,
             schedule_json = excluded.schedule_json, alarm = excluded.alarm,
@@ -288,7 +288,7 @@ pub fn apply_updated(
     let f = fields(payload)?;
     tx.execute(
         "UPDATE reminders SET title = ?2, note = ?3, schedule_json = ?4, alarm = ?5,
-            book_id = ?6, updated_at = ?7
+            book_id = (SELECT id FROM books WHERE id = ?6), updated_at = ?7
          WHERE id = ?1",
         params![
             id,

@@ -9,10 +9,20 @@ fn db() -> Connection {
     prepare(&mut conn);
     conn
 }
+/// A migrated store holding the one book every annotation here belongs to
+/// (annotations land only on a book that exists), so each log below starts
+/// with its import.
 fn prepare(conn: &mut Connection) {
     apply_connection_pragmas(conn).unwrap();
     register_sql_functions(conn).unwrap();
     run_migrations(conn).unwrap();
+    let mut import = event("import", "note.created", "", "", 0);
+    import.event_type = "book.imported".into();
+    import.aggregate_type = Some("book".into());
+    import.aggregate_id = Some("book".into());
+    import.payload =
+        json!({ "bookId": "book", "title": "Book", "format": "epub", "fileName": "b.epub" });
+    commit_events_inner(conn, &[import]).unwrap();
 }
 fn event(id: &str, kind: &str, annotation: &str, body: &str, counter: i64) -> EventRow {
     let (aggregate, key) = if kind.starts_with("note.") {
@@ -111,7 +121,7 @@ fn native_observed_rows_share_inspect_tokens_and_detect_equal_millisecond_aba() 
         }],
     );
     assert_eq!(result.unwrap_err().code, "annotations/conflict");
-    assert_eq!(count(&conn, "domain_events"), 3);
+    assert_eq!(count(&conn, "domain_events"), 4);
     assert_eq!(body(&mut conn, "n"), "original");
 }
 
@@ -153,7 +163,7 @@ fn annotation_cas_atomic_batch_updates_recolors_deletes_and_preserves_event_orig
     assert_eq!(h.style.as_deref(), Some("underline"));
     assert!(annotation_inspect_inner(&mut conn, "a").unwrap().is_none());
     assert!(result.changes[2].revision.is_none());
-    assert_eq!(count(&conn, "domain_events"), 6);
+    assert_eq!(count(&conn, "domain_events"), 7);
     let origin: String = conn
         .query_row("SELECT origin FROM domain_events WHERE id='n2'", [], |r| {
             r.get(0)
@@ -191,7 +201,7 @@ fn annotation_cas_stale_condition_rolls_back_every_item_and_outbox() {
     assert_eq!(result.unwrap_err().code, "annotations/conflict");
     assert_eq!(body(&mut conn, "a"), "A");
     assert_eq!(body(&mut conn, "b"), "Other writer");
-    assert_eq!(count(&conn, "domain_events"), 3);
+    assert_eq!(count(&conn, "domain_events"), 4);
     assert_eq!(count(&conn, "event_sync_state"), before);
 }
 
@@ -269,7 +279,7 @@ fn annotation_cas_apply_failure_rolls_back_prior_events_and_projections() {
     .is_err());
     assert_eq!(body(&mut conn, "a"), "A");
     assert_eq!(body(&mut conn, "b"), "B");
-    assert_eq!(count(&conn, "domain_events"), 2);
+    assert_eq!(count(&conn, "domain_events"), 3);
 }
 
 #[test]
@@ -370,5 +380,5 @@ fn annotation_cas_two_connections_race_only_one_version_wins() {
             .code,
         "annotations/conflict"
     );
-    assert_eq!(count(&conn, "domain_events"), 2);
+    assert_eq!(count(&conn, "domain_events"), 3);
 }

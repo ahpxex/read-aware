@@ -42,7 +42,11 @@ export type DavFault =
   /** A GET of a file the listing shows answers 404 (reads lagging listings). */
   | { kind: "absent" };
 
-type DavRoute = { method: string; path: string };
+export type DavRoute = { method: string; path: string };
+
+/** Holds each request until a test lets it through, and decides its fate
+ *  then (null: delivered as is) — as NetworkGate does for the relay. */
+export type DavGate = (route: DavRoute, init: RequestInit) => Promise<DavFault | null>;
 type DavRule = { matches: (route: DavRoute) => boolean; fault: DavFault; remaining: number };
 
 const decodedPath = (url: string) =>
@@ -56,6 +60,8 @@ const decodedPath = (url: string) =>
 export class FaultyDav {
   readonly log: Array<{ method: string; path: string; outcome: number | DavFault["kind"] }> = [];
   private readonly rules: DavRule[] = [];
+  /** When set, every exchange waits on it first (see DavGate). */
+  gate: DavGate | null = null;
 
   constructor(private readonly server: FakeWebdav) {}
 
@@ -79,9 +85,10 @@ export class FaultyDav {
   readonly fetchFn: WebdavFetch = async (url, init = {}) => {
     const method = (init.method ?? "GET").toUpperCase();
     const path = decodedPath(url);
+    const gated = this.gate ? await this.gate({ method, path }, init) : null;
     const rule = this.rules.find((candidate) => candidate.remaining > 0 && candidate.matches({ method, path }));
     if (rule) rule.remaining -= 1;
-    const fault = rule?.fault;
+    const fault = gated ?? rule?.fault;
     const record = (outcome: number | DavFault["kind"]) => this.log.push({ method, path, outcome });
     if (fault?.kind === "drop") {
       record("drop");
@@ -145,7 +152,8 @@ export function webdavFolder() {
         username: "reader",
         password: "s3cret",
         fetchFn: network.fetchFn,
-        timeoutMs: 1_000,
+        // Generous: a model-based suite holds requests while it interleaves.
+        timeoutMs: 600_000,
       });
       const session = createWebdavTransportSession({ client, endpointId: ENDPOINT_ID });
       return createTransportFeedRelay({ session: async () => session, deviceId, endpointId: ENDPOINT_ID, store, now });

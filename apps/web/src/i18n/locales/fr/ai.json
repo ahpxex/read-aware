@@ -16,6 +16,7 @@
     "stopGenerating": "Arrêter la génération",
     "loadingConversation": "Chargement de la conversation",
     "loadFailed": "Impossible d’ouvrir cette conversation",
+    "notSaved": "Pas encore enregistré",
     "thinking": "Réflexion…",
     "thought": "Cheminement de pensée",
     "tools": {

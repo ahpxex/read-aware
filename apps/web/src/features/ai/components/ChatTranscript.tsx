@@ -16,6 +16,10 @@ type ChatTranscriptProps = {
   loadFailure?: ErrorDescription | null;
   /** Read the conversation again; offered when `loadFailure` is retryable. */
   onRetryLoad?: () => void;
+  /** The store did not take the last turn's messages: they show, marked as not saved. */
+  saveFailure?: ErrorDescription | null;
+  /** Save them again; offered when `saveFailure` is retryable. */
+  onRetrySave?: () => void;
   isStreaming: boolean;
   streamingParts: ChatAssistantPart[];
   status: string | null;
@@ -57,6 +61,8 @@ export function ChatTranscript({
   isLoading,
   loadFailure = null,
   onRetryLoad,
+  saveFailure = null,
+  onRetrySave,
   isStreaming: turnStreaming,
   streamingParts: turnParts,
   status,
@@ -210,6 +216,15 @@ export function ChatTranscript({
           </div>
         ) : (
           streamingBlock
+        )}
+        {saveFailure && !isStreaming && (
+          <InlineError
+            title={t("ai:chat.notSaved")}
+            onRetry={saveFailure.retryable ? onRetrySave : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {saveFailure.body}
+          </InlineError>
         )}
       </div>
     </ScrollArea>

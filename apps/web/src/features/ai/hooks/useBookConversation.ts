@@ -8,7 +8,7 @@ import {
 } from "@/platform/domain-actor";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { activeGlobalThreadSourceAtom } from "../state/global-thread";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { errorCode } from "@read-aware/core";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { onAppEvent } from "@/platform/app-events";
@@ -18,7 +18,7 @@ import { appendStreamChunk, finalizeParts, partsText } from "../lib/chat-stream"
 import { getChatTransport } from "../lib/chat-transport";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage, ChatReadingCursor } from "../lib/chat-types";
 import { loadConversation, saveConversation } from "../lib/conversation-store";
-import { liveTurns, type ConversationTurnState, type LiveTurn } from "../lib/live-turns";
+import { liveTurns, type ConversationTurnState, type LiveTurn, type UnsavedTranscript } from "../lib/live-turns";
 
 function useConversationValue<T>(initial: T, id: string) {
   const [state, setState] = useState(() => stampEventCause({ value: initial, id }, "system"));
@@ -37,6 +37,14 @@ export interface BookConversation {
   loadFailure: ErrorDescription | null;
   /** Read the persisted conversation again after `loadFailure`. */
   retryLoad: () => void;
+  /**
+   * The store did not take what the last turn put on screen (its reply, or
+   * the question when nothing came back): it stays shown in `messages`,
+   * marked as not saved, until a save succeeds.
+   */
+  saveFailure: ErrorDescription | null;
+  /** Save what `saveFailure` left unsaved again. */
+  retrySave: () => void;
   isStreaming: boolean;
   /** The assistant turn assembled so far — prose, thinking and tool steps in order. */
   streamingParts: ChatAssistantPart[];
@@ -108,10 +116,15 @@ export function useBookConversation(
   const isStreaming = streamingSource.value;
   const streamingParts = (turnState?.turn?.parts ?? NO_PARTS) as ChatAssistantPart[];
   const status = turnState?.turn?.status ?? null;
+  // What the last turn could not save is what the conversation shows, and
+  // what the next turn builds on (its save then carries it to the store).
+  const unsaved = turnState?.unsaved ?? null;
+  const shownMessages = unsaved ? (unsaved.messages as ChatMessage[]) : messages;
+  const saveFailure = useMemo(() => (unsaved ? describeError(unsaved.error) : null), [unsaved]);
 
-  // Latest committed messages, reachable synchronously inside the async turn.
+  // Latest shown messages, reachable synchronously inside the async turn.
   const messagesRef = useRef<ChatMessage[]>([]);
-  messagesRef.current = messages;
+  messagesRef.current = shownMessages;
   // Deferred sync reload; a ref because the app-event handler and the turn's
   // end both need the value synchronously.
   const pendingReloadRef = useRef<object | null>(null);
@@ -192,7 +205,11 @@ export function useBookConversation(
    * messages underneath this conversation; loading also re-baselines the
    * store's event diff). Skipped while a turn is in flight — swapping the
    * transcript under a streaming reply would race its final persist — and
-   * re-checked when the load resolves, since a turn may have started meanwhile.
+   * while a turn's messages wait to be saved (the store's transcript would
+   * replace them, and its baseline would turn their save into removals of
+   * whatever the store gained meanwhile). Re-checked when the load resolves,
+   * since a turn may have started meanwhile; deferred reloads run when the
+   * turn ends or its messages are saved.
    */
   const reloadFromStore = useCallback(
     (origin: DomainActor) => {
@@ -204,14 +221,15 @@ export function useBookConversation(
       );
       pendingReloadRef.current = stampEventCause({}, source);
       const revision = ++reloadRevision.current;
-      if (liveTurns.running(mountedIdRef.current)) return;
+      const waiting = (id: string) => !!liveTurns.running(id) || !!liveTurns.get(id)?.unsaved;
+      if (waiting(mountedIdRef.current)) return;
       const id = mountedIdRef.current,
         owner = bindingRef.current;
       void loadConversation(id)
         .then((loaded) => {
           if (mountedIdRef.current !== id || bindingRef.current !== owner || revision !== reloadRevision.current)
             return;
-          if (liveTurns.running(id)) return;
+          if (waiting(id)) return;
           pendingReloadRef.current = null;
           setMessages(loaded, source);
         })
@@ -242,6 +260,15 @@ export function useBookConversation(
       .then(() => reloadRef.current(source))
       .catch((error) => log.warn("Conversation reload after a turn failed", error));
   }, [bookId, turnState]);
+
+  // Once what a turn left unsaved is on disk, a reload deferred meanwhile runs.
+  const unsavedRef = useRef<UnsavedTranscript | null>(null);
+  useEffect(() => {
+    const was = unsavedRef.current;
+    unsavedRef.current = unsaved;
+    const pending = pendingReloadRef.current;
+    if (was && !unsaved && !turnState?.turn && pending) reloadRef.current(actorFromEvent(pending));
+  }, [unsaved, turnState]);
 
   const persist = useCallback(
     (next: ChatMessage[], source: DomainActor, owner = bindingRef.current) => {
@@ -325,8 +352,9 @@ export function useBookConversation(
           const content = partsText(parts);
           const hasStructuredOutput = parts.some((part) => part.type === "reference" || part.type === "interaction");
           let committed: Promise<void> = Promise.resolve();
+          let assistantMessage: ChatMessage | null = null;
           if (content || hasStructuredOutput || failure) {
-            const assistantMessage: ChatMessage = {
+            assistantMessage = {
               id: crypto.randomUUID(),
               role: "assistant",
               content,
@@ -341,7 +369,14 @@ export function useBookConversation(
           // it never shows the reply twice; other views reload once it is on
           // disk (see the turn-end effect above).
           liveTurns.end(bookId, live, completionSource, committed);
-          await committed;
+          // What the turn shows must reach the store; the store already logged
+          // a save it refused. A failed turn's row says it failed and its retry
+          // sends the turn again; anything else stays on screen marked as not
+          // saved, until it is saved (see `retrySave`).
+          const shown = assistantMessage ? [...withUser, assistantMessage] : withUser;
+          await (assistantMessage ? committed : persisted).catch((error: unknown) => {
+            if (!failure) liveTurns.keepUnsaved(bookId, committed, { messages: shown, error });
+          });
         }
       })();
       conversationRuntime.track(bookId, stop, work);
@@ -415,6 +450,18 @@ export function useBookConversation(
     [bookId, isLoading, runTurn],
   );
 
+  const retrySave = useCallback(() => {
+    const pending = liveTurns.get(bookId)?.unsaved;
+    if (!pending || liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return;
+    const messages = [...pending.messages];
+    const work = persist(messages, causalActor("user")).then(
+      () => liveTurns.settleUnsaved(bookId, pending, null),
+      (error: unknown) => liveTurns.settleUnsaved(bookId, pending, { messages, error }),
+    );
+    // Tracked like a turn: nothing else starts, and a clear waits, until it settles.
+    conversationRuntime.track(bookId, () => {}, work);
+  }, [bookId, persist]);
+
   const stop = useCallback(() => {
     liveTurns.running(bookId)?.stop(causalActor("user"));
   }, [bookId]);
@@ -427,10 +474,12 @@ export function useBookConversation(
   }, [bookId, thread, setMessages]);
 
   return {
-    messages,
+    messages: shownMessages,
     isLoading,
     loadFailure: loadFailure?.id === bookId ? loadFailure.error : null,
     retryLoad,
+    saveFailure,
+    retrySave,
     isStreaming,
     streamingParts,
     status,

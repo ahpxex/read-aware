@@ -233,6 +233,25 @@ export const LoadFailed: Story = {
   },
 };
 
+/** The store refused the reply: it stays on screen, marked as not saved, with
+ *  a retry that saves it again. */
+export const SaveFailed: Story = {
+  args: {
+    messages: [
+      userTurn,
+      {
+        id: "a1",
+        role: "assistant",
+        content: "Two books on your shelf circle the same argument.",
+        createdAt: askedAt,
+      },
+    ],
+    saveFailure: { body: "The local database is busy. Try again in a moment.", retryable: true },
+    onRetrySave: () => {},
+    onRetry: () => {},
+  },
+};
+
 /** Legacy message shape (content only, no parts) still renders as plain Markdown. */
 export const LegacyContentOnly: Story = {
   args: {

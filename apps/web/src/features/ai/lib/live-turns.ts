@@ -1,5 +1,5 @@
 import { stampEventCause, type DomainActor } from "@/platform/domain-actor";
-import type { ChatAssistantPart } from "./chat-types";
+import type { ChatAssistantPart, ChatMessage } from "./chat-types";
 
 /**
  * Whether a conversation has a turn running, stamped with the cause of the
@@ -19,11 +19,20 @@ export type LiveTurn = Readonly<{
   owner: object | null;
 }>;
 
+/**
+ * What a turn put on screen that the store did not take (the save failed):
+ * shown as it is, marked as not saved, until a save of it succeeds, the next
+ * turn carries it into its own save, or the conversation is cleared.
+ */
+export type UnsavedTranscript = Readonly<{ messages: readonly ChatMessage[]; error: unknown }>;
+
 export type ConversationTurnState = Readonly<{
   streaming: TurnStreaming;
   turn: LiveTurn | null;
   /** Once the turn has ended: settles when what it committed is on disk. */
   committed: Promise<void> | null;
+  /** The transcript the last turn left unsaved, if its save failed. */
+  unsaved: UnsavedTranscript | null;
 }>;
 
 /**
@@ -57,7 +66,12 @@ export class LiveTurns {
   }
 
   start(id: string, turn: LiveTurn, source: DomainActor): LiveTurn {
-    this.publish(id, { streaming: stampEventCause({ value: true, id }, source), turn, committed: null });
+    this.publish(id, {
+      streaming: stampEventCause({ value: true, id }, source),
+      turn,
+      committed: null,
+      unsaved: null,
+    });
     return turn;
   }
 
@@ -72,7 +86,35 @@ export class LiveTurns {
 
   end(id: string, turn: LiveTurn, source: DomainActor, committed: Promise<void>): void {
     if (this.states.get(id)?.turn !== turn) return;
-    this.publish(id, { streaming: stampEventCause({ value: false, id }, source), turn: null, committed });
+    this.publish(id, {
+      streaming: stampEventCause({ value: false, id }, source),
+      turn: null,
+      committed,
+      unsaved: null,
+    });
+  }
+
+  /**
+   * The turn that ended with `committed` could not save `unsaved`; ignored
+   * once a newer turn has started.
+   */
+  keepUnsaved(id: string, committed: Promise<void>, unsaved: UnsavedTranscript): void {
+    const state = this.states.get(id);
+    if (!state || state.turn || state.committed !== committed) return;
+    this.publish(id, { ...state, unsaved });
+  }
+
+  /** A save of `unsaved` settled: `next` is what is still unsaved (null once on disk). */
+  settleUnsaved(id: string, unsaved: UnsavedTranscript, next: UnsavedTranscript | null): void {
+    const state = this.states.get(id);
+    if (state?.unsaved !== unsaved) return;
+    this.publish(id, { ...state, unsaved: next });
+  }
+
+  /** The conversation was cleared: nothing it showed is waiting to be saved. */
+  discardUnsaved(id: string): void {
+    const state = this.states.get(id);
+    if (state?.unsaved) this.publish(id, { ...state, unsaved: null });
   }
 
   private publish(id: string, state: ConversationTurnState): void {

@@ -13,6 +13,7 @@ import {
   selectGlobalThread,
 } from "../features/ai/state/global-thread";
 import { clearConversation, listGlobalThreads, newGlobalThreadId } from "../features/ai/lib/conversation-store";
+import { liveTurns } from "../features/ai/lib/live-turns";
 import { getBookRecord } from "../features/library/lib/library-db";
 import { emitAppEvent } from "../platform/app-events";
 import { createLogger } from "../platform/logger";
@@ -126,6 +127,8 @@ export function conversationCommands(origin: DomainActor) {
           await discardAgentThread(target.kind, target.id, source);
           signal?.throwIfAborted();
           await clearConversation(target.id, source, signal);
+          // Whatever a turn left unsaved went with the conversation.
+          liveTurns.discardUnsaved(target.id);
           emitAppEvent("conversations-changed", {}, source);
         },
         signal,

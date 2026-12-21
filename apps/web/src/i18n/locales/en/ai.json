@@ -16,6 +16,7 @@
     "stopGenerating": "Stop generating",
     "loadingConversation": "Loading conversation",
     "loadFailed": "Couldn't open this conversation",
+    "notSaved": "Not saved yet",
     "thinking": "Thinking…",
     "thought": "Thought process",
     "tools": {

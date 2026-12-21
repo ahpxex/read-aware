@@ -104,6 +104,8 @@ export function ChatPanel({
           isLoading={conversation.isLoading}
           loadFailure={conversation.loadFailure}
           onRetryLoad={conversation.retryLoad}
+          saveFailure={conversation.saveFailure}
+          onRetrySave={conversation.retrySave}
           isStreaming={conversation.isStreaming}
           streamingParts={conversation.streamingParts}
           status={conversation.status}

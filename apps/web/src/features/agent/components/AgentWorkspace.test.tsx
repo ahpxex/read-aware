@@ -7,9 +7,13 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom } from "@/features/ai";
+import { emitAppEvent } from "@/platform/app-events";
 import { getChatTransport, setChatTransport } from "@/features/ai/lib/chat-transport";
+import type { ChatStreamChunk, ChatTurnRequest } from "@/features/ai/lib/chat-types";
 import { AgentWorkspace } from "./AgentWorkspace";
 
 const original = getChatTransport();
@@ -35,6 +39,31 @@ const row = (conversationId: string, seq: number, role: "user" | "assistant", co
   content,
   createdAt: at,
 });
+
+type Commit = { conversationId: string; events: Array<{ type: string; payload: Record<string, unknown> }> };
+/** The store takes a save: it applies every event. */
+const accept = (args: Commit) => ({ appended: args.events.length, applied: args.events.length });
+/** The store refuses a save as a busy database does. */
+const refuse = () => {
+  throw { code: "db/locked", message: "database is locked" };
+};
+/** The events the saves committed: a message by its text, anything else by its conversation. */
+const committed = () =>
+  (app.native.callsTo("ai_chat_commit") as Commit[]).flatMap((commit) =>
+    commit.events.map((event) => [event.type, event.payload.content ?? event.payload.conversationId]),
+  );
+
+/** A model that answers each turn with `reply(request)`. */
+function model(reply: (request: ChatTurnRequest) => string): ChatTurnRequest[] {
+  const requests: ChatTurnRequest[] = [];
+  setChatTransport({
+    async *sendTurn(request) {
+      requests.push(request);
+      yield { type: "text", text: reply(request) } satisfies ChatStreamChunk;
+    },
+  });
+  return requests;
+}
 
 async function openThread(threadId: string) {
   getDefaultStore().set(activeGlobalThreadAtom, threadId);
@@ -72,3 +101,112 @@ test("a conversation whose read cannot succeed by retrying offers no retry", asy
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(app.document.body.textContent).not.toContain("malformed");
 });
+
+async function send(text: string) {
+  await app.user.type(await app.screen.findByRole("textbox", { name: "Message" }), `${text}{Enter}`);
+}
+
+test("a reply the store refuses stays on screen marked as not saved, and saving it again commits it", async () => {
+  model(() => "Martin Fowler wrote it.");
+  app.native.answer("ai_chat_load", []);
+  const saves = [accept, refuse];
+  app.native.answer("ai_chat_commit", (args: Commit) => (saves.shift() ?? accept)(args));
+  await openThread("thread-unsaved");
+
+  await send("Who wrote Refactoring?");
+
+  const notice = await app.screen.findByRole("alert");
+  expect(notice.textContent).toContain("Not saved yet");
+  expect(notice.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(notice.textContent).not.toContain("database is locked");
+  expect(await app.screen.findByText("Martin Fowler wrote it.")).toBeDefined();
+  expect(committed()).toEqual([
+    ["aiConversation.started", "thread-unsaved"],
+    ["aiMessage.appended", "Who wrote Refactoring?"],
+    ["aiMessage.appended", "Martin Fowler wrote it."],
+  ]);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+
+  await waitUntil(() => app.screen.queryByRole("alert") === null);
+  // The same reply, committed once more: the refused save left nothing behind.
+  expect(committed().slice(3)).toEqual([["aiMessage.appended", "Martin Fowler wrote it."]]);
+  expect(app.screen.getByText("Martin Fowler wrote it.")).toBeDefined();
+});
+
+test("a reply left unsaved is carried into the next question's save", async () => {
+  const requests = model((request) => (request.message.content === "Who wrote it?" ? "Martin Fowler." : "In 1999."));
+  app.native.answer("ai_chat_load", []);
+  const saves = [accept, refuse];
+  app.native.answer("ai_chat_commit", (args: Commit) => (saves.shift() ?? accept)(args));
+  await openThread("thread-carried");
+  await send("Who wrote it?");
+  await app.screen.findByRole("alert");
+
+  await send("When?");
+
+  expect(await app.screen.findByText("In 1999.")).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
+  // The model was given the unsaved reply as history, and the next save
+  // carried it to the store before the new question.
+  expect(requests[1]!.history.map((message) => message.content)).toEqual(["Who wrote it?", "Martin Fowler."]);
+  expect(committed().slice(3)).toEqual([
+    ["aiMessage.appended", "Martin Fowler."],
+    ["aiMessage.appended", "When?"],
+    ["aiMessage.appended", "In 1999."],
+  ]);
+});
+
+test("a change elsewhere does not replace an unsaved reply with the store's transcript; it is read once the reply is saved", async () => {
+  model(() => "Martin Fowler.");
+  app.native.answer("ai_chat_load", []);
+  const saves = [accept, refuse];
+  app.native.answer("ai_chat_commit", (args: Commit) => (saves.shift() ?? accept)(args));
+  await openThread("thread-deferred");
+  await send("Who wrote it?");
+  await app.screen.findByRole("alert");
+  const reads = app.native.callsTo("ai_chat_load").length;
+
+  // A sync pull landed: the store's transcript lacks the unsaved reply.
+  await act(async () => emitAppEvent("conversations-changed", {}, "system"));
+
+  expect(app.native.callsTo("ai_chat_load")).toHaveLength(reads);
+  expect(app.screen.getByText("Martin Fowler.")).toBeDefined();
+
+  app.native.answer("ai_chat_load", [
+    row("thread-deferred", 0, "user", "Who wrote it?"),
+    row("thread-deferred", 1, "assistant", "Martin Fowler."),
+    row("thread-deferred", 2, "user", "Asked on the other device"),
+  ]);
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+
+  expect(await app.screen.findByText("Asked on the other device")).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+test("clearing a conversation takes its unsaved reply with it", async () => {
+  model(() => "Martin Fowler.");
+  app.native.answer("ai_chat_load", []);
+  const saves = [accept, refuse];
+  app.native.answer("ai_chat_commit", (args: Commit) => (saves.shift() ?? accept)(args));
+  await openThread("thread-cleared");
+  await send("Who wrote it?");
+  await app.screen.findByRole("alert");
+  app.native.answer("commit_events", (args: Commit) => accept(args));
+
+  await act(async () => {
+    await userDomain.conversations.commands.clear({ kind: "global", id: "thread-cleared" });
+  });
+
+  expect(app.native.callsTo("commit_events").flatMap((commit) => (commit as Commit).events.map((e) => e.type))).toEqual(
+    ["aiConversation.cleared"],
+  );
+  await waitUntil(() => app.screen.queryByText("Martin Fowler.") === null);
+  expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+/** Waits for the page to reach a state no single query names. */
+async function waitUntil(condition: () => boolean) {
+  for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(condition()).toBe(true);
+}

@@ -16,6 +16,7 @@
     "stopGenerating": "Остановить генерацию",
     "loadingConversation": "Загрузка беседы",
     "loadFailed": "Не удалось открыть эту беседу",
+    "notSaved": "Ещё не сохранено",
     "thinking": "Думаю…",
     "thought": "Ход размышлений",
     "tools": {

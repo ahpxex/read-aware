@@ -86,11 +86,13 @@ test("two quick toggles the store both refuses leave the book as the store has i
 
   await app.user.click(await app.screen.findByRole("button", { name: "Mark as finished" }));
   await app.user.click(app.screen.getByRole("button", { name: "Finished" }));
-  await eventually(() => expect(held).toHaveLength(2));
+  // One write of the book at a time: the second waits for the first.
+  await eventually(() => expect(held).toHaveLength(1));
 
   // The first refusal arrives, then the second.
   held[0]!.reject({ code: "db/locked", message: "database is locked" });
   await eventually(() => expect(app.screen.getAllByRole("status")).toHaveLength(1));
+  await eventually(() => expect(held).toHaveLength(2));
   held[1]!.reject({ code: "db/locked", message: "database is locked" });
 
   await eventually(() => expect(app.screen.getAllByRole("status")).toHaveLength(2));

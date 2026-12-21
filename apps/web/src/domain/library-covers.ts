@@ -9,6 +9,7 @@
 import type { HlcStamp } from "@read-aware/core";
 import { actorOrigin, type DomainActor } from "../platform/domain-actor";
 import { runDomainWrite } from "../platform/domain-write-gate";
+import { inAggregateWriteOrder } from "../platform/aggregate-write-order";
 import { broadcastDomainEventDrafts, observeCommittedStamps, type DomainEventDraft } from "../platform/domain-events";
 import { isTauri } from "../platform/environment";
 import { invoke } from "../platform/ipc";
@@ -34,14 +35,16 @@ function announce(change: CoverChange, origin?: DomainActor): void {
 /** Make the picked image the book's cover. Fails with `library/invalid-cover` when it is no usable image. */
 export function chooseBookCover(bookId: string, image: PickedImage, origin?: DomainActor): Promise<void> {
   assertDesktop("Choosing a cover");
-  return runDomainWrite(async () => {
-    const change = await invoke<CoverChange>("library_choose_cover", {
-      bookId,
-      path: image.path,
-      origin: origin === undefined ? null : actorOrigin(origin),
-    });
-    announce(change, origin);
-  });
+  return inAggregateWriteOrder("book", [bookId], () =>
+    runDomainWrite(async () => {
+      const change = await invoke<CoverChange>("library_choose_cover", {
+        bookId,
+        path: image.path,
+        origin: origin === undefined ? null : actorOrigin(origin),
+      });
+      announce(change, origin);
+    }),
+  );
 }
 
 /**
@@ -78,13 +81,16 @@ export function chooseBookCoverResource(
 /** Go back to the automatic cover: the file's, else a metadata provider's. */
 export function resetBookCover(bookId: string, origin?: DomainActor): Promise<void> {
   assertDesktop("Resetting a cover");
-  return runDomainWrite(async () => {
-    const change = await invoke<CoverChange>("library_reset_cover", {
-      bookId,
-      origin: origin === undefined ? null : actorOrigin(origin),
-    });
-    announce(change, origin);
-  });
+  // After a cover chosen just before it, not racing it to the store.
+  return inAggregateWriteOrder("book", [bookId], () =>
+    runDomainWrite(async () => {
+      const change = await invoke<CoverChange>("library_reset_cover", {
+        bookId,
+        origin: origin === undefined ? null : actorOrigin(origin),
+      });
+      announce(change, origin);
+    }),
+  );
 }
 
 /**

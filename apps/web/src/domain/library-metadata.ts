@@ -21,6 +21,7 @@ import type { DomainActor } from "../platform/domain-actor";
 import { commitDomainEvents, type DomainEventDraft } from "../platform/domain-events";
 import { isTauri } from "../platform/environment";
 import { invoke } from "../platform/ipc";
+import { inAggregateWriteOrder } from "../platform/aggregate-write-order";
 
 /** The parts of the shelf row these writes check. */
 type BookRow = { id: string; tags?: string[]; rating?: number | null };
@@ -160,10 +161,12 @@ export async function editBookMetadataFields(
   origin?: DomainActor,
 ): Promise<BookMetadataRecord | null> {
   assertDesktop("Editing book metadata");
-  await requireBook(bookId);
-  const draft = fieldsDraft(bookId, checkedFieldsChange(change), origin);
-  if (draft) await commitDomainEvents(draft);
-  return getBookMetadata(bookId);
+  return inAggregateWriteOrder("book", [bookId], async () => {
+    await requireBook(bookId);
+    const draft = fieldsDraft(bookId, checkedFieldsChange(change), origin);
+    if (draft) await commitDomainEvents(draft);
+    return getBookMetadata(bookId);
+  });
 }
 
 /** Add and remove tags on any number of books in one commit. */
@@ -176,8 +179,11 @@ export async function changeBookTags(
   if (!bookIds.length) throw new AppError("library/invalid-metadata", "Tag at least one book");
   const tags = checkedTagsChange(change);
   if (!tags.add.length && !tags.remove.length) return;
-  const drafts = (await requireBooks(bookIds)).map((book) => tagsDraft(book, tags, origin));
-  await commitDomainEvents(...drafts.filter((draft) => draft !== null));
+  // Each book's tags are read as the edits before this one left them.
+  await inAggregateWriteOrder("book", bookIds, async () => {
+    const drafts = (await requireBooks(bookIds)).map((book) => tagsDraft(book, tags, origin));
+    await commitDomainEvents(...drafts.filter((draft) => draft !== null));
+  });
 }
 
 /**
@@ -191,16 +197,18 @@ export async function editBooks(bookIds: readonly string[], edit: BooksEdit, ori
   const fields = checkedFieldsChange(edit);
   const tags = checkedTagsChange(edit.tags ?? {});
   const rating = edit.rating === undefined ? undefined : checkedRating(edit.rating);
-  const drafts: DomainEventDraft[] = [];
-  for (const book of await requireBooks(bookIds)) {
-    const parts = [
-      fieldsDraft(book.id, fields, origin),
-      tagsDraft(book, tags, origin),
-      rating === undefined ? null : ratingDraft(book, rating, origin),
-    ];
-    for (const draft of parts) if (draft) drafts.push(draft);
-  }
-  await commitDomainEvents(...drafts);
+  await inAggregateWriteOrder("book", bookIds, async () => {
+    const drafts: DomainEventDraft[] = [];
+    for (const book of await requireBooks(bookIds)) {
+      const parts = [
+        fieldsDraft(book.id, fields, origin),
+        tagsDraft(book, tags, origin),
+        rating === undefined ? null : ratingDraft(book, rating, origin),
+      ];
+      for (const draft of parts) if (draft) drafts.push(draft);
+    }
+    await commitDomainEvents(...drafts);
+  });
 }
 
 function uniqueTags(names: readonly string[]): string[] {
@@ -234,8 +242,11 @@ export async function removeTag(name: string, origin?: DomainActor): Promise<voi
 
 export async function rateBook(bookId: string, rating: number | null, origin?: DomainActor): Promise<void> {
   assertDesktop("Rating a book");
-  const draft = ratingDraft(await requireBook(bookId), checkedRating(rating), origin);
-  if (draft) await commitDomainEvents(draft);
+  // Whether the rating changes is read as the edits before this one left the book.
+  await inAggregateWriteOrder("book", [bookId], async () => {
+    const draft = ratingDraft(await requireBook(bookId), checkedRating(rating), origin);
+    if (draft) await commitDomainEvents(draft);
+  });
 }
 
 /** Record the file's descriptive fields (native or engine extraction). */

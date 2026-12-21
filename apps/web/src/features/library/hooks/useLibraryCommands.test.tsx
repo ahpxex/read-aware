@@ -129,7 +129,7 @@ test("a retitle refused after the shelf read the store again leaves the store's 
   expect(shelf()).toBe("Walden (1854)");
 });
 
-test("a retitle refused after a later one was kept leaves the later title", async () => {
+test("a retitle refused before a later one was kept leaves the later title", async () => {
   const store = storeBook(row("Walden"));
   await app.render(<Shelf titles={["Walden; or, Life in the Woods", "Walden Pond"]} />);
   await app.screen.findByText("Walden");
@@ -137,15 +137,18 @@ test("a retitle refused after a later one was kept leaves the later title", asyn
 
   await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
   await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden Pond" }));
+  // The later retitle waits for the earlier one: one write of the book at a time.
+  await eventually(() => expect(held).toHaveLength(1));
+  await act(async () => held[0]!.reject(locked));
+  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  // While the later one is on its way, it is what the shelf shows.
+  expect(shelf()).toBe("Walden Pond");
+
   await eventually(() => expect(held).toHaveLength(2));
-  // The later retitle is kept first; the shelf reads the store again.
   store.book = row("Walden Pond");
   await act(async () => held[1]!.resolve({ appended: 1, applied: 1 }));
-  await eventually(() => expect(app.native.callsTo("library_load")).toHaveLength(2));
 
-  await act(async () => held[0]!.reject(locked));
-
-  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  await eventually(() => expect(app.native.callsTo("library_load").length).toBeGreaterThanOrEqual(2));
   expect(shelf()).toBe("Walden Pond");
 });
 
@@ -158,11 +161,12 @@ test("two retitles the store both refuses leave the title the store has, not the
   await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
   await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden Pond" }));
   expect(shelf()).toBe("Walden Pond");
-  await eventually(() => expect(held).toHaveLength(2));
+  await eventually(() => expect(held).toHaveLength(1));
 
   await act(async () => held[0]!.reject(locked));
   // While the second is on its way, it is what the shelf shows.
   expect(shelf()).toBe("Walden Pond");
+  await eventually(() => expect(held).toHaveLength(2));
   await act(async () => held[1]!.reject(locked));
 
   await eventually(() => expect(app.screen.getAllByRole("status")).toHaveLength(2));
@@ -187,4 +191,78 @@ test("a star refused after the store was read again leaves the store's star", as
   await app.screen.findByRole("status");
   // Read again, the book is the store's: starred.
   await eventually(() => expect(shelf()).toBe("Walden ★"));
+});
+
+/** Commits the test releases one by one; a released commit lands in the store's book. */
+function heldStoreCommits(store: { book: LibraryBookRow }) {
+  const held: Array<{ events: Array<{ type: string; payload: Record<string, unknown> }>; land: () => void }> = [];
+  app.native.answer(
+    "commit_events",
+    (args: { events: Array<{ type: string; payload: Record<string, unknown> }> }) =>
+      new Promise((resolve) =>
+        held.push({
+          events: args.events,
+          land: () => {
+            for (const { type, payload } of args.events) {
+              if (type === "book.metadataEdited")
+                store.book = { ...store.book, ...(payload as Partial<LibraryBookRow>) } as LibraryBookRow;
+              if (type === "book.starred") store.book = { ...store.book, starred: payload.starred === true };
+            }
+            resolve({ appended: args.events.length, applied: args.events.length });
+          },
+        }),
+      ),
+  );
+  return held;
+}
+
+test("a retitle undone before the store kept it leaves the title the reader chose last", async () => {
+  const store = storeBook(row("Walden"));
+  await app.render(<Shelf titles={["Walden; or, Life in the Woods", "Walden"]} />);
+  await app.screen.findByText("Walden");
+  const held = heldStoreCommits(store);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden; or, Life in the Woods" }));
+  await eventually(() => expect(held).toHaveLength(1));
+  // Changed their mind while the store was still writing the first title.
+  await app.user.click(app.screen.getByRole("button", { name: "Retitle Walden" }));
+  expect(shelf()).toBe("Walden");
+
+  await act(async () => held[0]!.land());
+  // The second retitle is written after the first, from what the store then has.
+  await eventually(() => expect(held).toHaveLength(2));
+  await act(async () => held[1]!.land());
+
+  await eventually(() => expect(store.book.title).toBe("Walden"));
+  await eventually(() => expect(app.native.callsTo("library_load").length).toBeGreaterThanOrEqual(3));
+  expect(shelf()).toBe("Walden");
+});
+
+test("two quick stars are written in the order they were made", async () => {
+  const store = storeBook(row("Walden"));
+  await app.render(<Shelf titles={[]} />);
+  await app.screen.findByText("Walden");
+  // The two stars' reads of the book wait for the test; the store answers the later one first.
+  const reads: Array<() => void> = [];
+  app.native.answer("library_get_book", () =>
+    reads.length < 2 ? new Promise((resolve) => reads.push(() => resolve(store.book))) : store.book,
+  );
+  const held = heldStoreCommits(store);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Toggle star" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Toggle star" }));
+  expect(shelf()).toBe("Walden");
+  const answered = new Set<() => void>();
+  for (let landed = 0; landed < 2; landed++) {
+    await eventually(() => expect(reads.length).toBeGreaterThan(landed));
+    const read = reads.findLast((answer) => !answered.has(answer))!;
+    answered.add(read);
+    await act(async () => read());
+    await eventually(() => expect(held.length).toBeGreaterThan(landed));
+    await act(async () => held[landed]!.land());
+  }
+
+  expect(held.map((commit) => commit.events.map((event) => event.payload.starred))).toEqual([[true], [false]]);
+  expect(store.book.starred).toBe(false);
+  await eventually(() => expect(shelf()).toBe("Walden"));
 });

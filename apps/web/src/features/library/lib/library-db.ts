@@ -21,6 +21,7 @@ import { bookMetadataPatch } from "./book-metadata-patch";
 import { isTauri } from "@/platform/environment";
 import type { StoredBookSource } from "@/features/reader/lib/reader-types";
 import { emitAppEvent } from "@/platform/app-events";
+import { inAggregateWriteOrder } from "@/platform/aggregate-write-order";
 
 /** Blob-store key for a book's original file bytes. */
 export const bookFileKey = (bookId: string) => `bookfile:${bookId}`;
@@ -141,12 +142,14 @@ export async function updateVirtualLibraryBookTitle(
   author?: string,
   origin?: DomainActor,
 ): Promise<void> {
-  const book = await getBookRecord(bookId);
-  if (!book || book.format !== "virtual") return;
-  await commitDomainEvents({
-    type: "book.metadataEdited",
-    payload: { bookId, title, ...(author !== undefined ? { author } : {}) },
-    origin,
+  await inAggregateWriteOrder("book", [bookId], async () => {
+    const book = await getBookRecord(bookId);
+    if (!book || book.format !== "virtual") return;
+    await commitDomainEvents({
+      type: "book.metadataEdited",
+      payload: { bookId, title, ...(author !== undefined ? { author } : {}) },
+      origin,
+    });
   });
 }
 
@@ -286,20 +289,23 @@ export async function updateBookMetadata(
   patch: { title?: string; author?: string },
   origin?: DomainActor,
 ): Promise<LibraryBook | null> {
-  const existingBook = await requireBookRecord(bookId);
-  const changes = bookMetadataPatch(existingBook, patch);
-  if (Object.keys(changes).length === 0) {
-    return existingBook;
-  }
-  await commitDomainEvents({
-    type: "book.metadataEdited",
-    payload: {
-      bookId,
-      ...changes,
-    },
-    origin,
+  // What changes is worked out from the book as the edits before this one left it.
+  return inAggregateWriteOrder("book", [bookId], async () => {
+    const existingBook = await requireBookRecord(bookId);
+    const changes = bookMetadataPatch(existingBook, patch);
+    if (Object.keys(changes).length === 0) {
+      return existingBook;
+    }
+    await commitDomainEvents({
+      type: "book.metadataEdited",
+      payload: {
+        bookId,
+        ...changes,
+      },
+      origin,
+    });
+    return getBookRecord(bookId);
   });
-  return getBookRecord(bookId);
 }
 
 /**
@@ -311,16 +317,21 @@ export async function updateBookMetadata(
  * fails with `library/book-not-found`.
  */
 export async function setLibraryBookFinished(bookId: string, finished: boolean, origin?: DomainActor) {
-  await requireBookRecord(bookId);
-  await commitDomainEvents({ type: "book.finished", payload: { bookId, finished }, origin });
-  return getBookRecord(bookId);
+  return inAggregateWriteOrder("book", [bookId], async () => {
+    await requireBookRecord(bookId);
+    await commitDomainEvents({ type: "book.finished", payload: { bookId, finished }, origin });
+    return getBookRecord(bookId);
+  });
 }
 
 /** Star or unstar a book. A book no longer in the library fails with `library/book-not-found`. */
 export async function setLibraryBookStarred(bookId: string, starred: boolean, origin?: DomainActor) {
-  await requireBookRecord(bookId);
-  await commitDomainEvents({ type: "book.starred", payload: { bookId, starred }, origin });
-  return getBookRecord(bookId);
+  // Ordered: two quick stars are minted, and kept, in the order they were made.
+  return inAggregateWriteOrder("book", [bookId], async () => {
+    await requireBookRecord(bookId);
+    await commitDomainEvents({ type: "book.starred", payload: { bookId, starred }, origin });
+    return getBookRecord(bookId);
+  });
 }
 
 export async function listCollections() {
@@ -379,24 +390,27 @@ export async function deleteCollection(id: string, origin?: DomainActor) {
 export async function setBooksCollection(bookIds: string[], collectionId: string | null, origin?: DomainActor) {
   if (bookIds.length === 0) return;
   const idSet = new Set(bookIds);
-  const all = await getAllBookRecords();
-  const affected = all.filter((book) => idSet.has(book.id) && book.collectionId !== collectionId);
-  await commitDomainEvents(
-    ...affected.map((book) =>
-      collectionId
-        ? {
-            type: "book.addedToCollection" as const,
-            payload: { bookId: book.id, collectionId },
-            origin,
-          }
-        : {
-            type: "book.removedFromCollection" as const,
-            // Ungrouping: the membership being removed is the book's current one.
-            payload: { bookId: book.id, collectionId: book.collectionId as string },
-            origin,
-          },
-    ),
-  );
+  // The books' memberships are read as the moves before this one left them.
+  await inAggregateWriteOrder("book", idSet, async () => {
+    const all = await getAllBookRecords();
+    const affected = all.filter((book) => idSet.has(book.id) && book.collectionId !== collectionId);
+    await commitDomainEvents(
+      ...affected.map((book) =>
+        collectionId
+          ? {
+              type: "book.addedToCollection" as const,
+              payload: { bookId: book.id, collectionId },
+              origin,
+            }
+          : {
+              type: "book.removedFromCollection" as const,
+              // Ungrouping: the membership being removed is the book's current one.
+              payload: { bookId: book.id, collectionId: book.collectionId as string },
+              origin,
+            },
+      ),
+    );
+  });
 }
 
 export async function removeLibraryBooks(bookIds: string[], origin?: DomainActor) {

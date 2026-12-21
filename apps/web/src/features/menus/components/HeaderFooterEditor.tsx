@@ -2,18 +2,22 @@
  * Drag-to-arrange editor for the reader header/footer strips: a miniature
  * page — header band, faint text lines, footer band — whose six positions
  * accept chips dragged from any other position or from the "Not shown" tray.
- * Pointer-event drag works on touch where HTML5 DnD does not; each chip also
- * carries a hide/show button as the tap and keyboard path.
+ * Pointer-event drag works on touch where HTML5 DnD does not. Each chip is
+ * also a button whose menu moves it (one place along its position, or to any
+ * other position), beside a hide/show button: the tap, keyboard and screen
+ * reader path, keeping focus on the chip and announcing where it went
+ * (`useHeaderFooterMoves`).
  */
 import { useAtom } from "jotai";
 import { useRef } from "react";
 import { useTranslation } from "@/i18n";
-import { Button, IconButton, Toggle } from "@read-aware/ui";
+import { Button, DropdownMenu, IconButton, Toggle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { BatteryHigh, Book, BookOpenText, Clock, EyeSlash, Files, Percent, Plus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import {
   defaultHeaderFooterSettings,
+  HEADER_FOOTER_ITEMS,
   type HeaderFooterItem,
   type HeaderFooterPosition,
 } from "@/domain/settings/header-footer-settings";
@@ -26,6 +30,7 @@ import {
   showHeaderFooterItem,
 } from "../lib/header-footer-arrangement";
 import { useHeaderFooterDrag, type HfDragTarget } from "../hooks/useHeaderFooterDrag";
+import { useHeaderFooterMoves } from "../hooks/useHeaderFooterMoves";
 
 const ITEM_ICONS: Record<HeaderFooterItem, ReactNode> = {
   chapter: <BookOpenText size={13} aria-hidden="true" />,
@@ -55,7 +60,9 @@ export function HeaderFooterEditor() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useAtom(headerFooterSettingsAtom);
   const batteryOffered = isMobileOS();
-  const hidden = hiddenHeaderFooterItems(settings).filter((item) => item !== "battery" || batteryOffered);
+  const available = HEADER_FOOTER_ITEMS.filter((item) => item !== "battery" || batteryOffered);
+  const hidden = hiddenHeaderFooterItems(settings, available);
+  const { moveActions, arrange, triggerRef, announcement } = useHeaderFooterMoves(available);
   const { draggingItem, ghost, dropTarget } = useHeaderFooterDrag(rootRef, (item, target) =>
     setSettings(moveHeaderFooterItem(settings, item, target.zone, target.beforeItem)),
   );
@@ -75,8 +82,19 @@ export function HeaderFooterEditor() {
         disabled && "cursor-default",
       )}
     >
-      <span className="shrink-0 text-fg-muted">{ITEM_ICONS[item]}</span>
-      <span className="min-w-0 truncate">{t(`menus.headerFooter.items.${item}`)}</span>
+      <DropdownMenu
+        trigger={
+          <>
+            <span className="shrink-0 text-fg-muted">{ITEM_ICONS[item]}</span>
+            <span className="min-w-0 truncate">{t(`menus.headerFooter.items.${item}`)}</span>
+          </>
+        }
+        triggerRef={triggerRef(item)}
+        triggerClassName="min-w-0 max-w-full cursor-grab items-center gap-1 rounded-mark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-default"
+        className="min-w-0"
+        disabled={disabled}
+        items={moveActions(item)}
+      />
       <IconButton
         size="sm"
         icon={shown ? <EyeSlash size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
@@ -84,7 +102,9 @@ export function HeaderFooterEditor() {
           item: t(`menus.headerFooter.items.${item}`),
         })}
         disabled={disabled}
-        onClick={() => setSettings(shown ? hideHeaderFooterItem(settings, item) : showHeaderFooterItem(settings, item))}
+        onClick={() =>
+          arrange(item, shown ? hideHeaderFooterItem(settings, item) : showHeaderFooterItem(settings, item))
+        }
         className="-my-0.5 -mr-1 h-5 w-5 shrink-0"
       />
     </span>
@@ -103,7 +123,7 @@ export function HeaderFooterEditor() {
         zoneHighlighted(position) && "bg-fg/5",
       )}
     >
-      {settings.slots[position].filter((item) => item !== "battery" || batteryOffered).map((item) => chip(item, true))}
+      {settings.slots[position].filter((item) => available.includes(item)).map((item) => chip(item, true))}
     </div>
   );
 
@@ -159,6 +179,10 @@ export function HeaderFooterEditor() {
           </Button>
         </div>
       </div>
+
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
       {/* Drag ghost following the pointer. */}
       {ghost && (

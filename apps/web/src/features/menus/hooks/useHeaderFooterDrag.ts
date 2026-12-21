@@ -35,13 +35,29 @@ function resolveTarget(x: number, y: number): HfDragTarget | null {
 }
 
 /**
+ * Swallow the click a finished drag's pointerup produces. The browser
+ * dispatches it in the same task as the pointerup, so the listener only
+ * lives until that task ends — a drag released over no clickable element
+ * leaves nothing to swallow, and the next real click goes through.
+ */
+function swallowNextClick() {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  document.addEventListener("click", swallow, { capture: true, once: true });
+  window.setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
+/**
  * Pointer-event drag for the header/footer editor. A press past ~4px on a
  * chip starts the drag; the chip follows via a fixed ghost; pointerup
  * commits; cancel and Escape abort. The pointerdown listener lives on the
  * editor root so only presses inside the editor count; tracking listeners go
  * on document so the drag survives leaving it. Pointer capture and React's
  * delegated events are both unreliable inside the settings dialog — native
- * listeners are not.
+ * listeners are not. A press that became a drag is not also a click: a chip
+ * is a button that opens its moves, and a drop back onto it must not open them.
  */
 export function useHeaderFooterDrag(
   rootRef: RefObject<HTMLElement | null>,
@@ -65,6 +81,7 @@ export function useHeaderFooterDrag(
       const state = current.current;
       current.current = null;
       setActive(null);
+      if (state) swallowNextClick();
       if (commit && drag && state?.target) commitRef.current(drag.item, state.target);
     };
     const down = (e: PointerEvent) => {

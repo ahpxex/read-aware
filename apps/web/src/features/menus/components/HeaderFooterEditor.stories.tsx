@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { defaultHeaderFooterSettings } from "@/domain/settings/header-footer-settings";
 import { headerFooterSettingsAtom } from "@/state/ui";
@@ -7,8 +8,9 @@ import { HeaderFooterEditor } from "./HeaderFooterEditor";
 /**
  * The reader header/footer arrangement editor: a miniature page whose six
  * strip positions accept chips dragged from one another or from the "Not
- * shown" tray. The settings atom is seeded so the story does not depend on
- * this origin's localStorage.
+ * shown" tray. Each chip is also a button whose menu moves it, the keyboard
+ * and screen reader path. The settings atom is seeded so the story does not
+ * depend on this origin's localStorage.
  */
 const meta = {
   title: "Interface/Menus/HeaderFooterEditor",
@@ -52,4 +54,16 @@ export const AllHidden: Story = {
 /** The strips disabled: the editor dims and the switch is the only live part. */
 export const Disabled: Story = {
   decorators: [withAtoms(seed(headerFooterSettingsAtom, { ...defaultHeaderFooterSettings(), enabled: false }))],
+};
+
+/** A chip's moves, opened from the keyboard: Time is alone in its position,
+ *  so it only moves to the others. */
+export const ChipMovesOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole("button", { name: "Time" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("menuitem", { name: "Move to Header left" })).toHaveFocus();
+    await expect(canvas.getAllByRole("menuitem")).toHaveLength(5);
+  },
 };

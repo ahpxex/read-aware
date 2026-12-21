@@ -10,9 +10,10 @@
  * out of reach or moved is what the app does.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
-import { setPluginSecret } from "@/platform/secret-store";
+import { deletePluginSecret, deleteSecretAsync, setPluginSecret } from "@/platform/secret-store";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
@@ -59,6 +60,15 @@ beforeEach(async () => {
 afterEach(async () => {
   await device?.stop();
   await plugin?.release();
+  // The secret and KV snapshots are process state: what this suite stored
+  // there (the connection's credentials, the plugin's) leaves with it. The
+  // page still shown follows, inside act.
+  await act(async () => {
+    await deleteSecretAsync("sync.session", "local");
+    await deleteSecretAsync("sync.master-key", "local");
+    await deletePluginSecret(WEBDAV_PLUGIN_ID, "password");
+    await seedWebdavSettings(null);
+  });
   await app.cleanup();
 });
 
@@ -148,6 +158,12 @@ test("the recovery key opens a folder in place of the passphrase; another folder
   });
 }, 15_000);
 
+/** Batch files in `folder` written by this device: under its id, which is not the phone's. */
+const batchFilesOfThisDevice = (folder: string) =>
+  [...server.files.keys()].filter(
+    (path) => path.startsWith(`${folder}/events/`) && !path.startsWith(`${folder}/events/device-phone/`),
+  );
+
 /** Connects as a later device of a folder `phone` set up, and waits for the first sync. */
 async function connected() {
   const phone = server.peer("device-phone", ROOT);
@@ -172,7 +188,7 @@ test("Sync now sends this device's notes to the folder and brings the others'", 
     },
     { timeout: 5_000 },
   );
-  expect([...server.files.keys()].some((path) => path.startsWith("dav/ReadAware/events/device-test/"))).toBe(true);
+  expect(batchFilesOfThisDevice("dav/ReadAware")).not.toEqual([]);
   await app.screen.findByRole("button", { name: "Sync now" });
 }, 15_000);
 
@@ -333,7 +349,7 @@ test("the folder changed after connecting: nothing syncs to the new one until th
 
   expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/Elsewhere")).toBeDefined();
   await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
-  expect([...server.files.keys()].some((path) => path.startsWith("dav/Elsewhere/events/device-test/"))).toBe(true);
+  expect(batchFilesOfThisDevice("dav/Elsewhere")).not.toEqual([]);
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
 }, 20_000);
 

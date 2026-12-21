@@ -967,7 +967,20 @@
       "bottom": "Bottom",
       "top": "Top"
     },
-    "textAppCaption": "Installed app"
+    "textAppCaption": "Installed app",
+    "zones": {
+      "overflow": "{{surface}}: More menu"
+    },
+    "move": {
+      "left": "Move left",
+      "right": "Move right",
+      "up": "Move up",
+      "down": "Move down",
+      "toOverflow": "Move to the More menu",
+      "toBar": "Move to {{surface}}",
+      "toPosition": "Move to {{position}}",
+      "moved": "{{item}} moved to {{zone}}, position {{position}} of {{count}}."
+    }
   },
   "search": {
     "braveFetchHint": "Brave reads extracted text for the requested URL when available. It does not guarantee the complete page or a fresh crawl.",

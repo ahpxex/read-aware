@@ -1,7 +1,8 @@
 /**
  * Settings → Menus: arrange the customizable surfaces (primary navigation,
  * shelf header, reader header, the phone reader toolbar, selection menu) and
- * the reader header/footer strips by dragging items between zones.
+ * the reader header/footer strips by dragging items between zones, or with
+ * each item's menu of moves from the keyboard, a screen reader or touch.
  * (docs/plugins/plugin-system.md §7).
  */
 import { useTranslation } from "@/i18n";

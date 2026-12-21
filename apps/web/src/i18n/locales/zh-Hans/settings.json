@@ -966,7 +966,20 @@
       "bottom": "底部",
       "top": "顶部"
     },
-    "textAppCaption": "已安装的应用"
+    "textAppCaption": "已安装的应用",
+    "zones": {
+      "overflow": "{{surface}}：更多菜单"
+    },
+    "move": {
+      "left": "左移",
+      "right": "右移",
+      "up": "上移",
+      "down": "下移",
+      "toOverflow": "移到更多菜单",
+      "toBar": "移到{{surface}}",
+      "toPosition": "移到{{position}}",
+      "moved": "{{item}}已移到{{zone}}，第 {{position}} 项，共 {{count}} 项。"
+    }
   },
   "search": {
     "braveFetchHint": "Brave 读取指定网址可用的提取片段，不保证完整正文或实时抓取。",

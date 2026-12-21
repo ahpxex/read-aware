@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { RegisteredHeaderAction, RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
 import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/plugin-store";
@@ -90,7 +91,8 @@ function layout(patch: Partial<Record<MenuSurface, SurfaceLayout>> = {}) {
 /**
  * The drag-to-arrange editor for one surface, rendered as the real thing: the
  * live bar on top, the overflow panel opened beneath it, items dragging between
- * the two.
+ * the two. Each item is also a button whose menu moves it — the keyboard,
+ * screen reader and touch path.
  *
  * Both the layout and the plugin contributions live in atoms, so the stories
  * seed them — otherwise the editor would show whatever this Storybook origin's
@@ -185,4 +187,33 @@ export const PrimaryNavAtCap: Story = {
 /** No plugins installed: only the core items are arrangeable. */
 export const WithoutPlugins: Story = {
   decorators: [withAtoms(seed(menuConfigAtom, config()), seed(headerActionsAtom, []), seed(selectionActionsAtom, []))],
+};
+
+/**
+ * The keyboard path: Search, focused and opened with Enter, takes its first
+ * move (one place right). Focus stays on it and its new place is announced.
+ */
+export const KeyboardMove: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole("button", { name: "Search" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("menuitem", { name: "Move right" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Search" })).toHaveFocus());
+    await expect(canvas.getByText("Search moved to Shelf header, position 2 of 5.")).toBeInTheDocument();
+  },
+};
+
+/**
+ * A page's moves, open: up the More menu, back to the bar, or into the
+ * primary navigation — the other surface that offers pages.
+ */
+export const PageMovesOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Vocabulary notebook" }));
+    const moves = canvas.getAllByRole("menuitem").map((entry) => entry.textContent);
+    await expect(moves).toEqual(["Move up", "Move down", "Move to Shelf header", "Move to Primary navigation"]);
+  },
 };

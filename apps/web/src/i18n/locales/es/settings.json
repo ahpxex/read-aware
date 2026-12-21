@@ -967,7 +967,20 @@
       "bottom": "Abajo",
       "top": "Arriba"
     },
-    "textAppCaption": "App instalada"
+    "textAppCaption": "App instalada",
+    "zones": {
+      "overflow": "{{surface}}: menú Más"
+    },
+    "move": {
+      "left": "Mover a la izquierda",
+      "right": "Mover a la derecha",
+      "up": "Mover arriba",
+      "down": "Mover abajo",
+      "toOverflow": "Mover al menú Más",
+      "toBar": "Mover a: {{surface}}",
+      "toPosition": "Mover a: {{position}}",
+      "moved": "{{item}}: se movió a {{zone}}, posición {{position}} de {{count}}."
+    }
   },
   "search": {
     "title": "Búsqueda web",

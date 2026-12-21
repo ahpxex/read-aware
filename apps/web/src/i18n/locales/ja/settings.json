@@ -966,7 +966,20 @@
       "bottom": "下部",
       "top": "上部"
     },
-    "textAppCaption": "インストール済みアプリ"
+    "textAppCaption": "インストール済みアプリ",
+    "zones": {
+      "overflow": "{{surface}}：その他メニュー"
+    },
+    "move": {
+      "left": "左へ移動",
+      "right": "右へ移動",
+      "up": "上へ移動",
+      "down": "下へ移動",
+      "toOverflow": "その他メニューへ移動",
+      "toBar": "{{surface}}へ移動",
+      "toPosition": "{{position}}へ移動",
+      "moved": "{{item}}を{{zone}}に移動しました（{{count}} 件中 {{position}} 番目）。"
+    }
   },
   "search": {
     "title": "ウェブ検索",

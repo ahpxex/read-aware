@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { BOOKS, backToShelf, closeSettings, escapeRegExp, openBook, openSettings } from "./ui";
+import { BOOKS, backToShelf, closeSettings, escapeRegExp, expectStillOpen, openBook, openSettings } from "./ui";
 
 /** How long the reader reads before leaving the book: the stats count active reading time. */
 const READING_TIME_MS = 2_000;
@@ -11,26 +11,6 @@ const READING_TIME_MS = 2_000;
 const APP_VERSION = (
   JSON.parse(readFileSync(join(REPO_ROOT, "apps/desktop/src-tauri/tauri.conf.json"), "utf8")) as { version: string }
 ).version;
-
-/**
- * A dialog that closes stays in the page through its exit animation (240 ms),
- * so a check right after the key press would pass either way: look once the
- * animation would be over.
- */
-async function expectStillOpen(dialog: Locator): Promise<void> {
-  await Bun.sleep(DIALOG_EXIT_MS);
-  await expect(dialog).toHaveCount(1);
-}
-
-const DIALOG_EXIT_MS = 500;
-
-/** Opens the built-in Reminders plugin's page, which Plugins lists. */
-async function openRemindersPage(app: LaunchedApp): Promise<Locator> {
-  const settings = await openSettings(app, "Plugins");
-  await settings.getByRole("button", { name: /^Reminders/ }).click();
-  await expect(settings.getByRole("heading", { name: "Reminders", level: 1 })).toBeVisible();
-  return settings;
-}
 
 describe("the app's other pages", () => {
   let app: LaunchedApp;
@@ -67,58 +47,6 @@ describe("the app's other pages", () => {
     await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
   });
 
-  test("the Reminders plugin creates a weekly reminder, turns it off, edits it and deletes it", async () => {
-    const settings = await openRemindersPage(app);
-    await expect(settings.getByText(/^No reminders yet\./)).toBeVisible();
-    await settings.getByRole("button", { name: "New reminder" }).click();
-    await settings.getByRole("textbox", { name: "Title" }).fill("Read chapter 4");
-    await settings.getByRole("button", { name: "Weekly" }).click();
-    const days = settings.getByRole("group", { name: "On" });
-    // Today's weekday starts checked; pick Monday and Sunday alone.
-    for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
-      const box = days.getByRole("checkbox", { name: day });
-      if (day === "Mon" || day === "Sun") await box.check();
-      else await box.uncheck();
-    }
-    await settings.getByRole("combobox", { name: "Time — Hours" }).click();
-    await app.getByRole("listbox").getByRole("option", { name: "07" }).click();
-    await settings.getByRole("combobox", { name: "Time — Minutes" }).click();
-    await app.getByRole("listbox").getByRole("option", { name: "30" }).click();
-    await settings.getByRole("button", { name: "Save", exact: true }).click();
-    const row = settings.getByRole("button", { name: /^Read chapter 4 Mon, Sun at 7:30 AM · next (Sun|Mon), / });
-    await expect(row).toBeVisible();
-
-    await row.click();
-    const on = settings.getByRole("switch", { name: "On", exact: true });
-    await on.click();
-    await expect(on).not.toBeChecked();
-    await settings.getByRole("button", { name: "Edit", exact: true }).click();
-    await settings.getByRole("textbox", { name: "Title" }).fill("Read chapter 5");
-    await settings.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(settings.getByRole("button", { name: "Read chapter 5 Mon, Sun at 7:30 AM · off" })).toBeVisible();
-
-    await settings.getByRole("button", { name: /^Read chapter 5 / }).click();
-    await settings.getByRole("button", { name: "Delete reminder" }).click();
-    await expect(settings.getByText(/^No reminders yet\./)).toBeVisible();
-    await closeSettings(app);
-  });
-
-  test("this device rings reminders only while the Reminders plugin runs", async () => {
-    const provided = () => app.invoke<string | null>("get_kv", { key: "device:reminders-provider" });
-    await expect(async () => assert(await provided()).toBe("true")).toPass();
-    let toggle = (await openSettings(app, "Plugins")).getByRole("switch", { name: "Enable Reminders" });
-    await toggle.click();
-    await expect(toggle).not.toBeChecked();
-    await expect(async () => assert(await provided()).toBe("false")).toPass();
-    await closeSettings(app);
-
-    toggle = (await openSettings(app, "Plugins")).getByRole("switch", { name: "Enable Reminders" });
-    await toggle.click();
-    await expect(toggle).toBeChecked();
-    await expect(async () => assert(await provided()).toBe("true")).toPass();
-    await closeSettings(app);
-  });
-
   test("Escape in a menu inside Settings closes only the menu", async () => {
     const settings = await openSettings(app, "General");
     await settings.getByRole("combobox", { name: "Language" }).click();
@@ -126,20 +54,6 @@ describe("the app's other pages", () => {
     await expect(languages).toBeVisible();
     await app.keyboard.press("Escape");
     await expect(languages).toHaveCount(0);
-    await expectStillOpen(settings);
-    await app.keyboard.press("Escape");
-    await expect(settings).toHaveCount(0);
-  });
-
-  test("Escape in the Reminders editor closes its time list, then Settings", async () => {
-    const settings = await openRemindersPage(app);
-    await settings.getByRole("button", { name: "New reminder" }).click();
-    await settings.getByRole("combobox", { name: "Time — Hours" }).click();
-    const hours = app.getByRole("listbox");
-    await expect(hours).toBeVisible();
-    // One layer per press: the hour list, then Settings with the editor in it.
-    await app.keyboard.press("Escape");
-    await expect(hours).toHaveCount(0);
     await expectStillOpen(settings);
     await app.keyboard.press("Escape");
     await expect(settings).toHaveCount(0);

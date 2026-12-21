@@ -172,6 +172,29 @@ export async function openSettings(app: App, section: string): Promise<Locator> 
 }
 
 /**
+ * A dialog that closes stays in the page through its exit animation (240 ms),
+ * so a check right after the key press would pass either way: look once the
+ * animation would be over.
+ */
+export async function expectStillOpen(dialog: Locator): Promise<void> {
+  await Bun.sleep(DIALOG_EXIT_MS);
+  await expect(dialog).toHaveCount(1);
+}
+
+const DIALOG_EXIT_MS = 500;
+
+/**
+ * Opens a plugin's own page in Settings from the Plugins list, by the name
+ * the list shows, and waits for its heading.
+ */
+export async function openPluginPage(app: App, name: string): Promise<Locator> {
+  const settings = await openSettings(app, "Plugins");
+  await settings.getByRole("button", { name: new RegExp(`^${escapeRegExp(name)}`) }).click();
+  await expect(settings.getByRole("heading", { name, level: 1 })).toBeVisible();
+  return settings;
+}
+
+/**
  * The plugins embedded in the app (`plugin_bundled.rs`), by the names Settings
  * lists them under. WebDAV Sync is not one: it comes from the marketplace.
  */

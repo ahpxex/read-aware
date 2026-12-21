@@ -256,12 +256,19 @@ export function ReaderShellOverlay({
   const currentChapterLabel = activeTocIndex >= 0 ? (tocEntries[activeTocIndex]?.label ?? null) : null;
 
   // The book's bookmarks live in the notes list; the contents search finds them too.
-  const { bookmarks, failed: bookmarksFailed } = useReaderBookmarks(bookId);
+  const {
+    bookmarks,
+    failed: bookmarksFailed,
+    error: bookmarksError,
+    retry: retryBookmarks,
+  } = useReaderBookmarks(bookId);
   const chapterLabel = useCallback((href: string) => tocLabelForHref(tocEntries, href), [tocEntries]);
   const bookmarkActions = useReaderBookmarkActions(chapterLabel);
   const bookmarkSection: ReaderBookmarks = {
     bookmarks,
     failed: bookmarksFailed,
+    error: bookmarksError,
+    onRetry: retryBookmarks,
     onOpen: (bookmark) => void bookmarkActions.open(bookmark),
     onRename: (bookmark, name) => void bookmarkActions.rename(bookmark, name),
     onRemove: (bookmark) => void bookmarkActions.remove(bookmark),

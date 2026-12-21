@@ -1,6 +1,6 @@
 import { Body, InlineError, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { describeErrorCode } from "@/i18n/describe-error";
+import { describeError, describeErrorCode } from "@/i18n/describe-error";
 import { AnnotationRow, type Annotation } from "@/features/annotations";
 import { groupMarksByChapter, type ChapterAnchor, type Mark } from "../lib/notes-grouping";
 import { BookmarkRow, type ReaderBookmarks } from "./ReaderBookmarkList";
@@ -40,6 +40,9 @@ export function ReaderNotesList({
   ];
   const groups = groupMarksByChapter(marks, tocEntries);
   const failure = describeErrorCode(loadErrorCode);
+  const bookmarksFailure = bookmarks?.failed
+    ? describeError(bookmarks.error, { fallback: t("bookmarksLoadFailed") })
+    : null;
 
   return (
     // A narrow inset: rows carry their own padding and hover surface.
@@ -54,9 +57,15 @@ export function ReaderNotesList({
           </InlineError>
         </div>
       )}
-      {bookmarks?.failed && (
+      {bookmarksFailure && (
         <div className="px-1 py-3">
-          <InlineError compact>{t("bookmarksLoadFailed")}</InlineError>
+          <InlineError
+            compact
+            onRetry={bookmarksFailure.retryable ? bookmarks?.onRetry : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {bookmarksFailure.body}
+          </InlineError>
         </div>
       )}
       {isLoading ? (

@@ -7,7 +7,12 @@ import { formatDate, useTranslation } from "@/i18n";
 
 export type ReaderBookmarks = {
   bookmarks: Bookmark[] | null;
+  /** The read failed: the list says so, in place of the bookmarks it could not read. */
   failed: boolean;
+  /** What the failed read threw, for `describeError`. */
+  error?: unknown;
+  /** Read the bookmarks again; offered only when the failure is retryable. */
+  onRetry?: () => void;
   onOpen: (bookmark: Bookmark) => void;
   onRename: (bookmark: Bookmark, name: string) => void;
   onRemove: (bookmark: Bookmark) => void;

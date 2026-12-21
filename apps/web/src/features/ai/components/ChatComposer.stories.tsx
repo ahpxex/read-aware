@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ConversationTarget } from "@read-aware/core";
+import { seed, withAtoms } from "@/story-support/atoms";
 import type { ChatSelectionAttachment } from "../lib/chat-types";
+import { composerDraftKey, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
+import { composerDraftsAtom } from "../state/composer-drafts";
 import { ChatComposer } from "./ChatComposer";
+
+const TARGET: ConversationTarget = { kind: "book", id: "atomic-habits" };
 
 const PASSAGE: ChatSelectionAttachment = {
   kind: "selection",
@@ -16,6 +22,13 @@ const LONG_PASSAGE: ChatSelectionAttachment = {
   cfiRange: "epubcfi(/6/8!/4/2/22,/1:0,/3:118)",
   chapterHref: "chapter-2.xhtml",
 };
+
+/** The book's conversation with `passage` already pending in its draft. */
+function withPassage(passage: ChatSelectionAttachment) {
+  return withAtoms(
+    seed(composerDraftsAtom, new Map([[composerDraftKey(TARGET), { ...EMPTY_COMPOSER_DRAFT, passage }]])),
+  );
+}
 
 /**
  * The composer, including the attachment chip.
@@ -38,9 +51,8 @@ const meta = {
     ),
   ],
   args: {
+    target: TARGET,
     isStreaming: false,
-    pendingAttachment: null,
-    onRemoveAttachment: () => {},
     onSend: () => {},
     onStop: () => {},
   },
@@ -59,7 +71,7 @@ export const Streaming: Story = {
 
 /** A passage pulled in via "Ask AI about this": the chip above the input, removable before sending. */
 export const WithPendingAttachment: Story = {
-  args: { pendingAttachment: PASSAGE },
+  decorators: [withPassage(PASSAGE)],
 };
 
 /**
@@ -68,5 +80,5 @@ export const WithPendingAttachment: Story = {
  * selection.
  */
 export const WithLongAttachment: Story = {
-  args: { pendingAttachment: LONG_PASSAGE },
+  decorators: [withPassage(LONG_PASSAGE)],
 };

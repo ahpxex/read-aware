@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useAtomValue, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useBookConversation } from "../hooks/useBookConversation";
-import type { ChatReadingCursor, ChatSelectionAttachment } from "../lib/chat-types";
+import type { ChatReadingCursor } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
+import { updateComposerDraftAtom } from "../state/composer-drafts";
 import { ChatComposer, type ChatComposerHandle } from "./ChatComposer";
 import { ChatTranscript } from "./ChatTranscript";
 import { ChatTurnRequest } from "./ChatTurnRequest";
@@ -49,7 +50,7 @@ export function ChatPanel({
   const askAiRequest = useAtomValue(askAiRequestAtom);
   const store = useStore();
   const adoptedHereRef = useRef<string | null>(null);
-  const [pendingAttachment, setPendingAttachment] = useState<ChatSelectionAttachment | null>(null);
+  const updateDraft = useSetAtom(updateComposerDraftAtom);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const turnRequests = useConversationTurnRequests({ kind: "book", id: bookId }, conversation, composerRef);
   const [transcriptShown, setTranscriptShown] = useState(revealed);
@@ -78,7 +79,8 @@ export function ChatPanel({
       }
       store.set(askAiAdoptedIdAtom, askAiRequest.id);
       adoptedHereRef.current = askAiRequest.id;
-      setPendingAttachment(askAiRequest.attachment ?? null);
+      const passage = askAiRequest.attachment ?? null;
+      updateDraft({ kind: "book", id: bookId }, (draft) => ({ ...draft, passage }));
     }
     // Only the panel that took the passage up focuses for it (again when a
     // development double run of this effect cancelled the first frame).
@@ -88,13 +90,7 @@ export function ChatPanel({
     const origin = actorFromEvent(askAiRequest);
     const frame = requestAnimationFrame(() => composerRef.current?.focus(origin));
     return () => cancelAnimationFrame(frame);
-  }, [askAiRequest, bookId, conversation, store]);
-
-  function handleSend(text: string, images: import("../lib/chat-types").ChatImageAttachment[] = []) {
-    const accepted = conversation.send(text, [...(pendingAttachment ? [pendingAttachment] : []), ...images]);
-    if (accepted) setPendingAttachment(null);
-    return accepted;
-  }
+  }, [askAiRequest, bookId, conversation, store, updateDraft]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -117,14 +113,12 @@ export function ChatPanel({
       )}
       <ChatTurnRequest request={turnRequests.request} onAccept={turnRequests.accept} onDismiss={turnRequests.dismiss} />
       <ChatComposer
+        target={{ kind: "book", id: bookId }}
         readerBookId={bookId}
-        key={bookId}
         ref={composerRef}
         disabled={conversation.isLoading}
         isStreaming={conversation.isStreaming}
-        pendingAttachment={pendingAttachment}
-        onRemoveAttachment={() => setPendingAttachment(null)}
-        onSend={handleSend}
+        onSend={conversation.send}
         onStop={conversation.stop}
       />
     </div>

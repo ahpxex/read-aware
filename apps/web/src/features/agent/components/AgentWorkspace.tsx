@@ -67,14 +67,11 @@ export function AgentWorkspace() {
       />
       <ChatTurnRequest request={turnRequests.request} onAccept={turnRequests.accept} onDismiss={turnRequests.dismiss} />
       <ChatComposer
-        scope="global"
-        key={activeThreadId}
+        target={{ kind: "global", id: activeThreadId }}
         ref={composerRef}
         disabled={conversation.isLoading}
         isStreaming={conversation.isStreaming}
-        pendingAttachment={null}
-        onRemoveAttachment={() => {}}
-        onSend={(text, images) => conversation.send(text, images)}
+        onSend={conversation.send}
         onStop={conversation.stop}
       />
       <ThreadsPalette />

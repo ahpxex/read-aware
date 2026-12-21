@@ -36,3 +36,5 @@ export {
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";
 export { newGlobalThreadId } from "./lib/conversation-store";
+// Deleting a thread drops the unsent draft its composer kept.
+export { discardComposerDraftAtom } from "./state/composer-drafts";

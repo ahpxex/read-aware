@@ -119,3 +119,61 @@ test("a passage asked about goes into the composer and is sent with the question
   expect(await app.screen.findByText("A cabin.")).toBeDefined();
   expect(requests[0]!.message.attachments).toMatchObject([{ kind: "selection", text: "I went to the woods" }]);
 });
+
+test("each book's chat keeps its own unsent question and passage when the reader moves to another book and back", async () => {
+  app.native.answer("ai_chat_load", []);
+  getDefaultStore().set(askAiRequestAtom, {
+    id: "ask-5",
+    bookId: "walden-5",
+    attachment: {
+      kind: "selection",
+      text: "I went to the woods",
+      cfiRange: "epubcfi(/6/4!/4/2,/1:0,/1:19)",
+      chapterHref: "ch1.xhtml",
+    },
+  });
+  const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
+  await app.render(<ChatPanel bookId="walden-5" bookTitle="Walden" />);
+  await app.screen.findByText(/I went to the woods/);
+  await app.user.type(await composer(), "Why the woods");
+
+  await app.render(<ChatPanel bookId="dune-5" bookTitle="Dune" />);
+  await eventually(() => expect(app.screen.queryByText(/I went to the woods/)).toBeNull());
+  expect((await composer()).value).toBe("");
+  await app.user.type(await composer(), "What is the spice");
+
+  await app.render(<ChatPanel bookId="walden-5" bookTitle="Walden" />);
+  expect(await app.screen.findByText(/I went to the woods/)).toBeDefined();
+  expect((await composer()).value).toBe("Why the woods");
+
+  await app.render(<ChatPanel bookId="dune-5" bookTitle="Dune" />);
+  expect((await composer()).value).toBe("What is the spice");
+});
+
+test("sending from a book's chat clears that book's draft and passage only", async () => {
+  const requests = model(() => "A cabin.");
+  app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
+  const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
+  await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
+  await app.user.type(await composer(), "What is the spice");
+  // The reader asks about a passage in another book, which opens that book's chat.
+  await act(async () =>
+    getDefaultStore().set(askAiRequestAtom, {
+      id: "ask-6",
+      bookId: "walden-6",
+      attachment: { kind: "selection", text: "I went to the woods", cfiRange: null, chapterHref: null },
+    }),
+  );
+  await app.render(<ChatPanel bookId="walden-6" bookTitle="Walden" />);
+  await app.screen.findByRole("button", { name: "Remove passage" });
+  await app.user.type(await composer(), "Where?{Enter}");
+
+  expect(await app.screen.findByText("A cabin.")).toBeDefined();
+  expect(requests[0]!.message.attachments).toMatchObject([{ kind: "selection", text: "I went to the woods" }]);
+  expect((await composer()).value).toBe("");
+  // The passage went with the message: the composer no longer holds it.
+  expect(app.screen.queryByRole("button", { name: "Remove passage" })).toBeNull();
+
+  await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
+  expect((await composer()).value).toBe("What is the spice");
+});

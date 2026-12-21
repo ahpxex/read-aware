@@ -1,11 +1,14 @@
-import { forwardRef, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
+import { forwardRef, useImperativeHandle, useRef, type KeyboardEvent } from "react";
 import { ArrowUp, Stop, ImageSquare } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import type { ChatSelectionAttachment, ChatImageAttachment as ImageAttachment } from "../lib/chat-types";
+import type { ConversationTarget } from "@read-aware/core";
+import type { ChatAttachment } from "../lib/chat-types";
+import { composerDraftAttachments } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
+import { useComposerDraft } from "../hooks/useComposerDraft";
 import { useTextareaAutoGrow } from "../hooks/useTextareaAutoGrow";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { AttachmentChip } from "./AttachmentChip";
@@ -16,13 +19,13 @@ import { focusWithReadingSource } from "@/features/reader/lib/reading-document-i
 export type ChatComposerHandle = { focus: (origin?: DomainActor) => void; adoptDraft: (text: string) => boolean };
 
 type ChatComposerProps = {
-  scope?: "book" | "global";
+  /** The conversation the composer writes into; its draft is the one shown. */
+  target: ConversationTarget;
   readerBookId?: string;
   isStreaming: boolean;
   disabled?: boolean;
-  pendingAttachment: ChatSelectionAttachment | null;
-  onRemoveAttachment: () => void;
-  onSend: (text: string, images?: ImageAttachment[]) => boolean | void;
+  /** Send the draft: its text, then the passage and images it carries. False keeps the draft. */
+  onSend: (text: string, attachments: ChatAttachment[]) => boolean | void;
   onStop: () => void;
 };
 
@@ -32,26 +35,20 @@ const MAX_HEIGHT = 160;
  * The message input: an auto-growing textarea, the pending passage chip, and a
  * send/stop control. Enter sends; Shift+Enter inserts a newline. A turn can be
  * sent with just an attached passage and no typed text.
+ *
+ * What it holds is the target conversation's draft (`useComposerDraft`), not
+ * its own state: moving to another thread or book shows that conversation's
+ * draft and leaves this one's in place for the reader's return.
  */
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
-  {
-    isStreaming,
-    disabled = false,
-    pendingAttachment,
-    onRemoveAttachment,
-    onSend,
-    onStop,
-    readerBookId,
-    scope = "book",
-  },
+  { target, isStreaming, disabled = false, onSend, onStop, readerBookId },
   ref,
 ) {
   const { t } = useTranslation("ai");
-  const imageInput = useChatImages();
+  const { draft, setText, removePassage, removeImage, clear, adopt } = useComposerDraft(target);
+  const imageInput = useChatImages(target);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState("");
-  const valueRef = useRef(value);
-  valueRef.current = value;
+  const value = draft.text;
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   useReaderFocusTarget(readerBookId, "chat", textareaRef);
   const composingRef = useRef(false);
@@ -65,30 +62,26 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
         if (textareaRef.current) focusWithReadingSource(textareaRef.current, origin);
       },
       adoptDraft: (text) => {
-        if (valueRef.current.length > 0) return false;
-        valueRef.current = text;
-        setValue(text);
+        if (!adopt(text)) return false;
         if (textareaRef.current) focusWithReadingSource(textareaRef.current, "user");
         return true;
       },
     }),
-    [],
+    [adopt],
   );
 
   useTextareaAutoGrow(textareaRef, value, MAX_HEIGHT);
 
   const canSend =
-    (value.trim().length > 0 || !!pendingAttachment || imageInput.images.length > 0) &&
+    (value.trim().length > 0 || !!draft.passage || draft.images.length > 0) &&
     !isStreaming &&
     !disabled &&
     !imageInput.loading;
 
   function submit() {
     if (!canSend) return;
-    if (onSend(value, imageInput.images.length ? imageInput.images : undefined) === false) return;
-    imageInput.clear();
-    valueRef.current = "";
-    setValue("");
+    if (onSend(value, composerDraftAttachments(draft)) === false) return;
+    clear();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -114,20 +107,18 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     // home indicator; --ra-safe-bottom is zero on desktop.
     <div className="shrink-0 border-t border-border px-3 pt-3 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
       <div className="mx-auto w-full max-w-2xl">
-        {imageInput.images.length > 0 && (
+        {draft.images.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
-            {imageInput.images.map((attachment, index) => (
+            {draft.images.map((attachment, index) => (
               <ChatImageAttachment
                 key={`${attachment.cacheKey}-${index}`}
                 attachment={attachment}
-                onRemove={() => imageInput.remove(index)}
+                onRemove={() => removeImage(index)}
               />
             ))}
           </div>
         )}
-        {pendingAttachment && (
-          <AttachmentChip attachment={pendingAttachment} onRemove={onRemoveAttachment} className="mb-2" />
-        )}
+        {draft.passage && <AttachmentChip attachment={draft.passage} onRemove={removePassage} className="mb-2" />}
         {/* Fully bare — no frame at rest or on focus. The textarea spans the full
               width so its overflow scrollbar sits at the outer right edge instead
               of wedged between the text and an inline button; the send button is
@@ -151,10 +142,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             ref={textareaRef}
             rows={1}
             value={value}
-            onChange={(event) => {
-              valueRef.current = event.target.value;
-              setValue(event.target.value);
-            }}
+            onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={(event) => {
               if (isStreaming || disabled || imageInput.loading) return;
@@ -172,9 +160,9 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             }}
             aria-label={t("chat.messageLabel")}
             placeholder={
-              pendingAttachment
+              draft.passage
                 ? t("chat.placeholderWithPassage")
-                : t(scope === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
+                : t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
             }
             // Sized with the transcript: what you type should read the same
             // as what comes back.

@@ -27,9 +27,8 @@ test("Enter sends; Shift+Enter and an IME's confirming Enter leave the draft in 
       root.render(
         <ToastProvider>
           <ChatComposer
+            target={{ kind: "global", id: "thread-enter-policy" }}
             isStreaming={false}
-            pendingAttachment={null}
-            onRemoveAttachment={() => {}}
             onSend={(text) => {
               sent.push(text);
             }}

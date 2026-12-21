@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAtom, useStore } from "jotai";
+import { useAtom, useSetAtom, useStore } from "jotai";
 import type { ThreadSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
-import { activeGlobalThreadAtom, newGlobalThreadId } from "@/features/ai";
+import { activeGlobalThreadAtom, discardComposerDraftAtom, newGlobalThreadId } from "@/features/ai";
 
 const log = createLogger("threads");
 
@@ -29,13 +29,15 @@ export type AgentThreads = {
  * only, so it drops out); deleting the open thread moves to the next one, or
  * to a fresh thread when none is left. Which thread is open, and which are
  * left, is read when the delete lands, not when it was asked for: the reader
- * may have opened another thread meanwhile.
+ * may have opened another thread meanwhile. A deleted thread's unsent draft
+ * goes with it; one the store refused to delete keeps its draft.
  */
 export function useAgentThreads(): AgentThreads {
   const { t } = useTranslation("ai");
   const { toast } = useToast();
   const store = useStore();
   const [activeThreadId, setActiveThreadId] = useAtom(activeGlobalThreadAtom);
+  const discardDraft = useSetAtom(discardComposerDraftAtom);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   // The list as last read, for a delete landing after the reader moved on.
   const threadsRef = useRef(threads);
@@ -81,6 +83,7 @@ export function useAgentThreads(): AgentThreads {
       userDomain.conversations.commands.clear({ kind: "global", id: threadId }).then(
         () => {
           const remaining = threadsRef.current.filter((thread) => thread.id !== threadId);
+          discardDraft({ kind: "global", id: threadId });
           setThreads((current) => current.filter((thread) => thread.id !== threadId));
           if (store.get(activeGlobalThreadAtom) === threadId)
             setActiveThreadId(remaining[0]?.id ?? newGlobalThreadId());
@@ -91,7 +94,7 @@ export function useAgentThreads(): AgentThreads {
         },
       );
     },
-    [setActiveThreadId, store, t, toast],
+    [discardDraft, setActiveThreadId, store, t, toast],
   );
 
   return {

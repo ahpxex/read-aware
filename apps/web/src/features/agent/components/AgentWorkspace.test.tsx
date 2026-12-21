@@ -13,7 +13,8 @@ import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
-import { activeGlobalThreadAtom } from "@/features/ai";
+import { activeGlobalThreadAtom, newGlobalThreadId } from "@/features/ai";
+import { updateComposerDraftAtom } from "@/features/ai/state/composer-drafts";
 import { installedPluginsAtom } from "@/features/plugins";
 import { conversationCommands } from "@/domain/conversation-control";
 import { emitAppEvent, onAppEvent } from "@/platform/app-events";
@@ -780,4 +781,129 @@ test("a message a plugin proposes names the plugin, not its id", async () => {
   } finally {
     getDefaultStore().set(installedPluginsAtom, []);
   }
+});
+
+const summary = (id: string, title: string) => ({ id, title, updatedAt: at, messageCount: 2 });
+/** The two threads the draft tests move between, read from the store and listed in the palette. */
+function waldenAndDune(prefix: string) {
+  const walden = `thread-${prefix}-walden`;
+  const dune = `thread-${prefix}-dune`;
+  const store: Record<string, Row[]> = {
+    [walden]: [row(walden, 0, "user", "Where is Walden Pond?"), row(walden, 1, "assistant", "In Concord.")],
+    [dune]: [row(dune, 0, "user", "Who is Paul?"), row(dune, 1, "assistant", "The heir to Arrakis.")],
+  };
+  transcripts(store);
+  app.native.answer("ai_chat_list", () => [
+    ...(store[walden] ? [summary(walden, "Where is Walden Pond?")] : []),
+    summary(dune, "Who is Paul?"),
+  ]);
+  return { walden, dune, store };
+}
+
+const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
+
+/** Open a thread from the palette the header's Threads button opens, as the reader does. */
+async function pickThread(title: RegExp, shows: string) {
+  await act(async () => getDefaultStore().set(threadsPaletteOpenAtom, true));
+  await app.user.click(await app.screen.findByRole("option", { name: title }));
+  expect(await app.screen.findByText(shows)).toBeDefined();
+}
+
+test("each thread keeps its own unsent draft: the thread switched to shows its own, and switching back finds it", async () => {
+  // jsdom keeps no object URLs: a staged image's preview is named, never fetched.
+  app.window.URL.createObjectURL = () => "blob:preview";
+  app.window.URL.revokeObjectURL = () => {};
+  app.native.answer("web_image_cache_get", () => new Uint8Array([1, 0x89, 0x50, 0x4e, 0x47]).buffer);
+  const { walden } = waldenAndDune("switch");
+  await openThread(walden);
+  await app.screen.findByText("In Concord.");
+  await app.user.type(await composer(), "And how deep is it");
+  // An image staged with the question. jsdom cannot decode an image file, so
+  // the test stages it as the file picker's staging leaves it.
+  await act(async () =>
+    getDefaultStore().set(updateComposerDraftAtom, { kind: "global", id: walden }, (draft) => ({
+      ...draft,
+      images: [{ kind: "image", cacheKey: "a".repeat(64), name: "Map of the pond" }],
+    })),
+  );
+  expect(await app.screen.findByRole("img", { name: "Map of the pond" })).toBeDefined();
+
+  await pickThread(/Who is Paul/, "The heir to Arrakis.");
+  expect((await composer()).value).toBe("");
+  expect(app.screen.queryByRole("img", { name: "Map of the pond" })).toBeNull();
+  await app.user.type(await composer(), "Who are the Fremen");
+
+  await pickThread(/Where is Walden Pond/, "In Concord.");
+  expect((await composer()).value).toBe("And how deep is it");
+  expect(await app.screen.findByRole("img", { name: "Map of the pond" })).toBeDefined();
+
+  await pickThread(/Who is Paul/, "The heir to Arrakis.");
+  expect((await composer()).value).toBe("Who are the Fremen");
+
+  // A new conversation (the header's New conversation) starts empty.
+  await switchTo(newGlobalThreadId());
+  await waitUntil(() => app.screen.queryByText("The heir to Arrakis.") === null);
+  expect((await composer()).value).toBe("");
+});
+
+test("sending clears only the sent thread's draft", async () => {
+  const requests = model(() => "Desert people.");
+  app.native.answer("ai_chat_commit", accept);
+  const { walden, dune } = waldenAndDune("send");
+  await openThread(walden);
+  await app.screen.findByText("In Concord.");
+  await app.user.type(await composer(), "And how deep is it");
+
+  await pickThread(/Who is Paul/, "The heir to Arrakis.");
+  await send("Who are the Fremen?");
+
+  expect(await app.screen.findByText("Desert people.")).toBeDefined();
+  expect(requests.map((request) => request.message.content)).toEqual(["Who are the Fremen?"]);
+  expect((app.native.callsTo("ai_chat_commit") as Commit[]).map((commit) => commit.conversationId)).toContain(dune);
+  expect((await composer()).value).toBe("");
+
+  await pickThread(/Where is Walden Pond/, "In Concord.");
+  expect((await composer()).value).toBe("And how deep is it");
+});
+
+test("deleting a thread drops its draft; a delete the store refuses keeps it", async () => {
+  const { walden, store } = waldenAndDune("delete");
+  await openThread(walden);
+  await app.screen.findByText("In Concord.");
+  await app.user.type(await composer(), "And how deep is it");
+  await pickThread(/Who is Paul/, "The heir to Arrakis.");
+  await app.user.type(await composer(), "Who are the Fremen");
+
+  const deleteWalden = async () => {
+    await act(async () => getDefaultStore().set(threadsPaletteOpenAtom, true));
+    await app.user.type(await app.screen.findByRole("combobox", { name: "Search conversations" }), "Walden");
+    await app.screen.findByRole("option", { name: /Where is Walden Pond/ });
+    await app.user.keyboard("{Shift>}{Delete}{/Shift}");
+  };
+
+  app.native.fail("commit_events", "db/locked", "database is locked");
+  await deleteWalden();
+  expect((await app.screen.findByRole("status")).textContent).toContain(
+    "The local database is busy. Try again in a moment.",
+  );
+  // The palette stays open on a delete: the thread is still listed, and opened its draft is there.
+  await pickThread(/Where is Walden Pond/, "In Concord.");
+  expect((await composer()).value).toBe("And how deep is it");
+
+  await pickThread(/Who is Paul/, "The heir to Arrakis.");
+  app.native.answer("commit_events", (args: Commit) => {
+    delete store[walden];
+    return accept(args);
+  });
+  await deleteWalden();
+  await waitUntil(() => app.screen.queryByRole("option", { name: /Where is Walden Pond/ }) === null);
+  await app.user.keyboard("{Escape}");
+  await waitUntil(() => !getDefaultStore().get(threadsPaletteOpenAtom));
+  // The thread switched away from keeps its own draft.
+  expect((await composer()).value).toBe("Who are the Fremen");
+
+  // Opened again (a link to it, say), the deleted thread has nothing left unsent.
+  await switchTo(walden);
+  await waitUntil(() => app.screen.queryByText("The heir to Arrakis.") === null);
+  expect((await composer()).value).toBe("");
 });

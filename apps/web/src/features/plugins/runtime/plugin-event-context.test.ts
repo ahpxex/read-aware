@@ -4,7 +4,7 @@ import { buildPluginContext } from "./plugin-context";
 import { actorCause, eventCause, stampEventCause } from "@/platform/domain-actor";
 import { readingRuntime } from "@/domain/reading-runtime";
 import * as resources from "@/services/resources";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { createSettingsDomain } from "@/domain/settings/domain";
 import { emitAppEvent } from "@/platform/app-events";
 import { deferred } from "@tests/helpers/entity-host";
@@ -386,17 +386,27 @@ test("public document observation follows an event-bound transaction and refuses
   let row: object | null = null,
     writes = 0;
   const done = deferred();
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async (command, input) => {
-    const args = input as { pluginId: string; id: string; json: string; changes: { id: string; json: string }[] };
-    expect(args.pluginId).toBe("document-reaction");
-    if (command === "plugin_docs_get") return row as never;
-    if (command === "plugin_docs_put" || command === "plugin_docs_apply") {
-      const change = command === "plugin_docs_put" ? args : args.changes[0]!;
-      row = { id: change.id, json: change.json, revision: String(++writes).repeat(32), updatedAt: "now" };
-      return (command === "plugin_docs_apply" ? { status: "applied", documents: [] } : undefined) as never;
-    }
-    throw Error(`Unexpected native command ${command}`);
-  });
+  type DocumentArgs = { pluginId: string; id: string; json: string; changes: { id: string; json: string }[] };
+  const write = (change: { id: string; json: string }) => {
+    row = { id: change.id, json: change.json, revision: String(++writes).repeat(32), updatedAt: "now" };
+  };
+  const native = installNativeShell()
+    // A promoted plugin recovers its durable jobs; this one has none.
+    .answer("durable_job_list", [])
+    .answer("plugin_docs_get", (args: DocumentArgs) => {
+      expect(args.pluginId).toBe("document-reaction");
+      return row;
+    })
+    .answer("plugin_docs_put", (args: DocumentArgs) => {
+      expect(args.pluginId).toBe("document-reaction");
+      write(args);
+      return null;
+    })
+    .answer("plugin_docs_apply", (args: DocumentArgs) => {
+      expect(args.pluginId).toBe("document-reaction");
+      write(args.changes[0]!);
+      return { status: "applied", documents: [] };
+    });
   let retained!: PluginContext;
   try {
     runtime.lifecycle.promote();
@@ -439,7 +449,7 @@ test("public document observation follows an event-bound transaction and refuses
   } finally {
     runtime.lifecycle.stop();
     await runtime.lifecycle.drainCleanups();
-    invoke.mockRestore();
+    native.restore();
   }
 });
 

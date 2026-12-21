@@ -1,10 +1,8 @@
-import { expect, spyOn, test } from "bun:test";
-import { AppError } from "@read-aware/core";
+import { expect, test } from "bun:test";
 import { buildPluginContext } from "./plugin-context";
 import { createAnnotationsDomain } from "@/domain/annotations";
 import { actorCause } from "@/platform/domain-actor";
-import * as environment from "@/platform/environment";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import type { Note } from "@/features/annotations/lib/annotation-types";
 import type { PluginContext } from "@read-aware/plugin-types";
 
@@ -37,26 +35,26 @@ test.each(["all", "book"] as const)(
           updatedAt: "now",
         },
       });
-    const native = spyOn(environment, "isTauri").mockReturnValue(true);
-    const invoke = spyOn(ipc, "invoke").mockImplementation(async (command, raw) => {
-      const args = raw as any;
-      if (command === "local_device_get")
-        return { deviceId: "annotations-reaction", lastHlcWallMs: null, lastHlcCounter: null } as never;
-      if (command === "annotations_page") {
+    const native = installNativeShell()
+      .answer("local_device_get", { deviceId: "annotations-reaction", lastHlcWallMs: null, lastHlcCounter: null })
+      // A promoted plugin recovers its durable jobs; these have none.
+      .answer("durable_job_list", [])
+      .answer("annotations_page", (args: any) => {
         expect(args.input.bookId).toBe("book");
         return {
           items: [...records.values()].map((row) => ({ ...row.annotation, revision: row.revision })),
           nextCursor: null,
           consistency: "live",
-        } as never;
-      }
-      if (command === "annotation_inspect") return structuredClone(records.get(args.id) ?? null) as never;
-      if (command === "annotations_commit") {
+        };
+      })
+      .answer("annotation_inspect", (args: { id: string }) => structuredClone(records.get(args.id) ?? null))
+      .answer("annotations_commit", (args: any) => {
         const condition = args.conditions[0],
           event = args.events[0],
           record = records.get(condition.annotationId)!;
+        // A stale revision fails as the native store's compare-and-set does.
         if (record.revision !== condition.expectedRevision)
-          throw new AppError("annotations/conflict", "Version changed");
+          throw { code: "annotations/conflict", message: "Version changed" };
         expect(event.type).toBe("note.updated");
         expect(event.payload.noteId).toBe(condition.annotationId);
         expect(typeof event.origin).toBe("string");
@@ -66,10 +64,8 @@ test.each(["all", "book"] as const)(
         return {
           atomic: true,
           changes: [{ annotationId: condition.annotationId, revision: record.revision }],
-        } as never;
-      }
-      throw Error(`Unexpected IPC ${command}`);
-    });
+        };
+      });
     const make = (id: string) => {
       const runtime = buildPluginContext(
         { id, name: id, version: "1", schemaVersion: 1, requires: {}, permissions: ["annotations:write"] },
@@ -161,8 +157,7 @@ test.each(["all", "book"] as const)(
       a.lifecycle.stop();
       b.lifecycle.stop();
       await Promise.all([a.lifecycle.drainCleanups(), b.lifecycle.drainCleanups()]);
-      invoke.mockRestore();
-      native.mockRestore();
+      native.restore();
     }
   },
   20000,

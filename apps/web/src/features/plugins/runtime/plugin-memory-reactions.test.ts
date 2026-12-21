@@ -1,11 +1,10 @@
 import { expect, spyOn, test } from "bun:test";
-import { AppError, type MemorySnapshot } from "@read-aware/core";
+import type { MemorySnapshot } from "@read-aware/core";
 import { BookGraphTaskOwner } from "@read-aware/agent";
 import { buildPluginContext } from "./plugin-context";
 import { createMemoryDomain } from "@/domain/memory";
 import { actorCause, type DomainActor } from "@/platform/domain-actor";
-import * as environment from "@/platform/environment";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import * as tasks from "@/domain/book-graph-tasks";
 
 const deferred = () => {
@@ -36,25 +35,23 @@ test.each(["all", "book"] as const)(
           updatedAt: "now",
         },
       });
-    const native = spyOn(environment, "isTauri").mockReturnValue(true);
-    const invoke = spyOn(ipc, "invoke").mockImplementation(async (command, raw) => {
-      const args = raw as any;
-      if (command === "local_device_get")
-        return { deviceId: "memory-reactions", lastHlcWallMs: null, lastHlcCounter: null } as never;
-      if (command === "memory_inspect") return structuredClone(records.get(args.id) ?? null) as never;
-      if (command === "memory_commit") {
+    const native = installNativeShell()
+      .answer("local_device_get", { deviceId: "memory-reactions", lastHlcWallMs: null, lastHlcCounter: null })
+      // A promoted plugin recovers its durable jobs; these have none.
+      .answer("durable_job_list", [])
+      .answer("memory_inspect", (args: { id: string }) => structuredClone(records.get(args.id) ?? null))
+      .answer("memory_commit", (args: any) => {
         const event = args.event,
           record = records.get(event.payload.memoryId)!;
-        if (record.revision !== args.expectedRevision) throw new AppError("memory/conflict", "Concurrent change");
+        // A stale revision fails as the native store's compare-and-set does.
+        if (record.revision !== args.expectedRevision) throw { code: "memory/conflict", message: "Concurrent change" };
         expect(event.type).toBe("memory.revised");
         expect(typeof event.origin).toBe("string");
         expect(event).not.toHaveProperty("cause");
         record.memory.content = event.payload.content;
         record.revision = revision(++writes);
-        return { memoryId: record.memory.id, revision: record.revision } as never;
-      }
-      throw Error(`Unexpected IPC ${command}`);
-    });
+        return { memoryId: record.memory.id, revision: record.revision };
+      });
     const make = (id: string) => {
       const runtime = buildPluginContext(
         { id, name: id, version: "1", schemaVersion: 1, requires: {}, permissions: ["memory:write"] },
@@ -141,8 +138,7 @@ test.each(["all", "book"] as const)(
       a.lifecycle.stop();
       b.lifecycle.stop();
       await Promise.all([a.lifecycle.drainCleanups(), b.lifecycle.drainCleanups()]);
-      invoke.mockRestore();
-      native.mockRestore();
+      native.restore();
     }
   },
   20000,

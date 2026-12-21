@@ -26,6 +26,14 @@ export function useConnectSecret(messages: {
   wrongPassphrase: string;
   /** The connect target's "that recovery key isn't for this" line. */
   wrongRecoveryKey: string;
+  /**
+   * The connect target's "there is nothing for a recovery key to open" line,
+   * for a target that reads its key material afresh when connecting (a plugin
+   * transport's folder, which may have been emptied since it was checked). The
+   * relay connects with the key material its sign-in returned, and offers the
+   * recovery key only when that holds keys, so it never meets this refusal.
+   */
+  noAccountKeys?: string;
 }) {
   const { t } = useTranslation("settings");
   const [mode, setMode] = useState<ConnectSecretMode>("passphrase");
@@ -72,8 +80,12 @@ export function useConnectSecret(messages: {
     // The recovery-key refusal is a kind of wrong passphrase: check it first.
     if (failure instanceof WrongRecoveryKeyError) setError(messages.wrongRecoveryKey);
     else if (failure instanceof WrongPassphraseError) setError(messages.wrongPassphrase);
-    else if (failure instanceof NoAccountKeysError) setError(t("syncConnect.secret.recoveryKeyNoKeys"));
-    else return false;
+    else if (failure instanceof NoAccountKeysError && messages.noAccountKeys) {
+      // No key exists to recover: the question is the passphrase to set.
+      setMode("passphrase");
+      setValue("");
+      setError(messages.noAccountKeys);
+    } else return false;
     return true;
   };
 

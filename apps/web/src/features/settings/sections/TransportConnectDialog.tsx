@@ -25,7 +25,7 @@ import { contributionText } from "@/i18n/plugin-text";
 import { useConnectSecret } from "../hooks/useConnectSecret";
 import { describeTransportCheckFailure } from "../lib/sync-failure-copy";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
-import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
+import { NoAccountKeysError, SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
 import { ConnectSecretField } from "./ConnectSecretField";
 import { RecoveryKitStep } from "./RecoveryKitStep";
 
@@ -53,6 +53,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
   const secret = useConnectSecret({
     wrongPassphrase: t("dataSync.transport.wrongPassphrase"),
     wrongRecoveryKey: t("syncConnect.secret.wrongRecoveryKeyTransport"),
+    noAccountKeys: t("syncConnect.secret.recoveryKeyNoKeysTransport"),
   });
   const probeAttempt = useRef(0);
 
@@ -121,7 +122,12 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       else onClose();
     } catch (error) {
       if (error instanceof SyncConnectionBusyError) return;
-      if (secret.refuse(error)) return;
+      if (secret.refuse(error)) {
+        // The folder held keys when it was checked and holds none now: this
+        // device sets the passphrase, as on a folder that never had any.
+        if (error instanceof NoAccountKeysError) setStep({ name: "passphrase", hasKeys: false });
+        return;
+      }
       log.error("transport connect failed", error);
       toast({
         variant: "destructive",

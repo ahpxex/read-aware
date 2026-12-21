@@ -453,7 +453,7 @@
       "recoveryKeyNewer": "这串恢复密钥由更新版本的 ReadAware 生成。请更新应用后重试。",
       "wrongRecoveryKey": "这串恢复密钥属于另一个账号。",
       "wrongRecoveryKeyTransport": "这串恢复密钥不属于这个服务器上的同步数据。",
-      "recoveryKeyNoKeys": "该账号还没有口令，所以也还没有恢复密钥。请在本设备设定口令。"
+      "recoveryKeyNoKeysTransport": "这个服务器的文件夹里已经没有同步数据，恢复密钥无从打开。请设定口令，从本设备开始同步到这里。"
     }
   },
   "recoveryKit": {

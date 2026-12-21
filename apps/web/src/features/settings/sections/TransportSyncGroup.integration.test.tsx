@@ -213,6 +213,33 @@ test("the recovery key opens a folder in place of the passphrase; another folder
   });
 }, 15_000);
 
+test("the folder emptied after it was checked: the recovery key has nothing to open, and the dialog asks for the passphrase to set", async () => {
+  const phone = server.peer("device-phone", ROOT);
+  const key = await phone.publishKeys("correct horse battery");
+  const dialog = await openConnect();
+  await app.within(dialog).findByText(/already holds encrypted data/);
+  await app.user.click(app.within(dialog).getByRole("button", { name: "Use recovery key instead" }));
+  // The folder's synced data is cleared on the server while the dialog is open.
+  server.files.delete("dav/ReadAware/meta/keys");
+
+  await connectWith("Recovery key", encodeRecoveryKey(key));
+
+  expect(
+    await app
+      .within(dialog)
+      .findByText(
+        "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
+      ),
+  ).toBeDefined();
+  expect(app.within(dialog).queryByLabelText("Recovery key")).toBeNull();
+  expect(app.within(dialog).queryByRole("button", { name: "Use recovery key instead" })).toBeNull();
+  expect(device.profile.syncEnabled).toBe(false);
+
+  await connectWith("Encryption passphrase", "a new passphrase here");
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
+}, 15_000);
+
 /** Batch files in `folder` written by this device: under its id, which is not the phone's. */
 const batchFilesOfThisDevice = (folder: string) =>
   [...server.files.keys()].filter(

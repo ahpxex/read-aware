@@ -453,7 +453,7 @@
       "recoveryKeyNewer": "This recovery key was made by a newer version of ReadAware. Update the app, then try again.",
       "wrongRecoveryKey": "That recovery key belongs to a different account.",
       "wrongRecoveryKeyTransport": "That recovery key doesn't belong to the synced data on this server.",
-      "recoveryKeyNoKeys": "This account has no passphrase yet, so it has no recovery key either. Choose a passphrase on this device instead."
+      "recoveryKeyNoKeysTransport": "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device."
     }
   },
   "recoveryKit": {

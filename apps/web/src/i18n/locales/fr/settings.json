@@ -453,7 +453,7 @@
       "recoveryKeyNewer": "Cette clé de récupération a été créée par une version plus récente de ReadAware. Mettez l'app à jour, puis réessayez.",
       "wrongRecoveryKey": "Cette clé de récupération appartient à un autre compte.",
       "wrongRecoveryKeyTransport": "Cette clé de récupération ne correspond pas aux données synchronisées de ce serveur.",
-      "recoveryKeyNoKeys": "Ce compte n'a pas encore de phrase secrète, donc pas encore de clé de récupération. Choisissez plutôt une phrase secrète sur cet appareil."
+      "recoveryKeyNoKeysTransport": "Le dossier de ce serveur ne contient plus de données synchronisées : une clé de récupération n'a rien à ouvrir. Choisissez une phrase secrète pour commencer à le synchroniser depuis cet appareil."
     }
   },
   "recoveryKit": {

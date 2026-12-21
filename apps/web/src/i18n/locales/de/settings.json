@@ -453,7 +453,7 @@
       "recoveryKeyNewer": "Dieser Wiederherstellungsschlüssel stammt aus einer neueren Version von ReadAware. Aktualisiere die App und versuche es erneut.",
       "wrongRecoveryKey": "Dieser Wiederherstellungsschlüssel gehört zu einem anderen Konto.",
       "wrongRecoveryKeyTransport": "Dieser Wiederherstellungsschlüssel gehört nicht zu den Sync-Daten auf diesem Server.",
-      "recoveryKeyNoKeys": "Dieses Konto hat noch keine Passphrase und daher auch keinen Wiederherstellungsschlüssel. Lege stattdessen auf diesem Gerät eine Passphrase fest."
+      "recoveryKeyNoKeysTransport": "Der Ordner auf diesem Server enthält keine Sync-Daten mehr, ein Wiederherstellungsschlüssel kann also nichts öffnen. Lege eine Passphrase fest, um ihn von diesem Gerät aus zu synchronisieren."
     }
   },
   "recoveryKit": {

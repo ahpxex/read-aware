@@ -453,7 +453,7 @@
       "recoveryKeyNewer": "這串復原金鑰由較新版本的 ReadAware 產生。請更新 App 後重試。",
       "wrongRecoveryKey": "這串復原金鑰屬於另一個帳號。",
       "wrongRecoveryKeyTransport": "這串復原金鑰不屬於這台伺服器上的同步資料。",
-      "recoveryKeyNoKeys": "該帳號還沒有密語，所以也還沒有復原金鑰。請在本裝置設定密語。"
+      "recoveryKeyNoKeysTransport": "這台伺服器的資料夾裡已經沒有同步資料，復原金鑰無從開啟。請設定密語，從本裝置開始同步到這裡。"
     }
   },
   "recoveryKit": {

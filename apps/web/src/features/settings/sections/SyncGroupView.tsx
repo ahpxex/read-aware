@@ -179,6 +179,13 @@ export function SyncGroupView({
             </Button>
           ) : undefined
         }
+        // A failure that trying again cannot pass leads to its fix: signing
+        // in (again, or to the account the passphrase belongs to) and the
+        // plan with its limits are both on the Account page.
+        actions={{
+          "open-account": { label: t("dataSync.openAccount"), onClick: onOpenAccount },
+          "see-plan": { label: t("dataSync.limitNotice.seePlan"), onClick: onOpenAccount },
+        }}
         onSyncNow={onSyncNow}
       />
       <SyncBookBacklogRows

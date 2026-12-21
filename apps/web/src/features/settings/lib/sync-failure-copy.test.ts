@@ -53,6 +53,7 @@ test("a plugin transport's failed check or connect says to try again, not to pre
   expect(describeTransportCheckFailure(new AppError(ERR_SYNC_UNAUTHORIZED, "401"), fallback)).toEqual({
     body: "The sync server didn't accept the username or password. Check them in the plugin's settings.",
     retryable: false,
+    action: "open-transport-settings",
   });
   expect(describeTransportCheckFailure(new Error("PRIVATE"), fallback).body).toBe(fallback);
 });

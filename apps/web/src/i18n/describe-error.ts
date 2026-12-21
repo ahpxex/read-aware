@@ -83,8 +83,20 @@ import {
   isRetryable,
 } from "@read-aware/core";
 
-/** `update-plugin`: install the plugin's newer release; `update-app`: update ReadAware. */
-export type ErrorAction = "open-ai-settings" | "update-plugin" | "update-app";
+/**
+ * `update-plugin`: install the plugin's newer release; `update-app`: update
+ * ReadAware. Sync: `open-account` signs in again or into the right account
+ * (Settings → Account); `see-plan` is the plan and its limits, also on the
+ * Account page; `open-transport-settings` is a sync plugin's own settings
+ * page, which holds its server, credentials and connection.
+ */
+export type ErrorAction =
+  | "open-ai-settings"
+  | "update-plugin"
+  | "update-app"
+  | "open-account"
+  | "see-plan"
+  | "open-transport-settings";
 
 export type ErrorDescription = {
   /** Localized, user-facing sentence. Never raw error text. */
@@ -105,6 +117,9 @@ type CopyEntry = {
 };
 
 const AI_SETTINGS: ErrorAction = "open-ai-settings";
+const ACCOUNT: ErrorAction = "open-account";
+const PLAN: ErrorAction = "see-plan";
+const TRANSPORT_SETTINGS: ErrorAction = "open-transport-settings";
 
 /**
  * Copy by code. A code left out renders the generic line or the caller's
@@ -351,19 +366,19 @@ const CODE_COPY: Record<string, CopyEntry> = {
   [ERR_SYNC_NETWORK]: { key: "syncNetwork", retryable: true },
   [ERR_SYNC_SERVER]: { key: "syncServer", retryable: true },
   [ERR_SYNC_RATE_LIMITED]: { key: "syncRateLimited", retryable: true },
-  [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorized", retryable: false },
+  [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorized", retryable: false, action: ACCOUNT },
   [ERR_SYNC_MISDIRECTED]: { key: "syncMisdirected", retryable: false },
-  [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false },
-  [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false },
+  [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false, action: ACCOUNT },
+  [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false, action: PLAN },
   // Its own words: the file-storage line speaks of library space, which is
   // not what a full reading-data ceiling ran out of.
-  [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false },
-  [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false },
+  [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false, action: PLAN },
+  [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false, action: PLAN },
   [ERR_SYNC_REJECTED]: { key: "syncRejected", retryable: false },
   [ERR_SYNC_NO_LOCAL_BYTES]: { key: "syncNoLocalBytes", retryable: false },
   [ERR_SYNC_REQUEST_TOO_LARGE]: { key: "syncRequestTooLarge", retryable: false },
   [ERR_SYNC_TRANSPORT_UNAVAILABLE]: { key: "syncTransportUnavailable", retryable: false },
-  [ERR_SYNC_TRANSPORT_MISMATCH]: { key: "syncTransportMismatch", retryable: false },
+  [ERR_SYNC_TRANSPORT_MISMATCH]: { key: "syncTransportMismatch", retryable: false, action: TRANSPORT_SETTINGS },
   [ERR_SYNC_LOG_INCOMPLETE]: { key: "syncLogIncomplete", retryable: true },
   [ERR_SYNC_CHECKPOINT_MISMATCH]: { key: "syncCheckpointMismatch", retryable: false },
   [ERR_SYNC_CHECKPOINT_PRECONDITION]: { key: "syncCheckpointPrecondition", retryable: true },
@@ -397,8 +412,15 @@ const TRANSPORT_SYNC_COPY: Record<string, CopyEntry> = {
   [ERR_SYNC_NETWORK]: { key: "syncNetworkTransport", retryable: true },
   [ERR_SYNC_SERVER]: { key: "syncServerTransport", retryable: true },
   [ERR_SYNC_RATE_LIMITED]: { key: "syncRateLimitedTransport", retryable: true },
-  [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorizedTransport", retryable: false },
+  [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorizedTransport", retryable: false, action: TRANSPORT_SETTINGS },
   [ERR_SYNC_CHECKPOINT_PRECONDITION]: { key: "syncCheckpointPreconditionTransport", retryable: true },
+  // The same words, another fix: a transport's server, credentials and
+  // connection are its plugin's settings, and it has no ReadAware plan.
+  [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false, action: TRANSPORT_SETTINGS },
+  [ERR_SYNC_MISDIRECTED]: { key: "syncMisdirected", retryable: false, action: TRANSPORT_SETTINGS },
+  [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false },
+  [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false },
+  [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false },
 };
 
 function describeEntry(entry: CopyEntry): ErrorDescription {

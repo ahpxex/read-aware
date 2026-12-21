@@ -2,10 +2,15 @@ import { expect, test } from "bun:test";
 import {
   AppError,
   ERR_SYNC_CHECKPOINT_PRECONDITION,
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_MISDIRECTED,
   ERR_SYNC_NETWORK,
   ERR_SYNC_PASSPHRASE,
+  ERR_SYNC_QUOTA,
   ERR_SYNC_RATE_LIMITED,
+  ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_SERVER,
+  ERR_SYNC_TRANSPORT_MISMATCH,
   ERR_SYNC_UNAUTHORIZED,
 } from "@read-aware/core";
 import { describeSyncError, describeSyncErrorCode } from "./describe-error";
@@ -17,11 +22,17 @@ import { initI18n, setLocale } from "./index";
  * the plugin's settings. Advice that depends on that differs by backend.
  */
 const BY_BACKEND = [
-  [ERR_SYNC_NETWORK, "syncNetwork", "syncNetworkTransport", true],
-  [ERR_SYNC_SERVER, "syncServer", "syncServerTransport", true],
-  [ERR_SYNC_RATE_LIMITED, "syncRateLimited", "syncRateLimitedTransport", true],
-  [ERR_SYNC_UNAUTHORIZED, "syncUnauthorized", "syncUnauthorizedTransport", false],
-  [ERR_SYNC_CHECKPOINT_PRECONDITION, "syncCheckpointPrecondition", "syncCheckpointPreconditionTransport", true],
+  [ERR_SYNC_NETWORK, "syncNetwork", "syncNetworkTransport", true, undefined],
+  [ERR_SYNC_SERVER, "syncServer", "syncServerTransport", true, undefined],
+  [ERR_SYNC_RATE_LIMITED, "syncRateLimited", "syncRateLimitedTransport", true, undefined],
+  [ERR_SYNC_UNAUTHORIZED, "syncUnauthorized", "syncUnauthorizedTransport", false, "open-account"],
+  [
+    ERR_SYNC_CHECKPOINT_PRECONDITION,
+    "syncCheckpointPrecondition",
+    "syncCheckpointPreconditionTransport",
+    true,
+    undefined,
+  ],
 ] as const;
 
 test("sync failures are worded for the backend that failed, in every locale", async () => {
@@ -31,14 +42,14 @@ test("sync failures are worded for the backend that failed, in every locale", as
     for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"] as const) {
       await setLocale(locale);
       const catalog = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
-      for (const [code, relayKey, transportKey, retryable] of BY_BACKEND) {
+      for (const [code, relayKey, transportKey, retryable, relayFix] of BY_BACKEND) {
         expect(catalog.errors[transportKey]).toBeString();
         expect(catalog.errors[transportKey]).not.toBe(catalog.errors[relayKey]);
         for (const backend of ["relay", null] as const) {
           expect(describeSyncErrorCode(code, backend)).toEqual({
             body: catalog.errors[relayKey],
             retryable,
-            action: undefined,
+            action: relayFix,
           });
         }
         const transport = describeSyncError(new AppError(code, "PRIVATE SERVER URL"), "transport");
@@ -52,6 +63,27 @@ test("sync failures are worded for the backend that failed, in every locale", as
   } finally {
     await setLocale("en");
   }
+});
+
+/**
+ * A failure trying again cannot pass names where its fix is: the relay's
+ * account and plan are on the Account page; a transport's server, folder,
+ * credentials and connection are its plugin's settings, and it has no plan.
+ */
+test("a failure that trying again can't pass names its fix, for the backend it came from", () => {
+  const fix = (code: string, backend: "relay" | "transport") => describeSyncErrorCode(code, backend)?.action;
+  for (const code of [ERR_SYNC_QUOTA, ERR_SYNC_RECORD_QUOTA, ERR_SYNC_FILE_TOO_LARGE]) {
+    expect(fix(code, "relay")).toBe("see-plan");
+    expect(fix(code, "transport")).toBeUndefined();
+  }
+  expect(fix(ERR_SYNC_PASSPHRASE, "relay")).toBe("open-account");
+  expect(fix(ERR_SYNC_UNAUTHORIZED, "relay")).toBe("open-account");
+  for (const code of [ERR_SYNC_UNAUTHORIZED, ERR_SYNC_PASSPHRASE, ERR_SYNC_MISDIRECTED, ERR_SYNC_TRANSPORT_MISMATCH])
+    expect(fix(code, "transport")).toBe("open-transport-settings");
+  // Retrying can pass these: no fix stands in for it.
+  for (const code of [ERR_SYNC_NETWORK, ERR_SYNC_SERVER, ERR_SYNC_RATE_LIMITED])
+    for (const backend of ["relay", "transport"] as const)
+      expect(describeSyncErrorCode(code, backend)?.retryable).toBe(true);
 });
 
 test("an unrecognized sync failure gets the caller's fallback, never its raw message", () => {

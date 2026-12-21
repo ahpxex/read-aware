@@ -296,8 +296,11 @@ test("the password changed on the server after connecting: Sync now names the cr
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await toastSaying(UNAUTHORIZED);
   expect(statusRowSays(UNAUTHORIZED)).toBe(true);
+  // Pressing it again would be refused the same way: it is not offered.
+  expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
 
   // The corrective action is in the same page: the plugin's Password field.
+  // Once the settings change, the failure no longer describes them.
   await editSetting(app.screen.getByLabelText("Password"), "rotated-app-password");
   device.queue(note("note-after-fix", "device-test"));
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
@@ -331,6 +334,8 @@ test("the folder changed after connecting: nothing syncs to the new one until th
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await toastSaying(MISMATCH);
   expect(statusRowSays(MISMATCH)).toBe(true);
+  // Syncing again can't pass until the reader reconnects: it is not offered.
+  expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   // This device's notes went nowhere: not to the old folder, not to the new one.
   expect(device.pushed.has("note-from-mac")).toBe(false);
   expect([...server.files.keys()].filter((path) => path.startsWith("dav/Elsewhere/"))).toEqual([]);

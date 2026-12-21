@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import {
   AppError,
   ERR_DB_LOCKED,
   ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_MISDIRECTED,
+  ERR_SYNC_PASSPHRASE,
   ERR_SYNC_QUOTA,
   ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_SERVER,
@@ -111,17 +114,52 @@ export const CycleFailed: Story = {
   args: { status: failed },
 };
 
+type PlayContext = { canvasElement: HTMLElement };
+
+/** The status row's one control: Sync now where trying again can pass, else the fix, or none. */
+async function statusOffers({ canvasElement }: PlayContext, offer: "Sync now" | "See plan" | "Open Account" | null) {
+  const canvas = within(canvasElement);
+  for (const name of ["Sync now", "See plan", "Open Account"] as const) {
+    const button = canvas.queryByRole("button", { name });
+    await (name === offer ? expect(button).toBeVisible() : expect(button).not.toBeInTheDocument());
+  }
+}
+
 /** The relay is down: the row says it retries by itself, and Sync now stays offered. */
 export const ServerUnavailable: Story = {
   args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_SERVER }) },
+  play: (context) => statusOffers(context, "Sync now"),
 };
 
-/** Synced reading data at its fair-use limit: the longest status line, beside what still waits. */
+/**
+ * Synced reading data at its fair-use limit: the longest status line, beside
+ * what still waits. Syncing again can't make room, so the row leads to the
+ * plan in place of Sync now.
+ */
 export const ReadingDataFull: Story = {
   args: {
     status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_RECORD_QUOTA }),
     backlog: { ...backlog, events: 12, blobs: 0 },
   },
+  play: (context) => statusOffers(context, "See plan"),
+};
+
+/** The library space is full: See plan, not Sync now. */
+export const LibrarySpaceFull: Story = {
+  args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_QUOTA }) },
+  play: (context) => statusOffers(context, "See plan"),
+};
+
+/** The passphrase doesn't open the account's data: the Account page signs in with the right one. */
+export const PassphraseRefused: Story = {
+  args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_PASSPHRASE }) },
+  play: (context) => statusOffers(context, "Open Account"),
+};
+
+/** Another service answers at the relay's address: no button can fix that, so none is offered. */
+export const AnotherServiceAnswers: Story = {
+  args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_MISDIRECTED }) },
+  play: (context) => statusOffers(context, null),
 };
 
 /** The session ended: Sync now would fail, so the row leads to the Account page. */

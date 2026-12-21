@@ -916,6 +916,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   const pushCauses = new ObservationCauses();
   let offBroadcast: (() => void) | null = null;
   let offExternal: (() => void) | null = null;
+  let offTransportChanges: (() => void) | null = null;
 
   /** Push the outbox now, ahead of (and instead of) the debounce. */
   const pushNow = () => {
@@ -1025,6 +1026,23 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
       // resolves the transport from the registry per cycle, so a plugin that
       // is still activating simply fails that one explicit request with
       // "transport unavailable" instead of being polled for.
+      //
+      // A failure seen with the transport's previous configuration (its
+      // server, folder or credentials, which the plugin's settings hold)
+      // says nothing about the configuration it has now. When that changes,
+      // the failure gives way, so the next Sync now is offered against what
+      // the reader changed rather than withheld for what they fixed.
+      let seen = findSyncTransport(connection.ref);
+      let seenGeneration = seen?.generation ?? null;
+      offTransportChanges = onSyncTransportsChanged((source) => {
+        const entry = findSyncTransport(connection.ref);
+        const generation = entry?.generation ?? null;
+        if (entry === seen && generation === seenGeneration) return;
+        seen = entry;
+        seenGeneration = generation;
+        if (!disposed && entry && status.state === "error")
+          setStatus({ state: "idle", lastErrorCode: null }, actorFromEvent(source));
+      });
       return;
     }
     relayConnected = true;
@@ -1055,6 +1073,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     dropWatchSocket();
     offBroadcast?.();
     offExternal?.();
+    offTransportChanges?.();
     stopWakeWatch?.();
     stopCoverHydration();
     stopFontHydration();

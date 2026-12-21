@@ -203,38 +203,58 @@ test("another device's write rings the doorbell, and this device pulls it withou
 
 /**
  * Every failure a cycle can end in that the reader is told about, as the
- * relay (or the network) produces it, with the Status row's words and
- * whether Sync now stays offered.
+ * relay (or the network) produces it, with the Status row's words and what
+ * the row offers: Sync now where trying again can pass, the fix where it
+ * can't, nothing where there is no fix to lead to.
  */
 const failures: Array<{
   name: string;
   route: RelayRoute;
   fault: NetworkFault;
   says: string;
+  offers: "Sync now" | "See plan" | "Open Account" | null;
 }> = [
   {
     name: "the network is gone",
     route: { path: "/v1/" },
     fault: { kind: "drop" },
     says: "Can't reach the sync server. It will retry automatically.",
+    offers: "Sync now",
   },
   {
     name: "the server is down",
     route: PULL,
     fault: { kind: "status", status: 503 },
     says: "The sync server is temporarily unavailable. It will retry automatically.",
+    offers: "Sync now",
   },
   {
     name: "the server limits requests",
     route: PULL,
     fault: { kind: "status", status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
     says: "Syncing is being rate-limited. It will retry automatically.",
+    offers: "Sync now",
   },
   {
     name: "another service answers on the relay's address",
     route: PULL,
     fault: { kind: "html" },
     says: "The sync server address answered as a different service. Check the server address.",
+    offers: null,
+  },
+  {
+    name: "the account's synced reading data is at its limit",
+    route: PUSH,
+    fault: { status: 413, code: "relay/record-quota-exceeded", error: "account blob quota for reading data exceeded" },
+    says: "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
+    offers: "See plan",
+  },
+  {
+    name: "the relay refuses the account",
+    route: PULL,
+    fault: { status: 403, code: "relay/forbidden" },
+    says: "Your sync session has expired. Sign in again.",
+    offers: "Open Account",
   },
 ];
 
@@ -246,7 +266,13 @@ for (const failure of failures) {
     await openDataSync();
 
     expect(await app.screen.findByText(failure.says, undefined, { timeout: 3_000 })).toBeDefined();
-    expect(app.screen.getByRole("button", { name: "Sync now" })).toBeDefined();
+    const status = app.within(app.screen.getByRole("dialog", { name: "Settings" }));
+    for (const offer of ["Sync now", "See plan", "Open Account"])
+      expect(status.queryByRole("button", { name: offer }) !== null).toBe(offer === failure.offers);
+    if (failure.offers === "See plan" || failure.offers === "Open Account") {
+      await app.user.click(status.getByRole("button", { name: failure.offers }));
+      expect(await app.screen.findByRole("heading", { name: "Account" })).toBeDefined();
+    }
     // The cycle's raw failure stays in the log.
     expect(app.screen.queryByText(/status \d{3}|TypeError/)).toBeNull();
   }, 15_000);

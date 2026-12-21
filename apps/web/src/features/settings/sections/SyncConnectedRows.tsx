@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
 import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import { describeError, formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
+import type { ErrorAction } from "@/i18n/describe-error";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "@/features/sync";
 import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
@@ -29,6 +30,13 @@ type SyncStatusRowProps = {
   hint?: string;
   /** Replaces the sync-now control; a rejected relay session points to the Account page. */
   control?: ReactNode;
+  /**
+   * The fixes this page can lead to, by the action a failure names
+   * (`describeSyncErrorCode`). A failure that trying again cannot pass
+   * offers its fix here in place of Sync now; one whose fix is not listed
+   * (it is on this page already, or nowhere) offers no button at all.
+   */
+  actions?: Partial<Record<ErrorAction, { label: string; onClick: () => void }>>;
   /** The group's first row drops its hairline. */
   borderless?: boolean;
   onSyncNow: () => void;
@@ -44,6 +52,7 @@ export function SyncStatusRow({
   movingBookTitle,
   hint,
   control,
+  actions = {},
   borderless,
   onSyncNow,
 }: SyncStatusRowProps) {
@@ -51,14 +60,15 @@ export function SyncStatusRow({
   const syncing = status.state === "syncing";
   const fraction = syncCycleFraction(status);
   const pending = backlog !== null && backlog.events + backlog.blobs > 0 ? backlog : null;
+  // An unrecognized failure may well pass: it keeps Sync now.
+  const failure =
+    status.state === "error" ? describeSyncErrorCode(status.lastErrorCode ?? undefined, status.backend) : null;
+  const fix = failure && !failure.retryable ? (failure.action ? actions[failure.action] : undefined) : undefined;
   const description =
     status.state === "unauthenticated" ? (
       <span className="text-fg">{t("dataSync.syncStatus.signedOut")}</span>
     ) : status.state === "error" ? (
-      <span className="text-fg">
-        {describeSyncErrorCode(status.lastErrorCode ?? undefined, status.backend)?.body ??
-          t("dataSync.syncStatus.error")}
-      </span>
+      <span className="text-fg">{failure?.body ?? t("dataSync.syncStatus.error")}</span>
     ) : syncing ? (
       [
         fraction === null
@@ -91,11 +101,18 @@ export function SyncStatusRow({
       title={t("dataSync.connected.statusTitle")}
       description={description}
       control={
-        control ?? (
+        control ??
+        (failure && !failure.retryable ? (
+          fix && (
+            <Button size="sm" variant="outline" onClick={fix.onClick}>
+              {fix.label}
+            </Button>
+          )
+        ) : (
           <Button size="sm" variant="outline" disabled={syncing} onClick={onSyncNow}>
             {syncing ? t("dataSync.syncStatus.syncing") : t("dataSync.connected.syncNow")}
           </Button>
-        )
+        ))
       }
     />
   );

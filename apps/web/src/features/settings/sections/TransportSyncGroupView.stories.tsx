@@ -135,19 +135,32 @@ export const DisconnectDialogOpen: Story = {
 const transportFailure = (code: string) =>
   snapshot({ state: "error", backend: "transport", transportRef: webdavTransport.ref, lastErrorCode: code });
 
-/** The server refused the username or password: the fix is the plugin's settings above. */
+/** Whether the status row offers Sync now: only where trying again can pass. */
+async function offersSyncNow({ canvasElement }: { canvasElement: HTMLElement }, offered: boolean) {
+  const button = within(canvasElement).queryByRole("button", { name: "Sync now" });
+  await (offered ? expect(button).toBeVisible() : expect(button).not.toBeInTheDocument());
+}
+
+/**
+ * The server refused the username or password: the fix is the plugin's
+ * settings above, so Sync now — refused the same way until they change —
+ * is not offered.
+ */
 export const FailedCredentialsRefused: Story = {
   args: { status: transportFailure(ERR_SYNC_UNAUTHORIZED) },
+  play: (context) => offersSyncNow(context, false),
 };
 
-/** The plugin's server settings changed after connecting: reconnect to adopt them. */
+/** The plugin's server settings changed after connecting: reconnect to adopt them; Sync now can't. */
 export const FailedServerSettingsChanged: Story = {
   args: { status: transportFailure(ERR_SYNC_TRANSPORT_MISMATCH) },
+  play: (context) => offersSyncNow(context, false),
 };
 
 /** Too many requests for now (the server's limit or the app's on the plugin): wait, then Sync now. */
 export const FailedRateLimited: Story = {
   args: { status: transportFailure(ERR_SYNC_RATE_LIMITED) },
+  play: (context) => offersSyncNow(context, true),
 };
 
 /** Not connected, the connect dialog open on a transport whose check answers with `probe`. */

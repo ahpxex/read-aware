@@ -58,17 +58,13 @@ function readEngineGlobal(): EngineAPI | undefined {
 }
 
 /**
- * The engine, loaded once. A failure is not remembered: the next open (or the
- * idle warmup) retries with a fresh script tag instead of replaying the rejection.
+ * The loader script, injected once. A failure is not remembered: the next open
+ * (or the idle warmup) retries with a fresh script tag instead of replaying
+ * the rejection.
  */
-const loadEngine = rememberedRead(
+const injectEngine = rememberedRead(
   () =>
     new Promise<EngineAPI>((resolve, reject) => {
-      const existing = readEngineGlobal();
-      if (existing) {
-        resolve(existing);
-        return;
-      }
       const script = document.createElement("script");
       script.type = "module";
       script.src = FOLIATE_LOADER_URL;
@@ -81,6 +77,17 @@ const loadEngine = rememberedRead(
       document.head.append(script);
     }),
 );
+
+/**
+ * The engine: the global its loader hangs, read each time, and the loader
+ * injected only while there is none. Remembering the first engine read would
+ * hold on to whatever stood in it then — an engine a test (or the headless
+ * shell) installed for its own run and has since taken away.
+ */
+function loadEngine(): Promise<EngineAPI> {
+  const existing = readEngineGlobal();
+  return existing ? Promise.resolve(existing) : injectEngine();
+}
 
 export async function loadContentNavigation(): Promise<
   Pick<

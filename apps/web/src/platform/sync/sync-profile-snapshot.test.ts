@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import type { SyncProfile } from "./sync-store";
 
 // The Tauri IPC boundary: the profile lives in the shell's database.
@@ -10,32 +11,19 @@ let stored: SyncProfile = {
   lastPullAt: null,
 };
 let reads = 0;
-const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell;
 beforeAll(() => {
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        transformCallback: () => 1,
-        invoke: async (command: string, args: { profile?: SyncProfile }) => {
-          if (command === "sync_profile_get") {
-            reads++;
-            return { ...stored };
-          }
-          if (command === "sync_profile_set") {
-            stored = { ...args.profile! };
-            return null;
-          }
-          throw new Error(`unexpected command ${command}`);
-        },
-      },
-    },
-  });
+  native = installNativeShell()
+    .answer("sync_profile_get", () => {
+      reads++;
+      return { ...stored };
+    })
+    .answer("sync_profile_set", (args: { profile: SyncProfile }) => {
+      stored = { ...args.profile };
+      return null;
+    });
 });
-afterAll(() => {
-  if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-  else Reflect.deleteProperty(globalThis, "window");
-});
+afterAll(() => native.restore());
 
 test("every view of the sync profile sees one snapshot, updated by the write that changes it", async () => {
   const store = await import("./sync-store");

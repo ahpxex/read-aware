@@ -1,14 +1,13 @@
 import { actorCause, causalActor, eventCause } from "../domain-actor";
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import type { SyncEngine } from "./sync-engine";
 import type { RelayClient } from "./relay-client";
 
 if (process.env.SYNC_BACKUP_PROOF === "1") {
-  const commands: string[] = [],
-    order: string[] = [],
+  const order: string[] = [],
     blobs = new Map<string, ArrayBuffer>();
   let commitGate: Promise<void> | undefined;
-  let failSecretDelete = false;
   let coverBacklog: Array<{ bookId: string; coverBlobKey: string }> = [];
   let exportSources: string[] = [],
     planGate: Promise<void> | undefined,
@@ -27,71 +26,76 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
   });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      setTimeout,
-      clearTimeout,
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: {
-        transformCallback: () => 1,
-        invoke: async (command: string, args: any) => {
-          commands.push(command);
-          if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
-          if (command === "plugin:dialog|open") return "/synthetic/source.age";
-          if (command === "backup_export_sources") return exportSources;
-          if (command === "backup_export_write") return true;
-          if (command === "backup_export_capture") {
-            order.push("backup-read");
-            return { taskId: args.taskId, format: 2 };
-          }
-          if (command === "backup_import_open")
-            return {
-              taskId: args.taskId,
-              format: 2,
-              schemaVersion: 1,
-              tables: {},
-              events: 0,
-              blobs: 0,
-              credentials: 0,
-              pluginPrograms: 0,
-            };
-          if (command === "backup_import_plan") {
-            planEntered = true;
-            await planGate;
-            return {
-              taskId: args.taskId,
-              newEvents: 0,
-              existingEvents: 0,
-              conflictingEvents: 0,
-              tables: {},
-              files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
-              pluginPrograms: 0,
-            };
-          }
-          if (command === "secret_delete" && failSecretDelete) throw { code: "db/locked" };
-          if (command === "sync_profile_get") return profile;
-          if (command === "library_cover_backlog") return coverBacklog;
-          if (["secret_keys", "restored_credentials_pending", "reading_sessions_pending"].includes(command)) return [];
-          if (command === "sync_outbox_counts") return { events: 0, blobs: 0 };
-          if (command === "local_device_get")
-            return { deviceId: "sync-backup", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "get_blob") return blobs.get(args.key) ?? new ArrayBuffer(0);
-          if (command === "get_blob_info")
-            return blobs.has(args.key) ? { byteSize: blobs.get(args.key)!.byteLength } : null;
-          if (command === "commit_events") {
-            await commitGate;
-            return { appended: args.events.length, applied: args.events.length };
-          }
-          // A roaming KV write commits its preference event in the same transaction.
-          if (command === "set_kv_batch" && args.events?.length) {
-            await commitGate;
-            return;
-          }
-          return undefined;
-        },
-      },
-    },
+    value: { crypto, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell()
+    .answer("backup_export_choose_destination", "/synthetic/backup.age")
+    .answer("plugin:dialog|open", "/synthetic/source.age")
+    .answer("backup_export_sources", () => exportSources)
+    .answer("backup_export_write", true)
+    .answer("backup_export_capture", (args: any) => {
+      order.push("backup-read");
+      return { taskId: args.taskId, format: 2 };
+    })
+    .answer("backup_import_open", (args: any) => ({
+      taskId: args.taskId,
+      format: 2,
+      schemaVersion: 1,
+      tables: {},
+      events: 0,
+      blobs: 0,
+      credentials: 0,
+      pluginPrograms: 0,
+    }))
+    // A task that ends early (a cancelled import, a superseded export) is let go.
+    .answer("backup_export_cancel", null)
+    .answer("backup_import_cancel", null)
+    .answer("backup_import_plan", async (args: any) => {
+      planEntered = true;
+      await planGate;
+      return {
+        taskId: args.taskId,
+        newEvents: 0,
+        existingEvents: 0,
+        conflictingEvents: 0,
+        tables: {},
+        files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
+        pluginPrograms: 0,
+      };
+    })
+    .answer("secret_set", null)
+    .answer("secret_delete", null)
+    .answer("sync_profile_get", () => profile)
+    .answer("sync_profile_set", null)
+    .answer("sync_adopt_account", false)
+    // A new connection republishes the credentials kept on this device.
+    .answer("restored_credentials_enqueue_current", null)
+    .answer("library_cover_backlog", () => coverBacklog)
+    .answer("secret_keys", [])
+    .answer("restored_credentials_pending", [])
+    .answer("reading_sessions_pending", [])
+    // What a finished cycle reloads: the reading time and the fonts removed elsewhere.
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("user_fonts_removal_backlog", [])
+    .answer("user_font_blob_backlog", [])
+    .answer("sync_outbox_counts", { events: 0, blobs: 0 })
+    .answer("local_device_get", { deviceId: "sync-backup", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("get_blob", (args: any) => blobs.get(args.key) ?? new ArrayBuffer(0))
+    .answer("get_blob_info", (args: any) =>
+      blobs.has(args.key) ? { byteSize: blobs.get(args.key)!.byteLength } : null,
+    )
+    .answer("commit_events", async (args: any) => {
+      await commitGate;
+      return { appended: args.events.length, applied: args.events.length };
+    })
+    .answer("set_kv", null)
+    // A roaming KV write commits its preference event in the same transaction.
+    .answer("set_kv_batch", async (args: any) => {
+      if (args.events?.length) await commitGate;
+      return null;
+    });
+  afterAll(() => native.restore());
+  const commands = () => native.calls.map((call) => call.command);
   const engineModule = await import("./sync-engine");
   const roaming = await import("../roaming-preferences");
   const dedupe = await import("../book-dedupe");
@@ -217,7 +221,7 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
     });
     // The destination dialog settles before the export reserves sync admission.
     await Bun.sleep(0);
-    expect(commands).toContain("backup_export_choose_destination");
+    expect(commands()).toContain("backup_export_choose_destination");
     const laterCycle = scheduler.syncNow(),
       laterBlob = scheduler.fetchRemoteBlob("later");
     try {
@@ -282,7 +286,7 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
       await hold.promise;
     });
     await Bun.sleep(0);
-    const before = commands.filter((command) => command === "secret_set").length;
+    const before = commands().filter((command) => command === "secret_set").length;
     const origin = causalActor("user");
     const connect = scheduler.persistConnection(
       {
@@ -293,12 +297,12 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
       origin,
     );
     await Bun.sleep(0);
-    expect(commands.filter((command) => command === "secret_set")).toHaveLength(before);
+    expect(commands().filter((command) => command === "secret_set")).toHaveLength(before);
     hold.resolve();
     await paused;
     await connect;
     expect(eventCause(scheduler.getSyncStatusSnapshot())).toEqual(actorCause(origin));
-    expect(commands.filter((command) => command === "secret_set")).toHaveLength(before + 2);
+    expect(commands().filter((command) => command === "secret_set")).toHaveLength(before + 2);
     const count = downloads.length;
     await expect(escaped!("outside")).rejects.toMatchObject({ code: "backup/busy" });
     expect(downloads).toHaveLength(count);
@@ -368,14 +372,14 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
   test("disconnect waits for credential deletion and cannot claim profile teardown after a failed delete", async () => {
     const relayModule = await import("./relay-client");
     const relay = spyOn(relayModule, "createRelayClient").mockReturnValue({ logout: async () => {} } as RelayClient);
-    const before = commands.filter((command) => command === "sync_profile_set").length;
-    failSecretDelete = true;
+    const before = commands().filter((command) => command === "sync_profile_set").length;
+    native.fail("secret_delete", "db/locked", "database is locked");
     try {
       await expect(scheduler.disconnectSync()).rejects.toMatchObject({ code: "db/locked" });
-      expect(commands.filter((command) => command === "sync_profile_set")).toHaveLength(before);
+      expect(commands().filter((command) => command === "sync_profile_set")).toHaveLength(before);
       expect(await scheduler.withSyncBackup(async () => "released")).toBe("released");
     } finally {
-      failSecretDelete = false;
+      native.answer("secret_delete", null);
       relay.mockRestore();
     }
   });

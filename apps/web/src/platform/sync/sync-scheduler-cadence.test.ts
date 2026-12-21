@@ -7,7 +7,8 @@
  * means to, so "nothing was scheduled" and "it ran without waiting" are both
  * observable.
  */
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import type { DomainEventDraft } from "../domain-events";
 import type { SyncEngine } from "./sync-engine";
 
@@ -69,25 +70,25 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
         if (typeof id === "number") pendingTimers.delete(id);
       },
       ...target(windowHandlers),
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string) => {
-          if (command === "sync_profile_get") return profile;
-          if (
-            [
-              "secret_keys",
-              "restored_credentials_pending",
-              "reading_sessions_pending",
-              "library_cover_backlog",
-            ].includes(command)
-          )
-            return [];
-          if (command === "sync_outbox_counts") return { events: 0, blobs: 0 };
-          if (command === "local_device_get") return { deviceId: "cadence", lastHlcWallMs: null, lastHlcCounter: null };
-          return undefined;
-        },
-      },
+      crypto,
     },
   });
+  const native = installNativeShell()
+    .answer("sync_profile_get", () => profile)
+    .answer("secret_keys", [])
+    .answer("secret_set", null)
+    .answer("secret_delete", null)
+    // How this device names itself to the relay.
+    .answer("device_identity", { name: null, platform: "macos" })
+    // What a finished cycle reloads: the fonts removed elsewhere.
+    .answer("user_fonts_removal_backlog", [])
+    .answer("user_font_blob_backlog", [])
+    .answer("restored_credentials_pending", [])
+    .answer("reading_sessions_pending", [])
+    .answer("library_cover_backlog", [])
+    .answer("sync_outbox_counts", { events: 0, blobs: 0 })
+    .answer("local_device_get", { deviceId: "cadence", lastHlcWallMs: null, lastHlcCounter: null });
+  afterAll(() => native.restore());
 
   // ── The doorbell socket ────────────────────────────────────────────────────
   class FakeSocket {

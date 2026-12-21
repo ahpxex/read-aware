@@ -53,10 +53,15 @@ export function webdavError(status: number, method: string, url: string): Error 
   return code ? Object.assign(error, { code }) : error;
 }
 
-const networkError = (method: string, url: string, cause: unknown): Error =>
+/** The host's network service refusing a request for its own limits on this
+ *  plugin's traffic (requests per minute, concurrent requests): the server
+ *  was never asked, and waiting is what lets the next attempt through. */
+const HOST_LIMIT_CODES = new Set(["plugin/network-rate-limited", "plugin/network-busy"]);
+
+const networkError = (method: string, url: string, cause: unknown, causeCode: unknown): Error =>
   Object.assign(
     new Error(`webdav: ${method} ${url} failed: ${cause instanceof Error ? cause.message : String(cause)}`),
-    { code: "sync/network" },
+    { code: typeof causeCode === "string" && HOST_LIMIT_CODES.has(causeCode) ? "sync/rate-limited" : "sync/network" },
   );
 
 /** UTF-8-safe Basic credentials (btoa alone rejects non-Latin-1 passwords). */
@@ -138,7 +143,7 @@ export function createWebdavClient(options: WebdavClientOptions) {
       if (closed) throw closedError();
       const code = cause && typeof cause === "object" ? (cause as { code?: unknown }).code : undefined;
       if (code === "plugin/cancelled" || code === "plugin/unavailable") throw cause;
-      throw networkError(method, url, cause);
+      throw networkError(method, url, cause, code);
     } finally {
       clearTimeout(timer);
       requests.delete(controller);

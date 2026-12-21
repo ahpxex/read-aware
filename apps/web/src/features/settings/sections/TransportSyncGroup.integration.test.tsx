@@ -371,3 +371,24 @@ test("the plugin turned off: disconnecting on the Account page keeps the library
   const commands = new Set(app.native.calls.slice(before).map((call) => call.command));
   expect([...commands].filter((command) => !/^(sync_profile_|secret_|delete_kv$)/.test(command))).toEqual([]);
 }, 15_000);
+
+const RATE_LIMITED = "The sync server is limiting requests. Wait a moment, then press Sync now.";
+
+/** A folder whose other device synced `batches` times: one batch file each. */
+async function folderWithHistory(batches: number) {
+  const phone = server.peer("device-phone", ROOT);
+  await phone.publishKeys("correct horse battery");
+  for (let index = 0; index < batches; index += 1)
+    await phone.push([note(`note-${index}`, "device-phone", 1_000 + index)]);
+  return phone;
+}
+
+test("a folder needing more requests than the plugin may make in a minute: the status says to wait, not that the server is out of reach", async () => {
+  // Each batch file is one request; the host allows a plugin 120 a minute.
+  await folderWithHistory(130);
+  await openConnect();
+  await connectWith("Encryption passphrase", "correct horse battery");
+
+  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
+  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
+}, 15_000);

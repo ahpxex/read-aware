@@ -175,6 +175,19 @@ describe("client", () => {
     await expect(client.listChildren([])).rejects.toMatchObject({ code: "sync/server" });
   });
 
+  test("the host refusing a request for its own limits surfaces as rate limiting, not a dead server", async () => {
+    for (const code of ["plugin/network-rate-limited", "plugin/network-busy"]) {
+      const client = createWebdavClient({
+        baseUrl: BASE,
+        username: "u",
+        password: "p",
+        fetchFn: () => Promise.reject(Object.assign(new Error("budget exceeded"), { code })),
+        timeoutMs: 100,
+      });
+      await expect(client.get(["x"])).rejects.toMatchObject({ code: "sync/rate-limited" });
+    }
+  });
+
   test("a dead server surfaces as a coded network failure", async () => {
     const client = createWebdavClient({
       baseUrl: BASE,

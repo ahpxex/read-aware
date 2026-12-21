@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { useState } from "react";
-import { click, installDom, press, type TestDom } from "../tests/helpers/dom";
+import { installDom, type TestDom } from "../tests/helpers/dom";
 import { Popover } from "./Popover";
 import { Select } from "./Select";
 
@@ -16,11 +16,12 @@ const fonts = [
 ];
 
 function trigger() {
-  return dom.document.querySelector<HTMLButtonElement>("button[aria-label='Appearance']")!;
+  return dom.screen.getByRole("button", { name: "Appearance" });
 }
 
+/** The open panel, named by its trigger; null while closed. */
 function panel() {
-  return dom.document.querySelector<HTMLElement>("[role=dialog]");
+  return dom.screen.queryByRole("dialog", { name: "Appearance" });
 }
 
 test("picking an option in a Select inside the Popover chooses it and leaves the Popover open", async () => {
@@ -45,18 +46,18 @@ test("picking an option in a Select inside the Popover chooses it and leaves the
     );
   }
   await dom.render(<Appearance />);
-  await click(trigger());
-  await click(dom.document.querySelector("[role=combobox]")!);
-  const option = [...dom.document.querySelectorAll("[role=option]")].find((item) => item.textContent === "Sans")!;
+  await dom.user.click(trigger());
+  await dom.user.click(dom.screen.getByRole("combobox", { name: "Font" }));
+  const option = dom.screen.getByRole("option", { name: "Sans" });
   expect(panel()!.contains(option)).toBe(false);
 
-  await click(option);
+  await dom.user.click(option);
   expect(picked).toEqual(["sans"]);
   expect(panel()).not.toBeNull();
-  expect(dom.document.querySelector("[role=combobox]")!.textContent).toBe("Sans");
+  expect(dom.screen.getByRole("combobox", { name: "Font" }).textContent).toBe("Sans");
 
   // A press that is really outside still dismisses it.
-  await click(dom.document.body);
+  await dom.user.click(dom.document.body);
   expect(panel()).toBeNull();
 });
 
@@ -79,13 +80,13 @@ test("a header popover right-aligned to a trigger near the left edge is moved to
       <p>Panel</p>
     </Popover>,
   );
-  await click(trigger());
+  await dom.user.click(trigger());
   const wrapper = panel()!.parentElement!;
   expect(wrapper.getBoundingClientRect().left).toBe(8);
   expect(wrapper.style.right).toBe(`${-(8 - (triggerRight - width))}px`);
 });
 
-test("the trigger is a button whose aria-expanded follows the panel and whose aria-controls names it", async () => {
+test("the trigger is a button whose aria-expanded follows the panel, whose aria-controls names it, and which names it", async () => {
   await dom.render(
     <Popover trigger="Aa" triggerLabel="Appearance">
       <p>Panel</p>
@@ -95,14 +96,14 @@ test("the trigger is a button whose aria-expanded follows the panel and whose ar
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   expect(trigger().hasAttribute("aria-controls")).toBe(false);
 
-  await click(trigger());
+  await dom.user.click(trigger());
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   expect(trigger().getAttribute("aria-controls")).toBe(panel()!.id);
   expect(panel()!.id).not.toBe("");
 
   // Escape closes it and hands focus back to the trigger.
-  panel()!.querySelector("p")!.focus();
-  await press(dom.document.body, "Escape");
+  await dom.user.click(dom.screen.getByText("Panel"));
+  await dom.user.keyboard("{Escape}");
   expect(panel()).toBeNull();
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   expect(dom.document.activeElement).toBe(trigger());

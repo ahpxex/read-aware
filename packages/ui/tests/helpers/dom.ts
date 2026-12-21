@@ -2,6 +2,14 @@
 // the shared controls read, and removed again by `cleanup`. Mirrors how the
 // apps/web suites install their own window per test (see
 // react-dom-browser.ts for why none stays installed between files).
+//
+// Tests find what they check the way a reader does, through Testing Library:
+// `screen` queries the page by role and accessible name, and `user` acts on
+// it with real event sequences. The React flavour is imported for the act()
+// wrapping it gives every query and event; its `screen` and its automatic
+// cleanup are not used, since each test has its own window (`pure`).
+import { within, type BoundFunctions, type queries } from "@testing-library/react/pure";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { JSDOM, type DOMWindow } from "jsdom";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -9,6 +17,10 @@ import { createRoot, type Root } from "react-dom/client";
 export type TestDom = {
   window: DOMWindow;
   document: Document;
+  /** Testing Library's queries over the page (`getByRole`, `findByText`, …). */
+  screen: BoundFunctions<typeof queries>;
+  /** A user acting on this page: clicks, typing, keys, pointer moves. */
+  user: UserEvent;
   /** Renders into the page's root element inside `act`. */
   render(node: ReactNode): Promise<void>;
   /** Unmounts, closes the window and restores every global it replaced. */
@@ -65,6 +77,8 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
   return {
     window,
     document: window.document,
+    screen: within(window.document.body),
+    user: userEvent.setup({ document: window.document }),
     async render(node) {
       root ??= createRoot(window.document.getElementById("root")!);
       const target = root;

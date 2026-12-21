@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { click, installDom, type TestDom } from "../tests/helpers/dom";
+import { installDom, type TestDom } from "../tests/helpers/dom";
 import { Accordion } from "./Accordion";
 
 let dom: TestDom;
@@ -20,29 +20,38 @@ test("a collapsed Accordion panel stays out of the tab order and the accessibili
       ]}
     />,
   );
-  const triggers = [...dom.document.querySelectorAll<HTMLElement>("button[aria-controls]")];
-  const panelOf = (trigger: HTMLElement) => dom.document.getElementById(trigger.getAttribute("aria-controls")!)!;
+  const trigger = (name: string) => dom.screen.getByRole("button", { name });
+  const triggers = [trigger("Fonts"), trigger("Layout")];
+  // A hidden element has no accessible name to query by, so the collapsed
+  // panels are taken in order; each one's name is checked once it opens.
+  const panels = dom.screen.getAllByRole("region", { hidden: true });
   const state = () =>
-    triggers.map((trigger) => [
-      trigger.getAttribute("aria-expanded"),
-      panelOf(trigger).getAttribute("aria-hidden"),
-      panelOf(trigger).hasAttribute("inert"),
+    triggers.map((button, i) => [
+      button.getAttribute("aria-expanded"),
+      panels[i].getAttribute("aria-hidden"),
+      panels[i].hasAttribute("inert"),
     ]);
+  expect(triggers.map((button) => button.getAttribute("aria-controls"))).toEqual(panels.map((panel) => panel.id));
   expect(state()).toEqual([
     ["false", "true", true],
     ["false", "true", true],
   ]);
-  expect(panelOf(triggers[0]).getAttribute("aria-labelledby")).toBe(triggers[0].id);
+  expect(dom.screen.queryByRole("region")).toBeNull();
+  expect(dom.screen.queryByRole("button", { name: "Import font" })).toBeNull();
 
-  await click(triggers[0]);
+  await dom.user.click(trigger("Fonts"));
   expect(state()).toEqual([
     ["true", "false", false],
     ["false", "true", true],
   ]);
+  expect(dom.screen.getByRole("region", { name: "Fonts" })).toBe(panels[0]);
+  expect(dom.screen.getByRole("button", { name: "Import font" })).toBeDefined();
   // Single mode: opening another closes the first.
-  await click(triggers[1]);
+  await dom.user.click(trigger("Layout"));
   expect(state()).toEqual([
     ["false", "true", true],
     ["true", "false", false],
   ]);
+  expect(dom.screen.getByRole("region", { name: "Layout" })).toBe(panels[1]);
+  expect(dom.screen.queryByRole("button", { name: "Import font" })).toBeNull();
 });

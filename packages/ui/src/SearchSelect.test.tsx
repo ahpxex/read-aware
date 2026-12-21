@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { click, installDom, placeAt, wait, type TestDom } from "../tests/helpers/dom";
+import { fireEvent } from "@testing-library/react/pure";
+import { installDom, placeAt, wait, type TestDom } from "../tests/helpers/dom";
 import { SearchSelect } from "./SearchSelect";
 
 let dom: TestDom;
@@ -30,15 +31,17 @@ test("an on-screen keyboard covering the trigger keeps the picker open; a scroll
     clientWidth: { configurable: true, value: 400 },
     clientHeight: { configurable: true, value: 800 },
   });
-  const trigger = dom.document.querySelector<HTMLElement>("button[aria-haspopup=dialog]")!;
+  // Named by its label and the current value.
+  const trigger = dom.screen.getByRole("button", { name: "Model Model A" });
+  expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   placeAt(trigger, { top: 600, left: 16, width: 368, height: 32 });
-  const picker = () => dom.document.querySelector("[role=dialog][aria-label=Model]");
+  const picker = () => dom.screen.queryByRole("dialog", { name: "Model" });
   const scrolledIntoView: unknown[] = [];
   trigger.scrollIntoView = (options?: boolean | ScrollIntoViewOptions) => {
     scrolledIntoView.push(options);
   };
 
-  await click(trigger);
+  await dom.user.click(trigger);
   await wait(30);
   expect(picker()).not.toBeNull();
 
@@ -53,14 +56,15 @@ test("an on-screen keyboard covering the trigger keeps the picker open; a scroll
   expect(scrolledIntoView).toContainEqual({ block: "nearest", inline: "nearest" });
 
   // Scrolling while the trigger is still visible leaves the picker open.
+  // (fireEvent dispatches inside act: a scroll can close the picker synchronously.)
   placeAt(trigger, { top: 200, left: 16, width: 368, height: 32 });
-  scroller.dispatchEvent(new dom.window.Event("scroll"));
+  fireEvent.scroll(scroller);
   await wait(30);
   expect(picker()).not.toBeNull();
 
   // A scroll that carries the trigger out of its scroller detaches the panel: it closes.
   placeAt(trigger, { top: -60, left: 16, width: 368, height: 32 });
-  scroller.dispatchEvent(new dom.window.Event("scroll"));
+  fireEvent.scroll(scroller);
   await wait(30);
   expect(picker()).toBeNull();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");

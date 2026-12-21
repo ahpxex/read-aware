@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { click, installDom, placeAt, press, type TestDom } from "../tests/helpers/dom";
+import { installDom, placeAt, type TestDom } from "../tests/helpers/dom";
 import { DropdownMenu } from "./DropdownMenu";
 import { Select } from "./Select";
 
@@ -12,7 +12,11 @@ afterEach(() => dom.cleanup());
 const noop = () => {};
 
 function menu() {
-  return dom.document.querySelector<HTMLElement>("[role=menu]");
+  return dom.screen.queryByRole("menu");
+}
+
+function menuItem(name: string) {
+  return dom.screen.getByRole("menuitem", { name });
 }
 
 test("a press in body-portaled floating UI opened from the menu leaves the menu open", async () => {
@@ -33,17 +37,18 @@ test("a press in body-portaled floating UI opened from the menu leaves the menu 
       />
     </>,
   );
-  await click(dom.document.querySelector("button[aria-haspopup=menu]")!);
+  await dom.user.click(dom.screen.getByRole("button", { name: "Actions" }));
   expect(menu()).not.toBeNull();
-  // Opened from the keyboard, as a menu item would open it: no press lands outside.
-  await press(dom.document.querySelector("[role=combobox]")!, "ArrowDown");
-  const option = [...dom.document.querySelectorAll("[role=option]")].find((item) => item.textContent === "Finished")!;
+  // Opened from the keyboard, as a menu item would open it: no press lands
+  // outside. Focus is moved there directly, since a click or Tab would close the menu.
+  dom.screen.getByRole("combobox", { name: "Shelf" }).focus();
+  await dom.user.keyboard("{ArrowDown}");
 
-  await click(option);
+  await dom.user.click(dom.screen.getByRole("option", { name: "Finished" }));
   expect(picked).toEqual(["finished"]);
   expect(menu()).not.toBeNull();
 
-  await click(dom.document.body);
+  await dom.user.click(dom.document.body);
   expect(menu()).toBeNull();
 });
 
@@ -59,21 +64,24 @@ test("a menu that does not fit below its trigger flips up, capped to the room ab
   const items = [{ label: "Rename", onClick: noop }];
   await dom.render(
     <>
-      <DropdownMenu className="near-bottom" trigger={<span>Actions</span>} items={items} />
-      <DropdownMenu className="pinned" side="bottom" trigger={<span>More</span>} items={items} />
+      <DropdownMenu trigger={<span>Actions</span>} items={items} />
+      <DropdownMenu side="bottom" trigger={<span>More</span>} items={items} />
     </>,
   );
-  // 768px window: both triggers end 40px above its bottom.
-  for (const name of ["near-bottom", "pinned"])
-    placeAt(dom.document.querySelector(`.${name}`)!, { top: 700, left: 100, width: 40, height: 28 });
+  const nearBottom = dom.screen.getByRole("button", { name: "Actions" });
+  const pinned = dom.screen.getByRole("button", { name: "More" });
+  // 768px window: both triggers end 40px above its bottom. The menu measures
+  // the wrapper around its trigger, which has no role of its own.
+  for (const trigger of [nearBottom, pinned])
+    placeAt(trigger.parentElement!, { top: 700, left: 100, width: 40, height: 28 });
 
-  await click(dom.document.querySelector(".near-bottom > button")!);
+  await dom.user.click(nearBottom);
   let wrapper = menu()!.parentElement!;
   expect(wrapper.classList.contains("bottom-full")).toBe(true);
   expect(wrapper.style.maxHeight).toBe(`${700 - 16}px`);
 
   // An explicit side is kept, and the menu scrolls inside the room it has.
-  await click(dom.document.querySelector(".pinned > button")!);
+  await dom.user.click(pinned);
   wrapper = menu()!.parentElement!;
   expect(wrapper.classList.contains("top-full")).toBe(true);
   expect(wrapper.style.maxHeight).toBe(`${768 - 728 - 16}px`);
@@ -89,49 +97,57 @@ test("the keyboard opens the menu, moves a roving focus over its enabled items, 
       items={[item("Open"), item("Rename"), item("Export", true), item("Remove")]}
     />,
   );
-  const trigger = dom.document.querySelector<HTMLElement>("[aria-haspopup=menu]")!;
+  const trigger = dom.screen.getByRole("button", { name: "Book actions" });
   expect(trigger.tagName).toBe("BUTTON");
+  expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  trigger.focus();
+  await dom.user.tab();
+  expect(dom.document.activeElement).toBe(trigger);
 
-  const focused = () => dom.document.activeElement?.textContent;
+  // Whether the page saw each key as consumed: Escape must not also reach a
+  // dialog or page handler behind the menu.
+  const consumed: boolean[] = [];
+  dom.window.addEventListener("keydown", (event) => consumed.push(event.defaultPrevented));
+  const focused = () => dom.document.activeElement;
   const tabStops = () =>
-    [...menu()!.querySelectorAll<HTMLElement>("[role=menuitem]")]
+    dom.screen
+      .getAllByRole("menuitem")
       .filter((el) => el.tabIndex === 0)
       .map((el) => el.textContent);
 
-  await press(trigger, "ArrowDown");
+  await dom.user.keyboard("{ArrowDown}");
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(trigger.getAttribute("aria-controls")).toBe(menu()!.id);
-  expect(focused()).toBe("Open");
+  expect(focused()).toBe(menuItem("Open"));
   expect(tabStops()).toEqual(["Open"]);
 
-  await press(dom.document.activeElement!, "ArrowDown");
-  expect(focused()).toBe("Rename");
+  await dom.user.keyboard("{ArrowDown}");
+  expect(focused()).toBe(menuItem("Rename"));
   // The disabled item is skipped.
-  await press(dom.document.activeElement!, "ArrowDown");
-  expect(focused()).toBe("Remove");
-  await press(dom.document.activeElement!, "ArrowDown");
-  expect(focused()).toBe("Open");
-  await press(dom.document.activeElement!, "ArrowUp");
-  expect(focused()).toBe("Remove");
-  await press(dom.document.activeElement!, "Home");
-  expect(focused()).toBe("Open");
-  await press(dom.document.activeElement!, "End");
-  expect(focused()).toBe("Remove");
+  await dom.user.keyboard("{ArrowDown}");
+  expect(focused()).toBe(menuItem("Remove"));
+  await dom.user.keyboard("{ArrowDown}");
+  expect(focused()).toBe(menuItem("Open"));
+  await dom.user.keyboard("{ArrowUp}");
+  expect(focused()).toBe(menuItem("Remove"));
+  await dom.user.keyboard("{Home}");
+  expect(focused()).toBe(menuItem("Open"));
+  await dom.user.keyboard("{End}");
+  expect(focused()).toBe(menuItem("Remove"));
   expect(tabStops()).toEqual(["Remove"]);
 
-  const escape = await press(dom.document.activeElement!, "Escape");
-  expect(escape.defaultPrevented).toBe(true);
+  consumed.length = 0;
+  await dom.user.keyboard("{Escape}");
+  expect(consumed).toEqual([true]);
   expect(menu()).toBeNull();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(dom.document.activeElement).toBe(trigger);
   expect(chosen).toEqual([]);
 
   // ArrowUp opens on the last item; choosing an item runs it, closes and refocuses the trigger.
-  await press(trigger, "ArrowUp");
-  expect(focused()).toBe("Remove");
-  await click(dom.document.activeElement!);
+  await dom.user.keyboard("{ArrowUp}");
+  expect(focused()).toBe(menuItem("Remove"));
+  await dom.user.click(menuItem("Remove"));
   expect(chosen).toEqual(["Remove"]);
   expect(menu()).toBeNull();
   expect(dom.document.activeElement).toBe(trigger);

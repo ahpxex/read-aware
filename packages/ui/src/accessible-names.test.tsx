@@ -17,16 +17,14 @@ test("a Tooltip describes its trigger", async () => {
       <button type="button">Bookmark</button>
     </Tooltip>,
   );
-  const trigger = dom.document.querySelector("button")!;
-  const tooltip = dom.document.querySelector("[role=tooltip]")!;
+  const tooltip = dom.screen.getByRole("tooltip", { name: "Add a bookmark" });
   expect(tooltip.id).not.toBe("");
-  expect(trigger.getAttribute("aria-describedby")).toBe(tooltip.id);
-  expect(tooltip.textContent).toBe("Add a bookmark");
+  expect(dom.screen.getByRole("button", { name: "Bookmark", description: "Add a bookmark" })).toBeDefined();
 });
 
 test("a Tag's remove button is named for its tag", async () => {
   await dom.render(<Tag onRemove={() => {}}>Fiction</Tag>);
-  expect(dom.document.querySelector("button")!.getAttribute("aria-label")).toBe("Remove Fiction");
+  expect(dom.screen.getByRole("button", { name: "Remove Fiction" })).toBeDefined();
 });
 
 test("a Progress without a label still has an accessible name", async () => {
@@ -36,7 +34,8 @@ test("a Progress without a label still has an accessible name", async () => {
       <Progress value={40} label="Import" />
     </>,
   );
-  const bars = [...dom.document.querySelectorAll("[role=progressbar]")];
-  expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(["Progress", "Import"]);
-  expect(bars[0].getAttribute("aria-valuenow")).toBe("40");
+  expect(dom.screen.getAllByRole("progressbar")).toEqual([
+    dom.screen.getByRole("progressbar", { name: "Progress", value: { now: 40 } }),
+    dom.screen.getByRole("progressbar", { name: "Import" }),
+  ]);
 });

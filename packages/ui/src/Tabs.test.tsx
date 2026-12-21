@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { installDom, press, type TestDom } from "../tests/helpers/dom";
+import { installDom, type TestDom } from "../tests/helpers/dom";
 import { Tabs } from "./Tabs";
 
 let dom: TestDom;
@@ -11,52 +11,63 @@ afterEach(() => dom.cleanup());
 const items = ["One", "Two", "Three"].map((label) => ({ label, content: <p>{label} panel</p> }));
 
 function tabs() {
-  return [...dom.document.querySelectorAll<HTMLElement>("[role=tab]")];
+  return dom.screen.getAllByRole("tab");
+}
+
+function tab(name: string) {
+  return dom.screen.getByRole("tab", { name });
 }
 
 function selected() {
-  return tabs()
-    .filter((tab) => tab.getAttribute("aria-selected") === "true")
-    .map((tab) => tab.textContent);
+  return dom.screen.getAllByRole("tab", { selected: true }).map((tab) => tab.textContent);
 }
 
 test("arrow keys, Home and End move selection and focus along the roving tab strip, wrapping at the ends", async () => {
   await dom.render(<Tabs items={items} ariaLabel="Sections" />);
+  expect(dom.screen.getByRole("tablist", { name: "Sections" })).toBeDefined();
   // A roving tabindex: only the active tab is in the tab order, so the keys
   // are the only way a keyboard reaches the others.
   expect(tabs().map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
-  tabs()[0].focus();
+  await dom.user.tab();
+  expect(dom.document.activeElement).toBe(tab("One"));
 
-  await press(dom.document.activeElement!, "ArrowRight");
+  await dom.user.keyboard("{ArrowRight}");
   expect(selected()).toEqual(["Two"]);
-  expect(dom.document.activeElement).toBe(tabs()[1]);
+  expect(dom.document.activeElement).toBe(tab("Two"));
   expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
 
-  await press(dom.document.activeElement!, "End");
+  await dom.user.keyboard("{End}");
   expect(selected()).toEqual(["Three"]);
-  expect(dom.document.activeElement).toBe(tabs()[2]);
+  expect(dom.document.activeElement).toBe(tab("Three"));
 
-  await press(dom.document.activeElement!, "ArrowRight");
+  await dom.user.keyboard("{ArrowRight}");
   expect(selected()).toEqual(["One"]);
-  expect(dom.document.activeElement).toBe(tabs()[0]);
+  expect(dom.document.activeElement).toBe(tab("One"));
 
-  await press(dom.document.activeElement!, "ArrowLeft");
+  await dom.user.keyboard("{ArrowLeft}");
   expect(selected()).toEqual(["Three"]);
-  expect(dom.document.activeElement).toBe(tabs()[2]);
+  expect(dom.document.activeElement).toBe(tab("Three"));
 
-  await press(dom.document.activeElement!, "Home");
+  await dom.user.keyboard("{Home}");
   expect(selected()).toEqual(["One"]);
-  expect(dom.document.activeElement).toBe(tabs()[0]);
-  // The panels follow: only the active one is shown.
-  const panels = [...dom.document.querySelectorAll<HTMLElement>("[role=tabpanel]")];
+  expect(dom.document.activeElement).toBe(tab("One"));
+  // The panels follow: only the active one is shown, named by its tab.
+  const panels = dom.screen.getAllByRole("tabpanel", { hidden: true });
   expect(panels.map((panel) => panel.hidden)).toEqual([false, true, true]);
-  expect(panels[0].getAttribute("aria-labelledby")).toBe(tabs()[0].id);
+  expect(dom.screen.getAllByRole("tabpanel")).toEqual([panels[0]]);
+  expect(dom.screen.getByRole("tabpanel", { name: "One" })).toBe(panels[0]);
 });
 
 test("a key the strip does not own is left to the page", async () => {
   await dom.render(<Tabs items={items} ariaLabel="Sections" />);
-  tabs()[0].focus();
-  const event = await press(tabs()[0], "ArrowDown");
-  expect(event.defaultPrevented).toBe(false);
+  await dom.user.tab();
+  expect(dom.document.activeElement).toBe(tab("One"));
+  // Nothing the page can see changes, so the test reads whether the strip
+  // consumed the key (a page scroll or shortcut would still get it).
+  const consumed: boolean[] = [];
+  dom.window.addEventListener("keydown", (event) => consumed.push(event.defaultPrevented));
+  await dom.user.keyboard("{ArrowDown}");
+  expect(consumed).toEqual([false]);
   expect(selected()).toEqual(["One"]);
+  expect(dom.document.activeElement).toBe(tab("One"));
 });

@@ -10,14 +10,9 @@ afterEach(() => dom.cleanup());
 
 const noop = () => {};
 
+/** The open dialogs, including one still leaving (hidden ones too). */
 function dialogs() {
-  return [...dom.document.querySelectorAll<HTMLElement>("[role=dialog]")];
-}
-
-function accessibleName(element: HTMLElement): string | null {
-  const labelledBy = element.getAttribute("aria-labelledby");
-  if (labelledBy) return dom.document.getElementById(labelledBy)?.textContent ?? null;
-  return element.getAttribute("aria-label");
+  return dom.screen.queryAllByRole("dialog", { hidden: true });
 }
 
 test("an open Dialog is a modal dialog named by its title, or by aria-label without one", async () => {
@@ -31,11 +26,12 @@ test("an open Dialog is a modal dialog named by its title, or by aria-label with
       </Dialog>
     </>,
   );
-  const [titled, labelled] = dialogs();
+  // Settled: each has run its enter frame.
+  await wait(60);
+  const titled = dom.screen.getByRole("dialog", { name: "Delete book" });
   expect(titled.getAttribute("aria-modal")).toBe("true");
-  expect(accessibleName(titled)).toBe("Delete book");
   expect(titled.hasAttribute("aria-label")).toBe(false);
-  expect(accessibleName(labelled)).toBe("Book details");
+  expect(dom.screen.getByRole("dialog", { name: "Book details" })).toBeDefined();
 });
 
 test("the Dialog animates in, takes focus, and after closing animates out and unmounts", async () => {
@@ -51,7 +47,7 @@ test("the Dialog animates in, takes focus, and after closing animates out and un
   expect(dialogs()).toEqual([]);
 
   await render(true);
-  const panel = dialogs()[0];
+  const panel = dom.screen.getByRole("dialog", { name: "Delete book", hidden: true });
   await wait(60);
   expect(panel.classList.contains("opacity-100")).toBe(true);
   expect(dom.document.activeElement).toBe(panel);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { click, installDom, type TestDom } from "../tests/helpers/dom";
+import { installDom, type TestDom } from "../tests/helpers/dom";
 import { DateField } from "./DateField";
 
 let dom: TestDom;
@@ -8,32 +8,26 @@ beforeEach(() => {
 });
 afterEach(() => dom.cleanup());
 
-const combobox = (name: string) =>
-  dom.document.querySelector<HTMLElement>(`[role=combobox][aria-label="Date — ${name}"]`)!;
+const combobox = (part: string) => dom.screen.getByRole("combobox", { name: `Date — ${part}` });
 
 /** Opens one dropdown and returns the labels it offers. */
-async function offered(name: string): Promise<string[]> {
-  await click(combobox(name));
-  const labels = [...dom.document.querySelectorAll("[role=option]")].map((option) => option.textContent ?? "");
-  await click(combobox(name));
+async function offered(part: string): Promise<string[]> {
+  await dom.user.click(combobox(part));
+  const labels = dom.screen.getAllByRole("option").map((option) => option.textContent ?? "");
+  await dom.user.click(combobox(part));
   return labels;
 }
 
-async function pick(name: string, label: string) {
-  await click(combobox(name));
-  const option = [...dom.document.querySelectorAll("[role=option]")].find((entry) => entry.textContent === label)!;
-  await click(option);
+async function pick(part: string, label: string) {
+  await dom.user.click(combobox(part));
+  await dom.user.click(dom.screen.getByRole("option", { name: label }));
 }
 
 test("the three dropdowns are named from the shared copy unless a caller names them", async () => {
   await dom.render(<DateField label="Date" value="2027-03-14" locale="en-US" />);
-  expect([...dom.document.querySelectorAll("[role=combobox]")].map((box) => box.getAttribute("aria-label"))).toEqual([
-    "Date — Month",
-    "Date — Day",
-    "Date — Year",
-  ]);
+  expect(dom.screen.getAllByRole("combobox")).toEqual([combobox("Month"), combobox("Day"), combobox("Year")]);
   await dom.render(<DateField label="Date" value="2027-03-14" locale="en-US" yearLabel="Jahr" />);
-  expect(combobox("Jahr")).not.toBeNull();
+  expect(combobox("Jahr")).toBeDefined();
 });
 
 test("min and max bound the years and leave out months and days outside them", async () => {

@@ -140,6 +140,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   instance: the test answers them through Understudy's stand-ins, so open new
   dialogs through `apps/web/src/platform/native-dialog.ts` or, natively,
   `src-tauri/src/stand_ins.rs`.
+- Component tests find what they check by role and accessible name through
+  `dom.screen` and act on it through `dom.user` (Testing Library, bound to the
+  test's own window by `installDom`), not by CSS selectors or synthetic single
+  events; a selector is left only for what has no role, with a comment.
 - Respect the agreed implementation and acceptance phases. Deferred runtime
   acceptance stays pending; local checks do not close that boundary.
 - For documentation edits, validate facts and links. Check rendered layout or

@@ -8,7 +8,9 @@ beforeEach(() => {
 });
 afterEach(() => dom.cleanup());
 
-const panel = () => dom.document.querySelector<HTMLElement>("[data-testid=panel]")!;
+// Collapse is a bare wrapper with no role or name of its own (callers such as
+// Accordion add them), so the test id is the only handle on it.
+const panel = () => dom.screen.getByTestId("panel");
 const state = () => [panel().getAttribute("aria-hidden"), panel().hasAttribute("inert"), panel().textContent];
 
 test("a closed panel keeps its content but out of reach; opening hands it back", async () => {
@@ -18,6 +20,7 @@ test("a closed panel keeps its content but out of reach; opening hands it back",
     </Collapse>,
   );
   expect(state()).toEqual(["true", true, "Inside"]);
+  expect(dom.screen.queryByRole("button", { name: "Inside" })).toBeNull();
 
   await dom.render(
     <Collapse data-testid="panel" open>
@@ -25,6 +28,7 @@ test("a closed panel keeps its content but out of reach; opening hands it back",
     </Collapse>,
   );
   expect(state()).toEqual(["false", false, "Inside"]);
+  expect(dom.screen.getByRole("button", { name: "Inside" })).toBeDefined();
 });
 
 test("a lazy panel mounts its content on first opening and keeps it so closing can animate", async () => {

@@ -65,6 +65,24 @@ function model(reply: (request: ChatTurnRequest) => string): ChatTurnRequest[] {
   return requests;
 }
 
+/** A promise the test settles when it chooses: a native answer or a reply arriving late. */
+function deferred<T>() {
+  let settle!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => (settle = resolve));
+  return { promise, settle: (value: T) => act(async () => settle(value)) };
+}
+
+/** A model whose reply is held until the test releases it. */
+function heldModel() {
+  const reply = deferred<string>();
+  setChatTransport({
+    async *sendTurn() {
+      yield { type: "text", text: await reply.promise } satisfies ChatStreamChunk;
+    },
+  });
+  return reply;
+}
+
 async function openThread(threadId: string) {
   getDefaultStore().set(activeGlobalThreadAtom, threadId);
   await app.render(<AgentWorkspace />);
@@ -203,6 +221,37 @@ test("clearing a conversation takes its unsaved reply with it", async () => {
   );
   await waitUntil(() => app.screen.queryByText("Martin Fowler.") === null);
   expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+test("a read of the store that started before a save and lands after it does not make the next save repeat it", async () => {
+  const reply = heldModel();
+  app.native.answer("ai_chat_load", []);
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-stale-read");
+  // A change elsewhere starts a read; the store answers it late, with what it
+  // held before the question below was saved.
+  const stale = deferred<Row[]>();
+  app.native.answer("ai_chat_load", () => stale.promise);
+  await act(async () => emitAppEvent("conversations-changed", {}, "system"));
+
+  await send("Who wrote it?");
+  await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 1);
+  await stale.settle([]);
+  // From here the store holds what was saved; the deferred re-read reads it.
+  app.native.answer("ai_chat_load", [
+    row("thread-stale-read", 0, "user", "Who wrote it?"),
+    row("thread-stale-read", 1, "assistant", "Martin Fowler."),
+  ]);
+  await reply.settle("Martin Fowler.");
+
+  expect(await app.screen.findByText("Martin Fowler.")).toBeDefined();
+  // Each fact committed once: the question is not appended again, nor the
+  // conversation started twice.
+  expect(committed()).toEqual([
+    ["aiConversation.started", "thread-stale-read"],
+    ["aiMessage.appended", "Who wrote it?"],
+    ["aiMessage.appended", "Martin Fowler."],
+  ]);
 });
 
 /** Waits for the page to reach a state no single query names. */

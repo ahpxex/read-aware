@@ -115,6 +115,21 @@ const memoryStore = new Map<string, ChatMessage[]>();
 /** Ids of the event-covered (non-error) messages last seen persisted. */
 const knownEventIds = new Map<string, Set<string>>();
 
+/**
+ * Counts this webview's writes to each conversation (saves and clears). A
+ * read that a write overtook answers with what the store held before it, so
+ * it must not become the baseline the next save is diffed against: that save
+ * would append again what was already saved (and start the conversation a
+ * second time).
+ */
+const writeCounts = new Map<string, number>();
+
+/** The baseline after this webview wrote the conversation. */
+function wrote(conversationId: string, ids: Set<string>): void {
+  writeCounts.set(conversationId, (writeCounts.get(conversationId) ?? 0) + 1);
+  knownEventIds.set(conversationId, ids);
+}
+
 const eventable = (messages: ChatMessage[]): ChatMessage[] => messages.filter((message) => !message.error);
 
 function toAppendedDraft(conversationId: string, message: ChatMessage, seq: number): DomainEventDraft {
@@ -187,8 +202,11 @@ async function conversationEventDrafts(conversationId: string, messages: ChatMes
 
 export async function loadConversation(conversationId: string): Promise<ChatMessage[]> {
   if (!isTauri()) return memoryStore.get(conversationId) ?? [];
+  const writes = writeCounts.get(conversationId) ?? 0;
   const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
-  knownEventIds.set(conversationId, new Set(rows.filter((row) => !row.error).map((row) => row.id)));
+  // A write that landed while this read was out is already the baseline.
+  if ((writeCounts.get(conversationId) ?? 0) === writes)
+    knownEventIds.set(conversationId, new Set(rows.filter((row) => !row.error).map((row) => row.id)));
   return rows.map(rowToMessage);
 }
 
@@ -228,7 +246,7 @@ export async function saveConversation(
         dispatch: (events) =>
           invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
       });
-      knownEventIds.set(conversationId, new Set(eventable(captured).map((m) => m.id)));
+      wrote(conversationId, new Set(eventable(captured).map((m) => m.id)));
     } catch (err) {
       // Keep the live transcript, but do not report durable completion on failure.
       log.error("persist failed", err);
@@ -253,7 +271,7 @@ export async function clearConversation(
   // overwrite the event timestamp or erase a subsequently appended turn.
   const draft: DomainEventDraft = { type: "aiConversation.cleared", payload: { conversationId }, origin };
   await commitDomainEventBatch([draft], { signal });
-  knownEventIds.set(conversationId, new Set());
+  wrote(conversationId, new Set());
 }
 
 /** Preview-mode titles (the desktop store keeps them in its projection). */

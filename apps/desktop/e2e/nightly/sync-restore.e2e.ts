@@ -118,7 +118,7 @@ describe("a complete backup restored on a device that syncs", () => {
     await lost.waitForHits(1, 60_000);
 
     const state = await expectConverged(devices);
-    assert(state.books.filter((book) => /^如何用提问解决问题/.test(book.title))).toHaveLength(1);
+    assert(state.books.filter((book) => BOOKS.berger.title.test(book.title))).toHaveLength(1);
     assert(state.annotations.filter((row) => row.content === "from the old library")).toHaveLength(1);
     // The book's file came too: the second device opens it.
     await expect(coverOf(second.app, BOOKS.berger.title)).toBeVisible({ timeout: 30_000 });

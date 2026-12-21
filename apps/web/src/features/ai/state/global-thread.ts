@@ -57,7 +57,6 @@ export function selectGlobalThread(
 export const activeGlobalThreadAtom = atom(
   (get) => get(baseAtom).id,
   (get, set, threadId: string) => {
-    const previous = get(baseAtom);
     const id = normalizeConversationTarget({ kind: "global", id: threadId }).id;
     // The reader's own choice shows at once, before it is stored: a message
     // typed right after "New conversation" belongs to the new conversation,
@@ -66,7 +65,10 @@ export const activeGlobalThreadAtom = atom(
     void selectGlobalThread(id).catch((error) => {
       log.warn("Could not select conversation", error);
       // Unstored, the choice would not survive a restart: show what is stored.
-      if (get(baseAtom).id === id) set(baseAtom, previous);
+      // That is read back, not the thread shown before this choice: that one
+      // may have been an earlier choice the store refused too. The refused
+      // write has rolled the store's value back by now.
+      if (get(baseAtom).id === id) set(baseAtom, stampEventCause({ id: readStoredThreadId() }, "system"));
     });
   },
 );

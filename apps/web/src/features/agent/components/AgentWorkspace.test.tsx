@@ -498,6 +498,36 @@ test("opening a thread the store cannot remember goes back to the open one and r
   off();
 });
 
+test("two thread choices the store refuses in turn go back to the thread it holds, not the first choice", async () => {
+  transcripts({
+    "thread-shelf": [row("thread-shelf", 0, "user", "Who wrote Refactoring?")],
+    "thread-novels": [row("thread-novels", 0, "user", "Sort the novels by genre")],
+    "thread-poems": [row("thread-poems", 0, "user", "Find the sonnets")],
+  });
+  await openThread("thread-shelf");
+  await app.screen.findByText("Who wrote Refactoring?");
+  // Each save of the choice waits until the test refuses it, as a busy database does.
+  const refusals: Array<() => void> = [];
+  app.native.answer(
+    "set_kv_batch",
+    () => new Promise((_, reject) => refusals.push(() => reject({ code: "db/locked", message: "database is locked" }))),
+  );
+  const off = onAppEvent("local-write-failed", () => {});
+
+  await switchTo("thread-novels");
+  await switchTo("thread-poems");
+  // The saves run one after another: the second starts once the first is refused.
+  await eventually(() => expect(refusals).toHaveLength(1));
+  await act(async () => refusals.shift()!());
+  await eventually(() => expect(refusals).toHaveLength(1));
+  await act(async () => refusals.shift()!());
+
+  await waitUntil(() => getDefaultStore().get(activeGlobalThreadAtom) === "thread-shelf");
+  expect(await app.screen.findByText("Who wrote Refactoring?")).toBeDefined();
+  expect(app.screen.queryByText("Sort the novels by genre")).toBeNull();
+  off();
+});
+
 /**
  * The provider's HTTP as the native client answers it (`plugin:http|…`):
  * every request gets `status` and the JSON `body`.

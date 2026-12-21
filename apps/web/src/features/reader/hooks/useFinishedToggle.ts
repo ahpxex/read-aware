@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
 import { userDomain } from "@/domain";
-import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { LibraryBook } from "@/features/library";
 import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader");

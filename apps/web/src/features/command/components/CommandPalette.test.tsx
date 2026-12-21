@@ -178,6 +178,29 @@ test("a query that matches nothing says so instead of listing options, and Enter
   expect(app.screen.getByRole("dialog")).toBeDefined();
 });
 
+test("Escape closes the palette and puts focus back where it was", async () => {
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  const trigger = app.screen.getByRole("button", { name: "Search" });
+  await openPalette();
+
+  await app.user.keyboard("{Escape}");
+
+  expect(app.screen.queryByRole("dialog")).toBeNull();
+  expect(focused(trigger)).toBe(true);
+});
+
+test("running a command puts focus back where it was", async () => {
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+  const trigger = app.screen.getByRole("button", { name: "Search" });
+  await openPalette();
+
+  await app.user.type(search(), "import book");
+  await app.user.keyboard("{Enter}");
+
+  expect(app.screen.queryByRole("dialog")).toBeNull();
+  expect(focused(trigger)).toBe(true);
+});
+
 test("a command that fails keeps the palette open and says why in the app's words", async () => {
   const command = heldCommand("Sync highlights");
   await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[command.item]} />);

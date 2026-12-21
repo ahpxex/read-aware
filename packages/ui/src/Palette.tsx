@@ -90,6 +90,20 @@ export function Palette({
     return () => window.clearTimeout(id);
   }, [open]);
 
+  // Closed (Escape, a run, the backdrop), focus goes back where the palette
+  // was opened from, so the keyboard carries on from there. Unless what ran
+  // put focus somewhere on purpose, or the place it was is gone.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    return () => {
+      const focused = document.activeElement;
+      const strayed = focused === null || focused === document.body || (panel?.contains(focused) ?? false);
+      if (opener?.isConnected && opener !== document.body && strayed) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   // Modal: focus that lands outside the palette (a window regaining focus
   // restores the page's last field, a click behind the backdrop) comes back
   // to the search, so typing never reaches the page underneath.

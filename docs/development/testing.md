@@ -10,8 +10,9 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 集成 | 一条功能流：真实的组件、hook、domain、存储代码和 IPC 层，只有原生端是替身 | `bun test` + jsdom + `installAppDom` | `bun run test` | 与容器组件或 hook 同目录 `*.test.tsx` |
 | 阅读器运行时 | foliate 引擎在真实浏览器里的分页、选区和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
+| 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
 
-根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。CI 的 `ci` workflow 跑全部这些层（端到端在 macOS）。
+根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。CI 的 `ci` workflow 跑除混合版本以外的全部这些层（端到端在 macOS）；混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
 
 ## 组件测试：按角色和名称找，用真实的事件操作
 
@@ -138,6 +139,31 @@ fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：�
 3. 那个版本加了新的数据种类时，在生成器里写入它、在 manifest 里读回它，并在测试里检查它。
 4. 跑上面四条命令。升级测试失败说明迁移有问题：加一个新的迁移修正，不要改已发布迁移的效果，也不要改 fixture 去迁就测试。
 
+## 混合版本：发布过的版本和当前版本一起同步
+
+用户一台一台地更新设备，所有装着的应用都连同一个已部署的中继，所以当前版本要和已经发出去的版本一起工作。升级测试证明旧库能升上来；这里证明的是升级之前和之后的同步。
+
+| 测试 | 证明什么 | 命令 |
+| --- | --- | --- |
+| `crates/store/tests/mixed_version/` | 发布版**自己的**存储代码（从 tag 的临时 worktree 编译，从那个版本的升级 fixture 库出发）和当前版本的存储在同一个账号上同步：当前版本写的每个事件，旧版本拉取时都不会卡住，投影始终等于它自己日志的重放，不认识的事件进休眠（v0.7.1 起）或被跳过；并发编辑之后旧设备更新（当前版本打开它的库，刚打开时投影就要等于重放），补齐后两边日志相同、没有休眠事件、每张领域投影（`apply::DIFF_SPECS`）一致，并发编辑的结果符合[同步引擎](../architecture/sync-engine.md)写明的规则 | `crates/store/tests/mixed_version/run.sh <tag>` |
+| `apps/relay/compat/` | 发布版**自己的** web 同步客户端（`relay-client.ts`、`connect.ts`、`sync-engine.ts` 和它 `sync-test-kit.ts` 里的假设备）连进程内的中继（`test/harness.ts` 的 `makeRelay`），旁边还有一台当前版本的设备：两个方向设置和打开密码、两个方向的事件分页、整块和分片的文件、删除文件、发布和恢复检查点（另一个 schema 的设备不采用它）、换账号后的核对、账号和额度、门铃票据、设备列表、退出登录，以及超过一条记录上限的事件 | `apps/relay/compat/run.sh <tag> [<中继的 ref>]` |
+
+两组测试都要在仓库里先 `bun install`（客户端那组）或有 Rust 工具链（存储那组）；脚本自己建临时 worktree、装那个版本的依赖，结束时删掉。
+
+- **存储的回合**写在 `scenario.rs` 开头：旧设备推送它的库；新设备导入并拉取旧历史；旧设备离线写入（删除、标签、设置）；新设备写只有新版本才写的内容（系列元数据、评分、剧透保护、提醒、阅读时段、出错的聊天回合和中断的工具调用、菜单与设置、`weightMax` 为空的字体），旧设备拉取，**这一步不许卡住**；新设备再与旧设备的离线写入并发编辑（合并进已删除的书、在被合并掉的副本上划线、两边一起把标签加过上限），旧设备写入后拉取；最后旧设备更新、两边收敛。旧设备一侧（`old_device.rs`）在旧版本的 checkout 里编译；每个存储 API 时代一个入口文件（`old_v0_6.rs`、`old_v0_7_0.rs`、`old_v0_7.rs`），`run.sh` 的 `case` 按 tag 选。新设备一侧是 `crates/store/tests/mixed_version_sync.rs`，它的回合标了 `#[ignore]`，只在 `run.sh` 里跑。插件文档是设备本地的行，不经同步，不在这里。
+- **旧版本自己的规则**：同一个版本的两台设备也会遇到的拉取停顿，写在该时代入口文件的 `ALLOWED_STALLS` 里并说明原因，更新后自然恢复。目前有两条：v0.7.0 应用标签事件时自己检查每本书 64 个标签的上限，两台设备一起加过上限时它的拉取停在 `library/too-many-tags`；v0.6.12 和 v0.7.0 要求划线范围里的书和事件的书一致，在被合并掉的副本上写的划线改到保留的书上之后，它们的拉取停在 `annotations/invalid-input`。v0.7.1 起，应用不了的事件进休眠，拉取不再停住，更新后唤醒。别为了让测试过而往这里加东西：只有旧版本两台设备之间也会发生、并且更新后能恢复的才算。
+- **设计如此的差异**：聊天的呈现（`parts_json`、出错回合的说明和错误码）是设备本地的，不进事件，所以永远不会到另一台设备，也不在重放之后保留（`assert_presentation_stays_home`）；早于 v0.7.1 的客户端不认识 v2 的事件引用记录（超过 64 KiB 的事件），遇到它会明确报错，不合并半个事件，更新后从同一个位置继续（`client-relay.compat.ts` 的最后一个测试）。
+- **客户端组**按导出的函数判断一个版本有什么（`listDevices`、`latestSnapshot`、`openEventEnvelope`），所以同一个文件跑所有版本。v0.5.0 还没有 `sync-test-kit.ts`（v0.5.1 才有），`run.sh` 给它放 v0.5.1 的那份（本地存储接口相同）。不带环境变量直接跑 `bun test ./compat/client-relay.compat.ts`（在 `apps/relay`）就是当前客户端连当前中继。
+- **已部署的中继**：中继是手动部署的（`cd apps/relay && bun run deploy`），不打 tag。`compat` workflow 里 `client: current` 那一行的 `relay` 是最后一次部署的 `apps/relay` 所在的发布版，每次部署中继后改成新的那个（部署的是 main 上未发布的提交时，写那个提交）。
+
+失败怎么修：存储组失败说明当前版本的迁移、投影规则或事件读不进旧版本的数据，在当前版本修（加迁移、改应用规则），不改发布版的代码，也不改 fixture；客户端组失败说明中继会弄坏已经装着的应用，修中继，保持对旧客户端兼容，永远不改旧客户端。
+
+**每个正式版发布后**（发版流水线里有这一步，在加升级 fixture 之后）：
+
+1. 把 tag 加进 `.github/workflows/compat.yml` 的 `store` 列表（存储时代，v0.6.11 起）和 `client` 列表。`bun run lint` 里的 `scripts/check-compat-matrix.ts` 要求每个有升级 fixture 的版本都在这两个列表里，所以漏了会报。
+2. `crates/store/tests/mixed_version/run.sh vX.Y.Z` 和 `apps/relay/compat/run.sh vX.Y.Z`。`run.sh` 的 `case` 没有映射这个 tag 时先加一行；这个版本的存储 API 变了、最新的入口文件编译不过时，复制一份最新的入口文件按新 API 改，旧版本继续用旧的那份。
+3. 这个版本开始写新的事件种类或新的字段时，在 `mixed_version_sync.rs` 的 R4（只有新版本才写的内容）里写它，下一个版本的矩阵就会检查旧版本读它。
+
 ## 模糊测试：读不可信书文件的原生代码
 
 导入的书、书里的图片、Kobo 的数据库都是别人的文件。`crates/store/fuzz` 是一组 cargo-fuzz（libFuzzer）目标，给 `crates/store` 里读这些文件的代码喂变异出来的输入：
@@ -209,4 +235,5 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 - 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
 - 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。
 - 迁移、投影规则或存储格式的改动：升级测试（每个发布版写的库都要升上来）。
+- 事件格式、同步协议或中继的改动：混合版本测试（发布过的存储和同步客户端要能和它一起工作）。
 - 读不可信文件的原生代码（书、图片、导入的数据库）：Rust 单元测试，加上模糊测试找到的回归用例。

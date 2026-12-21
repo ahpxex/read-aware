@@ -1,6 +1,6 @@
 ---
 name: publishing
-description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全 8 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
+description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全 8 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture 和混合版本矩阵。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
 ---
 
 # ReadAware 发版流水线
@@ -300,8 +300,27 @@ cargo test -p read-aware-cli --test upgrade
 - 测试失败就是升级 bug：加新迁移修掉，不要改 fixture 去迁就。fixture 单独提交
   （`test(store): add the vX.Y.Z upgrade fixture`）。
 
+## 6.7 混合版本矩阵（正式版必做，pre-release 跳过）
+
+用户一台一台地更新，旧版本还会和新版本同步、连同一个中继。加完 fixture 后，把这个
+release 加进 `.github/workflows/compat.yml` 的 `store` 和 `client` 列表（`bun run lint`
+的 `scripts/check-compat-matrix.ts` 会提醒），再跑一遍（详见
+`docs/development/testing.md` 的「混合版本」）：
+
+```bash
+crates/store/tests/mixed_version/run.sh vX.Y.Z
+apps/relay/compat/run.sh vX.Y.Z
+```
+
+- `run.sh` 没有映射这个 tag，或最新的入口文件对这个版本编译不过时，按文档加映射或复制一份入口文件。
+- 存储那组失败说明当前版本读不进旧版本的数据或收敛不了：在当前版本修，不改 fixture；
+  客户端那组失败说明中继会弄坏已装的应用：修中继，保持兼容。
+- 和 fixture 一起或单独提交（`ci: add vX.Y.Z to the mixed-version matrix`）。
+- 这次发版前后部署过中继（`cd apps/relay && bun run deploy`）时，把 `compat.yml` 里
+  `client: current` 那行的 `relay` 改成部署的那个版本。
+
 ## 7. 收尾汇报
 
 向用户汇报：版本号、release 链接、CI 结果（含重跑情况）、changelog 要点、
-官网 changelog 与文档改了什么或为何不用改、插件契约是否已同步、升级 fixture 是否已加。插件市场仓库
+官网 changelog 与文档改了什么或为何不用改、插件契约是否已同步、升级 fixture 和混合版本矩阵是否已加。插件市场仓库
 （ahpxex/readaware-plugins）除第 6.5 步的契约同步外不在本流水线内，不要顺手改别的。

@@ -50,12 +50,9 @@ fn read_document(path: &Path) -> Result<String, String> {
             .find(|name| name.to_ascii_lowercase().ends_with(".fb2"))
             .ok_or("Zipped FictionBook holds no .fb2 entry")?;
         let mut entry = archive.by_name(&name).map_err(|error| error.to_string())?;
-        if entry.size() > MAX_XML_BYTES {
-            return Err("FictionBook exceeds the size limit for metadata extraction".into());
-        }
-        let mut bytes = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-        bytes
+        crate::book_archive::read_entry_within(&mut entry, MAX_XML_BYTES)
+            .map_err(|error| error.to_string())?
+            .ok_or("FictionBook exceeds the size limit for metadata extraction")?
     } else {
         let size = file.metadata().map_err(|e| e.to_string())?.len();
         if size > MAX_XML_BYTES {
@@ -561,6 +558,19 @@ mod tests {
         let metadata = extract_fb2_metadata_from_path(&path).unwrap();
         assert_eq!(metadata.title.as_deref(), Some("Отцы & дети"));
         assert!(metadata.cover.is_some());
+    }
+
+    /// A zipped FictionBook whose entry declares a few bytes and inflates
+    /// past the metadata limit is refused at the limit, not read whole.
+    #[test]
+    fn a_zipped_document_that_inflates_past_its_declared_size_is_refused() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("book.fb2.zip");
+        let padding = " ".repeat(MAX_XML_BYTES as usize);
+        let xml = document(true).replacen("<description>", &format!("{padding}<description>"), 1);
+        crate::fuzz_regressions::lying_zip(&path, &[("book.fb2", xml.as_bytes())], 64);
+        let error = extract_fb2_metadata_from_path(&path).unwrap_err();
+        assert!(error.contains("size limit"), "{error}");
     }
 
     /// Found by fuzzing: every closing tag walked the whole path of open

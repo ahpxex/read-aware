@@ -27,6 +27,25 @@ const MAX_ENTRY_BYTES: u64 = 512 * 1024 * 1024;
 /// A document the engine parses as text (package, navigation, a page).
 const MAX_TEXT_BYTES: u64 = 64 * 1024 * 1024;
 
+/// One ZIP entry read whole, or `None` when it holds more than `limit` bytes.
+/// Every reader of a book's ZIP entries goes through here. The sizes an entry
+/// declares are the archive's claim, and the zip crate inflates past them (it
+/// checks only the CRC, at the end), so a few kilobytes that declare a small
+/// entry can inflate to gigabytes. The declared size refuses an honest
+/// oversized entry before any read and sizes the buffer; the limit holds on
+/// the bytes actually read.
+pub(crate) fn read_entry_within<R: Read>(
+    entry: &mut zip::read::ZipFile<'_, R>,
+    limit: u64,
+) -> std::io::Result<Option<Vec<u8>>> {
+    if entry.size() > limit {
+        return Ok(None);
+    }
+    let mut bytes = Vec::with_capacity(entry.size() as usize);
+    entry.take(limit + 1).read_to_end(&mut bytes)?;
+    Ok((bytes.len() as u64 <= limit).then_some(bytes))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveEntry {
@@ -92,25 +111,15 @@ impl BookArchive {
         if entry.is_dir() {
             return Ok(None);
         }
-        if entry.size() > limit {
-            return Err(invalid(format!(
+        match read_entry_within(&mut entry, limit) {
+            Ok(Some(bytes)) => Ok(Some(bytes)),
+            Ok(None) => Err(invalid(format!(
                 "Book archive entry {name} exceeds the {limit}-byte limit"
-            )));
+            ))),
+            Err(error) => Err(invalid(format!(
+                "Book archive entry {name} is unreadable: {error}"
+            ))),
         }
-        let mut bytes = Vec::with_capacity(entry.size() as usize);
-        // The declared size is the archive's claim; the cap is enforced on what is actually read.
-        (&mut entry)
-            .take(limit + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|error| {
-                invalid(format!("Book archive entry {name} is unreadable: {error}"))
-            })?;
-        if bytes.len() as u64 > limit {
-            return Err(invalid(format!(
-                "Book archive entry {name} exceeds the {limit}-byte limit"
-            )));
-        }
-        Ok(Some(bytes))
     }
 
     /// An entry's bytes, or `None` when the archive has no such file.
@@ -211,6 +220,29 @@ mod tests {
         }
         writer.finish().unwrap();
         (dir, path)
+    }
+
+    /// The zip crate inflates an entry past the size it declares, so the
+    /// limit is held on the bytes read, not on the archive's word.
+    #[test]
+    fn an_entry_that_inflates_past_its_declared_size_is_refused_at_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bomb.epub");
+        let inflated = vec![b'a'; 4 * 1024 * 1024];
+        crate::fuzz_regressions::lying_zip(&path, &[("page.xhtml", &inflated)], 16);
+        let mut zip = ZipArchive::new(File::open(&path).unwrap()).unwrap();
+        let mut entry = zip.by_name("page.xhtml").unwrap();
+        assert_eq!(entry.size(), 16);
+        assert_eq!(read_entry_within(&mut entry, 64 * 1024).unwrap(), None);
+        drop(entry);
+        let mut entry = zip.by_name("page.xhtml").unwrap();
+        // An honest limit still reads what the entry really holds.
+        assert_eq!(
+            read_entry_within(&mut entry, 8 * 1024 * 1024)
+                .unwrap()
+                .map(|bytes| bytes.len()),
+            Some(inflated.len())
+        );
     }
 
     #[test]

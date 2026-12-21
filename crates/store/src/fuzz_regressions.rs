@@ -38,6 +38,38 @@ pub(crate) fn finishes_within<T: Send + 'static>(
 /// finishes in well under a second either way, an unfixed one in minutes.
 pub(crate) const REPLAY_LIMIT: Duration = Duration::from_secs(30);
 
+/// Write a ZIP whose entries are deflated honestly but declare `declared`
+/// uncompressed bytes each, in both the local and the central header: the
+/// archive a hostile book is, where a few kilobytes inflate to megabytes.
+pub(crate) fn lying_zip(path: &Path, entries: &[(&str, &[u8])], declared: u32) {
+    use std::io::Write;
+    use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
+    let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, bytes) in entries {
+        writer
+            .start_file(
+                *name,
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
+            )
+            .unwrap();
+        writer.write_all(bytes).unwrap();
+    }
+    let mut zip = writer.finish().unwrap().into_inner();
+    let declared = declared.to_le_bytes();
+    let mut at = 0;
+    while at + 46 <= zip.len() {
+        match &zip[at..at + 4] {
+            // Local header: uncompressed size at 22.
+            b"PK\x03\x04" => zip[at + 22..at + 26].copy_from_slice(&declared),
+            // Central directory header: uncompressed size at 24.
+            b"PK\x01\x02" => zip[at + 24..at + 28].copy_from_slice(&declared),
+            _ => {}
+        }
+        at += 1;
+    }
+    std::fs::write(path, zip).unwrap();
+}
+
 fn cases(reader: &str) -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src/fuzz_cases")
@@ -68,8 +100,16 @@ fn extract(format: &'static str) -> fn(&Path) {
         "epub" => |path| settle(crate::book_metadata::extract_epub_metadata_from_path(path)),
         "mobi" => |path| settle(crate::mobi_metadata::extract_mobi_metadata_from_path(path)),
         "fb2" => |path| settle(crate::fb2_metadata::extract_fb2_metadata_from_path(path)),
-        "cbz" => |path| settle(crate::comic_metadata::extract_comic_metadata_from_path(path)),
-        "docx" => |path| settle(crate::office_metadata::extract_docx_metadata_from_path(path)),
+        "cbz" => |path| {
+            settle(crate::comic_metadata::extract_comic_metadata_from_path(
+                path,
+            ))
+        },
+        "docx" => |path| {
+            settle(crate::office_metadata::extract_docx_metadata_from_path(
+                path,
+            ))
+        },
         "odt" => |path| settle(crate::office_metadata::extract_odt_metadata_from_path(path)),
         _ => unreachable!("no extractor for {format}"),
     }

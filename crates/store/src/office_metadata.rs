@@ -7,7 +7,7 @@
 //! (`docProps/thumbnail.*`, `Thumbnails/thumbnail.png`). The document body is
 //! the reading engine's to convert; it is never read here.
 
-use std::{fs::File, io::Read, path::Path};
+use std::{fs::File, path::Path};
 
 use quick_xml::{escape::resolve_xml_entity, events::Event, name::ResolveResult, NsReader};
 use zip::ZipArchive;
@@ -89,19 +89,7 @@ fn read_part_bytes(
         Err(zip::result::ZipError::FileNotFound) => return Ok(None),
         Err(error) => return Err(error.to_string()),
     };
-    if entry.size() > limit {
-        return Ok(None);
-    }
-    // The declared size is the archive's claim: bound the read itself.
-    let mut bytes = Vec::with_capacity(entry.size() as usize);
-    (&mut entry)
-        .take(limit + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| error.to_string())?;
-    if bytes.len() as u64 > limit {
-        return Ok(None);
-    }
-    Ok(Some(bytes))
+    crate::book_archive::read_entry_within(&mut entry, limit).map_err(|error| error.to_string())
 }
 
 fn read_part(

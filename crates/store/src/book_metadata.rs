@@ -1,4 +1,4 @@
-use std::{fs::File, io::Read, path::Path};
+use std::{fs::File, path::Path};
 
 use percent_encoding::percent_decode_str;
 use quick_xml::{
@@ -48,16 +48,9 @@ fn read_entry(
     let mut entry = archive
         .by_name(name)
         .map_err(|error| format!("EPUB entry {name} is missing: {error}"))?;
-    if entry.size() > max_bytes {
-        return Err(format!(
-            "EPUB entry {name} exceeds the {max_bytes}-byte safety limit"
-        ));
-    }
-    let mut bytes = Vec::with_capacity(entry.size() as usize);
-    entry
-        .read_to_end(&mut bytes)
-        .map_err(|error| error.to_string())?;
-    Ok(bytes)
+    crate::book_archive::read_entry_within(&mut entry, max_bytes)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| format!("EPUB entry {name} exceeds the {max_bytes}-byte safety limit"))
 }
 
 fn parse_package_path(container: &str) -> Result<String, String> {
@@ -809,6 +802,32 @@ mod tests {
         let cover = metadata.cover.expect("cover");
         assert_eq!(cover.bytes, b"cover bytes");
         assert_eq!(cover.mime, "image/jpeg");
+    }
+
+    /// A package document that declares a few bytes and inflates past the
+    /// XML limit is refused at the limit: the zip crate inflates past an
+    /// entry's declared size, so the cap holds on the bytes read.
+    #[test]
+    fn a_package_that_inflates_past_its_declared_size_is_refused() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("bomb.epub");
+        let package = format!(
+            "<package><metadata><dc:title xmlns:dc=\"dc\">T</dc:title></metadata>{}</package>",
+            " ".repeat(3 * 1024 * 1024)
+        );
+        crate::fuzz_regressions::lying_zip(
+            &path,
+            &[
+                (
+                    "META-INF/container.xml",
+                    br#"<container><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>"#,
+                ),
+                ("content.opf", package.as_bytes()),
+            ],
+            90,
+        );
+        let error = extract_epub_metadata_from_path(&path).unwrap_err();
+        assert!(error.contains("content.opf exceeds"), "{error}");
     }
 
     #[test]

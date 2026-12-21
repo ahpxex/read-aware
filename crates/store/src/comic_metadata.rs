@@ -4,7 +4,7 @@
 //! with the same natural ordering the vendored comic loader uses. Metadata,
 //! when the archive has any, is ComicRack's `ComicInfo.xml`.
 
-use std::{fs::File, io::Read, path::Path};
+use std::{fs::File, path::Path};
 
 use zip::ZipArchive;
 
@@ -42,16 +42,9 @@ pub fn extract_comic_metadata_from_path(path: &Path) -> Result<BookMetadata, Str
     let cover = match names.first() {
         Some(first) => {
             let mut entry = archive.by_name(first).map_err(|error| error.to_string())?;
-            if entry.size() > MAX_COVER_BYTES {
-                None
-            } else {
-                let mut bytes = Vec::with_capacity(entry.size() as usize);
-                (&mut entry)
-                    .take(MAX_COVER_BYTES)
-                    .read_to_end(&mut bytes)
-                    .map_err(|e| e.to_string())?;
-                cover_image(bytes)
-            }
+            crate::book_archive::read_entry_within(&mut entry, MAX_COVER_BYTES)
+                .map_err(|error| error.to_string())?
+                .and_then(cover_image)
         }
         None => None,
     };
@@ -69,17 +62,15 @@ fn comic_info(archive: &mut ZipArchive<File>) -> BookMetadata {
     else {
         return BookMetadata::default();
     };
-    let Ok(entry) = archive.by_name(&name) else {
+    let Ok(mut entry) = archive.by_name(&name) else {
         return BookMetadata::default();
     };
-    let mut bytes = Vec::new();
-    if entry
-        .take(MAX_COMIC_INFO_BYTES)
-        .read_to_end(&mut bytes)
-        .is_err()
-    {
+    // An unreadable or oversized ComicInfo leaves the file name and the
+    // first page to describe the book, as a missing one does.
+    let Ok(Some(bytes)) = crate::book_archive::read_entry_within(&mut entry, MAX_COMIC_INFO_BYTES)
+    else {
         return BookMetadata::default();
-    }
+    };
     parse_comic_info(&String::from_utf8_lossy(&bytes))
 }
 

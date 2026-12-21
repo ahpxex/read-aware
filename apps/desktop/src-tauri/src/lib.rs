@@ -52,6 +52,8 @@ mod storefront;
 mod store_watch;
 mod tauri_error;
 mod text_services;
+#[cfg(test)]
+mod upgrade_boot_tests;
 mod web_image_cache;
 #[cfg(target_os = "macos")]
 mod wheel_phase;

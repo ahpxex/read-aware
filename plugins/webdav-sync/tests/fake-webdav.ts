@@ -61,10 +61,14 @@ export function fakeWebdavServer(): FakeWebdav {
       }
 
       if (method === "PUT") {
+        // Read the body first: a create-only PUT checks and writes in one
+        // step, as a compliant server does, so two racing creates cannot
+        // both pass the check and the later one overwrite the earlier.
+        const bytes = await bodyBytes(init.body);
         if (headers.get("if-none-match") === "*" && !server.ignoreIfNoneMatch && files.has(path)) {
           return new Response(null, { status: 412 });
         }
-        files.set(path, await bodyBytes(init.body));
+        files.set(path, bytes);
         return new Response(null, { status: 201 });
       }
 

@@ -243,6 +243,19 @@ describe("transport session", () => {
     expect((await session.getEventBatch("dev-a", 0))?.map((event) => event.id)).toEqual(["e1"]);
   });
 
+  test("of two racing writers of one batch, exactly one lands and the other is told", async () => {
+    const server = fakeWebdavServer();
+    const session = sessionFor(server);
+    await session.putEventBatch("dev-a", 0, [sealed("e0")]);
+    const outcomes = await Promise.allSettled([
+      session.putEventBatch("dev-a", 1, [sealed("e1")]),
+      session.putEventBatch("dev-a", 1, [sealed("e2")]),
+    ]);
+    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const landed = outcomes[0].status === "fulfilled" ? "e1" : "e2";
+    expect((await session.getEventBatch("dev-a", 1))?.map((event) => event.id)).toEqual([landed]);
+  });
+
   test("a listed batch that is missing or partly written reads as unreadable, not as empty", async () => {
     const server = fakeWebdavServer();
     const session = sessionFor(server);

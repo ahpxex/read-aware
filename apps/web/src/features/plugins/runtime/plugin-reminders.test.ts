@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { PluginPermission, Reminder } from "@read-aware/core";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import type { PluginBookAccess } from "../lib/plugin-types";
 import { buildPluginContext } from "./plugin-context";
 
@@ -9,8 +10,7 @@ let rows: Reminder[] = [];
 let missed: { reminderId: string; title: string; bookId?: string; at: string }[] = [];
 let notify: "granted" | "denied" | "prompt" = "prompt";
 let alarms: "granted" | "denied" | "prompt" | "unsupported" = "prompt";
-const native: { command: string; args: any }[] = [];
-const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell;
 
 function apply(type: string, payload: Record<string, any>, origin: string): void {
   const at = new Date().toISOString();
@@ -40,46 +40,31 @@ beforeEach(() => {
   missed = [];
   notify = "prompt";
   alarms = "prompt";
-  native.length = 0;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          native.push({ command, args });
-          if (command === "reminders_missed") return structuredClone(missed);
-          if (command === "reminders_missed_clear") {
-            missed = [];
-            return undefined;
-          }
-          if (command === "reminders_permission") {
-            if (args.request) notify = "granted";
-            return notify;
-          }
-          if (command === "reminders_alarm_permission") {
-            if (args.request) alarms = "granted";
-            return alarms;
-          }
-          if (command === "local_device_get")
-            return { deviceId: "reminders-test", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "reminders_list") return structuredClone(rows);
-          if (command === "durable_job_list") return [];
-          if (command === "commit_events") {
-            for (const event of args.events as { type: string; origin: string; payloadJson?: string; payload?: any }[])
-              apply(event.type, event.payloadJson ? JSON.parse(event.payloadJson) : event.payload, event.origin);
-            return { appended: args.events.length, applied: args.events.length };
-          }
-          return undefined;
-        },
-      },
-    },
-  });
+  native = installNativeShell()
+    .answer("reminders_missed", () => structuredClone(missed))
+    .answer("reminders_missed_clear", () => {
+      missed = [];
+      return null;
+    })
+    .answer("reminders_permission", (args: any) => {
+      if (args.request) notify = "granted";
+      return notify;
+    })
+    .answer("reminders_alarm_permission", (args: any) => {
+      if (args.request) alarms = "granted";
+      return alarms;
+    })
+    .answer("local_device_get", { deviceId: "reminders-test", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("reminders_list", () => structuredClone(rows))
+    .answer("durable_job_list", [])
+    .answer("commit_events", (args: any) => {
+      for (const event of args.events as { type: string; origin: string; payloadJson?: string; payload?: any }[])
+        apply(event.type, event.payloadJson ? JSON.parse(event.payloadJson) : event.payload, event.origin);
+      return { appended: args.events.length, applied: args.events.length };
+    });
 });
 
-afterEach(() => {
-  if (previous) Object.defineProperty(globalThis, "window", previous);
-  else Reflect.deleteProperty(globalThis, "window");
-});
+afterEach(() => native.restore());
 
 const later = () => ({ kind: "once" as const, at: new Date(Date.now() + 3_600_000).toISOString() });
 const userReminder = (id: string, bookId?: string): Reminder => ({
@@ -316,10 +301,10 @@ describe("plugin reminder delivery", () => {
     const delivery = runtime.context.services.reminderDelivery!;
     expect(await delivery.permission()).toBe("prompt");
     expect(await delivery.requestPermission()).toBe("granted");
-    expect(native.filter((call) => call.command === "reminders_permission" && call.args.request)).toHaveLength(1);
+    expect(native.callsTo("reminders_permission").filter((args: any) => args.request)).toHaveLength(1);
     // A settled answer is not asked again.
     expect(await delivery.requestPermission()).toBe("granted");
-    expect(native.filter((call) => call.command === "reminders_permission" && call.args.request)).toHaveLength(1);
+    expect(native.callsTo("reminders_permission").filter((args: any) => args.request)).toHaveLength(1);
     expect(await delivery.alarmPermission()).toBe("prompt");
     expect(await delivery.requestAlarmPermission()).toBe("granted");
     expect(await delivery.missed()).toEqual(missed);

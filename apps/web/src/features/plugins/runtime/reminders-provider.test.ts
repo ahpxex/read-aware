@@ -6,6 +6,7 @@ import { REMINDERS_PROVIDER_KEY, reminderDelivery } from "@/platform/reminder-de
 import { installedPluginsAtom } from "../state/plugin-store";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import { publishRemindersProvider, remindersProvided } from "./reminders-provider";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 
 function installed(id: string, permissions: PluginPermission[], patch: Partial<InstalledPlugin> = {}): InstalledPlugin {
   return {
@@ -54,33 +55,20 @@ describe("reminders provider", () => {
 });
 
 describe("publishRemindersProvided", () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
-  afterEach(() => {
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
-  });
+  let native: NativeShell;
+  afterEach(() => native.restore());
 
   test("writes the shell's key only when the stored value differs", async () => {
-    const writes: Array<[string, string]> = [];
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: {
-        __TAURI_INTERNALS__: {
-          invoke: async (command: string, args: any) => {
-            if (command === "local_device_get")
-              return { deviceId: "provider-test", lastHlcWallMs: null, lastHlcCounter: null };
-            if (command === "set_kv") writes.push([args.key, args.value]);
-            if (command === "set_kv_batch")
-              for (const [key, value] of args.entries as Array<[string, string]>) writes.push([key, value]);
-            return undefined;
-          },
-        },
-      },
-    });
+    // The provider key is device-local: it is written on its own, never with an event.
+    native = installNativeShell().answer("set_kv", null);
+    const writes = () => native.callsTo("set_kv").map((args: any) => [args.key, args.value] as [string, string]);
     const settle = async () => {
       for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0));
     };
-    const ours = () => writes.filter(([key]) => key === REMINDERS_PROVIDER_KEY).map(([, value]) => value);
+    const ours = () =>
+      writes()
+        .filter(([key]) => key === REMINDERS_PROVIDER_KEY)
+        .map(([, value]) => value);
     reminderDelivery.publishRemindersProvided(false);
     await settle();
     reminderDelivery.publishRemindersProvided(false);

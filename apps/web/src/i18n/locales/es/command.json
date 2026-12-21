@@ -5,7 +5,7 @@
   },
   "noMatches": "No hay coincidencias para «{{query}}»",
   "results_one": "{{count}} resultado",
-  "results_many": "{{count}} resultados",
+  "results_many": "{{count}} de resultados",
   "results_other": "{{count}} resultados",
   "footer": {
     "navigate": "↑↓ Navegar",

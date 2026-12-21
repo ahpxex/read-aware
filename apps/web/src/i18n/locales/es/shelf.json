@@ -9,7 +9,7 @@
     "done": "Listo"
   },
   "books_one": "{{count}} libro",
-  "books_many": "{{count}} libros",
+  "books_many": "{{count}} de libros",
   "books_other": "{{count}} libros",
   "workspace": {
     "errorTitle": "Error de la biblioteca",
@@ -79,7 +79,7 @@
   },
   "removeBooks": {
     "title_one": "¿Quitar {{count}} libro?",
-    "title_many": "¿Quitar {{count}} libros?",
+    "title_many": "¿Quitar {{count}} de libros?",
     "title_other": "¿Quitar {{count}} libros?",
     "body_one": "¿Quitar este libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
     "body_many": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
@@ -90,7 +90,7 @@
   },
   "collectionDialog": {
     "title_one": "Añadir {{count}} libro a…",
-    "title_many": "Añadir {{count}} libros a…",
+    "title_many": "Añadir {{count}} de libros a…",
     "title_other": "Añadir {{count}} libros a…",
     "newLabel": "Nueva colección",
     "newPlaceholder": "p. ej. Por leer",
@@ -156,14 +156,14 @@
     "folderDialogTitle": "Elige una carpeta para los libros exportados",
     "savedOne": "Se exportó «{{title}}»",
     "savedMany_one": "Se exportó {{count}} libro",
-    "savedMany_many": "Se exportaron {{count}} libros",
+    "savedMany_many": "Se exportaron {{count}} de libros",
     "savedMany_other": "Se exportaron {{count}} libros",
     "partialTitle": "{{exported}} de {{total}} exportados",
     "unavailableMany_one": "El archivo de {{count}} libro no está en este dispositivo.",
-    "unavailableMany_many": "Los archivos de {{count}} libros no están en este dispositivo.",
+    "unavailableMany_many": "Los archivos de {{count}} de libros no están en este dispositivo.",
     "unavailableMany_other": "Los archivos de {{count}} libros no están en este dispositivo.",
     "failedMany_one": "No se pudo exportar {{count}} libro.",
-    "failedMany_many": "No se pudieron exportar {{count}} libros.",
+    "failedMany_many": "No se pudieron exportar {{count}} de libros.",
     "failedMany_other": "No se pudieron exportar {{count}} libros.",
     "failedTitle": "No se pudo exportar",
     "failed": "No se pudo exportar el archivo original."
@@ -174,7 +174,7 @@
   },
   "dragDock": {
     "newCollectionTitle_one": "Nueva colección para {{count}} libro",
-    "newCollectionTitle_many": "Nueva colección para {{count}} libros",
+    "newCollectionTitle_many": "Nueva colección para {{count}} de libros",
     "newCollectionTitle_other": "Nueva colección para {{count}} libros"
   },
   "folderImport": {
@@ -191,7 +191,7 @@
   },
   "batchEdit": {
     "title_one": "Editar {{count}} libro",
-    "title_many": "Editar {{count}} libros",
+    "title_many": "Editar {{count}} de libros",
     "title_other": "Editar {{count}} libros",
     "addTags": "Añadir etiquetas",
     "removeTags": "Quitar etiquetas",

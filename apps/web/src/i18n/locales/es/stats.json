@@ -10,10 +10,10 @@
   },
   "summary": {
     "books_one": "{{duration}} en {{count}} libro",
-    "books_many": "{{duration}} en {{count}} libros",
+    "books_many": "{{duration}} en {{count}} de libros",
     "books_other": "{{duration}} en {{count}} libros",
     "streak_one": "Racha de {{count}} día",
-    "streak_many": "Racha de {{count}} días",
+    "streak_many": "Racha de {{count}} de días",
     "streak_other": "Racha de {{count}} días"
   },
   "period": {

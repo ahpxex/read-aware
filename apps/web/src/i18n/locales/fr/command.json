@@ -5,7 +5,7 @@
   },
   "noMatches": "Aucun résultat pour « {{query}} »",
   "results_one": "{{count}} résultat",
-  "results_many": "{{count}} résultats",
+  "results_many": "{{count}} de résultats",
   "results_other": "{{count}} résultats",
   "footer": {
     "navigate": "↑↓ Naviguer",

@@ -563,7 +563,7 @@
       "historyDescription": "Las más recientes primero. Al guardar se escribe exactamente el artefacto publicado.",
       "noVersions": "Todavía no hay versiones.",
       "shownOf_one": "Se muestra {{shown}} de {{count}} versión",
-      "shownOf_many": "Se muestran {{shown}} de {{count}} versiones",
+      "shownOf_many": "Se muestran {{shown}} de {{count}} de versiones",
       "shownOf_other": "Se muestran {{shown}} de {{count}} versiones",
       "showMore": "Mostrar versiones anteriores",
       "loadingMore": "Cargando…",

@@ -21,7 +21,9 @@
     />
     <!-- Boot splash: pure inline CSS so it paints as soon as the document
          parses, before any JS loads. React replaces #root's children on mount.
-         Colors mirror --color-paper / --color-fg in src/index.css.
+         Colors mirror --color-paper / --color-fg in src/index.css, as do the
+         native window's (tauri.conf.json, lib.rs `paper_color`);
+         tests/boot-colors.test.ts keeps every copy equal to the tokens.
 
          Theme: the desktop shell reads the persisted in-app preference from
          SQLite and stamps `data-theme` on <html> via an initialization script
@@ -38,7 +40,7 @@
          cross-fade instead of a single-frame swap. -->
     <style>
       html {
-        background: #f5f1e8;
+        background: #f5f5f4;
       }
       #ra-splash {
         position: fixed;
@@ -47,7 +49,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f5f1e8;
+        background: #f5f5f4;
         color: #1c1917;
         font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
         transition: opacity 260ms cubic-bezier(0.25, 1, 0.5, 1);
@@ -70,19 +72,19 @@
       /* System preference (nothing stamped): follow the OS scheme. */
       @media (prefers-color-scheme: dark) {
         html:not([data-theme="light"]) {
-          background: #1c1917;
+          background: #161311;
         }
         html:not([data-theme="light"]) #ra-splash {
-          background: #1c1917;
+          background: #161311;
           color: #f5f5f4;
         }
       }
       /* Forced dark, stamped by the shell — wins regardless of OS scheme. */
       html[data-theme="dark"] {
-        background: #1c1917;
+        background: #161311;
       }
       html[data-theme="dark"] #ra-splash {
-        background: #1c1917;
+        background: #161311;
         color: #f5f5f4;
       }
       @media (prefers-reduced-motion: reduce) {

@@ -772,9 +772,9 @@ fn system_fonts() -> Vec<String> {
 /// `apps/web/src/index.css`), painted before the webview's first frame.
 fn paper_color(dark: bool) -> tauri::window::Color {
     if dark {
-        tauri::window::Color(0x1c, 0x19, 0x17, 0xff)
+        tauri::window::Color(0x16, 0x13, 0x11, 0xff)
     } else {
-        tauri::window::Color(0xf5, 0xf1, 0xe8, 0xff)
+        tauri::window::Color(0xf5, 0xf5, 0xf4, 0xff)
     }
 }
 

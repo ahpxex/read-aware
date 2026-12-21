@@ -114,9 +114,11 @@ export function getStoredApiKey(provider: AIProvider): string {
 /**
  * Why the saved key for one provider reads empty when the store failed to
  * read it — its own slot, or the single-slot era one it falls back to — or
- * null when there is simply no key.
+ * null when there is a key or simply none. The fallback only matters while
+ * the provider's own slot is empty.
  */
 export function apiKeyReadFailure(provider: AIProvider): Error | null {
+  if (getSecret(keySlot(provider))) return null;
   return secretReadFailure(keySlot(provider)) ?? secretReadFailure("ai-api-key");
 }
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { localKV } from "@/platform/local-store";
 import { afterSecretWrites, getSecret, hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
-import { AI_CONFIG_KEY, getAIConfig } from "./ai-config";
+import { AI_CONFIG_KEY, apiKeyReadFailure, getAIConfig } from "./ai-config";
 
 let app: AppDom;
 beforeEach(async () => {
@@ -65,4 +65,22 @@ test("a key from the single-slot era is not deleted until its copy in the provid
     await new Promise((resolve) => setTimeout(resolve, 10));
   expect(app.native.logs.some((line) => line.message.includes("secret_set"))).toBe(true);
   expect(app.native.logs.some((line) => line.message.includes("sk-legacy-fixture"))).toBe(false);
+});
+
+test("a provider's key the store read is not reported unreadable because the single-slot era's slot was", async () => {
+  // At launch the provider's own slot reads, the retired single slot does not.
+  app.native
+    .answer("secret_keys", ({ prefix }: { prefix: string }) =>
+      prefix === "ai-api-key" ? ["ai-api-key", "ai-api-key.openai"] : [],
+    )
+    .answer("secret_get", ({ key }: { key: string }) => {
+      if (key === "ai-api-key") throw { code: "db/locked", message: "database is locked" };
+      return key === "ai-api-key.openai" ? "sk-openai-fixture" : null;
+    });
+  await hydrateSecrets();
+
+  expect(getSecret("ai-api-key.openai")).toBe("sk-openai-fixture");
+  expect(apiKeyReadFailure("openai")).toBeNull();
+  // A provider with no key of its own still learns why the old slot read empty.
+  expect(apiKeyReadFailure("anthropic")).toMatchObject({ code: "db/locked" });
 });

@@ -217,8 +217,10 @@ names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
 (not `transform`), that imports use the apps' path aliases, that web tests stand in
 for the native side only through the native shell (no hand-installed
 `__TAURI_INTERNALS__`, no spy on `platform/ipc`), that every built-in
-plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`), and
-that every release with an upgrade fixture is in the `compat` workflow's matrix.
+plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`), that
+every release with an upgrade fixture is in the `compat` workflow's matrix, and that
+every counted phrase in the app and landing catalogs has exactly the plural forms
+its language uses (`scripts/check-plural-forms.ts`).
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain
 pinned in `rust-toolchain.toml` (bump it together with the workflows' `toolchain:`).
 The Rust crates form one Cargo workspace at the repo root (build output in `target/`):

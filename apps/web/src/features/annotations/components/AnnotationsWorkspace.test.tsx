@@ -110,3 +110,27 @@ async function waitUntil(done: () => boolean) {
   for (let step = 0; step < 50 && !done(); step++) await wait(20);
   expect(done()).toBe(true);
 }
+
+test("deleting a book's last mark keeps the page on that book, still named as the book", async () => {
+  let stored = [highlight("h1", "Simplify, simplify.")];
+  app.native.answer("annotations_list", () => stored);
+  // Choosing a book reads its contents for chapter headings, starting from its
+  // record; without one there are no headings, and the marks list ungrouped.
+  app.native.answer("library_get_book", null);
+  getDefaultStore().set(annotationsWorkspaceBookAtom, "walden");
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /Simplify, simplify/ });
+  app.native.answer("annotations_commit", () => {
+    stored = [];
+    return { atomic: true, changes: [{ annotationId: "h1", revision: null }] };
+  });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Delete" }));
+
+  await waitUntil(() => app.screen.queryByRole("button", { name: /Simplify, simplify/ }) === null);
+  // Walden is still in the library: the page is on it, now without marks.
+  expect(app.screen.getByRole("region", { name: "Walden" })).toBeDefined();
+  expect(app.screen.getByRole("heading", { name: "Walden" })).toBeDefined();
+  const current = app.screen.getAllByRole("button").find((button) => button.getAttribute("aria-current") === "true");
+  expect(current?.textContent).toBe("Walden, 0");
+});

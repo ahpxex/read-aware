@@ -30,6 +30,8 @@ const LIST_COLUMN = "mx-auto w-[min(50rem,calc(100%-2rem))]";
 export type AnnotationsWorkspaceViewProps = {
   books: BookMarks<LibraryBook>[];
   selectedBookId: string | null;
+  /** The shown book's library record, which outlasts its last mark; null when it left the library. */
+  selectedBook?: LibraryBook | null;
   onSelectBook: (bookId: string | null) => void;
   isLoading: boolean;
   loadFailed: boolean;
@@ -49,6 +51,7 @@ export type AnnotationsWorkspaceViewProps = {
 export function AnnotationsWorkspaceView({
   books,
   selectedBookId,
+  selectedBook = null,
   onSelectBook,
   isLoading,
   loadFailed,
@@ -71,7 +74,9 @@ export function AnnotationsWorkspaceView({
   // A book whose last mark was just deleted keeps the page on it (now empty)
   // rather than jumping elsewhere under the reader's pointer.
   const scopeMarks = selectedBookId ? (selected?.marks ?? []) : allMarks;
-  const heading = selectedBookId ? (selected ? titleOf(selected) : t("marks.removedBook")) : t("marks.allBooks");
+  // Its title from the library, so a book whose last mark went keeps its name.
+  const selectedTitle = selectedBook?.title ?? (selected ? titleOf(selected) : t("marks.removedBook"));
+  const heading = selectedBookId ? selectedTitle : t("marks.allBooks");
   const importButton = onImport && (
     <IconButton
       icon={<DownloadSimple size={18} aria-hidden="true" />}
@@ -142,6 +147,10 @@ export function AnnotationsWorkspaceView({
                 label: titleOf(entry),
                 accessory: <Count value={entry.marks.length} />,
               })),
+              // The shown book stays choosable after its last mark went.
+              ...(selectedBookId && !selected
+                ? [{ value: selectedBookId, label: selectedTitle, accessory: <Count value={0} /> }]
+                : []),
             ]}
           />
           {importButton}
@@ -177,6 +186,16 @@ export function AnnotationsWorkspaceView({
                 icon={<Cover url={entry.book?.coverUrl} />}
               />
             ))}
+            {selectedBookId && !selected && (
+              // The shown book stays in the list after its last mark went.
+              <BookRow
+                active
+                title={selectedTitle}
+                count={0}
+                onSelect={() => onSelectBook(selectedBookId)}
+                icon={<Cover url={selectedBook?.coverUrl} />}
+              />
+            )}
           </ul>
         </ScrollArea>
       </nav>

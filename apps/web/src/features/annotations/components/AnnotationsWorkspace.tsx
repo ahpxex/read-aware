@@ -18,6 +18,7 @@ export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
       <AnnotationsWorkspaceView
         books={state.books}
         selectedBookId={state.selectedBookId}
+        selectedBook={state.selectedBook}
         onSelectBook={state.selectBook}
         isLoading={state.isLoading}
         loadFailed={state.loadFailed}

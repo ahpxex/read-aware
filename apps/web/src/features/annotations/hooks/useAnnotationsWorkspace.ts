@@ -22,6 +22,8 @@ export type AnnotationsWorkspaceState = {
   books: BookMarks<LibraryBook>[];
   /** The book being shown, or null for every book. */
   selectedBookId: string | null;
+  /** The shown book's library record, marked or not; null for every book, or when it left the library. */
+  selectedBook: LibraryBook | null;
   selectBook: (bookId: string | null) => void;
   isLoading: boolean;
   loadFailed: boolean;
@@ -91,9 +93,16 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
     [remove, t, toast],
   );
 
+  // A book whose last mark was deleted is no longer among the marked books, but still in the library.
+  const selectedBook = useMemo(
+    () => (selectedBookId ? (library.find((book) => book.id === selectedBookId) ?? null) : null),
+    [library, selectedBookId],
+  );
+
   return {
     books,
     selectedBookId,
+    selectedBook,
     selectBook: setSelectedBookId,
     isLoading,
     loadFailed,

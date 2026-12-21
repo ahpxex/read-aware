@@ -94,6 +94,12 @@ export type TestRelay = {
    * when it is held. Cleanup releases what is still held.
    */
   hold(route: RelayRoute): { arrived: Promise<void>; release(): void };
+  /**
+   * Lets every held request go on and drops the holds still waiting for one.
+   * A test's cleanup calls it before stopping the device, whose last cycle
+   * may be waiting on a hold a failed assertion never released.
+   */
+  releaseHolds(): void;
   /** Another device wrote: every open doorbell rings. */
   ring(): void;
   /** The app's doorbell sockets that are open now. */
@@ -133,7 +139,10 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
   const server = makeRelay({ authMailPerEmailPer15Min: 100, ...config });
   const requests: RelayRequest[] = [];
   const faults: Array<{ route: RelayRoute; fault: RelayFault }> = [];
-  const holds: Array<{ route: RelayRoute; gate: PromiseWithResolvers<void>; arrived: PromiseWithResolvers<void> }> = [];
+  type Hold = { route: RelayRoute; gate: PromiseWithResolvers<void>; arrived: PromiseWithResolvers<void> };
+  const holds: Hold[] = [];
+  /** Held requests that arrived and wait for their release. */
+  const waiting: Hold[] = [];
   const strays: string[] = [];
   const sockets: DoorbellSocket[] = [];
   const handle = (request: Request) => server.handle(request);
@@ -154,6 +163,7 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
     const held = holds.findIndex((entry) => matches(entry.route, request.method, path));
     if (held >= 0) {
       const [entry] = holds.splice(held, 1);
+      waiting.push(entry!);
       entry!.arrived.resolve();
       await entry!.gate.promise;
     }
@@ -268,8 +278,11 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
     get openDoorbells() {
       return sockets.filter((socket) => !socket.closed).length;
     },
+    releaseHolds() {
+      for (const entry of [...holds.splice(0), ...waiting.splice(0)]) entry.gate.resolve();
+    },
     restore() {
-      for (const entry of holds.splice(0)) entry.gate.resolve();
+      for (const entry of [...holds.splice(0), ...waiting.splice(0)]) entry.gate.resolve();
       faults.splice(0);
       for (const socket of sockets) socket.close();
       globalThis.fetch = savedFetch;

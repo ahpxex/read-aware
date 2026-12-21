@@ -155,6 +155,7 @@ export async function installSyncDevice(
     .answer("sync_resolve_blobs", () => null)
     .answer("sync_assume_blobs_missing", () => 0)
     .answer("sync_outbox_blobs", () => [])
+    .answer("sync_book_backlog", [])
     .answer("sync_quota_rejected_blobs", () => [])
     .answer("sync_released_blobs", () => [])
     .answer("sync_reverify_relay_blobs", () => 0)

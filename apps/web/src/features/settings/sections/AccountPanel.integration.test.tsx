@@ -30,6 +30,7 @@ beforeEach(async () => {
   device = await installSyncDevice(app.native);
 });
 afterEach(async () => {
+  relay.releaseHolds();
   await device?.stop();
   await app.cleanup();
   relay.restore();

@@ -80,6 +80,8 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
     clientHeight: { configurable: true, value: height },
   });
   window.HTMLElement.prototype.scrollIntoView = () => {};
+  // Nor element scrolling: a page that resets its viewport (`scrollTo`) has nothing to move.
+  window.HTMLElement.prototype.scrollTo = () => {};
   window.matchMedia = viewportMedia(width);
   const globals: Record<string, unknown> = {
     window,

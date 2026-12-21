@@ -131,6 +131,8 @@ export async function installSyncDevice(
     })
     .answer("device_identity", options.identity ?? { name: "Reader's MacBook Pro", platform: "macos" })
     // The cycle's bookkeeping.
+    // The per-book upload backlog the settings pages list: every file is up.
+    .answer("sync_book_backlog", [])
     .answer("sync_outbox_counts", () => ({ events: outbox.length, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 }))
     .answer("sync_outbox_events", ({ limit, after }: { limit: number; after: HlcStamp | null }) =>
       [...outbox]

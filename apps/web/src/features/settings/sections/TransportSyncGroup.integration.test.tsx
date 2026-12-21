@@ -1,0 +1,321 @@
+/**
+ * Syncing through the WebDAV Sync plugin as the desktop app runs it, end to
+ * end within the web app: the plugin's settings page, its Sync group and
+ * connect dialog, the connection hook, the scheduler, the sync engine and the
+ * transport feed — over the plugin's own code in its sandbox Worker
+ * (`startWebdavPlugin`), whose requests leave through the Tauri HTTP plugin
+ * to a WebDAV server (`installWebdavServer`), and this device's store
+ * (`installSyncDevice`). Nothing between the page and the server's HTTP is a
+ * stand-in, so what a reader sees when the server refuses the password, is
+ * out of reach or moved is what the app does.
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import type { PlainEvent } from "@/platform/sync-envelope";
+import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
+import { setPluginSecret } from "@/platform/secret-store";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
+import { installWebdavServer, type WebdavServer } from "@tests/helpers/webdav-server";
+import {
+  seedWebdavSettings,
+  startWebdavPlugin,
+  WEBDAV_PLUGIN_ID,
+  type WebdavPlugin,
+} from "@tests/helpers/webdav-plugin";
+import { AccountPanel } from "./AccountPanel";
+import { PluginSettingsSectionPanel } from "./PluginSettingsSectionPanel";
+
+const ORIGIN = "https://dav.example.com";
+/** The folder the plugin stores everything under: the server URL plus its default folder. */
+const ROOT = `${ORIGIN}/dav/ReadAware`;
+const PASSWORD = "s3cret-app-password";
+
+let app: AppDom;
+let device: SyncDevice;
+let server: WebdavServer;
+let plugin: WebdavPlugin;
+
+beforeEach(async () => {
+  app = await installAppDom();
+  device = await installSyncDevice(app.native);
+  server = installWebdavServer(app.native, { origin: ORIGIN, username: "reader", password: PASSWORD });
+  await seedWebdavSettings({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
+  await setPluginSecret(WEBDAV_PLUGIN_ID, "password", PASSWORD);
+  plugin = await startWebdavPlugin(app.native);
+  // What a pull reloads once events arrive: the reading time and the
+  // roaming preferences those events would change, none here. The plugin's
+  // settings roam, and were seeded with no event: the first refresh after a
+  // pull publishes them (`commit_events`).
+  app.native
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("preferences_load_all", [])
+    .answer("commit_events", ({ events }: { events: unknown[] }) => ({
+      appended: events.length,
+      applied: events.length,
+    }));
+  await device.boot();
+});
+afterEach(async () => {
+  await device?.stop();
+  await plugin?.stop();
+  await app.cleanup();
+});
+
+const note = (id: string, deviceId: string, wallMs = Date.now()): PlainEvent => ({
+  id,
+  type: "highlight.created",
+  hlc: { wallMs, counter: 0, deviceId },
+  payload: { highlightId: id, bookId: "book-dune", text: "Fear is the mind-killer." },
+});
+
+/** The plugin's page, and its Sync group's connect dialog opened. */
+async function openConnect() {
+  await app.render(<PluginSettingsSectionPanel plugin={plugin.installed} />);
+  // Before a dialog is open, the Sync group's row holds the page's one Connect.
+  await app.user.click(await app.screen.findByRole("button", { name: "Connect" }));
+  const dialog = await app.screen.findByRole("dialog", { name: "Connect WebDAV" });
+  // The dialog takes focus a frame after it opens; a reader starts typing
+  // after that, not into a field the opening focus then leaves.
+  await eventually(() => expect(dialog.contains(app.document.activeElement)).toBe(true));
+  return dialog;
+}
+
+/** Types the secret into the open dialog's field and connects. */
+async function connectWith(label: "Encryption passphrase" | "Recovery key", value: string) {
+  const dialog = await app.screen.findByRole("dialog", { name: "Connect WebDAV" });
+  await app.user.type(await app.within(dialog).findByLabelText(label), value);
+  await app.user.click(app.within(dialog).getByRole("button", { name: "Connect" }));
+}
+
+test("a device connects to an empty folder, chooses the passphrase and is offered the recovery kit", async () => {
+  const dialog = await openConnect();
+  await app.within(dialog).findByText(/holds no synced data yet/);
+  await connectWith("Encryption passphrase", "correct horse battery");
+
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  // The folder now holds the key material every later device opens.
+  expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
+  expect(device.profile.remoteAccountId).toContain("reader@dav.example.com/dav/ReadAware");
+  await app.user.click(app.screen.getByRole("button", { name: "Later" }));
+
+  expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/ReadAware")).toBeDefined();
+  // Connecting asks for the first sync itself: it has run.
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+}, 15_000);
+
+test("joining a folder another device set up: a wrong passphrase is refused on the field, the right one brings that device's notes", async () => {
+  const phone = server.peer("device-phone", ROOT);
+  await phone.publishKeys("correct horse battery");
+  await phone.push([note("note-from-phone", "device-phone")]);
+  const dialog = await openConnect();
+  await app.within(dialog).findByText(/already holds encrypted data/);
+  // A device joining never offers the kit, which the first device keeps.
+
+  await connectWith("Encryption passphrase", "wrong horse battery");
+  expect(await app.within(dialog).findByText("That passphrase doesn't match this server's data.")).toBeDefined();
+  expect(device.profile.syncEnabled).toBe(false);
+
+  const field = app.within(dialog).getByLabelText("Encryption passphrase");
+  await app.user.clear(field);
+  await connectWith("Encryption passphrase", "correct horse battery");
+
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"), {
+    timeout: 5_000,
+  });
+  expect(app.screen.queryByRole("heading", { name: "Save your recovery kit" })).toBeNull();
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+}, 15_000);
+
+test("the recovery key opens a folder in place of the passphrase; another folder's key is refused", async () => {
+  const phone = server.peer("device-phone", ROOT);
+  const key = await phone.publishKeys("correct horse battery");
+  await phone.push([note("note-from-phone", "device-phone")]);
+  const dialog = await openConnect();
+  await app.user.click(await app.within(dialog).findByRole("button", { name: "Use recovery key instead" }));
+
+  const otherKey = new Uint8Array(32).fill(7);
+  await connectWith("Recovery key", encodeRecoveryKey(otherKey));
+  expect(
+    await app.within(dialog).findByText("That recovery key doesn't belong to the synced data on this server."),
+  ).toBeDefined();
+
+  await app.user.clear(app.within(dialog).getByLabelText("Recovery key"));
+  await connectWith("Recovery key", encodeRecoveryKey(key));
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"), {
+    timeout: 5_000,
+  });
+}, 15_000);
+
+/** Connects as a later device of a folder `phone` set up, and waits for the first sync. */
+async function connected() {
+  const phone = server.peer("device-phone", ROOT);
+  await phone.publishKeys("correct horse battery");
+  await openConnect();
+  await connectWith("Encryption passphrase", "correct horse battery");
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+  return phone;
+}
+
+test("Sync now sends this device's notes to the folder and brings the others'", async () => {
+  const phone = await connected();
+  device.queue(note("note-from-mac", "device-test"));
+  await phone.push([note("note-from-phone", "device-phone")]);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  await eventually(
+    () => {
+      expect(device.pushed.has("note-from-mac")).toBe(true);
+      expect(device.applied.map((event) => event.id)).toContain("note-from-phone");
+    },
+    { timeout: 5_000 },
+  );
+  expect([...server.files.keys()].some((path) => path.startsWith("dav/ReadAware/events/device-test/"))).toBe(true);
+  await app.screen.findByRole("button", { name: "Sync now" });
+}, 15_000);
+
+test("disconnecting stops syncing and keeps the library on this device and on the server", async () => {
+  await connected();
+  const before = app.native.calls.length;
+
+  await app.user.click(app.screen.getByRole("button", { name: "Disconnect" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Disconnect sync?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Disconnect" }));
+
+  await app.screen.findByRole("button", { name: "Connect" });
+  expect(device.profile.syncEnabled).toBe(false);
+  expect(device.secrets.has("sync.master-key")).toBe(false);
+  // Nothing in the library was written: only the connection was forgotten.
+  const commands = new Set(app.native.calls.slice(before).map((call) => call.command));
+  expect([...commands].filter((command) => !/^(sync_profile_|secret_|delete_kv$)/.test(command))).toEqual([]);
+  // The folder keeps what was synced to it, for the other devices.
+  expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
+}, 15_000);
+
+/** A failed action's toast saying `copy` (the destructive toast's title is "Error"). */
+async function toastSaying(copy: string) {
+  await eventually(() =>
+    expect(
+      app.screen
+        .getAllByRole("status")
+        .some((toast) => toast.textContent?.startsWith("Error") && toast.textContent.includes(copy)),
+    ).toBe(true),
+  );
+}
+
+/** `copy` on the Sync group's Status row, which outlives the toast. */
+function statusRowSays(copy: string) {
+  // The row has no role of its own: what is left once the toasts are set aside.
+  return app.screen.getAllByText(copy).some((element) => !element.closest('[role="status"]'));
+}
+
+const UNAUTHORIZED = "The sync server didn't accept the username or password. Check them in the plugin's settings.";
+const SERVER_DOWN = "The sync server is temporarily unavailable. Press Sync now to try again.";
+const MISMATCH = "The sync plugin's server settings changed after connecting. Reconnect to adopt the new server.";
+
+/** Edits one of the plugin's settings fields, which saves as the field is left. */
+async function editSetting(field: HTMLElement, value: string) {
+  await app.user.clear(field);
+  await app.user.type(field, value);
+  await app.user.tab();
+}
+
+test("the password changed on the server after connecting: Sync now names the credentials, and works again once the settings hold the new one", async () => {
+  await connected();
+  server.changePassword("rotated-app-password");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await toastSaying(UNAUTHORIZED);
+  expect(statusRowSays(UNAUTHORIZED)).toBe(true);
+
+  // The corrective action is in the same page: the plugin's Password field.
+  await editSetting(app.screen.getByLabelText("Password"), "rotated-app-password");
+  device.queue(note("note-after-fix", "device-test"));
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+
+  await eventually(() => expect(device.pushed.has("note-after-fix")).toBe(true), { timeout: 5_000 });
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  expect(statusRowSays(UNAUTHORIZED)).toBe(false);
+}, 15_000);
+
+test("the server down during Sync now: the status says to press Sync now again, which then syncs", async () => {
+  await connected();
+  server.outage(503);
+  device.queue(note("note-from-mac", "device-test"));
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await toastSaying(SERVER_DOWN);
+  expect(statusRowSays(SERVER_DOWN)).toBe(true);
+  expect(device.pushed.has("note-from-mac")).toBe(false);
+
+  server.outage(null);
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+}, 15_000);
+
+test("the folder changed after connecting: nothing syncs to the new one until the reader reconnects to it", async () => {
+  await connected();
+  await editSetting(app.screen.getByRole("textbox", { name: "Folder" }), "Elsewhere");
+  device.queue(note("note-from-mac", "device-test"));
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await toastSaying(MISMATCH);
+  expect(statusRowSays(MISMATCH)).toBe(true);
+  // This device's notes went nowhere: not to the old folder, not to the new one.
+  expect(device.pushed.has("note-from-mac")).toBe(false);
+  expect([...server.files.keys()].filter((path) => path.startsWith("dav/Elsewhere/"))).toEqual([]);
+
+  // Reconnecting adopts the new folder, which is empty: this device sets it up.
+  await app.user.click(app.screen.getByRole("button", { name: "Disconnect" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Disconnect sync?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Disconnect" }));
+  await app.user.click(await app.screen.findByRole("button", { name: "Connect" }));
+  const dialog = await app.screen.findByRole("dialog", { name: "Connect WebDAV" });
+  await app.within(dialog).findByText(/holds no synced data yet/);
+  await eventually(() => expect(dialog.contains(app.document.activeElement)).toBe(true));
+  await connectWith("Encryption passphrase", "correct horse battery");
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  await app.user.click(app.screen.getByRole("button", { name: "Later" }));
+
+  expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/Elsewhere")).toBeDefined();
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
+  expect([...server.files.keys()].some((path) => path.startsWith("dav/Elsewhere/events/device-test/"))).toBe(true);
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+}, 20_000);
+
+test("the plugin turned off: its page loses the Sync group, the Account page offers the disconnect, and turned back on it syncs again", async () => {
+  await connected();
+  await plugin.stop();
+
+  await eventually(() => expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull());
+  await app.render(<AccountPanel />);
+  await app.screen.findByText(
+    "Your library was syncing through the webdav-sync plugin, which is turned off or removed. Turn it back on in Plugins, or disconnect here to sync another way.",
+  );
+  expect(app.screen.getByRole("button", { name: "Disconnect" })).toBeDefined();
+  // The connection stays: turning the plugin back on resumes it.
+  expect(device.profile.syncEnabled).toBe(true);
+
+  await plugin.start();
+  await app.render(<PluginSettingsSectionPanel plugin={plugin.installed} />);
+  device.queue(note("note-from-mac", "device-test"));
+  await app.user.click(await app.screen.findByRole("button", { name: "Sync now" }));
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
+}, 15_000);
+
+test("the plugin turned off: disconnecting on the Account page keeps the library", async () => {
+  await connected();
+  await plugin.stop();
+  await app.render(<AccountPanel />);
+  const before = app.native.calls.length;
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Disconnect" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Disconnect sync?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Disconnect" }));
+
+  await eventually(() => expect(device.profile.syncEnabled).toBe(false));
+  const commands = new Set(app.native.calls.slice(before).map((call) => call.command));
+  expect([...commands].filter((command) => !/^(sync_profile_|secret_|delete_kv$)/.test(command))).toEqual([]);
+}, 15_000);

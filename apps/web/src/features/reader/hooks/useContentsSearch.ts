@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { BookLocationHit, BookLocationSearchPage, BookNavigationTargetEntry } from "@read-aware/core";
 import { createLibraryDomain } from "@/domain/library";
+import { contentInvalidationRevision, observeContentInvalidation } from "@/features/library";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { createLogger } from "@/platform/logger";
 import { createSearchSession } from "../lib/book-search-memory";
@@ -48,6 +49,8 @@ const IDLE: ContentsSearchState = { pages: [], text: { status: "idle" } };
  * listed then.
  */
 export const bookSearchSession = createSearchSession<Omit<ContentsSearchState, "chapterOf">>();
+// What is remembered must not outlive the text it was found in.
+observeContentInvalidation((bookId) => bookSearchSession.forget(bookId));
 
 /**
  * The asynchronous half of the contents search — printed page labels and the
@@ -106,13 +109,16 @@ export function useContentsSearch(
     if (!key || isRecalled) return;
     const controller = new AbortController();
     const { signal } = controller;
+    // The content this search reads; a search that outlives it is not remembered.
+    const revision = contentInvalidationRevision(bookId);
     let value: ContentsSearchState = IDLE;
     const publish = (next: ContentsSearchState) => {
       value = next;
       if (signal.aborted) return;
       // Remembered once the text has been searched to the end (a page label
       // answer arriving after that updates the remembered value).
-      if (next.text.status === "done") bookSearchSession.results.set(bookId, trimmed, next);
+      if (next.text.status === "done" && contentInvalidationRevision(bookId) === revision)
+        bookSearchSession.results.set(bookId, trimmed, next);
       setState({ key, value: next });
     };
 

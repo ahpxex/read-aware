@@ -10,7 +10,8 @@
  * where the result list was scrolled are kept in memory for this run of the
  * app only: reopening the search then shows the same list at the same place
  * without searching the book again. After a restart the remembered query
- * simply searches anew.
+ * simply searches anew. What a book's text held is forgotten when its content
+ * changes (a plugin's feed updated): the next search reads the new text.
  */
 import { localKV } from "@/platform/local-store";
 
@@ -62,6 +63,10 @@ class RecentMap<K, V> {
       this.entries.delete(oldest);
     }
   }
+  /** Forget every entry whose key `matches`. */
+  forget(matches: (key: K) => boolean): void {
+    for (const key of [...this.entries.keys()]) if (matches(key)) this.entries.delete(key);
+  }
   clear(): void {
     this.entries.clear();
   }
@@ -97,6 +102,13 @@ export function createSearchSession<T>() {
         return place?.query === query ? place.row : undefined;
       },
       set: (bookId: string, query: string, row: string) => places.set(bookId, { query, row }),
+    },
+    /** Forget what this book's text held: its content changed. */
+    forget: (bookId: string) => {
+      const prefix = resultKey(bookId, "");
+      results.forget((key) => key.startsWith(prefix));
+      chapters.forget((key) => key === bookId);
+      places.forget((key) => key === bookId);
     },
     clear: () => {
       results.clear();

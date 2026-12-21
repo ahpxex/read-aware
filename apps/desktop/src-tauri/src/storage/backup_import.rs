@@ -406,3 +406,6 @@ pub async fn backup_import_review(
 #[cfg(test)]
 #[path = "backup_import_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "backup_upgrade_tests.rs"]
+mod upgrade_tests;

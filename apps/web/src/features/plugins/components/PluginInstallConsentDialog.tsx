@@ -21,6 +21,9 @@ export function PluginInstallConsentDialog() {
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const manifest = request?.manifest;
+  // Consent for a plugin already on this device replaces it: the dialog says it is an update.
+  const installedVersion = request?.installedVersion;
+  const update = installedVersion !== undefined;
   const permissions = manifest?.permissions ?? [];
   const settingsAccess = manifest?.settingsAccess;
   const networkOrigins = manifest?.networkAccess?.origins ?? [];
@@ -77,13 +80,19 @@ export function PluginInstallConsentDialog() {
     <Dialog
       open={request !== null}
       onClose={cancel}
-      title={manifest ? t("settings.installConfirm.title", { name: pluginDisplayName(manifest) }) : ""}
+      title={
+        manifest
+          ? t(update ? "settings.installConfirm.updateTitle" : "settings.installConfirm.title", {
+              name: pluginDisplayName(manifest),
+            })
+          : ""
+      }
       className="w-full max-w-md"
     >
       {manifest && (
         <div className="flex flex-col gap-3">
           <Caption className="text-fg-subtle">
-            v{manifest.version}
+            {update && installedVersion !== manifest.version ? `v${installedVersion} → ` : ""}v{manifest.version}
             {manifest.author ? ` · ${manifest.author}` : ""}
           </Caption>
           {pluginDisplayDescription(manifest) && (
@@ -149,7 +158,13 @@ export function PluginInstallConsentDialog() {
               {t("settings.installConfirm.cancel")}
             </Button>
             <Button size="sm" disabled={busy || !valid} aria-busy={busy} onClick={confirm}>
-              {busy ? t("settings.installConfirm.installing") : t("settings.installConfirm.confirm")}
+              {update
+                ? busy
+                  ? t("settings.installConfirm.updating")
+                  : t("settings.installConfirm.updateConfirm")
+                : busy
+                  ? t("settings.installConfirm.installing")
+                  : t("settings.installConfirm.confirm")}
             </Button>
           </div>
         </div>

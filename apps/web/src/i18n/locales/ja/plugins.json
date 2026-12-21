@@ -197,6 +197,9 @@
     "noMatches": "一致するプラグインがありません。",
     "installConfirm": {
       "title": "{{name}} をインストールしますか?",
+      "updateTitle": "{{name}} をアップデートしますか？",
+      "updateConfirm": "アップデート",
+      "updating": "アップデート中…",
       "confirm": "インストール",
       "cancel": "キャンセル",
       "installing": "インストール中…"

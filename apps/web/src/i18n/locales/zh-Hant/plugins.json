@@ -197,6 +197,9 @@
     "noMatches": "沒有符合的外掛。",
     "installConfirm": {
       "title": "安裝 {{name}}?",
+      "updateTitle": "更新 {{name}}？",
+      "updateConfirm": "更新",
+      "updating": "正在更新…",
       "confirm": "安裝",
       "cancel": "取消",
       "installing": "安裝中…"

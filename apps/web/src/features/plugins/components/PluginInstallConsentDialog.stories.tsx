@@ -21,9 +21,17 @@ const books = [
   { id: "the-trial", title: "The Trial" },
 ];
 
-/** Pairs a manifest with a resolver, as the install gate does. */
-const consent = (next: PluginManifest, currentGrant: PluginBookAccess = { mode: "all" }) =>
-  withAtoms(seed(pluginInstallConsentAtom, { manifest: next, books, currentGrant, resolve: () => {} }));
+/** Pairs a manifest with a resolver, as the install gate does; `installedVersion` makes it an update. */
+const consent = (next: PluginManifest, currentGrant: PluginBookAccess = { mode: "all" }, installedVersion?: string) =>
+  withAtoms(
+    seed(pluginInstallConsentAtom, {
+      manifest: next,
+      books,
+      currentGrant,
+      ...(installedVersion ? { installedVersion } : {}),
+      resolve: () => {},
+    }),
+  );
 
 /**
  * Installation is the trust boundary: this gate states who the plugin is, warns
@@ -81,9 +89,14 @@ export const BookAccessChoices: Story = {
   decorators: [consent(manifest)],
 };
 
+/** An update of an installed plugin says so: its title, the versions it moves between, and its action. */
+export const Update: Story = {
+  decorators: [consent({ ...manifest, version: "1.5.0" }, { mode: "all" }, "1.4.0")],
+};
+
 /** Updating a plugin that holds one book: consent starts from that grant, not from all books. */
 export const UpdateKeepsNarrowedGrant: Story = {
-  decorators: [consent(manifest, { mode: "book", bookId: "the-trial" })],
+  decorators: [consent(manifest, { mode: "book", bookId: "the-trial" }, "1.3.0")],
 };
 
 /**

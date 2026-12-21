@@ -197,6 +197,9 @@
     "noMatches": "Keine passenden Plugins.",
     "installConfirm": {
       "title": "{{name}} installieren?",
+      "updateTitle": "{{name}} aktualisieren?",
+      "updateConfirm": "Aktualisieren",
+      "updating": "Wird aktualisiert…",
       "confirm": "Installieren",
       "cancel": "Abbrechen",
       "installing": "Wird installiert…"

@@ -197,6 +197,9 @@
     "noMatches": "Нет подходящих плагинов.",
     "installConfirm": {
       "title": "Установить {{name}}?",
+      "updateTitle": "Обновить {{name}}?",
+      "updateConfirm": "Обновить",
+      "updating": "Обновление…",
       "confirm": "Установить",
       "cancel": "Отмена",
       "installing": "Установка…"

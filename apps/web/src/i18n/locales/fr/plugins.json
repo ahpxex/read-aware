@@ -197,6 +197,9 @@
     "noMatches": "Aucune extension ne correspond.",
     "installConfirm": {
       "title": "Installer {{name}} ?",
+      "updateTitle": "Mettre à jour {{name}} ?",
+      "updateConfirm": "Mettre à jour",
+      "updating": "Mise à jour…",
       "confirm": "Installer",
       "cancel": "Annuler",
       "installing": "Installation…"

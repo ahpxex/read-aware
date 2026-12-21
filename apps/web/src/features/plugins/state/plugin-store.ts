@@ -650,6 +650,8 @@ export type PluginInstallConsentRequest = {
    * reinstall), else all books. Consent starts from it, so approving an
    * update never silently widens a narrowed grant. */
   currentGrant: PluginBookAccess;
+  /** The version installed on this device when the request is an update (or a reinstall), else absent. */
+  installedVersion?: string;
   resolve: (approved: boolean, grant?: PluginBookAccess) => void;
 };
 
@@ -678,6 +680,7 @@ export function requestInstallConsent(
       manifest,
       books: books.map((book) => ({ id: book.id, title: book.title })),
       currentGrant: structuredClone(installed?.bookAccess ?? { mode: "all" }),
+      ...(installed ? { installedVersion: installed.manifest.version } : {}),
       resolve: (approved, grant = { mode: "all" }) => {
         signal?.removeEventListener("abort", abort);
         if (store.get(pluginInstallConsentAtom) === request) store.set(pluginInstallConsentAtom, null);

@@ -7,8 +7,9 @@
  * content up to the window, with longer views scrolling inside.
  *
  * A failed contribution renders an in-place error state (localized from the
- * failure's stable code, with retry — and a settings link when the fix lives
- * there, e.g. AI not configured) instead of closing into a corner toast.
+ * failure's stable code, with a retry when retrying can work — and a settings
+ * link when the fix lives there, e.g. AI not configured) instead of closing
+ * into a corner toast.
  */
 import { useAtom, useSetAtom } from "jotai";
 import { Button, Dialog, DialogTitle, InlineError, Stack } from "@read-aware/ui";
@@ -45,7 +46,7 @@ export function PluginDialogHost() {
         <Stack gap="md">
           {heading}
           <InlineError
-            onRetry={request.failure.retry}
+            onRetry={described?.retryable ? request.failure.retry : undefined}
             retryLabel={t("common:errorBoundary.retry")}
             action={
               described?.action === "open-ai-settings" ? (

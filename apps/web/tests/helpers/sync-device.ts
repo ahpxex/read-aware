@@ -17,9 +17,11 @@ import type { InvokeArgs } from "@tauri-apps/api/core";
 import type { HlcStamp } from "@read-aware/core";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { toBase64 } from "@/platform/sync-envelope";
+import { localKV } from "@/platform/local-store";
 import { deleteSecretAsync, hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
 import { restartSyncScheduler, startSyncScheduler, withSyncBackup } from "@/platform/sync/sync-scheduler";
 import { getSyncProfile, type SyncProfile } from "@/platform/sync/sync-store";
+import { seedLocalKV } from "./local-kv";
 import type { NativeShell } from "./native-shell";
 import type { Peer } from "./sync-relay";
 
@@ -205,6 +207,11 @@ export async function installSyncDevice(
   await hydrateSecrets();
   await deleteSecretAsync("sync.session", "local");
   await deleteSecretAsync("sync.master-key", "local");
+  // Nor does it hold settings: the KV snapshot is module state too, and a
+  // roaming setting an earlier suite saved would be published (backfilled)
+  // by the first pull, as the app does for a value the log has never seen.
+  // A test that needs a setting seeds it after this.
+  await seedLocalKV(Object.fromEntries(Object.keys(localKV.entries("")).map((key) => [key, null])));
 
   const device: SyncDevice = {
     get profile() {

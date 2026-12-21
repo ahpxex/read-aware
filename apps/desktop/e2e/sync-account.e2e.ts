@@ -350,8 +350,16 @@ describe("three devices on one account, apart for a while", () => {
     await expect(contents).not.toBeInViewport();
     await expect(bookPage(first).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
 
-    // Later the reader goes on to chapter 3 on another device.
+    // Later the reader goes on to chapter 3 on another device. The book opens
+    // there already, where the second device read to before, and only moving
+    // records a place: the reader turns to chapter 1 first. Turning before the
+    // book has settled at that place would race the reader taking it up.
     await openBook(third, BOOKS.refactoring.title);
+    await expect(bookPage(third).getByRole("heading", { name: CHAPTER_3_HEADING })).toBeInViewport();
+    const thirdContents = await openReaderPanel(third, "Table of contents");
+    await thirdContents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(thirdContents).not.toBeInViewport();
+    await expect(bookPage(third).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
     await goToChapter3(third);
     await backToShelf(third);
     await syncNow(third, dataAndSync);

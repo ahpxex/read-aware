@@ -4988,3 +4988,79 @@ fn a_book_filed_into_a_collection_another_device_removed_stays_on_a_shelf() {
     }
     assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
 }
+
+/// A ranged highlight's source range, as the reader captures it.
+fn source_range(book: &str) -> serde_json::Value {
+    serde_json::json!({
+        "bookId": book,
+        "contentVersion": "sha256:same-content",
+        "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:19)",
+        "textQuote": { "exact": "the spice must flow" },
+    })
+}
+
+#[test]
+fn a_ranged_highlight_written_for_a_book_another_device_merged_away_survives() {
+    let mut a = migrated_conn();
+    let mut b = migrated_conn();
+    let shared = [
+        imported("e1", 1_000, "b1", "Dune"),
+        imported("e2", 1_100, "b2", "Dune"),
+    ];
+    commit_events_inner(&mut a, &shared).unwrap();
+    apply_remote_events_inner(&mut b, &shared).unwrap();
+    // A folds b2 into b1. B, not having seen that, highlights its b2 once
+    // before the merge's stamp and once after it.
+    commit_events_inner(
+        &mut a,
+        &[ev_on(
+            "device-a",
+            "a1",
+            2_000,
+            "book.merged",
+            serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+        )],
+    )
+    .unwrap();
+    let highlight = |id: &str, wall: i64| {
+        let range = source_range("b2");
+        ev_on(
+            "device-b",
+            id,
+            wall,
+            "highlight.created",
+            serde_json::json!({
+                "highlightId": id, "bookId": "b2", "anchor": range["cfi"],
+                "range": range, "text": "the spice must flow", "color": "yellow",
+            }),
+        )
+    };
+    // The reader proves the range against the file it read.
+    b.execute(
+        "UPDATE blob_objects SET sha256 = 'same-content' WHERE key = 'bookfile:b2'",
+        [],
+    )
+    .unwrap();
+    commit_events_inner(
+        &mut b,
+        &[highlight("before", 1_500), highlight("after", 3_000)],
+    )
+    .unwrap();
+    exchange(&mut a, &mut b);
+    for conn in [&a, &b] {
+        assert_eq!(
+            scalar::<i64>(conn, "SELECT COUNT(*) FROM dormant_events"),
+            0
+        );
+        // Both on the keeper, each range naming the book it now belongs to.
+        assert_eq!(
+            scalar::<i64>(
+                conn,
+                "SELECT COUNT(*) FROM annotations
+                  WHERE book_id = 'b1' AND json_extract(range_json, '$.bookId') = 'b1'"
+            ),
+            2
+        );
+    }
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+}

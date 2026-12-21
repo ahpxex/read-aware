@@ -216,9 +216,17 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
     // that hadn't seen the merge yet) re-routes to the keeper. One central
     // rewrite of the payload's `bookId` — every handler below then applies
     // to the surviving row without knowing merges exist.
+    // An annotation's source range names the book it was read in; written for
+    // the merged-away record, it now names the keeper (same content, so the
+    // same range), as `book.merged` rewrites the rows it moves.
     let rerouted: Option<Value> = match ev.payload.get("bookId").and_then(Value::as_str) {
         Some(id) => resolve_book_alias(tx, id)?.map(|keep| {
             let mut clone = ev.payload.clone();
+            if let Some(range) = clone.get_mut("range").and_then(Value::as_object_mut) {
+                if range.get("bookId").and_then(Value::as_str) == Some(id) {
+                    range.insert("bookId".into(), Value::String(keep.clone()));
+                }
+            }
             clone["bookId"] = Value::String(keep);
             clone
         }),
@@ -415,6 +423,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 "UPDATE book_aliases SET keep_id = ?2 WHERE keep_id = ?1",
                 params![merged, keep],
             )?;
+            retarget_annotation_ranges(tx, &merged, &keep)?;
             tx.execute(
                 "UPDATE annotations SET book_id = ?2 WHERE book_id = ?1",
                 params![merged, keep],
@@ -1534,6 +1543,44 @@ fn recorded_time(payload: &Value, at: &str) -> String {
     } else {
         at.to_string()
     }
+}
+
+/// Point the source ranges of `merged`'s annotations at `keep`, the record
+/// they move to. A range names the book its annotation belongs to
+/// (`annotation_range::source_json` admits no other), and a merge joins two
+/// records of one content, so the range itself still holds.
+fn retarget_annotation_ranges(
+    tx: &Transaction<'_>,
+    merged: &str,
+    keep: &str,
+) -> Result<(), CommandError> {
+    let rows = {
+        let mut stmt = tx.prepare(
+            "SELECT id, range_json FROM annotations
+              WHERE book_id = ?1 AND range_json IS NOT NULL",
+        )?;
+        let rows = stmt
+            .query_map(params![merged], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        rows
+    };
+    for (id, json) in rows {
+        let mut range: Value = serde_json::from_str(&json)?;
+        let Some(object) = range.as_object_mut() else {
+            continue;
+        };
+        if object.get("bookId").and_then(Value::as_str) != Some(merged) {
+            continue;
+        }
+        object.insert("bookId".into(), Value::String(keep.to_string()));
+        tx.execute(
+            "UPDATE annotations SET range_json = ?2 WHERE id = ?1",
+            params![id, serde_json::to_string(&range)?],
+        )?;
+    }
+    Ok(())
 }
 
 /// Shared upsert for the three annotation kinds. `text` is the anchored passage;

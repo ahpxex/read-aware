@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useAtom } from "jotai";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAtom, useStore } from "jotai";
 import type { ThreadSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
@@ -27,13 +27,19 @@ export type AgentThreads = {
  *
  * Deleting clears the thread's messages (the list shows non-empty threads
  * only, so it drops out); deleting the open thread moves to the next one, or
- * to a fresh thread when none is left.
+ * to a fresh thread when none is left. Which thread is open, and which are
+ * left, is read when the delete lands, not when it was asked for: the reader
+ * may have opened another thread meanwhile.
  */
 export function useAgentThreads(): AgentThreads {
   const { t } = useTranslation("ai");
   const { toast } = useToast();
+  const store = useStore();
   const [activeThreadId, setActiveThreadId] = useAtom(activeGlobalThreadAtom);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  // The list as last read, for a delete landing after the reader moved on.
+  const threadsRef = useRef(threads);
+  threadsRef.current = threads;
   const [isLoading, setLoading] = useState(true);
   const [loadFailure, setLoadFailure] = useState<ErrorDescription | null>(null);
   const [request, setRequest] = useState(0);
@@ -72,11 +78,12 @@ export function useAgentThreads(): AgentThreads {
 
   const remove = useCallback(
     (threadId: string) => {
-      const remaining = threads.filter((thread) => thread.id !== threadId);
       userDomain.conversations.commands.clear({ kind: "global", id: threadId }).then(
         () => {
+          const remaining = threadsRef.current.filter((thread) => thread.id !== threadId);
           setThreads((current) => current.filter((thread) => thread.id !== threadId));
-          if (threadId === activeThreadId) setActiveThreadId(remaining[0]?.id ?? newGlobalThreadId());
+          if (store.get(activeGlobalThreadAtom) === threadId)
+            setActiveThreadId(remaining[0]?.id ?? newGlobalThreadId());
         },
         (error: unknown) => {
           log.warn("Could not clear conversation", error);
@@ -84,7 +91,7 @@ export function useAgentThreads(): AgentThreads {
         },
       );
     },
-    [activeThreadId, setActiveThreadId, t, threads, toast],
+    [setActiveThreadId, store, t, toast],
   );
 
   return {

@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { activeGlobalThreadAtom } from "@/features/ai";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
@@ -87,4 +88,27 @@ test("a list the store cannot read is an error with a retry, never an empty list
   app.native.answer("ai_chat_list", [summary("thread-shelf", "Books by Martin Fowler")]);
   await app.user.click(retry);
   expect(await app.screen.findByRole("option", { name: /Books by Martin Fowler/ })).toBeDefined();
+});
+
+test("a delete that lands after the reader opened another thread leaves them on the thread they chose", async () => {
+  const shelf = summary("thread-shelf", "Books by Martin Fowler");
+  const novels = summary("thread-novels", "Sort the novels by genre");
+  const poems = summary("thread-poems", "Poems about the sea");
+  await openPalette([shelf, novels, poems]);
+  const search = await app.screen.findByRole("combobox", { name: "Search conversations" });
+  await app.screen.findByRole("option", { name: /Books by Martin Fowler/ });
+  let land!: () => void;
+  app.native.answer(
+    "commit_events",
+    () => new Promise((resolve) => (land = () => resolve({ appended: 1, applied: 1 }))),
+  );
+
+  // Delete the open thread, and before the store has taken it, open another.
+  await app.user.click(search);
+  await app.user.keyboard("{Shift>}{Delete}{/Shift}");
+  await app.user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+  expect(getDefaultStore().get(activeGlobalThreadAtom)).toBe("thread-poems");
+  await act(async () => land());
+
+  expect(getDefaultStore().get(activeGlobalThreadAtom)).toBe("thread-poems");
 });

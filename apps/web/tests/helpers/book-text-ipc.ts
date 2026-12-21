@@ -8,6 +8,27 @@ import type { ChapterLayout } from "@read-aware/core";
 import type { ChapterSource, TextPiece } from "@/features/library/lib/book-text-record";
 import { createMemoryBookTextStorage, textParts } from "@/features/library/lib/book-text-storage";
 
+/** Every command the stand-in serves, for a native shell that answers each by name. */
+export const BOOK_TEXT_COMMANDS = [
+  "book_text_state",
+  "book_text_begin",
+  "book_text_put_pieces",
+  "book_text_put_outcomes",
+  "book_text_piece_cuts",
+  "book_text_read_piece",
+  "book_text_reset_chapters",
+  "book_text_put_chapters",
+  "book_text_finalize",
+  "book_text_chapters",
+  "book_text_read_chapter",
+  "book_text_outline",
+  "book_text_search",
+  "book_text_fold_locales",
+  "book_text_search_candidates",
+  "book_text_cancel_search",
+  "book_text_remove",
+] as const;
+
 export type BookTextIpc = ((command: string, args: Record<string, unknown>) => Promise<unknown>) & {
   /** The store behind the commands, for tests that look at what is kept. */
   store: ReturnType<typeof createMemoryBookTextStorage>;
@@ -46,7 +67,8 @@ export function createBookTextIpc(): BookTextIpc {
   const ipc = async (command: string, args: Record<string, unknown>): Promise<unknown> => {
     const bookId = String(args.bookId);
     const generation = String(args.generation);
-    switch (command) {
+    // Typed by the list above, so a case the list lacks does not compile.
+    switch (command as (typeof BOOK_TEXT_COMMANDS)[number]) {
       case "book_text_state":
         return text.state(bookId);
       case "book_text_begin":

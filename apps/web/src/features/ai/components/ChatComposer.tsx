@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, Stop, ImageSquare } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -6,6 +6,7 @@ import { useTranslation } from "@/i18n";
 import type { ChatSelectionAttachment, ChatImageAttachment as ImageAttachment } from "../lib/chat-types";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
+import { useTextareaAutoGrow } from "../hooks/useTextareaAutoGrow";
 import { ChatImageAttachment } from "./ChatImageAttachment";
 import { AttachmentChip } from "./AttachmentChip";
 import { useReaderFocusTarget } from "@/features/reader/hooks/useReaderFocusTarget";
@@ -74,23 +75,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     [],
   );
 
-  // Grow with content up to a cap, then let it scroll.
-  useLayoutEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    // An empty draft is one row at its CSS size. Measuring it would force a
-    // synchronous layout of the whole surface while it is still mounting.
-    if (!value) {
-      el.style.height = "";
-      return;
-    }
-    el.style.height = "auto";
-    // scrollHeight is 0 while the chat tab is display:none (not yet shown).
-    // Don't lock the height to 0 — leave it to the CSS min-height until the
-    // textarea is actually visible, then it sizes correctly on first edit.
-    if (el.scrollHeight === 0) return;
-    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
-  }, [value]);
+  useTextareaAutoGrow(textareaRef, value, MAX_HEIGHT);
 
   const canSend =
     (value.trim().length > 0 || !!pendingAttachment || imageInput.images.length > 0) &&

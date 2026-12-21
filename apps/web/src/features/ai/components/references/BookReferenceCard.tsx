@@ -6,6 +6,7 @@
  */
 import { useSetAtom } from "jotai";
 import { Progress } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "@/i18n";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { BookCoverPlaceholder } from "@/features/shelf/components/BookCoverPlaceholder";
@@ -28,7 +29,9 @@ export function BookReferenceCard({
 
   const body = (
     <>
-      <div className="h-16 w-11 shrink-0 overflow-hidden rounded-mark shadow-sm">
+      {/* Off the shelf, only the cover fades: the "missing" line says why, and
+          text stays at full contrast. */}
+      <div className={cn("h-16 w-11 shrink-0 overflow-hidden rounded-mark shadow-sm", missing && "opacity-70")}>
         {book?.coverUrl ? (
           <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
         ) : (
@@ -54,9 +57,7 @@ export function BookReferenceCard({
 
   if (missing) {
     return (
-      <div className="flex w-full items-center gap-3 rounded-surface border border-border px-2.5 py-2 opacity-70">
-        {body}
-      </div>
+      <div className="flex w-full items-center gap-3 rounded-surface border border-border px-2.5 py-2">{body}</div>
     );
   }
 

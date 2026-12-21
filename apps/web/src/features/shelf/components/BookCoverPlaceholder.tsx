@@ -18,7 +18,8 @@ type BookCoverPlaceholderProps = {
  * a random network image (which is also blocked by the desktop CSP).
  */
 const SURFACES = [
-  { bg: "bg-stone-100", title: "text-stone-800", meta: "text-stone-500", rule: "bg-stone-300" },
+  // Meta text reads at 4.5:1 or more on its surface (stone-500 on stone-100 is 4.4).
+  { bg: "bg-stone-100", title: "text-stone-800", meta: "text-stone-600", rule: "bg-stone-300" },
   { bg: "bg-stone-200", title: "text-stone-800", meta: "text-stone-600", rule: "bg-stone-400" },
   { bg: "bg-stone-50", title: "text-stone-700", meta: "text-stone-500", rule: "bg-stone-300" },
   { bg: "bg-stone-300", title: "text-stone-900", meta: "text-stone-600", rule: "bg-stone-400" },

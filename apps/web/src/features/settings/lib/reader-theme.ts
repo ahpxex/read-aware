@@ -30,6 +30,12 @@ export type ReaderPalette = {
   muted: string;
 };
 
+/**
+ * `muted` is the faintest text on a page (running header and footer, the
+ * completion screen's secondary lines): each is the least opacity that still
+ * reads at 4.5:1 against its own `bg` (WCAG AA), which the story tests' axe
+ * checks hold it to.
+ */
 export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> = {
   light: {
     bg: "#ffffff",
@@ -37,7 +43,7 @@ export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> 
     selection: "rgba(168, 162, 158, 0.34)",
     rule: "rgba(28, 25, 23, 0.14)",
     faint: "rgba(28, 25, 23, 0.05)",
-    muted: "rgba(28, 25, 23, 0.55)",
+    muted: "rgba(28, 25, 23, 0.6)",
   },
   warm: {
     bg: "#f5f1e8",
@@ -45,7 +51,7 @@ export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> 
     selection: "rgba(168, 162, 158, 0.34)",
     rule: "rgba(41, 37, 36, 0.16)",
     faint: "rgba(41, 37, 36, 0.05)",
-    muted: "rgba(41, 37, 36, 0.55)",
+    muted: "rgba(41, 37, 36, 0.65)",
   },
   dark: {
     bg: "#1c1917",
@@ -53,7 +59,7 @@ export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> 
     selection: "rgba(168, 162, 158, 0.28)",
     rule: "rgba(214, 211, 209, 0.2)",
     faint: "rgba(214, 211, 209, 0.07)",
-    muted: "rgba(214, 211, 209, 0.55)",
+    muted: "rgba(214, 211, 209, 0.56)",
   },
 };
 

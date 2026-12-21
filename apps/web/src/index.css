@@ -45,7 +45,10 @@
      below; dark overrides live in the [data-theme="dark"] block. */
   --color-fg: #1c1917;
   --color-fg-muted: #57534e;
-  --color-fg-subtle: #a8a29e;
+  /* The faintest text color: the lightest gray that still reads at 4.5:1
+     (WCAG AA) on paper, surface and fill-strong. The story tests' axe checks
+     hold every theme to it. */
+  --color-fg-subtle: #6a6661;
   --color-inverse-fg: #fafaf9;
   --color-surface: #ffffff;
   --color-fill: #f5f5f4;
@@ -145,7 +148,8 @@ html[data-theme="dark"] {
   --color-border: rgb(231 229 228 / 0.12);
   --color-fg: #f5f5f4;
   --color-fg-muted: #a8a29e;
-  --color-fg-subtle: #78716c;
+  /* 4.5:1 or more on paper, fill and surface, as in the light theme. */
+  --color-fg-subtle: #9a938f;
   --color-inverse-fg: #1c1917;
   --color-surface: #322d29;
   --color-fill: #292524;

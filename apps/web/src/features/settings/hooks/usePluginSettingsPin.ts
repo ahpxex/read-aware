@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { causalActor } from "@/platform/domain-actor";
-import { IpcError } from "@/platform/ipc";
+import { isReportedLocalWriteFailure } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "@/features/plugins";
 
@@ -17,9 +17,8 @@ export function usePluginSettingsPin(pluginId: string) {
   const toggle = useCallback(() => {
     setPluginSettingsPinned(pluginId, !pinned, causalActor("user")).catch((error: unknown) => {
       log.warn("Plugin settings pin save failed", error);
-      // Native KV failures already have a global localized write-failure toast.
-      if (!(error instanceof IpcError && error.command === "set_kv"))
-        toast({ variant: "destructive", description: t("settings.pinFailed") });
+      // A failure the store reported itself already has its toast.
+      if (!isReportedLocalWriteFailure(error)) toast({ variant: "destructive", description: t("settings.pinFailed") });
     });
   }, [pinned, pluginId, t, toast]);
   return { pinned, toggle };

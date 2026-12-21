@@ -4,6 +4,10 @@
  * answer never arrives, and the password changed on the server while a sync
  * is on its way.
  *
+ * The server does not implement MOVE, so the plugin puts book files in place
+ * with a plain PUT (the per-PR suite, sync.e2e.ts, covers the main path, a
+ * staged copy moved into place).
+ *
  * Both devices reach the server through one proxy lane, at one address: the
  * plugin's settings roam with the library, so a device given another address
  * for the same server would take the other's on its next pull and be asked to
@@ -17,14 +21,14 @@ import { FaultProxy } from "../fault-proxy";
 import { bookIds, commit, Device, expectConverged } from "../faulty-sync";
 import { launchReadAware } from "../readaware";
 import { syncStatus } from "../sync";
-import { BOOKS, closeSettings } from "../ui";
+import { BOOKS, closeSettings, leaveReader, openBook } from "../ui";
 import { connectWebdav, NEW_PASSWORD, openWebdavSettings, PASSWORD, syncWebdav, USERNAME } from "../webdav";
 
 /** Batches of events a device writes, `events/<device>/<n>.json`. */
 const BATCH_PUT = { method: "PUT", path: /\/ReadAware\/events\/[^/]+\/\d+\.json$/ };
 
 describe("two devices syncing through a WebDAV server on a faulty network", () => {
-  const dav = FakeWebdav.start(USERNAME, PASSWORD);
+  const dav = FakeWebdav.start(USERNAME, PASSWORD, { move: false });
   const proxy = FaultProxy.start(new URL(dav.url).origin);
   let first: Device;
   let second: Device;
@@ -52,6 +56,17 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
     await Promise.allSettled([first?.app.close(), second?.app.close()]);
     proxy.stop();
     await dav.stop();
+  });
+
+  test("on a server without MOVE, the book file is put in place directly and opens on the other device", async () => {
+    // Asked once, refused, and never moved anything.
+    assert(dav.methods).toContain("MOVE");
+    assert(dav.moved).toEqual([]);
+    assert([...dav.files("/ReadAware/blobs").keys()]).not.toEqual([]);
+    assert([...dav.files("/ReadAware/staging").keys()]).toEqual([]);
+    await openBook(second.app, BOOKS.refactoring.title);
+    await expect(second.app.getByText("Could not open this book")).toHaveCount(0);
+    await leaveReader(second.app);
   });
 
   test("two devices that sync at the same moment both land everything", async () => {

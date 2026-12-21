@@ -65,6 +65,10 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     assert(storedInTheClear(files, ["Martin Fowler", "Refactoring: Improving", "application/epub+zip"])).toEqual([]);
     const epub = readFileSync(BOOKS.refactoring.file);
     assert([...files].filter(([, bytes]) => Buffer.from(bytes).equals(epub)).map(([path]) => path)).toEqual([]);
+    // The book's file was written aside and moved into place whole, so an
+    // upload cut halfway never leaves a torn copy where another device reads.
+    assert(dav.moved.filter((path) => path.startsWith("/ReadAware/blobs/"))).not.toEqual([]);
+    assert([...dav.files("/ReadAware/staging").keys()]).toEqual([]);
   });
 
   test("the second device joins with the same passphrase and gets the shelf, book file included", async () => {

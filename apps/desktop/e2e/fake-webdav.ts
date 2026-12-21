@@ -1,8 +1,11 @@
 /**
  * An in-memory WebDAV server: the part of RFC 4918 a sync client uses
- * (GET, PUT with If-None-Match, DELETE, MKCOL, PROPFIND at depth 0 and 1),
- * behind Basic authentication. Two app instances syncing through it are two
- * devices sharing a folder on the reader's own server.
+ * (GET, PUT with If-None-Match, MOVE with Destination and Overwrite, DELETE,
+ * MKCOL, PROPFIND at depth 0 and 1), behind Basic authentication. Two app
+ * instances syncing through it are two devices sharing a folder on the
+ * reader's own server. `{ move: false }` makes it a server without MOVE (it
+ * answers 405, as servers that do not implement it do), which the WebDAV
+ * plugin meets with a plain PUT.
  */
 
 const COLLECTION = Symbol("collection");
@@ -12,6 +15,8 @@ export class FakeWebdav {
   /** Every stored path (decoded, no trailing slash; "" is the root) and its content. */
   private readonly entries = new Map<string, Entry>([["", COLLECTION]]);
   readonly methods: string[] = [];
+  /** Where each MOVE that took place put its source. */
+  readonly moved: string[] = [];
   /** While set, every request is answered 503, as by a server that is down. */
   unavailable = false;
   /** Requests wait on this while the server is held (see `hold`). */
@@ -21,9 +26,10 @@ export class FakeWebdav {
     private readonly server: ReturnType<typeof Bun.serve>,
     private readonly username: string,
     private authorization: string,
+    private readonly moves: boolean,
   ) {}
 
-  static start(username: string, password: string): FakeWebdav {
+  static start(username: string, password: string, options: { move?: boolean } = {}): FakeWebdav {
     let dav: FakeWebdav | undefined;
     const server = Bun.serve({
       hostname: "127.0.0.1",
@@ -33,7 +39,7 @@ export class FakeWebdav {
       idleTimeout: 60,
       fetch: (request) => (dav ? dav.handle(request) : new Response("Starting", { status: 503 })),
     });
-    dav = new FakeWebdav(server, username, basic(username, password));
+    dav = new FakeWebdav(server, username, basic(username, password), options.move ?? true);
     return dav;
   }
 
@@ -116,6 +122,8 @@ export class FakeWebdav {
         this.entries.set(path, COLLECTION);
         return status(201);
       }
+      case "MOVE":
+        return this.move(path, request.headers);
       case "PROPFIND": {
         const entry = this.entries.get(path);
         if (entry === undefined) return status(404);
@@ -140,6 +148,42 @@ export class FakeWebdav {
       default:
         return status(405);
     }
+  }
+
+  /**
+   * MOVE (RFC 4918 §9.9): the source, and everything under it when it is a
+   * collection, takes the destination's place in one step. The Destination's
+   * path is what counts: through the fault proxy its host is the proxy's.
+   */
+  private move(path: string, headers: Headers): Response {
+    if (!this.moves) return status(405);
+    const source = this.entries.get(path);
+    if (source === undefined || path === "") return status(404);
+    let target: string;
+    try {
+      const destination = new URL(headers.get("destination") ?? "", "http://destination.invalid");
+      if (!destination.pathname.startsWith("/dav/")) return status(400);
+      target = normalize(destination.pathname.slice("/dav".length));
+    } catch {
+      return status(400);
+    }
+    // Onto itself, into itself, or over a collection that holds it.
+    if (target === "" || target === path || target.startsWith(`${path}/`) || path.startsWith(`${target}/`)) {
+      return status(403);
+    }
+    if (this.entries.get(parent(target)) !== COLLECTION) return status(409);
+    const overwrite = (headers.get("overwrite") ?? "T").toUpperCase() !== "F";
+    const existed = this.entries.has(target);
+    if (existed && !overwrite) return status(412);
+    const moving = [...this.entries].filter(([key]) => key === path || key.startsWith(`${path}/`));
+    for (const key of [...this.entries.keys()]) {
+      if (key === target || key.startsWith(`${target}/`) || key === path || key.startsWith(`${path}/`)) {
+        this.entries.delete(key);
+      }
+    }
+    for (const [key, entry] of moving) this.entries.set(target + key.slice(path.length), entry);
+    this.moved.push(target);
+    return status(existed ? 204 : 201);
   }
 }
 

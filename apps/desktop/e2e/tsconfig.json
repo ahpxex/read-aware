@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM"],
     "types": ["bun"]
   },
-  "include": [".", "../scripts/build-test-runtime.ts", "../understudy.config.ts", "../understudy.ios.config.ts", "../understudy.android.config.ts", "../understudy.devices.config.ts"]
+  "include": [".", "../scripts/build-test-runtime.ts", "../understudy.config.ts", "../understudy.ios.config.ts", "../understudy.android.config.ts", "../understudy.devices.config.ts", "../understudy.nightly.config.ts"]
 }

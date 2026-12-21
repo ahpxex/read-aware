@@ -1,0 +1,58 @@
+# The nightly desktop end-to-end suites (apps/desktop/e2e/nightly,
+# docs/development/e2e-testing.md#夜间层).
+#
+# The per-PR e2e job in ci.yml keeps sync to what a change must not break:
+# the account and WebDAV journeys and a file of network faults against two
+# devices. Three-device scenarios that crash apps in every phase of a sync,
+# change the same things while apart, page through long backlogs, move
+# 20 MiB books in parts and soak a few minutes over a faulty network take
+# several times longer, and a soak is only worth running for minutes. They run
+# here every night on main, and by hand on any branch that changes sync.
+name: e2e-nightly
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nightly:
+    name: nightly desktop end-to-end tests (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          toolchain: "1.98.1"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+          key: ci-e2e
+          cache-on-failure: true
+      - run: bun install --frozen-lockfile
+      # One file at a time, as in ci.yml: each file starts three apps.
+      - name: Run the nightly desktop end-to-end suites
+        env:
+          READAWARE_E2E_KEEP_PROFILES: "1"
+          TMPDIR: ${{ runner.temp }}/e2e
+        run: |
+          mkdir -p "$TMPDIR"
+          bun run --cwd apps/desktop test:e2e:nightly --parallel=1
+      - name: Keep the instances' app logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-nightly-app-logs
+          path: ${{ runner.temp }}/e2e/understudy-*/app.log
+          retention-days: 7
+          if-no-files-found: ignore

@@ -15,6 +15,7 @@
     "test:e2e:ios": "understudy test --config understudy.ios.config.ts",
     "test:e2e:android": "understudy test --config understudy.android.config.ts",
     "test:e2e:devices": "understudy test --config understudy.devices.config.ts",
+    "test:e2e:nightly": "understudy test --config understudy.nightly.config.ts",
     "typecheck": "tsc --noEmit -p e2e"
   },
   "dependencies": {

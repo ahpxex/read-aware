@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
+import { TRANSPORT_RATE_LIMIT_WAIT_MS } from "@/platform/sync/sync-scheduler";
 import { deletePluginSecret, deleteSecretAsync, setPluginSecret } from "@/platform/secret-store";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
@@ -36,9 +37,61 @@ let app: AppDom;
 let device: SyncDevice;
 let server: WebdavServer;
 let plugin: WebdavPlugin;
+let limitWaits: LimitWaits;
+
+type LimitWaits = {
+  /** Waits for a request window to reopen that have not elapsed yet. */
+  readonly pending: number;
+  /** The minute they wait for passes: each runs, as its timer would. */
+  elapse(): Promise<void>;
+  restore(): void;
+};
+
+/**
+ * The app's waits for a plugin's request window to reopen
+ * (`TRANSPORT_RATE_LIMIT_WAIT_MS`) are held here rather than taking a real
+ * minute: the test lets the minute pass, for the plugin's network budget
+ * (`plugin.advanceClock`) and for these, when it says so. Every other timer
+ * of the page runs as usual.
+ */
+function holdLimitWaits(window: Window): LimitWaits {
+  const held = new Map<number, () => void>();
+  let next = 1_000_000;
+  const setTimeout = window.setTimeout;
+  const clearTimeout = window.clearTimeout;
+  const timers = window as unknown as { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout };
+  timers.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+    if (timeout !== TRANSPORT_RATE_LIMIT_WAIT_MS || typeof handler !== "function")
+      return setTimeout.call(window, handler, timeout, ...args);
+    const id = next++;
+    held.set(id, () => handler(...args));
+    return id;
+  }) as typeof setTimeout;
+  timers.clearTimeout = ((id?: number) => {
+    if (id !== undefined && held.delete(id)) return;
+    clearTimeout.call(window, id);
+  }) as typeof clearTimeout;
+  return {
+    get pending() {
+      return held.size;
+    },
+    async elapse() {
+      const due = [...held.values()];
+      held.clear();
+      await act(async () => {
+        for (const run of due) run();
+      });
+    },
+    restore() {
+      timers.setTimeout = setTimeout;
+      timers.clearTimeout = clearTimeout;
+    },
+  };
+}
 
 beforeEach(async () => {
   app = await installAppDom();
+  limitWaits = holdLimitWaits(app.window as unknown as Window);
   device = await installSyncDevice(app.native);
   server = installWebdavServer(app.native, { origin: ORIGIN, username: "reader", password: PASSWORD });
   await seedWebdavSettings({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
@@ -69,6 +122,7 @@ afterEach(async () => {
     await deletePluginSecret(WEBDAV_PLUGIN_ID, "password");
     await seedWebdavSettings(null);
   });
+  limitWaits.restore();
   await app.cleanup();
 });
 
@@ -404,30 +458,40 @@ async function folderWithHistory(batches: number) {
   return phone;
 }
 
-test("a folder needing more requests than the plugin may make in a minute: the status says to wait, not that the server is out of reach", async () => {
+test("the server limiting requests from the start: the status says to wait, not that the server is out of reach", async () => {
+  await connected();
+  server.outage(429);
+  device.queue(note("note-from-mac", "device-test"));
+
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
+  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
+  // Refused before anything moved: the next window would not lift it by
+  // itself, so the sync stops here and the reader decides when to ask again.
+  expect(limitWaits.pending).toBe(0);
+}, 15_000);
+
+test("a folder needing more requests than a minute allows: one Sync now finishes it, syncing all the while", async () => {
   // Each batch file is one request; the host allows a plugin 120 a minute.
   await folderWithHistory(130);
   await openConnect();
   await connectWith("Encryption passphrase", "correct horse battery");
 
-  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
-  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
-}, 15_000);
-
-test("a folder needing more requests than a minute allows: each Sync now keeps what it brought, and a later one finishes", async () => {
-  await folderWithHistory(130);
-  await openConnect();
-  await connectWith("Encryption passphrase", "correct horse battery");
-  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
-  // The refused sync kept the pages it had read: no later sync reads them again.
+  // The minute's requests run out partway: what arrived is kept, and the
+  // sync waits for the window to reopen instead of stopping.
+  await eventually(() => expect(limitWaits.pending).toBe(1), { timeout: 5_000 });
   const first = device.applied.length;
   expect(first).toBeGreaterThan(0);
   expect(first).toBeLessThan(130);
+  expect(statusRowSays("Syncing…")).toBe(true);
+  expect(app.screen.queryByText(RATE_LIMITED)).toBeNull();
+  expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
 
-  // A minute on, as the status asks.
+  // A minute on, the window reopens and the sync carries on by itself.
   plugin.advanceClock(60_000);
-  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await limitWaits.elapse();
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
   expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
   expect(device.applied.length).toBe(130);
+  expect(limitWaits.pending).toBe(0);
 }, 20_000);

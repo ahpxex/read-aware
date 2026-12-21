@@ -43,6 +43,7 @@ import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
+  ERR_SYNC_RATE_LIMITED,
   ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_REQUEST_TOO_LARGE,
   type OperationCondition,
@@ -640,17 +641,73 @@ export function withSyncBackup<T>(
 
 let disposeScheduler: (() => void) | null = null;
 let connectionGeneration = 0;
+
+/**
+ * How long a transport sync that ran into a request limit waits before it
+ * carries on: the host's per-plugin network window (a fixed minute,
+ * `services/network-transfer-budget`), which is also a fair wait for a
+ * server's own 429, since transports report no Retry-After.
+ */
+export const TRANSPORT_RATE_LIMIT_WAIT_MS = 60_000;
+
+/** A transport sync waiting out a request limit, to carry on when it reopens. */
+let transportContinuation: number | null = null;
+
+function cancelTransportContinuation(): void {
+  if (transportContinuation !== null) window.clearTimeout(transportContinuation);
+  transportContinuation = null;
+}
+
+/**
+ * A transport syncs only when asked, and a large folder can need more requests
+ * than one limit window allows: its pages say more follows. When a sync that
+ * was getting somewhere (it merged, sent, verified or moved files before the
+ * refusal; what it got is kept) is refused for its request rate, it carries on
+ * by itself once the window reopens, and the status stays "syncing" meanwhile,
+ * so one Sync now finishes the job. A refusal before any progress is a limit
+ * the next window cannot lift either: that one is reported as the failure.
+ */
+function carryOnAfterRateLimit(error: unknown, origin: DomainActor): boolean {
+  if (status.backend !== "transport" || classifySyncError(error) !== ERR_SYNC_RATE_LIMITED) return false;
+  const progress = status.progress;
+  const advanced =
+    !!progress &&
+    (progress.pulled > 0 ||
+      progress.pushed > 0 ||
+      progress.verified > 0 ||
+      progress.backfilled > 0 ||
+      progress.blobsDone > 0);
+  if (!advanced) return false;
+  const generation = connectionGeneration;
+  cancelTransportContinuation();
+  setStatus({ state: "syncing", lastErrorCode: null, progress: null, cycleTotals: null }, origin);
+  transportContinuation = window.setTimeout(() => {
+    transportContinuation = null;
+    // Disconnected or reconnected meanwhile: that connection's sync is not this one.
+    if (generation !== connectionGeneration) return;
+    void syncNow(origin).catch(() => {
+      // syncNow logged the failure and published it in the status.
+    });
+  }, TRANSPORT_RATE_LIMIT_WAIT_MS);
+  return true;
+}
 export const getSyncConnectionGeneration = () => connectionGeneration;
 
 /** Manual "sync now" (settings panel). Throws so the panel can toast failure. */
 export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOutcome | null> {
   origin = causalActor(origin);
+  // A sync waiting out a request limit is still running: it carries on by itself.
+  if (transportContinuation !== null) return null;
   try {
     // HostSyncReceipt promises `already-running` (null) for a request made
     // while a round runs; it is not queued again.
     const run = await runCycle({ isCurrent: () => true, origin, kind: "full" }, "skip");
     return run?.outcome ?? null;
   } catch (error) {
+    if (carryOnAfterRateLimit(error, origin)) {
+      log.info("transport sync reached its request limit; it carries on when the window reopens", error);
+      return null;
+    }
     log.error("manual sync failed", error);
     setStatus(
       {
@@ -673,6 +730,7 @@ export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOu
 export function startSyncScheduler(origin: DomainActor = "system"): () => void {
   origin = causalActor(origin);
   connectionGeneration++;
+  cancelTransportContinuation();
   disposeScheduler?.();
   // Restarting is also the account-boundary transition. Clear the previous
   // account's live status synchronously while the persisted profile loads.
@@ -1074,6 +1132,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     offBroadcast?.();
     offExternal?.();
     offTransportChanges?.();
+    cancelTransportContinuation();
     stopWakeWatch?.();
     stopCoverHydration();
     stopFontHydration();

@@ -10,6 +10,7 @@ import { atom, getDefaultStore, type Getter, type Setter } from "jotai";
 import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { AppError } from "@read-aware/core";
 import { localKV } from "@/platform/local-store";
+import { declarePluginDeviceLocalSettings } from "@/platform/plugin-local-state";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 import { createLogger } from "@/platform/logger";
 import type { VirtualBookContent } from "@/features/reader/lib/virtual-book";
@@ -322,6 +323,18 @@ export const textUnitReaderModeAtom = atom((get) => {
 });
 
 export function setInstalledPlugins(plugins: InstalledPlugin[], origin: DomainActor = "system"): void {
+  // What the roaming overlay keeps on this device, recorded before anything reads the new list.
+  declarePluginDeviceLocalSettings(
+    Object.fromEntries(
+      plugins
+        .filter((plugin) => !plugin.manifestUnread)
+        .map((plugin) => [
+          plugin.manifest.id,
+          (plugin.manifest.settings ?? []).filter((field) => field.deviceLocal === true).map((field) => field.id),
+        ]),
+    ),
+    plugins.filter((plugin) => plugin.manifestUnread).map((plugin) => plugin.manifest.id),
+  );
   store.set(installedPluginsAtom, stampEventCause([...plugins], causalActor(origin)));
 }
 

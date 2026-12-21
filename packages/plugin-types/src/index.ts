@@ -851,6 +851,15 @@ export type PluginEditorView = {
 type PluginFormFieldBase = {
   agentHidden?: boolean;
   visibleWhen?: { field: string; equals: string | string[] };
+  /**
+   * `schemas.settings` 1.1, honored on `manifest.settings` fields: the value belongs to
+   * this device and never syncs to the user's other devices — a server
+   * address, a folder or an account name a connection is made with. The
+   * plugin's other settings roam as before; a device that changes this one
+   * changes it only for itself, and a value another device published before
+   * the field was device-local is not adopted. Secret fields are always local.
+   */
+  deviceLocal?: boolean;
 };
 
 /** One option of a select/choice field. */

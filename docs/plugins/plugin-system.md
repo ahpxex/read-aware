@@ -7495,7 +7495,16 @@ bytes; identifiers, indexes, reserved host document collections and credentials
 are excluded. Call `flush()` first to await the activation's accepted writes.
 Read failures reject and retirement discards delayed results.
 
-KV preferences are eligible for roaming, except host schedule receipts. Documents,
+KV preferences are eligible for roaming, except host schedule receipts and the
+declared settings a manifest marks `deviceLocal` (`schemas.settings` 1.1: a
+connection's server, folder or account). Those stay out of what the device
+publishes and out of what it adopts, so each device keeps its own value; a value
+another device published before the field was device-local is not taken over, and
+a settings object holding only such fields publishes nothing. The host records each
+installed plugin's device-local fields on the device (`plugin-local-state.ts`) when
+its plugin list changes, so the boot overlay, which runs before any manifest is
+read, already honors them. A host before 1.1 ignores the flag and roams the whole
+object, so a plugin relying on it requires `"settings": "^1.1.0"`. Documents,
 assets and plugin credentials remain local. Complete app backups contain KV,
 documents and assets, not plugin credentials; OPML/reading exports are different.
 Uninstall retains KV/credentials and removes documents/assets. Null total quotas

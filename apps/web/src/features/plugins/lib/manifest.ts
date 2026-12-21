@@ -272,6 +272,9 @@ export function validateManifest(raw: unknown): PluginManifest {
       ) {
         throw new PluginManifestError("manifest.settings entries need a valid kind, id, and label");
       }
+      if (field.deviceLocal != null && typeof field.deviceLocal !== "boolean") {
+        throw new PluginManifestError("manifest.settings deviceLocal must be a boolean");
+      }
       if (field.kind === "time" && field.value != null && !isTimeOfDay(field.value)) {
         throw new PluginManifestError("manifest.settings time fields need a 24-hour HH:MM value");
       }

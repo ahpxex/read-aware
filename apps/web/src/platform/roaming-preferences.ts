@@ -32,7 +32,7 @@ import { commitDomainEvents, type DomainEventDraft } from "./domain-events";
 import { runDomainWrite } from "./domain-write-gate";
 import { isTauri } from "./environment";
 import { localKV, onLocalKVWrite, flushLocalKV, setLocalKVEventSource } from "./local-store";
-import { isPluginScheduleStateKey } from "./plugin-local-state";
+import { isPluginScheduleStateKey, pluginSettingsDeviceLocalFields } from "./plugin-local-state";
 import { createLogger } from "./logger";
 import {
   afterSecretWrites,
@@ -52,8 +52,8 @@ const log = createLogger("roaming-preferences");
  *
  * `deviceLocalFields` names object fields whose value is shaped by the
  * DEVICE (touch vs desktop defaults) — the overlay keeps this device's value
- * for them instead of adopting the remote one, so a phone's single-column
- * paging never follows a desktop's two-page spread.
+ * for them and never adopts a remote one, so a phone's single-column paging
+ * never follows a desktop's two-page spread.
  *
  * `stripOnPublish` names fields that must NEVER enter the event log. The AI
  * config blob is clean on every modern save (the key lives in the secret
@@ -93,11 +93,18 @@ const ROAMING_POLICIES: Record<string, RoamingPolicy> = {
 /**
  * Namespace families where the concrete keys are dynamic. Plugin storage is
  * `read-aware-plugin.<id>.<key>` — a plugin's settings and small state roam
- * wholesale; anything a plugin must keep per-device belongs in its own
- * heuristics, not ours.
+ * wholesale, except the declared settings its manifest marks `deviceLocal`
+ * (`schemas.settings` 1.1, `pluginSettingsDeviceLocalFields`): those are this device's,
+ * kept out of what it publishes and out of what it adopts.
  */
-const ROAMING_PREFIXES: ReadonlyArray<{ prefix: string; policy: RoamingPolicy }> = [
-  { prefix: "read-aware-plugin.", policy: { deviceLocalFields: [] } },
+const ROAMING_PREFIXES: ReadonlyArray<{ prefix: string; policy: (key: string) => RoamingPolicy }> = [
+  {
+    prefix: "read-aware-plugin.",
+    policy: (key) => {
+      const deviceLocalFields = pluginSettingsDeviceLocalFields(key);
+      return { deviceLocalFields, stripOnPublish: deviceLocalFields };
+    },
+  },
 ];
 
 function roamingPolicyFor(key: string): RoamingPolicy | null {
@@ -106,9 +113,24 @@ function roamingPolicyFor(key: string): RoamingPolicy | null {
   const exact = ROAMING_POLICIES[key];
   if (exact) return exact;
   for (const { prefix, policy } of ROAMING_PREFIXES) {
-    if (key.startsWith(prefix)) return policy;
+    if (key.startsWith(prefix)) return policy(key);
   }
   return null;
+}
+
+const UNPUBLISHED = Symbol("unpublished");
+
+/**
+ * What a local value publishes under its policy: the value without the fields
+ * that never enter the log. An object that held nothing but such fields has
+ * nothing to tell other devices, and publishes nothing at all.
+ */
+function publishedValue(policy: RoamingPolicy, value: unknown): unknown {
+  if (!policy.stripOnPublish?.length || !value || typeof value !== "object" || Array.isArray(value)) return value;
+  const clone = { ...(value as Record<string, unknown>) };
+  for (const field of policy.stripOnPublish) delete clone[field];
+  const heldOnlyLocal = Object.keys(clone).length === 0 && Object.keys(value).length > 0;
+  return heldOnlyLocal ? UNPUBLISHED : clone;
 }
 
 export type RoamingPreferenceKey = string;
@@ -205,12 +227,9 @@ function preferenceDraft(key: RoamingPreferenceKey, raw: string | null, origin: 
       return null;
     }
   }
-  if (policy.stripOnPublish?.length && value && typeof value === "object" && !Array.isArray(value)) {
-    const clone = { ...(value as Record<string, unknown>) };
-    for (const field of policy.stripOnPublish) delete clone[field];
-    value = clone;
-  }
-  return { type: "preference.changed", origin: causalActor(origin), payload: { key, value } };
+  const published = publishedValue(policy, value);
+  if (published === UNPUBLISHED) return null;
+  return { type: "preference.changed", origin: causalActor(origin), payload: { key, value: published } };
 }
 
 /** Final accepted values use the same event log as ordinary preferences. A
@@ -221,16 +240,17 @@ export function acceptPluginPreferencePublication(scope: PluginPreferencePublica
     async (changes, sources) => {
       const events: import("./domain-events").DomainEventDraft[] = [];
       for (const [key, raw] of changes) {
-        if (!roamingPolicyFor(key)) continue;
+        const policy = roamingPolicyFor(key);
+        if (!policy) continue;
+        let value: unknown;
         try {
-          events.push({
-            type: "preference.changed",
-            origin: sources.get(key),
-            payload: { key, value: raw === null ? null : JSON.parse(raw) },
-          });
+          value = publishedValue(policy, raw === null ? null : JSON.parse(raw));
         } catch {
           /* Non-JSON plugin KV is outside the existing roaming contract. */
+          continue;
         }
+        if (value === UNPUBLISHED) continue;
+        events.push({ type: "preference.changed", origin: sources.get(key), payload: { key, value } });
       }
       if (events.length && isTauri()) await commitDomainEvents(...events);
     },
@@ -284,10 +304,14 @@ function mergeForDevice(
 ): string | null {
   try {
     const remote = JSON.parse(remoteJson) as Record<string, unknown>;
-    if (deviceLocalFields.length > 0 && currentJson) {
-      const current = JSON.parse(currentJson) as Record<string, unknown>;
+    if (deviceLocalFields.length > 0 && remote && typeof remote === "object" && !Array.isArray(remote)) {
+      const parsed: unknown = currentJson ? JSON.parse(currentJson) : null;
+      const current = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+      // This device's value, or none: a remote one (published before the
+      // field was device-local, or by a build that did not know it) is not adopted.
       for (const field of deviceLocalFields) {
         if (field in current) remote[field] = current[field];
+        else delete remote[field];
       }
     }
     return JSON.stringify(remote);

@@ -177,3 +177,38 @@ fn virtual_book_binding_survives_wal_reopen_and_recovery_does_not_recreate_a_del
     assert_eq!(count(&conn, "books"), 0);
     assert_eq!(current(&conn).unwrap(), Some("{}".into()));
 }
+/// A virtual book has no file, so it registers no blob: before v76 its empty
+/// `sourceBlobKey` became a `blob_objects` row with no bytes and
+/// `sync_required`, which full backup refused to capture and sync tried to
+/// fetch. Migration v76 removes the rows libraries already hold.
+#[test]
+fn a_virtual_book_registers_no_blob_and_v76_removes_the_phantom_old_builds_left() {
+    let mut conn = db();
+    create_inner(
+        &mut conn,
+        &events("book", "owner"),
+        "book",
+        &binding("owner"),
+        None,
+        &raw("book", "owner"),
+    )
+    .unwrap();
+    assert_eq!(
+        count(&conn, "blob_objects"),
+        0,
+        "no blob for a book without a file"
+    );
+
+    // What v75 and earlier projected, with sync state a push attempt left.
+    conn.execute_batch(
+        "INSERT INTO blob_objects (key, kind, byte_size, storage_uri, sync_required, created_at)
+            VALUES ('', 'unknown', 0, NULL, 1, 'then');
+         INSERT INTO blob_sync_state (blob_key, push_state, updated_at) VALUES ('', 'failed', 'then');
+         DELETE FROM schema_migrations WHERE version >= 76;",
+    )
+    .unwrap();
+    run_migrations(&mut conn).unwrap();
+    assert_eq!(count(&conn, "blob_objects"), 0);
+    assert_eq!(count(&conn, "blob_sync_state"), 0);
+    assert_eq!(count(&conn, "books"), 1, "the virtual book itself stays");
+}

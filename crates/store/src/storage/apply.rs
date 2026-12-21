@@ -275,7 +275,9 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                     params![id, status],
                 )?;
             }
-            if let Some(key) = str_of(p, "sourceBlobKey") {
+            // A virtual book (a plugin's feed) has no file: its import carries
+            // an empty key, which names no blob.
+            if let Some(key) = str_of(p, "sourceBlobKey").filter(|key| !key.is_empty()) {
                 ensure_blob_manifest(
                     tx,
                     &key,

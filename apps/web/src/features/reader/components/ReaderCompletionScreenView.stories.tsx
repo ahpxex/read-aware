@@ -94,7 +94,7 @@ const meta = {
     shellVisible: false,
     finished: false,
     lookBackAsked: false,
-    onFinishedChange: () => {},
+    onToggleFinished: () => {},
     onRevisit: () => {},
     onCloseReader: () => {},
     onTapPage: () => {},

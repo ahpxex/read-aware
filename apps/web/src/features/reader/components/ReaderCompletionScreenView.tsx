@@ -12,7 +12,8 @@
  * substance, and a section with nothing in it is not rendered at all.
  *
  * Presentation only: the marks are loaded by the container
- * (`ReaderCompletionScreen`) and handed in, which is what lets every state of
+ * (`ReaderCompletionScreen`) and the finished state is the reader's
+ * (`useFinishedToggle`), both handed in, which is what lets every state of
  * this screen — with marks and without, finished and not, under each reading
  * palette — be rendered on its own.
  */
@@ -21,7 +22,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import type { TFunction } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ArrowLeft, CheckCircle, Sparkle, X } from "@phosphor-icons/react";
-import { Body, Button, Caption, Display, Heading, IconButton, InlineError, useToast } from "@read-aware/ui";
+import { Body, Button, Caption, Display, Heading, IconButton, InlineError } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation, describeError } from "@/i18n";
 import { readingStatsAtom } from "@/state/ui";
@@ -32,11 +33,7 @@ import type { ReaderTheme } from "@/features/settings/lib/reader-settings";
 import { readerPaletteTokens } from "@/features/settings/lib/reader-theme";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { Annotation } from "@/features/annotations/lib/annotation-types";
-import { userDomain } from "@/domain";
-import { createLogger } from "@/platform/logger";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
-
-const log = createLogger("reader");
 
 type Props = {
   book: LibraryBook;
@@ -61,8 +58,10 @@ type Props = {
    * this screen, so the close button has to step out from under it.
    */
   shellVisible: boolean;
+  /** Whether the book is finished, as this reading has it (see `useFinishedToggle`). */
   finished: boolean;
-  onFinishedChange: (finished: boolean) => void;
+  /** Mark the book finished, or not; the reader saves it and reports a refusal. */
+  onToggleFinished: () => void;
   onRevisit: (cfiRange: string) => void;
   /** Leave for the shelf; absent in contexts with no shelf to return to. */
   onCloseReader?: () => void;
@@ -96,7 +95,7 @@ export function ReaderCompletionScreenView({
   visible,
   shellVisible,
   finished,
-  onFinishedChange,
+  onToggleFinished,
   onRevisit,
   onCloseReader,
   onTapPage,
@@ -106,7 +105,6 @@ export function ReaderCompletionScreenView({
 }: Props) {
   const { t } = useTranslation(["reader", "common"]);
   const palette = useReaderPalette(theme);
-  const { toast } = useToast();
   const stats = useAtomValue(readingStatsAtom);
   const dispatchAskAi = useSetAtom(askAiRequestAtom);
   const insights = useMemo(
@@ -114,22 +112,6 @@ export function ReaderCompletionScreenView({
     [stats, book.id],
   );
   const marksFailure = marksFailed ? describeError(marksError, { fallback: t("completion.marksLoadFailed") }) : null;
-
-  const toggleFinished = useCallback(() => {
-    const next = !finished;
-    onFinishedChange(next);
-    void userDomain.reading.commands.setFinished(book.id, next).catch((error) => {
-      // Revert the optimistic flip if the store refused the write — and say
-      // so, or the snapped-back toggle reads as a ghost tap.
-      log.error("saving finished state failed", error);
-      onFinishedChange(!next);
-      toast({
-        variant: "destructive",
-        title: t("reader:completion.finishedSaveFailed"),
-        description: describeError(error).body,
-      });
-    });
-  }, [book.id, finished, onFinishedChange, toast, t]);
 
   /**
    * Hand the look back to the agent instead of writing it here. It has the
@@ -261,7 +243,7 @@ export function ReaderCompletionScreenView({
           </Caption>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button variant={finished ? "solid" : "outline"} onClick={toggleFinished} style={finishedButtonStyle}>
+            <Button variant={finished ? "solid" : "outline"} onClick={onToggleFinished} style={finishedButtonStyle}>
               <CheckCircle size={17} weight={finished ? "fill" : "regular"} />
               {finished ? t("completion.markedFinished") : t("completion.markFinished")}
             </Button>

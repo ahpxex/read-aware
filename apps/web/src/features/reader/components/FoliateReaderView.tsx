@@ -56,6 +56,7 @@ import {
 } from "../lib/foliate-engine";
 import { applyAnnotationMarks, registerHighlightDrawing } from "../lib/highlight-renderer";
 import { useReadAloud } from "../hooks/useReadAloud";
+import { useFinishedToggle } from "../hooks/useFinishedToggle";
 import { createReaderPanelIntent, readerPanelIntentAtom, type ReaderPanelKind } from "../state/panel-intent";
 import { useTextUnitNavigator } from "../hooks/useTextUnitNavigator";
 import { readTextUnitModeState } from "../lib/text-unit-mode-state";
@@ -558,7 +559,8 @@ export function FoliateReaderView({
       completionExitTimerRef.current = null;
     }, COMPLETION_FADE_MS);
   }, []);
-  const [declaredFinished, setDeclaredFinished] = useState(selectedBook?.readingStatus === "finished");
+  // Owned here: the completion screen, which toggles it, unmounts when dismissed.
+  const finishedToggle = useFinishedToggle(selectedBook);
   /**
    * Whether this reading session already asked the agent to look back. Kept
    * here rather than on the completion screen because that screen unmounts when
@@ -3105,8 +3107,8 @@ export function FoliateReaderView({
           theme={readerSettings.theme}
           visible={completionVisible}
           shellVisible={shellVisible}
-          finished={declaredFinished}
-          onFinishedChange={setDeclaredFinished}
+          finished={finishedToggle.finished}
+          onToggleFinished={finishedToggle.toggle}
           onRevisit={revisitFromCompletion}
           onCloseReader={onCloseReader}
           onTapPage={() => onContentClick?.()}

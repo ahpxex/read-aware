@@ -254,6 +254,74 @@ test("a collection delete the store refuses brings the collection back with its 
   expect(app.screen.getByRole("button", { name: "Info about Emma" })).toBeDefined();
 });
 
+/** Opens Philosophy from the shelf; opening it is recorded, as opening a book is. */
+async function openPhilosophy() {
+  app.native.answer("commit_events", { appended: 1, applied: 1 });
+  // Every library change also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.user.click(await app.screen.findByRole("button", { name: /Philosophy/ }));
+  await app.screen.findByRole("heading", { name: "Philosophy" });
+}
+
+/** The store refuses the next write, and the library can't be read again either. */
+function storeLocked() {
+  app.native.fail("commit_events", "db/locked", "database is locked");
+  app.native.fail("library_load", "db/locked", "database is locked");
+  app.native.fail("library_list_collections", "db/locked", "database is locked");
+}
+
+test("a collection delete the store refuses comes back even when the library can't be read again", async () => {
+  storeLibrary([row("walden", "Walden", { collectionId: "philosophy" }), row("emma", "Emma")], [philosophy]);
+  await app.render(<Shelf />);
+  await openPhilosophy();
+  await app.user.click(app.screen.getByRole("button", { name: "Delete collection" }));
+  storeLocked();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Delete" }));
+
+  expect((await app.screen.findAllByRole("status"))[0]!.textContent).toContain(
+    "The local database is busy. Try again in a moment.",
+  );
+  // The store still has the collection, with Walden in it: so does the shelf.
+  expect(await app.screen.findByRole("button", { name: /Philosophy/ })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Info about Walden" })).toBeNull();
+  expect(app.screen.getByRole("button", { name: "Info about Emma" })).toBeDefined();
+});
+
+test("a rename the store refuses goes back to the old name even when the library can't be read again", async () => {
+  storeLibrary([row("walden", "Walden", { collectionId: "philosophy" })], [philosophy]);
+  await app.render(<Shelf />);
+  await openPhilosophy();
+  await app.user.click(app.screen.getByRole("button", { name: "Rename collection" }));
+  const name = app.screen.getByRole("textbox", { name: "Collection name" });
+  await app.user.clear(name);
+  await app.user.type(name, "Essays");
+  storeLocked();
+
+  await app.user.keyboard("{Enter}");
+
+  await app.screen.findAllByRole("status");
+  expect(await app.screen.findByRole("heading", { name: "Philosophy" })).toBeDefined();
+  expect(app.screen.queryByRole("heading", { name: "Essays" })).toBeNull();
+});
+
+test("books moved into a collection the store refuses stay where they were even when the library can't be read again", async () => {
+  storeLibrary([row("walden", "Walden"), row("emma", "Emma")], [philosophy]);
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Info about Walden" });
+  await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden"] }));
+  await app.user.click(app.screen.getByRole("button", { name: "Add selected to collection" }));
+  storeLocked();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Philosophy" }));
+
+  await app.screen.findAllByRole("status");
+  // Still on the shelf's top level, outside Philosophy, as the store has it.
+  expect(await app.screen.findByRole("button", { name: "Info about Walden" })).toBeDefined();
+  expect(app.screen.getByRole("button", { name: "Info about Emma" })).toBeDefined();
+});
+
 test("a star the store refuses comes off again, and says why", async () => {
   storeLibrary([row("walden", "Walden")]);
   await app.render(<Shelf />);

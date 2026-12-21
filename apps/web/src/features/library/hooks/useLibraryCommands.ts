@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
 import { useTranslation } from "@/i18n";
@@ -16,7 +16,11 @@ import {
 
 type LibraryCommandOptions = {
   reportError: (error: unknown) => void;
-  /** Full reload — the rollback for optimistic writes that failed. */
+  /**
+   * Full reload: after a failed optimistic write is put back here, the
+   * store's own state. Its failure is reported by the store, and the shelf
+   * keeps what was put back.
+   */
   reload: () => Promise<void>;
   /** Read one book again; its failure is reported by the store. */
   refreshBook: (bookId: string) => Promise<void>;
@@ -24,25 +28,30 @@ type LibraryCommandOptions = {
 
 type BookNames = { title: string; author: string };
 const sameNames = (a: BookNames, b: BookNames) => a.title === b.title && a.author === b.author;
+const sameValue = <V>(a: V, b: V) => a === b;
 
 /**
  * User commands on the shelf: star, metadata edits, removal, collections.
  * Each applies optimistically to the store and rolls back (or reloads) when
  * the domain write fails, so the shelf never shows a change that did not stick.
  *
- * A book's star and its title and author can be edited again before the store
- * answers, and the answers can come in any order: once none of a book's edits
- * is on its way, it goes back to the newest value the store kept, unless a
- * read of the store replaced what the edits showed meanwhile, and is read
- * again (`OptimisticEdits`).
+ * A book's star, title and author and collection, and a collection's name, can
+ * be edited again before the store answers, and the answers can come in any
+ * order: once none of its edits is on its way, the value goes back to the
+ * newest one the store kept, unless a read of the store replaced what the
+ * edits showed meanwhile, and is read again (`OptimisticEdits`). What a failed
+ * write is put back to does not wait for that read, which can fail too.
  */
 export function useLibraryCommands({ reportError, reload, refreshBook }: LibraryCommandOptions) {
+  const atoms = useStore();
   const setBooks = useSetAtom(libraryBooksAtom);
   const setCollections = useSetAtom(libraryCollectionsAtom);
   const { toast } = useToast();
   const { t } = useTranslation("shelf");
   const [starEdits] = useState(() => new OptimisticEdits<boolean>((a, b) => a === b));
   const [nameEdits] = useState(() => new OptimisticEdits<BookNames>(sameNames));
+  const [bookCollectionEdits] = useState(() => new OptimisticEdits<string | null>(sameValue));
+  const [collectionNameEdits] = useState(() => new OptimisticEdits<string>(sameValue));
 
   /** Put a book's edited value back where the edits left it showing, then read the book again. */
   const revertBook = useCallback(
@@ -83,14 +92,29 @@ export function useLibraryCommands({ reportError, reload, refreshBook }: Library
   const handleRenameCollection = useCallback(
     (id: string, name: string) => {
       const trimmed = name.trim();
-      if (!trimmed) return;
-      setCollections((current) => sortCollections(current.map((c) => (c.id === id ? { ...c, name: trimmed } : c))));
-      void userDomain.library.commands.collections.rename(id, trimmed).catch((error) => {
+      const shown = atoms.get(libraryCollectionsAtom).find((c) => c.id === id);
+      if (!trimmed || !shown) return;
+      const rename = (from: string, to: string) =>
+        setCollections((current) =>
+          sortCollections(current.map((c) => (c.id === id && c.name === from ? { ...c, name: to } : c))),
+        );
+      const edit = collectionNameEdits.begin(id, shown.name, trimmed);
+      rename(shown.name, trimmed);
+      const settle = (stored: boolean) => {
+        const revert = edit.settle(stored);
+        if (!revert) return;
+        rename(revert.from, revert.to);
         void reload();
-        reportError(error);
-      });
+      };
+      void userDomain.library.commands.collections.rename(id, trimmed).then(
+        () => settle(true),
+        (error: unknown) => {
+          reportError(error);
+          settle(false);
+        },
+      );
     },
-    [reload, reportError, setCollections],
+    [atoms, collectionNameEdits, reload, reportError, setCollections],
   );
 
   /** Opening a collection is recorded like opening a book: it moves the collection forward on the shelf. */
@@ -116,26 +140,68 @@ export function useLibraryCommands({ reportError, reload, refreshBook }: Library
 
   const handleDeleteCollection = useCallback(
     (id: string) => {
+      const collection = atoms.get(libraryCollectionsAtom).find((c) => c.id === id);
+      const members = new Set(
+        atoms
+          .get(libraryBooksAtom)
+          .filter((book) => book.collectionId === id)
+          .map((book) => book.id),
+      );
       setCollections((current) => current.filter((c) => c.id !== id));
       setBooks((current) => current.map((book) => (book.collectionId === id ? { ...book, collectionId: null } : book)));
-      void userDomain.library.commands.collections.remove(id).catch((error) => {
-        void reload();
+      void userDomain.library.commands.collections.remove(id).catch((error: unknown) => {
         reportError(error);
+        // The store still has the collection with its books: so does the
+        // shelf again, unless a read of the store put them back meanwhile.
+        if (collection)
+          setCollections((current) =>
+            current.some((c) => c.id === id) ? current : sortCollections([...current, collection]),
+          );
+        setBooks((current) =>
+          current.map((book) => (members.has(book.id) && !book.collectionId ? { ...book, collectionId: id } : book)),
+        );
+        void reload();
       });
     },
-    [reload, reportError, setBooks, setCollections],
+    [atoms, reload, reportError, setBooks, setCollections],
   );
 
   const handleSetBooksCollection = useCallback(
     (ids: string[], collectionId: string | null) => {
       if (ids.length === 0) return;
+      const shown = new Map(atoms.get(libraryBooksAtom).map((book) => [book.id, book.collectionId ?? null]));
+      const edits = ids.flatMap((bookId) =>
+        shown.has(bookId)
+          ? [{ bookId, edit: bookCollectionEdits.begin(bookId, shown.get(bookId)!, collectionId) }]
+          : [],
+      );
       setBooks((current) => patchBooks(current, ids, { collectionId }));
-      void userDomain.library.commands.collections.assignBooks(ids, collectionId).catch((error) => {
+      const settle = (stored: boolean) => {
+        const reverts = edits.flatMap(({ bookId, edit }) => {
+          const revert = edit.settle(stored);
+          return revert ? [{ bookId, revert }] : [];
+        });
+        if (reverts.length === 0) return;
+        setBooks((current) =>
+          reverts.reduce(
+            (books, { bookId, revert }) =>
+              patchBook(books, bookId, (book) =>
+                (book.collectionId ?? null) === revert.from ? { ...book, collectionId: revert.to } : book,
+              ),
+            current,
+          ),
+        );
         void reload();
-        reportError(error);
-      });
+      };
+      void userDomain.library.commands.collections.assignBooks(ids, collectionId).then(
+        () => settle(true),
+        (error: unknown) => {
+          reportError(error);
+          settle(false);
+        },
+      );
     },
-    [reload, reportError, setBooks],
+    [atoms, bookCollectionEdits, reload, reportError, setBooks],
   );
 
   const handleToggleStar = useCallback(

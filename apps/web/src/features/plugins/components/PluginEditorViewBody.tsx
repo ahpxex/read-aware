@@ -83,7 +83,7 @@ export function PluginEditorViewBody({ view, busy, onResult }: PluginEditorViewB
   const save = () => {
     if (busy || saving || state.stale) return;
     if (state.draft.length > view.maxLength) {
-      setState((current) => ({ ...current, error: t("viewer.editorTooLong", { max: view.maxLength }) }));
+      setState((current) => ({ ...current, error: t("viewer.editorTooLong", { count: view.maxLength }) }));
       return;
     }
     const submittedDraft = state.draft;

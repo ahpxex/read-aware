@@ -19,12 +19,15 @@
     "loadFailed": "Couldn't read your library"
   },
   "importNotice": {
-    "duplicate_one": "“{{title}}” is already in your library.",
+    "duplicate_one": "Skipped {{count}} book already in your library.",
     "duplicate_other": "Skipped {{count}} books already in your library.",
-    "combined": "{{skipped}} Imported {{count}} new.",
+    "duplicateSingle": "“{{title}}” is already in your library.",
+    "combined_one": "{{skipped}} Imported {{count}} new book.",
+    "combined_other": "{{skipped}} Imported {{count}} new books.",
     "failedTitle": "Some books weren't imported",
-    "failed_one": "“{{title}}” couldn't be imported.",
-    "failed_other": "{{count}} books couldn't be imported, including “{{title}}”."
+    "failed_one": "{{count}} book couldn't be imported: “{{title}}”.",
+    "failed_other": "{{count}} books couldn't be imported, including “{{title}}”.",
+    "failedSingle": "“{{title}}” couldn't be imported."
   },
   "importDialog": {
     "title": "Import books",
@@ -78,8 +81,9 @@
   "removeBooks": {
     "title_one": "Remove {{count}} book?",
     "title_other": "Remove {{count}} books?",
-    "body_one": "Remove this book from your library and delete its stored file from this device? This can’t be undone.",
+    "body_one": "Remove {{count}} book from your library and delete its stored file from this device? This can’t be undone.",
     "body_other": "Remove these {{count}} books from your library and delete their stored files from this device? This can’t be undone.",
+    "bodySingle": "Remove this book from your library and delete its stored file from this device? This can’t be undone.",
     "cleanupPending_one": "The book was removed, but its local file cleanup did not finish.",
     "cleanupPending_other": "The {{count}} books were removed, but local file cleanup did not finish."
   },
@@ -183,7 +187,7 @@
     "title_other": "Edit {{count}} books",
     "addTags": "Add tags",
     "removeTags": "Remove tags",
-    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
     "keep": "Unchanged",
     "willClear": "Emptied on all",
     "willReset": "Automatic on all",

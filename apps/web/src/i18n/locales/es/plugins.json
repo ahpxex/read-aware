@@ -21,7 +21,9 @@
     "close": "Cerrar",
     "more": "Más acciones",
     "submit": "Enviar",
-    "editorTooLong": "Usa como máximo {{max}} caracteres.",
+    "editorTooLong_one": "Usa como máximo {{count}} carácter.",
+    "editorTooLong_many": "Usa como máximo {{count}} de caracteres.",
+    "editorTooLong_other": "Usa como máximo {{count}} caracteres.",
     "editorStale": "El texto cambió en otro lugar. Vuelve a cargarlo antes de guardarlo.",
     "editorReload": "Volver a cargar",
     "selectPlaceholder": "Seleccionar…",
@@ -180,7 +182,6 @@
       "readerHeader": "Barra del lector",
       "selection": "Menú de selección"
     },
-    "pinLimit": "Máximo {{count}} fijados: quita uno primero.",
     "pin": "Fijar",
     "unpin": "Soltar",
     "tabInstalled": "Instalados",

@@ -21,7 +21,8 @@
     "close": "Close",
     "more": "More actions",
     "submit": "Submit",
-    "editorTooLong": "Use at most {{max}} characters.",
+    "editorTooLong_one": "Use at most {{count}} character.",
+    "editorTooLong_other": "Use at most {{count}} characters.",
     "editorStale": "This text changed elsewhere. Reload before saving.",
     "editorReload": "Reload",
     "selectPlaceholder": "Select…",
@@ -185,7 +186,6 @@
       "readerHeader": "Reader header",
       "selection": "Selection menu"
     },
-    "pinLimit": "Up to {{count}} pinned — unpin one first.",
     "pin": "Pin",
     "unpin": "Unpin",
     "tabInstalled": "Installed",

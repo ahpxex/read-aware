@@ -21,10 +21,13 @@
     "thought": "Cheminement de pensée",
     "tools": {
       "calls_one": "{{count}} appel d’outil",
+      "calls_many": "{{count}} d’appels d’outils",
       "calls_other": "{{count}} appels d’outils",
       "failures_one": "{{count}} en échec",
+      "failures_many": "{{count}} en échec",
       "failures_other": "{{count}} en échec",
       "interruptions_one": "{{count}} interrompu",
+      "interruptions_many": "{{count}} interrompus",
       "interruptions_other": "{{count}} interrompus",
       "list_host_commands": "Commandes hôte",
       "execute_host_command": "Exécuter une commande hôte",
@@ -219,7 +222,7 @@
       }
     },
     "references": {
-      "showAll": "Tout afficher ({{count}})",
+      "showAll": "Tout afficher ({{total}})",
       "showFewer": "Afficher moins",
       "missingBook": "N'est plus dans la bibliothèque",
       "openBook": "Ouvrir {{title}}",

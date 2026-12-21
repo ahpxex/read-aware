@@ -79,10 +79,10 @@ type Props = {
 /** `4h 12m`, or `28m` under an hour — hours matter more than precision here. */
 function formatDuration(ms: number, t: TFunction<"reader">): string {
   const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return t("completion.minutes", { count: minutes });
+  if (minutes < 60) return t("completion.minutes", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? t("completion.hours", { count: hours }) : t("completion.hoursMinutes", { hours, minutes: rest });
+  return rest === 0 ? t("completion.hours", { hours }) : t("completion.hoursMinutes", { hours, minutes: rest });
 }
 
 export function ReaderCompletionScreenView({
@@ -232,13 +232,13 @@ export function ReaderCompletionScreenView({
           <Body className="mt-8 font-serif text-lg leading-snug text-current">
             {t("completion.summary", {
               time: formatDuration(insights.totalMs, t),
-              days: insights.daysRead,
+              count: insights.daysRead,
             })}
           </Body>
           <Caption className="mt-1.5 block text-xs" style={{ color: palette.muted }}>
             {t("completion.summaryDetail", {
               perDay: formatDuration(insights.avgPerActiveDayMs, t),
-              streak: insights.longestStreak,
+              count: insights.longestStreak,
             })}
           </Caption>
 
@@ -266,7 +266,7 @@ export function ReaderCompletionScreenView({
           ) : marks.length > 0 ? (
             <div className="mt-14 border-t pt-8" style={rule}>
               <Heading size="xl" className="font-serif font-normal text-current">
-                {t("completion.marksTitle", { count: marks.length })}
+                {t("completion.marksTitle", { total: marks.length })}
               </Heading>
               <ul className="mt-5 space-y-5">
                 {marks.map((entry) => {

@@ -269,8 +269,10 @@
       "description": "Integrierte Modelle, kein eigener API-Schlüssel nötig — die Nutzung wird monatlich in Credits gemäß Tarif gemessen.",
       "notConnected": "Integrierte KI gehört zu einem ReadAware-Konto. Melde dich zuerst auf der Seite „Konto“ an.",
       "requiresPaid": "Integrierte KI gibt es in den Tarifen Pro und Max; in deinem Tarif nutzt du einen eigenen Schlüssel.",
-      "credits": "{{used}} / {{total}} Credits diesen Monat verbraucht",
-      "creditsUnlimited": "{{used}} Credits diesen Monat verbraucht (unbegrenzt)"
+      "credits_one": "{{used}} / {{count, number}} Credit diesen Monat verbraucht",
+      "credits_other": "{{used}} / {{count, number}} Credits diesen Monat verbraucht",
+      "creditsUnlimited_one": "{{count, number}} Credit diesen Monat verbraucht (unbegrenzt)",
+      "creditsUnlimited_other": "{{count, number}} Credits diesen Monat verbraucht (unbegrenzt)"
     },
     "customBaseUrl": {
       "label": "Benutzerdefinierte Basis-URL",
@@ -556,7 +558,11 @@
       "capturing": "Wird erfasst…",
       "captureTitle": "Jetzt erfassen",
       "captureDescription": "Liest die aktuellen Quellen und veröffentlicht nur bei geändertem Inhalt eine neue Version.",
-      "captured": "Version {{version}} veröffentlicht: {{items}} Einträge, {{omitted}} ausgelassen.",
+      "captured": "Version {{version}} veröffentlicht: {{items}}, {{omitted}}.",
+      "items_one": "{{count}} Eintrag",
+      "items_other": "{{count}} Einträge",
+      "omitted_one": "{{count}} ausgelassen",
+      "omitted_other": "{{count}} ausgelassen",
       "unchanged": "Inhalt unverändert – Version {{version}} existiert bereits.",
       "captureFailed": "Das Kontextpaket konnte nicht erfasst werden.",
       "history": "Versionen",
@@ -816,10 +822,14 @@
       },
       "ai": {
         "title": "Integrierte KI in diesem Monat",
-        "ok": "{{used}} von {{limit}} Credits",
-        "near": "Fast aufgebraucht · {{used}} von {{limit}} Credits",
-        "full": "Bis zum nächsten Monat aufgebraucht · {{used}} von {{limit}} Credits",
-        "unlimited": "{{used}} Credits · ohne Monatslimit"
+        "ok_one": "{{used}} von {{count, number}} Credit",
+        "ok_other": "{{used}} von {{count, number}} Credits",
+        "near_one": "Fast aufgebraucht · {{used}} von {{count, number}} Credit",
+        "near_other": "Fast aufgebraucht · {{used}} von {{count, number}} Credits",
+        "full_one": "Bis zum nächsten Monat aufgebraucht · {{used}} von {{count, number}} Credit",
+        "full_other": "Bis zum nächsten Monat aufgebraucht · {{used}} von {{count, number}} Credits",
+        "unlimited_one": "{{count, number}} Credit · ohne Monatslimit",
+        "unlimited_other": "{{count, number}} Credits · ohne Monatslimit"
       }
     },
     "offer": {
@@ -838,8 +848,10 @@
         "recordsUnlimited": "Keine Grenze für Lesedaten (jetzt {{from}})",
         "bookSize": "Bücher bis {{to}} pro Datei (jetzt {{from}})",
         "bookSizeUnlimited": "Bücher jeder Größe (jetzt bis {{from}})",
-        "aiNew": "Integrierte KI mit {{to}} Credits im Monat",
-        "aiMore": "{{to}} Credits integrierte KI im Monat (jetzt {{from}})",
+        "aiNew_one": "Integrierte KI mit {{count, number}} Credit im Monat",
+        "aiNew_other": "Integrierte KI mit {{count, number}} Credits im Monat",
+        "aiMore_one": "{{count, number}} Credit integrierte KI im Monat (jetzt {{from}})",
+        "aiMore_other": "{{count, number}} Credits integrierte KI im Monat (jetzt {{from}})",
         "aiUnlimited": "Integrierte KI ohne Monatslimit"
       }
     },
@@ -931,7 +943,13 @@
         "checking": "Lokale Projektionen werden geprüft…",
         "working": "Lokale Projektionen werden neu aufgebaut…",
         "consistent": "Die Projektionen entsprechen dem Ereignisprotokoll. Keine Reparatur nötig.",
-        "preview": "Unterschiede: {{tables}} Tabellen, {{live}} Zeilen nur in aktuellen Daten, {{replay}} Zeilen nur in wiedergegebenen Daten.",
+        "preview": "Unterschiede: {{tables}}, {{live}}, {{replay}}.",
+        "tables_one": "{{count}} Tabelle",
+        "tables_other": "{{count}} Tabellen",
+        "liveRows_one": "{{count}} Zeile nur in aktuellen Daten",
+        "liveRows_other": "{{count}} Zeilen nur in aktuellen Daten",
+        "replayRows_one": "{{count}} Zeile nur in wiedergegebenen Daten",
+        "replayRows_other": "{{count}} Zeilen nur in wiedergegebenen Daten",
         "warning": "Die Reparatur erstellt Projektionen aus dem vollständigen Ereignisprotokoll zum Bestätigungszeitpunkt neu. Änderungen ohne Protokolleintrag gehen verloren. Originaldateien, Sicherungen und andere Geräte werden nicht repariert. Schreibvorgänge bleiben bis zum Neuladen pausiert.",
         "done": "Projektionen neu aufgebaut. Schreibvorgänge bleiben bis zum Neuladen der App pausiert.",
         "reload": "App neu laden",
@@ -1018,7 +1036,7 @@
       "toOverflow": "In das Menü „Mehr“ verschieben",
       "toBar": "Verschieben nach: {{surface}}",
       "toPosition": "Verschieben nach: {{position}}",
-      "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{count}}."
+      "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{total}}."
     }
   },
   "search": {

@@ -21,7 +21,7 @@
     "close": "閉じる",
     "more": "その他の操作",
     "submit": "送信",
-    "editorTooLong": "最大 {{max}} 文字まで入力できます。",
+    "editorTooLong_other": "最大 {{count}} 文字まで入力できます。",
     "editorStale": "このテキストは他の場所で変更されました。保存する前に再読み込みしてください。",
     "editorReload": "再読み込み",
     "selectPlaceholder": "選択してください…",
@@ -180,7 +180,6 @@
       "readerHeader": "リーダーのヘッダー",
       "selection": "選択メニュー"
     },
-    "pinLimit": "ピン留めは最大 {{count}} 個です。先に外してください。",
     "pin": "ピン留め",
     "unpin": "ピン留め解除",
     "tabInstalled": "インストール済み",

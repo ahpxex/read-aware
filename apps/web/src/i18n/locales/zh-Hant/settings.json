@@ -269,8 +269,8 @@
       "description": "內建模型，無需自己的 API key——用量按方案以 credits 逐月計量。",
       "notConnected": "內建 AI 隨 ReadAware 帳號提供。請先在「帳號」頁登入。",
       "requiresPaid": "內建 AI 包含在 Pro 和 Max 方案中；目前方案請使用你自己的 key。",
-      "credits": "本月已用 {{used}} / {{total}} credits",
-      "creditsUnlimited": "本月已用 {{used}} credits（不限量）"
+      "credits_other": "本月已用 {{used}} / {{count, number}} credits",
+      "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
     "customBaseUrl": {
       "label": "自訂 Base URL",
@@ -556,7 +556,9 @@
       "capturing": "擷取中…",
       "captureTitle": "立即擷取",
       "captureDescription": "讀取目前來源，僅在內容變化時發布新版本。",
-      "captured": "已發布版本 {{version}}：{{items}} 個條目，{{omitted}} 個被省略。",
+      "captured": "已發布版本 {{version}}：{{items}}，{{omitted}}。",
+      "items_other": "{{count}} 個條目",
+      "omitted_other": "{{count}} 個被省略",
       "unchanged": "內容未變化，版本 {{version}} 已存在。",
       "captureFailed": "無法擷取上下文包。",
       "history": "版本",
@@ -802,10 +804,10 @@
       },
       "ai": {
         "title": "本月內建 AI",
-        "ok": "{{used}} / {{limit}} credits",
-        "near": "快用完了 · {{used}} / {{limit}} credits",
-        "full": "本月已用完 · {{used}} / {{limit}} credits",
-        "unlimited": "{{used}} credits · 不設每月上限"
+        "ok_other": "{{used}} / {{count, number}} credits",
+        "near_other": "快用完了 · {{used}} / {{count, number}} credits",
+        "full_other": "本月已用完 · {{used}} / {{count, number}} credits",
+        "unlimited_other": "{{count, number}} credits · 不設每月上限"
       }
     },
     "offer": {
@@ -824,8 +826,8 @@
         "recordsUnlimited": "閱讀資料空間不限（目前為 {{from}}）",
         "bookSize": "單本書最大 {{to}}（目前為 {{from}}）",
         "bookSizeUnlimited": "單本書不限大小（目前最大 {{from}}）",
-        "aiNew": "內建 AI，每月 {{to}} credits",
-        "aiMore": "內建 AI 每月 {{to}} credits（目前為 {{from}}）",
+        "aiNew_other": "內建 AI，每月 {{count, number}} credits",
+        "aiMore_other": "內建 AI 每月 {{count, number}} credits（目前為 {{from}}）",
         "aiUnlimited": "內建 AI，不設每月上限"
       }
     },
@@ -917,7 +919,10 @@
         "checking": "正在檢查本機投影…",
         "working": "正在重建本機投影…",
         "consistent": "本機投影與事件日誌一致，無需修復。",
-        "preview": "差異：{{tables}} 張表，{{live}} 列僅存在於目前資料，{{replay}} 列僅存在於重放資料。",
+        "preview": "差異：{{tables}}，{{live}}，{{replay}}。",
+        "tables_other": "{{count}} 張表",
+        "liveRows_other": "{{count}} 列僅存在於目前資料",
+        "replayRows_other": "{{count}} 列僅存在於重放資料",
         "warning": "修復將依確認時的完整事件日誌重建本機投影；日誌中未記錄的修改將被捨棄。此操作不修復原始檔案、備份或其他裝置。重新載入前會暫停寫入。",
         "done": "投影已重建。重新載入應用程式前，寫入保持暫停。",
         "reload": "重新載入應用程式",
@@ -1004,7 +1009,7 @@
       "toOverflow": "移到更多選單",
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
-      "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{count}} 項。"
+      "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{total}} 項。"
     }
   },
   "search": {

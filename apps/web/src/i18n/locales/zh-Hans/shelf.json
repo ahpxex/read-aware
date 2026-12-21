@@ -19,10 +19,11 @@
   },
   "importNotice": {
     "duplicate_other": "已跳过 {{count}} 本已在你书库中的书籍。",
-    "combined": "{{skipped}} 已导入 {{count}} 本新书。",
+    "duplicateSingle": "《{{title}}》已在你的书库中。",
+    "combined_other": "{{skipped}} 已导入 {{count}} 本新书。",
     "failedTitle": "有些书没能导入",
-    "failed_one": "《{{title}}》无法导入。",
-    "failed_other": "{{count}} 本书无法导入，包括《{{title}}》。"
+    "failed_other": "{{count}} 本书无法导入，包括《{{title}}》。",
+    "failedSingle": "《{{title}}》无法导入。"
   },
   "importDialog": {
     "title": "导入书籍",
@@ -76,6 +77,7 @@
   "removeBooks": {
     "title_other": "移除 {{count}} 本书？",
     "body_other": "将这 {{count}} 本书从你的书库中移除，并从本设备删除它们存储的文件？此操作无法撤销。",
+    "bodySingle": "将这本书从你的书库中移除，并从本设备删除它存储的文件？此操作无法撤销。",
     "cleanupPending_other": "{{count}} 本书已移除，但本地文件清理尚未完成。"
   },
   "collectionDialog": {
@@ -158,11 +160,8 @@
   "folderImport": {
     "dialogTitle": "选择一个书籍文件夹",
     "doneTitle": "已导入「{{folder}}」",
-    "doneTitleMany_one": "已导入 {{count}} 个文件夹",
     "doneTitleMany_other": "已导入 {{count}} 个文件夹",
-    "imported_one": "新增 {{count}} 本书。",
     "imported_other": "新增 {{count}} 本书。",
-    "duplicates_one": "{{count}} 本已在书架上。",
     "duplicates_other": "{{count}} 本已在书架上。",
     "agentHint": "想按原来的文件夹分组，可以让伴读帮你整理。",
     "empty": "「{{folder}}」里没有可导入的书。"
@@ -171,7 +170,7 @@
     "title_other": "编辑 {{count}} 本书",
     "addTags": "添加标签",
     "removeTags": "移除标签",
-    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
     "keep": "不变",
     "willClear": "全部清空",
     "willReset": "全部恢复自动",

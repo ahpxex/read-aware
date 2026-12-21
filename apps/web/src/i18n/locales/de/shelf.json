@@ -19,12 +19,15 @@
     "loadFailed": "Die Bibliothek konnte nicht gelesen werden"
   },
   "importNotice": {
-    "duplicate_one": "„{{title}}“ ist bereits in deiner Bibliothek.",
+    "duplicate_one": "{{count}} Buch übersprungen, das bereits in deiner Bibliothek ist.",
     "duplicate_other": "{{count}} Bücher übersprungen, die bereits in deiner Bibliothek sind.",
-    "combined": "{{skipped}} {{count}} neue importiert.",
+    "duplicateSingle": "„{{title}}“ ist bereits in deiner Bibliothek.",
+    "combined_one": "{{skipped}} {{count}} neues Buch importiert.",
+    "combined_other": "{{skipped}} {{count}} neue Bücher importiert.",
     "failedTitle": "Einige Bücher wurden nicht importiert",
-    "failed_one": "„{{title}}“ konnte nicht importiert werden.",
-    "failed_other": "{{count}} Bücher konnten nicht importiert werden, darunter „{{title}}“."
+    "failed_one": "{{count}} Buch konnte nicht importiert werden: „{{title}}“.",
+    "failed_other": "{{count}} Bücher konnten nicht importiert werden, darunter „{{title}}“.",
+    "failedSingle": "„{{title}}“ konnte nicht importiert werden."
   },
   "importDialog": {
     "title": "Bücher importieren",
@@ -78,8 +81,9 @@
   "removeBooks": {
     "title_one": "{{count}} Buch entfernen?",
     "title_other": "{{count}} Bücher entfernen?",
-    "body_one": "Dieses Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
+    "body_one": "{{count}} Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
     "body_other": "Diese {{count}} Bücher aus deiner Bibliothek entfernen und ihre gespeicherten Dateien von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
+    "bodySingle": "Dieses Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
     "cleanupPending_one": "Das Buch wurde entfernt, aber seine lokale Datei wurde noch nicht vollständig bereinigt.",
     "cleanupPending_other": "Die {{count}} Bücher wurden entfernt, aber die lokalen Dateien wurden noch nicht vollständig bereinigt."
   },
@@ -183,7 +187,7 @@
     "title_other": "{{count}} Bücher bearbeiten",
     "addTags": "Schlagwörter hinzufügen",
     "removeTags": "Schlagwörter entfernen",
-    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
     "keep": "Unverändert",
     "willClear": "Überall geleert",
     "willReset": "Überall automatisch",

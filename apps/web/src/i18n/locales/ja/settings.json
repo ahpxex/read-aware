@@ -269,8 +269,8 @@
       "description": "内蔵モデル。ご自身の API キーは不要で、利用量はプランに応じてクレジットで毎月計測されます。",
       "notConnected": "内蔵 AI は ReadAware アカウントで使えます。まず「アカウント」ページでサインインしてください。",
       "requiresPaid": "内蔵 AI は Pro と Max プランに含まれます。現在のプランでは、ご自身のキーをお使いください。",
-      "credits": "今月の使用量 {{used}} / {{total}} クレジット",
-      "creditsUnlimited": "今月の使用量 {{used}} クレジット(無制限)"
+      "credits_other": "今月の使用量 {{used}} / {{count, number}} クレジット",
+      "creditsUnlimited_other": "今月の使用量 {{count, number}} クレジット(無制限)"
     },
     "customBaseUrl": {
       "label": "カスタムベースURL",
@@ -556,7 +556,9 @@
       "capturing": "キャプチャ中…",
       "captureTitle": "今すぐキャプチャ",
       "captureDescription": "現在のソースを読み取り、内容が変わった場合にのみ新しいバージョンを公開します。",
-      "captured": "バージョン {{version}} を公開しました：{{items}} 項目、{{omitted}} 項目を省略。",
+      "captured": "バージョン {{version}} を公開しました：{{items}}、{{omitted}}。",
+      "items_other": "{{count}} 項目",
+      "omitted_other": "{{count}} 項目を省略",
       "unchanged": "内容に変更はありません。バージョン {{version}} は既に存在します。",
       "captureFailed": "コンテキストバンドルをキャプチャできませんでした。",
       "history": "バージョン",
@@ -802,10 +804,10 @@
       },
       "ai": {
         "title": "今月の内蔵 AI",
-        "ok": "{{used}} / {{limit}} クレジット",
-        "near": "残りわずか · {{used}} / {{limit}} クレジット",
-        "full": "来月まで使い切りました · {{used}} / {{limit}} クレジット",
-        "unlimited": "{{used}} クレジット · 月間上限なし"
+        "ok_other": "{{used}} / {{count, number}} クレジット",
+        "near_other": "残りわずか · {{used}} / {{count, number}} クレジット",
+        "full_other": "来月まで使い切りました · {{used}} / {{count, number}} クレジット",
+        "unlimited_other": "{{count, number}} クレジット · 月間上限なし"
       }
     },
     "offer": {
@@ -824,8 +826,8 @@
         "recordsUnlimited": "読書データの上限なし（現在 {{from}}）",
         "bookSize": "1冊あたり {{to}} までの本（現在 {{from}}）",
         "bookSizeUnlimited": "どんなサイズの本でも（現在は {{from}} まで）",
-        "aiNew": "内蔵 AI を毎月 {{to}} クレジット",
-        "aiMore": "内蔵 AI を毎月 {{to}} クレジット（現在 {{from}}）",
+        "aiNew_other": "内蔵 AI を毎月 {{count, number}} クレジット",
+        "aiMore_other": "内蔵 AI を毎月 {{count, number}} クレジット（現在 {{from}}）",
         "aiUnlimited": "月間上限なしの内蔵 AI"
       }
     },
@@ -917,7 +919,10 @@
         "checking": "ローカル投影を確認中…",
         "working": "ローカル投影を再構築中…",
         "consistent": "投影はイベントログと一致しています。修復は不要です。",
-        "preview": "差分：{{tables}} テーブル、現在のデータのみに {{live}} 行、再生データのみに {{replay}} 行。",
+        "preview": "差分：{{tables}}、{{live}}、{{replay}}。",
+        "tables_other": "{{count}} テーブル",
+        "liveRows_other": "現在のデータのみに {{count}} 行",
+        "replayRows_other": "再生データのみに {{count}} 行",
         "warning": "確認時点の完全なイベントログから投影を再構築します。ログにない変更は失われます。原本ファイル、バックアップ、他の端末は修復されません。再読み込みまで書き込みを停止します。",
         "done": "投影を再構築しました。アプリの再読み込みまで書き込みを停止します。",
         "reload": "アプリを再読み込み",
@@ -1004,7 +1009,7 @@
       "toOverflow": "その他メニューへ移動",
       "toBar": "{{surface}}へ移動",
       "toPosition": "{{position}}へ移動",
-      "moved": "{{item}}を{{zone}}に移動しました（{{count}} 件中 {{position}} 番目）。"
+      "moved": "{{item}}を{{zone}}に移動しました（{{total}} 件中 {{position}} 番目）。"
     }
   },
   "search": {

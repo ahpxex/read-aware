@@ -219,7 +219,7 @@
       }
     },
     "references": {
-      "showAll": "Alle {{count}} anzeigen",
+      "showAll": "Alle {{total}} anzeigen",
       "showFewer": "Weniger anzeigen",
       "missingBook": "Nicht mehr im Regal",
       "openBook": "{{title}} öffnen",

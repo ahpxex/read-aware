@@ -21,7 +21,9 @@
     "close": "Fermer",
     "more": "Autres actions",
     "submit": "Envoyer",
-    "editorTooLong": "Utilisez au plus {{max}} caractères.",
+    "editorTooLong_one": "Utilisez au plus {{count}} caractère.",
+    "editorTooLong_many": "Utilisez au plus {{count}} de caractères.",
+    "editorTooLong_other": "Utilisez au plus {{count}} caractères.",
     "editorStale": "Ce texte a changé ailleurs. Rechargez-le avant de l’enregistrer.",
     "editorReload": "Recharger",
     "selectPlaceholder": "Sélectionner…",
@@ -180,7 +182,6 @@
       "readerHeader": "Barre du lecteur",
       "selection": "Menu de sélection"
     },
-    "pinLimit": "Au plus {{count}} épinglés — détachez-en un d'abord.",
     "pin": "Épingler",
     "unpin": "Détacher",
     "tabInstalled": "Installées",

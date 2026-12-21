@@ -19,7 +19,7 @@ import {
 } from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, Trans, useTranslation } from "@/i18n";
+import { describeError, formatNumber, Trans, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
@@ -217,12 +217,10 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                 {subscriptionCredits === 0
                   ? t("aiConfig.readaware.requiresPaid")
                   : subscriptionCredits == null
-                    ? t("aiConfig.readaware.creditsUnlimited", {
-                        used: subscriptionInfo.aiCreditsUsed ?? 0,
-                      })
+                    ? t("aiConfig.readaware.creditsUnlimited", { count: subscriptionInfo.aiCreditsUsed ?? 0 })
                     : t("aiConfig.readaware.credits", {
-                        used: subscriptionInfo.aiCreditsUsed ?? 0,
-                        total: subscriptionCredits,
+                        used: formatNumber(subscriptionInfo.aiCreditsUsed ?? 0),
+                        count: subscriptionCredits,
                       })}
               </p>
             ) : null}

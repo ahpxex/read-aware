@@ -59,7 +59,7 @@ export function useMenuItemMoves(surface: MenuSurface) {
         item: item.label,
         zone: zoneName(moved.surface, placement.zone),
         position: placement.position,
-        count: placement.count,
+        total: placement.count,
       }),
     );
   }

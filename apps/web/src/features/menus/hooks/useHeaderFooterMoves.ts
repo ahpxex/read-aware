@@ -42,7 +42,7 @@ export function useHeaderFooterMoves(available: readonly HeaderFooterItem[]) {
         item: t(`menus.headerFooter.items.${item}`),
         zone: zoneName(placement.zone),
         position: placement.position,
-        count: placement.count,
+        total: placement.count,
       }),
     );
   }

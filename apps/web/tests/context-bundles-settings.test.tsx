@@ -195,7 +195,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await tick();
       });
       expect(body()).toContain("Published version");
-      expect(body()).toContain("1 items, 0 omitted");
+      expect(body()).toContain("1 item, 0 omitted");
       expect(flow.history).toMatchObject({ status: "ready", page: { total: 1 } });
       await act(async () => {
         await flow.capture();

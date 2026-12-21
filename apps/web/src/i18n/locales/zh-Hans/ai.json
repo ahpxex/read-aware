@@ -20,9 +20,9 @@
     "thinking": "思考中…",
     "thought": "思考过程",
     "tools": {
-      "calls": "{{count}} 次工具调用",
-      "failures": "{{count}} 次失败",
-      "interruptions": "{{count}} 次中断",
+      "calls_other": "{{count}} 次工具调用",
+      "failures_other": "{{count}} 次失败",
+      "interruptions_other": "{{count}} 次中断",
       "list_host_commands": "宿主命令",
       "execute_host_command": "执行宿主命令",
       "get_workspace": "当前界面",
@@ -235,7 +235,7 @@
       }
     },
     "references": {
-      "showAll": "显示全部 {{count}} 条",
+      "showAll": "显示全部 {{total}} 条",
       "showFewer": "收起",
       "missingBook": "已不在书架上",
       "openBook": "打开《{{title}}》",

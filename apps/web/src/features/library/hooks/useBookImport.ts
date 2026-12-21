@@ -1,12 +1,12 @@
 import { useCallback, useRef, type ChangeEvent } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
-import type { TFunction } from "i18next";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { importBook, type ImportOutcome } from "../lib/book-import";
 import { canUseNativeFilePicker, focusBookPickerNative, pickBookFilesNative } from "../lib/pick-book-files";
 import { pickBookFolderNative } from "../lib/pick-book-folder";
+import { folderImportNoticeText, importFailuresText, importNoticeText } from "../lib/import-notice-text";
 import {
   compareFolderPaths,
   folderSourcePath,
@@ -43,25 +43,6 @@ export type ImportBatch = {
  *  above it, which can describe the user's own directory layout. */
 function sourceName(source: BookImportSource): string {
   return source.kind === "file" ? source.file.name : source.name;
-}
-
-/** The completion notice of a folder import: what landed, what was already there. */
-function formatFolderNotice(imported: number, duplicates: number, t: TFunction<"shelf">): string {
-  const parts = [
-    t("folderImport.imported", { count: imported }),
-    ...(duplicates > 0 ? [t("folderImport.duplicates", { count: duplicates })] : []),
-    // Grouping by the original folders is the Agent's job, not an import option.
-    ...(imported > 0 ? [t("folderImport.agentHint")] : []),
-  ];
-  return parts.join(" ");
-}
-
-function formatImportNotice(imported: number, duplicates: string[], t: TFunction<"shelf">): string {
-  const skipped = t("importNotice.duplicate", {
-    count: duplicates.length,
-    title: duplicates[0],
-  });
-  return imported > 0 ? t("importNotice.combined", { skipped, count: imported }) : skipped;
 }
 
 /**
@@ -145,7 +126,10 @@ export function useBookImport({ reportError }: BookImportOptions) {
         toast({
           variant: "destructive",
           title: t("importNotice.failedTitle"),
-          description: t("importNotice.failed", { count: failures.length, title: failures[0]!.name }),
+          description: importFailuresText(
+            t,
+            failures.map((failure) => failure.name),
+          ),
         });
       }
       const folders = batch?.folders ?? [];
@@ -155,12 +139,12 @@ export function useBookImport({ reportError }: BookImportOptions) {
             folders.length === 1
               ? t("folderImport.doneTitle", { folder: folders[0] })
               : t("folderImport.doneTitleMany", { count: folders.length }),
-          description: formatFolderNotice(imported, duplicates.length, t),
+          description: folderImportNoticeText(t, imported, duplicates.length),
         });
       } else if (duplicates.length > 0) {
         toast({
           title: t("workspace.importTitle"),
-          description: formatImportNotice(imported, duplicates, t),
+          description: importNoticeText(t, imported, duplicates),
         });
       }
       return outcomes;

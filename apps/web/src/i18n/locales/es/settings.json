@@ -269,8 +269,12 @@
       "description": "Modelos integrados, sin necesidad de tu propia clave API: el uso se mide cada mes en créditos según tu plan.",
       "notConnected": "La IA integrada viene con una cuenta de ReadAware. Primero inicia sesión en la página Cuenta.",
       "requiresPaid": "La IA integrada viene con los planes Pro y Max; con tu plan, usa una clave propia.",
-      "credits": "{{used}} / {{total}} créditos usados este mes",
-      "creditsUnlimited": "{{used}} créditos usados este mes (sin límite)"
+      "credits_one": "{{used}} / {{count, number}} crédito usado este mes",
+      "credits_many": "{{used}} / {{count, number}} de créditos usados este mes",
+      "credits_other": "{{used}} / {{count, number}} créditos usados este mes",
+      "creditsUnlimited_one": "{{count, number}} crédito usado este mes (sin límite)",
+      "creditsUnlimited_many": "{{count, number}} de créditos usados este mes (sin límite)",
+      "creditsUnlimited_other": "{{count, number}} créditos usados este mes (sin límite)"
     },
     "customBaseUrl": {
       "label": "URL base personalizada",
@@ -556,7 +560,13 @@
       "capturing": "Capturando…",
       "captureTitle": "Capturar ahora",
       "captureDescription": "Lee las fuentes actuales y publica una versión nueva solo si el contenido cambió.",
-      "captured": "Versión {{version}} publicada: {{items}} elementos, {{omitted}} omitidos.",
+      "captured": "Versión {{version}} publicada: {{items}}, {{omitted}}.",
+      "items_one": "{{count}} elemento",
+      "items_many": "{{count}} de elementos",
+      "items_other": "{{count}} elementos",
+      "omitted_one": "{{count}} omitido",
+      "omitted_many": "{{count}} omitidos",
+      "omitted_other": "{{count}} omitidos",
       "unchanged": "Contenido sin cambios: la versión {{version}} ya existe.",
       "captureFailed": "No se pudo capturar el paquete de contexto.",
       "history": "Versiones",
@@ -830,10 +840,18 @@
       },
       "ai": {
         "title": "IA integrada este mes",
-        "ok": "{{used}} de {{limit}} créditos",
-        "near": "Casi agotados · {{used}} de {{limit}} créditos",
-        "full": "Agotados hasta el mes que viene · {{used}} de {{limit}} créditos",
-        "unlimited": "{{used}} créditos · sin límite mensual"
+        "ok_one": "{{used}} de {{count, number}} crédito",
+        "ok_many": "{{used}} de {{count, number}} de créditos",
+        "ok_other": "{{used}} de {{count, number}} créditos",
+        "near_one": "Casi agotados · {{used}} de {{count, number}} crédito",
+        "near_many": "Casi agotados · {{used}} de {{count, number}} de créditos",
+        "near_other": "Casi agotados · {{used}} de {{count, number}} créditos",
+        "full_one": "Agotados hasta el mes que viene · {{used}} de {{count, number}} crédito",
+        "full_many": "Agotados hasta el mes que viene · {{used}} de {{count, number}} de créditos",
+        "full_other": "Agotados hasta el mes que viene · {{used}} de {{count, number}} créditos",
+        "unlimited_one": "{{count, number}} crédito · sin límite mensual",
+        "unlimited_many": "{{count, number}} de créditos · sin límite mensual",
+        "unlimited_other": "{{count, number}} créditos · sin límite mensual"
       }
     },
     "offer": {
@@ -852,8 +870,12 @@
         "recordsUnlimited": "Sin límite para datos de lectura (ahora {{from}})",
         "bookSize": "Libros de hasta {{to}} cada uno (ahora {{from}})",
         "bookSizeUnlimited": "Libros de cualquier tamaño (ahora hasta {{from}})",
-        "aiNew": "IA integrada con {{to}} créditos al mes",
-        "aiMore": "{{to}} créditos de IA integrada al mes (ahora {{from}})",
+        "aiNew_one": "IA integrada con {{count, number}} crédito al mes",
+        "aiNew_many": "IA integrada con {{count, number}} de créditos al mes",
+        "aiNew_other": "IA integrada con {{count, number}} créditos al mes",
+        "aiMore_one": "{{count, number}} crédito de IA integrada al mes (ahora {{from}})",
+        "aiMore_many": "{{count, number}} de créditos de IA integrada al mes (ahora {{from}})",
+        "aiMore_other": "{{count, number}} créditos de IA integrada al mes (ahora {{from}})",
         "aiUnlimited": "IA integrada sin límite mensual"
       }
     },
@@ -945,7 +967,16 @@
         "checking": "Comprobando proyecciones locales…",
         "working": "Reconstruyendo proyecciones locales…",
         "consistent": "Las proyecciones coinciden con el registro. No es necesario repararlas.",
-        "preview": "Diferencias: {{tables}} tablas, {{live}} filas solo en los datos actuales y {{replay}} solo en los datos reproducidos.",
+        "preview": "Diferencias: {{tables}}, {{live}} y {{replay}}.",
+        "tables_one": "{{count}} tabla",
+        "tables_many": "{{count}} de tablas",
+        "tables_other": "{{count}} tablas",
+        "liveRows_one": "{{count}} fila solo en los datos actuales",
+        "liveRows_many": "{{count}} de filas solo en los datos actuales",
+        "liveRows_other": "{{count}} filas solo en los datos actuales",
+        "replayRows_one": "{{count}} fila solo en los datos reproducidos",
+        "replayRows_many": "{{count}} de filas solo en los datos reproducidos",
+        "replayRows_other": "{{count}} filas solo en los datos reproducidos",
         "warning": "La reparación reconstruye las proyecciones desde el registro completo al confirmar. Los cambios ausentes del registro se perderán. No repara archivos originales, copias de seguridad ni otros dispositivos. La escritura se pausa hasta recargar.",
         "done": "Proyecciones reconstruidas. La escritura seguirá pausada hasta recargar la aplicación.",
         "reload": "Recargar aplicación",
@@ -1032,7 +1063,7 @@
       "toOverflow": "Mover al menú Más",
       "toBar": "Mover a: {{surface}}",
       "toPosition": "Mover a: {{position}}",
-      "moved": "{{item}}: se movió a {{zone}}, posición {{position}} de {{count}}."
+      "moved": "{{item}}: se movió a {{zone}}, posición {{position}} de {{total}}."
     }
   },
   "search": {
@@ -1061,6 +1092,7 @@
         "dailyAlsoMore": "También leíste «{{book}}» y otros.",
         "weeklyTitle": "Esta semana: {{duration}} de lectura",
         "weeklyDays_one": "Leíste {{count}} día esta semana.",
+        "weeklyDays_many": "Leíste {{count}} de días esta semana.",
         "weeklyDays_other": "Leíste {{count}} días esta semana.",
         "weeklyEveryDay": "Leíste todos los días esta semana.",
         "weeklyTop": "Lo que más leíste fue «{{book}}».",

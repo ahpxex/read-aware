@@ -100,7 +100,8 @@ export function BooksRemoveDialog({ count, open, onClose, onConfirm }: BooksRemo
   return (
     <Dialog open={open} onClose={onClose} title={t("removeBooks.title", { count })}>
       <div className="space-y-4">
-        <p>{t("removeBooks.body", { count })}</p>
+        {/* "This book" is its own message: the `one` form also reads 21 in Russian. */}
+        <p>{count === 1 ? t("removeBooks.bodySingle") : t("removeBooks.body", { count })}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t("actions.cancel")}

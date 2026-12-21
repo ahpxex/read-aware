@@ -230,8 +230,8 @@ export function useContextBundles() {
           description: result.changed
             ? t("dataSync.contextBundles.captured", {
                 version: summary.version,
-                items: summary.items,
-                omitted: summary.omitted,
+                items: t("dataSync.contextBundles.items", { count: summary.items }),
+                omitted: t("dataSync.contextBundles.omitted", { count: summary.omitted }),
               })
             : t("dataSync.contextBundles.unchanged", { version: summary.version }),
         });

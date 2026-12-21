@@ -20,13 +20,18 @@
     "loadFailed": "No se pudo leer tu biblioteca"
   },
   "importNotice": {
-    "duplicate_one": "«{{title}}» ya está en tu biblioteca.",
-    "duplicate_many": "Se omitieron {{count}} libros que ya están en tu biblioteca.",
+    "duplicate_one": "Se omitió {{count}} libro que ya está en tu biblioteca.",
+    "duplicate_many": "Se omitieron {{count}} de libros que ya están en tu biblioteca.",
     "duplicate_other": "Se omitieron {{count}} libros que ya están en tu biblioteca.",
-    "combined": "{{skipped}} Se importaron {{count}} nuevos.",
+    "duplicateSingle": "«{{title}}» ya está en tu biblioteca.",
+    "combined_one": "{{skipped}} Se importó {{count}} libro nuevo.",
+    "combined_many": "{{skipped}} Se importaron {{count}} de libros nuevos.",
+    "combined_other": "{{skipped}} Se importaron {{count}} libros nuevos.",
     "failedTitle": "Algunos libros no se importaron",
-    "failed_one": "No se pudo importar «{{title}}».",
-    "failed_other": "No se pudieron importar {{count}} libros, entre ellos «{{title}}»."
+    "failed_one": "No se pudo importar {{count}} libro: «{{title}}».",
+    "failed_many": "No se pudieron importar {{count}} de libros, entre ellos «{{title}}».",
+    "failed_other": "No se pudieron importar {{count}} libros, entre ellos «{{title}}».",
+    "failedSingle": "No se pudo importar «{{title}}»."
   },
   "importDialog": {
     "title": "Importar libros",
@@ -81,11 +86,12 @@
     "title_one": "¿Quitar {{count}} libro?",
     "title_many": "¿Quitar {{count}} de libros?",
     "title_other": "¿Quitar {{count}} libros?",
-    "body_one": "¿Quitar este libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
-    "body_many": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
+    "body_one": "¿Quitar {{count}} libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
+    "body_many": "¿Quitar estos {{count}} de libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
     "body_other": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
+    "bodySingle": "¿Quitar este libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
     "cleanupPending_one": "El libro se eliminó, pero la limpieza de su archivo local no terminó.",
-    "cleanupPending_many": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
+    "cleanupPending_many": "Los {{count}} de libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
     "cleanupPending_other": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó."
   },
   "collectionDialog": {
@@ -181,10 +187,13 @@
     "dialogTitle": "Elige una carpeta de libros",
     "doneTitle": "Se importó «{{folder}}»",
     "doneTitleMany_one": "Se importó {{count}} carpeta",
+    "doneTitleMany_many": "Se importaron {{count}} de carpetas",
     "doneTitleMany_other": "Se importaron {{count}} carpetas",
     "imported_one": "{{count}} libro nuevo.",
+    "imported_many": "{{count}} de libros nuevos.",
     "imported_other": "{{count}} libros nuevos.",
     "duplicates_one": "{{count}} ya estaba en tu biblioteca.",
+    "duplicates_many": "{{count}} ya estaban en tu biblioteca.",
     "duplicates_other": "{{count}} ya estaban en tu biblioteca.",
     "agentHint": "Para agruparlos según sus carpetas originales, pídeselo al Agent.",
     "empty": "«{{folder}}» no tiene libros para importar."
@@ -195,7 +204,7 @@
     "title_other": "Editar {{count}} libros",
     "addTags": "Añadir etiquetas",
     "removeTags": "Quitar etiquetas",
-    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
     "keep": "Sin cambios",
     "willClear": "Vaciado en todos",
     "willReset": "Automático en todos",

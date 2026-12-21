@@ -122,8 +122,8 @@ export function AccountPlanGroup({
           full={ai.level === "full"}
           describe={(used, limit) =>
             limit === null
-              ? t("dataSync.plan.ai.unlimited", { used: formatNumber(used) })
-              : t(`dataSync.plan.ai.${ai.level}`, { used: formatNumber(used), limit: formatNumber(limit) })
+              ? t("dataSync.plan.ai.unlimited", { count: used })
+              : t(`dataSync.plan.ai.${ai.level}`, { used: formatNumber(used), count: limit })
           }
         />
       )}

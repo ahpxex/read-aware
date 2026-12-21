@@ -7,9 +7,9 @@
   "remove": "Удалить {{name}}",
   "ratingNone": "Без оценки",
   "ratingValue_one": "{{count}} звезда",
-  "ratingValue_other": "{{count}} звезды",
   "ratingValue_few": "{{count}} звезды",
   "ratingValue_many": "{{count}} звёзд",
+  "ratingValue_other": "{{count}} звезды",
   "date": {
     "year": "Год",
     "month": "Месяц",

@@ -150,7 +150,7 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
                 {presentTags.map((tag) => (
                   <Checkbox
                     key={tag.name}
-                    label={t("batchEdit.tagCount", { name: tag.name, count: tag.count, total: books.length })}
+                    label={t("batchEdit.tagCount", { name: tag.name, tagged: tag.count, total: books.length })}
                     checked={draft.removeTags.includes(tag.name)}
                     onChange={(event) => {
                       const checked = event.target.checked;

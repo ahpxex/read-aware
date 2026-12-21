@@ -55,7 +55,7 @@ export function pluginFormFieldError(field: PluginFormField, value: unknown): st
   }
   if (field.kind === "text" || field.kind === "textarea") {
     const violation = textLengthViolation(field.maxLength, value);
-    return violation ? i18n.t("viewer.editorTooLong", { ns: "plugins", max: violation.maxLength }) : undefined;
+    return violation ? i18n.t("viewer.editorTooLong", { ns: "plugins", count: violation.maxLength }) : undefined;
   }
   if (field.kind === "date") {
     const violation = dateSettingViolation(field, value);

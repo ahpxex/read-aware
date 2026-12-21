@@ -225,7 +225,7 @@
       }
     },
     "references": {
-      "showAll": "Показать все {{count}}",
+      "showAll": "Показать все {{total}}",
       "showFewer": "Свернуть",
       "missingBook": "Больше нет на полке",
       "openBook": "Открыть «{{title}}»",

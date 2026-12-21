@@ -21,7 +21,8 @@
     "close": "Schließen",
     "more": "Weitere Aktionen",
     "submit": "Absenden",
-    "editorTooLong": "Verwenden Sie höchstens {{max}} Zeichen.",
+    "editorTooLong_one": "Verwenden Sie höchstens {{count}} Zeichen.",
+    "editorTooLong_other": "Verwenden Sie höchstens {{count}} Zeichen.",
     "editorStale": "Der Text wurde an anderer Stelle geändert. Laden Sie ihn vor dem Speichern neu.",
     "editorReload": "Neu laden",
     "selectPlaceholder": "Auswählen…",
@@ -180,7 +181,6 @@
       "readerHeader": "Kopfleiste des Readers",
       "selection": "Auswahlmenü"
     },
-    "pinLimit": "Höchstens {{count}} angeheftet — löse zuerst eines.",
     "pin": "Anheften",
     "unpin": "Lösen",
     "tabInstalled": "Installiert",

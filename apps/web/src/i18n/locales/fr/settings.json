@@ -269,8 +269,12 @@
       "description": "Modèles intégrés, sans clé API personnelle — l’usage est mesuré chaque mois en crédits selon votre offre.",
       "notConnected": "L’IA intégrée accompagne un compte ReadAware. Connectez-vous d’abord depuis la page Compte.",
       "requiresPaid": "L’IA intégrée est incluse dans les offres Pro et Max ; avec votre offre, utilisez votre propre clé.",
-      "credits": "{{used}} / {{total}} crédits utilisés ce mois-ci",
-      "creditsUnlimited": "{{used}} crédits utilisés ce mois-ci (sans limite)"
+      "credits_one": "{{used}} / {{count, number}} crédit utilisé ce mois-ci",
+      "credits_many": "{{used}} / {{count, number}} de crédits utilisés ce mois-ci",
+      "credits_other": "{{used}} / {{count, number}} crédits utilisés ce mois-ci",
+      "creditsUnlimited_one": "{{count, number}} crédit utilisé ce mois-ci (sans limite)",
+      "creditsUnlimited_many": "{{count, number}} de crédits utilisés ce mois-ci (sans limite)",
+      "creditsUnlimited_other": "{{count, number}} crédits utilisés ce mois-ci (sans limite)"
     },
     "customBaseUrl": {
       "label": "URL de base personnalisée",
@@ -556,7 +560,13 @@
       "capturing": "Capture…",
       "captureTitle": "Capturer maintenant",
       "captureDescription": "Lit les sources actuelles et ne publie une nouvelle version que si le contenu a changé.",
-      "captured": "Version {{version}} publiée : {{items}} éléments, {{omitted}} omis.",
+      "captured": "Version {{version}} publiée : {{items}}, {{omitted}}.",
+      "items_one": "{{count}} élément",
+      "items_many": "{{count}} d’éléments",
+      "items_other": "{{count}} éléments",
+      "omitted_one": "{{count}} omis",
+      "omitted_many": "{{count}} omis",
+      "omitted_other": "{{count}} omis",
       "unchanged": "Contenu inchangé — la version {{version}} existe déjà.",
       "captureFailed": "Impossible de capturer le lot de contexte.",
       "history": "Versions",
@@ -830,10 +840,18 @@
       },
       "ai": {
         "title": "IA intégrée ce mois-ci",
-        "ok": "{{used}} crédits sur {{limit}}",
-        "near": "Presque épuisés · {{used}} crédits sur {{limit}}",
-        "full": "Épuisés jusqu’au mois prochain · {{used}} crédits sur {{limit}}",
-        "unlimited": "{{used}} crédits · sans limite mensuelle"
+        "ok_one": "{{used}} sur {{count, number}} crédit",
+        "ok_many": "{{used}} sur {{count, number}} de crédits",
+        "ok_other": "{{used}} sur {{count, number}} crédits",
+        "near_one": "Presque épuisés · {{used}} sur {{count, number}} crédit",
+        "near_many": "Presque épuisés · {{used}} sur {{count, number}} de crédits",
+        "near_other": "Presque épuisés · {{used}} sur {{count, number}} crédits",
+        "full_one": "Épuisés jusqu’au mois prochain · {{used}} sur {{count, number}} crédit",
+        "full_many": "Épuisés jusqu’au mois prochain · {{used}} sur {{count, number}} de crédits",
+        "full_other": "Épuisés jusqu’au mois prochain · {{used}} sur {{count, number}} crédits",
+        "unlimited_one": "{{count, number}} crédit · sans limite mensuelle",
+        "unlimited_many": "{{count, number}} de crédits · sans limite mensuelle",
+        "unlimited_other": "{{count, number}} crédits · sans limite mensuelle"
       }
     },
     "offer": {
@@ -852,8 +870,12 @@
         "recordsUnlimited": "Aucune limite pour les données de lecture (actuellement {{from}})",
         "bookSize": "Livres jusqu’à {{to}} chacun (actuellement {{from}})",
         "bookSizeUnlimited": "Livres de toute taille (actuellement jusqu’à {{from}})",
-        "aiNew": "IA intégrée avec {{to}} crédits par mois",
-        "aiMore": "{{to}} crédits d’IA intégrée par mois (actuellement {{from}})",
+        "aiNew_one": "IA intégrée avec {{count, number}} crédit par mois",
+        "aiNew_many": "IA intégrée avec {{count, number}} de crédits par mois",
+        "aiNew_other": "IA intégrée avec {{count, number}} crédits par mois",
+        "aiMore_one": "{{count, number}} crédit d’IA intégrée par mois (actuellement {{from}})",
+        "aiMore_many": "{{count, number}} de crédits d’IA intégrée par mois (actuellement {{from}})",
+        "aiMore_other": "{{count, number}} crédits d’IA intégrée par mois (actuellement {{from}})",
         "aiUnlimited": "IA intégrée sans limite mensuelle"
       }
     },
@@ -945,7 +967,16 @@
         "checking": "Vérification des projections locales…",
         "working": "Reconstruction des projections locales…",
         "consistent": "Les projections correspondent au journal. Aucune réparation nécessaire.",
-        "preview": "Différences : {{tables}} tables, {{live}} lignes uniquement dans les données actuelles et {{replay}} uniquement dans les données rejouées.",
+        "preview": "Différences : {{tables}}, {{live}} et {{replay}}.",
+        "tables_one": "{{count}} table",
+        "tables_many": "{{count}} de tables",
+        "tables_other": "{{count}} tables",
+        "liveRows_one": "{{count}} ligne uniquement dans les données actuelles",
+        "liveRows_many": "{{count}} de lignes uniquement dans les données actuelles",
+        "liveRows_other": "{{count}} lignes uniquement dans les données actuelles",
+        "replayRows_one": "{{count}} ligne uniquement dans les données rejouées",
+        "replayRows_many": "{{count}} de lignes uniquement dans les données rejouées",
+        "replayRows_other": "{{count}} lignes uniquement dans les données rejouées",
         "warning": "La réparation reconstruit les projections à partir du journal complet au moment de la confirmation. Les modifications absentes du journal seront perdues. Les fichiers originaux, sauvegardes et autres appareils ne sont pas réparés. Les écritures sont suspendues jusqu’au rechargement.",
         "done": "Projections reconstruites. Les écritures restent suspendues jusqu’au rechargement de l’application.",
         "reload": "Recharger l’application",
@@ -1032,7 +1063,7 @@
       "toOverflow": "Déplacer dans le menu Plus",
       "toBar": "Déplacer vers : {{surface}}",
       "toPosition": "Déplacer vers : {{position}}",
-      "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{count}}."
+      "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{total}}."
     }
   },
   "search": {
@@ -1061,6 +1092,7 @@
         "dailyAlsoMore": "Vous avez aussi lu « {{book}} » et d’autres.",
         "weeklyTitle": "Cette semaine : {{duration}} de lecture",
         "weeklyDays_one": "Vous avez lu {{count}} jour cette semaine.",
+        "weeklyDays_many": "Vous avez lu {{count}} de jours cette semaine.",
         "weeklyDays_other": "Vous avez lu {{count}} jours cette semaine.",
         "weeklyEveryDay": "Vous avez lu tous les jours cette semaine.",
         "weeklyTop": "Le plus lu : « {{book}} ».",

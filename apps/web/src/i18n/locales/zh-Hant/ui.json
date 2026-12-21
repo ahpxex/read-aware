@@ -6,7 +6,6 @@
   "avatar": "頭像",
   "remove": "移除 {{name}}",
   "ratingNone": "未評分",
-  "ratingValue_one": "{{count}} 星",
   "ratingValue_other": "{{count}} 星",
   "date": {
     "year": "年",
@@ -19,7 +18,6 @@
     "dateMin": "請選擇 {{min}} 或之後的日期。",
     "dateMax": "請選擇 {{max}} 或之前的日期。",
     "choiceUnknown": "請從列出的選項中選擇。",
-    "minSelected_one": "請至少選擇 {{count}} 項。",
     "minSelected_other": "請至少選擇 {{count}} 項。"
   }
 }

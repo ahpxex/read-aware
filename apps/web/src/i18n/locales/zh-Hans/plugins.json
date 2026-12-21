@@ -21,7 +21,7 @@
     "close": "关闭",
     "more": "更多操作",
     "submit": "提交",
-    "editorTooLong": "最多输入 {{max}} 个字符。",
+    "editorTooLong_other": "最多输入 {{count}} 个字符。",
     "editorStale": "文字已在其他地方修改。请重新加载后再保存。",
     "editorReload": "重新加载",
     "selectPlaceholder": "请选择…",
@@ -180,7 +180,6 @@
       "readerHeader": "阅读器顶栏",
       "selection": "选区菜单"
     },
-    "pinLimit": "最多钉选 {{count}} 个，请先取下一个。",
     "pin": "钉选",
     "unpin": "取消钉选",
     "tabInstalled": "已安装",

@@ -20,9 +20,9 @@
     "thinking": "思考中…",
     "thought": "思考過程",
     "tools": {
-      "calls": "{{count}} 次工具呼叫",
-      "failures": "{{count}} 次失敗",
-      "interruptions": "{{count}} 次中斷",
+      "calls_other": "{{count}} 次工具呼叫",
+      "failures_other": "{{count}} 次失敗",
+      "interruptions_other": "{{count}} 次中斷",
       "list_host_commands": "宿主命令",
       "execute_host_command": "執行宿主命令",
       "get_workspace": "目前介面",
@@ -235,7 +235,7 @@
       }
     },
     "references": {
-      "showAll": "顯示全部 {{count}} 條",
+      "showAll": "顯示全部 {{total}} 條",
       "showFewer": "收起",
       "missingBook": "已不在書架上",
       "openBook": "打開《{{title}}》",

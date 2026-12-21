@@ -19,10 +19,11 @@
   },
   "importNotice": {
     "duplicate_other": "すでにライブラリにある{{count}}冊の本をスキップしました。",
-    "combined": "{{skipped}} 新たに{{count}}冊をインポートしました。",
+    "duplicateSingle": "「{{title}}」はすでにライブラリにあります。",
+    "combined_other": "{{skipped}} 新たに{{count}}冊をインポートしました。",
     "failedTitle": "一部の本を読み込めませんでした",
-    "failed_one": "「{{title}}」を読み込めませんでした。",
-    "failed_other": "{{count}} 冊を読み込めませんでした（「{{title}}」など）。"
+    "failed_other": "{{count}} 冊を読み込めませんでした（「{{title}}」など）。",
+    "failedSingle": "「{{title}}」を読み込めませんでした。"
   },
   "importDialog": {
     "title": "本をインポート",
@@ -76,6 +77,7 @@
   "removeBooks": {
     "title_other": "{{count}}冊の本を削除しますか？",
     "body_other": "これら{{count}}冊の本をライブラリから削除し、この端末に保存されているファイルも削除しますか？この操作は取り消せません。",
+    "bodySingle": "この本をライブラリから削除し、この端末に保存されているファイルも削除しますか？この操作は取り消せません。",
     "cleanupPending_other": "{{count}}冊の本は削除されましたが、ローカルファイルの削除は完了していません。"
   },
   "collectionDialog": {
@@ -158,11 +160,8 @@
   "folderImport": {
     "dialogTitle": "本のフォルダを選択",
     "doneTitle": "「{{folder}}」を読み込みました",
-    "doneTitleMany_one": "{{count}} 個のフォルダを読み込みました",
     "doneTitleMany_other": "{{count}} 個のフォルダを読み込みました",
-    "imported_one": "新しい本 {{count}} 冊。",
     "imported_other": "新しい本 {{count}} 冊。",
-    "duplicates_one": "{{count}} 冊はすでに本棚にあります。",
     "duplicates_other": "{{count}} 冊はすでに本棚にあります。",
     "agentHint": "元のフォルダごとにまとめたいときは、Agent に頼めます。",
     "empty": "「{{folder}}」に読み込める本はありません。"
@@ -171,7 +170,7 @@
     "title_other": "{{count}}冊の本を編集",
     "addTags": "タグを追加",
     "removeTags": "タグを外す",
-    "tagCount": "{{name}} ({{count}}/{{total}})",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
     "keep": "変更しない",
     "willClear": "すべて空に",
     "willReset": "すべて自動に",

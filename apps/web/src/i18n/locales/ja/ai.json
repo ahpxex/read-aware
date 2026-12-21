@@ -216,7 +216,7 @@
       }
     },
     "references": {
-      "showAll": "すべて表示（{{count}}）",
+      "showAll": "すべて表示（{{total}}）",
       "showFewer": "折りたたむ",
       "missingBook": "本棚にはもうありません",
       "openBook": "『{{title}}』を開く",

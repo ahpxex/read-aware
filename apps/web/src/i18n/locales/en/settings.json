@@ -269,8 +269,10 @@
       "description": "Built-in models, no API key of your own — usage is metered monthly in credits against your plan.",
       "notConnected": "Built-in AI comes with a ReadAware account. Sign in on the Account page first.",
       "requiresPaid": "Built-in AI comes with the Pro and Max plans; on your plan, use a key of your own.",
-      "credits": "{{used}} / {{total}} credits used this month",
-      "creditsUnlimited": "{{used}} credits used this month (unmetered)"
+      "credits_one": "{{used}} / {{count, number}} credit used this month",
+      "credits_other": "{{used}} / {{count, number}} credits used this month",
+      "creditsUnlimited_one": "{{count, number}} credit used this month (unmetered)",
+      "creditsUnlimited_other": "{{count, number}} credits used this month (unmetered)"
     },
     "customBaseUrl": {
       "label": "Custom Base URL",
@@ -556,7 +558,11 @@
       "capturing": "Capturing…",
       "captureTitle": "Capture now",
       "captureDescription": "Reads the current sources and publishes a new version only when the content changed.",
-      "captured": "Published version {{version}}: {{items}} items, {{omitted}} omitted.",
+      "captured": "Published version {{version}}: {{items}}, {{omitted}}.",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "omitted_one": "{{count}} omitted",
+      "omitted_other": "{{count}} omitted",
       "unchanged": "Content unchanged — version {{version}} already exists.",
       "captureFailed": "Could not capture the context bundle.",
       "history": "Versions",
@@ -816,10 +822,14 @@
       },
       "ai": {
         "title": "Built-in AI this month",
-        "ok": "{{used}} of {{limit}} credits",
-        "near": "Almost used up · {{used}} of {{limit}} credits",
-        "full": "Used up until next month · {{used}} of {{limit}} credits",
-        "unlimited": "{{used}} credits · no monthly limit"
+        "ok_one": "{{used}} of {{count, number}} credit",
+        "ok_other": "{{used}} of {{count, number}} credits",
+        "near_one": "Almost used up · {{used}} of {{count, number}} credit",
+        "near_other": "Almost used up · {{used}} of {{count, number}} credits",
+        "full_one": "Used up until next month · {{used}} of {{count, number}} credit",
+        "full_other": "Used up until next month · {{used}} of {{count, number}} credits",
+        "unlimited_one": "{{count, number}} credit · no monthly limit",
+        "unlimited_other": "{{count, number}} credits · no monthly limit"
       }
     },
     "offer": {
@@ -838,8 +848,10 @@
         "recordsUnlimited": "No limit on reading data (now {{from}})",
         "bookSize": "Books up to {{to}} each (now {{from}})",
         "bookSizeUnlimited": "Books of any size (now up to {{from}})",
-        "aiNew": "Built-in AI with {{to}} credits a month",
-        "aiMore": "{{to}} built-in AI credits a month (now {{from}})",
+        "aiNew_one": "Built-in AI with {{count, number}} credit a month",
+        "aiNew_other": "Built-in AI with {{count, number}} credits a month",
+        "aiMore_one": "{{count, number}} built-in AI credit a month (now {{from}})",
+        "aiMore_other": "{{count, number}} built-in AI credits a month (now {{from}})",
         "aiUnlimited": "Built-in AI with no monthly limit"
       }
     },
@@ -931,7 +943,13 @@
         "checking": "Checking local projections…",
         "working": "Rebuilding local projections…",
         "consistent": "Local projections match the event log. No repair is needed.",
-        "preview": "Differences: {{tables}} tables, {{live}} rows only in current data, {{replay}} rows only in replayed data.",
+        "preview": "Differences: {{tables}}, {{live}}, {{replay}}.",
+        "tables_one": "{{count}} table",
+        "tables_other": "{{count}} tables",
+        "liveRows_one": "{{count}} row only in current data",
+        "liveRows_other": "{{count}} rows only in current data",
+        "replayRows_one": "{{count}} row only in replayed data",
+        "replayRows_other": "{{count}} rows only in replayed data",
         "warning": "Repair rebuilds local projections from the complete event log at confirmation time. Edits absent from the log will be discarded. Original files, backups and other devices are not repaired. Writes pause until you reload.",
         "done": "Projections rebuilt. Writes remain paused until you reload the app.",
         "reload": "Reload app",
@@ -1018,7 +1036,7 @@
       "toOverflow": "Move to the More menu",
       "toBar": "Move to {{surface}}",
       "toPosition": "Move to {{position}}",
-      "moved": "{{item}} moved to {{zone}}, position {{position}} of {{count}}."
+      "moved": "{{item}} moved to {{zone}}, position {{position}} of {{total}}."
     }
   },
   "search": {

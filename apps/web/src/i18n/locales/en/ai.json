@@ -238,7 +238,7 @@
       }
     },
     "references": {
-      "showAll": "Show all {{count}}",
+      "showAll": "Show all {{total}}",
       "showFewer": "Show fewer",
       "missingBook": "No longer on the shelf",
       "openBook": "Open {{title}}",

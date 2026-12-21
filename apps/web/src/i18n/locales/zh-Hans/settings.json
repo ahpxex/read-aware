@@ -269,8 +269,8 @@
       "description": "内置模型，无需自己的 API key——用量按方案以 credits 逐月计量。",
       "notConnected": "内置 AI 随 ReadAware 账号提供。请先在「账号」页登录。",
       "requiresPaid": "内置 AI 包含在 Pro 和 Max 方案中；当前方案请使用你自己的 key。",
-      "credits": "本月已用 {{used}} / {{total}} credits",
-      "creditsUnlimited": "本月已用 {{used}} credits（不限量）"
+      "credits_other": "本月已用 {{used}} / {{count, number}} credits",
+      "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
     "customBaseUrl": {
       "label": "自定义 Base URL",
@@ -556,7 +556,9 @@
       "capturing": "捕获中…",
       "captureTitle": "立即捕获",
       "captureDescription": "读取当前来源，仅在内容变化时发布新版本。",
-      "captured": "已发布版本 {{version}}：{{items}} 个条目，{{omitted}} 个被省略。",
+      "captured": "已发布版本 {{version}}：{{items}}，{{omitted}}。",
+      "items_other": "{{count}} 个条目",
+      "omitted_other": "{{count}} 个被省略",
       "unchanged": "内容未变化，版本 {{version}} 已存在。",
       "captureFailed": "无法捕获上下文包。",
       "history": "版本",
@@ -802,10 +804,10 @@
       },
       "ai": {
         "title": "本月内置 AI",
-        "ok": "{{used}} / {{limit}} credits",
-        "near": "快用完了 · {{used}} / {{limit}} credits",
-        "full": "本月已用完 · {{used}} / {{limit}} credits",
-        "unlimited": "{{used}} credits · 不设月度上限"
+        "ok_other": "{{used}} / {{count, number}} credits",
+        "near_other": "快用完了 · {{used}} / {{count, number}} credits",
+        "full_other": "本月已用完 · {{used}} / {{count, number}} credits",
+        "unlimited_other": "{{count, number}} credits · 不设月度上限"
       }
     },
     "offer": {
@@ -824,8 +826,8 @@
         "recordsUnlimited": "阅读数据空间不限（现为 {{from}}）",
         "bookSize": "单本书最大 {{to}}（现为 {{from}}）",
         "bookSizeUnlimited": "单本书不限大小（现为最大 {{from}}）",
-        "aiNew": "内置 AI，每月 {{to}} credits",
-        "aiMore": "内置 AI 每月 {{to}} credits（现为 {{from}}）",
+        "aiNew_other": "内置 AI，每月 {{count, number}} credits",
+        "aiMore_other": "内置 AI 每月 {{count, number}} credits（现为 {{from}}）",
         "aiUnlimited": "内置 AI，不设月度上限"
       }
     },
@@ -917,7 +919,10 @@
         "checking": "正在检查本机投影…",
         "working": "正在重建本机投影…",
         "consistent": "本机投影与事件日志一致，无需修复。",
-        "preview": "差异：{{tables}} 张表，{{live}} 行仅存在于当前数据，{{replay}} 行仅存在于重放数据。",
+        "preview": "差异：{{tables}}，{{live}}，{{replay}}。",
+        "tables_other": "{{count}} 张表",
+        "liveRows_other": "{{count}} 行仅存在于当前数据",
+        "replayRows_other": "{{count}} 行仅存在于重放数据",
         "warning": "修复将按确认时的完整事件日志重建本机投影；日志中没有记录的修改将被丢弃。此操作不修复原文件、备份或其他设备。重新载入前会暂停写入。",
         "done": "投影已重建。重新载入应用前，写入保持暂停。",
         "reload": "重新载入应用",
@@ -1004,7 +1009,7 @@
       "toOverflow": "移到更多菜单",
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
-      "moved": "{{item}}已移到{{zone}}，第 {{position}} 项，共 {{count}} 项。"
+      "moved": "{{item}}已移到{{zone}}，第 {{position}} 项，共 {{total}} 项。"
     }
   },
   "search": {

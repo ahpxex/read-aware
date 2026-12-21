@@ -87,7 +87,7 @@ function gainText(gain: PlanGain, t: TFunction<"settings">): string {
     case "aiCredits":
       if (gain.to === null) return t("dataSync.offer.gain.aiUnlimited");
       return gain.from
-        ? t("dataSync.offer.gain.aiMore", { to: formatNumber(gain.to), from: formatNumber(gain.from) })
-        : t("dataSync.offer.gain.aiNew", { to: formatNumber(gain.to) });
+        ? t("dataSync.offer.gain.aiMore", { count: gain.to, from: formatNumber(gain.from) })
+        : t("dataSync.offer.gain.aiNew", { count: gain.to });
   }
 }

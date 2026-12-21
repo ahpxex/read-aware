@@ -21,10 +21,13 @@
     "thought": "Razonamiento",
     "tools": {
       "calls_one": "{{count}} llamada a herramienta",
+      "calls_many": "{{count}} de llamadas a herramientas",
       "calls_other": "{{count}} llamadas a herramientas",
       "failures_one": "{{count}} fallida",
+      "failures_many": "{{count}} fallidas",
       "failures_other": "{{count}} fallidas",
       "interruptions_one": "{{count}} interrumpida",
+      "interruptions_many": "{{count}} interrumpidas",
       "interruptions_other": "{{count}} interrumpidas",
       "list_host_commands": "Comandos del anfitrión",
       "execute_host_command": "Ejecutar comando del anfitrión",
@@ -219,7 +222,7 @@
       }
     },
     "references": {
-      "showAll": "Mostrar los {{count}}",
+      "showAll": "Mostrar los {{total}}",
       "showFewer": "Mostrar menos",
       "missingBook": "Ya no está en la estantería",
       "openBook": "Abrir {{title}}",

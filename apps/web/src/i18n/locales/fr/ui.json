@@ -7,6 +7,7 @@
   "remove": "Supprimer {{name}}",
   "ratingNone": "Non noté",
   "ratingValue_one": "{{count}} étoile",
+  "ratingValue_many": "{{count}} d’étoiles",
   "ratingValue_other": "{{count}} étoiles",
   "date": {
     "year": "Année",
@@ -20,6 +21,7 @@
     "dateMax": "Choisissez une date jusqu’au {{max}}.",
     "choiceUnknown": "Choisissez parmi les options proposées.",
     "minSelected_one": "Choisissez au moins {{count}} option.",
+    "minSelected_many": "Choisissez au moins {{count}} d’options.",
     "minSelected_other": "Choisissez au moins {{count}} options."
   }
 }

@@ -11,7 +11,11 @@ import {
 } from "@read-aware/core";
 
 type Surface = {
-  state(): { loading: boolean; ready: boolean; generation: object; canRetry: boolean };
+  /**
+   * `generation` names the transcript a request was made on; one made on
+   * another transcript is stale when accepted.
+   */
+  state(): { loading: boolean; ready: boolean; generation: string; canRetry: boolean };
   draft(text: string): boolean;
   send(text: string): boolean;
   retry(): boolean;
@@ -21,7 +25,7 @@ type Entry = {
   owner: EventOrigin;
   origin: DomainActor;
   surface?: Surface;
-  generation?: object;
+  generation?: string;
   request?: ConversationTurnRequest;
   release(): void;
 };

@@ -3,7 +3,7 @@ import { ConversationTurnRequests } from "./conversation-turn-requests";
 
 const target = { kind: "book" as const, id: "b1" };
 function fixture(lifetimeMs?: number) {
-  let generation = {},
+  let generation = "m1",
     ready = true,
     canRetry = true,
     draft = "",
@@ -35,7 +35,7 @@ function fixture(lifetimeMs?: number) {
     draft: () => draft,
     retries: () => retries,
     change: () => {
-      generation = {};
+      generation += "\nm2";
     },
     busy: () => {
       ready = false;

@@ -68,7 +68,7 @@ function fixture(grant: PluginBookAccess = { mode: "current" }) {
     requests.bind(
       { kind: "book", id },
       {
-        state: () => ({ loading: false, ready: true, generation: snapshot, canRetry: true }),
+        state: () => ({ loading: false, ready: true, generation: "m1", canRetry: true }),
         draft: (text) => {
           sends.push(text);
           return true;

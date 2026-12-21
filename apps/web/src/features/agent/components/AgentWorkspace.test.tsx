@@ -14,6 +14,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom } from "@/features/ai";
+import { conversationCommands } from "@/domain/conversation-control";
 import { emitAppEvent, onAppEvent } from "@/platform/app-events";
 import { localKV } from "@/platform/local-store";
 import { hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
@@ -664,3 +665,33 @@ async function waitUntil(condition: () => boolean) {
   for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise((resolve) => setTimeout(resolve, 10));
   expect(condition()).toBe(true);
 }
+
+test("a proposed message still offered after the conversation is read again unchanged is sent when accepted", async () => {
+  const requests = model(() => "In 1999.");
+  const transcript = [
+    row("thread-proposal", 0, "user", "Who wrote Refactoring?"),
+    row("thread-proposal", 1, "assistant", "Martin Fowler."),
+  ];
+  transcripts({ "thread-proposal": transcript });
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-proposal");
+  await app.screen.findByText("Martin Fowler.");
+  await act(async () => {
+    await conversationCommands("agent").requestTurn({
+      target: { kind: "global", id: "thread-proposal" },
+      action: "send",
+      text: "When was it published?",
+    });
+  });
+  await app.screen.findByRole("region", { name: "Send proposed message" });
+
+  // The thread's summary or title landed: the conversation is read again, and
+  // the store holds what it held.
+  await act(async () => emitAppEvent("conversations-changed", {}, "agent"));
+  await waitUntil(() => app.native.callsTo("ai_chat_load").length === 2);
+  await app.user.click(app.screen.getByRole("button", { name: "Send proposed message" }));
+
+  expect(await app.screen.findByText("In 1999.")).toBeDefined();
+  expect(requests.map((request) => request.message.content)).toEqual(["When was it published?"]);
+  expect(app.screen.queryByRole("status")).toBeNull();
+});

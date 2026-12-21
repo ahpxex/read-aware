@@ -50,7 +50,7 @@ test("conversation reads, runtime observations and controls follow separate gran
 
 test("plugin turn proposals only expose actor-owned outcomes and retirement cancels pending confirmation", async () => {
   const target = { kind: "book" as const, id: "bound-book" },
-    generation = {};
+    generation = "m1";
   let sends = 0;
   cleanups.push(
     conversationTurnRequests.bind(target, {

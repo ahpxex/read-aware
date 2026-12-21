@@ -37,7 +37,10 @@ export function useConversationTurnRequests(
               !current.current.conversation.isLoading &&
               !current.current.conversation.isStreaming &&
               conversationRuntime.canStart(targetId),
-            generation: current.current.conversation.messages,
+            // The transcript by what it holds, not by the array that holds it:
+            // reading the same conversation again (its summary or title landed,
+            // a sync pull changed nothing here) does not make a proposal stale.
+            generation: current.current.conversation.messages.map((message) => message.id).join("\n"),
             canRetry: current.current.conversation.messages.some((message) => message.role === "user"),
           }),
           draft: (text) => composerRef.current?.adoptDraft(text) ?? false,

@@ -83,10 +83,10 @@ test("an edit the store refuses keeps the form open with what was typed, and say
 
   await app.user.click(app.screen.getByRole("button", { name: "Save" }));
 
+  const toast = await app.screen.findByRole("status");
   expect(committed()).toEqual([
     ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
   ]);
-  const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't save the book information");
   expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
@@ -116,10 +116,10 @@ test("a saved edit commits only what changed, closes the form and shows the stor
 
   await app.user.click(app.screen.getByRole("button", { name: "Save" }));
 
+  await app.screen.findByText(/Princeton University Press/);
   expect(committed()).toEqual([
     ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
   ]);
-  await app.screen.findByText(/Princeton University Press/);
   expect(app.screen.queryByRole("textbox", { name: "Publisher" })).toBeNull();
   expect(app.screen.queryByRole("status")).toBeNull();
 });
@@ -132,4 +132,39 @@ test("opening the details reads the book's information once", async () => {
 
   expect(app.native.callsTo("library_get_book_metadata")).toEqual([{ bookId: "walden" }]);
   expect(app.native.callsTo("library_list_tags")).toHaveLength(1);
+});
+
+test("a rating the store refuses goes back to the store's, and says why", async () => {
+  storeBook(metadata("Ticknor and Fields", { rating: 3 }));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  const rating = await app.screen.findByRole("slider", { name: "Your rating" });
+  expect(rating.getAttribute("aria-valuenow")).toBe("3");
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  rating.focus();
+  await app.user.keyboard("{End}");
+
+  const toast = await app.screen.findByRole("status");
+  expect(committed()).toEqual([["book.rated", { bookId: "walden", rating: 5 }]]);
+  expect(toast.textContent).toContain("Couldn't save the rating");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  // Read again, the stars are the store's: nothing was rated.
+  await wait(0);
+  expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("3");
+});
+
+test("a refused rating goes back even when reading the book again fails too", async () => {
+  storeBook(metadata("Ticknor and Fields", { rating: 3 }));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  const rating = await app.screen.findByRole("slider", { name: "Your rating" });
+  app.native.fail("commit_events", "db/locked", "database is locked");
+  app.native.fail("library_get_book_metadata", "db/locked", "database is locked");
+
+  rating.focus();
+  await app.user.keyboard("{End}");
+
+  await app.screen.findByRole("status");
+  await wait(0);
+  // Never five stars the store does not have.
+  expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("3");
 });

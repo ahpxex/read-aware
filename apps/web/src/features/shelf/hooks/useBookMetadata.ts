@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { tagKey, type BookMetadataRecord, type TagSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
@@ -38,6 +38,13 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
   const { t } = useTranslation("shelf");
   const { toast } = useToast();
   const [record, setRecord] = useState<BookMetadataRecord | null>(null);
+  // The last record the store gave: what a refused rating or tag change goes
+  // back to at once, whether or not the read that follows succeeds.
+  const stored = useRef<BookMetadataRecord | null>(null);
+  const accept = useCallback((next: BookMetadataRecord | null) => {
+    stored.current = next;
+    setRecord(next);
+  }, []);
   const [tags, setTagSummaries] = useState<TagSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadFailure, setLoadFailure] = useState<ErrorDescription | null>(null);
@@ -59,7 +66,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
           library.queries.tags.list(),
         ]);
         if (!current()) return;
-        setRecord(next);
+        accept(next);
         setTagSummaries(summaries);
         setLoadFailure(null);
       } catch (error) {
@@ -77,7 +84,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
       active = false;
       stop();
     };
-  }, [bookId, open, attempt]);
+  }, [accept, bookId, open, attempt]);
 
   const fail = useCallback(
     (title: string, error: unknown) => {
@@ -92,7 +99,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
       setSaving(true);
       try {
         const next = await userDomain.library.commands.books.editFields(bookId, change);
-        if (next) setRecord(next);
+        if (next) accept(next);
         return true;
       } catch (error) {
         fail(t("metadata.saveFailed"), error);
@@ -101,7 +108,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
         setSaving(false);
       }
     },
-    [bookId, fail, t],
+    [accept, bookId, fail, t],
   );
 
   const setRating = useCallback(
@@ -109,7 +116,8 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
       setRecord((current) => (current ? { ...current, rating } : current));
       userDomain.library.commands.books.rate(bookId, rating).catch((error: unknown) => {
         fail(t("metadata.ratingFailed"), error);
-        // The read after the invalidation is the truth; ask for it again.
+        setRecord(stored.current);
+        // A change that did land meanwhile shows once read again.
         setAttempt((value) => value + 1);
       });
     },
@@ -126,6 +134,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
       setRecord((current) => (current ? { ...current, tags: next } : current));
       userDomain.library.commands.books.changeTags([bookId], { add, remove }).catch((error: unknown) => {
         fail(t("metadata.tagsFailed"), error);
+        setRecord(stored.current);
         setAttempt((value) => value + 1);
       });
     },

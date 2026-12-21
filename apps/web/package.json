@@ -61,6 +61,7 @@
     "streamdown": "^2.7.1"
   },
   "devDependencies": {
+    "@read-aware/plugin-webdav-sync": "workspace:*",
     "@read-aware/relay": "workspace:*",
     "@storybook/addon-a11y": "^10.6.5",
     "@storybook/addon-docs": "^10.6.5",

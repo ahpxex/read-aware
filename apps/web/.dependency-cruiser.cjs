@@ -75,12 +75,19 @@ module.exports = {
       to: { path: npm("jotai/") },
     },
     {
-      name: "relay-only-in-tests",
+      name: "sync-backends-only-in-tests",
       severity: "error",
       comment:
-        "The relay (apps/relay) is deployed on its own and the app reaches it only over HTTP, through platform/sync/relay-client.ts. Its in-process harness is a devDependency for the sync suites (tests/helpers/sync-relay.ts), never app code.",
+        "The relay (apps/relay) is deployed on its own and reached only over HTTP through platform/sync/relay-client.ts; a sync plugin runs in its sandboxed worker and is reached only through the plugin host. Both are devDependencies for the sync suites (tests/helpers/sync-relay.ts, sync-webdav.ts), never app code.",
       from: {},
-      to: { path: ["^\\.\\./relay/", ...npm("@read-aware/relay/")] },
+      to: {
+        path: [
+          "^\\.\\./relay/",
+          "^\\.\\./\\.\\./plugins/",
+          ...npm("@read-aware/relay/"),
+          ...npm("@read-aware/plugin-[^/]+/"),
+        ],
+      },
     },
   ],
   options: {

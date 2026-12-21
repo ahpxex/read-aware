@@ -486,6 +486,12 @@ export function fakeDevice() {
 }
 
 /** The relay reduced to its essence: a numbered mailbox + a blob shelf. */
+/** The relay's blob key shape and batch cap (apps/relay/src/router.ts,
+ *  `BLOB_KEY_SHAPE`; ports.ts `maxBatch`). sync-relay-contract.test.ts holds
+ *  this fake to what the relay answers. */
+const RELAY_BLOB_KEY_SHAPE = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,255}$/;
+const RELAY_MAX_BATCH = 500;
+
 export function fakeRelay(): SyncRelayApi & {
   count(): number;
   failNextPush?: boolean;
@@ -536,6 +542,9 @@ export function fakeRelay(): SyncRelayApi & {
       if (api.failNextPush) {
         api.failNextPush = false;
         throw new Error("relay 503");
+      }
+      if (events.length > RELAY_MAX_BATCH) {
+        throw new RelayError(413, `batch exceeds ${RELAY_MAX_BATCH} events`, "relay/batch-too-large");
       }
       // The real relay's door: one record over the limit refuses the batch.
       if (events.some((event) => JSON.stringify(event).length > SYNC_MAX_EVENT_BYTES)) {
@@ -591,6 +600,9 @@ export function fakeRelay(): SyncRelayApi & {
       return snapshots.get(schemaVersion) ?? null;
     },
     async publishSnapshot(meta: Omit<SnapshotMeta, "createdAt">) {
+      // The relay publishes only over an uploaded blob, at a frontier its
+      // mailbox reached.
+      if (!shelf.has(meta.blobKey) || meta.frontierSeq > rows.length) return "conflict" as const;
       const existing = snapshots.get(meta.schemaVersion);
       if (existing && existing.frontierSeq >= meta.frontierSeq && existing.blobKey !== meta.blobKey) {
         return "conflict" as const;
@@ -605,9 +617,7 @@ export function fakeRelay(): SyncRelayApi & {
     },
     async deleteBlob(key: string, options?: { frontierSeq?: number }) {
       if (options?.frontierSeq !== undefined && rows.length > options.frontierSeq) {
-        throw Object.assign(new Error("relay 409: the mailbox has events this deletion has not seen"), {
-          status: 409,
-        });
+        throw new RelayError(409, "the mailbox has events this deletion has not seen", "relay/conflict");
       }
       // Only a key the relay held enters the feed.
       const held = shelf.delete(key) || [...shelf.keys()].some((name) => name.startsWith(`${key}#`));
@@ -624,12 +634,20 @@ export function fakeRelay(): SyncRelayApi & {
       return { keys: page.map((d) => d.key), next: page.length ? page[page.length - 1].seq : after, prunedThrough };
     },
     async putBlob(key: string, bytes: Uint8Array) {
+      if (!RELAY_BLOB_KEY_SHAPE.test(key)) throw new RelayError(400, "malformed blob key", "relay/bad-request");
+      if (bytes.length === 0) throw new RelayError(400, "empty blob body", "relay/bad-request");
       shelf.set(key, bytes);
       versions.delete(key);
       sweepParts(key);
     },
     async getBlob(key: string) {
       return shelf.get(key) ?? null;
+    },
+    /** What the account's objects hold (descriptors aside); unmetered. */
+    async blobQuota() {
+      let usedBytes = 0;
+      for (const bytes of shelf.values()) if (!(bytes.length === 5 && bytes[0] === 2)) usedBytes += bytes.length;
+      return { usedBytes, maxBytes: null };
     },
     async getBlobVersioned(key: string) {
       const bytes = shelf.get(key);

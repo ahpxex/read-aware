@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.4.0",
   "type": "module",
+  "exports": {
+    "./transport": "./src/transport.ts",
+    "./client": "./src/client.ts",
+    "./testing/fake-webdav": "./tests/fake-webdav.ts"
+  },
   "files": [
     "dist"
   ],

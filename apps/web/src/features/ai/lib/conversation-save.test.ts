@@ -1,11 +1,9 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import * as environment from "@/platform/environment";
+import { afterEach, expect, test } from "bun:test";
 import * as events from "@/platform/domain-events";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { saveConversation } from "./conversation-store";
 import type { ChatMessage } from "./chat-types";
 
-type Call = { command: string; args: any };
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();
@@ -17,25 +15,26 @@ function host(
     applied: args.events.length,
   }),
 ) {
-  const native = spyOn(environment, "isTauri").mockReturnValue(true);
-  const calls: Call[] = [],
-    observed: string[] = [];
-  const invoke = spyOn(ipc, "invoke").mockImplementation((async (command: string, args: any) => {
-    calls.push({ command, args: structuredClone(args) });
-    if (command === "local_device_get") return { deviceId: "save-proof", lastHlcWallMs: null, lastHlcCounter: null };
-    if (command === "ai_chat_load") return [];
-    if (command === "ai_chat_commit") return commit(args);
-    throw new Error(`unexpected command ${command}`);
-  }) as typeof ipc.invoke);
+  const native = installNativeShell()
+    .answer("local_device_get", { deviceId: "save-proof", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("ai_chat_load", [])
+    .answer("ai_chat_commit", commit);
+  const observed: string[] = [];
   const off = events.onDomainEventBroadcast((event) => {
     observed.push(event.type === "aiMessage.appended" ? `${event.type}:${event.payload.messageId}` : event.type);
   });
   cleanups.push(() => {
     off();
-    invoke.mockRestore();
-    native.mockRestore();
+    native.restore();
   });
-  return { calls, observed, commits: () => calls.filter((call) => call.command === "ai_chat_commit") };
+  return {
+    native,
+    get calls() {
+      return native.calls;
+    },
+    observed,
+    commits: () => native.callsTo("ai_chat_commit").map((args) => ({ args: args as any })),
+  };
 }
 
 const user: ChatMessage = {
@@ -97,14 +96,11 @@ test("a save is one native call: facts ride only in events, presentation carries
 });
 
 test("a rejected save broadcasts nothing and keeps its facts pending for the next save", async () => {
-  let reject = true;
-  const h = host(async (args) => {
-    if (reject) throw { code: "db/locked", message: "synthetic commit failure" };
-    return { appended: args.events.length, applied: args.events.length };
-  });
+  const h = host();
+  h.native.fail("ai_chat_commit", "db/locked", "synthetic commit failure");
   await expect(saveConversation("thread-save-two", [user])).rejects.toMatchObject({ code: "db/locked" });
   expect(h.observed).toEqual([]);
-  reject = false;
+  h.native.answer("ai_chat_commit", (args: any) => ({ appended: args.events.length, applied: args.events.length }));
   await saveConversation("thread-save-two", [user, answer]);
   // The baseline did not advance past the failed write: the user's turn is re-sent with the reply.
   expect(h.commits()[1]!.args.events.map((event: any) => event.payload.messageId ?? event.type)).toEqual([

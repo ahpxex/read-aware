@@ -1,7 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import * as environment from "@/platform/environment";
 import * as events from "@/platform/domain-events";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { clearConversation } from "./conversation-store";
 import { deferred } from "@tests/helpers/entity-host";
 
@@ -9,8 +8,7 @@ test("conversation clear checks cancellation after envelope preparation, before 
   const entered = deferred(),
     gate = deferred(),
     controller = new AbortController();
-  const native = spyOn(environment, "isTauri").mockReturnValue(true),
-    calls: string[] = [];
+  const native = installNativeShell();
   const mint = spyOn(events, "mintEventRows").mockImplementation(async (drafts) => {
     expect(drafts).toEqual([
       { type: "aiConversation.cleared", payload: { conversationId: "a" }, origin: "plugin:clear-proof" },
@@ -19,22 +17,17 @@ test("conversation clear checks cancellation after envelope preparation, before 
     await gate.promise;
     return [];
   });
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async (command) => {
-    calls.push(command);
-    return undefined as never;
-  });
   try {
     const pending = clearConversation("a", "plugin:clear-proof", controller.signal);
     await entered.promise;
     controller.abort(new Error("book grant changed"));
     gate.resolve();
     await expect(pending).rejects.toThrow("book grant changed");
-    expect(calls).toEqual([]);
+    expect(native.calls).toEqual([]);
   } finally {
     gate.resolve();
-    invoke.mockRestore();
     mint.mockRestore();
-    native.mockRestore();
+    native.restore();
   }
 });
 
@@ -42,16 +35,13 @@ test("a dispatched clear retains its receipt and uses one event transaction, wit
   const entered = deferred(),
     gate = deferred(),
     controller = new AbortController(),
-    calls: string[] = [],
     observed: unknown[] = [];
-  const native = spyOn(environment, "isTauri").mockReturnValue(true);
-  const mint = spyOn(events, "mintEventRows").mockResolvedValue([]);
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async (command) => {
-    calls.push(command);
+  const native = installNativeShell().answer("commit_events", async () => {
     entered.resolve();
     await gate.promise;
-    return undefined as never;
+    return null;
   });
+  const mint = spyOn(events, "mintEventRows").mockResolvedValue([]);
   const off = events.onDomainEventBroadcast((event) => {
     if (event.type === "aiConversation.cleared") observed.push(event.payload);
   });
@@ -61,13 +51,12 @@ test("a dispatched clear retains its receipt and uses one event transaction, wit
     controller.abort(new Error("after dispatch"));
     gate.resolve();
     await pending;
-    expect(calls).toEqual(["commit_events"]);
+    expect(native.calls.map((call) => call.command)).toEqual(["commit_events"]);
     expect(observed).toEqual([{ conversationId: "a" }]);
   } finally {
     gate.resolve();
     off();
-    invoke.mockRestore();
     mint.mockRestore();
-    native.mockRestore();
+    native.restore();
   }
 });

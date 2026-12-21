@@ -1,11 +1,16 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { AppError, type MemoryRecord } from "@read-aware/core";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import type { MemoryRecord } from "@read-aware/core";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import * as events from "@/platform/domain-events";
-import * as ipc from "@/platform/ipc";
 import { createMemoryPort } from "./memory-port";
+let native: NativeShell;
 const restores: (() => void)[] = [];
+beforeEach(() => {
+  native = installNativeShell();
+});
 afterEach(() => {
   for (const restore of restores.splice(0).reverse()) restore();
+  native.restore();
 });
 function own<T extends { mockRestore(): void }>(spy: T): T {
   restores.push(() => spy.mockRestore());
@@ -24,8 +29,8 @@ const existing: MemoryRecord = {
 function fixture() {
   own(spyOn(events, "mintEventRows").mockResolvedValue([]));
   const broadcast = own(spyOn(events, "broadcastDomainEventDrafts").mockImplementation(() => {}));
-  const native = own(spyOn(ipc, "invoke").mockResolvedValue({ inserted: false, memory: existing }));
-  return { native, broadcast, port: createMemoryPort() };
+  native.answer("memory_create", { inserted: false, memory: existing });
+  return { broadcast, port: createMemoryPort() };
 }
 test("host uses native admission and only broadcasts actual inserted events", async () => {
   const f = fixture();
@@ -37,16 +42,16 @@ test("host uses native admission and only broadcasts actual inserted events", as
     sourceThreadKey: "global:test",
   };
   expect((await f.port.saveMemory(input)).id).toBe("existing");
-  expect(f.native).toHaveBeenLastCalledWith("memory_create", expect.objectContaining({ automatic: true }));
+  expect(native.callsTo("memory_create").at(-1)).toMatchObject({ automatic: true });
   expect(f.broadcast).not.toHaveBeenCalled();
-  f.native.mockResolvedValue({ inserted: true, memory: existing });
+  native.answer("memory_create", { inserted: true, memory: existing });
   await f.port.saveMemory({ ...input, origin: "agent" });
-  expect(f.native).toHaveBeenLastCalledWith("memory_create", expect.objectContaining({ automatic: false }));
+  expect(native.callsTo("memory_create").at(-1)).toMatchObject({ automatic: false });
   expect(f.broadcast).toHaveBeenCalledTimes(1);
 });
 test("forgotten admission is a failure, never a fabricated successful local row", async () => {
   const f = fixture();
-  f.native.mockRejectedValue(new AppError("memory/forgotten-suppressed", "Suppressed"));
+  native.fail("memory_create", "memory/forgotten-suppressed", "Suppressed");
   await expect(
     f.port.saveMemory({
       scope: "user",

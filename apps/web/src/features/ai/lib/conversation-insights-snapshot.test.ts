@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import * as localStore from "@/platform/local-store";
-import * as ipc from "@/platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { loadConversationInsightsSnapshot, prepareConversationInsightsSnapshot } from "./conversation-insights-store";
 import { deferred } from "@tests/helpers/profile-host";
 import golden from "../../../../../../packages/core/src/context-bundle-insights.golden.json";
@@ -37,22 +37,22 @@ test("snapshot reads only the fixed native operation, freezes its target and nev
   const read = spyOn(localStore.localKV, "getItem").mockImplementation(() => {
     throw Error("optimistic mirror must not be read");
   });
-  const native = spyOn(ipc, "invoke").mockResolvedValue(golden);
+  const native = installNativeShell().answer("conversation_insights_snapshot", golden);
   try {
     const target: ConversationTarget = { kind: "book", id: "book:one" };
     const pending = loadConversationInsightsSnapshot(target);
     target.id = "changed";
     expect(await pending).toEqual(golden as ConversationInsightsSnapshot);
-    expect(native).toHaveBeenCalledWith("conversation_insights_snapshot", { target: golden.target });
+    expect(native.callsTo("conversation_insights_snapshot")).toEqual([{ target: golden.target }]);
     expect(read).not.toHaveBeenCalled();
     await expect(loadConversationInsightsSnapshot({ kind: "global", id: "book:one" })).rejects.toMatchObject({
       code: "ui/invalid-target",
     });
-    expect(native).toHaveBeenCalledTimes(1);
-    native.mockRejectedValue(Error("native failure"));
+    expect(native.calls).toHaveLength(1);
+    native.fail("conversation_insights_snapshot", "db/locked", "native failure");
     await expect(loadConversationInsightsSnapshot({ kind: "book", id: "book:one" })).rejects.toThrow("native failure");
   } finally {
     read.mockRestore();
-    native.mockRestore();
+    native.restore();
   }
 });

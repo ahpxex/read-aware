@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { isValidElement } from "react";
-import { Image, PencilSimple, PushPin, SlidersHorizontal } from "@phosphor-icons/react";
+import { Alarm, Bell, Image, PencilSimple, PushPin, SlidersHorizontal } from "@phosphor-icons/react";
 import { PLUGIN_ICON_NAMES, renderPluginIcon } from "./plugin-icons";
 
 test("memory feedback icons resolve to their functional symbols, not the fallback", () => {
@@ -9,6 +9,8 @@ test("memory feedback icons resolve to their functional symbols, not the fallbac
     ["push-pin", PushPin],
     ["image", Image],
     ["sliders-horizontal", SlidersHorizontal],
+    ["bell", Bell],
+    ["alarm", Alarm],
   ] as const) {
     expect(PLUGIN_ICON_NAMES).toContain(name);
     const element = renderPluginIcon(name);

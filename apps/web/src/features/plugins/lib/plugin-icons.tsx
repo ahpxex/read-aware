@@ -4,12 +4,14 @@
  * tree-shakeable; extend deliberately rather than exposing the full catalog.
  */
 import {
+  Alarm,
   ArrowLeft,
   ArrowRight,
   ArrowSquareOut,
   ArrowCounterClockwise,
   ArrowsClockwise,
   Article,
+  Bell,
   BookBookmark,
   BookOpen,
   Books,
@@ -64,12 +66,14 @@ import {
 import type { ReactNode } from "react";
 
 const PLUGIN_ICONS: Record<string, Icon> = {
+  alarm: Alarm,
   "arrow-left": ArrowLeft,
   "arrow-right": ArrowRight,
   "arrow-square-out": ArrowSquareOut,
   "arrow-counter-clockwise": ArrowCounterClockwise,
   "arrows-clockwise": ArrowsClockwise,
   article: Article,
+  bell: Bell,
   "book-bookmark": BookBookmark,
   "book-open": BookOpen,
   books: Books,

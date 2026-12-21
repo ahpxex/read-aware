@@ -5,6 +5,7 @@ import { invoke } from "@/platform/ipc";
 import { isTauri } from "@/platform/environment";
 import { commitDomainEventBatch, type CommitReport, type DomainEventDraft } from "@/platform/domain-events";
 import { createLogger } from "@/platform/logger";
+import { settlePart } from "./chat-stream";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage } from "./chat-types";
 import { liveTurns } from "./live-turns";
 
@@ -78,7 +79,8 @@ function rowToMessage(row: AiMessageRow): ChatMessage {
     content: row.content,
     createdAt: row.createdAt,
     attachments: row.attachmentsJson ? (JSON.parse(row.attachmentsJson) as ChatAttachment[]) : undefined,
-    parts: row.partsJson ? (JSON.parse(row.partsJson) as ChatAssistantPart[]) : undefined,
+    // A saved turn is over: a part saved unsettled (a call "running") reads settled.
+    parts: row.partsJson ? (JSON.parse(row.partsJson) as ChatAssistantPart[]).map(settlePart) : undefined,
     error: row.error || undefined,
     errorCode: (row.error && row.errorCode) || undefined,
   };

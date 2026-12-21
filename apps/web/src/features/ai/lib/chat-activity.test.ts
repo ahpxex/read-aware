@@ -30,7 +30,7 @@ test("the group keeps its place from the first thought while later rounds stream
   parts = appendStreamChunk(parts, { type: "thinking", text: "Find the scene." });
   positions.push(position());
   parts = appendStreamChunk(parts, { type: "tool", phase: "start", id: "a", tool: "search_book_text" });
-  parts = appendStreamChunk(parts, { type: "tool", phase: "end", id: "a", isError: false });
+  parts = appendStreamChunk(parts, { type: "tool", phase: "end", id: "a", outcome: "done" });
   positions.push(position());
   parts = appendStreamChunk(parts, { type: "thinking", text: "Now read chapter 27." });
   positions.push(position());

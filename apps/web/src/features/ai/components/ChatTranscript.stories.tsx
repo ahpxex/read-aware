@@ -286,7 +286,7 @@ async function* replayTurn(): AsyncGenerator<ChatStreamChunk> {
     const input = JSON.stringify({ queries: [detail ?? "chapter"] }, null, 2);
     yield { type: "tool", phase: "start", id, tool, detail, input } as ChatStreamChunk;
     await wait(ms);
-    yield { type: "tool", phase: "end", id, isError: false, output: '{\n  "ok": true\n}' } as ChatStreamChunk;
+    yield { type: "tool", phase: "end", id, outcome: "done", output: '{\n  "ok": true\n}' } as ChatStreamChunk;
   }
   await wait(900);
   yield* words(

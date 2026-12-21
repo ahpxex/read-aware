@@ -25,6 +25,7 @@ export function useChatActivity(part: ChatActivityPart, streaming: boolean, thin
   const runningLabel = useChatToolLabel(running?.tool);
   const step = useHeldValue(running ? runningLabel : thinking ? t("chat.thinking") : pendingStatus, STEP_LABEL_HOLD_MS);
   const failed = part.tools.filter((tool) => tool.state === "error").length;
+  const interrupted = part.tools.filter((tool) => tool.state === "interrupted").length;
   const busy = step !== undefined;
   const live = busy && !part.precedesProse;
   const expanded = override ?? live;
@@ -33,6 +34,7 @@ export function useChatActivity(part: ChatActivityPart, streaming: boolean, thin
     step,
     part.tools.length > 0 || !busy ? settledLabel : null,
     failed ? t("chat.tools.failures", { count: failed }) : null,
+    interrupted ? t("chat.tools.interruptions", { count: interrupted }) : null,
   ]
     .filter(Boolean)
     .join(" · ");

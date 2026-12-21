@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
-import { CaretRight, Check, WarningCircle } from "@phosphor-icons/react";
+import { CaretRight, Check, StopCircle } from "@phosphor-icons/react";
 import { Button, Caption, Collapse, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useHeldValue } from "@/hooks/useHeldValue";
-import { useTranslation } from "@/i18n";
+import { describeErrorCode, useTranslation } from "@/i18n";
 import { useChatToolLabel } from "../hooks/useChatToolLabel";
 import type { ChatToolPart } from "../lib/chat-types";
 
@@ -20,15 +20,23 @@ const RUNNING_HOLD_MS = 400;
 /**
  * One tool call in the assistant's turn, rendered as a quiet activity row: the
  * same chevron glyph as the thinking disclosure (a spinner while running), a
- * localized label, and the distilled argument (e.g. the search query). Errors
- * stay understated — a plain suffix, no red banner.
+ * localized label, and the distilled argument (e.g. the search query). A call
+ * that did not finish says so after it — "Failed", or "Interrupted" when the
+ * turn stopped first — in plain words that never truncate away, no red banner.
+ * A failed call's trace gives the reason in the app's own words for its error
+ * code; the raw failure the model saw stays out of view.
  */
 export function ChatToolStep({ part, liveTrace = false }: { part: ChatToolPart; liveTrace?: boolean }) {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const contentId = useId();
   const label = useChatToolLabel(part.tool);
   const running = useHeldValue(part.state === "running", RUNNING_HOLD_MS);
-  const hasTrace = Boolean(part.input || part.output);
+  const failed = part.state === "error";
+  const interrupted = part.state === "interrupted";
+  const status = failed ? t("chat.tools.failed") : interrupted ? t("chat.tools.interrupted") : null;
+  const reason = failed ? (describeErrorCode(part.errorCode)?.body ?? t("chat.tools.failedReason")) : null;
+  const output = failed ? undefined : part.output;
+  const hasTrace = Boolean(part.input || output || reason);
   // A slow live call opens its arguments and partial output while it runs and
   // folds again once it settles; a reader's own toggle wins.
   const revealed = useDelayedFlag(liveTrace && part.state === "running" && hasTrace, TRACE_REVEAL_MS);
@@ -45,16 +53,26 @@ export function ChatToolStep({ part, liveTrace = false }: { part: ChatToolPart; 
           className={cn("shrink-0 text-fg-subtle transition-transform", expanded && "rotate-90")}
           aria-hidden="true"
         />
-      ) : part.state === "error" ? (
-        <WarningCircle size={12} className="shrink-0 text-fg-subtle" aria-hidden="true" />
+      ) : interrupted ? (
+        <StopCircle size={12} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       ) : (
         <Check size={12} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       )}
-      <Caption className={cn("truncate", running ? "text-fg-muted" : "text-fg-subtle")}>
-        {label}
-        {part.detail ? ` · ${part.detail}` : null}
-        {part.state === "error" ? ` — ${t("chat.tools.failed")}` : null}
-      </Caption>
+      <span className="flex min-w-0 items-baseline gap-1">
+        <Caption className={cn("truncate", running ? "text-fg-muted" : "text-fg-subtle")}>
+          {label}
+          {part.detail ? ` · ${part.detail}` : null}
+        </Caption>
+        {status && (
+          // A flex row lays out no bare space: this one parts label and status
+          // in the row's accessible name. The status keeps its own box, so a
+          // long detail truncates before it does.
+          <>
+            {" "}
+            <Caption className={cn("shrink-0", failed ? "text-fg-muted" : "text-fg-subtle")}>· {status}</Caption>
+          </>
+        )}
+      </span>
     </>
   );
 
@@ -78,7 +96,12 @@ export function ChatToolStep({ part, liveTrace = false }: { part: ChatToolPart; 
         <Collapse id={contentId} open={expanded} lazy>
           <div className="ml-1.5 mt-1.5 space-y-2 border-l border-border pl-3">
             {part.input && <TraceValue label={t("chat.tools.input")} value={part.input} />}
-            {part.output && <TraceValue label={t("chat.tools.output")} value={part.output} />}
+            {output && <TraceValue label={t("chat.tools.output")} value={output} />}
+            {reason && (
+              <Caption as="p" className="text-fg-muted">
+                {reason}
+              </Caption>
+            )}
             {running && <Caption className="ra-chat-pulse block text-fg-subtle">{t("chat.tools.running")}</Caption>}
           </div>
         </Collapse>

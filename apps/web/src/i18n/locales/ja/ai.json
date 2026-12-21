@@ -20,6 +20,9 @@
     "thinking": "考え中…",
     "thought": "思考の過程",
     "tools": {
+      "calls_other": "ツール呼び出し {{count}} 回",
+      "failures_other": "失敗 {{count}} 件",
+      "interruptions_other": "中断 {{count}} 件",
       "list_host_commands": "ホストコマンド",
       "execute_host_command": "ホストコマンドを実行",
       "get_workspace": "現在の画面",
@@ -66,6 +69,8 @@
       "running": "実行中…",
       "fallback": "処理中",
       "failed": "失敗",
+      "interrupted": "中断",
+      "failedReason": "この手順を完了できませんでした。",
       "web_search": "ウェブを検索",
       "web_fetch": "ページを読み取り"
     },

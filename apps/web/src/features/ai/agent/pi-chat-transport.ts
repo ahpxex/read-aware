@@ -101,7 +101,9 @@ export function createPiChatTransport(): ChatTransport {
                 type: "tool",
                 phase: "end",
                 id: chunk.id,
-                isError: chunk.isError ?? false,
+                // The runtime names every end's outcome; `isError` alone cannot tell a stop from a failure.
+                outcome: chunk.outcome ?? (chunk.isError ? "failed" : "done"),
+                ...(chunk.errorCode ? { errorCode: chunk.errorCode } : {}),
                 output: toolTraceText(chunk.output),
               } satisfies ChatStreamChunk;
             }

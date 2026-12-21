@@ -22,6 +22,7 @@
     "tools": {
       "calls": "{{count}} 次工具呼叫",
       "failures": "{{count}} 次失敗",
+      "interruptions": "{{count}} 次中斷",
       "list_host_commands": "宿主命令",
       "execute_host_command": "執行宿主命令",
       "get_workspace": "目前介面",
@@ -68,6 +69,8 @@
       "running": "執行中…",
       "fallback": "處理中",
       "failed": "失敗",
+      "interrupted": "已中斷",
+      "failedReason": "這一步未能完成。",
       "web_search": "搜尋網路",
       "web_fetch": "讀取網頁",
       "query_conversation": "正在查詢對話記錄",

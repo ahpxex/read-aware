@@ -20,6 +20,12 @@
     "thinking": "Denkt nach…",
     "thought": "Gedankengang",
     "tools": {
+      "calls_one": "{{count}} Werkzeugaufruf",
+      "calls_other": "{{count}} Werkzeugaufrufe",
+      "failures_one": "{{count}} fehlgeschlagen",
+      "failures_other": "{{count}} fehlgeschlagen",
+      "interruptions_one": "{{count}} unterbrochen",
+      "interruptions_other": "{{count}} unterbrochen",
       "list_host_commands": "Host-Befehle",
       "execute_host_command": "Host-Befehl ausführen",
       "get_workspace": "Arbeitsbereich",
@@ -65,7 +71,9 @@
       "output": "Ausgabe",
       "running": "Wird ausgeführt…",
       "fallback": "Arbeitet",
-      "failed": "fehlgeschlagen",
+      "failed": "Fehlgeschlagen",
+      "interrupted": "Unterbrochen",
+      "failedReason": "Dieser Schritt konnte nicht abgeschlossen werden.",
       "web_search": "Websuche",
       "web_fetch": "Webseite lesen"
     },

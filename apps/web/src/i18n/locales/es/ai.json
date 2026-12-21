@@ -20,6 +20,12 @@
     "thinking": "Pensando…",
     "thought": "Razonamiento",
     "tools": {
+      "calls_one": "{{count}} llamada a herramienta",
+      "calls_other": "{{count}} llamadas a herramientas",
+      "failures_one": "{{count}} fallida",
+      "failures_other": "{{count}} fallidas",
+      "interruptions_one": "{{count}} interrumpida",
+      "interruptions_other": "{{count}} interrumpidas",
       "list_host_commands": "Comandos del anfitrión",
       "execute_host_command": "Ejecutar comando del anfitrión",
       "get_workspace": "Espacio de trabajo",
@@ -65,7 +71,9 @@
       "output": "Salida",
       "running": "En curso…",
       "fallback": "Trabajando",
-      "failed": "falló",
+      "failed": "Falló",
+      "interrupted": "Se interrumpió",
+      "failedReason": "No se pudo completar este paso.",
       "web_search": "Buscando en la web",
       "web_fetch": "Leyendo página web"
     },

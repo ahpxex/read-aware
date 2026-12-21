@@ -1,4 +1,4 @@
-import type { ChatAssistantPart, ChatReference, ChatStreamChunk } from "./chat-types";
+import type { ChatAssistantPart, ChatReference, ChatStreamChunk, ChatToolPart } from "./chat-types";
 
 /**
  * "Never present the same item twice in one reply" is a stated tool rule, but
@@ -30,6 +30,29 @@ function dedupeReference(parts: ChatAssistantPart[], reference: ChatReference): 
   }
   const words = reference.words.filter((word) => !seen.has(`word:${word.language} ${word.term.toLowerCase()}`));
   return words.length > 0 ? { kind: "words", words } : undefined;
+}
+
+/** A running call settled by its end chunk. */
+function endToolPart(
+  part: ChatToolPart,
+  chunk: Extract<ChatStreamChunk, { type: "tool"; phase: "end" }>,
+): ChatToolPart {
+  switch (chunk.outcome) {
+    case "done":
+      return { ...part, output: chunk.output, state: "done" };
+    case "failed":
+      // The raw failure stays as trace data; the row shows copy for the code.
+      return {
+        ...part,
+        output: chunk.output,
+        state: "error",
+        ...(chunk.errorCode ? { errorCode: chunk.errorCode } : {}),
+      };
+    case "interrupted":
+      // What the tool streamed before it was cut short stays; the abort's own
+      // text ("Operation aborted") is not a result.
+      return { ...part, state: "interrupted" };
+  }
 }
 
 /**
@@ -79,13 +102,7 @@ export function appendStreamChunk(parts: ChatAssistantPart[], chunk: ChatStreamC
         );
       }
       return parts.map((part) =>
-        part.type === "tool" && part.id === chunk.id && part.state === "running"
-          ? {
-              ...part,
-              output: chunk.output,
-              state: chunk.isError ? "error" : "done",
-            }
-          : part,
+        part.type === "tool" && part.id === chunk.id && part.state === "running" ? endToolPart(part, chunk) : part,
       );
     }
     case "interaction": {
@@ -178,9 +195,22 @@ export function consolidateThinkingParts(parts: ChatAssistantPart[], dedupe = fa
 }
 
 /**
- * Settle a timeline for persistence: tools still "running" (stopped or failed
- * mid-call) settle to "done" so no spinner is ever stored, and empty text runs
- * are dropped.
+ * A part of a turn that is over. A call still "running" never got its result —
+ * the reply was stopped, the stream broke or the turn failed while it ran — so
+ * it was interrupted, not done; a question still pending can no longer be
+ * answered.
+ */
+export function settlePart(part: ChatAssistantPart): ChatAssistantPart {
+  if (part.type === "tool" && part.state === "running") return { ...part, state: "interrupted" };
+  if (part.type === "interaction" && part.state === "pending") {
+    return { ...part, state: "cancelled", answer: { cancelled: true } };
+  }
+  return part;
+}
+
+/**
+ * Settle a timeline for persistence: every part settles (`settlePart`), so no
+ * spinner is ever stored, and empty text runs are dropped.
  */
 export function finalizeParts(parts: ChatAssistantPart[]): ChatAssistantPart[] {
   return consolidateThinkingParts(parts, true)
@@ -188,19 +218,7 @@ export function finalizeParts(parts: ChatAssistantPart[]): ChatAssistantPart[] {
       if (part.type === "text" || part.type === "thinking") return part.text.trim().length > 0;
       return true;
     })
-    .map((part) => {
-      if (part.type === "tool" && part.state === "running") {
-        return { ...part, state: "done" };
-      }
-      if (part.type === "interaction" && part.state === "pending") {
-        return {
-          ...part,
-          state: "cancelled",
-          answer: { cancelled: true },
-        };
-      }
-      return part;
-    });
+    .map(settlePart);
 }
 
 /**

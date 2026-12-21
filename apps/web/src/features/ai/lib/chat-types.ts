@@ -58,6 +58,12 @@ export interface ChatThinkingPart {
 }
 
 /**
+ * How a tool call ended: the tool returned its result, the tool failed, or the
+ * turn stopped before the tool could finish. Chat keeps the runtime's vocabulary.
+ */
+export type ChatToolOutcome = import("@read-aware/agent").ToolStepOutcome;
+
+/**
  * One tool call in the turn. `detail` is a short human-readable argument
  * summary (e.g. the search query) distilled by the transport; the UI maps
  * `tool` to a localized label.
@@ -69,9 +75,22 @@ export interface ChatToolPart {
   detail?: string;
   /** Bounded, display-only snapshot of the arguments sent to the tool. */
   input?: string;
-  /** Bounded, display-only snapshot of the model-visible tool result. */
+  /**
+   * Bounded snapshot of the model-visible tool result. A failed call's output
+   * is the raw failure the model saw: it stays in the trace data (agent evals
+   * read it), and the UI never renders it.
+   */
   output?: string;
-  state: "running" | "done" | "error";
+  /**
+   * Persisted in `parts_json`: "error" is a failed call (its spelling predates
+   * the runtime's "failed" and stays, as rows hold it). "interrupted" is a call
+   * the turn stopped before it finished; rows saved before it existed show such
+   * calls as "done". A row loaded with "running" was never settled and reads
+   * as "interrupted" (see `settlePart`).
+   */
+  state: "running" | "done" | "error" | "interrupted";
+  /** A failed call's stable error code, when the tool threw one; the UI renders copy for it. */
+  errorCode?: string;
 }
 
 export interface ChatInteractionOption {
@@ -259,7 +278,7 @@ export type ChatStreamChunk =
       input?: string;
     }
   | { type: "tool"; phase: "update"; id: string; output: string }
-  | { type: "tool"; phase: "end"; id: string; isError: boolean; output?: string }
+  | { type: "tool"; phase: "end"; id: string; outcome: ChatToolOutcome; errorCode?: string; output?: string }
   | { type: "interaction"; phase: "request"; request: ChatInteractionRequest }
   | {
       type: "interaction";

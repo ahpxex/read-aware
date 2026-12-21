@@ -20,6 +20,12 @@
     "thinking": "Réflexion…",
     "thought": "Cheminement de pensée",
     "tools": {
+      "calls_one": "{{count}} appel d’outil",
+      "calls_other": "{{count}} appels d’outils",
+      "failures_one": "{{count}} en échec",
+      "failures_other": "{{count}} en échec",
+      "interruptions_one": "{{count}} interrompu",
+      "interruptions_other": "{{count}} interrompus",
       "list_host_commands": "Commandes hôte",
       "execute_host_command": "Exécuter une commande hôte",
       "get_workspace": "Espace de travail",
@@ -65,7 +71,9 @@
       "output": "Sortie",
       "running": "Exécution…",
       "fallback": "En cours",
-      "failed": "échec",
+      "failed": "Échec",
+      "interrupted": "Interrompu",
+      "failedReason": "Cette étape n’a pas pu aboutir.",
       "web_search": "Recherche web",
       "web_fetch": "Lecture de la page"
     },

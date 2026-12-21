@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { appendStreamChunk, finalizeParts, partsText, toolTraceText } from "./chat-stream";
+import { appendStreamChunk, finalizeParts, partsText, settlePart, toolTraceText } from "./chat-stream";
 import type { ChatAssistantPart, ChatInteractionRequest } from "./chat-types";
 
 const question: ChatInteractionRequest = {
@@ -102,7 +102,7 @@ describe("tool trace assembly", () => {
       type: "tool",
       phase: "end",
       id: "call-1",
-      isError: false,
+      outcome: "done",
       output: '{\n  "fontSize": "large"\n}',
     });
 
@@ -118,6 +118,52 @@ describe("tool trace assembly", () => {
       },
     ]);
     expect(finalizeParts(parts)).toEqual(parts);
+  });
+
+  const started = (): ChatAssistantPart[] => {
+    let parts = appendStreamChunk([], { type: "tool", phase: "start", id: "call-1", tool: "web_fetch", input: "{}" });
+    parts = appendStreamChunk(parts, { type: "tool", phase: "update", id: "call-1", output: "First page read" });
+    return parts;
+  };
+
+  test("a failed call keeps its code and settles as failed", () => {
+    const parts = appendStreamChunk(started(), {
+      type: "tool",
+      phase: "end",
+      id: "call-1",
+      outcome: "failed",
+      errorCode: "search/timeout",
+      output: "fetch timed out after 20000ms",
+    });
+    expect(parts[0]).toMatchObject({ state: "error", errorCode: "search/timeout" });
+    expect(finalizeParts(parts)).toEqual(parts);
+  });
+
+  test("an interrupted call keeps what it streamed, not the abort's text", () => {
+    const parts = appendStreamChunk(started(), {
+      type: "tool",
+      phase: "end",
+      id: "call-1",
+      outcome: "interrupted",
+      output: "Operation aborted",
+    });
+    expect(parts[0]).toMatchObject({ state: "interrupted", output: "First page read" });
+    expect(parts[0]).not.toHaveProperty("errorCode");
+  });
+
+  test("a call still running when the turn ends settles as interrupted, not done", () => {
+    expect(finalizeParts(started())[0]).toMatchObject({
+      type: "tool",
+      state: "interrupted",
+      output: "First page read",
+    });
+    // A row saved with a call still running reads the same way.
+    expect(settlePart({ type: "tool", id: "call-2", tool: "web_fetch", state: "running" })).toMatchObject({
+      state: "interrupted",
+    });
+    expect(settlePart({ type: "tool", id: "call-3", tool: "web_fetch", state: "done" })).toMatchObject({
+      state: "done",
+    });
   });
 
   test("pretty-prints JSON results and caps oversized trace content", () => {
@@ -142,7 +188,7 @@ describe("thinking stream assembly", () => {
       type: "tool",
       phase: "end",
       id: "call-1",
-      isError: false,
+      outcome: "done",
     });
     parts = appendStreamChunk(parts, { type: "thinking", text: "I should inspect the chapter." });
 

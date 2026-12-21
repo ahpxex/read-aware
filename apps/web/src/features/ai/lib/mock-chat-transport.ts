@@ -101,7 +101,7 @@ async function* toolStep(
     type: "tool",
     phase: "end",
     id,
-    isError: false,
+    outcome: "done",
     output: JSON.stringify({ ok: true }, null, 2),
   };
 }

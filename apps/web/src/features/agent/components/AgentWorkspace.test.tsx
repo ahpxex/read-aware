@@ -12,7 +12,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom } from "@/features/ai";
-import { emitAppEvent } from "@/platform/app-events";
+import { emitAppEvent, onAppEvent } from "@/platform/app-events";
 import { getChatTransport, setChatTransport } from "@/features/ai/lib/chat-transport";
 import type { ChatStreamChunk, ChatTurnRequest } from "@/features/ai/lib/chat-types";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
@@ -444,6 +444,26 @@ test("a turn that failed for a passing reason retries the same question as a ret
   expect(await app.screen.findByText("Martin Fowler.")).toBeDefined();
   expect(app.screen.queryByRole("alert")).toBeNull();
   expect(requests).toHaveLength(1);
+});
+
+test("opening a thread the store cannot remember goes back to the open one and reports the failed write", async () => {
+  transcripts({
+    "thread-shelf": [row("thread-shelf", 0, "user", "Who wrote Refactoring?")],
+    "thread-novels": [row("thread-novels", 0, "user", "Sort the novels by genre")],
+  });
+  await openThread("thread-shelf");
+  await app.screen.findByText("Who wrote Refactoring?");
+  const failures: unknown[] = [];
+  const off = onAppEvent("local-write-failed", (event) => failures.push(event));
+  app.native.fail("set_kv_batch", "db/locked", "database is locked");
+
+  await switchTo("thread-novels");
+
+  await waitUntil(() => getDefaultStore().get(activeGlobalThreadAtom) === "thread-shelf");
+  expect(await app.screen.findByText("Who wrote Refactoring?")).toBeDefined();
+  expect(app.screen.queryByText("Sort the novels by genre")).toBeNull();
+  expect(failures).toHaveLength(1);
+  off();
 });
 
 /** Waits for the page to reach a state no single query names. */

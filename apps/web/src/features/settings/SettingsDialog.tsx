@@ -77,11 +77,10 @@ type SettingsSection = {
   available?: () => boolean;
 };
 
-// The reader's account first (who is signed in, the plan, its devices), then
-// three bands: what the product is (general/reading/ai/plugins), making it
-// yours (theme/customize/shortcuts), then system & meta.
+// Three bands: what the product is (general/reading/ai/plugins), making it
+// yours (theme/customize/shortcuts), then the account with the data it syncs,
+// and the app itself.
 const SECTIONS: SettingsSection[] = [
-  { id: "account", icon: UserCircle, Panel: AccountPanel },
   { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
   { id: "reading", icon: BookOpen, Panel: ReadingPanel },
   { id: "reminders", icon: Bell, Panel: RemindersPanel },
@@ -91,6 +90,7 @@ const SECTIONS: SettingsSection[] = [
   { id: "menus", icon: Rows, Panel: MenusPanel },
   // Keyboard shortcuts; a phone's volume keys are set under Reading.
   { id: "shortcuts", icon: Keyboard, Panel: ShortcutsPanel, available: () => !isMobileOS() },
+  { id: "account", icon: UserCircle, Panel: AccountPanel },
   { id: "dataSync", icon: Database, Panel: DataSyncPanel },
   { id: "about", icon: Info, Panel: AboutPanel },
 ];
@@ -150,8 +150,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     page.kind === "core" ? t(`sections.${page.section.id}`) : pluginDisplayName(page.plugin.manifest);
 
   // Desktop: the page shown beside the rail. Settings opens on General, as the
-  // open-settings command and the Agent's navigation do; Account heads the rail
-  // without becoming the page every visit lands on.
+  // open-settings command and the Agent's navigation do.
   const [activeNavigation, setActiveNavigation] = useState(() =>
     stampEventCause({ section: "general" as SettingsSectionId }, "system"),
   );

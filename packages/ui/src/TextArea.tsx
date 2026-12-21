@@ -28,7 +28,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         htmlFor={id}
         className={cn(
           "font-sans text-[13px] font-medium",
-          hasError ? "text-red-700 dark:text-red-400" : "text-fg-muted",
+          hasError ? "text-danger" : "text-fg-muted",
           hideLabel && "sr-only",
         )}
       >
@@ -45,17 +45,17 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
           size === "sm" ? "text-sm leading-relaxed" : "text-base",
           variant === "plain" ? "resize-none" : "resize-y",
           variant === "underline" &&
-            cn("border-b pb-2", hasError ? "border-red-400 focus:border-red-600" : "border-border focus:border-fg"),
+            cn("border-b pb-2", hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg"),
           variant === "outlined" &&
             cn(
               "rounded-control border px-3 py-2",
-              hasError ? "border-red-400 focus:border-red-600" : "border-border focus:border-fg",
+              hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
             ),
         )}
         {...props}
       />
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-tight text-red-700">
+        <p id={`${id}-error`} className="text-[11px] leading-tight text-danger">
           {error}
         </p>
       )}

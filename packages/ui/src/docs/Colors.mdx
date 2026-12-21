@@ -15,18 +15,19 @@ tokens (`text-fg`, `bg-surface`, `border-border-strong`, …) instead of raw
 | Token | Utility | Light | Dark | Role |
 |-------|---------|-------|------|------|
 | `--color-fg` | `text-fg` | `#1c1917` | `#f5f5f4` | Primary text, solid button fill |
-| `--color-fg-muted` | `text-fg-muted` | `#57534e` | `#a8a29e` | Secondary text, labels, captions |
-| `--color-fg-subtle` | `text-fg-subtle` | `#a8a29e` | `#78716c` | Tertiary text, placeholders |
+| `--color-fg-muted` | `text-fg-muted` | `#57534e` | `#b7b2ae` | Secondary text, labels, captions |
+| `--color-fg-subtle` | `text-fg-subtle` | `#6a6661` | `#a8a29e` | Tertiary text, placeholders |
 | `--color-inverse-fg` | `text-inverse-fg` | `#fafaf9` | `#1c1917` | Text on `fg`-colored fills |
 | `--color-surface` | `bg-surface` | `#ffffff` | `#322d29` | Raised surfaces (cards, popovers) |
 | `--color-fill` | `bg-fill` | `#f5f5f4` | `#292524` | Quiet fills, hover washes |
-| `--color-fill-strong` | `bg-fill-strong` | `#e7e5e4` | `#44403c` | Firmer fills (kbd, inline code) |
+| `--color-fill-strong` | `bg-fill-strong` | `#e7e5e4` | `#3d3935` | Firmer fills (kbd, inline code) |
 | `--color-border` | `border-border` | `rgb(28 25 23 / 0.1)` | `rgb(231 229 228 / 0.12)` | Hairline dividers |
 | `--color-border-strong` | `border-border-strong` | `#d6d3d1` | `rgb(231 229 228 / 0.18)` | Firmer borders (inputs, emphasis) |
 | `--color-paper` | `bg-paper` | `#f5f5f4` | `#161311` | App canvas |
+| `--color-danger` | `text-danger` | `#c10007` | `#ff797b` | Errors and destructive actions |
 
 <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
-  {["fg", "fg-muted", "fg-subtle", "inverse-fg", "surface", "fill", "fill-strong", "border-strong", "paper"].map((t) => (
+  {["fg", "fg-muted", "fg-subtle", "inverse-fg", "surface", "fill", "fill-strong", "border-strong", "paper", "danger"].map((t) => (
     <div key={t} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
       <div style={{ width: 56, height: 56, backgroundColor: `var(--color-${t})`, border: "1px solid var(--color-border)" }} />
       <code style={{ fontSize: 10, color: "var(--color-fg-muted)" }}>{t}</code>
@@ -36,6 +37,11 @@ tokens (`text-fg`, `bg-surface`, `border-border-strong`, …) instead of raw
 
 The swatches above are painted with the live `var(--color-*)` values -- flip the
 theme toolbar control and they follow.
+
+Every text token (`fg-muted`, `fg-subtle`, `danger`) reads at 4.5:1 (WCAG AA)
+or more on `paper`, `surface` and `fill-strong` in both themes: `fg-subtle` is
+the faintest gray that does. The story tests' axe checks run every story in
+both themes and fail on any text below it.
 
 ## Dark theme
 
@@ -50,9 +56,11 @@ harnesses** -- they do not invert and break one of the two themes.
 Two colors exist outside the stone range, both strictly functional:
 
 - **Emerald** for success (`Alert` / `Toast` `success` variants).
-- **Red** for the destructive `Button` `danger` variant.
+- **Red** (`danger`, `text-danger`) for destructive actions -- the `Button`
+  `danger` variant, destructive menu items, delete controls -- and for a field's
+  own validation message.
 
-Errors themselves are not red: the `destructive` variants of `Alert` and `Toast`
+Other errors are not red: the `destructive` variants of `Alert` and `Toast`
 stay in the stone palette (firmer border, full-value title). No other accent
 color may be introduced without a state to justify it.
 

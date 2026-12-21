@@ -38,7 +38,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           </p>
         )}
         {error && (
-          <p id={`${id}-error`} className="text-[11px] leading-tight text-red-700">
+          <p id={`${id}-error`} className="text-[11px] leading-tight text-danger">
             {error}
           </p>
         )}

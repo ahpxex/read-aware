@@ -108,7 +108,7 @@ export function ShelfSelectionToolbar({
             size="sm"
             disabled={disabled}
             onClick={() => setRemoveOpen(true)}
-            className="hover:text-red-600"
+            className="hover:text-danger"
             icon={<Trash size={16} weight="regular" aria-hidden="true" />}
           />
         </Tooltip>

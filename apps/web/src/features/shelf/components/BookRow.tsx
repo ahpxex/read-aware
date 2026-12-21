@@ -208,7 +208,7 @@ export const BookRow = memo(function BookRow({
               label={t("book.remove", { title: book.title })}
               size="sm"
               onClick={() => setRemoveOpen(true)}
-              className="hover:text-red-600"
+              className="hover:text-danger"
               icon={<Trash size={16} weight="regular" aria-hidden="true" />}
             />
           </div>

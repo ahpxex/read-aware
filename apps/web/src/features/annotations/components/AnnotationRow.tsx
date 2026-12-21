@@ -104,7 +104,7 @@ export function AnnotationRow({
           onClick={() => onDelete(annotation.id)}
           // On the date line's right end: the short date never reaches it, so
           // the passage keeps the row's full width instead of a reserved gutter.
-          className="absolute right-1 bottom-0.5 text-fg-subtle opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:sr-only"
+          className="absolute right-1 bottom-0.5 text-fg-subtle opacity-0 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:sr-only"
           icon={<Trash size={12} weight="regular" />}
         />
       </div>

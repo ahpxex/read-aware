@@ -26,6 +26,8 @@
   --color-surface: #fafafa;
   --color-fill: #f2f2f2;
   --color-fill-strong: #e5e5e5;
+  /* A field's own error and destructive controls, as in the app. */
+  --color-danger: #c10007;
 
   /* A single family across the whole page — headings, body, controls. */
   --font-serif:
@@ -76,6 +78,7 @@
     --color-surface: #282420;
     --color-fill: #2c2823;
     --color-fill-strong: #3a352f;
+    --color-danger: #ff797b;
 
     --selection: rgb(236 233 228 / 0.2);
     --syntax-comment: #8b949e;

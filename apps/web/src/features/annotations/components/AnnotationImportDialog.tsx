@@ -165,7 +165,7 @@ function Outcome({ report }: { report: ImportReport }) {
         </p>
       ))}
       {report.failed.map((entry) => (
-        <p key={`failed:${entry.title}`} className="text-red-800">
+        <p key={`failed:${entry.title}`} className="text-danger">
           {t("marks.import.bookFailed", { title: entry.title, reason: reason(entry.code) })}
         </p>
       ))}

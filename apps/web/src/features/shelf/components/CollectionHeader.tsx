@@ -72,7 +72,7 @@ export function CollectionHeader({ collection, count, onRename, onDelete }: Coll
           <IconButton
             label={t("collection.deleteAction")}
             size="sm"
-            className="hover:text-red-600"
+            className="hover:text-danger"
             onClick={() => setDeleteOpen(true)}
             icon={<Trash size={16} weight="regular" aria-hidden="true" />}
           />

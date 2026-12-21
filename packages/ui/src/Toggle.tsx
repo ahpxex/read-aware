@@ -67,7 +67,7 @@ export function Toggle({
         </span>
       )}
       {error && (
-        <p id={`${id}-error`} className="basis-full text-[11px] leading-tight text-red-700">
+        <p id={`${id}-error`} className="basis-full text-[11px] leading-tight text-danger">
           {error}
         </p>
       )}

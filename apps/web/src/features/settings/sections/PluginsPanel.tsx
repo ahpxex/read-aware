@@ -147,7 +147,7 @@ export function PluginsPanel() {
                       <span className="block truncate">{pluginDisplayDescription(manifest)}</span>
                     )}
                     {plugin.error ? (
-                      <span className="block truncate text-red-800">{t("settings.notRunning")}</span>
+                      <span className="block truncate text-danger">{t("settings.notRunning")}</span>
                     ) : (
                       <span className="block truncate">
                         {permissions.length === 0

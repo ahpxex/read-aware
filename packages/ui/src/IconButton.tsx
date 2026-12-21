@@ -14,7 +14,7 @@ const sizeClasses = {
 
 const toneClasses = {
   default: "text-fg-muted hover:text-fg",
-  danger: "text-red-800 hover:bg-red-50 hover:text-red-950 active:bg-red-100",
+  danger: "text-danger hover:bg-danger/10 active:bg-danger/15",
   // The caption close button fills red on hover, the platform convention.
   close: "text-fg-muted hover:bg-red-600 hover:text-white",
 } as const;

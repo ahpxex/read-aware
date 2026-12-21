@@ -409,10 +409,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
         {testResult && (
           <p
             role="status"
-            className={cn(
-              "text-xs leading-relaxed",
-              testResult.success ? "text-fg-muted" : "text-red-700 dark:text-red-400",
-            )}
+            className={cn("text-xs leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
           >
             {testResult.message}
           </p>

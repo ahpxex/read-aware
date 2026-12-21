@@ -47,7 +47,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           htmlFor={id}
           className={cn(
             "font-sans text-[13px] font-medium",
-            hasError ? "text-red-700 dark:text-red-400" : "text-fg-muted",
+            hasError ? "text-danger" : "text-fg-muted",
             hideLabel && "sr-only",
           )}
         >
@@ -77,12 +77,12 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             variant === "underline" &&
               cn(
                 "border-b pt-2 pb-2",
-                hasError ? "border-red-400 focus:border-red-600" : "border-border focus:border-fg",
+                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
               ),
             variant === "outlined" &&
               cn(
                 "rounded-control border px-3 py-2",
-                hasError ? "border-red-400 focus:border-red-600" : "border-border focus:border-fg",
+                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
               ),
             leadingIcon && (variant === "underline" ? "pl-6" : "pl-9"),
             (trailingIcon || trailingAction) && (variant === "underline" ? "pr-8" : "pr-10"),
@@ -104,7 +104,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         )}
       </div>
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-tight text-red-700">
+        <p id={`${id}-error`} className="text-[11px] leading-tight text-danger">
           {error}
         </p>
       )}

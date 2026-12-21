@@ -287,7 +287,7 @@ function PluginDynamicSelectField({
 /** A row's description, replaced by the field's validation message when it has one. */
 function rowDescription(helper: string | undefined, error: string | undefined) {
   if (!error) return helper;
-  return <span className="text-red-700 dark:text-red-400">{error}</span>;
+  return <span className="text-danger">{error}</span>;
 }
 
 export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyProps) {

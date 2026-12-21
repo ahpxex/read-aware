@@ -143,7 +143,7 @@ export function NoteCard({
                       size="sm"
                       label={t("note.deleteNote")}
                       onClick={() => onDelete(note)}
-                      className="text-fg-subtle hover:text-red-600"
+                      className="text-fg-subtle hover:text-danger"
                       icon={<Trash size={13} />}
                     />
                   </div>

@@ -146,7 +146,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
         </div>
       ) : step.name === "unreachable" ? (
         <div className="mt-4 space-y-4">
-          <p className="text-caption leading-relaxed text-red-700">{step.message}</p>
+          <p className="text-caption leading-relaxed text-danger">{step.message}</p>
           <Caption className="text-fg-muted">{t("dataSync.transport.settingsHint")}</Caption>
           <div className="flex justify-end">
             <Button

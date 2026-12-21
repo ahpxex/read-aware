@@ -121,7 +121,7 @@ export function FontChoiceStatus({ fonts }: { fonts: ReturnType<typeof useFontCh
       )}
       {fontFace.status === "error" && (
         <div className="mt-1.5 flex items-center gap-2">
-          <Caption className="text-red-800">{t("font.downloadFailed")}</Caption>
+          <Caption className="text-danger">{t("font.downloadFailed")}</Caption>
           <Button size="sm" variant="link" onClick={fontFace.retry}>
             {t("font.retry")}
           </Button>

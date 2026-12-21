@@ -121,7 +121,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
           label={t("tagManager.removeTag", { name: tag.name })}
           size="sm"
           disabled={mode !== null}
-          className="hover:text-red-600"
+          className="hover:text-danger"
           icon={<Trash size={15} aria-hidden="true" />}
           onClick={() => setMode({ kind: "remove", name: tag.name })}
         />

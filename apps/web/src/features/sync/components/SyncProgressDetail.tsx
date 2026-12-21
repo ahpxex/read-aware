@@ -40,7 +40,7 @@ type SyncProgressDetailProps = {
 function Item({ icon, tone, children }: { icon: ReactNode; tone?: "error"; children: ReactNode }) {
   // Caption pins its own text-fg-muted, so the tone must be repeated on it —
   // coloring only the wrapper leaves a red icon beside gray text.
-  const toneClass = tone === "error" ? "text-red-700" : undefined;
+  const toneClass = tone === "error" ? "text-danger" : undefined;
   return (
     <span className={cn("inline-flex items-center gap-1.5", toneClass ?? "text-fg-muted")}>
       {icon}

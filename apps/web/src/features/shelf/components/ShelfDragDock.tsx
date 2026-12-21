@@ -24,7 +24,7 @@ function DockTarget({ icon, label, danger = false, onDropBooks }: DockTargetProp
         "flex min-w-24 max-w-44 flex-col items-center justify-center gap-1.5 rounded-control border border-dashed px-4 py-3 transition-colors",
         over
           ? danger
-            ? "border-red-500 bg-red-500/10 text-red-600"
+            ? "border-danger bg-danger/10 text-danger"
             : "border-fg bg-fg/5 text-fg"
           : "border-border-strong text-fg-muted",
       )}

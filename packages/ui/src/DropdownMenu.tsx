@@ -231,12 +231,7 @@ export function DropdownMenu({
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm outline-none transition-colors",
                   item.destructive
-                    ? cn(
-                        "text-red-700 dark:text-red-400",
-                        i === activeIndex
-                          ? "bg-red-50 dark:bg-red-500/15"
-                          : "hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-500/15 dark:focus:bg-red-500/15",
-                      )
+                    ? cn("text-danger", i === activeIndex ? "bg-danger/10" : "hover:bg-danger/10 focus:bg-danger/10")
                     : cn("text-fg-muted", i === activeIndex ? "bg-fill text-fg" : "hover:bg-fill focus:bg-fill"),
                   item.disabled && "cursor-not-allowed opacity-50",
                 )}

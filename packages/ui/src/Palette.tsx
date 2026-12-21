@@ -307,7 +307,7 @@ export function PaletteOption({
             tabIndex={-1}
             onMouseDown={(event) => event.preventDefault()}
             onClick={remove.onRemove}
-            className="text-fg-subtle hover:text-red-700"
+            className="text-fg-subtle hover:text-danger"
             icon={remove.icon}
           />
         </div>

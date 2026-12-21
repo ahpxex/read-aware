@@ -193,6 +193,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "library/cleanup-stale": { key: "bookCleanupStale", retryable: true },
   "library/removal-cleanup-pending": { key: "bookRemovalCleanupPending", retryable: false },
   "library/book-reappeared": { key: "bookRemovalReappeared", retryable: false },
+  "library/restore-unavailable": { key: "bookRestoreUnavailable", retryable: true },
   "library/cancelled": { key: "bookSearchCancelled", retryable: false },
   "library/invalid-query": { key: "bookSearchInvalid", retryable: false },
   "library/invalid-cursor": { key: "bookSearchCursorInvalid", retryable: false },

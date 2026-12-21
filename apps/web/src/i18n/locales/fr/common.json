@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "Ces résultats de recherche ne sont plus à jour. Relancez la recherche.",
     "bookTextInvalidInput": "La demande du texte du livre n'était pas valide.",
     "bookNotFound": "Ce livre ne figure plus dans la bibliothèque.",
+    "bookRestoreUnavailable": "Cet appareil se met encore à jour avec vos autres appareils et ne peut pas encore récupérer le livre. Réessayez dans un instant.",
     "bookMetadataInvalid": "Ces informations sur le livre ne sont pas valides.",
     "tagInvalid": "Une étiquette doit compter de 1 à 64 caractères.",
     "tooManyTags": "Un livre peut avoir au plus 64 étiquettes.",

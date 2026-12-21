@@ -220,6 +220,8 @@ export const ERR_LIBRARY_INVALID_INPUT = "library/invalid-input";
 export const ERR_LIBRARY_INVALID_METADATA = "library/invalid-metadata";
 export const ERR_LIBRARY_INVALID_QUERY = "library/invalid-query";
 export const ERR_LIBRARY_INVALID_TAG = "library/invalid-tag";
+/** A removed book cannot be kept yet: this device's log is still catching up. */
+export const ERR_LIBRARY_RESTORE_UNAVAILABLE = "library/restore-unavailable";
 export const ERR_LIBRARY_TOO_MANY_TAGS = "library/too-many-tags";
 /** Memories, digests, classifications and the profile (`storage/memory_*`, `book_digest`, `book_classification`). */
 export const ERR_MEMORY_CONFLICT = "memory/conflict";
@@ -317,6 +319,7 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_LIBRARY_INVALID_METADATA,
   ERR_LIBRARY_INVALID_QUERY,
   ERR_LIBRARY_INVALID_TAG,
+  ERR_LIBRARY_RESTORE_UNAVAILABLE,
   ERR_LIBRARY_TOO_MANY_TAGS,
   ERR_LOCAL_API_BIND,
   ERR_LOCAL_API_FORBIDDEN,

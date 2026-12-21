@@ -87,7 +87,8 @@ export const observeConversationInvalidation = createProjectionInvalidationObser
     type.startsWith("aiConversation.") ||
     type.startsWith("aiMessage.") ||
     type === "book.merged" ||
-    type === "book.removed",
+    type === "book.removed" ||
+    type === "book.restored",
   ["conversations-changed"],
 );
 export const observeFontInvalidation = createProjectionInvalidationObserver(
@@ -95,10 +96,12 @@ export const observeFontInvalidation = createProjectionInvalidationObserver(
   ["user-fonts-changed"],
 );
 export const observeBookmarkInvalidation = createProjectionInvalidationObserver(
-  (type) => type.startsWith("bookmark.") || type === "book.merged" || type === "book.removed",
+  (type) =>
+    type.startsWith("bookmark.") || type === "book.merged" || type === "book.removed" || type === "book.restored",
   [],
 );
 export const observeReminderInvalidation = createProjectionInvalidationObserver(
-  (type) => type.startsWith("reminder.") || type === "book.merged" || type === "book.removed",
+  (type) =>
+    type.startsWith("reminder.") || type === "book.merged" || type === "book.removed" || type === "book.restored",
   [],
 );

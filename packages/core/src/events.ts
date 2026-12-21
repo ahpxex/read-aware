@@ -257,6 +257,8 @@ export type DomainEvent =
    */
   | DomainEventEnvelope<"book.finished", { bookId: Id; finished: boolean }>
   | DomainEventEnvelope<"book.removed", { bookId: Id }>
+  /** A reader kept a book another device removed: the removals before it are void. */
+  | DomainEventEnvelope<"book.restored", { bookId: Id }>
   // --- Collections (set semantics → reconstructable as many-to-many later) -
   | DomainEventEnvelope<"collection.created", { collectionId: Id; name: string }>
   | DomainEventEnvelope<"collection.renamed", { collectionId: Id; name: string }>

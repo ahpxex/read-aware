@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "這些搜尋結果已過時，請重新搜尋。",
     "bookTextInvalidInput": "對這本書文字的請求無效。",
     "bookNotFound": "這本書已不在書庫中。",
+    "bookRestoreUnavailable": "本裝置還在同步其他裝置的紀錄，暫時無法把這本書找回。請稍後再試。",
     "bookMetadataInvalid": "書籍資訊格式不正確。",
     "tagInvalid": "標籤長度須為 1 到 64 個字元。",
     "tooManyTags": "一本書最多只能有 64 個標籤。",

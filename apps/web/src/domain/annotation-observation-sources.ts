@@ -12,7 +12,8 @@ export function affectsAnnotationQuery(query: AnnotationObservationQuery, event:
   const bookId = query.kind === "page" ? query.query?.bookId : undefined;
   if (event.type === "book.merged")
     return !bookId || event.payload.keepId === bookId || event.payload.mergedId === bookId;
-  if (event.type === "book.removed") return !bookId || event.payload.bookId === bookId;
+  if (event.type === "book.removed" || event.type === "book.restored")
+    return !bookId || event.payload.bookId === bookId;
   if (!annotationEvents.has(event.type)) return false;
   const payload = event.payload;
   if (query.kind === "inspect") {

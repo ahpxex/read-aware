@@ -1111,6 +1111,8 @@ macro_rules! ipc_commands {
             storage::library_merge_preview,
             storage::library_merge_commit,
             storage::library_resolve_book,
+            storage::library_book_removal,
+            storage::library_restore_book,
             storage::annotations_list,
             storage::bookmarks_list,
             reminders::reminders_list,

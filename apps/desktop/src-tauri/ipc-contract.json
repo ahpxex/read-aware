@@ -3117,6 +3117,25 @@
         ],
         "type": "object"
       },
+      "BookRemoval": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "removedAt": {
+            "type": "string"
+          },
+          "removedElsewhere": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bookId",
+          "removedAt",
+          "removedElsewhere"
+        ],
+        "type": "object"
+      },
       "BookRemovalCleanup": {
         "properties": {
           "bookId": {
@@ -3155,6 +3174,17 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "type": "object"
+      },
+      "BookRestoreReceipt": {
+        "properties": {
+          "restored": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restored"
         ],
         "type": "object"
       },
@@ -10782,6 +10812,32 @@
         "type": "null"
       }
     },
+    "library_book_removal": {
+      "arguments": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/BookRemoval"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
     "library_books_needing_extraction": {
       "arguments": {
         "properties": {},
@@ -11333,6 +11389,30 @@
           "string",
           "null"
         ]
+      }
+    },
+    "library_restore_book": {
+      "arguments": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/$defs/arguments/EventRow",
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "bookId",
+          "event"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BookRestoreReceipt",
+        "unevaluatedProperties": false
       }
     },
     "library_restore_local_cover": {
@@ -14839,6 +14919,7 @@
     "library/invalid-metadata",
     "library/invalid-query",
     "library/invalid-tag",
+    "library/restore-unavailable",
     "library/too-many-tags",
     "local-api/bind",
     "local-api/forbidden",

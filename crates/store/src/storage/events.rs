@@ -236,6 +236,14 @@ pub fn commit_events_in_transaction(
         appended: 0,
         applied: 0,
     };
+    // Keeping a removed book reaches back before the removal and replays from
+    // there, which only its own command does (`book_restore::restore_book`).
+    if events.iter().any(|ev| ev.event_type == "book.restored") {
+        return Err(CommandError::new(
+            "library/invalid-input",
+            "book.restored is committed by library_restore_book, not commit_events",
+        ));
+    }
     for ev in events {
         // Redelivery: the log already holds it, so the projection already
         // reflects it. Skipping keeps accumulating projections (reading_time)
@@ -345,11 +353,14 @@ pub fn apply_remote_events_inner(
     // applied last — a stale `book.metadataEdited` would overwrite a newer
     // title. In that case replay: restore the newest checkpoint that still
     // predates the merged events and apply the tail in HLC order — every
-    // device lands on identical projections either way.
-    let extends_frontier = match &horizon {
-        None => true,
-        Some(h) => hlc_key(fresh[0]) > *h,
-    };
+    // device lands on identical projections either way. A restore of a
+    // removed book reaches back the same way, to the removal it voids.
+    let reaches_back = invalidate_behind_restores(&tx, data_dir, &fresh)?;
+    let extends_frontier = !reaches_back
+        && match &horizon {
+            None => true,
+            Some(h) => hlc_key(fresh[0]) > *h,
+        };
     if extends_frontier {
         let now = super::dormant::wall_now();
         for ev in fresh {
@@ -436,19 +447,38 @@ pub fn stage_remote_events_inner(
         }
     }
     let tx = conn.transaction()?;
-    let mut appended = 0usize;
+    let mut appended: Vec<&EventRow> = Vec::new();
     for (index, ev) in events.iter().enumerate() {
         let seq = seq_of(seqs, index);
         if insert_event_row_with_seq(&tx, ev, EventSource::Remote, seq)? {
             checkpoints::invalidate_checkpoints_behind(&tx, data_dir, &hlc_key(ev), seq)?;
-            appended += 1;
+            appended.push(ev);
         }
     }
-    if appended > 0 {
+    if !appended.is_empty() {
+        invalidate_behind_restores(&tx, data_dir, &appended)?;
         set_projections_stale(&tx, true)?;
     }
     tx.commit()?;
-    Ok(appended)
+    Ok(appended.len())
+}
+
+/// For every `book.restored` among `events`: drop the checkpoints that
+/// settled the removal it voids (`apply::restore_reach`), so the replay
+/// that follows starts before it. Returns whether any restore reaches back.
+fn invalidate_behind_restores(
+    tx: &Transaction<'_>,
+    data_dir: &Path,
+    events: &[&EventRow],
+) -> Result<bool, CommandError> {
+    let mut reached = false;
+    for ev in events {
+        if let Some(reach) = apply::restore_reach(tx, ev)? {
+            checkpoints::invalidate_checkpoints_from(tx, data_dir, &reach)?;
+            reached = true;
+        }
+    }
+    Ok(reached)
 }
 
 /// Bring the projections up to date with everything staged: one full replay,

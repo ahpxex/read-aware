@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "These search results are out of date. Search again.",
     "bookTextInvalidInput": "The request for the book's text was not valid.",
     "bookNotFound": "This book is no longer in the library.",
+    "bookRestoreUnavailable": "This device is still catching up with your other devices, so it can't bring the book back yet. Try again in a moment.",
     "bookMetadataInvalid": "This book information isn't valid.",
     "tagInvalid": "A tag must be 1 to 64 characters.",
     "tooManyTags": "A book can have at most 64 tags.",

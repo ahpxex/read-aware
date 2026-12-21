@@ -216,6 +216,68 @@ fn cover_key_of_event_book(ev: &EventRow, applied_to: &str, key: &str) -> bool {
             .is_some_and(|written_for| crate::covers::is_image_cover_key(written_for, key))
 }
 
+/// Whether `removal` (a `book.removed` of `book_id`) is void: a later
+/// `book.restored` of the same book, in effect here, kept it. Book ids are
+/// never reused (a re-import is a new record), so a restore answers every
+/// removal of its book before it; a removal after it stands.
+fn removal_voided(
+    tx: &Transaction<'_>,
+    removal: &EventRow,
+    book_id: &str,
+) -> Result<bool, CommandError> {
+    Ok(tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM domain_events r
+            WHERE r.type = 'book.restored'
+              AND json_extract(r.payload_json, '$.bookId') = ?1
+              AND (r.hlc_wall_ms, r.hlc_counter, r.hlc_device) > (?2, ?3, ?4)
+              AND NOT EXISTS (SELECT 1 FROM dormant_events z WHERE z.event_id = r.id))",
+        params![
+            book_id,
+            removal.hlc.wall_ms,
+            removal.hlc.counter,
+            removal.hlc.device_id
+        ],
+        |row| row.get(0),
+    )?)
+}
+
+/// The earliest stamp a `book.restored` changes the projections from: the
+/// first removal of its book before it, which it voids. Projections (and
+/// checkpoints) settled from there on removed what is now kept, so whoever
+/// applies the restore replays from there. A log still backfilling behind a
+/// bootstrap checkpoint may not hold that removal yet, though the checkpoint
+/// already removed the book: then the reach is the whole log. None for any
+/// other event, and for a restore with nothing to undo.
+pub(crate) fn restore_reach(
+    conn: &rusqlite::Connection,
+    ev: &EventRow,
+) -> Result<Option<super::checkpoints::HlcKey>, CommandError> {
+    if ev.event_type != "book.restored" {
+        return Ok(None);
+    }
+    let Some(book_id) = str_of(&ev.payload, "bookId") else {
+        return Ok(None);
+    };
+    let removal: Option<super::checkpoints::HlcKey> = conn
+        .query_row(
+            "SELECT hlc_wall_ms, hlc_counter, hlc_device FROM domain_events
+              WHERE type = 'book.removed'
+                AND json_extract(payload_json, '$.bookId') = ?1
+                AND (hlc_wall_ms, hlc_counter, hlc_device) < (?2, ?3, ?4)
+              ORDER BY hlc_wall_ms, hlc_counter, hlc_device LIMIT 1",
+            params![book_id, ev.hlc.wall_ms, ev.hlc.counter, ev.hlc.device_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?;
+    if removal.is_some() {
+        return Ok(removal);
+    }
+    if super::checkpoints::log_complete(conn)? {
+        return Ok(None);
+    }
+    Ok(Some((i64::MIN, i64::MIN, String::new())))
+}
+
 pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandError> {
     // A late event addressed to a merged-away book (progress from a device
     // that hadn't seen the merge yet) re-routes to the keeper. One central
@@ -402,6 +464,11 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
         }
         "book.removed" => {
             let id = require(p, "bookId", t)?;
+            // A device the book was open on kept it (`book.restored`): the
+            // removal is void, and everything the book held stays with it.
+            if removal_voided(tx, ev, &id)? {
+                return Ok(false);
+            }
             // The book's annotations go with it; their own `*.removed` events
             // are not emitted per-annotation on a book delete.
             tx.execute("DELETE FROM annotations WHERE book_id = ?1", params![id])?;
@@ -418,6 +485,14 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             super::book_metadata::remove(tx, &id)?;
             tx.execute("DELETE FROM book_covers WHERE book_id = ?1", params![id])?;
             tx.execute("DELETE FROM books WHERE id = ?1", params![id])?;
+        }
+        // A reader on another device kept a book this one removed. Its effect
+        // is the voiding of the removals before it (the `book.removed` arm),
+        // which reaches back to before them: whoever applies it replays from
+        // there (`restore_reach`), so the arm itself changes nothing.
+        "book.restored" => {
+            require(p, "bookId", t)?;
+            return Ok(false);
         }
         // Two records, one content (same source sha256): everything the merged
         // record accrued folds into the keeper, and the alias re-routes any

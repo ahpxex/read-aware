@@ -57,6 +57,7 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "book.sessionRecorded": LIBRARY_READING,
   "book.merged": EVERYTHING_OF_A_BOOK,
   "book.removed": EVERYTHING_OF_A_BOOK,
+  "book.restored": EVERYTHING_OF_A_BOOK,
   "collection.created": LIBRARY,
   "collection.renamed": LIBRARY,
   "collection.opened": LIBRARY,

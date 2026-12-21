@@ -27,6 +27,7 @@ export const LIBRARY_EVENTS = [
   "book.merged",
   "book.starred",
   "book.removed",
+  "book.restored",
   "collection.created",
   "collection.renamed",
   "collection.removed",

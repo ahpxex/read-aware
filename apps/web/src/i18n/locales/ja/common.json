@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "この検索結果は古くなっています。もう一度検索してください。",
     "bookTextInvalidInput": "本のテキストの要求が無効でした。",
     "bookNotFound": "この本はライブラリにありません。",
+    "bookRestoreUnavailable": "このデバイスはまだほかのデバイスの記録を同期中のため、本を戻せません。しばらくしてからもう一度お試しください。",
     "bookMetadataInvalid": "書籍情報の形式が正しくありません。",
     "tagInvalid": "タグは 1〜64 文字にしてください。",
     "tooManyTags": "1 冊に付けられるタグは 64 個までです。",

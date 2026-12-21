@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "Diese Suchergebnisse sind veraltet. Suchen Sie erneut.",
     "bookTextInvalidInput": "Die Anfrage nach dem Text des Buchs war ungültig.",
     "bookNotFound": "Dieses Buch ist nicht mehr in der Bibliothek.",
+    "bookRestoreUnavailable": "Dieses Gerät gleicht sich noch mit deinen anderen Geräten ab und kann das Buch daher noch nicht zurückholen. Versuche es gleich noch einmal.",
     "bookMetadataInvalid": "Diese Buchangaben sind ungültig.",
     "tagInvalid": "Ein Schlagwort muss 1 bis 64 Zeichen lang sein.",
     "tooManyTags": "Ein Buch kann höchstens 64 Schlagwörter haben.",

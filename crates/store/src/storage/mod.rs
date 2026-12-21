@@ -68,6 +68,8 @@ pub mod book_classification;
 pub use book_classification::*;
 pub mod book_merge;
 pub use book_merge::*;
+pub mod book_restore;
+pub use book_restore::*;
 pub mod book_digest;
 pub use book_digest::*;
 pub mod memory_creation;

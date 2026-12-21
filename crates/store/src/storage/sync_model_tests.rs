@@ -95,6 +95,7 @@ const REFUSALS: &[&str] = &[
     "library/too-many-tags",
     "reader/stale-location",
     "reader/book-not-found",
+    "library/restore-unavailable",
     "ui/superseded",
 ];
 
@@ -189,6 +190,8 @@ enum Cmd {
     RenameTag(u8, u8),
     RemoveTag(u8),
     RemoveBook(u8),
+    /// The reader that still shows a book removed elsewhere keeps it.
+    RestoreBook(u8),
     Merge(u8),
     CreateCollection(u8),
     RenameCollection(u8, u8),
@@ -249,6 +252,7 @@ fn cmd_strategy() -> impl Strategy<Value = Cmd> {
         1 => (any::<u8>(), any::<u8>()).prop_map(|(f, t)| Cmd::RenameTag(f, t)),
         1 => any::<u8>().prop_map(Cmd::RemoveTag),
         2 => any::<u8>().prop_map(Cmd::RemoveBook),
+        3 => any::<u8>().prop_map(Cmd::RestoreBook),
     ];
     let shelf = prop_oneof![
         2 => any::<u8>().prop_map(Cmd::Merge),
@@ -789,6 +793,7 @@ impl World {
                     "remove book",
                 )
             }
+            Cmd::RestoreBook(book) => self.restore(d, *book),
             Cmd::Merge(book) => self.merge(d, *book),
             Cmd::CreateCollection(name) => {
                 let id = self.entity("co");
@@ -1228,6 +1233,36 @@ impl World {
     }
 
     /// The duplicate merge: preview, then commit against its revision.
+    /// Keep a book this device's log says was removed, as the reader that
+    /// still shows it does (`book_removal`, then `restore_book`).
+    fn restore(&mut self, d: usize, book: u8) -> Result<(), TestCaseError> {
+        let Some(id) = self.pick(
+            d,
+            "SELECT DISTINCT json_extract(payload_json, '$.bookId') AS id FROM domain_events
+              WHERE type = 'book.removed' AND id NOT IN (SELECT id FROM books) ORDER BY 1",
+            book,
+        )?
+        else {
+            return Ok(());
+        };
+        let removal = refusable(book_removal(&self.devices[d].conn, &id), "book removal")?;
+        if removal.flatten().is_none() {
+            return Ok(());
+        }
+        let mut events = self.mint(
+            d,
+            vec![draft("book.restored", "book", &id, json!({ "bookId": id }))],
+            None,
+        )?;
+        let event = events.remove(0);
+        let dev = &mut self.devices[d];
+        refusable(
+            restore_book(&mut dev.conn, dev.dir.path(), &id, &event),
+            "restore",
+        )?;
+        Ok(())
+    }
+
     fn merge(&mut self, d: usize, book: u8) -> Result<(), TestCaseError> {
         let Some(id) = self.pick(d, "SELECT id FROM books ORDER BY id", book)? else {
             return Ok(());
@@ -2126,6 +2161,19 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
             .to_string()
     };
 
+    // A removal is void when a later restore of its book is in the log.
+    let restores: Vec<(String, (i64, i64, String))> = sorted
+        .iter()
+        .filter(|ev| ev.event_type == "book.restored")
+        .map(|ev| (s(ev, "bookId"), hlc_key(ev)))
+        .collect();
+    let voided = |ev: &EventRow| {
+        let book = s(ev, "bookId");
+        let at = hlc_key(ev);
+        restores
+            .iter()
+            .any(|(kept, when)| *kept == book && *when > at)
+    };
     let mut alias: BTreeMap<String, String> = BTreeMap::new();
     let resolve = |alias: &BTreeMap<String, String>, id: &str| {
         alias.get(id).cloned().unwrap_or_else(|| id.to_string())
@@ -2146,6 +2194,9 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
                 books.insert(s(ev, "bookId"));
             }
             "book.removed" => {
+                if voided(ev) {
+                    continue;
+                }
                 // It removes the record it names; a merged-away one is gone
                 // already, and its keeper stays.
                 let book = s(ev, "bookId");

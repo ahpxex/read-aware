@@ -1243,6 +1243,17 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
             PRIMARY KEY (table_name, kind, row_key, column_name)
          ) WITHOUT ROWID;",
     ),
+    (
+        79,
+        "book_restored_voids_removal",
+        // `book.restored` (a device the book was open on kept a book another
+        // removed) voids the removals of its book before it. A build that
+        // did not know the event applied those removals anyway; where the
+        // log holds one, the projections are rebuilt at boot (the hook in
+        // `run_migrations_up_to`). The version itself retires checkpoints
+        // that baked the removal in.
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1261,7 +1272,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 78;
+pub const SCHEMA_VERSION: i64 = 79;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1434,6 +1445,16 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                     |row| row.get(0),
                 )?;
                 if outdated {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
+            }
+            if *version == 79 {
+                let restored: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM domain_events WHERE type = 'book.restored')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if restored {
                     super::events::set_projections_stale_conn(&tx, true)?;
                 }
             }

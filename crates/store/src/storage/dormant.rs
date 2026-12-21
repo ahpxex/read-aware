@@ -248,6 +248,13 @@ fn event_by_id(conn: &Connection, id: &str) -> Result<Option<EventRow>, CommandE
         .optional()?)
 }
 
+/// The ids of the dormant events of `event_type`.
+fn dormant_of_type(conn: &Connection, event_type: &str) -> Result<Vec<String>, CommandError> {
+    let mut stmt = conn.prepare("SELECT event_id FROM dormant_events WHERE event_type = ?1")?;
+    let rows = stmt.query_map([event_type], |row| row.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// Would this build apply `ev` now? Tried inside a savepoint that is always
 /// rolled back, so the probe changes nothing.
 fn applies_now(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandError> {
@@ -328,6 +335,17 @@ fn earliest_to_settle(
             );
             // From the group's first wall time on, whatever its counters.
             consider((first_wall, i64::MIN, String::new()));
+            // A restore takes effect before its own stamp, at the removal it
+            // voids (`apply::restore_reach`).
+            if ev.event_type == "book.restored" {
+                for id in dormant_of_type(tx, "book.restored")? {
+                    if let Some(restore) = event_by_id(tx, &id)? {
+                        if let Some(reach) = apply::restore_reach(tx, &restore)? {
+                            consider(reach);
+                        }
+                    }
+                }
+            }
         }
     }
 

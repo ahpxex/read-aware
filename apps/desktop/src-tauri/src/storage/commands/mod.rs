@@ -23,6 +23,8 @@ mod book_digest;
 pub use book_digest::*;
 mod book_merge;
 pub use book_merge::*;
+mod book_restore;
+pub use book_restore::*;
 mod capability_changes;
 pub use capability_changes::*;
 mod chat;

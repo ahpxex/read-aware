@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "Estos resultados de búsqueda están desactualizados. Busca de nuevo.",
     "bookTextInvalidInput": "La solicitud del texto del libro no era válida.",
     "bookNotFound": "Este libro ya no está en la biblioteca.",
+    "bookRestoreUnavailable": "Este dispositivo todavía se está poniendo al día con tus otros dispositivos, así que aún no puede recuperar el libro. Inténtalo de nuevo en un momento.",
     "bookMetadataInvalid": "La información de este libro no es válida.",
     "tagInvalid": "Una etiqueta debe tener entre 1 y 64 caracteres.",
     "tooManyTags": "Un libro puede tener como máximo 64 etiquetas.",

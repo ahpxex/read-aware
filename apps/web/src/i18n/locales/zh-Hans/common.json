@@ -126,6 +126,7 @@
     "bookSearchCursorInvalid": "这些搜索结果已过时，请重新搜索。",
     "bookTextInvalidInput": "对这本书文本的请求无效。",
     "bookNotFound": "这本书已不在书库中。",
+    "bookRestoreUnavailable": "本设备还在同步其他设备的记录，暂时无法把这本书找回。请稍后再试。",
     "bookMetadataInvalid": "书籍信息格式不正确。",
     "tagInvalid": "标签长度须为 1 到 64 个字符。",
     "tooManyTags": "一本书最多只能有 64 个标签。",

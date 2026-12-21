@@ -61,7 +61,12 @@ pub(super) enum BundledRoot {
     Extracted(PathBuf),
     /// Dev checkout: `<plugins>/<id>/dist/…`, served live so a rebuilt
     /// plugin is picked up on the next request without restarting the app.
-    #[cfg(debug_assertions)]
+    /// Only a development build serving its frontend (Tauri's `dev`, which
+    /// the e2e build is too) reads the checkout. The test runtime is a debug
+    /// build with an embedded frontend that plugin authors run elsewhere, and
+    /// like a release it ships exactly the embedded set, even on the machine
+    /// that built it.
+    #[cfg(all(debug_assertions, dev))]
     RepoDist(PathBuf),
 }
 
@@ -70,7 +75,7 @@ impl BundledRoot {
     pub(super) fn plugin_dir(&self, id: &str) -> PathBuf {
         match self {
             BundledRoot::Extracted(dir) => dir.join(id),
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, dev))]
             BundledRoot::RepoDist(plugins) => plugins.join(id).join("dist"),
         }
     }
@@ -79,7 +84,7 @@ impl BundledRoot {
     pub(super) fn ids(&self) -> Vec<String> {
         let base = match self {
             BundledRoot::Extracted(dir) => dir.clone(),
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, dev))]
             BundledRoot::RepoDist(plugins) => plugins.clone(),
         };
         let Ok(read) = fs::read_dir(&base) else {
@@ -184,7 +189,7 @@ fn extract_tree(dir: &Dir, target: &Path) -> std::io::Result<()> {
 pub(super) fn bundled_root(app: &tauri::AppHandle) -> Option<&'static BundledRoot> {
     static ROOT: OnceLock<Option<BundledRoot>> = OnceLock::new();
     ROOT.get_or_init(|| {
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, dev))]
         {
             let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins");
             if repo.is_dir() {
@@ -225,7 +230,7 @@ impl BundledPrograms {
         // runtime location via a link; platform ancestors remain OS-owned.
         let base = match &self.root {
             BundledRoot::Extracted(root) => root,
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, dev))]
             BundledRoot::RepoDist(root) => root,
         };
         let owner = base.join(id);
@@ -243,7 +248,7 @@ impl BundledPrograms {
         check()?;
         let base = match &self.root {
             BundledRoot::Extracted(root) => root,
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, dev))]
             BundledRoot::RepoDist(root) => root,
         };
         match fs::symlink_metadata(base) {
@@ -280,7 +285,7 @@ impl BundledPrograms {
             if !super::valid_plugin_id(&name) {
                 return Err(incomplete("invalid bundled program directory"));
             }
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, dev))]
             if matches!(self.root, BundledRoot::RepoDist(_))
                 && !entry.path().join("dist").try_exists()?
             {

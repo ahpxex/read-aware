@@ -26,14 +26,20 @@
 //!     is lost or resurrected — what the log removed last stays removed,
 //!     nothing hangs off a removed book or collection, the last observed
 //!     reading position and the last written preference win, and no valid
-//!     event is left dormant.
+//!     event is left dormant;
+//!   - after every step, a device's own local layer survives whatever
+//!     replaced its projections (`local_layer.rs`): a message it saved shows
+//!     the parts it saved for as long as the log keeps the message, no
+//!     device shows another device's failed turn, and nothing stays held
+//!     once the projections are settled.
 //!
 //! Compared state is `apply::DIFF_SPECS` (the event-derived columns and rows of
 //! every projection `apply.rs` owns) plus `dormant_events`. Excluded by the
 //! documented retention rules (docs/architecture/data-model.md), because no
 //! event describes them and they legitimately differ per device: the
 //! `DIFF_SPECS` local columns and rows (chat presentation `parts_json`,
-//! `error`, `error_code`, `seq`; error stubs; `ai_conversations.updated_at`),
+//! `error`, `error_code`, `seq`; error stubs; `ai_conversations.updated_at`;
+//! checked per device by the oracle above instead),
 //! and every device-local table — `app_kv`, `local_device`, the blob registry
 //! and its sync state, the event outbox and cursors, pending reading
 //! sessions, checkpoints. Reading time on a removed book is kept on purpose
@@ -489,6 +495,10 @@ struct Device {
     clock: Clock,
     online: bool,
     minted: u64,
+    /// The parts this device saved per message (its own local layer).
+    presented: BTreeMap<String, String>,
+    /// The failed turns this device saved.
+    stubs: BTreeSet<String>,
 }
 
 impl Device {
@@ -515,6 +525,8 @@ impl Device {
             clock: Clock::default(),
             online: true,
             minted: 0,
+            presented: BTreeMap::new(),
+            stubs: BTreeSet::new(),
         })
     }
 }
@@ -1349,21 +1361,43 @@ impl World {
             }),
         ));
         let events = self.mint(d, drafts, None)?;
+        let parts = format!(r#"[{{"type":"text","text":"{message}"}}]"#);
         let presentation = [AiMessagePresentation {
-            id: message,
+            id: message.clone(),
             seq,
-            parts_json: None,
+            parts_json: Some(parts.clone()),
         }];
+        // Every third turn is followed by a failed one.
+        let stubs: Vec<AiMessage> = if text.is_multiple_of(3) {
+            let at = events.last().expect("an appended message").hlc.wall_ms;
+            vec![AiMessage {
+                id: format!("failed-{message}"),
+                conversation_id: conversation.into(),
+                role: "assistant".into(),
+                seq: seq + 1,
+                content: String::new(),
+                created_at: apply::iso_from_millis(at),
+                attachments_json: None,
+                parts_json: None,
+                error: Some("timed out".into()),
+                error_code: Some("ai/timeout".into()),
+            }]
+        } else {
+            Vec::new()
+        };
         ok(
             ai_chat_commit_inner(
                 &mut self.devices[d].conn,
                 conversation,
                 &events,
                 &presentation,
-                &[],
+                &stubs,
             ),
             "chat",
         )?;
+        let dev = &mut self.devices[d];
+        dev.presented.insert(message, parts);
+        dev.stubs.extend(stubs.into_iter().map(|stub| stub.id));
         Ok(())
     }
 
@@ -1937,6 +1971,50 @@ impl World {
         }
     }
 
+    /// (e) The device's own local layer survived whatever replaced its
+    /// projections, and only its own.
+    fn check_local_layer(&self, d: usize, context: &str) -> Result<(), TestCaseError> {
+        let dev = &self.devices[d];
+        let rows: Vec<(String, Option<String>, Option<String>)> = sql(dev
+            .conn
+            .prepare("SELECT id, parts_json, error FROM ai_messages ORDER BY id")
+            .and_then(|mut stmt| {
+                stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                    .collect()
+            }))?;
+        for (id, parts, error) in rows {
+            if error.is_some() {
+                if !dev.stubs.contains(&id) {
+                    return Err(fail(format!(
+                        "{context}: device {} shows a failed turn it never saved: {id}",
+                        dev.id
+                    )));
+                }
+            } else if let Some(saved) = dev.presented.get(&id) {
+                if parts.as_deref() != Some(saved.as_str()) {
+                    return Err(fail(format!(
+                        "{context}: device {} lost the parts it saved for {id}: {parts:?}",
+                        dev.id
+                    )));
+                }
+            }
+        }
+        if !ok(events::projections_stale_conn(&dev.conn), "stale")? {
+            let held: i64 = sql(dev.conn.query_row(
+                "SELECT COUNT(*) FROM projection_local_layer",
+                [],
+                |row| row.get(0),
+            ))?;
+            if held != 0 {
+                return Err(fail(format!(
+                    "{context}: device {} still holds {held} local values with settled projections",
+                    dev.id
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// Everything everyone holds reaches everyone: devices come online, close
     /// their reading sessions, finish backfills, push and pull until the
     /// relay is quiet; then the order-free transport delivers what never
@@ -2255,6 +2333,7 @@ fn run_scenario_inner(scenario: &Scenario) -> Result<(), TestCaseError> {
             .map_err(|e| fail(format!("step {index} {op:?}: {e}")))?;
         for d in touched {
             world.check_rebuild(d, &format!("after step {index} {op:?}"))?;
+            world.check_local_layer(d, &format!("after step {index} {op:?}"))?;
         }
     }
     world.quiesce()?;
@@ -2275,6 +2354,7 @@ fn run_scenario_inner(scenario: &Scenario) -> Result<(), TestCaseError> {
     let reference = snapshot(&world.devices[0].conn)?;
     for d in 0..world.devices.len() {
         world.check_rebuild(d, "after the full exchange")?;
+        world.check_local_layer(d, "after the full exchange")?;
         let other = snapshot(&world.devices[d].conn)?;
         if let Some(diff) = difference(&reference, &other) {
             return Err(fail(format!(

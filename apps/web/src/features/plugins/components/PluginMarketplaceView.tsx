@@ -19,6 +19,7 @@ import {
 } from "@/i18n/plugin-text";
 import { MARKETPLACE_REPO, type MarketplaceEntry, type MarketplaceLoadState } from "../runtime/marketplace";
 import { permissionNameKey, type InstalledPlugin } from "../lib/plugin-types";
+import { versionNewer } from "../lib/plugin-version";
 import { PluginSearchInput } from "./PluginSearchInput";
 
 type PluginMarketplaceViewProps = {
@@ -93,7 +94,10 @@ export function PluginMarketplaceView({
 
       {filtered.map((entry) => {
         const installedPlugin = installed.find((p) => p.manifest.id === entry.id);
-        const upToDate = installedPlugin?.manifest.version === entry.version;
+        // Only a newer release is an update: a mirror's cached registry may
+        // still list one older than what the auto-updater installed.
+        const upToDate =
+          installedPlugin !== undefined && !versionNewer(entry.version, installedPlugin.manifest.version);
         // A registry entry colliding with a bundled plugin must never offer
         // install/update: the built-in cannot be uninstalled, and installing
         // would plant a second same-id plugin beside it.
@@ -123,7 +127,7 @@ export function PluginMarketplaceView({
             <div className="shrink-0 pt-0.5">
               {builtin ? (
                 <Caption className="text-fg-subtle">{t("settings.builtin")}</Caption>
-              ) : installedPlugin && upToDate ? (
+              ) : upToDate ? (
                 <Caption className="text-fg-subtle">{t("settings.installedBadge")}</Caption>
               ) : (
                 <Button

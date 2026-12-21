@@ -23,12 +23,13 @@ export function FontField({ className, ...options }: FontFieldProps) {
   const { t } = useTranslation("settings");
   const fonts = useFontChoices(options);
   const manager = useUserFontManager();
+  const { userFontDownload } = fonts;
 
   const selectOptions = useMemo(
     () => [
       ...fonts.curatedOptions,
       ...fonts.importedOptions.map((option) => {
-        const download = fonts.userFontDownload(option.font);
+        const download = userFontDownload(option.font);
         return {
           value: option.value,
           label: option.label,
@@ -54,7 +55,7 @@ export function FontField({ className, ...options }: FontFieldProps) {
       }),
       ...fonts.installedOptions.map((option) => ({ ...option, group: t("font.installed") })),
     ],
-    [fonts.curatedOptions, fonts.importedOptions, fonts.installedOptions, fonts.userFontDownload, manager, t],
+    [fonts.curatedOptions, fonts.importedOptions, fonts.installedOptions, userFontDownload, manager, t],
   );
 
   return (

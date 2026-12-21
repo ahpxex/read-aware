@@ -8,8 +8,8 @@
  * - follows a tapped notification or ringing Android alarm (an app link): a
  *   reading notification to the statistics, its book or the shelf; any other
  *   to its book when it names one on the shelf; otherwise a plugin's
- *   notification to that plugin's settings page and a reminder's to
- *   Settings → Reminders.
+ *   notification to that plugin's settings page and a reminder's to the
+ *   `reminders` section, the page of the plugin that provides them.
  */
 import { useEffect, useEffectEvent } from "react";
 import { useSetAtom } from "jotai";

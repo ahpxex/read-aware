@@ -12,11 +12,19 @@ import { reminderDelivery } from "@/platform/reminder-delivery";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import { installedPluginsAtom } from "../state/plugin-store";
 
-/** Some installed plugin is enabled, has no error and declares `reminders:manage`. */
-export function remindersProvided(plugins: readonly InstalledPlugin[]): boolean {
-  return plugins.some(
-    (plugin) => plugin.enabled && !plugin.error && (plugin.manifest.permissions ?? []).includes("reminders:manage"),
+/** The plugin that provides reminders here: the first installed one that is
+ * enabled, has no error and declares `reminders:manage`; null when none does. */
+export function remindersProvider(plugins: readonly InstalledPlugin[]): InstalledPlugin | null {
+  return (
+    plugins.find(
+      (plugin) => plugin.enabled && !plugin.error && (plugin.manifest.permissions ?? []).includes("reminders:manage"),
+    ) ?? null
   );
+}
+
+/** Some installed plugin provides reminders (`remindersProvider`). */
+export function remindersProvided(plugins: readonly InstalledPlugin[]): boolean {
+  return remindersProvider(plugins) !== null;
 }
 
 type Store = Pick<ReturnType<typeof getDefaultStore>, "get" | "sub">;

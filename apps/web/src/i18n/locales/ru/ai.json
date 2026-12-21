@@ -55,9 +55,6 @@
       "save_bookmark": "Сохранение закладки",
       "set_spoiler_protection": "Настройка защиты от спойлеров",
       "manage_bookmark": "Управление закладкой",
-      "list_reminders": "Просмотр напоминаний",
-      "set_reminder": "Установка напоминания",
-      "manage_reminder": "Управление напоминанием",
       "open_book": "Открываю книгу",
       "get_recent_turns": "Просматриваю последние реплики",
       "get_settings": "Проверяю настройки",
@@ -178,11 +175,6 @@
           "question": "Удалить эту закладку?",
           "description": "«{{subject}}» будет удалена из закладок этой книги.",
           "approve": "Удалить закладку"
-        },
-        "deleteReminder": {
-          "question": "Удалить это напоминание?",
-          "description": "«{{subject}}» будет удалено со всех ваших устройств.",
-          "approve": "Удалить напоминание"
         },
         "completeOnboarding": {
           "question": "Сохранить читательский профиль?",

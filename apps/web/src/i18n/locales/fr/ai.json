@@ -55,9 +55,6 @@
       "save_bookmark": "Enregistrement d’un signet",
       "set_spoiler_protection": "Réglage de la protection contre les spoilers",
       "manage_bookmark": "Gestion d’un signet",
-      "list_reminders": "Consultation des rappels",
-      "set_reminder": "Création d’un rappel",
-      "manage_reminder": "Gestion d’un rappel",
       "open_book": "Ouverture du livre",
       "get_recent_turns": "Relecture des échanges récents",
       "get_settings": "Consultation des réglages",
@@ -178,11 +175,6 @@
           "question": "Supprimer ce signet ?",
           "description": "« {{subject}} » sera retiré des signets de ce livre.",
           "approve": "Supprimer le signet"
-        },
-        "deleteReminder": {
-          "question": "Supprimer ce rappel ?",
-          "description": "« {{subject}} » sera supprimé de tous vos appareils.",
-          "approve": "Supprimer le rappel"
         },
         "completeOnboarding": {
           "question": "Enregistrer votre profil de lecture ?",

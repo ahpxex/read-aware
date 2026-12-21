@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
-  Bell,
   BookOpen,
   CaretLeft,
   CaretRight,
@@ -40,7 +39,7 @@ import {
 } from "@/platform/domain-actor";
 import { workspace } from "@/services/workspace";
 import { installedPluginsAtom } from "../plugins/state/plugin-store";
-import { pinnedPluginSettingsAtom } from "@/features/plugins";
+import { pinnedPluginSettingsAtom, remindersProvider } from "@/features/plugins";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import {
@@ -50,6 +49,7 @@ import {
   parentSettingsSection,
   railSettingsSection,
   resolveSettingsSection,
+  settingsPageTarget,
   type SettingsPages,
 } from "./lib/settings-navigation";
 import { AboutPanel } from "./sections/AboutPanel";
@@ -63,7 +63,6 @@ import { MenusPanel } from "./sections/MenusPanel";
 import { ReadingPanel } from "./sections/ReadingPanel";
 import { PluginsPanel } from "./sections/PluginsPanel";
 import { ShortcutsPanel } from "./sections/ShortcutsPanel";
-import { RemindersPanel } from "../reminders";
 
 // Deep-linkable from anywhere via `settingsSectionRequestAtom` — the id union
 // lives with the atom so requesters don't import the dialog. Panels exist for
@@ -84,7 +83,6 @@ type SettingsSection = {
 const SECTIONS: SettingsSection[] = [
   { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
   { id: "reading", icon: BookOpen, Panel: ReadingPanel },
-  { id: "reminders", icon: Bell, Panel: RemindersPanel },
   { id: "ai", icon: Sparkle, Panel: AIPanel },
   { id: "plugins", icon: PuzzlePiece, Panel: PluginsPanel },
   { id: "appearance", icon: Palette, Panel: AppearancePanel },
@@ -142,10 +140,12 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // Every installed plugin has its page, opened from its row on Plugins.
   const pagePlugins = installedPlugins;
   const pinnedPlugins = pinnedPluginIds.flatMap((id) => pagePlugins.find((plugin) => plugin.manifest.id === id) ?? []);
+  const reminders = remindersProvider(installedPlugins);
   const pages: SettingsPages = {
     core: coreSections.map((section) => section.id),
     plugins: new Set(pagePlugins.map((plugin): SettingsSectionId => `plugin:${plugin.manifest.id}`)),
     pinned: pinnedPlugins.map((plugin) => `plugin:${plugin.manifest.id}` as const),
+    reminders: reminders ? `plugin:${reminders.manifest.id}` : null,
   };
   const railEntries: RailEntry[] = [
     ...coreSections.map((section) => ({
@@ -278,9 +278,10 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // does not exist is dropped.
   const landOnRequestedSection = useEffectEvent((request: SettingsSectionId) => {
     const source = actorFromEvent(workspaceSources.sectionRequest);
-    if (hasSettingsPage(pages, request)) {
-      setActiveSection(request, source);
-      if (isPhone) setPhoneSection(request, source);
+    const target = settingsPageTarget(pages, request);
+    if (hasSettingsPage(pages, target)) {
+      setActiveSection(target, source);
+      if (isPhone) setPhoneSection(target, source);
     }
     setSectionRequest(null, source);
   });

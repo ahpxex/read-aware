@@ -415,16 +415,6 @@ export interface BookmarksPort {
   remove(bookmark: { id: Id; bookId: Id }): Promise<void>;
 }
 
-/** Reminders the reader asked for: system notifications or alarms, synced. */
-export interface RemindersPort {
-  /** Every reminder, oldest first, each with when it next rings on this device. */
-  list(): Promise<import("@read-aware/core").Reminder[]>;
-  create(fields: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
-  update(id: Id, fields: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
-  setEnabled(id: Id, enabled: boolean): Promise<void>;
-  remove(id: Id): Promise<void>;
-}
-
 export interface UserInteractionOption {
   /** Stable semantic id returned to the model, distinct from the display label. */
   id: string;
@@ -439,7 +429,6 @@ export const USER_PERMISSION_ACTIONS = [
   "delete-collection",
   "delete-annotation",
   "delete-bookmark",
-  "delete-reminder",
   "manage-memory",
   "classify-book",
   "generate-book-graph",
@@ -960,7 +949,6 @@ export interface RuntimeDeps {
   library: LibraryPort;
   annotations: AnnotationsPort;
   bookmarks: BookmarksPort;
-  reminders: RemindersPort;
   reader: ReaderPort;
   interactions: UserInteractionPort;
   conversations: ConversationPort;

@@ -55,9 +55,6 @@
       "save_bookmark": "Lesezeichen wird gespeichert",
       "set_spoiler_protection": "Spoilerschutz wird angepasst",
       "manage_bookmark": "Lesezeichen wird verwaltet",
-      "list_reminders": "Erinnerungen ansehen",
-      "set_reminder": "Erinnerung stellen",
-      "manage_reminder": "Erinnerung verwalten",
       "open_book": "Öffnet das Buch",
       "get_recent_turns": "Prüft die letzten Gesprächsschritte",
       "get_settings": "Prüft Einstellungen",
@@ -178,11 +175,6 @@
           "question": "Dieses Lesezeichen löschen?",
           "description": "„{{subject}}“ wird aus den Lesezeichen dieses Buchs entfernt.",
           "approve": "Lesezeichen löschen"
-        },
-        "deleteReminder": {
-          "question": "Diese Erinnerung löschen?",
-          "description": "„{{subject}}“ wird von allen deinen Geräten entfernt.",
-          "approve": "Erinnerung löschen"
         },
         "completeOnboarding": {
           "question": "Leseprofil speichern?",

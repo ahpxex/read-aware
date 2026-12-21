@@ -5,6 +5,10 @@
  * reader pinned is top-level too, listed after the core sections in pin order.
  * Plugin pages stay deep-linkable as `plugin:<id>` — only their place in the
  * navigation changes — so the workspace contract is unchanged.
+ *
+ * `reminders` stays a section in that contract but has no page of its own:
+ * reminders are a plugin's feature, so it names the page of the plugin that
+ * provides them, and Plugins while none does.
  */
 import type { CoreSettingsSectionId, SettingsSectionId } from "@/state/ui";
 
@@ -20,7 +24,14 @@ export type SettingsPages = {
   plugins: ReadonlySet<SettingsSectionId>;
   /** The present plugin pages pinned to the rail, in rail order. */
   pinned: readonly PluginSettingsSectionId[];
+  /** The page of the plugin that provides reminders, which `reminders` names; null while none does. */
+  reminders: PluginSettingsSectionId | null;
 };
+
+/** The page a section names: itself, except `reminders` (see above). */
+export function settingsPageTarget(pages: SettingsPages, section: SettingsSectionId): SettingsSectionId {
+  return section === "reminders" ? (pages.reminders ?? PLUGIN_PAGES_PARENT) : section;
+}
 
 export function isPluginSettingsSection(section: SettingsSectionId): section is PluginSettingsSectionId {
   return section.startsWith("plugin:");
@@ -43,7 +54,8 @@ export function hasSettingsPage(pages: SettingsPages, section: SettingsSectionId
  * plugin was uninstalled) falls back to Plugins; an unavailable core section
  * falls back to the first.
  */
-export function resolveSettingsSection(pages: SettingsPages, section: SettingsSectionId): SettingsSectionId {
+export function resolveSettingsSection(pages: SettingsPages, requested: SettingsSectionId): SettingsSectionId {
+  const section = settingsPageTarget(pages, requested);
   if (hasSettingsPage(pages, section)) return section;
   if (isPluginSettingsSection(section) && pages.core.includes(PLUGIN_PAGES_PARENT)) return PLUGIN_PAGES_PARENT;
   return pages.core[0] ?? PLUGIN_PAGES_PARENT;

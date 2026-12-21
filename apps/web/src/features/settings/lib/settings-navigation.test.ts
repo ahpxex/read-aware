@@ -7,6 +7,7 @@ import {
   railSettingsEntries,
   railSettingsSection,
   resolveSettingsSection,
+  settingsPageTarget,
   type SettingsPages,
 } from "./settings-navigation";
 
@@ -14,6 +15,7 @@ const pages: SettingsPages = {
   core: ["general", "reading", "ai", "plugins", "appearance", "about"],
   plugins: new Set<SettingsSectionId>(["plugin:webdav-sync", "plugin:tts"]),
   pinned: [],
+  reminders: null,
 };
 
 describe("settings navigation", () => {
@@ -47,6 +49,20 @@ describe("settings navigation", () => {
     // Rail order still decides between top-level sections, from a sub-page too.
     expect(isForwardSettingsMove(pages, "plugin:tts", "appearance")).toBe(true);
     expect(isForwardSettingsMove(pages, "plugin:tts", "ai")).toBe(false);
+  });
+
+  it("names the reminders provider's page by `reminders`, and Plugins while none provides them", () => {
+    const provided: SettingsPages = {
+      ...pages,
+      plugins: new Set<SettingsSectionId>([...pages.plugins, "plugin:reminders"]),
+      reminders: "plugin:reminders",
+    };
+    expect(settingsPageTarget(provided, "reminders")).toBe("plugin:reminders");
+    expect(resolveSettingsSection(provided, "reminders")).toBe("plugin:reminders");
+    expect(parentSettingsSection(provided, resolveSettingsSection(provided, "reminders"))).toBe("plugins");
+    expect(settingsPageTarget(pages, "reminders")).toBe("plugins");
+    expect(resolveSettingsSection(pages, "reminders")).toBe("plugins");
+    expect(settingsPageTarget(pages, "ai")).toBe("ai");
   });
 
   describe("with a plugin page pinned", () => {

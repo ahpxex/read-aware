@@ -973,76 +973,7 @@
     "testSuccess": "Search と Fetch の接続に成功しました。"
   },
   "reminders": {
-    "title": "リマインダー",
-    "description": "リマインダーはライブラリと同期され、受け取る設定のすべてのデバイスで鳴ります。",
-    "list": {
-      "title": "リマインダー一覧",
-      "new": "新規リマインダー",
-      "full": "リマインダーの上限（{{max}}）に達しました。追加するには1つ削除してください。",
-      "next": "次回 {{at}}",
-      "past": "時刻を過ぎています",
-      "off": "オフ",
-      "alarm": "アラーム",
-      "book": "『{{title}}』",
-      "setByAgent": "アシスタントが設定",
-      "setByPlugin": "{{name}} が設定",
-      "separator": " · ",
-      "enabled": "「{{title}}」をオン",
-      "more": "「{{title}}」のその他の操作",
-      "edit": "編集",
-      "remove": "削除"
-    },
-    "empty": {
-      "title": "リマインダーはまだありません",
-      "description": "読書の時間を決めるか、アシスタントに頼んでみましょう。"
-    },
-    "missed": {
-      "title": "このデバイスで見逃したリマインダー",
-      "description": "ReadAware が終了していたか、デバイスがスリープ中に時刻になったものです。",
-      "clear": "消去"
-    },
-    "device": {
-      "title": "このデバイス",
-      "receive": {
-        "title": "このデバイスで鳴らす",
-        "description": "オフにすると、リマインダーは残したまま通知しません。2台目のコンピュータなどに。"
-      },
-      "permission": {
-        "title": "通知",
-        "prompt": "ReadAware はこのデバイスでまだ通知の許可を求めていません。",
-        "allow": "許可",
-        "denied": "システム設定で ReadAware の通知がオフのため、ここではリマインダーも読書の通知も届きません。"
-      },
-      "alarms": {
-        "title": "アラーム",
-        "prompt": "ReadAware がこのデバイスでアラームを設定できるようになるまで、アラームのリマインダーは通常の通知として鳴ります。",
-        "allow": "許可",
-        "denied": "システム設定で ReadAware のアラームがオフになっているため、このデバイスではアラームのリマインダーが通常の通知として鳴ります。"
-      }
-    },
     "reading": {
-      "title": "読書の通知",
-      "description": "毎日のまとめ、週のふり返り、しばらく読んでいないときのひと声。このデバイスからのみ送ります。",
-      "enabled": {
-        "title": "読書の通知を送る",
-        "description": "オフにすると、このデバイスからは以下のどれも送りません。"
-      },
-      "daily": {
-        "title": "毎日のまとめ",
-        "description": "本を読んだ日に、下の時刻でその日に読んだ時間をお知らせします。"
-      },
-      "weekly": {
-        "title": "週のふり返り",
-        "description": "日曜日に一週間をふり返ります。その日のまとめは送りません。"
-      },
-      "idle": {
-        "title": "しばらく読んでいないとき",
-        "description": "読まない日が 3 日続いたら一度、2 週間でもう一度お知らせします。そのあとは、次に読むまで送りません。"
-      },
-      "time": {
-        "title": "時刻",
-        "description": "このデバイスのタイムゾーンで。"
-      },
       "notice": {
         "channel": "読書",
         "sentenceSeparator": "",
@@ -1064,43 +995,6 @@
         "idleLaterInvite": "いつでも続きから読めます。",
         "idleShelf": "本棚はいつでもここにあります。"
       }
-    },
-    "editor": {
-      "newTitle": "新規リマインダー",
-      "editTitle": "リマインダーを編集",
-      "title": "タイトル",
-      "titlePlaceholder": "30分読書する",
-      "note": "メモ",
-      "repeat": "繰り返し",
-      "repeats": {
-        "once": "1回のみ",
-        "daily": "毎日",
-        "weekly": "毎週"
-      },
-      "date": "日付",
-      "year": "年",
-      "month": "月",
-      "day": "日",
-      "weekdays": "曜日",
-      "time": "時刻",
-      "hours": "時",
-      "minutes": "分",
-      "alarm": "アラームとして鳴らす",
-      "alarmDescription": "止めるかスヌーズするまで鳴り続けます。",
-      "cancel": "キャンセル",
-      "save": "保存",
-      "errors": {
-        "title": "タイトルを入力してください。",
-        "note": "メモは1,000文字以内にしてください。",
-        "date": "その日付は存在しません。",
-        "past": "これから先の時刻を選んでください。",
-        "weekdays": "少なくとも1日を選んでください。"
-      }
-    },
-    "schedule": {
-      "daily": "毎日 {{time}}",
-      "weekly": "{{weekdays}} {{time}}",
-      "separator": "・"
     },
     "alarm": {
       "stop": "停止",

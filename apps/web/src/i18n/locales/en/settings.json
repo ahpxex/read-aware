@@ -996,76 +996,7 @@
     "installPrompt": "Install the ReadAware skill from this official source:\n{{url}}\n\nFetch the SKILL.md file and install it as readaware/SKILL.md in the skills directory supported by your AI app. Use your app’s skill installation mechanism when available; ask for the destination only if it cannot be determined. Preserve any existing local customizations.\n\nThe Skill accesses ReadAware through its local read-only HTTP API. Install it without configuring MCP. Connection credentials are not included in this prompt; if READAWARE_API_URL and READAWARE_API_TOKEN are not already configured, ask me to provide the connection configuration from ReadAware → Settings → AI → Local API. Keep the token out of the Skill file and your replies. Once configured, check /v1/health from this computer and report whether the connection works. If the GitHub file cannot be fetched, report the failure instead of inventing its contents."
   },
   "reminders": {
-    "title": "Reminders",
-    "description": "Reminders sync with your library and ring on each of your devices that receives them.",
-    "list": {
-      "title": "Your reminders",
-      "new": "New reminder",
-      "full": "Reminder limit reached ({{max}}). Delete one to add another.",
-      "next": "next {{at}}",
-      "past": "time has passed",
-      "off": "off",
-      "alarm": "alarm",
-      "book": "for {{title}}",
-      "setByAgent": "set by the assistant",
-      "setByPlugin": "set by {{name}}",
-      "separator": " · ",
-      "enabled": "“{{title}}” on",
-      "more": "More for “{{title}}”",
-      "edit": "Edit",
-      "remove": "Delete"
-    },
-    "empty": {
-      "title": "No reminders yet",
-      "description": "Set a time to read, or ask the assistant to remind you."
-    },
-    "missed": {
-      "title": "Missed on this device",
-      "description": "These came due while ReadAware was closed or this device was asleep.",
-      "clear": "Clear"
-    },
-    "device": {
-      "title": "This device",
-      "receive": {
-        "title": "Ring reminders on this device",
-        "description": "Turn off to keep reminders here without being notified, for example on a second computer."
-      },
-      "permission": {
-        "title": "Notifications",
-        "prompt": "ReadAware has not asked to show notifications on this device yet.",
-        "allow": "Allow",
-        "denied": "Notifications for ReadAware are off in system settings, so neither reminders nor reading notifications can reach you here."
-      },
-      "alarms": {
-        "title": "Alarms",
-        "prompt": "Alarm reminders ring as ordinary notifications until ReadAware may set alarms on this device.",
-        "allow": "Allow",
-        "denied": "Alarms for ReadAware are off in system settings, so alarm reminders ring as ordinary notifications here."
-      }
-    },
     "reading": {
-      "title": "Reading notifications",
-      "description": "A daily summary, a weekly review, and a word after a few days away. Sent from this device only.",
-      "enabled": {
-        "title": "Send reading notifications",
-        "description": "Turn off to stop all of them on this device."
-      },
-      "daily": {
-        "title": "Daily summary",
-        "description": "On days you read, how much you read, at the time below."
-      },
-      "weekly": {
-        "title": "Weekly review",
-        "description": "On Sunday, a look back at the week, in place of that day's summary."
-      },
-      "idle": {
-        "title": "After a few days away",
-        "description": "One note after 3 days without reading, one more at two weeks, then nothing until you read again."
-      },
-      "time": {
-        "title": "Time",
-        "description": "In this device's time zone."
-      },
       "notice": {
         "channel": "Reading",
         "sentenceSeparator": " ",
@@ -1088,43 +1019,6 @@
         "idleLaterInvite": "It's there whenever you're ready.",
         "idleShelf": "Your shelf is there whenever you're ready."
       }
-    },
-    "editor": {
-      "newTitle": "New reminder",
-      "editTitle": "Edit reminder",
-      "title": "Title",
-      "titlePlaceholder": "Read for half an hour",
-      "note": "Note",
-      "repeat": "Repeat",
-      "repeats": {
-        "once": "Once",
-        "daily": "Every day",
-        "weekly": "Weekly"
-      },
-      "date": "Date",
-      "year": "Year",
-      "month": "Month",
-      "day": "Day",
-      "weekdays": "On",
-      "time": "Time",
-      "hours": "Hour",
-      "minutes": "Minute",
-      "alarm": "Ring as an alarm",
-      "alarmDescription": "Keeps sounding until you stop or snooze it.",
-      "cancel": "Cancel",
-      "save": "Save",
-      "errors": {
-        "title": "Give the reminder a title.",
-        "note": "Keep the note under 1,000 characters.",
-        "date": "That date does not exist.",
-        "past": "Pick a time that is still ahead.",
-        "weekdays": "Pick at least one day."
-      }
-    },
-    "schedule": {
-      "daily": "Every day at {{time}}",
-      "weekly": "{{weekdays}} at {{time}}",
-      "separator": ", "
     },
     "alarm": {
       "stop": "Stop",

@@ -27,6 +27,12 @@ const globals = {
   navigator: dom.window.navigator,
   localStorage: dom.window.localStorage,
   HTMLElement: dom.window.HTMLElement,
+  // jsdom has no layout to observe; the Plugins page's tabs ask for it.
+  ResizeObserver: class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
   IS_REACT_ACT_ENVIRONMENT: true,
 };
 const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
@@ -158,4 +164,59 @@ test("a pinned plugin's page is listed after the core sections and opens at the 
   await act(async () => root.unmount());
   container.remove();
   dom.window.localStorage.removeItem("read-aware-plugins-pinned-settings");
+});
+
+test("a request for the reminders section lands on the page of the plugin that provides reminders", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { installedPluginsAtom } = await import("../plugins/state/plugin-store");
+  const { settingsSectionRequestAtom } = await import("@/state/ui");
+  const { stampEventCause } = await import("@/platform/domain-actor");
+  const { initI18n } = await import("@/i18n");
+  await initI18n("en");
+  const store = createStore();
+  const provider = (enabled: boolean) =>
+    stampEventCause([
+      {
+        manifest: {
+          id: "reminders",
+          name: "Reminders",
+          version: "1.0.0",
+          description: "Reminders ring on each of your devices.",
+          permissions: ["reminders:write", "reminders:manage"],
+        },
+        enabled,
+        builtin: true,
+      } as never,
+    ]);
+  store.set(installedPluginsAtom, provider(true));
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  const render = (open: boolean) =>
+    act(async () =>
+      root.render(
+        createElement(
+          Provider,
+          { store },
+          createElement(ToastProvider, null, createElement(SettingsDialog, { open, onClose() {} })),
+        ),
+      ),
+    );
+  const title = () => container.ownerDocument.querySelector("[role=dialog] h1")?.textContent;
+
+  await render(false);
+  // What a reminder notification's tap requests when the reminder names no book.
+  await act(async () => store.set(settingsSectionRequestAtom, "reminders"));
+  await render(true);
+  expect(title()).toBe("Reminders");
+  expect(store.get(settingsSectionRequestAtom)).toBeNull();
+
+  // With the plugin off, nothing provides reminders: the request shows Plugins.
+  await render(false);
+  store.set(installedPluginsAtom, provider(false));
+  await act(async () => store.set(settingsSectionRequestAtom, "reminders"));
+  await render(true);
+  expect(title()).toBe("Plugins");
+  await act(async () => root.unmount());
+  container.remove();
 });

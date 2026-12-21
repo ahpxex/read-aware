@@ -389,7 +389,7 @@ The current public roster is:
 | Conversations 1.7 | threads and their titles, rolling summaries, live state, projection invalidation, thread management and host-confirmed turn requests | `conversations:read`, `conversations:write` |
 | Settings | catalog, resolved values, targets, validation, change events | exact path grants |
 | Memory | active memory search, chapter graphs and conditional feedback | `memory:read`, `memory:write` (1.1) |
-| Reminders 1.0 | the reader's reminders and alarms (synced library data) | `reminders:read`, `reminders:write` |
+| Reminders 1.1 | the reader's reminders and alarms (synced library data) | `reminders:read`, `reminders:write`; built-in `reminders:manage` |
 
 Profile projection and raw memory projection writes remain internal. A page, React
 feature, menu, or route is not a domain merely because it has a name.
@@ -4999,8 +4999,8 @@ desktop-integration paths.
 ### Reminders 1.1, Reminder Delivery 1.0 and Notifications 1.0
 
 [代码] `domains.reminders` lists and changes the reader's reminders, the same
-`reminder.*` events and `reminders` projection that Settings → Reminders and the
-Agent's `set_reminder` use (`apps/web/src/domain/reminders.ts`). A reminder is
+`reminder.*` events and `reminders` projection that the built-in Reminders
+plugin's page and Agent tools use (`apps/web/src/domain/reminders.ts`). A reminder is
 library data: it syncs, and every device that receives reminders rings it in its
 own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
 `commands.create/update/setEnabled/remove` need `reminders:write`;
@@ -5013,8 +5013,8 @@ own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
   (`reminders/limit`). A one-off must be in the future (`reminders/in-the-past`).
   `alarm: true` rings until stopped or snoozed: in the window on desktop, as a
   system alarm on Android (exact alarms, which only Android 12 lets the reader
-  turn off) and on iOS 26+ once the reader allows AlarmKit in Settings →
-  Reminders, and as an ordinary notification otherwise.
+  turn off) and on iOS 26+ once the reader allows AlarmKit on the Reminders
+  plugin's page, and as an ordinary notification otherwise.
 - With a current/specified-book grant, reads list only the granted book's
   reminders, and create/update must name that book (`bookId`); anything else
   rejects `plugin/object-access-denied`.
@@ -5069,7 +5069,7 @@ system notification now, on this device only:
 notifications. Only mobile reports that permission; on desktop the system
 reports none to the app, so `sent` means the notification was handed to the
 system, which may still hide it. The host never prompts on a plugin's behalf;
-the reader allows notifications in Settings → Reminders. The host titles each
+the reader allows notifications on the Reminders plugin's page. The host titles each
 notification "<plugin name>: <title>" from the installed manifest, so no plugin
 passes as the app or as another plugin. Title 1–120 and body up to 1000 UTF-16
 units (`plugin/notification-invalid`). At most 6 per minute and 60 per hour per
@@ -5099,9 +5099,10 @@ In the running desktop app, the not-owner, 16-reminder and book-grant rules and
 the change cursor were checked against the real store. A real sandboxed plugin
 Worker listed, created and disabled reminders, received invalidations and sent
 a notification. The notification banner and a tap on it still need checking in
-the packaged app. Reminders 1.1, Reminder Delivery 1.0 and the provider gate
-have directed tests only; running-app acceptance comes with the built-in
-Reminders plugin.
+the packaged app. In the running desktop app (`apps/desktop/e2e/pages.e2e.ts`),
+the built-in Reminders plugin creates, turns off, edits and deletes a reminder
+through Reminders 1.1 manage semantics, and disabling and re-enabling it turns
+the provider gate off and on.
 
 ### Smart selection
 
@@ -5269,7 +5270,7 @@ and disposes subscriptions. Captured methods cannot regain authority after stop.
 | --- | --- |
 | `shelf` | `collectionId?: string|null` (omitted means root), `selection?: { active: boolean, bookIds: string[] }`; omitted selection clears it |
 | `agent`, `stats`, `annotations` | Open the native Context, statistics, or highlights & notes surface (`annotations` since UI 1.18) |
-| `settings` | `section?`, default `general`; eleven built-ins: account, general, appearance, reading, reminders, ai, plugins, menus, shortcuts, dataSync, about; `plugin:<id>` only for an enabled plugin declaring settings |
+| `settings` | `section?`, default `general`; eleven built-ins: account, general, appearance, reading, reminders, ai, plugins, menus, shortcuts, dataSync, about; `reminders` opens the page of the plugin that provides reminders (`reminders:manage`), or Plugins when none does; `plugin:<id>` only for an enabled plugin declaring settings |
 | `search` | `query?`, default empty, at most 4096 UTF-16 code units; opens the existing command palette, not full-book search or a new filtered shelf |
 
 Shelf selection accepts at most 1000 IDs, each nonblank and at most 256 UTF-16
@@ -7612,6 +7613,25 @@ not a live dependency on the source theme. Images and configuration are private
 local assets/documents, survive restart and full backup, and do not roam. Legacy
 single-picture data retains its `picture` theme id and
 is converted to the named collection on the next edit, without an activation write.
+
+The bundled `reminders` plugin (1.0) is the reminders feature: the app has no
+reminders page of its own. It declares `reminders:manage`, so while it runs
+this device rings reminders and sends reading notifications, and disabling it
+stops both (see Reminders 1.1 above); it can be disabled but not uninstalled,
+and its page can be pinned to the Settings menu like any plugin's. The page
+lists what this device missed, the reader's reminders (each opens a detail with
+an on/off switch, Edit and Delete; New reminder and Edit share one Views 1.15
+form with a capped title, a date, weekdays and a time), the reading
+notification switches and time, and "This device": whether it rings, and the
+notification and alarm permission rows when they matter. Saving a reminder or
+turning a notification on asks for the permission to notify while the system
+still can. Its page writes record the reader's act (`as: "reader"`); its Agent
+tools `list`, `set`, `set_enabled` and `delete` record the Agent's
+(`as: "agent"`), and `delete` asks the reader first, with the reminder's title
+in its arguments. The page republishes from reminder invalidations, delivery
+observations and the `general` settings section, each under its delivery's
+`ctx.withEvent`. The `bell` and `alarm` names were added to the host icon
+catalog for its command and list rows.
 
 Resources 1.6 allows file picking on Android/iOS as well as desktop. Android
 parks the document-picker result while the WebView is suspended; native resource

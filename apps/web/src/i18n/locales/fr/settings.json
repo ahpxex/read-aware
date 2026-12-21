@@ -974,76 +974,7 @@
     "testSuccess": "Search et Fetch se sont connectés."
   },
   "reminders": {
-    "title": "Rappels",
-    "description": "Les rappels se synchronisent avec votre bibliothèque et sonnent sur chacun de vos appareils qui les reçoit.",
-    "list": {
-      "title": "Vos rappels",
-      "new": "Nouveau rappel",
-      "full": "Limite de rappels atteinte ({{max}}). Supprimez-en un pour en ajouter un autre.",
-      "next": "prochain : {{at}}",
-      "past": "déjà passé",
-      "off": "désactivé",
-      "alarm": "alarme",
-      "book": "pour {{title}}",
-      "setByAgent": "créé par l’assistant",
-      "setByPlugin": "créé par {{name}}",
-      "separator": " · ",
-      "enabled": "« {{title}} » activé",
-      "more": "Plus pour « {{title}} »",
-      "edit": "Modifier",
-      "remove": "Supprimer"
-    },
-    "empty": {
-      "title": "Aucun rappel pour l’instant",
-      "description": "Fixez un moment pour lire, ou demandez à l’assistant de vous le rappeler."
-    },
-    "missed": {
-      "title": "Manqués sur cet appareil",
-      "description": "Ils sont arrivés à échéance alors que ReadAware était fermé ou que l’appareil était en veille.",
-      "clear": "Effacer"
-    },
-    "device": {
-      "title": "Cet appareil",
-      "receive": {
-        "title": "Faire sonner les rappels sur cet appareil",
-        "description": "Désactivez pour garder les rappels ici sans être notifié, par exemple sur un second ordinateur."
-      },
-      "permission": {
-        "title": "Notifications",
-        "prompt": "ReadAware n’a pas encore demandé à afficher des notifications sur cet appareil.",
-        "allow": "Autoriser",
-        "denied": "Les notifications de ReadAware sont désactivées dans les réglages du système : ni les rappels ni les notifications de lecture ne peuvent vous parvenir ici."
-      },
-      "alarms": {
-        "title": "Alarmes",
-        "prompt": "Les rappels avec alarme sonnent comme des notifications ordinaires tant que ReadAware ne peut pas régler d’alarmes sur cet appareil.",
-        "allow": "Autoriser",
-        "denied": "Les alarmes de ReadAware sont désactivées dans les réglages du système : ici, les rappels avec alarme sonnent comme des notifications ordinaires."
-      }
-    },
     "reading": {
-      "title": "Notifications de lecture",
-      "description": "Un résumé du jour, un bilan de la semaine et un petit mot après quelques jours sans lire. Envoyées depuis cet appareil uniquement.",
-      "enabled": {
-        "title": "Envoyer des notifications de lecture",
-        "description": "Désactivez pour toutes les arrêter sur cet appareil."
-      },
-      "daily": {
-        "title": "Résumé du jour",
-        "description": "Les jours où vous lisez, combien vous avez lu, à l’heure choisie ci-dessous."
-      },
-      "weekly": {
-        "title": "Bilan de la semaine",
-        "description": "Le dimanche, un regard sur la semaine, à la place du résumé du jour."
-      },
-      "idle": {
-        "title": "Après quelques jours sans lire",
-        "description": "Un mot après 3 jours sans lecture, un autre au bout de deux semaines, puis plus rien jusqu’à ce que vous repreniez."
-      },
-      "time": {
-        "title": "Heure",
-        "description": "Dans le fuseau horaire de cet appareil."
-      },
       "notice": {
         "channel": "Lecture",
         "sentenceSeparator": " ",
@@ -1066,43 +997,6 @@
         "idleLaterInvite": "Vous pouvez reprendre quand vous voulez.",
         "idleShelf": "Votre bibliothèque vous attend, quand vous voulez."
       }
-    },
-    "editor": {
-      "newTitle": "Nouveau rappel",
-      "editTitle": "Modifier le rappel",
-      "title": "Titre",
-      "titlePlaceholder": "Lire une demi-heure",
-      "note": "Note",
-      "repeat": "Répétition",
-      "repeats": {
-        "once": "Une fois",
-        "daily": "Chaque jour",
-        "weekly": "Chaque semaine"
-      },
-      "date": "Date",
-      "year": "Année",
-      "month": "Mois",
-      "day": "Jour",
-      "weekdays": "Jours",
-      "time": "Heure",
-      "hours": "Heure",
-      "minutes": "Minute",
-      "alarm": "Sonner comme une alarme",
-      "alarmDescription": "Continue de sonner jusqu’à ce que vous l’arrêtiez ou la répétiez plus tard.",
-      "cancel": "Annuler",
-      "save": "Enregistrer",
-      "errors": {
-        "title": "Donnez un titre au rappel.",
-        "note": "La note doit faire moins de 1 000 caractères.",
-        "date": "Cette date n’existe pas.",
-        "past": "Choisissez un moment encore à venir.",
-        "weekdays": "Choisissez au moins un jour."
-      }
-    },
-    "schedule": {
-      "daily": "Chaque jour à {{time}}",
-      "weekly": "{{weekdays}} à {{time}}",
-      "separator": ", "
     },
     "alarm": {
       "stop": "Arrêter",

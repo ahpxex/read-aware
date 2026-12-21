@@ -995,76 +995,7 @@
     "installPrompt": "请从以下官方地址安装 ReadAware skill：\n{{url}}\n\n获取 SKILL.md，将其安装到当前 AI 应用支持的技能目录，路径为 readaware/SKILL.md。优先使用当前应用已有的技能安装方式；仅在无法确定目标目录时向我询问。保留已有技能中的本地自定义修改。\n\n这个 Skill 通过本地只读 HTTP API 访问 ReadAware，无需配置 MCP。此提示词不包含连接凭据；如果尚未配置 READAWARE_API_URL 和 READAWARE_API_TOKEN，请让我从 ReadAware → 设置 → AI → 本地 API 复制连接配置并提供。不要把令牌写入 Skill 文件或回复中。配置完成后，在这台电脑上请求 /v1/health，确认并报告连接是否成功。如果无法获取 GitHub 文件，请报告失败，不要编造 Skill 内容。"
   },
   "reminders": {
-    "title": "提醒",
-    "description": "提醒随书库同步，在每台接收提醒的设备上响起。",
-    "list": {
-      "title": "我的提醒",
-      "new": "新建提醒",
-      "full": "提醒数量已达上限（{{max}}）。删除一个才能再添加。",
-      "next": "下次 {{at}}",
-      "past": "时间已过",
-      "off": "已关闭",
-      "alarm": "闹钟",
-      "book": "关联《{{title}}》",
-      "setByAgent": "由助手设置",
-      "setByPlugin": "由 {{name}} 设置",
-      "separator": " · ",
-      "enabled": "开启“{{title}}”",
-      "more": "“{{title}}”的更多操作",
-      "edit": "编辑",
-      "remove": "删除"
-    },
-    "empty": {
-      "title": "还没有提醒",
-      "description": "定个读书时间，或者让助手提醒你。"
-    },
-    "missed": {
-      "title": "本设备错过的提醒",
-      "description": "这些提醒到点时 ReadAware 没在运行，或设备处于睡眠。",
-      "clear": "清除"
-    },
-    "device": {
-      "title": "本设备",
-      "receive": {
-        "title": "在本设备上响铃",
-        "description": "关闭后本设备仍保留提醒但不再通知，适合第二台电脑。"
-      },
-      "permission": {
-        "title": "通知",
-        "prompt": "ReadAware 还没有请求在本设备上显示通知。",
-        "allow": "允许",
-        "denied": "系统设置里关闭了 ReadAware 的通知，提醒和阅读通知都无法在这里出现。"
-      },
-      "alarms": {
-        "title": "闹钟",
-        "prompt": "在允许 ReadAware 在此设备上设置闹钟之前，闹钟提醒会以普通通知响起。",
-        "allow": "允许",
-        "denied": "系统设置中已关闭 ReadAware 的闹钟，闹钟提醒在此设备上会以普通通知响起。"
-      }
-    },
     "reading": {
-      "title": "阅读通知",
-      "description": "每日小结、每周回顾，以及停读几天后的一声招呼。只从本设备发送。",
-      "enabled": {
-        "title": "发送阅读通知",
-        "description": "关闭后，本设备不再发送下面任何一种。"
-      },
-      "daily": {
-        "title": "每日小结",
-        "description": "读过书的日子，在下面的时间告诉你当天读了多少。"
-      },
-      "weekly": {
-        "title": "每周回顾",
-        "description": "周日回顾这一周，当天不再另发小结。"
-      },
-      "idle": {
-        "title": "久未阅读时提醒",
-        "description": "停读 3 天后提醒一次，满两周再提醒一次，之后不再打扰，直到你再次开始读。"
-      },
-      "time": {
-        "title": "发送时间",
-        "description": "按本设备的时区。"
-      },
       "notice": {
         "channel": "阅读",
         "sentenceSeparator": "",
@@ -1086,43 +1017,6 @@
         "idleLaterInvite": "随时可以接着读。",
         "idleShelf": "书架上的书都在，随时可以翻开。"
       }
-    },
-    "editor": {
-      "newTitle": "新建提醒",
-      "editTitle": "编辑提醒",
-      "title": "标题",
-      "titlePlaceholder": "读半小时书",
-      "note": "备注",
-      "repeat": "重复",
-      "repeats": {
-        "once": "仅一次",
-        "daily": "每天",
-        "weekly": "每周"
-      },
-      "date": "日期",
-      "year": "年",
-      "month": "月",
-      "day": "日",
-      "weekdays": "星期",
-      "time": "时间",
-      "hours": "时",
-      "minutes": "分",
-      "alarm": "以闹钟响铃",
-      "alarmDescription": "持续响铃，直到你停止或稍后提醒。",
-      "cancel": "取消",
-      "save": "保存",
-      "errors": {
-        "title": "请给提醒起个标题。",
-        "note": "备注不能超过 1000 个字符。",
-        "date": "这个日期不存在。",
-        "past": "请选择一个还没到的时间。",
-        "weekdays": "至少选择一天。"
-      }
-    },
-    "schedule": {
-      "daily": "每天 {{time}}",
-      "weekly": "{{weekdays}} {{time}}",
-      "separator": "、"
     },
     "alarm": {
       "stop": "停止",

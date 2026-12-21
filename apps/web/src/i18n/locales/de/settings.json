@@ -974,76 +974,7 @@
     "testSuccess": "Search und Fetch sind erfolgreich verbunden."
   },
   "reminders": {
-    "title": "Erinnerungen",
-    "description": "Erinnerungen werden mit deiner Bibliothek synchronisiert und klingeln auf jedem deiner Geräte, das sie empfängt.",
-    "list": {
-      "title": "Deine Erinnerungen",
-      "new": "Neue Erinnerung",
-      "full": "Höchstzahl an Erinnerungen erreicht ({{max}}). Lösche eine, um eine neue hinzuzufügen.",
-      "next": "nächste: {{at}}",
-      "past": "Zeitpunkt vorbei",
-      "off": "aus",
-      "alarm": "Wecker",
-      "book": "zu {{title}}",
-      "setByAgent": "vom Assistenten gestellt",
-      "setByPlugin": "von {{name}} gestellt",
-      "separator": " · ",
-      "enabled": "„{{title}}“ an",
-      "more": "Mehr zu „{{title}}“",
-      "edit": "Bearbeiten",
-      "remove": "Löschen"
-    },
-    "empty": {
-      "title": "Noch keine Erinnerungen",
-      "description": "Lege eine Lesezeit fest oder bitte den Assistenten, dich zu erinnern."
-    },
-    "missed": {
-      "title": "Auf diesem Gerät verpasst",
-      "description": "Sie wurden fällig, während ReadAware geschlossen war oder das Gerät schlief.",
-      "clear": "Leeren"
-    },
-    "device": {
-      "title": "Dieses Gerät",
-      "receive": {
-        "title": "Erinnerungen auf diesem Gerät klingeln lassen",
-        "description": "Ausschalten, um Erinnerungen hier zu behalten, ohne benachrichtigt zu werden – etwa auf einem zweiten Computer."
-      },
-      "permission": {
-        "title": "Mitteilungen",
-        "prompt": "ReadAware hat auf diesem Gerät noch nicht um Erlaubnis für Mitteilungen gebeten.",
-        "allow": "Erlauben",
-        "denied": "Mitteilungen für ReadAware sind in den Systemeinstellungen aus, daher erreichen dich hier weder Erinnerungen noch Lese-Mitteilungen."
-      },
-      "alarms": {
-        "title": "Wecker",
-        "prompt": "Weckererinnerungen klingeln als normale Mitteilungen, bis ReadAware auf diesem Gerät Wecker stellen darf.",
-        "allow": "Erlauben",
-        "denied": "Wecker für ReadAware sind in den Systemeinstellungen aus, daher klingeln Weckererinnerungen hier als normale Mitteilungen."
-      }
-    },
     "reading": {
-      "title": "Lese-Mitteilungen",
-      "description": "Eine Tageszusammenfassung, ein Wochenrückblick und ein kurzer Gruß nach ein paar Tagen Pause. Nur von diesem Gerät.",
-      "enabled": {
-        "title": "Lese-Mitteilungen senden",
-        "description": "Ausschalten beendet alle auf diesem Gerät."
-      },
-      "daily": {
-        "title": "Tageszusammenfassung",
-        "description": "An Tagen, an denen du liest: wie viel, zur unten gewählten Uhrzeit."
-      },
-      "weekly": {
-        "title": "Wochenrückblick",
-        "description": "Sonntags ein Blick auf die Woche, an diesem Tag statt der Tageszusammenfassung."
-      },
-      "idle": {
-        "title": "Nach ein paar Tagen Pause",
-        "description": "Ein Hinweis nach 3 Tagen ohne Lesen, noch einer nach zwei Wochen, dann nichts mehr, bis du wieder liest."
-      },
-      "time": {
-        "title": "Uhrzeit",
-        "description": "In der Zeitzone dieses Geräts."
-      },
       "notice": {
         "channel": "Lesen",
         "sentenceSeparator": " ",
@@ -1066,43 +997,6 @@
         "idleLaterInvite": "Du kannst jederzeit weiterlesen.",
         "idleShelf": "Dein Regal ist da, wann immer du so weit bist."
       }
-    },
-    "editor": {
-      "newTitle": "Neue Erinnerung",
-      "editTitle": "Erinnerung bearbeiten",
-      "title": "Titel",
-      "titlePlaceholder": "Eine halbe Stunde lesen",
-      "note": "Notiz",
-      "repeat": "Wiederholen",
-      "repeats": {
-        "once": "Einmal",
-        "daily": "Täglich",
-        "weekly": "Wöchentlich"
-      },
-      "date": "Datum",
-      "year": "Jahr",
-      "month": "Monat",
-      "day": "Tag",
-      "weekdays": "An",
-      "time": "Uhrzeit",
-      "hours": "Stunde",
-      "minutes": "Minute",
-      "alarm": "Als Wecker klingeln",
-      "alarmDescription": "Klingelt weiter, bis du ihn stoppst oder auf später verschiebst.",
-      "cancel": "Abbrechen",
-      "save": "Speichern",
-      "errors": {
-        "title": "Gib der Erinnerung einen Titel.",
-        "note": "Die Notiz darf höchstens 1.000 Zeichen lang sein.",
-        "date": "Dieses Datum gibt es nicht.",
-        "past": "Wähle eine Zeit, die noch bevorsteht.",
-        "weekdays": "Wähle mindestens einen Tag."
-      }
-    },
-    "schedule": {
-      "daily": "Täglich um {{time}}",
-      "weekly": "{{weekdays}} um {{time}}",
-      "separator": ", "
     },
     "alarm": {
       "stop": "Stopp",

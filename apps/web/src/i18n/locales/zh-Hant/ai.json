@@ -57,9 +57,6 @@
       "save_bookmark": "儲存書籤",
       "set_spoiler_protection": "設定防劇透",
       "manage_bookmark": "管理書籤",
-      "list_reminders": "查看提醒",
-      "set_reminder": "設定提醒",
-      "manage_reminder": "管理提醒",
       "open_book": "正在打開書籍",
       "get_recent_turns": "回顧最近對話",
       "get_settings": "查看設定",
@@ -199,11 +196,6 @@
           "question": "刪除這個書籤？",
           "description": "「{{subject}}」將從這本書的書籤中移除。",
           "approve": "刪除書籤"
-        },
-        "deleteReminder": {
-          "question": "刪除這個提醒？",
-          "description": "「{{subject}}」將從你的所有裝置上移除。",
-          "approve": "刪除提醒"
         },
         "completeOnboarding": {
           "question": "儲存閱讀畫像？",

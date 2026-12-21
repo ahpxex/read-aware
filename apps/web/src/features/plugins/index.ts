@@ -31,8 +31,9 @@ export {
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
 // A plugin's settings page can be pinned to the Settings rail.
 export { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "./lib/pinned-plugin-settings";
-// Settings → Reminders names the plugin that set a reminder.
 export { installedPluginsAtom } from "./state/plugin-store";
+// The `reminders` settings section is the page of the plugin that provides reminders.
+export { remindersProvider } from "./runtime/reminders-provider";
 
 // The app header renders shelf contributions (buttons, page links, overflow
 // rows) on the user-arranged surfaces the menus feature resolves.

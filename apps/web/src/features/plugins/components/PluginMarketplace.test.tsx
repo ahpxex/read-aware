@@ -140,6 +140,13 @@ async function openMarketplace() {
   );
 }
 
+/** Approves the install consent dialog for Word Count as it opened. */
+async function approveConsent() {
+  const dialog = await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+  const confirm = app.screen.getAllByRole("button", { name: "Install" }).find((button) => dialog.contains(button));
+  await app.user.click(confirm!);
+}
+
 function installedRow(plugin: Partial<InstalledPlugin> & { manifest: PluginManifest }): InstalledPlugin {
   return { enabled: true, builtin: false, installSource: "marketplace", ...plugin };
 }
@@ -193,9 +200,7 @@ test("an install the disk refuses says why in the app's words and lists nothing 
   await openMarketplace();
 
   await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
-  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
-  // The page behind the dialog is hidden from the accessibility tree: this is the dialog's Install.
-  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+  await approveConsent();
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("The disk is full. Free up space and try again.");
@@ -212,15 +217,14 @@ test("installing from the marketplace stages the listed release, starts it under
   await openMarketplace();
 
   await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
-  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
-  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+  await approveConsent();
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Word Count installed and enabled");
   expect(
     app.native
       .callsTo("plugins_stage_files")
-      .map(({ files }) => (files as Array<{ path: string }>).map((file) => file.path)),
+      .map((args) => (args as { files: Array<{ path: string }> }).files.map((file) => file.path)),
   ).toEqual([["manifest.json", "main.js"]]);
   expect(sandboxes.starts.map(({ id, version, bookAccess }) => [id, version, bookAccess])).toEqual([
     ["word-count", "1.0.0", { mode: "all" }],
@@ -257,8 +261,7 @@ test("updating a plugin the reader turned off replaces its files without startin
   await openMarketplace();
 
   await app.user.click(await app.screen.findByRole("button", { name: "Update" }));
-  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
-  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+  await approveConsent();
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Word Count updated to v1.1.0");

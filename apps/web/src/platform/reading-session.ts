@@ -65,7 +65,7 @@ export type ReadingSessionBucket = {
    * clock reading noted by the store: never behind anything the log holds. */
   positionAt: number | null;
   /** That reading's counter; null on a bucket noted before it was kept. */
-  positionCounter?: number | null;
+  positionCounter: number | null;
 };
 
 /** Local calendar day key (`YYYY-MM-DD`) for an epoch timestamp. */

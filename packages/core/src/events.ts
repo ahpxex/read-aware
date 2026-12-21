@@ -290,8 +290,8 @@ export type DomainEvent =
         blobKey: string;
         /** OS/2 usWeightClass of the default instance (100–900). */
         weight: number;
-        /** Variable fonts: the fvar `wght` axis upper bound, when present. */
-        weightMax?: number;
+        /** Variable fonts: the fvar `wght` axis upper bound, when present (null or absent otherwise). */
+        weightMax?: number | null;
         italic: boolean;
       }
     >

@@ -132,6 +132,7 @@ const sampleUserFonts: UserFontEntry[] = [
     sha256: "a".repeat(64),
     blobKey: `userfont:${"a".repeat(64)}`,
     weight: 400,
+    weightMax: null,
     italic: false,
     createdAt: "2025-01-01T00:00:00Z",
     bytesLocal: true,
@@ -146,6 +147,7 @@ const sampleUserFonts: UserFontEntry[] = [
     sha256: "b".repeat(64),
     blobKey: `userfont:${"b".repeat(64)}`,
     weight: 400,
+    weightMax: null,
     italic: false,
     createdAt: "2025-01-02T00:00:00Z",
     // Bytes still syncing — the row shows its pending badge.

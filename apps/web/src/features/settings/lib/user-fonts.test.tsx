@@ -39,6 +39,7 @@ function font(id: string, name: string): UserFontEntry {
     sha256: id.repeat(64),
     blobKey: `userfont:${id.repeat(64)}`,
     weight: 400,
+    weightMax: null,
     italic: false,
     createdAt: "2026-12-01T10:00:00.000Z",
     bytesLocal: true,

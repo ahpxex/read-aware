@@ -29,8 +29,8 @@ export type UserFontEntry = {
   sha256: string;
   blobKey: string;
   weight: number;
-  /** Variable-font weight axis max when the face declares one. */
-  weightMax?: number;
+  /** Variable-font weight axis max when the face declares one; null otherwise. */
+  weightMax: number | null;
   italic: boolean;
   createdAt: string;
   /** Blob bytes are on this device (false = manifest known, download pending). */
@@ -48,7 +48,8 @@ export type StagedUserFont = {
   sha256: string;
   blobKey: string;
   weight: number;
-  weightMax?: number;
+  /** As on `UserFontEntry`. */
+  weightMax: number | null;
   italic: boolean;
   /** The registry row already exists (re-import or a row that synced in). */
   alreadyPresent: boolean;

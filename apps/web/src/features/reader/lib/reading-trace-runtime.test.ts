@@ -36,6 +36,7 @@ function bucket(patch: Partial<ReadingSessionBucket> = {}): ReadingSessionBucket
     lastAt: at,
     progress: null,
     positionAt: null,
+    positionCounter: null,
     ...patch,
   };
 }

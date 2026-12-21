@@ -23,7 +23,7 @@ function fixture() {
       (b) => b.bookId === bookId && b.localDay === key.localDay && b.localHour === key.localHour,
     );
     if (!value) {
-      value = { ...key, ms: 0, startedAt: time, lastAt: time, progress: null, positionAt: null };
+      value = { ...key, ms: 0, startedAt: time, lastAt: time, progress: null, positionAt: null, positionCounter: null };
       pending.push(value);
     }
     return value;

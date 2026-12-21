@@ -1,6 +1,6 @@
 /**
  * One installed plugin's page, nested under Plugins and opened from its row
- * there. Top to bottom: why it is not running (with the fix, when there is
+ * there; its pin lists it in the Settings menu as well. Top to bottom: why it is not running (with the fix, when there is
  * one), what it is and may do, its own settings while it is enabled — its
  * registered custom page or the declarative form from its manifest — the AI
  * models it lets the user choose, any registered sync transport, the host's
@@ -8,9 +8,12 @@
  */
 import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
-import { Caption, InlineError } from "@read-aware/ui";
+import { PushPin } from "@phosphor-icons/react";
+import { Caption, IconButton, InlineError, Tooltip } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
+import { usePluginSettingsPin } from "../hooks/usePluginSettingsPin";
 import { onAppEvent } from "@/platform/app-events";
 import { isPluginDataUpdating, pluginDataRevision, subscribePluginDataRevision } from "@/platform/plugin-data-access";
 import { isTauri } from "@/platform/environment";
@@ -49,6 +52,7 @@ export function PluginSettingsSectionPanel({
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const updateOffer = useOutdatedPluginUpdates([plugin], books, { enabled: isTauri() });
   const custom = usePluginSettingsPage(manifest.id);
+  const pin = usePluginSettingsPin(manifest.id);
   const { t } = useTranslation("plugins");
   // Rebuild the settings view when the plugin's storage changes — an agent
   // write or another surface editing the same settings must reach an open
@@ -102,7 +106,24 @@ export function PluginSettingsSectionPanel({
     () => false,
   );
   return (
-    <SettingsPage title={pluginDisplayName(manifest)} description={pluginDisplayDescription(manifest)} parent={parent}>
+    <SettingsPage
+      title={pluginDisplayName(manifest)}
+      description={pluginDisplayDescription(manifest)}
+      parent={parent}
+      actions={
+        // Pinning lists this page in the Settings menu as well as under Plugins.
+        <Tooltip content={pin.pinned ? t("settings.unpinFromRail") : t("settings.pinToRail")} align="end">
+          <IconButton
+            size="sm"
+            label={t("settings.pinToRail")}
+            aria-pressed={pin.pinned}
+            onClick={pin.toggle}
+            className={cn(pin.pinned && "text-fg")}
+            icon={<PushPin size={16} weight={pin.pinned ? "fill" : "regular"} aria-hidden="true" />}
+          />
+        </Tooltip>
+      }
+    >
       {plugin.error && (
         <PluginActivationError
           error={plugin.error}

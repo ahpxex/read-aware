@@ -7466,7 +7466,10 @@ Manifest font validation is unchanged.
 `contributions.settingsPage` 1.0 registers one `{ view() }` provider per plugin.
 It uses the existing declarative view renderer and navigation, not custom DOM.
 Every installed plugin has its own page, nested under Settings → Plugins rather
-than listed in the Settings rail. Its row there (name, a line of description,
+than listed in the Settings rail. The pin at the page title's trailing edge also
+lists it in the rail, in a group after the core sections, in the order pinned;
+a pinned page is top-level (no Plugins breadcrumb). Pins are device-local
+(`read-aware-plugins-pinned-settings`) and dropped on uninstall. Its row there (name, a line of description,
 its permissions, and the on/off toggle) opens it; a breadcrumb (the top bar's
 back on phones) returns to Plugins, and `plugin:<id>` deep links land on it
 directly. The page shows, top to bottom: why the plugin is not running and the

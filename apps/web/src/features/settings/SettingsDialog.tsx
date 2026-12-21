@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Bell,
   BookOpen,
@@ -17,7 +17,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { IconButton, ScrollArea, useBodyScrollLock, useEscapeLayer } from "@read-aware/ui";
+import { Divider, IconButton, ScrollArea, useBodyScrollLock, useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
@@ -40,6 +40,7 @@ import {
 } from "@/platform/domain-actor";
 import { workspace } from "@/services/workspace";
 import { installedPluginsAtom } from "../plugins/state/plugin-store";
+import { pinnedPluginSettingsAtom } from "../plugins/lib/pinned-plugin-settings";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import {
@@ -79,7 +80,7 @@ type SettingsSection = {
 
 // Three bands: what the product is (general/reading/ai/plugins), making it
 // yours (theme/customize/shortcuts), then the account with the data it syncs,
-// and the app itself.
+// and the app itself. Pinned plugin pages follow as their own group.
 const SECTIONS: SettingsSection[] = [
   { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
   { id: "reading", icon: BookOpen, Panel: ReadingPanel },
@@ -96,13 +97,17 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 /**
- * A page the dialog can show: a core section, or one enabled plugin's
- * settings page. Plugin pages are not rail entries — they sit one level below
- * Plugins (see `lib/settings-navigation.ts`), so the rail keeps a fixed length
- * however many plugins are installed, and its only way in is the plugin's
- * Configure button on the Plugins page (or a `plugin:<id>` deep link).
+ * A page the dialog can show: a core section, or one installed plugin's
+ * page. Plugin pages sit one level below Plugins (see
+ * `lib/settings-navigation.ts`), so the rail keeps a fixed length however many
+ * plugins are installed; the way in is the plugin's row on Plugins (or a
+ * `plugin:<id>` deep link). A page the reader pinned is also a rail entry, in
+ * a group of its own at the foot of the rail.
  */
 type SettingsPageEntry = { kind: "core"; section: SettingsSection } | { kind: "plugin"; plugin: InstalledPlugin };
+
+/** One top-level entry of the rail (and the phone's section list). */
+type RailEntry = { key: SettingsSectionId; label: string; icon: Icon; pinned: boolean };
 
 const pageKey = (page: SettingsPageEntry): SettingsSectionId =>
   page.kind === "core" ? page.section.id : `plugin:${page.plugin.manifest.id}`;
@@ -132,13 +137,32 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const [indicatorY, setIndicatorY] = useState<number | null>(null);
 
   const installedPlugins = useAtomValue(installedPluginsAtom);
+  const pinnedPluginIds = useAtomValue(pinnedPluginSettingsAtom);
   const coreSections = SECTIONS.filter((section) => section.available?.() ?? true);
   // Every installed plugin has its page, opened from its row on Plugins.
   const pagePlugins = installedPlugins;
+  const pinnedPlugins = pinnedPluginIds.flatMap((id) => pagePlugins.find((plugin) => plugin.manifest.id === id) ?? []);
   const pages: SettingsPages = {
     core: coreSections.map((section) => section.id),
     plugins: new Set(pagePlugins.map((plugin): SettingsSectionId => `plugin:${plugin.manifest.id}`)),
+    pinned: pinnedPlugins.map((plugin) => `plugin:${plugin.manifest.id}` as const),
   };
+  const railEntries: RailEntry[] = [
+    ...coreSections.map((section) => ({
+      key: section.id,
+      label: t(`sections.${section.id}`),
+      icon: section.icon,
+      pinned: false,
+    })),
+    ...pinnedPlugins.map((plugin) => ({
+      key: `plugin:${plugin.manifest.id}` as const,
+      label: pluginDisplayName(plugin.manifest),
+      icon: PuzzlePiece,
+      pinned: true,
+    })),
+  ];
+  /** The first pinned entry opens its own group, set off by a rule. */
+  const startsPinnedGroup = (index: number) => railEntries[index]!.pinned && !railEntries[index - 1]?.pinned;
   /** The page a navigation target shows right now (a vanished plugin page shows Plugins). */
   function pageFor(section: SettingsSectionId): SettingsPageEntry {
     const resolved = resolveSettingsSection(pages, section);
@@ -169,7 +193,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   );
   const phonePage = phoneNavigation.section === null ? null : pageFor(phoneNavigation.section);
   const phoneKey = phonePage ? pageKey(phonePage) : null;
-  const phoneParent = phoneKey ? parentSettingsSection(phoneKey) : null;
+  const phoneParent = phoneKey ? parentSettingsSection(pages, phoneKey) : null;
   function setPhoneSection(section: SettingsSectionId | null, source: DomainActor = "user") {
     // Only climbing back to the parent reads as backward; the section list
     // has its own return motion (`returnedFromPanelRef`).
@@ -325,10 +349,10 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     if (currentSection) workspace.acknowledge("settings", workspaceToken);
   }, [currentSection, workspaceToken]);
 
-  // The rail marks the active page's top-level section — Plugins while one of
-  // its plugin pages is open.
-  const railSection = railSettingsSection(activeKey);
-  const railIndex = coreSections.findIndex((section) => section.id === railSection);
+  // The rail marks the active page's top-level entry — Plugins while one of
+  // its unpinned plugin pages is open.
+  const railSection = railSettingsSection(pages, activeKey);
+  const railIndex = railEntries.findIndex((entry) => entry.key === railSection);
 
   // Every page opens at its top. The viewport outlives page switches, so it
   // would otherwise carry the previous page's offset — opening a plugin from
@@ -357,7 +381,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   /** A plugin page's way back up: return to Plugins and keep focus on its rail item. */
   function returnToPluginsPage() {
     selectSection(PLUGIN_PAGES_PARENT);
-    itemRefs.current[coreSections.findIndex((section) => section.id === PLUGIN_PAGES_PARENT)]?.focus();
+    itemRefs.current[railEntries.findIndex((entry) => entry.key === PLUGIN_PAGES_PARENT)]?.focus();
   }
 
   if (!isPresent) return null;
@@ -437,20 +461,21 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
                   returnedFromPanelRef.current && "ra-motion-tab-panel-in-backward",
                 )}
               >
-                {coreSections.map((section) => {
-                  const EntryIcon = section.icon;
+                {railEntries.map((entry, index) => {
+                  const EntryIcon = entry.icon;
                   return (
                     // oxlint-disable-next-line react/forbid-elements -- full-width phone section row (icon, title, chevron); Button has no list-row form
                     <button
-                      key={section.id}
+                      key={entry.key}
                       type="button"
-                      onClick={() => setPhoneSection(section.id)}
-                      className="flex items-center gap-3 border-b border-border/50 px-5 py-3.5 text-left transition-colors active:bg-fill"
+                      onClick={() => setPhoneSection(entry.key)}
+                      className={cn(
+                        "flex items-center gap-3 border-b border-border/50 px-5 py-3.5 text-left transition-colors active:bg-fill",
+                        startsPinnedGroup(index) && "mt-3 border-t",
+                      )}
                     >
                       <EntryIcon size={18} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />
-                      <span className="min-w-0 flex-1 truncate font-sans text-sm text-fg">
-                        {t(`sections.${section.id}`)}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate font-sans text-sm text-fg">{entry.label}</span>
                       <CaretRight size={14} weight="regular" aria-hidden="true" className="shrink-0 text-fg-subtle" />
                     </button>
                   );
@@ -503,29 +528,31 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
             />
           )}
 
-          {coreSections.map((section, index) => {
+          {railEntries.map((entry, index) => {
             const active = index === railIndex;
-            const EntryIcon = section.icon;
+            const EntryIcon = entry.icon;
             return (
-              // oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current
-              <button
-                key={section.id}
-                ref={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-                type="button"
-                // On one of its sub-pages the section is the current location's
-                // ancestor rather than the page itself.
-                aria-current={active ? (section.id === activeKey ? "page" : "true") : undefined}
-                onClick={() => selectSection(section.id)}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-control px-3 py-2 text-left font-sans text-sm transition-colors",
-                  active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
-                )}
-              >
-                <EntryIcon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{t(`sections.${section.id}`)}</span>
-              </button>
+              <Fragment key={entry.key}>
+                {startsPinnedGroup(index) && <Divider className="mx-3 my-1.5 shrink-0 border-border/70" />}
+                {/* oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current */}
+                <button
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                  type="button"
+                  // On one of its sub-pages the section is the current location's
+                  // ancestor rather than the page itself.
+                  aria-current={active ? (entry.key === activeKey ? "page" : "true") : undefined}
+                  onClick={() => selectSection(entry.key)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-control px-3 py-2 text-left font-sans text-sm transition-colors",
+                    active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
+                  )}
+                >
+                  <EntryIcon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                </button>
+              </Fragment>
             );
           })}
         </nav>
@@ -544,7 +571,12 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
               key={activeKey}
               className={direction === "forward" ? "ra-motion-tab-panel-in-forward" : "ra-motion-tab-panel-in-backward"}
             >
-              {renderPage(activePage, { label: t(`sections.${PLUGIN_PAGES_PARENT}`), onSelect: returnToPluginsPage })}
+              {renderPage(
+                activePage,
+                parentSettingsSection(pages, activeKey)
+                  ? { label: t(`sections.${PLUGIN_PAGES_PARENT}`), onSelect: returnToPluginsPage }
+                  : undefined,
+              )}
             </div>
           </ScrollArea>
         </div>

@@ -107,3 +107,55 @@ test("a page a plugin requests is published as the plugin's doing, not a fresh u
   await act(async () => root.unmount());
   container.remove();
 });
+
+test("a pinned plugin's page is listed after the core sections and opens at the top level", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { installedPluginsAtom } = await import("../plugins/state/plugin-store");
+  const { stampEventCause } = await import("@/platform/domain-actor");
+  const { initI18n } = await import("@/i18n");
+  await initI18n("en");
+  dom.window.localStorage.setItem("read-aware-plugins-pinned-settings", JSON.stringify(["tts"]));
+  const store = createStore();
+  store.set(
+    installedPluginsAtom,
+    stampEventCause([
+      {
+        manifest: { id: "tts", name: "Text to Speech", version: "1.0.0", description: "Reads the book aloud." },
+        enabled: false,
+        builtin: true,
+      } as never,
+    ]),
+  );
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      createElement(
+        Provider,
+        { store },
+        createElement(ToastProvider, null, createElement(SettingsDialog, { open: true, onClose() {} })),
+      ),
+    ),
+  );
+  const doc = container.ownerDocument;
+  const rows = () => [...doc.querySelectorAll("nav button")].map((button) => button.textContent);
+  // The account sits with the data it syncs; the pinned page closes the list.
+  expect(rows().slice(-4)).toEqual(["Account", "Data & Sync", "About", "Text to Speech"]);
+
+  // Opened from the list it is a top-level page: back returns to the list, not to Plugins.
+  await act(async () => [...doc.querySelectorAll<HTMLButtonElement>("nav button")].at(-1)!.click());
+  const back = () => doc.querySelector<HTMLButtonElement>("[role=dialog] button")!.getAttribute("aria-label");
+  expect(back()).toBe("Settings");
+
+  // Unpinning puts the page back under Plugins, and the list loses it.
+  const pin = doc.querySelector<HTMLButtonElement>("button[aria-label='Pin to the Settings menu']")!;
+  expect(pin.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => pin.click());
+  expect(JSON.parse(dom.window.localStorage.getItem("read-aware-plugins-pinned-settings")!)).toEqual([]);
+  expect(pin.getAttribute("aria-pressed")).toBe("false");
+  expect(back()).toBe("Plugins");
+  await act(async () => root.unmount());
+  container.remove();
+  dom.window.localStorage.removeItem("read-aware-plugins-pinned-settings");
+});

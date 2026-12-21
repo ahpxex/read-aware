@@ -45,6 +45,7 @@ import {
   setInstalledPlugins,
   updateInstalledPlugin,
 } from "../state/plugin-store";
+import { forgetPluginSettingsPin } from "../lib/pinned-plugin-settings";
 import { contributionKey } from "../lib/plugin-types";
 import { pluginNameText } from "@/i18n/plugin-text";
 import { toPluginRef } from "../lib/plugin-theme";
@@ -829,6 +830,7 @@ export async function uninstallPlugin(id: string, origin: DomainActor = "user"):
     });
     forgetPluginEnabled(id, origin);
     forgetPluginInstallSource(id, origin);
+    await forgetPluginSettingsPin(id, origin);
     await forgetPluginBookAccess(id, origin);
     setInstalledPlugins(
       getInstalled().filter((entry) => entry.manifest.id !== id),

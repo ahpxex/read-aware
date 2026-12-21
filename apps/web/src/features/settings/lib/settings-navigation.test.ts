@@ -4,6 +4,7 @@ import {
   hasSettingsPage,
   isForwardSettingsMove,
   parentSettingsSection,
+  railSettingsEntries,
   railSettingsSection,
   resolveSettingsSection,
   type SettingsPages,
@@ -12,6 +13,7 @@ import {
 const pages: SettingsPages = {
   core: ["general", "reading", "ai", "plugins", "appearance", "about"],
   plugins: new Set<SettingsSectionId>(["plugin:webdav-sync", "plugin:tts"]),
+  pinned: [],
 };
 
 describe("settings navigation", () => {
@@ -33,10 +35,10 @@ describe("settings navigation", () => {
   });
 
   it("nests plugin pages under Plugins and keeps core sections top-level", () => {
-    expect(parentSettingsSection("plugin:tts")).toBe("plugins");
-    expect(parentSettingsSection("plugins")).toBeNull();
-    expect(railSettingsSection("plugin:tts")).toBe("plugins");
-    expect(railSettingsSection("about")).toBe("about");
+    expect(parentSettingsSection(pages, "plugin:tts")).toBe("plugins");
+    expect(parentSettingsSection(pages, "plugins")).toBeNull();
+    expect(railSettingsSection(pages, "plugin:tts")).toBe("plugins");
+    expect(railSettingsSection(pages, "about")).toBe("about");
   });
 
   it("reads into a plugin page as forward and back up to Plugins as backward", () => {
@@ -45,5 +47,24 @@ describe("settings navigation", () => {
     // Rail order still decides between top-level sections, from a sub-page too.
     expect(isForwardSettingsMove(pages, "plugin:tts", "appearance")).toBe(true);
     expect(isForwardSettingsMove(pages, "plugin:tts", "ai")).toBe(false);
+  });
+
+  describe("with a plugin page pinned", () => {
+    const pinned: SettingsPages = { ...pages, pinned: ["plugin:tts"] };
+
+    it("lists the pinned page after the core sections, at the top level", () => {
+      expect(railSettingsEntries(pinned)).toEqual([...pages.core, "plugin:tts"]);
+      expect(parentSettingsSection(pinned, "plugin:tts")).toBeNull();
+      expect(railSettingsSection(pinned, "plugin:tts")).toBe("plugin:tts");
+      // An unpinned plugin page stays under Plugins.
+      expect(parentSettingsSection(pinned, "plugin:webdav-sync")).toBe("plugins");
+    });
+
+    it("orders moves by the rail, the pinned group last", () => {
+      expect(isForwardSettingsMove(pinned, "about", "plugin:tts")).toBe(true);
+      expect(isForwardSettingsMove(pinned, "plugin:tts", "general")).toBe(false);
+      // Plugins' own nested page still sits just after Plugins.
+      expect(isForwardSettingsMove(pinned, "plugin:webdav-sync", "plugin:tts")).toBe(true);
+    });
   });
 });

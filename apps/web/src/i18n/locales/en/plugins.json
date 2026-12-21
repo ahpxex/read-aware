@@ -92,6 +92,9 @@
     },
     "enabledLabel": "Enable {{name}}",
     "notRunning": "Not running — open for details",
+    "pinToRail": "Pin to the Settings menu",
+    "unpinFromRail": "Unpin from the Settings menu",
+    "pinFailed": "Couldn't change the pin",
     "permissions": "Permissions",
     "noPermissions": "No extra permissions",
     "settingsAccess": {

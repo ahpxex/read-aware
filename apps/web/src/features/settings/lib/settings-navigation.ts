@@ -1,23 +1,34 @@
 /**
  * The settings dialog's page hierarchy. Core sections are the top level (the
  * desktop rail and the phone section list); each installed plugin has a page
- * one level below Plugins, reached from its row there. Plugin pages stay deep-linkable as `plugin:<id>` — only their
- * place in the navigation is nested — so the workspace contract is unchanged.
+ * one level below Plugins, reached from its row there. A plugin page the
+ * reader pinned is top-level too, listed after the core sections in pin order.
+ * Plugin pages stay deep-linkable as `plugin:<id>` — only their place in the
+ * navigation changes — so the workspace contract is unchanged.
  */
 import type { CoreSettingsSectionId, SettingsSectionId } from "@/state/ui";
 
-/** The core section every plugin settings page sits under. */
+/** The core section every unpinned plugin settings page sits under. */
 export const PLUGIN_PAGES_PARENT: CoreSettingsSectionId = "plugins";
+
+export type PluginSettingsSectionId = `plugin:${string}`;
 
 export type SettingsPages = {
   /** Core sections available on this platform, in rail order. */
   core: readonly CoreSettingsSectionId[];
   /** `plugin:<id>` keys of the plugin settings pages currently present. */
   plugins: ReadonlySet<SettingsSectionId>;
+  /** The present plugin pages pinned to the rail, in rail order. */
+  pinned: readonly PluginSettingsSectionId[];
 };
 
-export function isPluginSettingsSection(section: SettingsSectionId): section is `plugin:${string}` {
+export function isPluginSettingsSection(section: SettingsSectionId): section is PluginSettingsSectionId {
   return section.startsWith("plugin:");
+}
+
+/** The top-level entries, in rail order: the core sections, then the pinned plugin pages. */
+export function railSettingsEntries(pages: SettingsPages): readonly SettingsSectionId[] {
+  return [...pages.core, ...pages.pinned];
 }
 
 /** Whether `section` names a page that exists right now. */
@@ -29,8 +40,8 @@ export function hasSettingsPage(pages: SettingsPages, section: SettingsSectionId
 
 /**
  * The page a navigation target shows. A plugin page that went away (the
- * plugin was uninstalled) falls back to its parent, Plugins; an unavailable
- * core section falls back to the first.
+ * plugin was uninstalled) falls back to Plugins; an unavailable core section
+ * falls back to the first.
  */
 export function resolveSettingsSection(pages: SettingsPages, section: SettingsSectionId): SettingsSectionId {
   if (hasSettingsPage(pages, section)) return section;
@@ -38,14 +49,14 @@ export function resolveSettingsSection(pages: SettingsPages, section: SettingsSe
   return pages.core[0] ?? PLUGIN_PAGES_PARENT;
 }
 
-/** The page one level up, or `null` for a top-level core section. */
-export function parentSettingsSection(section: SettingsSectionId): CoreSettingsSectionId | null {
-  return isPluginSettingsSection(section) ? PLUGIN_PAGES_PARENT : null;
+/** The page one level up, or `null` for a top-level page (a core section or a pinned plugin page). */
+export function parentSettingsSection(pages: SettingsPages, section: SettingsSectionId): CoreSettingsSectionId | null {
+  return isPluginSettingsSection(section) && !pages.pinned.includes(section) ? PLUGIN_PAGES_PARENT : null;
 }
 
-/** The top-level section that represents `section` in the rail. */
-export function railSettingsSection(section: SettingsSectionId): CoreSettingsSectionId {
-  return parentSettingsSection(section) ?? (section as CoreSettingsSectionId);
+/** The top-level entry that represents `section` in the rail. */
+export function railSettingsSection(pages: SettingsPages, section: SettingsSectionId): SettingsSectionId {
+  return parentSettingsSection(pages, section) ?? section;
 }
 
 /**
@@ -53,7 +64,8 @@ export function railSettingsSection(section: SettingsSectionId): CoreSettingsSec
  * or into a page from its parent. Going back up to the parent is backward.
  */
 export function isForwardSettingsMove(pages: SettingsPages, from: SettingsSectionId, to: SettingsSectionId): boolean {
+  const rail = railSettingsEntries(pages);
   const position = (section: SettingsSectionId) =>
-    pages.core.indexOf(railSettingsSection(section)) + (parentSettingsSection(section) ? 0.5 : 0);
+    rail.indexOf(railSettingsSection(pages, section)) + (parentSettingsSection(pages, section) ? 0.5 : 0);
   return position(to) > position(from);
 }

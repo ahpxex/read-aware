@@ -29,6 +29,8 @@ export {
   textUnitReaderModeAtom,
 } from "./state/plugin-store";
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
+// A plugin's settings page can be pinned to the Settings rail.
+export { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "./lib/pinned-plugin-settings";
 // Settings → Reminders names the plugin that set a reminder.
 export { installedPluginsAtom } from "./state/plugin-store";
 

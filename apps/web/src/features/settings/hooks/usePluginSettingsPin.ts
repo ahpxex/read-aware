@@ -5,7 +5,7 @@ import { useTranslation } from "@/i18n";
 import { causalActor } from "@/platform/domain-actor";
 import { IpcError } from "@/platform/ipc";
 import { createLogger } from "@/platform/logger";
-import { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "@/features/plugins/lib/pinned-plugin-settings";
+import { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "@/features/plugins";
 
 const log = createLogger("settings");
 

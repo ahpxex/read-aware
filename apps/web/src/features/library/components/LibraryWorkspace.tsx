@@ -77,7 +77,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   const { t } = useTranslation(["shelf", "common"]);
   const shelfView = useAtomValue(shelfViewAtom);
   const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
-  const { active, ids, selectedIds, enter, exit, clear, toggle, selectAll } = useShelfSelection();
+  const { active, ids, selectedIds, enter, exit, clear, toggle, selectAll } = useShelfSelection(books);
   const [showPendingBooks, setShowPendingBooks] = useState(false);
   const bookDragActive = useShelfBookDrag();
   // A drop on "new collection" / "remove", or a book menu's "Add to

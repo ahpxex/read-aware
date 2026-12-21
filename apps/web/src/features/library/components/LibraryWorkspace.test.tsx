@@ -10,6 +10,7 @@ import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
 import { useLibraryController } from "../hooks/useLibraryController";
@@ -174,6 +175,50 @@ test("removed books whose files stay behind are counted in the notice", async ()
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("The 2 books were removed, but local file cleanup did not finish.");
+});
+
+test("a selected book removed elsewhere leaves the selection, so the toolbar counts and removes only what is still there", async () => {
+  const store = storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("persuasion", "Persuasion")]);
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Info about Emma" });
+  await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
+  expect(await app.screen.findByText("2 selected")).toBeDefined();
+
+  // Another device removes Emma; the change syncs in and the shelf reads it.
+  store.books = [row("walden", "Walden"), row("persuasion", "Persuasion")];
+  await act(async () => emitAppEvent("library-changed", {}, "system"));
+  await eventually(() => expect(app.screen.queryByRole("button", { name: "Info about Emma" }) === null).toBe(true));
+
+  expect(app.screen.getByText("1 selected")).toBeDefined();
+  await app.user.click(app.screen.getByRole("button", { name: "Remove selected" }));
+  expect(await app.screen.findByRole("dialog", { name: "Remove 1 book?" })).toBeDefined();
+  app.native.answer("commit_events", () => {
+    store.books = [row("persuasion", "Persuasion")];
+    return { appended: 1, applied: 1 };
+  });
+  app.native.answer("library_release_book_files", null);
+  app.native.answer("book_text_remove", null);
+  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+
+  await eventually(() => expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]));
+});
+
+test("after a selected book is removed elsewhere, the toolbar still offers to select the books left unselected", async () => {
+  const store = storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("persuasion", "Persuasion")]);
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Info about Emma" });
+  await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
+
+  store.books = [row("walden", "Walden"), row("persuasion", "Persuasion")];
+  await act(async () => emitAppEvent("library-changed", {}, "system"));
+  await eventually(() => expect(app.screen.queryByRole("button", { name: "Info about Emma" }) === null).toBe(true));
+
+  // Two books on the shelf, one of them selected: not all of them.
+  await app.user.click(app.screen.getByRole("button", { name: "Select all" }));
+  expect(app.screen.getByText("2 selected")).toBeDefined();
+  expect(app.screen.getByRole("button", { name: "Clear" })).toBeDefined();
 });
 
 const philosophy: Collection = {

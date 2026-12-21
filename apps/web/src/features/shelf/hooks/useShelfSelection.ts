@@ -16,10 +16,17 @@ export function useEnterShelfSelection() {
  * Shelf multi-select state for batch management. Backed by a single ephemeral
  * atom so the header's "Select books" action (which enters selection) and the shelf
  * surfaces (which toggle and act on it) stay in sync without prop drilling.
+ *
+ * The selection is of `books`, the library's books: one removed while selected
+ * (on another device, say) is no longer counted, acted on or dragged.
  */
-export function useShelfSelection() {
+export function useShelfSelection(books: readonly { id: string }[]) {
   const [selection, setSelection] = useAtom(shelfSelectionAtom);
-  const { active, ids } = selection;
+  const { active } = selection;
+  const ids = useMemo(() => {
+    const present = new Set(books.map((book) => book.id));
+    return selection.ids.filter((id) => present.has(id));
+  }, [books, selection.ids]);
 
   const selectedIds = useMemo(() => new Set(ids), [ids]);
 

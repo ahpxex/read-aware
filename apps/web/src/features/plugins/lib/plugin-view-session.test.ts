@@ -705,3 +705,56 @@ test("a nested dialog takes its width from the view it opens with, not from late
   );
   expect(f.session.getSnapshot().dialog?.size).toBe("standard");
 });
+
+test("a page writes its forms' pending edits before an action, Back or closing its dialog leaves it, and not on a live refresh", async () => {
+  const f = fixture();
+  const writes: string[] = [];
+  const formPage = (title: string): PluginDetailView => ({
+    kind: "detail",
+    title,
+    content: [
+      {
+        kind: "form",
+        submitMode: "change",
+        fields: [{ kind: "text", id: "title", label: "Title" }],
+        onSubmit: () => {},
+      },
+    ],
+    actions: [],
+  });
+  /** Stands in for a mounted write-through form waiting out its debounce. */
+  const pending = (session: PluginViewSession, name: string) => {
+    const frame = session.getSnapshot().stack.at(-1)!;
+    const form = (frame as PluginDetailView).content[0] as Extract<PluginView, { kind: "form" }>;
+    let waiting = true;
+    session
+      .getSnapshot()
+      .forms!.get(form)!
+      .onFlush(() => {
+        if (waiting) writes.push(name);
+        waiting = false;
+      });
+  };
+
+  f.session.setRoot(formPage("root"));
+  pending(f.session, "root");
+  // A live refresh keeps the drafts on the same page: nothing is written.
+  f.session.setRoot(formPage("root"));
+  expect(writes).toEqual([]);
+
+  await f.session.run(() => ({ view: formPage("pushed") }));
+  expect(writes).toEqual(["root"]);
+  pending(f.session, "pushed");
+  f.session.back();
+  expect(writes).toEqual(["root", "pushed"]);
+
+  // Background runs are the writes themselves and flush nothing.
+  await f.session.run(() => null, { background: true });
+  expect(writes).toEqual(["root", "pushed"]);
+
+  await f.session.run(() => ({ view: formPage("dialog") }), { presentation: "dialog" });
+  const child = f.session.getSnapshot().dialog!.session;
+  pending(child, "dialog");
+  f.session.closeDialog();
+  expect(writes).toEqual(["root", "pushed", "dialog"]);
+});

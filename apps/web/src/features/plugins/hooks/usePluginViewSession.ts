@@ -19,6 +19,13 @@ export function usePluginViewSession(
   useLayoutEffect(() => {
     if (!provided) session.setFormsLocked(formsLocked);
   }, [session, provided, formsLocked]);
+  // Unmounting leaves the page: its pending write-through edits go out first,
+  // while the session still runs them. Declared before the root effect, whose
+  // cleanup suspends the session; a new root alone keeps the drafts instead.
+  useLayoutEffect(() => {
+    if (provided) return;
+    return () => session.flushPendingForms();
+  }, [session, provided]);
   useLayoutEffect(() => {
     if (provided) return;
     session.resume();

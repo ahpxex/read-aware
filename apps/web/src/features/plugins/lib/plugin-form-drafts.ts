@@ -44,6 +44,7 @@ export class PluginFormDraft {
   private passwords = new Set<string>();
   private active = true;
   private listeners = new Set<() => void>();
+  private flushers = new Set<() => void>();
 
   constructor(fields: PluginFormField[]) {
     this.reconcile(fields);
@@ -53,6 +54,17 @@ export class PluginFormDraft {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+  /**
+   * A write-through form registers how to write what it still holds back
+   * (its debounced edit), so the frame can write it before leaving.
+   */
+  onFlush = (flush: () => void): (() => void) => {
+    this.flushers.add(flush);
+    return () => this.flushers.delete(flush);
+  };
+  flushPending(): void {
+    for (const flush of [...this.flushers]) flush();
+  }
   private publish(values: PluginFormValues): void {
     if (
       Object.keys(values).length === Object.keys(this.values).length &&
@@ -112,6 +124,7 @@ export class PluginFormDraft {
     this.passwords.clear();
     this.publish({});
     this.listeners.clear();
+    this.flushers.clear();
   }
 }
 
@@ -152,6 +165,10 @@ export class PluginFormDrafts {
   }
   hide(): void {
     for (const draft of this.drafts.values()) draft.hide();
+  }
+  /** Writes every write-through edit still waiting out its debounce. */
+  flushPending(): void {
+    for (const draft of this.drafts.values()) draft.flushPending();
   }
   dispose(): void {
     this.active = false;

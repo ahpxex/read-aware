@@ -69,6 +69,9 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
       });
     },
   });
+  // The frame writes a pending edit before it runs an action or is left, while
+  // it is still the page the edit belongs to: an unmount flush comes too late.
+  useEffect(() => (reactive ? draft.onFlush(flush) : undefined), [draft, flush, reactive]);
   // Edits held by a lock are written the moment it lifts, by the view the host
   // built after it — Connect, enabled in the same commit, then opens on them.
   const wasLocked = useRef(locked);

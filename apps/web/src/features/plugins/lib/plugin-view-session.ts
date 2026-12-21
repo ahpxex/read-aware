@@ -267,7 +267,18 @@ export class PluginViewSession {
   disposeIfSuspended(epoch: number): void {
     if (!this.active && this.epoch === epoch) this.dispose();
   }
+  /**
+   * A write-through form debounces its edits; the frame writes them while it
+   * is still the top page, before an action, Back or unmounting replaces it.
+   * Later, `runFrom` would rightly refuse them as a stale page's. A new root
+   * (a live refresh) keeps the frame's drafts, so it writes nothing here.
+   */
+  flushPendingForms(): void {
+    if (this.active) this.frames.at(-1)?.forms.flushPending();
+  }
   dispose(reason: PluginViewCloseReason = "unmounted"): void {
+    // A dialog's session closes here while still running.
+    this.flushPendingForms();
     this.suspend();
     this.root = undefined;
     this.closeDialog(false, reason);
@@ -286,6 +297,7 @@ export class PluginViewSession {
   }
   back = (): void => {
     if (!this.active || this.frames.length < 2) return;
+    this.flushPendingForms();
     this.epoch++;
     this.foreground.clear();
     this.closeDialog(false, "back");
@@ -363,6 +375,8 @@ export class PluginViewSession {
     options?: PluginResultOptions,
   ): Promise<PluginViewResult> => {
     if (!this.active || !this.frames.length) return null;
+    // A background run is itself such a write; anything else may navigate.
+    if (!options?.background) this.flushPendingForms();
     const source = this.frames.at(-1);
     const epoch = this.epoch;
     const request = ++this.nextRequest;

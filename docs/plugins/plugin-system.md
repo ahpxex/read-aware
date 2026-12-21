@@ -2329,6 +2329,13 @@ never truncated. Only fields visible when the form submits are checked, so a
 reminder's weekdays, shown only for a weekly repeat, do not block a one-off
 reminder. Before 1.15 only declared settings enforced `number` bounds.
 
+A write-through form (`submitMode: "change"`) debounces its edits. The host
+writes an edit still waiting before anything takes its page away: an action or
+item of the same page, Back, closing the dialog it is in, or leaving the
+surface. A switch turned and an action clicked straight after it therefore
+reach the plugin in that order. A live refresh of the page keeps the edit in
+its draft instead.
+
 Declared settings accept both kinds and `maxLength`, with the same rules on every
 write path. The manifest validator rejects an invalid date, bounds out of order,
 duplicate options, a `multiChoice` default naming an undeclared option, an

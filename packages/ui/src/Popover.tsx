@@ -74,6 +74,7 @@ export function Popover({
   const panelRef = useRef<HTMLDivElement>(null);
   const id = useId();
   const panelId = `${id}-panel`;
+  const triggerId = `${id}-trigger`;
 
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : internalOpen;
@@ -110,6 +111,7 @@ export function Popover({
   const triggerButton = (
     <button
       ref={triggerRef}
+      id={triggerId}
       type="button"
       aria-label={triggerLabel}
       disabled={triggerDisabled}
@@ -146,6 +148,8 @@ export function Popover({
             ref={panelRef}
             id={panelId}
             role="dialog"
+            // Named by what opened it: "Appearance", "More".
+            aria-labelledby={triggerId}
             className={cn(
               // The inset is a variable for surfaceBleedClassName; see Dialog.
               "min-h-0 min-w-[200px] max-w-full overflow-y-auto rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-[var(--ra-surface-inset)] [--ra-surface-inset:1rem]",

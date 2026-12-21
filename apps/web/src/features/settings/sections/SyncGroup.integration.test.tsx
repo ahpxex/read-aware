@@ -1,0 +1,171 @@
+/**
+ * What a signed-in reader sees of sync while it runs, as the desktop app
+ * shows it: the header's sync chip and its popover, the Status row of
+ * Settings → Data & Sync, and the app-wide notice a limit raises. Under them
+ * run the app's own scheduler, sync engine and relay client against the
+ * relay's own router (`installRelay`); only the native store is a stand-in
+ * (`installSyncDevice`). An outage is the relay's answer at its HTTP
+ * boundary (`relay.fault`), a cycle in progress a request held on its way
+ * (`relay.hold`).
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { getDefaultStore, useAtom } from "jotai";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
+import { installRelay, type Peer, type RelayRoute, type TestRelay } from "@tests/helpers/sync-relay";
+import { SyncLimitToast } from "@/components/SyncLimitToast";
+import { SyncIndicator } from "@/features/sync";
+import type { PlainEvent } from "@/platform/sync-envelope";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
+import { SettingsDialog } from "../SettingsDialog";
+
+let app: AppDom;
+let relay: TestRelay;
+let device: SyncDevice;
+
+beforeEach(async () => {
+  app = await installAppDom();
+  // The window starts with Settings closed, on no page in particular.
+  getDefaultStore().set(settingsOpenAtom, false);
+  getDefaultStore().set(settingsSectionRequestAtom, null);
+  relay = installRelay();
+  device = await installSyncDevice(app.native);
+  // The rest of Settings and the shell, which this suite does not exercise.
+  app.native
+    .answer("desktop_startup_enabled", false)
+    .answer("library_load", [])
+    .answer("plugin:path|resolve_directory", "/Users/reader/Library/Application Support/ReadAware")
+    .answer("ai_chat_list", [])
+    .answer("context_bundle_history", ({ query }: { query: { kind: string; scope: unknown } }) => ({
+      selector: { kind: query.kind, scope: query.scope },
+      items: [],
+      offset: 0,
+      nextOffset: null,
+      total: 0,
+      revision: `cbhist1:${"0".repeat(64)}`,
+    }));
+});
+afterEach(async () => {
+  relay.releaseHolds();
+  await device?.stop();
+  await app.cleanup();
+  relay.restore();
+});
+
+const EMAIL = "reader@example.com";
+
+/** The window's parts that speak about sync: the header's chip, the app-wide notices, Settings. */
+function Shell() {
+  const [open, setOpen] = useAtom(settingsOpenAtom);
+  return (
+    <>
+      <header>
+        <SyncIndicator />
+        {/* The header's settings button, as the app's header has it. */}
+        <button type="button" onClick={() => setOpen(true)}>
+          Settings
+        </button>
+      </header>
+      <SyncLimitToast />
+      <SettingsDialog open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** The reader's phone, which set the account up, and this device signed in to it at an earlier launch. */
+async function signedIn(): Promise<Peer> {
+  const phone = await relay.peer(EMAIL, "Reader's iPhone");
+  await phone.publishKeys("correct horse battery");
+  const own = await relay.peer(EMAIL, "Reader's MacBook Pro");
+  await device.signedInAs(phone, own.session);
+  return phone;
+}
+
+/** The app starts: the scheduler runs its first cycle, the window shows. */
+async function launch() {
+  await device.boot();
+  await app.render(<Shell />);
+}
+
+async function launchSignedIn(): Promise<Peer> {
+  const phone = await signedIn();
+  await launch();
+  return phone;
+}
+
+/** The app's own event pushes, not the doorbell's ticket under the same prefix. */
+const PUSH: RelayRoute = { method: "POST", path: /^\/v1\/events(\?|$)/ };
+const PULL: RelayRoute = { method: "GET", path: /^\/v1\/events(\?|$)/ };
+
+const note = (id: string, wallMs: number, deviceId = "device-mac"): PlainEvent => ({
+  id,
+  type: "shelf.created",
+  hlc: { wallMs, counter: 0, deviceId },
+  payload: { shelfId: id, name: `Shelf ${id}` },
+});
+
+const lastSynced = () => app.screen.findByText(/^Last synced /, undefined, { timeout: 3_000 });
+
+test("a sync run reads the same in the header and on Data & Sync, from sending to last synced", async () => {
+  device.queue(note("evt-1", 1_755_000_000_001));
+  device.queue(note("evt-2", 1_755_000_000_002));
+  const phone = await signedIn();
+  await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
+  const push = relay.hold(PUSH);
+  await launch();
+  await push.arrived;
+
+  // A cycle long enough to notice: the chip comes up, and its popover says
+  // what is moving and what still waits.
+  const chip = await app.screen.findByRole("button", { name: /Syncing/ }, { timeout: 2_000 });
+  await app.user.click(chip);
+  expect(await app.screen.findByText("Sending changes… 0 sent")).toBeDefined();
+  expect(await app.screen.findByText("Waiting to send: 2 changes, 0 files")).toBeDefined();
+
+  // The popover leads to the page that holds the details.
+  await app.user.click(app.screen.getByRole("button", { name: "Sync settings" }));
+  await app.screen.findByRole("heading", { name: "Data & Sync" });
+  const settings = app.within(app.screen.getByRole("dialog", { name: "Settings" }));
+  expect(await settings.findByText(/^Syncing… 0%/)).toBeDefined();
+  expect((settings.getByRole("button", { name: "Syncing…" }) as HTMLButtonElement).disabled).toBe(true);
+
+  push.release();
+
+  // Sent, then received from the other device, then done.
+  expect(await lastSynced()).toBeDefined();
+  expect(app.screen.queryByText(/Waiting to send/)).toBeNull();
+  expect((app.screen.getByRole("button", { name: "Sync now" }) as HTMLButtonElement).disabled).toBe(false);
+  expect([...device.pushed.keys()].sort()).toEqual(["evt-1", "evt-2"]);
+  expect(device.applied.map((event) => event.id)).toContain("evt-phone");
+  // The chip leaves once the run is over (after its minimum time on screen).
+  await eventually(() => expect(app.screen.queryByRole("button", { name: /Syncing/ })).toBeNull(), {
+    timeout: 3_000,
+  });
+}, 15_000);
+
+test("the header popover kept open through a run says what the run moved", async () => {
+  device.queue(note("evt-1", 1_755_000_000_001));
+  const phone = await signedIn();
+  await phone.push([
+    note("evt-a", 1_755_000_000_000, "device-phone"),
+    note("evt-b", 1_755_000_000_003, "device-phone"),
+  ]);
+  const pull = relay.hold(PULL);
+  await launch();
+  await pull.arrived;
+  await app.user.click(await app.screen.findByRole("button", { name: /Syncing/ }, { timeout: 2_000 }));
+  // Waiting on the relay's answer is part of receiving, not of the stage before.
+  expect(await app.screen.findByText("Receiving changes… 0 merged")).toBeDefined();
+  expect(app.screen.queryByText(/Transferring files/)).toBeNull();
+
+  pull.release();
+
+  // (What "received" counts includes this device's own change coming back
+  // with the pull; the sent count and the files are what the run moved.)
+  expect(
+    await app.screen.findByText(/^Last cycle: \d+ received · 1 sent · 0 files$/, undefined, { timeout: 3_000 }),
+  ).toBeDefined();
+  expect(device.applied.map((event) => event.id)).toEqual(expect.arrayContaining(["evt-a", "evt-b"]));
+  expect(app.screen.getByText(/^Last synced /)).toBeDefined();
+}, 15_000);

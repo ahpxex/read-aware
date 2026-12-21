@@ -608,6 +608,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         break;
       }
       after = batch[batch.length - 1].hlc;
+      // The phase is announced when a batch leaves, not after it landed: the
+      // surfaces narrating the cycle would otherwise still name the stage
+      // before (files) for as long as the relay takes to answer.
+      report({ phase: "push", pushed });
       const records: SealedEvent[] = [];
       for (const event of batch) {
         try {
@@ -669,6 +673,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     // O(pages × log). After the first replayed full page, switch to staging:
     // remaining pages enter the log untouched and ONE replay finishes the job.
     let staging = false;
+    // Announced before the first page is asked for, for the same reason as
+    // the push: waiting on the relay is part of receiving.
+    report({ phase: "pull", pulled: merged });
     try {
       for (;;) {
         const page = await relay.pullEvents(after, batchSize);

@@ -131,6 +131,32 @@ describe("the agent, with a model connected", () => {
     assert(request?.messages.some((message) => message.text.includes("Open the refactoring book for me."))).toBe(false);
   });
 
+  test("says a tool call failed, and why in its own words, instead of calling it done", async () => {
+    const question = "What is the book with id no-such-book about?";
+    const asks = turn(isLibrarian, question);
+    model.respond((request) => asks(request) && !hasToolResult(request, "get_book_overview"), {
+      toolCalls: [{ name: "get_book_overview", arguments: { bookId: "no-such-book" } }],
+    });
+    model.respond((request) => asks(request) && hasToolResult(request, "get_book_overview"), {
+      text: "I could not find that book on your shelf.",
+    });
+
+    await goTo(app, "Agent");
+    await startNewConversation(app);
+    await app.getByRole("textbox", { name: "Message" }).fill(question);
+    await app.getByRole("button", { name: "Send" }).click();
+    const main = app.getByRole("main");
+    await expect(main.getByRole("paragraph").filter({ hasText: "I could not find that book" })).toBeVisible();
+    // The model saw the tool's own error; the reader sees the app's words for it.
+    const answered = model.requests.filter(asks).at(-1);
+    assert(answered && toolResult(answered, "get_book_overview")).toContain("no-such-book");
+
+    await main.getByRole("button", { name: "1 tool call · 1 failed" }).click();
+    await main.getByRole("button", { name: "Looking up the book · Failed" }).click();
+    await expect(main.getByText("This step could not be completed.")).toBeVisible();
+    await expect(main.getByText(/unknown book/)).toHaveCount(0);
+  });
+
   test("remembers what the reader said in a later conversation", async () => {
     const statement = "I read on the train, so I like short chapters.";
     const memory = "The reader reads on the train and prefers short chapters.";

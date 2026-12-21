@@ -201,7 +201,8 @@ plus checks that no promise rejection is discarded without a log or a comment, t
 no caught failure's own text reaches a user-facing surface, that corners use the
 design system's named radii, that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
-(not `transform`), and that imports use the apps' path aliases.
+(not `transform`), that imports use the apps' path aliases, and that every built-in
+plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`).
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain
 pinned in `rust-toolchain.toml` (bump it together with the workflows' `toolchain:`).
 The Rust crates form one Cargo workspace at the repo root (build output in `target/`):

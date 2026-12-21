@@ -58,6 +58,10 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR
 `packages/agent/fixtures`；`refactoring.epub` 去掉了图片，书页里没有图。用例需要的图片由 `images.ts`
 当场生成，不在仓库里放二进制文件。
 
+内置插件（`src-tauri/src/plugin_bundled.rs` 嵌入的那些）各自带一个端到端测试文件
+`plugin-<id>.e2e.ts`，在运行的应用里走一遍它的主要流程。`bun run lint` 里的 `scripts/check-plugin-e2e.ts`
+检查这一点：新加的内置插件没有自己的文件、或文件里没有 `test(…)`，lint 就失败。
+
 | 文件 | 覆盖内容 |
 | --- | --- |
 | `shelf.e2e.ts` | 空书库的导入引导、主导航切换、空的阅读统计，未配置 API key 时 Agent 报错并能跳到 AI 设置 |

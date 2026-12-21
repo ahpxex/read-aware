@@ -44,7 +44,7 @@
     "translate": "bun packages/agent/src/translate-run.ts",
     "storybook": "turbo run storybook --filter=@read-aware/web",
     "build-storybook": "turbo run build-storybook --filter=@read-aware/web",
-    "lint": "oxlint && bun scripts/check-swallowed-rejections.ts && bun scripts/check-raw-error-text.ts && bun scripts/check-radius-classes.ts && bun scripts/check-transition-properties.ts && bun scripts/check-import-aliases.ts",
+    "lint": "oxlint && bun scripts/check-swallowed-rejections.ts && bun scripts/check-raw-error-text.ts && bun scripts/check-radius-classes.ts && bun scripts/check-transition-properties.ts && bun scripts/check-import-aliases.ts && bun scripts/check-plugin-e2e.ts",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint:deps": "turbo run lint:deps",

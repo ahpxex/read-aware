@@ -33,6 +33,7 @@ import { syncLoginTokenAtom } from "@/state/ui";
 import { useConnectSecret } from "../hooks/useConnectSecret";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
+import { signInLinkFailureKey } from "../lib/sync-failure-copy";
 import { ConnectSecretField } from "./ConnectSecretField";
 import { RecoveryKitStep } from "./RecoveryKitStep";
 
@@ -186,11 +187,13 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       secret.reset();
       setStep("token");
     } catch (error) {
+      // Another account operation is running; the button is disabled for it.
+      if (error instanceof SyncConnectionBusyError) return;
       log.error("magic link request failed", error);
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: t("syncConnect.signIn.sendFailed"),
+        description: t(signInLinkFailureKey(error)),
       });
     }
   };

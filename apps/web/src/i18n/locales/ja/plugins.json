@@ -98,6 +98,8 @@
       "cancel": "キャンセル"
     },
     "enabledLabel": "{{name}} を有効にする",
+    "enableFailed": "{{name}} をオンにできませんでした",
+    "disableFailed": "{{name}} をオフにできませんでした",
     "notRunning": "実行されていません — 開いて詳細を確認",
     "pinToRail": "設定メニューに固定",
     "unpinFromRail": "設定メニューから固定を解除",

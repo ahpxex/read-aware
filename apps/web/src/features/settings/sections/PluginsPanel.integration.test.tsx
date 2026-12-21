@@ -6,6 +6,7 @@
  * plugin's sandbox Worker stood in for.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
 import { localKV } from "@/platform/local-store";
@@ -13,7 +14,12 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
 import type { InstalledPlugin } from "@/features/plugins";
 import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
-import { initializePlugins, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
+import {
+  initializePlugins,
+  setPluginEnabled,
+  shutdownPlugins,
+  updatePluginBookAccess,
+} from "@/features/plugins/runtime/plugin-host";
 import { updatePluginsFromMarketplace } from "@/features/plugins/runtime/plugin-updates";
 import { installedPluginsAtom, pluginsListFailureAtom } from "@/features/plugins/state/plugin-store";
 import { PluginsPanel } from "./PluginsPanel";
@@ -160,4 +166,25 @@ test("turning a plugin back on while its turning off is still pending leaves it 
 
   await eventually(() => expect(sandboxes.running("word-count")).toBe(true));
   expect(toggle.getAttribute("aria-checked")).toBe("true");
+});
+
+test("a plugin the host cannot turn off right now stays on and says why", async () => {
+  const toggle = await installed(true);
+  // Running, as the app started it at boot.
+  await act(async () => {
+    await setPluginEnabled("word-count", true);
+  });
+  expect(sandboxes.running("word-count")).toBe(true);
+  // Its page is saving a narrower book grant: the old sandbox is being drained.
+  const draining = sandboxes.holdTerminate("word-count");
+  const narrowing = updatePluginBookAccess("word-count", { mode: "book", bookId: "book-1" });
+
+  await app.user.click(toggle);
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't turn off Word Count");
+  expect(toast.textContent).toContain("This plugin is being updated.");
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  draining();
+  await narrowing;
 });

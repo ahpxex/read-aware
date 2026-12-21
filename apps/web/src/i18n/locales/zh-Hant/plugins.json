@@ -98,6 +98,8 @@
       "cancel": "取消"
     },
     "enabledLabel": "啟用 {{name}}",
+    "enableFailed": "無法開啟 {{name}}",
+    "disableFailed": "無法關閉 {{name}}",
     "notRunning": "未在執行，點開查看詳情",
     "pinToRail": "釘選到設定選單",
     "unpinFromRail": "從設定選單取消釘選",

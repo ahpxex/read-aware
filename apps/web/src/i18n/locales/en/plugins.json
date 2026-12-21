@@ -92,6 +92,8 @@
       "cancel": "Cancel"
     },
     "enabledLabel": "Enable {{name}}",
+    "enableFailed": "Couldn't turn on {{name}}",
+    "disableFailed": "Couldn't turn off {{name}}",
     "notRunning": "Not running — open for details",
     "pinToRail": "Pin to the Settings menu",
     "unpinFromRail": "Unpin from the Settings menu",

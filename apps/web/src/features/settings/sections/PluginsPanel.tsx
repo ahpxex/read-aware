@@ -40,16 +40,13 @@ import {
   pluginTextVariants,
 } from "@/i18n/plugin-text";
 import { permissionNameKey } from "@/features/plugins/lib/plugin-types";
-import {
-  preparePluginInstall,
-  preparePluginZipInstall,
-  setPluginEnabled,
-} from "@/features/plugins/runtime/plugin-host";
+import { preparePluginInstall, preparePluginZipInstall } from "@/features/plugins/runtime/plugin-host";
 import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
 import { createLogger } from "@/platform/logger";
 import { describePluginInstallFailure, useInstalledPluginsListing } from "@/features/plugins";
 import { SettingsPage } from "../components/SettingsPage";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
+import { usePluginEnabledToggle } from "../hooks/usePluginEnabledToggle";
 
 const log = createLogger("plugins");
 
@@ -59,6 +56,7 @@ export function PluginsPanel() {
   const { toast } = useToast();
   const installed = useAtomValue(installedPluginsAtom);
   const listing = useInstalledPluginsListing();
+  const setEnabled = usePluginEnabledToggle();
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const [activeTab, setActiveTab] = useState(0);
@@ -180,7 +178,7 @@ export function PluginsPanel() {
                   <Toggle
                     aria-label={t("settings.enabledLabel", { name: pluginDisplayName(manifest) })}
                     checked={plugin.enabled}
-                    onChange={(enabled) => void setPluginEnabled(manifest.id, enabled)}
+                    onChange={(enabled) => setEnabled(plugin, enabled)}
                   />
                 }
               />

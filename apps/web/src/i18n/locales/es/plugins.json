@@ -98,6 +98,8 @@
       "cancel": "Cancelar"
     },
     "enabledLabel": "Activar {{name}}",
+    "enableFailed": "No se pudo activar {{name}}",
+    "disableFailed": "No se pudo desactivar {{name}}",
     "notRunning": "No se está ejecutando: abre para ver los detalles",
     "pinToRail": "Fijar en el menú de Ajustes",
     "unpinFromRail": "Quitar del menú de Ajustes",

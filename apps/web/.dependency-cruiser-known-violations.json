@@ -6568,24 +6568,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/domain/settings/catalog.ts",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "@/features/update/lib/update-channel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/domain/settings/content-preferences.ts",
     "to": "src/features/annotations/lib/annotation-prefs.ts",
     "unresolvedTo": "@/features/annotations/lib/annotation-prefs",
@@ -6742,23 +6724,6 @@
     "from": "src/domain/settings/domain.ts",
     "to": "src/features/settings/state/shortcut-state.ts",
     "unresolvedTo": "@/features/settings/state/shortcut-state",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/domain.ts",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -7080,23 +7045,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/domain/settings/observation-sources.ts",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "@/features/update/lib/update-channel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/ai/lib/ai-config.ts",
     "unresolvedTo": "@/features/ai/lib/ai-config",
@@ -7304,23 +7252,6 @@
     "from": "src/domain/settings/persistence.ts",
     "to": "src/features/shelf/lib/shelf-view.ts",
     "unresolvedTo": "@/features/shelf/lib/shelf-view",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/domain/settings/persistence.ts",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "@/features/update/lib/update-channel",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -7550,20 +7481,6 @@
     "from": "src/services/maintenance.ts",
     "to": "src/features/update/lib/software-update-runtime.ts",
     "unresolvedTo": "../features/update/lib/software-update-runtime",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "lower-layers-not-to-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/services/maintenance.ts",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "../features/update/lib/update-channel",
     "dependencyTypes": [
       "local",
       "import"

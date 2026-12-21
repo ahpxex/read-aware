@@ -16,7 +16,7 @@ import { READER_LANGUAGES_KEY } from "@/features/settings/lib/reader-languages";
 import { setLocalKVBatch } from "@/platform/local-store";
 import { CONTENT_TYPOGRAPHY_KEY } from "@/features/settings/lib/content-typography";
 import { DEFAULT_COLOR_KEY } from "@/features/annotations/lib/annotation-prefs";
-import { CHANNEL_KV_KEY } from "@/features/update/lib/update-channel";
+import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import type { SettingsDraft } from "./catalog-runtime";
 import { AppError, type SettingsQueryTarget } from "@read-aware/core";
 import type { SettingsDomain } from "./domain";

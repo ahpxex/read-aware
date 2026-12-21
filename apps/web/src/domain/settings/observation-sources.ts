@@ -17,7 +17,7 @@ import { READER_OVERRIDES_KEY } from "@/features/settings/lib/reader-overrides";
 import { READER_LANGUAGES_KEY } from "@/features/settings/lib/reader-languages";
 import { CONTENT_TYPOGRAPHY_KEY } from "@/features/settings/lib/content-typography";
 import { DEFAULT_COLOR_KEY } from "@/features/annotations/lib/annotation-prefs";
-import { CHANNEL_KV_KEY } from "@/features/update/lib/update-channel";
+import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import {
   headerActionsAtom,
   installedPluginsAtom,

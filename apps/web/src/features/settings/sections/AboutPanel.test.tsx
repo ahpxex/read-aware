@@ -11,7 +11,7 @@ import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
-import { CHANNEL_KV_KEY } from "@/features/update/lib/update-channel";
+import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { AboutPanel } from "./AboutPanel";
 

@@ -1,7 +1,7 @@
 import { isAndroid, isMobileOS, isTauri } from "@/platform/environment";
 import { isDevBundle } from "@/platform/app-identity";
-import { betaManifestUrl } from "./update-channel";
-import { getUpdateChannel } from "./update-channel";
+import { betaManifestUrl } from "@/platform/update-channel";
+import { getUpdateChannel } from "@/platform/update-channel";
 import { invoke } from "@/platform/ipc";
 import { AppError, ERR_UPDATE_NOT_READY, ERR_UPDATE_UNAVAILABLE } from "@read-aware/core";
 

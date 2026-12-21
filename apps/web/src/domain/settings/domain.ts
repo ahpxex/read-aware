@@ -58,7 +58,7 @@ import { commitSettingsDraft, settingsDraftEntries } from "./persistence";
 import { localKV } from "@/platform/local-store";
 import { afterSettingsWrites, initializeSettingsObservation, settingsObservation } from "./observation-sources";
 import { getDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
-import { getUpdateChannel } from "@/features/update/lib/update-channel";
+import { getUpdateChannel } from "@/platform/update-channel";
 import { shortcutEnvironmentAtom } from "@/features/settings/state/shortcut-state";
 import { applySettingChangesToDraft, settingsSnapshotFromDraft, type SettingsDraft } from "./catalog-runtime";
 import { settled } from "@/platform/write-settlement";

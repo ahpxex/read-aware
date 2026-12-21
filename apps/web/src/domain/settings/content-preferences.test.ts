@@ -11,7 +11,7 @@ import {
 import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
 import { DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
 import { getDefaultMarkColor, setDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
-import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/features/update/lib/update-channel";
+import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
 
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });

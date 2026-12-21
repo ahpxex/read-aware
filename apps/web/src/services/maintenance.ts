@@ -2,7 +2,7 @@ import { stampEventCause } from "../platform/domain-actor";
 import { getDefaultStore } from "jotai";
 import { softwareUpdateAtom } from "../features/update/state/software-update";
 import { softwareUpdater } from "../features/update/lib/software-update-runtime";
-import { subscribeUpdateChannel } from "../features/update/lib/update-channel";
+import { subscribeUpdateChannel } from "@/platform/update-channel";
 import { createLogger } from "../platform/logger";
 import { HostMaintenanceService } from "./maintenance-controller";
 import { workspace } from "./workspace";

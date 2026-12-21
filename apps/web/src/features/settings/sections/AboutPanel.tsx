@@ -12,14 +12,8 @@ import {
   siteBaseUrl,
 } from "@/platform/site-url";
 import { Trans, useTranslation } from "@/i18n";
-import {
-  describeUpdateFailure,
-  getUpdateChannel,
-  setUpdateChannel,
-  subscribeUpdateChannel,
-  useSoftwareUpdate,
-  versionCodename,
-} from "@/features/update";
+import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
+import { describeUpdateFailure, useSoftwareUpdate, versionCodename } from "@/features/update";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";

@@ -12,7 +12,7 @@ import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useSoftwareUpdate } from "../hooks/useSoftwareUpdate";
-import { CHANNEL_KV_KEY } from "../lib/update-channel";
+import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import { softwareUpdateAtom } from "../state/software-update";
 import { UpdateIndicator } from "./UpdateIndicator";
 

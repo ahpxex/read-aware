@@ -8,7 +8,7 @@ import {
   readCurrentAppVersion,
 } from "./software-update";
 import { SoftwareUpdateController } from "./software-update-controller";
-import { getUpdateChannel, subscribeUpdateChannel } from "./update-channel";
+import { getUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
 
 const store = getDefaultStore(),
   log = createLogger("update");

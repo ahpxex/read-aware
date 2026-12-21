@@ -54,7 +54,7 @@ import {
 } from "@/features/menus/state/menu-config";
 import type { AgentPluginSettings } from "@/features/plugins/lib/plugin-settings";
 import type { ContentTypographySettings } from "@/features/settings/lib/content-typography";
-import type { UpdateChannel } from "@/features/update/lib/update-channel";
+import type { UpdateChannel } from "@/platform/update-channel";
 import type { Highlight } from "@/features/annotations/lib/annotation-types";
 import { contentPreferenceDefinitions } from "./content-preferences";
 import type { ShelfView } from "@/features/shelf/lib/shelf-view";

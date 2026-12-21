@@ -276,8 +276,51 @@ fn checked_tag(name: &str) -> Result<String, CommandError> {
     Ok(name)
 }
 
+/// A local `book.tagsChanged` may not grow a book past `TAGS_PER_BOOK` tags.
+///
+/// This is a rule for the writer, checked when this device commits, not a
+/// payload check the replay repeats: two devices may each tag a book within
+/// the limit and together exceed it, as a merge of two records may, and the
+/// union of what they wrote is what every device keeps. Refusing it on replay
+/// would leave a valid event dormant and drop its other tags and removals.
+pub fn validate_local_tags(
+    tx: &Transaction<'_>,
+    event: &super::EventRow,
+) -> Result<(), CommandError> {
+    if event.event_type != "book.tagsChanged" {
+        return Ok(());
+    }
+    let Some(book_id) = event.payload.get("bookId").and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let book_id =
+        super::apply::resolve_book_alias(tx, book_id)?.unwrap_or_else(|| book_id.to_owned());
+    let mut keys: std::collections::BTreeSet<String> = {
+        let mut stmt = tx.prepare("SELECT tag_key FROM book_tags WHERE book_id = ?1")?;
+        let keys = stmt
+            .query_map(params![book_id], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        keys
+    };
+    for name in string_list(&event.payload, "remove")? {
+        keys.remove(&tag_key(&checked_tag(&name)?));
+    }
+    let mut grew = false;
+    for name in string_list(&event.payload, "add")? {
+        grew |= keys.insert(tag_key(&checked_tag(&name)?));
+    }
+    if grew && keys.len() > TAGS_PER_BOOK {
+        return Err(CommandError::new(
+            "library/too-many-tags",
+            format!("A book carries at most {TAGS_PER_BOOK} tags"),
+        ));
+    }
+    Ok(())
+}
+
 /// `book.tagsChanged`: removals first, then additions; an added tag already
-/// on another book keeps that book's spelling.
+/// on another book keeps that book's spelling. The per-book limit is the
+/// writer's (`validate_local_tags`), so a union of concurrent tagging lands.
 pub fn apply_tags_changed(
     tx: &Transaction<'_>,
     book_id: &str,
@@ -292,17 +335,6 @@ pub fn apply_tags_changed(
     for name in string_list(payload, "add")? {
         let name = checked_tag(&name)?;
         let key = tag_key(&name);
-        let count: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM book_tags WHERE book_id = ?1 AND tag_key != ?2",
-            params![book_id, key],
-            |row| row.get(0),
-        )?;
-        if count as usize >= TAGS_PER_BOOK {
-            return Err(CommandError::new(
-                "library/too-many-tags",
-                format!("A book carries at most {TAGS_PER_BOOK} tags"),
-            ));
-        }
         tx.execute(
             "INSERT INTO book_tags (book_id, tag_key, name)
              VALUES (?1, ?2, COALESCE((SELECT name FROM book_tags WHERE tag_key = ?2 LIMIT 1), ?3))

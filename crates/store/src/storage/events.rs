@@ -244,6 +244,7 @@ pub fn commit_events_in_transaction(
             continue;
         }
         super::annotation_range::validate_local_source(tx, ev)?;
+        super::book_metadata::validate_local_tags(tx, ev)?;
         report.appended += 1;
         if apply::apply_event(tx, ev)? {
             report.applied += 1;

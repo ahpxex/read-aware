@@ -622,3 +622,59 @@ fn a_merge_of_never_extracted_books_stays_never_extracted_and_v75_settles_old_ze
     assert_eq!(extracted(&conn, "read"), Some(2));
     assert_replays(conn);
 }
+
+#[test]
+fn the_tag_limit_binds_the_writer_and_a_union_of_two_devices_tagging_lands() {
+    let tags = |from: usize| {
+        (from..from + 40)
+            .map(|n| format!("tag {n}"))
+            .collect::<Vec<_>>()
+    };
+    let tagged = |device: &str, counter: i64, add: Vec<String>| EventRow {
+        id: format!("{device}-{counter}"),
+        hlc: Hlc {
+            wall_ms: 1_780_000_000_000,
+            counter,
+            device_id: device.into(),
+        },
+        ..event(
+            counter,
+            "book.tagsChanged",
+            json!({ "bookId": "b1", "add": add }),
+        )
+    };
+    let mut a = conn();
+    let mut b = conn();
+    commit_events_inner(&mut a, &[import(0, "b1")]).unwrap();
+    commit_events_inner(&mut b, &[import(0, "b1")]).unwrap();
+    // Each device stays within the limit on its own...
+    let from_a = [tagged("device-a", 1, tags(0))];
+    let from_b = [tagged("device-b", 2, tags(100))];
+    commit_events_inner(&mut a, &from_a).unwrap();
+    commit_events_inner(&mut b, &from_b).unwrap();
+    // ...and together they exceed it: every tag either wrote is kept.
+    let dir = tempfile::tempdir().unwrap();
+    super::super::events::apply_remote_events_inner(&mut a, dir.path(), &from_b, None).unwrap();
+    super::super::events::apply_remote_events_inner(&mut b, dir.path(), &from_a, None).unwrap();
+    for conn in [&a, &b] {
+        let count = |sql: &str| conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
+        assert_eq!(
+            count("SELECT COUNT(*) FROM book_tags WHERE book_id = 'b1'"),
+            80
+        );
+        assert_eq!(count("SELECT COUNT(*) FROM dormant_events"), 0);
+    }
+    // The writer may not grow the book further, but may still trim it.
+    let error =
+        commit_events_inner(&mut a, &[tagged("device-a", 3, vec!["one more".into()])]).unwrap_err();
+    assert_eq!(error.code, "library/too-many-tags");
+    commit_events_inner(
+        &mut a,
+        &[EventRow {
+            payload: json!({ "bookId": "b1", "remove": ["tag 0"], "add": ["tag 1"] }),
+            ..tagged("device-a", 4, vec![])
+        }],
+    )
+    .unwrap();
+    assert_replays(a);
+}

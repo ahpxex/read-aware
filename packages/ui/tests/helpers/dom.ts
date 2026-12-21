@@ -19,6 +19,9 @@ export type TestDom = {
   document: Document;
   /** Testing Library's queries over the page (`getByRole`, `findByText`, …). */
   screen: BoundFunctions<typeof queries>;
+  /** The same queries within one region of the page (a list, a group, a
+   *  dialog): an item found by its name where several regions hold one. */
+  within(region: HTMLElement): BoundFunctions<typeof queries>;
   /** A user acting on this page: clicks, typing, keys, pointer moves. */
   user: UserEvent;
   /** Renders into the page's root element inside `act`. */
@@ -106,6 +109,7 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
     window,
     document: window.document,
     screen: within(window.document.body),
+    within: (region) => within(region),
     user: userEvent.setup({ document: window.document }),
     async render(node) {
       root ??= createRoot(window.document.getElementById("root")!);

@@ -6,13 +6,11 @@
  * connected. An account the relay could not give (offline) is asked for
  * again once the connection is back, as the page promises.
  */
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
-import * as scheduler from "@/platform/sync/sync-scheduler";
-import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
-import { snapshot } from "@/features/sync/components/sync.fixtures";
+import { driveSyncStatus, type SyncStatusDriver } from "@tests/helpers/sync-status";
 import { useSyncAccountInfo } from "./useSyncAccountInfo";
 
 const ACCOUNT = {
@@ -27,52 +25,32 @@ const ACCOUNT = {
 };
 
 let app: AppDom;
-let status: SyncStatusSnapshot;
-let statusListeners: Set<(source: object) => void>;
+let sync: SyncStatusDriver;
 let relayReachable: boolean;
 let accountReads: number;
-let spies: { mockRestore(): void }[];
-// A connection of this test's own: an account another suite read never counts as this one's.
-let generation = 7_000_000;
 
 beforeEach(async () => {
   app = await installAppDom();
-  status = snapshot({ accountConnected: true, backend: "relay", lastSyncAt: 1_000 });
-  statusListeners = new Set();
   relayReachable = false;
   accountReads = 0;
-  const connection = ++generation;
-  spies = [
-    spyOn(scheduler, "getSyncStatusSnapshot").mockImplementation(() => status),
-    spyOn(scheduler, "subscribeSyncStatus").mockImplementation((listener) => {
-      statusListeners.add(listener);
-      return () => statusListeners.delete(listener);
-    }),
-    spyOn(scheduler, "getSyncConnectionGeneration").mockImplementation(() => connection),
-    spyOn(scheduler, "syncRelayClient").mockImplementation(
-      () =>
-        ({
-          account: async () => {
-            accountReads++;
-            if (!relayReachable) throw new TypeError("Failed to fetch");
-            return ACCOUNT;
-          },
-        }) as never,
-    ),
-  ];
+  sync = driveSyncStatus(
+    { accountConnected: true, backend: "relay", lastSyncAt: 1_000 },
+    {
+      account: async () => {
+        accountReads++;
+        if (!relayReachable) throw new TypeError("Failed to fetch");
+        return ACCOUNT as never;
+      },
+    },
+  );
 });
 afterEach(async () => {
-  for (const spy of spies) spy.mockRestore();
+  sync.restore();
   await app.cleanup();
 });
 
 /** A sync cycle that reached the relay, as the scheduler publishes it. */
-async function completeCycle() {
-  status = { ...status, lastSyncAt: (status.lastSyncAt ?? 0) + 1_000 };
-  await act(async () => {
-    for (const listener of statusListeners) listener({});
-  });
-}
+const completeCycle = () => sync.completeCycle();
 
 function AccountLine() {
   const info = useSyncAccountInfo(true);

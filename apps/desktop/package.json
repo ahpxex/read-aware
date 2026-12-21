@@ -23,6 +23,7 @@
     "@read-aware/plugin-sentence-reader": "workspace:*",
     "@read-aware/plugin-tts": "workspace:*",
     "@read-aware/plugin-image-background": "workspace:*",
+    "@read-aware/plugin-reminders": "workspace:*",
     "@read-aware/plugin-open-library": "workspace:*",
     "@read-aware/plugin-calibre-import": "workspace:*"
   },

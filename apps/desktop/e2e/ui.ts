@@ -181,6 +181,7 @@ export const BUILT_IN_PLUGINS = [
   "Editorial Themes",
   "Image Background",
   "Open Library",
+  "Reminders",
   "RSS Reader",
   "Sentence Reader",
   "TTS Voices",

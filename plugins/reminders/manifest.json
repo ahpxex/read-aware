@@ -1,0 +1,84 @@
+{
+  "id": "reminders",
+  "name": "Reminders",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.7.1",
+  "description": "Reminders you set, or ask the assistant for, ring as notifications or alarms on each of your devices, and reading notifications sum up your day and week. Turn this plugin off and this device stops ringing; your reminders stay.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "reminders:write",
+    "reminders:manage",
+    "library:read",
+    "agent:tools"
+  ],
+  "requires": {
+    "domains": {
+      "reminders": "^1.1.0",
+      "settings": "^1.6.0",
+      "library": "^1.0.0"
+    },
+    "contributions": {
+      "settingsPage": "^1.0.0",
+      "commands": "^1.0.0",
+      "agentTools": "^1.2.0"
+    },
+    "services": {
+      "reminderDelivery": "^1.0.0",
+      "ui": "^1.2.0",
+      "logging": "^1.0.0"
+    },
+    "schemas": {
+      "views": "^1.15.0"
+    }
+  },
+  "settingsAccess": {
+    "read": [
+      "general.receiveReminders",
+      "general.readingNotifications",
+      "general.readingDailySummary",
+      "general.readingWeeklyReview",
+      "general.readingIdleNudge",
+      "general.readingNotificationTime"
+    ],
+    "write": [
+      "general.receiveReminders",
+      "general.readingNotifications",
+      "general.readingDailySummary",
+      "general.readingWeeklyReview",
+      "general.readingIdleNudge",
+      "general.readingNotificationTime"
+    ]
+  },
+  "translations": {
+    "zh-Hans": {
+      "name": "提醒",
+      "description": "你设置的提醒，或让助手帮你设的提醒，会在你的每台设备上以通知或闹钟响起；阅读通知会总结你一天和一周的阅读。关闭这个插件后，这台设备不再响铃，提醒本身仍会保留。"
+    },
+    "zh-Hant": {
+      "name": "提醒",
+      "description": "你設定的提醒，或請助理幫你設的提醒，會在你的每台裝置上以通知或鬧鐘響起；閱讀通知會總結你一天和一週的閱讀。關閉這個外掛程式後，這台裝置不再響鈴，提醒本身仍會保留。"
+    },
+    "ja": {
+      "name": "リマインダー",
+      "description": "自分で設定したリマインダーやアシスタントに頼んだリマインダーが、各デバイスで通知やアラームとして鳴ります。読書通知は一日と一週間の読書をまとめます。このプラグインをオフにするとこのデバイスでは鳴らなくなりますが、リマインダー自体は残ります。"
+    },
+    "ru": {
+      "name": "Напоминания",
+      "description": "Напоминания, которые вы ставите сами или просите поставить ассистента, приходят уведомлениями или будильником на каждое ваше устройство, а уведомления о чтении подводят итоги дня и недели. Если выключить плагин, это устройство перестанет их подавать; сами напоминания сохранятся."
+    },
+    "fr": {
+      "name": "Rappels",
+      "description": "Les rappels que vous créez, ou demandez à l’assistant, sonnent en notification ou en alarme sur chacun de vos appareils, et les notifications de lecture résument votre journée et votre semaine. Désactivez ce module et cet appareil ne sonne plus ; vos rappels sont conservés."
+    },
+    "de": {
+      "name": "Erinnerungen",
+      "description": "Erinnerungen, die du selbst stellst oder vom Assistenten stellen lässt, klingeln als Mitteilung oder Wecker auf jedem deiner Geräte, und Lese-Mitteilungen fassen deinen Tag und deine Woche zusammen. Schaltest du dieses Plugin aus, klingelt dieses Gerät nicht mehr; deine Erinnerungen bleiben erhalten."
+    },
+    "es": {
+      "name": "Recordatorios",
+      "description": "Los recordatorios que creas, o que le pides al asistente, suenan como notificación o alarma en cada uno de tus dispositivos, y las notificaciones de lectura resumen tu día y tu semana. Si desactivas este complemento, este dispositivo deja de sonar; tus recordatorios se conservan."
+    }
+  }
+}

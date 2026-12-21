@@ -24,6 +24,7 @@
         "@read-aware/plugin-editorial-themes": "workspace:*",
         "@read-aware/plugin-image-background": "workspace:*",
         "@read-aware/plugin-open-library": "workspace:*",
+        "@read-aware/plugin-reminders": "workspace:*",
         "@read-aware/plugin-rss-reader": "workspace:*",
         "@read-aware/plugin-sentence-reader": "workspace:*",
         "@read-aware/plugin-tts": "workspace:*",
@@ -301,6 +302,16 @@
     "plugins/open-library": {
       "name": "@read-aware/plugin-open-library",
       "version": "0.1.0",
+      "devDependencies": {
+        "@read-aware/plugin-types": "workspace:*",
+        "@read-aware/tsconfig": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
+      },
+    },
+    "plugins/reminders": {
+      "name": "@read-aware/plugin-reminders",
+      "version": "1.0.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -916,6 +927,8 @@
     "@read-aware/plugin-image-background": ["@read-aware/plugin-image-background@workspace:plugins/image-background"],
 
     "@read-aware/plugin-open-library": ["@read-aware/plugin-open-library@workspace:plugins/open-library"],
+
+    "@read-aware/plugin-reminders": ["@read-aware/plugin-reminders@workspace:plugins/reminders"],
 
     "@read-aware/plugin-rss-reader": ["@read-aware/plugin-rss-reader@workspace:plugins/rss-reader"],
 

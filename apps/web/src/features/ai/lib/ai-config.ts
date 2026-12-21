@@ -74,7 +74,14 @@ export interface AIConfig {
 
 import { localKV } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
-import { deleteSecret, getSecret, setSecret, setSecretAsync, type SecretKey } from "@/platform/secret-store";
+import {
+  deleteSecret,
+  getSecret,
+  secretReadFailure,
+  setSecret,
+  setSecretAsync,
+  type SecretKey,
+} from "@/platform/secret-store";
 
 const log = createLogger("ai-config");
 
@@ -102,6 +109,15 @@ const keySlot = (provider: AIProvider): SecretKey => `ai-api-key.${provider}`;
 /** The saved key for one provider ("" when none) — provider-switch UIs use it. */
 export function getStoredApiKey(provider: AIProvider): string {
   return getSecret(keySlot(provider));
+}
+
+/**
+ * Why the saved key for one provider reads empty when the store failed to
+ * read it — its own slot, or the single-slot era one it falls back to — or
+ * null when there is simply no key.
+ */
+export function apiKeyReadFailure(provider: AIProvider): Error | null {
+  return secretReadFailure(keySlot(provider)) ?? secretReadFailure("ai-api-key");
 }
 
 /** Connection settings remembered per provider (models, efforts, custom endpoint). */

@@ -12,7 +12,7 @@ import { canUseHostService } from "@read-aware/core";
 import { hostIO } from "@/services/host-io";
 import { checkOperationAvailability } from "@/services/operation-availability";
 import { hostSync } from "@/services/sync";
-import { getAgentRuntime, getAIConfig, getPluginModel } from "@/features/ai";
+import { getAIConfig, getPluginModel, resolveAgentRuntime } from "@/features/ai";
 import { createPluginLlm } from "../plugin-llm";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";
@@ -96,7 +96,7 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
     ctx.services.llm = lazy.llm ??= createPluginLlm(
       manifest.id,
       lifecycle,
-      getAgentRuntime,
+      resolveAgentRuntime,
       undefined,
       (id, signal) => resourceModelImage(resources, id, signal),
       inferenceHistoryStorage(manifest.id),

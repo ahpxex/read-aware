@@ -11,9 +11,9 @@ import {
   type RoleModels,
   type RoleThinking,
 } from "@read-aware/agent";
-import { getSecret } from "@/platform/secret-store";
+import { getSecret, secretReadFailure } from "@/platform/secret-store";
 import { relayBaseUrl } from "@/platform/sync/sync-scheduler";
-import { DEFAULT_MODELS, DEFAULT_THINKING_LEVEL, type AIConfig } from "../lib/ai-config";
+import { apiKeyReadFailure, DEFAULT_MODELS, DEFAULT_THINKING_LEVEL, type AIConfig } from "../lib/ai-config";
 
 export function accountFromConfig(config: AIConfig): {
   account: LlmAccount;
@@ -57,4 +57,13 @@ export function accountFromConfig(config: AIConfig): {
     fast: hasSeparateFastModel ? (config.fastThinkingLevel ?? DEFAULT_THINKING_LEVEL) : smartThinking,
   };
   return { account, models, thinking };
+}
+
+/**
+ * Why the account's credential reads empty when the store failed to read it
+ * (the sync session for the subscription, the provider's key otherwise), or
+ * null when there is simply none.
+ */
+export function credentialReadFailure(config: AIConfig): Error | null {
+  return config.provider === "readaware" ? secretReadFailure("sync.session") : apiKeyReadFailure(config.provider);
 }

@@ -5,7 +5,7 @@
  */
 
 // Plugin inference runs on the app's one agent runtime, not a parallel client.
-export { getAgentRuntime } from "./agent/agent-runtime";
+export { getAgentRuntime, resolveAgentRuntime } from "./agent/agent-runtime";
 // A plugin's declared model choices (llm 1.8) resolve against the connection
 // settings, and its settings page picks them with the AI model control.
 export {

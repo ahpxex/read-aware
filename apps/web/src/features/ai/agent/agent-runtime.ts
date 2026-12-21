@@ -12,12 +12,13 @@ import {
 import type { Id } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { appHttpFetch } from "@/platform/http-client";
+import { rereadSecrets } from "@/platform/secret-store";
 import {
   pluginAgentContextProvidersAtom,
   pluginMemoryCandidateProvidersAtom,
 } from "@/features/plugins/state/plugin-store";
 import { getAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
-import { accountFromConfig } from "./account";
+import { accountFromConfig, credentialReadFailure } from "./account";
 import { buildRuntimeDeps } from "./ports";
 import { clearStoredConversationInsights } from "./ports/conversation-port";
 import "../lib/model-catalog";
@@ -68,6 +69,30 @@ export function getAgentRuntime(): AgentRuntime | null {
     };
   }
   return cached.runtime;
+}
+
+/** Why a configured account's credential reads empty when the store failed to read it, or null. */
+function unreadCredential(): Error | null {
+  const config = getAIConfig();
+  return config?.model.trim() ? credentialReadFailure(config) : null;
+}
+
+/**
+ * The runtime for a request about to start, or null when AI is not set up.
+ * When it is missing only because the store failed to read a saved
+ * credential, the store is asked again first, so one busy moment at launch
+ * does not leave AI unset for the session; a credential still unreadable
+ * rejects with that read's failure, never as "not set up".
+ */
+export async function resolveAgentRuntime(): Promise<AgentRuntime | null> {
+  const runtime = getAgentRuntime();
+  if (runtime || !unreadCredential()) return runtime;
+  await rereadSecrets();
+  const reread = getAgentRuntime();
+  if (reread) return reread;
+  const failure = unreadCredential();
+  if (failure) throw failure;
+  return null;
 }
 
 /** Clear hidden pi state when the corresponding persisted conversation is removed. */

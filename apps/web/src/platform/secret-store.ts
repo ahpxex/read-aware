@@ -15,7 +15,7 @@
  */
 import { runDomainWrite, runObservedDomainWrite } from "./domain-write-gate";
 import { invoke } from "./ipc";
-import { errorCode, type EventOrigin } from "@read-aware/core";
+import { errorCode, toError, type EventOrigin } from "@read-aware/core";
 import { emitAppEvent } from "./app-events";
 import { isTauri } from "./environment";
 import { createLogger } from "./logger";
@@ -51,6 +51,16 @@ const LEGACY_AI_KEY_STORAGE_KEY = "read-aware-ai-key";
 
 const snapshot = new Map<SecretKey, string>();
 let hydrated = false;
+/**
+ * Why a slot is missing from the snapshot when the store failed to read it,
+ * by slot, and why a family could not be listed, by prefix. A failed read is
+ * not an empty slot: {@link secretReadFailure} tells the two apart for the
+ * readers that would otherwise say "nothing saved", and {@link rereadSecrets}
+ * asks the store again, so one busy moment at launch is not kept for the session.
+ */
+const unreadable = new Map<SecretKey, Error>();
+const unlisted = new Map<string, Error>();
+
 export type SecretCommit = { source: KVCommit["source"]; origin: EventOrigin | null };
 type SecretCommitListener = (key: SecretKey, source: KVWriteOrigin, commit: SecretCommit) => void;
 const commitListeners = new Set<SecretCommitListener>();
@@ -94,6 +104,8 @@ const writes = new KVWriteQueue({
           source: origin === "local" ? saveActorSource(actor) : null,
         }),
   committed: (key, value, source) => {
+    // A saved slot holds what was saved, whatever the store failed to read before.
+    unreadable.delete(key as SecretKey);
     if (source !== "local") return;
     for (const listener of [...writeListeners]) {
       try {
@@ -126,6 +138,48 @@ export async function flushSecretWrites(): Promise<void> {
   if (isTauri()) await writes.flush();
 }
 
+/** One slot's stored value; a read that fails is remembered for {@link secretReadFailure}. */
+async function readSlot(key: SecretKey): Promise<string | null> {
+  // Per-slot isolation: one unreadable secret (e.g. sealed under a lost key
+  // file, or a busy database) must not abort loading every credential after it.
+  try {
+    const value = await invoke<string | null>("secret_get", { key });
+    unreadable.delete(key);
+    return value || null;
+  } catch (error) {
+    unreadable.set(key, toError(error));
+    log.error(`"${key}" is unreadable; skipping`, error);
+    return null;
+  }
+}
+
+/** The slots of one family; a listing that fails is remembered by its prefix. */
+async function listFamily(prefix: string): Promise<SecretKey[]> {
+  try {
+    const keys = await invoke<string[]>("secret_keys", { prefix });
+    unlisted.delete(prefix);
+    return keys as SecretKey[];
+  } catch (error) {
+    unlisted.set(prefix, toError(error));
+    log.error(`the "${prefix}" credentials could not be listed; starting without them`, error);
+    return [];
+  }
+}
+
+/** The values of the slots and families the store failed to read, read again. */
+async function readFailed(): Promise<Map<SecretKey, string>> {
+  const values = new Map<SecretKey, string>();
+  const read = async (key: SecretKey) => {
+    const value = await readSlot(key);
+    if (value) values.set(key, value);
+  };
+  for (const key of [...unreadable.keys()]) await read(key);
+  for (const prefix of [...unlisted.keys()])
+    for (const key of await listFamily(prefix))
+      if (!snapshot.has(key) && !values.has(key) && !unreadable.has(key)) await read(key);
+  return values;
+}
+
 /**
  * Fill the in-memory snapshot, and move any key an older build left in
  * localStorage into the encrypted store. Local decryption only — no user
@@ -136,33 +190,62 @@ export async function hydrateSecrets(): Promise<void> {
     hydrated = true;
     return;
   }
+  // One-time move out of the webview-readable slot. The old copy is cleared
+  // only after the encrypted write succeeds, so a failure here retries next
+  // launch rather than losing the user's key.
   try {
-    // One-time move out of the webview-readable slot. The old copy is cleared
-    // only after the encrypted write succeeds, so a failure here retries next
-    // launch rather than losing the user's key.
     const legacy = localStorage.getItem(LEGACY_AI_KEY_STORAGE_KEY);
     if (legacy) {
       await runDomainWrite(() => invoke("secret_set", { key: "ai-api-key", value: legacy }));
       localStorage.removeItem(LEGACY_AI_KEY_STORAGE_KEY);
       log.info("moved the API key out of localStorage into encrypted storage");
     }
-    for (const prefix of SECRET_PREFIXES) {
-      const keys = await invoke<string[]>("secret_keys", { prefix });
-      for (const key of keys) {
-        // Per-key isolation: one unreadable secret (e.g. sealed under a lost
-        // key file) must not abort loading every credential after it.
-        try {
-          const value = await invoke<string | null>("secret_get", { key });
-          if (value) snapshot.set(key as SecretKey, value);
-        } catch (error) {
-          log.error(`"${key}" is unreadable; skipping`, error);
-        }
-      }
-    }
   } catch (error) {
-    log.error("hydrate failed; the app starts without stored credentials", error);
+    log.error("moving the API key out of localStorage failed; retrying next launch", error);
+  }
+  for (const prefix of SECRET_PREFIXES) {
+    for (const key of await listFamily(prefix)) {
+      const value = await readSlot(key);
+      if (value) snapshot.set(key, value);
+    }
   }
   hydrated = true;
+}
+
+/**
+ * Why `key` is missing from the snapshot when the store failed to read it at
+ * launch (its own read, or the listing of its family), or null when the slot
+ * is simply empty or holds a value.
+ */
+export function secretReadFailure(key: SecretKey): Error | null {
+  if (snapshot.has(key)) return null;
+  const failure = unreadable.get(key);
+  if (failure) return failure;
+  for (const [prefix, error] of unlisted) if (key.startsWith(prefix)) return error;
+  return null;
+}
+
+let rereading: Promise<void> | null = null;
+
+/**
+ * Ask the store again for every slot and family it failed to read. Queued
+ * like a write and adopted like a value another process saved: a slot with a
+ * local write queued keeps that newer value, and readers hear of each slot
+ * that now has one.
+ */
+export function rereadSecrets(): Promise<void> {
+  if (!isTauri() || (unreadable.size === 0 && unlisted.size === 0)) return Promise.resolve();
+  rereading ??= writes
+    .reconcile(readFailed, () => [])
+    .then(
+      () => undefined,
+      // readFailed records its own failures; anything else is the queue's.
+      (error: unknown) => log.error("reading the credentials again failed", error),
+    )
+    .finally(() => {
+      rereading = null;
+    });
+  return rereading;
 }
 
 export function getSecret(key: SecretKey): string {

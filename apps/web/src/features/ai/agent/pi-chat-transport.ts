@@ -19,7 +19,7 @@ import type { ChatTransport } from "../lib/chat-transport";
 import { toolStepDetail, toolTraceText } from "../lib/chat-stream";
 import type { ChatReference, ChatStreamChunk } from "../lib/chat-types";
 import type { ChatTurnRequest } from "../lib/chat-types";
-import { getAgentRuntime } from "./agent-runtime";
+import { resolveAgentRuntime } from "./agent-runtime";
 import { toChatInteractionRequest } from "./chat-interaction-request";
 import { messageImages } from "../lib/chat-image";
 
@@ -58,7 +58,7 @@ export function createPiChatTransport(): ChatTransport {
     async *sendTurn(request, signal) {
       const started = performance.now();
       let hasImageReference = false;
-      const runtime = getAgentRuntime();
+      const runtime = await resolveAgentRuntime();
       if (!runtime) {
         throw new AiNotConfiguredError();
       }

@@ -441,3 +441,13 @@ test("a declared model choice sends with the user's pick, or its role while ther
   expect(inputs.at(-1)?.modelId).toBeUndefined();
   expect(inputs).toHaveLength(4);
 });
+
+test("a request whose saved credential the store cannot read fails with that read, not as AI left unset", async () => {
+  const lifecycle = new PluginLifecycleController([]);
+  lifecycle.promote();
+  const unread = new AppError("db/locked", "secret_get: database is locked", { retryable: true });
+  const api = createPluginLlm("unread-key", lifecycle, () => Promise.reject(unread));
+
+  await expect(api.ask({ prompt: "p", requestId: "busy" })).rejects.toMatchObject({ code: "db/locked" });
+  expect(await api.getRequest("busy")).toMatchObject({ status: "failed", settled: true, errorCode: "db/locked" });
+});

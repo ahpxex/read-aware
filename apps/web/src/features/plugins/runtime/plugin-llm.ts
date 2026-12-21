@@ -160,7 +160,11 @@ function normalize(input: Input): Input {
 export function createPluginLlm(
   pluginId: string,
   lifecycle: PluginLifecycleController,
-  getRuntime: () => Pick<AgentRuntime, "ask" | "askDetailed"> | null,
+  /** Null when AI is not set up; rejects when a saved credential cannot be read. */
+  getRuntime: () =>
+    | Pick<AgentRuntime, "ask" | "askDetailed">
+    | null
+    | Promise<Pick<AgentRuntime, "ask" | "askDetailed"> | null>,
   capacity = slots,
   readImage?: (id: string, signal: AbortSignal) => Promise<ModelImageInput>,
   historyStorage?: InferenceHistoryStorage,
@@ -234,8 +238,9 @@ export function createPluginLlm(
           controller.signal.throwIfAborted();
           // Resolve the current runtime after resource/precondition reads. A
           // cached query result cannot authorize a now-unconfigured request.
-          const runtime = getRuntime();
+          const runtime = await getRuntime();
           if (!runtime) throw new AiNotConfiguredError();
+          controller.signal.throwIfAborted();
           const base = {
             images,
             prompt: input.prompt,

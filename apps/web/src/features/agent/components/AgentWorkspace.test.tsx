@@ -661,6 +661,63 @@ test("a key the provider echoes in its refusal reaches neither the log nor the s
   }
 });
 
+test("a saved key the store could not read at launch is a passing failure with a retry, not AI left unset, and the retry reads it again", async () => {
+  const key = "sk-proj-Hm4Tq8Wz2Rk6Yb1Nc9Vx3Pd7Lf5Js0Ga";
+  // The key is saved, but the store is busy when the app reads it at launch.
+  app.native
+    .answer("secret_keys", ({ prefix }: { prefix: string }) => (prefix === "ai-api-key" ? ["ai-api-key.openai"] : []))
+    .fail("secret_get", "db/locked", "database is locked")
+    .answer("secret_delete", null)
+    .answer("set_kv", null)
+    .answer("delete_kv", null);
+  await hydrateSecrets();
+  saveAIConfig({ provider: "openai", apiKey: "", model: "gpt-4o-mini" });
+  setChatTransport(createPiChatTransport());
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  try {
+    await openThread("thread-unread-key");
+
+    await send("Who wrote Refactoring?");
+
+    const notice = await app.screen.findByRole("alert");
+    expect(notice.textContent).toContain("The local database is busy. Try again in a moment.");
+    expect(notice.textContent).not.toContain("isn't set up");
+    expect(notice.textContent).not.toContain("database is locked");
+    // The turn asked the store again before it gave up on the key.
+    expect(app.native.callsTo("secret_get")).toHaveLength(2);
+
+    // The store answers now; the retry reads the key and reaches the provider with it.
+    app.native
+      .answer("secret_get", ({ key: slot }: { key: string }) => (slot === "ai-api-key.openai" ? key : null))
+      .answer("profile_initialize", { migrated: false, snapshot: { summary: null, revision: "profile" } })
+      .answer("profile_context", {
+        profile: { summary: null, revision: "profile" },
+        derived: null,
+        sourceConditions: [],
+      })
+      .answer("library_load", [])
+      .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+      .answer("memories_page", { items: [], offset: 0, nextOffset: null, total: 0, revision: "memories" });
+    providerAnswers(401, { error: { message: "Incorrect API key provided.", code: "invalid_api_key" } });
+    await app.user.click(app.screen.getByRole("button", { name: "Retry" }));
+
+    await eventually(() =>
+      expect(app.screen.getByRole("alert").textContent).toContain(
+        "The AI provider rejected the API key. Check it in Settings.",
+      ),
+    );
+    const [request] = app.native.callsTo("plugin:http|fetch") as Array<{
+      clientConfig: { headers: Array<[string, string]> };
+    }>;
+    expect(request!.clientConfig.headers).toContainEqual(["authorization", `Bearer ${key}`]);
+  } finally {
+    // Module state outlives the test: take the credential and configuration away again.
+    await setSecretAsync("ai-api-key.openai", "");
+    await localKV.removeItemAsync(AI_CONFIG_KEY);
+  }
+});
+
 /** Waits for the page to reach a state no single query names. */
 async function waitUntil(condition: () => boolean) {
   for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise((resolve) => setTimeout(resolve, 10));

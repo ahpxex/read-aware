@@ -4766,6 +4766,7 @@ dependencies = [
  "dirs 7.0.0",
  "log",
  "read-aware-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

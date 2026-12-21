@@ -31,7 +31,8 @@
     "filterName": "Books"
   },
   "dropImport": {
-    "hint": "Drop books here to import"
+    "hint": "Drop books here to import",
+    "libraryUnread": "The dropped books weren't imported because your library couldn't be read."
   },
   "book": {
     "cover": "{{title}} cover",

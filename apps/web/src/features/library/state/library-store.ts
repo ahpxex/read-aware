@@ -1,4 +1,4 @@
-import { atom } from "jotai";
+import { atom, type getDefaultStore } from "jotai";
 import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import type { Collection, LibraryBook } from "../lib/library-types";
 
@@ -35,6 +35,32 @@ export const libraryReadyAtom = atom(false);
  * read keeps that shelf and is reported where it happened instead.
  */
 export const libraryLoadFailureAtom = atom<{ error: unknown } | null>(null);
+
+/**
+ * Resolves true once the shelf holds a read of the store, or false when the
+ * store could not be read and nothing has been read since (or `signal`
+ * aborts), whichever comes first. For work that compares against the shelf,
+ * such as an import's duplicate check, and must not run on a shelf not read.
+ */
+export function whenLibraryRead(store: ReturnType<typeof getDefaultStore>, signal?: AbortSignal): Promise<boolean> {
+  const outcome = (): boolean | null =>
+    store.get(libraryReadyAtom) ? true : store.get(libraryLoadFailureAtom) || signal?.aborted ? false : null;
+  const now = outcome();
+  if (now !== null) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const check = () => {
+      const read = outcome();
+      if (read === null) return;
+      stopReady();
+      stopFailure();
+      signal?.removeEventListener("abort", check);
+      resolve(read);
+    };
+    const stopReady = store.sub(libraryReadyAtom, check);
+    const stopFailure = store.sub(libraryLoadFailureAtom, check);
+    signal?.addEventListener("abort", check);
+  });
+}
 
 /**
  * Imports whose file is still being copied: full shelf records (final id,

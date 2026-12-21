@@ -31,7 +31,8 @@
     "filterName": "Bücher"
   },
   "dropImport": {
-    "hint": "Bücher hier ablegen zum Importieren"
+    "hint": "Bücher hier ablegen zum Importieren",
+    "libraryUnread": "Die abgelegten Bücher wurden nicht importiert, weil deine Bibliothek nicht gelesen werden konnte."
   },
   "book": {
     "cover": "Cover von {{title}}",

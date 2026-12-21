@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useStore } from "jotai";
+import { useToast } from "@read-aware/ui";
+import { describeError, useTranslation } from "@/i18n";
 import { dragCarriesBooks } from "@/features/shelf/lib/book-drag";
 import { collectDroppedBooks, isImportableBookName, type DroppedEntry } from "../lib/folder-import";
 import type { BookImportSource } from "../lib/library-types";
+import { libraryLoadFailureAtom, whenLibraryRead } from "../state/library-store";
 import type { ImportBatch } from "./useBookImport";
 
 /**
@@ -29,6 +33,10 @@ function droppedBooks(transfer: DataTransfer | null): Promise<{ sources: BookImp
  * drag (a shelf cover) with "Files" too, so drags carrying the shelf's own
  * book payload are excluded explicitly.
  *
+ * The import compares each book with the shelf, so a drop waits for the
+ * shelf's first read of the store (as "open with" requests do); on a shelf
+ * the store could not read, the drop is not imported and a toast says why.
+ *
  * Returns whether a file drag is currently hovering the window (drives the
  * drop overlay).
  */
@@ -41,8 +49,15 @@ export function useDropBookImport(
   const reportRef = useRef(reportError);
   reportRef.current = reportError;
   const [dragActive, setDragActive] = useState(false);
+  const store = useStore();
+  const { toast } = useToast();
+  const { t } = useTranslation("shelf");
+  // Read when a drop lands, so the window listeners mount once.
+  const feedback = useRef({ toast, t });
+  feedback.current = { toast, t };
 
   useEffect(() => {
+    const lifetime = new AbortController();
     // enter/leave fire per DOM node crossed; the counter nets them out so the
     // overlay survives moving across children and clears on leaving the window.
     let depth = 0;
@@ -74,8 +89,20 @@ export function useDropBookImport(
       // Loose books import as they are; a dropped folder is walked like a
       // folder import, its books carrying their place in it.
       void droppedBooks(event.dataTransfer)
-        .then(({ sources, folders }) => {
+        .then(async ({ sources, folders }) => {
           if (sources.length === 0) return;
+          const read = await whenLibraryRead(store, lifetime.signal);
+          if (lifetime.signal.aborted) return;
+          if (!read) {
+            // The loader logged the read's failure, which the shelf shows in its place.
+            const { toast, t } = feedback.current;
+            toast({
+              variant: "destructive",
+              title: t("dropImport.libraryUnread"),
+              description: describeError(store.get(libraryLoadFailureAtom)?.error).body,
+            });
+            return;
+          }
           return importRef.current(sources, folders.length > 0 ? { folders } : undefined);
         })
         .catch((error: unknown) => reportRef.current(error));
@@ -98,6 +125,7 @@ export function useDropBookImport(
     window.addEventListener("drop", clearDropOverlay, true);
     window.addEventListener("dragenter", onTargetDrag, true);
     return () => {
+      lifetime.abort();
       window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
@@ -105,7 +133,7 @@ export function useDropBookImport(
       window.removeEventListener("drop", clearDropOverlay, true);
       window.removeEventListener("dragenter", onTargetDrag, true);
     };
-  }, []);
+  }, [store]);
 
   return dragActive;
 }

@@ -33,7 +33,8 @@
     "filterName": "Libros"
   },
   "dropImport": {
-    "hint": "Suelta libros aquí para importarlos"
+    "hint": "Suelta libros aquí para importarlos",
+    "libraryUnread": "Los libros soltados no se importaron porque no se pudo leer tu biblioteca."
   },
   "book": {
     "cover": "Portada de {{title}}",

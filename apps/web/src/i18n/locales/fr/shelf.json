@@ -33,7 +33,8 @@
     "filterName": "Livres"
   },
   "dropImport": {
-    "hint": "Déposez des livres ici pour les importer"
+    "hint": "Déposez des livres ici pour les importer",
+    "libraryUnread": "Les livres déposés n’ont pas été importés, car votre bibliothèque n’a pas pu être lue."
   },
   "book": {
     "cover": "Couverture de {{title}}",

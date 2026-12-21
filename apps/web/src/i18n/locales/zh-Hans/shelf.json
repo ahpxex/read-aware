@@ -29,7 +29,8 @@
     "filterName": "书籍"
   },
   "dropImport": {
-    "hint": "松开以导入书籍"
+    "hint": "松开以导入书籍",
+    "libraryUnread": "没能读取书库，拖入的书没有导入。"
   },
   "book": {
     "cover": "{{title}} 封面",

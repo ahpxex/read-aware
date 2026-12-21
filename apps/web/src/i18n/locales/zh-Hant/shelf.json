@@ -29,7 +29,8 @@
     "filterName": "書籍"
   },
   "dropImport": {
-    "hint": "鬆開以匯入書籍"
+    "hint": "鬆開以匯入書籍",
+    "libraryUnread": "無法讀取書庫，拖入的書沒有匯入。"
   },
   "book": {
     "cover": "{{title}} 封面",

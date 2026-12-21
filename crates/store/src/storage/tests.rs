@@ -5292,6 +5292,70 @@ fn a_copy_another_device_removed_is_not_merged_and_what_was_written_for_it_stays
 }
 
 #[test]
+fn removing_a_copy_another_device_merged_away_leaves_the_kept_book() {
+    // Device A folds b2 into b1; device B, not having seen that, removes its
+    // b2. Whichever the log orders first, b1 stays with everything on it.
+    for removal_wall in [3_000, 1_500] {
+        let mut a = migrated_conn();
+        let mut b = migrated_conn();
+        let shared = [
+            imported("e1", 1_000, "b1", "Dune"),
+            imported("e2", 1_100, "b2", "Dune"),
+            ev(
+                "e3",
+                1_200,
+                "note.created",
+                serde_json::json!({ "noteId": "on-keeper", "bookId": "b1", "body": "x" }),
+            ),
+        ];
+        commit_events_inner(&mut a, &shared).unwrap();
+        apply_remote_events_inner(&mut b, &shared).unwrap();
+        commit_events_inner(
+            &mut a,
+            &[ev_on(
+                "device-a",
+                "a-merge",
+                2_000,
+                "book.merged",
+                serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+            )],
+        )
+        .unwrap();
+        commit_events_inner(
+            &mut b,
+            &[ev_on(
+                "device-b",
+                "b-remove",
+                removal_wall,
+                "book.removed",
+                serde_json::json!({ "bookId": "b2" }),
+            )],
+        )
+        .unwrap();
+        exchange(&mut a, &mut b);
+        for conn in [&a, &b] {
+            assert_eq!(
+                scalar::<String>(conn, "SELECT group_concat(id) FROM books"),
+                "b1",
+                "removal at {removal_wall}"
+            );
+            assert_eq!(
+                scalar::<String>(
+                    conn,
+                    "SELECT book_id FROM annotations WHERE id = 'on-keeper'"
+                ),
+                "b1"
+            );
+        }
+        assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+        // A rebuild from the log reaches the same state.
+        let live = projection_snapshots(&mut a);
+        events::rebuild_projections_inner(&mut a).unwrap();
+        assert_eq!(projection_snapshots(&mut a), live);
+    }
+}
+
+#[test]
 fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     use super::events::projections_stale_conn;
     let staged = || {
@@ -5345,6 +5409,39 @@ fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     .unwrap();
     run_migrations(&mut merged_late).unwrap();
     assert!(projections_stale_conn(&merged_late).unwrap());
+    // One whose log removes a copy after the merge that folded it away: the
+    // earlier rule sent the removal on to the keeper and removed it.
+    let mut removed_late = staged();
+    commit_events_inner(
+        &mut removed_late,
+        &[
+            imported("e4", 1_300, "b2", "Dune"),
+            ev(
+                "e5",
+                1_400,
+                "book.merged",
+                serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+            ),
+            ev(
+                "e6",
+                1_500,
+                "book.removed",
+                serde_json::json!({ "bookId": "b2" }),
+            ),
+        ],
+    )
+    .unwrap();
+    removed_late
+        .execute_batch("DELETE FROM books WHERE id = 'b1'")
+        .unwrap();
+    run_migrations(&mut removed_late).unwrap();
+    assert!(projections_stale_conn(&removed_late).unwrap());
+    events::rebuild_projections_inner(&mut removed_late).unwrap();
+    assert_eq!(
+        scalar::<String>(&removed_late, "SELECT group_concat(id) FROM books"),
+        "b1",
+        "the rebuild restores the keeper"
+    );
     // One they left with a book on a removed shelf and a removed book's tag.
     let mut outdated = staged();
     outdated

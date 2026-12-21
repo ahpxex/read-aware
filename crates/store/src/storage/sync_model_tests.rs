@@ -2072,7 +2072,9 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
                 books.insert(s(ev, "bookId"));
             }
             "book.removed" => {
-                let book = resolve(&alias, &s(ev, "bookId"));
+                // It removes the record it names; a merged-away one is gone
+                // already, and its keeper stays.
+                let book = s(ev, "bookId");
                 children.retain(|_, (_, on)| *on != book);
                 books.remove(&book);
             }

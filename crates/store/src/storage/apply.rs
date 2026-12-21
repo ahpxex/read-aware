@@ -224,7 +224,20 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
     // An annotation's source range names the book it was read in; written for
     // the merged-away record, it now names the keeper (same content, so the
     // same range), as `book.merged` rewrites the rows it moves.
-    let rerouted: Option<Value> = match ev.payload.get("bookId").and_then(Value::as_str) {
+    //
+    // A removal is the exception: it names the record it removes, and a
+    // merged-away record no longer exists. Re-routed, a device that deleted
+    // its copy before it saw the merge would remove the keeper — the book
+    // and everything folded into it — from every device. Applied as written
+    // it removes nothing; if that copy was all the device had, the book is
+    // back after the sync and can be removed again, now as the keeper.
+    let reroutes = ev.event_type != "book.removed";
+    let named = ev
+        .payload
+        .get("bookId")
+        .and_then(Value::as_str)
+        .filter(|_| reroutes);
+    let rerouted: Option<Value> = match named {
         Some(id) => resolve_book_alias(tx, id)?.map(|keep| {
             let mut clone = ev.payload.clone();
             if let Some(range) = clone.get_mut("range").and_then(Value::as_object_mut) {

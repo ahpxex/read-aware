@@ -746,6 +746,29 @@ describe("two devices through one relay", () => {
     expect(a.blobStates.get("bookfile:full")).toBe("rejected: sync/quota");
     expect(a.blobStates.get("bookfile:big")).toBe("rejected: sync/file-too-large");
   });
+
+  test("a cycle says when files are still queued behind its bounded file pass", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    for (const name of ["b1", "b2", "b3", "b4", "b5"]) a.putLocalBlob(`bookfile:${name}`, new Uint8Array(10));
+    const engine = engineFor(a, relay, key, { blobBatchSize: 2 });
+    // The scheduler follows a full pass at once instead of after a poll: a
+    // new book's events wait for its file.
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 2, moreBlobs: true });
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 2, moreBlobs: true });
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 1, moreBlobs: false });
+    expect(a.blobOutbox.size).toBe(0);
+  });
+
+  test("a full file pass that landed nothing does not ask to be followed at once", async () => {
+    const relay = await realRelay();
+    relay.network.inject((route) => route.path.startsWith("/v1/blobs"), { kind: "status", status: 503 }, 10);
+    const a = fakeDevice();
+    for (const name of ["b1", "b2", "b3"]) a.putLocalBlob(`bookfile:${name}`, new Uint8Array(10));
+    const outcome = await engineFor(a, relay, key, { blobBatchSize: 2 }).syncOnce();
+    expect(outcome).toMatchObject({ blobs: 0, moreBlobs: false });
+    expect(a.blobOutbox.size).toBe(3);
+  });
 });
 
 describe("connect flow", () => {

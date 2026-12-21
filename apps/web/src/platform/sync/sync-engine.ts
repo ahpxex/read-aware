@@ -453,6 +453,9 @@ export type SyncCycleOutcome = {
   backfilled: number;
   /** Pre-frontier events still to backfill (0 = the log is complete). */
   backfillRemaining: number;
+  /** The file pass took a full batch and landed files: more are likely
+   *  queued behind it (a pass is bounded by `blobBatchSize`). */
+  moreBlobs: boolean;
   bootstrapped: boolean;
 };
 
@@ -556,6 +559,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
    *  quota reading for room, and that file while its answer is pending. */
   let lastQuotaProbeAt: number | null = null;
   let quotaProbeKey: string | null = null;
+  /** The last file pass took a full batch and landed at least one file. */
+  let blobPassFull = false;
 
   /**
    * Seal one event for the mailbox. One that would outweigh a relay record
@@ -1163,6 +1168,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     await requeueQuotaRejected();
     const tasks = await store.outboxBlobs(blobBatchSize);
     let uploaded = 0;
+    blobPassFull = false;
     report({ phase: "blobs", blobsDone: 0, blobsTotal: tasks.length });
     for (const task of tasks) {
       report({ blobKey: task.key, blobDirection: "up", blobPartsDone: 0, blobPartsTotal: 0 });
@@ -1208,6 +1214,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         });
       }
     }
+    // Only a pass that moved files says more are worth asking for soon; one
+    // whose files all failed waits like any other failure.
+    blobPassFull = tasks.length >= blobBatchSize && uploaded > 0;
     return uploaded;
   }
 
@@ -1359,6 +1368,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       let blobs = 0;
       let pushed = 0;
       let uploadError: unknown = null;
+      blobPassFull = false;
       for (const step of ["blobs", "push"] as const) {
         try {
           if (step === "blobs") blobs = await syncBlobsOnce();
@@ -1387,6 +1397,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         verified,
         backfilled: backfill.appended,
         backfillRemaining: backfill.remaining,
+        moreBlobs: blobPassFull,
         bootstrapped,
       };
     },

@@ -703,6 +703,7 @@ export function engineFor(
   k: Uint8Array = testMasterKey,
   options: {
     batchSize?: number;
+    blobBatchSize?: number;
     blobChunkBytes?: number;
     checkpointPublish?: { minEvents?: number; everyEvents?: number; retryMs?: number };
   } = {},
@@ -713,6 +714,7 @@ export function engineFor(
     masterKey: () => k,
     observe: (stamps) => device.observed.push(...stamps),
     batchSize: options.batchSize ?? 2, // small on purpose: exercise batching/pagination
+    blobBatchSize: options.blobBatchSize,
     blobChunkBytes: options.blobChunkBytes,
     // Publishing is off by default in the harness (thresholds nobody reaches),
     // so the pre-existing suites see the cycle they always did.

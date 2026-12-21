@@ -127,6 +127,8 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
   let pushes = 0;
   let cycleFailure: unknown = null;
   let uploadErrorCode: string | undefined;
+  /** What the next cycle reports about files still queued behind its pass. */
+  let moreBlobs = false;
   /** While set, a cycle (or push) waits here — a cycle "in flight". */
   let gate: Promise<void> | null = null;
   spyOn(engineModule, "createSyncEngine").mockReturnValue({
@@ -141,6 +143,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
         verified: 0,
         backfilled: 0,
         backfillRemaining: 0,
+        moreBlobs,
         bootstrapped: false,
         uploadErrorCode,
       };
@@ -180,6 +183,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     pushes = 0;
     cycleFailure = null;
     uploadErrorCode = undefined;
+    moreBlobs = false;
     gate = null;
     ticketCalls = 0;
     ticket = () => new Promise<string>(() => {});
@@ -301,6 +305,29 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     }
     expect(listening(windowHandlers)).toEqual([]);
     expect(listening(documentHandlers)).toEqual([]);
+  });
+
+  test("files queued behind a full upload pass are followed at once, then the poll resumes", async () => {
+    reset();
+    moreBlobs = true;
+    const stop = await startRelay();
+    try {
+      expect(cycles).toBe(1);
+      // Not the five-minute poll: a new book's events wait for its file.
+      expect(pendingDelays()).toContain(1_500);
+      expect(pendingDelays()).not.toContain(5 * 60_000);
+      fire((ms) => ms === 1_500);
+      await settle();
+      expect(cycles).toBe(2);
+      moreBlobs = false;
+      fire((ms) => ms === 1_500);
+      await settle();
+      expect(cycles).toBe(3);
+      expect(pendingDelays()).toContain(5 * 60_000);
+      expect(pendingDelays()).not.toContain(1_500);
+    } finally {
+      await stop();
+    }
   });
 
   test("a sync now during a running cycle still reports that a round was already running", async () => {
@@ -609,6 +636,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("15 pass");
+    expect(output).toContain("16 pass");
   }, 30_000);
 }

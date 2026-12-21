@@ -8,8 +8,9 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  * whether or not the window has focus — a minimized desktop window keeps its
  * timers and stays current; a backgrounded mobile webview pauses them, which
  * is why becoming visible syncs at once. A commit broadcast nudges a cycle
- * after a short debounce. Failures back off exponentially (nextSyncDelayMs)
- * instead of hammering the relay.
+ * after a short debounce. A cycle that left bounded work owed (a backfill,
+ * a full file pass) is followed within FOLLOW_UP_MS. Failures back off
+ * exponentially (nextSyncDelayMs) instead of hammering the relay.
  *
  * Live updates: a doorbell WebSocket rings on every remote append, so the
  * interval is only the safety net. While sync is on, a doorbell that is down
@@ -256,8 +257,9 @@ const isAuthRejection = (error: unknown): boolean => error instanceof RelayError
 
 const syncWork = new SyncWorkGate();
 
-/** How soon the next cycle runs while a bootstrap's backfill is still owed. */
-const BACKFILL_FOLLOW_UP_MS = 1_500;
+/** How soon the next cycle runs while work a cycle bounds is still owed: a
+ *  bootstrap's backfill, or files queued behind a full upload pass. */
+const FOLLOW_UP_MS = 1_500;
 
 /**
  * `full`: the whole cycle (verify, pull, files, push, backfill, checkpoint).
@@ -360,6 +362,7 @@ async function runAcceptedPush(): Promise<SyncCycleOutcome> {
     verified: 0,
     backfilled: 0,
     backfillRemaining: status.backfillRemaining,
+    moreBlobs: false,
     bootstrapped: false,
   };
 }
@@ -751,10 +754,13 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
         if (result.kind === "push") return;
         // Never rejects: upkeep failures are logged inside.
         if (relayConnected) void devicePresence.afterRelayCycle(origin);
-        // A bootstrapped device owes the pre-frontier log: keep cycling
-        // briskly (each cycle backfills a bounded slice) until it is whole.
-        const backfill = result.outcome.backfillRemaining > 0;
-        schedule(backfill ? BACKFILL_FOLLOW_UP_MS : PULL_INTERVAL_MS, backfill ? origin : undefined);
+        // Keep cycling briskly while a cycle left bounded work owed: a
+        // bootstrapped device's pre-frontier log (each cycle backfills a
+        // slice), or files queued behind a full upload pass — a new book's
+        // events wait for its file, so twenty imports must not take four
+        // polls to reach the other devices.
+        const owed = result.outcome.backfillRemaining > 0 || result.outcome.moreBlobs;
+        schedule(owed ? FOLLOW_UP_MS : PULL_INTERVAL_MS, owed ? origin : undefined);
       })
       .catch((error) => {
         if (disposed) return;

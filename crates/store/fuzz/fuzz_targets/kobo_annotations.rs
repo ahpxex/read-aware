@@ -66,7 +66,7 @@ impl Cell {
 enum Table {
     /// A table with the named columns (a bit set over the known ones) and
     /// any extra, in that order.
-    Table {
+    Present {
         columns: u16,
         extra: Vec<String>,
         rows: Vec<Vec<Cell>>,
@@ -91,7 +91,7 @@ fn create(conn: &Connection, name: &str, known: &[&str], table: &Table, repeat: 
         Table::View => {
             let _ = conn.execute_batch(&format!("CREATE VIEW \"{name}\" AS SELECT 1 AS ContentID"));
         }
-        Table::Table {
+        Table::Present {
             columns,
             extra,
             rows,

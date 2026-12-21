@@ -61,6 +61,21 @@ impl Count {
     }
 }
 
+/// A raw piece item: section, part, text, and with the last part its
+/// completion (parts, length, has text, cuts, layout).
+type RawPiece = (u32, u32, String, Option<(u32, u64, bool, Json, Json)>);
+/// A raw fold item: section, part, text, and its completion (parts, length,
+/// locale, has text).
+type RawFold = (u32, u32, String, Option<(u32, u64, String, bool)>);
+/// A raw chapter item: chapter, part, text, and its completion (parts,
+/// length, sources as section/start/end/at, blocks, unit, layout).
+type RawChapter = (
+    u32,
+    u32,
+    String,
+    Option<(u32, u64, Vec<(u32, u64, u64, u64)>, u32, String, Json)>,
+);
+
 #[derive(Arbitrary, Debug)]
 enum Op {
     Begin {
@@ -94,16 +109,11 @@ enum Op {
     },
     /// Raw calls, with whatever parts and lengths.
     Pieces {
-        items: Vec<(u32, u32, String, Option<(u32, u64, bool, Json, Json)>)>,
-        folds: Vec<(u32, u32, String, Option<(u32, u64, String, bool)>)>,
+        items: Vec<RawPiece>,
+        folds: Vec<RawFold>,
     },
     Chapters {
-        items: Vec<(
-            u32,
-            u32,
-            String,
-            Option<(u32, u64, Vec<(u32, u64, u64, u64)>, u32, String, Json)>,
-        )>,
+        items: Vec<RawChapter>,
     },
     Outcomes {
         failures: Vec<(u32, String)>,

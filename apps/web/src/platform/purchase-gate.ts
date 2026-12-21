@@ -13,20 +13,30 @@
 import { isIOS, isTauri } from "./environment";
 import { invoke } from "./ipc";
 import { createLogger } from "./logger";
+import { rememberedRead } from "./remembered-read";
 
 const log = createLogger("purchase-gate");
 
-let cached: Promise<boolean> | null = null;
-
-export function externalPurchaseAllowed(): Promise<boolean> {
-  if (!isTauri() || !isIOS()) return Promise.resolve(true);
-  // The storefront belongs to the signed-in App Store account and does not
-  // change mid-session — one IPC round-trip per launch.
-  cached ??= invoke<string | null>("app_store_storefront")
-    .then((code) => code?.toUpperCase() === "USA")
-    .catch((error: unknown) => {
-      log.warn("storefront lookup failed; hiding purchase surfaces", error);
-      return false;
-    });
-  return cached;
+/**
+ * A gate over `lookup`, the signed-in account's storefront code. The
+ * storefront does not change mid-session, so its answer is read once per
+ * launch. A lookup that fails hides the purchase surfaces for that ask — the
+ * safe side while the answer is unknown — but is not remembered: the bridge
+ * dropping one call says nothing about the account, and a remembered failure
+ * would hide the plans from a US reader for the rest of the session.
+ */
+export function createExternalPurchaseGate(lookup: () => Promise<string | null>): () => Promise<boolean> {
+  const storefront = rememberedRead(lookup);
+  return () => {
+    if (!isTauri() || !isIOS()) return Promise.resolve(true);
+    return storefront().then(
+      (code) => code?.toUpperCase() === "USA",
+      (error: unknown) => {
+        log.warn("storefront lookup failed; hiding purchase surfaces until it is asked again", error);
+        return false;
+      },
+    );
+  };
 }
+
+export const externalPurchaseAllowed = createExternalPurchaseGate(() => invoke<string | null>("app_store_storefront"));

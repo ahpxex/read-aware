@@ -95,6 +95,16 @@ export const UNREADABLE_GRACE_MS = 24 * 60 * 60 * 1000;
  *  rarely still retries a few times before giving a batch up. */
 export const UNREADABLE_MIN_ATTEMPTS = 3;
 
+/**
+ * Batch reads one page makes at most. Every read is a request to the
+ * plugin's server, and the host allows a plugin a limited number a minute
+ * (`services/network-transfer-budget`): a page of small batches that needed
+ * more could never be served, and a pull refused halfway kept nothing, so it
+ * failed again from the same place on every later sync. A page this size
+ * stays well inside a minute's requests, and the engine keeps each one.
+ */
+export const MAX_BATCH_READS_PER_PAGE = 32;
+
 export type TransportFeedOptions = {
   /** Resolve the live session (re-resolved per operation so a restarted
    *  plugin worker heals without rebuilding the engine). */
@@ -381,7 +391,10 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       return Object.fromEntries(events.map((event, position) => [event.id, index * BATCH_SEQ_STRIDE + position]));
     },
 
-    async pullEvents(after: number, limit: number): Promise<{ events: SealedEventWire[]; next: number }> {
+    async pullEvents(
+      after: number,
+      limit: number,
+    ): Promise<{ events: SealedEventWire[]; next: number; more?: boolean }> {
       const session = await options.session();
       const journal = loadJournal();
       const events: SealedEventWire[] = [];
@@ -399,13 +412,14 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       noteFirst(0);
       const tagAt = journalTag(journal, first);
       // Whole batches only — the cursor is batch-granular. A page must reach
-      // `limit` whenever more data exists: the engine reads a short page as
-      // the end of the feed. So serve from the journal first, and before ever
-      // returning a short page, refresh the journal from the remote listing
-      // once — the genuinely-final page is the one that stays short even
-      // against a fresh listing. Copies of batches that already failed during
-      // this pull wait for the next one: read again at once they would only
-      // fail again.
+      // `limit` whenever more data exists, or say `more`: the engine reads a
+      // plain short page as the end of the feed. So serve from the journal
+      // first, and before ever returning a short page, refresh the journal
+      // from the remote listing once — the genuinely-final page is the one
+      // that stays short even against a fresh listing. A page that has made
+      // `MAX_BATCH_READS_PER_PAGE` reads ends there, short and with `more`.
+      // Copies of batches that already failed during this pull wait for the
+      // next one: read again at once they would only fail again.
       let end = journal.order.length;
       let listed = false;
       const failedNow = new Set<string>();
@@ -430,8 +444,9 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
           changed = true;
         }
       }
+      let reads = 0;
       for (;;) {
-        while (position < end && events.length < limit) {
+        while (position < end && events.length < limit && reads < MAX_BATCH_READS_PER_PAGE) {
           const [device, batch] = journal.order[position];
           const owner = journal.devices[device];
           const key = pairKey(device, batch);
@@ -439,6 +454,7 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
           const read =
             owner !== deviceId && (record ? !record.givenUp && record.at === position : first.get(key) === position);
           if (read) {
+            reads += 1;
             const batchEvents = await session.getEventBatch(owner, batch);
             if (batchEvents === null) {
               noteUnreadable(journal, record, device, batch);
@@ -451,7 +467,7 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
           }
           position += 1;
         }
-        if (events.length >= limit || listed) break;
+        if (events.length >= limit || listed || reads >= MAX_BATCH_READS_PER_PAGE) break;
         await extend();
       }
       // The positions handed out below rely on this journal — including the
@@ -461,7 +477,11 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
         // 2^28 journal entries: far beyond any real mailbox, but never wrap.
         throw new Error("transport feed: the journal outgrew the pull cursor");
       }
-      return { events, next: position === 0 ? 0 : tagAt(position) * POSITION_SPAN + position };
+      const next = position === 0 ? 0 : tagAt(position) * POSITION_SPAN + position;
+      // Ended by its reads, not by the feed: the next page goes on from here.
+      return events.length < limit && reads >= MAX_BATCH_READS_PER_PAGE
+        ? { events, next, more: true }
+        : { events, next };
     },
 
     async putBlob(key, bytes) {

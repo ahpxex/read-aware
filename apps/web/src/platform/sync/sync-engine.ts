@@ -342,7 +342,18 @@ export type SyncRelayApi = BlobReclaimRelay & {
   /** `seqs` (parallel to `events`) when the backend numbers events — the
    *  first-party relay does; a plugin transport's journal positions are not
    *  mailbox seqs and stay absent. */
-  pullEvents(after: number, limit: number): Promise<{ events: SealedEvent[]; next: number; seqs?: number[] }>;
+  pullEvents(
+    after: number,
+    limit: number,
+  ): Promise<{
+    events: SealedEvent[];
+    next: number;
+    seqs?: number[];
+    /** More follows `next` although the page is short: a backend that bounds
+     *  what one page costs it ends the page early, so a pull that fails later
+     *  keeps what the earlier pages brought. Absent: a short page is the end. */
+    more?: boolean;
+  }>;
   putBlob(key: string, bytes: Uint8Array): Promise<void>;
   getBlob(key: string): Promise<Uint8Array | null>;
   /** The main object with the version a chunked blob's descriptor names
@@ -690,14 +701,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
             await store.stageRemote(plains, seqs);
           } else {
             const outcome = await store.applyRemote(plains, seqs);
-            if (outcome.replayed && page.events.length === batchSize) staging = true;
+            if (outcome.replayed && (page.events.length === batchSize || page.more)) staging = true;
           }
           await store.setEventsCursor(page.next, maxStamp(page.events.map((e) => e.hlc)));
           merged += page.events.length;
           report({ phase: "pull", pulled: merged });
         }
         after = page.next;
-        if (page.events.length < batchSize) break;
+        if (page.events.length < batchSize && !page.more) break;
       }
     } finally {
       // Also runs when a mid-backlog page throws: whatever made it into the

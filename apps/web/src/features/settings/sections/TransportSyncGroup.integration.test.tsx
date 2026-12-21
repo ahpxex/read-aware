@@ -392,3 +392,21 @@ test("a folder needing more requests than the plugin may make in a minute: the s
   await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
   expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
 }, 15_000);
+
+test("a folder needing more requests than a minute allows: each Sync now keeps what it brought, and a later one finishes", async () => {
+  await folderWithHistory(130);
+  await openConnect();
+  await connectWith("Encryption passphrase", "correct horse battery");
+  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
+  // The refused sync kept the pages it had read: no later sync reads them again.
+  const first = device.applied.length;
+  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThan(130);
+
+  // A minute on, as the status asks.
+  plugin.advanceClock(60_000);
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+  expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
+  expect(device.applied.length).toBe(130);
+}, 20_000);

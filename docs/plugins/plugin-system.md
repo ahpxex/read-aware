@@ -6094,7 +6094,11 @@ from the start rather than resumed at a position that now names other batches
 or has forgotten a debt: losing it costs a re-download, never data. A batch the transport reports unreadable stays owed in
 the journal and is read again on later pulls while every other batch keeps
 flowing; only after a day and three failed reads is it given up as a torn write,
-whose events return in the writer's next batch. Connecting runs the same passphrase ritual as the relay
+whose events return in the writer's next batch. Every batch read is a request
+under the host's per-minute network budget for the plugin, so a pull page reads
+at most `MAX_BATCH_READS_PER_PAGE` batches and tells the engine `more` follows:
+a pull the budget refuses halfway keeps the pages it read, and the next sync
+goes on from there. Connecting runs the same passphrase ritual as the relay
 (`establishEncryptionWithStore`), binds the profile to the session's
 `endpointId`, and is mutually exclusive with a relay account — one outbox, one
 mailbox. Transports classify failures by throwing errors with stable `sync/*`

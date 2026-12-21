@@ -129,6 +129,24 @@ export const ChoosingABook: Story = {
   },
 };
 
+/**
+ * A book whose last mark was just deleted: still in the library, so the page
+ * stays on it under its own title, and it keeps its row with no marks.
+ */
+export const BookWithNoMarksLeft: Story = {
+  args: {
+    books: groupMarksByBook([...sampleMarks, removedMark], library),
+    selectedBookId: walden.id,
+    selectedBook: walden,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { level: 2 })).toHaveTextContent("Walden");
+    const nav = within(canvas.getByRole("navigation"));
+    await expect(nav.getByRole("button", { name: /^Walden/ })).toHaveAttribute("aria-current", "true");
+  },
+};
+
 /** Searching across every book; the counts stay the books' own. */
 export const Searching: Story = {
   args: { query: "woods" },

@@ -375,17 +375,9 @@ export async function signIn(
   harness: RelayHarness,
   email: string,
   device?: { name: string | null; platform: string },
-): Promise<{ session: string; accountId: string; sessionId: string }> {
+): Promise<{ session: string; accountId: string }> {
   const signed = await login(harness.handle, email, device);
-  // The device list names each session by its public id; a test that signs a
-  // device out needs it.
-  const listed = await harness.handle(
-    new Request(`${RELAY_URL}/v1/devices`, { headers: { authorization: `Bearer ${signed.session}` } }),
-  );
-  const { devices } = (await listed.json()) as { devices: Array<{ id: string; current: boolean }> };
-  const current = devices.find((entry) => entry.current);
-  if (!current) throw new Error("the relay listed no current device for a fresh session");
-  return { session: signed.session, accountId: signed.accountId, sessionId: current.id };
+  return { session: signed.session, accountId: signed.accountId };
 }
 
 // ── Faults between the client and the relay ──────────────────────────────────
@@ -404,7 +396,14 @@ export type NetworkFault =
   /** The last response to the same URL is delivered again instead (a GET answered twice). */
   | { kind: "replay" };
 
-type Route = { method: string; path: string; url: URL };
+export type Route = { method: string; path: string; url: URL };
+
+/**
+ * Holds each request until a test lets it through, and decides its fate then
+ * (null: delivered as is). A model-based suite uses it to interleave several
+ * devices' requests in an order it picks and to fail the ones it picks.
+ */
+export type NetworkGate = (route: Route, request: Request) => Promise<NetworkFault | null>;
 type FaultRule = { matches: (route: Route) => boolean; fault: NetworkFault; remaining: number };
 
 export type ExchangeRecord = {
@@ -442,6 +441,8 @@ export class FaultyNetwork {
   readonly log: ExchangeRecord[] = [];
   private readonly rules: FaultRule[] = [];
   private readonly lastResponses = new Map<string, { status: number; headers: Headers; body: Uint8Array }>();
+  /** When set, every exchange waits on it first (see NetworkGate). */
+  gate: NetworkGate | null = null;
 
   constructor(private readonly upstream: typeof fetch) {}
 
@@ -473,9 +474,10 @@ export class FaultyNetwork {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const route: Route = { method: request.method, path: url.pathname, url };
+    const gated = this.gate ? await this.gate(route, request.clone()) : null;
     const rule = this.rules.find((candidate) => candidate.remaining > 0 && candidate.matches(route));
     if (rule) rule.remaining -= 1;
-    const fault = rule?.fault;
+    const fault = gated ?? rule?.fault;
     const record = (outcome: ExchangeRecord["outcome"]) =>
       this.log.push({ method: request.method, path: url.pathname + url.search, outcome });
     const urlKey = `${request.method} ${url.pathname}${url.search}`;
@@ -553,21 +555,14 @@ export async function realRelay(options: RealRelayOptions = {}) {
     network,
     email,
     accountId: signed.accountId,
-    sessionId: signed.sessionId,
     /** Events the account's mailbox holds. */
     count: () => harness.mailboxCount(signed.accountId),
     /** The account's stored objects (see RelayHarness.shelf). */
     shelf: harness.shelf(signed.accountId),
-    /** Sign this device's session out on the relay: its next request answers 401. */
+    /** The relay ends this device's session (it expired, or another device
+     *  signed it out): its next request answers 401. */
     async signOut() {
-      const response = await harness.handle(
-        new Request(`${RELAY_URL}/v1/auth/logout`, {
-          method: "POST",
-          body: "{}",
-          headers: { authorization: `Bearer ${session}` },
-        }),
-      );
-      if (!response.ok) throw new Error(`sign-out answered ${response.status}`);
+      if (session !== null) await harness.endSession(session);
     },
     /** Move the account to another plan (`POST /v1/admin/tier`, as billing does). */
     async setTier(tier: SyncTier) {

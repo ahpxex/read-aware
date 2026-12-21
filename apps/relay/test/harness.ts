@@ -22,7 +22,7 @@ import {
   type RelayConfig,
   type RelayPorts,
 } from "../src/ports";
-import { createRelayHandler } from "../src/router";
+import { createRelayHandler, tokenHash } from "../src/router";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "../migrations");
 const MIGRATIONS = await Promise.all(
@@ -318,6 +318,14 @@ export function makeRelay(
         keys: () =>
           [...storedObjects.keys()].filter((name) => name.startsWith(prefix)).map((name) => name.slice(prefix.length)),
       };
+    },
+    /**
+     * End a session on the relay's side, as an expiry or a sign-out from
+     * another device does: its next request answers 401. Unlike a logout
+     * request it spends none of the account's request budget.
+     */
+    async endSession(token: string) {
+      db.query(`DELETE FROM sessions WHERE token_hash = ?1`).run(await tokenHash(token));
     },
     /** Events an account's mailbox holds. */
     mailboxCount(accountId: string): number {

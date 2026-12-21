@@ -285,11 +285,19 @@ export function BookDetailsPanel({
   }
 
   function handleEdit(edit: BookMetadataEdit) {
+    // One save at a time: Enter in a field submits as Save does.
+    if (metadata?.saving) return;
     // The authors line follows the authors field (book.metadataEdited carries both).
     if (edit.title !== book.title) onUpdateMetadata?.({ title: edit.title });
-    if (Object.keys(edit.fields).length || edit.reset.length)
-      void metadata?.saveFields({ fields: edit.fields, reset: edit.reset });
-    setEditing(false);
+    if (!metadata || (!Object.keys(edit.fields).length && !edit.reset.length)) {
+      setEditing(false);
+      return;
+    }
+    // The form closes once the fields are saved; a save that failed (and said
+    // so) keeps it open with what was typed, to try again.
+    void metadata.saveFields({ fields: edit.fields, reset: edit.reset }).then((saved) => {
+      if (saved) setEditing(false);
+    });
   }
 
   function handleCancel() {

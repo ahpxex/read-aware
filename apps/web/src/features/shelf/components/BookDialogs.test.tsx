@@ -1,0 +1,124 @@
+/**
+ * A book's details dialog as the desktop app runs it: `BookDetailsDialog`
+ * with its metadata (`useBookMetadata`), marks (`useBookDetailsMarks` over the
+ * annotation observation) and cover controls, the library domain's metadata
+ * reads and commands and their event commit. Only the native store answers
+ * (`library_get_book_metadata`, `library_list_tags`, `annotations_list`,
+ * `library_get_book`, `commit_events`).
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import type { BookMetadataRecord, TagSummary } from "@read-aware/core";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import type { LibraryBook, LibraryBookRow } from "@/features/library";
+import { BookDetailsDialog } from "./BookDialogs";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+});
+afterEach(() => app.cleanup());
+
+const row: LibraryBookRow = {
+  id: "walden",
+  title: "Walden",
+  author: "Henry David Thoreau",
+  format: "epub",
+  fileName: "walden.epub",
+  mimeType: "application/epub+zip",
+  fileSize: 1024,
+  metadataStatus: "settled",
+  coverStatus: "none",
+  coverBlobKey: null,
+  coverLocal: false,
+  coverVersion: null,
+  shownCover: null,
+  fileLocal: true,
+  annotationCount: 0,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  updatedAt: "2026-12-01T10:00:00.000Z",
+  lastOpenedAt: null,
+  progressPercent: 0,
+  readingStatus: "unread",
+  progress: null,
+};
+const walden: LibraryBook = { ...row, coverUrl: null };
+
+function metadata(publisher: string, patch: Partial<BookMetadataRecord> = {}): BookMetadataRecord {
+  return {
+    bookId: "walden",
+    fields: [{ field: "publisher", value: publisher, source: "file", candidates: [] }],
+    tags: [],
+    rating: null,
+    extractedVersion: 1,
+    ...patch,
+  };
+}
+
+/** The store's view of the book: its metadata and the shelf's tags, read again on every library change. */
+function storeBook(record: BookMetadataRecord, tags: TagSummary[] = []) {
+  const state = { record, tags };
+  app.native.answer("library_get_book_metadata", () => state.record);
+  app.native.answer("library_list_tags", () => state.tags);
+  app.native.answer("library_get_book", row);
+  // The details observe the book's highlights and notes; it has none.
+  app.native.answer("annotations_list", []);
+  return state;
+}
+
+function committed() {
+  const commits = app.native.callsTo("commit_events") as Array<{ events: Array<{ type: string; payload: unknown }> }>;
+  return commits.flatMap((commit) => commit.events.map((event) => [event.type, event.payload]));
+}
+
+test("an edit the store refuses keeps the form open with what was typed, and says why", async () => {
+  storeBook(metadata("Ticknor and Fields"));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  await app.screen.findByText(/Ticknor and Fields/);
+  await app.user.click(app.screen.getByRole("button", { name: "Edit" }));
+  const publisher = app.screen.getByRole("textbox", { name: "Publisher" });
+  await app.user.clear(publisher);
+  await app.user.type(publisher, "Princeton University Press");
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Save" }));
+
+  expect(committed()).toEqual([
+    ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
+  ]);
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't save the book information");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  // Nothing was saved, so the edit is still there to save again.
+  expect((app.screen.getByRole("textbox", { name: "Publisher" }) as HTMLInputElement).value).toBe(
+    "Princeton University Press",
+  );
+  expect(app.screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(false);
+});
+
+test("a saved edit commits only what changed, closes the form and shows the store's record", async () => {
+  const store = storeBook(metadata("Ticknor and Fields"));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  await app.screen.findByText(/Ticknor and Fields/);
+  await app.user.click(app.screen.getByRole("button", { name: "Edit" }));
+  const publisher = app.screen.getByRole("textbox", { name: "Publisher" });
+  await app.user.clear(publisher);
+  await app.user.type(publisher, "Princeton University Press");
+  app.native.answer("commit_events", () => {
+    store.record = metadata("Princeton University Press", {
+      fields: [{ field: "publisher", value: "Princeton University Press", source: "user", candidates: [] }],
+    });
+    return { appended: 1, applied: 1 };
+  });
+  // Every library change also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Save" }));
+
+  expect(committed()).toEqual([
+    ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
+  ]);
+  await app.screen.findByText(/Princeton University Press/);
+  expect(app.screen.queryByRole("textbox", { name: "Publisher" })).toBeNull();
+  expect(app.screen.queryByRole("status")).toBeNull();
+});

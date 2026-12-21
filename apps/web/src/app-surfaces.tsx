@@ -1,4 +1,5 @@
 import { createElement, lazy, useState, type ComponentType } from "react";
+import { rememberedRead } from "./platform/remembered-read";
 
 /**
  * A surface split out of the boot chunk and fetched on idle (see
@@ -15,16 +16,8 @@ import { createElement, lazy, useState, type ComponentType } from "react";
  */
 export function preloadable<P extends object>(name: string, load: () => Promise<ComponentType<P>>) {
   let loaded: ComponentType<P> | undefined;
-  let pending: Promise<ComponentType<P>> | undefined;
-  const preload = () =>
-    (pending ??= load().then(
-      (component) => (loaded = component),
-      (error: unknown) => {
-        // A failed fetch is retried by the next preload or render.
-        pending = undefined;
-        throw error;
-      },
-    ));
+  // A failed fetch is retried by the next preload or render.
+  const preload = rememberedRead(() => load().then((component) => (loaded = component)));
   const Lazy = lazy(() => preload().then((component) => ({ default: component })));
   function Surface(props: P) {
     const [Component] = useState<ComponentType<P>>(() => loaded ?? Lazy);

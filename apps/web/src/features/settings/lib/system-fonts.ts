@@ -1,22 +1,21 @@
 import { invoke } from "@/platform/ipc";
 import { isTauri } from "@/platform/environment";
+import { rememberedRead } from "@/platform/remembered-read";
 import { AppError } from "@read-aware/core";
 
 export function createSystemFontLoader(load: () => Promise<string[]>): () => Promise<string[]> {
-  let cache: Promise<string[]> | null = null;
-  return () => {
-    cache ??= Promise.resolve()
+  const families = rememberedRead(() =>
+    Promise.resolve()
       .then(load)
       .then(dedupeSorted)
-      .catch((error) => {
-        cache = null;
+      .catch((error: unknown) => {
         throw new AppError("settings/font-enumeration-failed", "Could not enumerate installed font families", {
           cause: error,
           retryable: true,
         });
-      });
-    return cache.then((families) => [...families]);
-  };
+      }),
+  );
+  return () => families().then((list) => [...list]);
 }
 
 /**

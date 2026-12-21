@@ -8,6 +8,7 @@ import type { View as FoliateView, Renderer as FoliateRenderer } from "@foliate/
 import type { EngineAPI } from "@foliate/engine-api";
 import type { DrawFunction } from "@foliate/overlayer";
 import { buildChapterMap, type ChapterMap } from "@foliate/chapter-map";
+import { rememberedRead } from "@/platform/remembered-read";
 
 export type { FoliateBook, FoliateLanguageMap, FoliateView, FoliateRenderer };
 export type {
@@ -52,38 +53,34 @@ const FOLIATE_BASE = "/foliate-js";
 
 const FOLIATE_LOADER_URL = `${FOLIATE_BASE}/loader.js`;
 
-let enginePromise: Promise<EngineAPI> | null = null;
-
 function readEngineGlobal(): EngineAPI | undefined {
   return globalThis.__readawareFoliate;
 }
 
-function loadEngine(): Promise<EngineAPI> {
-  if (enginePromise) return enginePromise;
-  enginePromise = new Promise<EngineAPI>((resolve, reject) => {
-    const existing = readEngineGlobal();
-    if (existing) {
-      resolve(existing);
-      return;
-    }
-    const script = document.createElement("script");
-    script.type = "module";
-    script.src = FOLIATE_LOADER_URL;
-    script.addEventListener("load", () => {
-      const engine = readEngineGlobal();
-      if (engine) resolve(engine);
-      else reject(new Error("The reading engine loaded but did not initialize."));
-    });
-    script.addEventListener("error", () => reject(new Error("Failed to load the reading engine.")));
-    document.head.append(script);
-  });
-  // Don't cache a failure: drop the promise so the next open (or the idle
-  // warmup) retries with a fresh script tag instead of replaying the rejection.
-  enginePromise.catch(() => {
-    enginePromise = null;
-  });
-  return enginePromise;
-}
+/**
+ * The engine, loaded once. A failure is not remembered: the next open (or the
+ * idle warmup) retries with a fresh script tag instead of replaying the rejection.
+ */
+const loadEngine = rememberedRead(
+  () =>
+    new Promise<EngineAPI>((resolve, reject) => {
+      const existing = readEngineGlobal();
+      if (existing) {
+        resolve(existing);
+        return;
+      }
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = FOLIATE_LOADER_URL;
+      script.addEventListener("load", () => {
+        const engine = readEngineGlobal();
+        if (engine) resolve(engine);
+        else reject(new Error("The reading engine loaded but did not initialize."));
+      });
+      script.addEventListener("error", () => reject(new Error("Failed to load the reading engine.")));
+      document.head.append(script);
+    }),
+);
 
 export async function loadContentNavigation(): Promise<
   Pick<

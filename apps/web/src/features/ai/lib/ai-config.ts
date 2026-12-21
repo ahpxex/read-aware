@@ -73,7 +73,23 @@ export interface AIConfig {
 }
 
 import { localKV } from "@/platform/local-store";
-import { deleteSecret, getSecret, setSecret, type SecretKey } from "@/platform/secret-store";
+import { createLogger } from "@/platform/logger";
+import { deleteSecret, getSecret, setSecret, setSecretAsync, type SecretKey } from "@/platform/secret-store";
+
+const log = createLogger("ai-config");
+
+/**
+ * Moves a single-slot era key into its provider's slot. The old slot is
+ * deleted only once the copy is saved: the two are separate writes, and a
+ * copy that fails is rolled back, so deleting the original regardless lost
+ * the reader's only key. Unsaved, the next read moves it again.
+ */
+function adoptLegacyKey(slot: SecretKey, legacy: string): void {
+  void setSecretAsync(slot, legacy).then(
+    () => deleteSecret("ai-api-key"),
+    (error: unknown) => log.warn("Kept the single-slot API key; moving it to its provider's slot failed", error),
+  );
+}
 
 /**
  * One credential slot PER provider — switching providers must never clobber
@@ -233,10 +249,7 @@ export function getAIConfig(options?: { migrateLegacy?: boolean; strict?: boolea
       // this very blob, so it belongs to this provider's slot. Adopt once.
       const legacy = getSecret("ai-api-key");
       if (legacy) {
-        if (options?.migrateLegacy !== false) {
-          setSecret(slot, legacy);
-          deleteSecret("ai-api-key");
-        }
+        if (options?.migrateLegacy !== false) adoptLegacyKey(slot, legacy);
         apiKey = legacy;
       }
     }

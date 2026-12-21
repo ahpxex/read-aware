@@ -325,11 +325,13 @@ describe("API key slots", () => {
     expect(getStoredApiKey("anthropic")).toBe("anthropic-key");
   });
 
-  test("the single-slot key moves into its provider's slot once and is not offered to another provider", () => {
+  test("the single-slot key moves into its provider's slot once and is not offered to another provider", async () => {
     storage.set("read-aware-ai-config", JSON.stringify({ provider: "deepseek", model: "deepseek-chat" }));
     setSecret("ai-api-key", "single-slot-key");
     expect(getAIConfig()?.apiKey).toBe("single-slot-key");
     expect(getSecret("ai-api-key.deepseek")).toBe("single-slot-key");
+    // The old slot goes once the copy is saved (see ai-config.native.test.ts).
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(getSecret("ai-api-key")).toBe("");
     expect(getStoredApiKey("anthropic")).toBe("");
     saveAIConfig({ provider: "anthropic", apiKey: "", model: "claude-model" });

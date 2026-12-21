@@ -148,8 +148,14 @@ impl DescriptiveFields {
         Some(sorts.join(" & "))
     }
 
-    /// Record an identifier once; ISBNs are normalized and validated.
+    /// Record an identifier once; ISBNs are normalized and validated. Past
+    /// [`LIST_MAX_ITEMS`] distinct ones, which is all `to_fields` keeps, the
+    /// rest are not recorded: each is checked against those before it, and a
+    /// file may declare tens of thousands.
     pub fn add_identifier(&mut self, scheme: &str, value: &str) {
+        if self.identifiers.len() >= LIST_MAX_ITEMS {
+            return;
+        }
         let scheme = scheme.trim().to_ascii_lowercase();
         let value = value.trim();
         let (scheme, value) =
@@ -402,6 +408,29 @@ fn resolve_entity(entity: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each identifier was checked against every one before it, so a file
+    /// declaring a hundred thousand took minutes; only the first
+    /// `LIST_MAX_ITEMS` are ever recorded in the fields.
+    #[test]
+    fn identifiers_past_the_list_limit_are_not_recorded() {
+        let fields =
+            crate::fuzz_regressions::finishes_within(crate::fuzz_regressions::REPLAY_LIMIT, || {
+                let mut fields = DescriptiveFields::default();
+                for index in 0..200_000 {
+                    fields.add_identifier("custom", &format!("id-{index}"));
+                    fields.add_identifier("custom", "id-0");
+                }
+                fields
+            });
+        assert_eq!(fields.identifiers.len(), LIST_MAX_ITEMS);
+        assert_eq!(fields.identifiers[1], ("custom".into(), "id-1".into()));
+        let recorded = fields.to_fields();
+        assert_eq!(
+            recorded["identifiers"].as_array().unwrap().len(),
+            LIST_MAX_ITEMS
+        );
+    }
 
     #[test]
     fn identifies_images_and_rejects_other_resources() {

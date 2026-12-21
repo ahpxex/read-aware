@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AppError, ERR_DB_LOCKED, ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
+import {
+  AppError,
+  ERR_DB_LOCKED,
+  ERR_SYNC_FILE_TOO_LARGE,
+  ERR_SYNC_QUOTA,
+  ERR_SYNC_RECORD_QUOTA,
+  ERR_SYNC_SERVER,
+} from "@read-aware/core";
 import {
   accountInfo,
   backlog,
@@ -102,6 +109,19 @@ export const NeverSynced: Story = {
 /** A cycle that failed and will retry: stated plainly, not in red. */
 export const CycleFailed: Story = {
   args: { status: failed },
+};
+
+/** The relay is down: the row says it retries by itself, and Sync now stays offered. */
+export const ServerUnavailable: Story = {
+  args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_SERVER }) },
+};
+
+/** Synced reading data at its fair-use limit: the longest status line, beside what still waits. */
+export const ReadingDataFull: Story = {
+  args: {
+    status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_RECORD_QUOTA }),
+    backlog: { ...backlog, events: 12, blobs: 0 },
+  },
 };
 
 /** The session ended: Sync now would fail, so the row leads to the Account page. */

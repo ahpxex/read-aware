@@ -12,7 +12,7 @@ use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use schemars::JsonSchema;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 pub const CODE_IMPORT_UNRECOGNIZED: &str = "annotations/import-unrecognized";
@@ -165,17 +165,27 @@ pub fn read_kobo_annotations(path: &Path) -> Result<KoboExport, CommandError> {
         ""
     };
     // The chapter's place in the book orders its passages; a chapter row
-    // carries it in VolumeIndex.
-    let position = if content.contains("VolumeIndex") && bookmark.contains("ChapterProgress") {
-        "(SELECT c.\"VolumeIndex\" FROM content c WHERE c.\"ContentID\" = b.\"ContentID\" LIMIT 1) + b.\"ChapterProgress\""
-    } else {
-        "NULL"
-    };
+    // carries it in VolumeIndex. The chapters are joined once, grouped by
+    // their ContentID, rather than looked up per bookmark: the database is
+    // not ours, and without an index on ContentID a lookup per bookmark
+    // scans the whole content table each time, which a few megabytes of
+    // rows turn into minutes.
+    let (position, chapters) =
+        if content.contains("VolumeIndex") && bookmark.contains("ChapterProgress") {
+            (
+                "c.volume_index + b.\"ChapterProgress\"",
+                "LEFT JOIN (SELECT \"ContentID\" AS id, min(\"VolumeIndex\") AS volume_index
+                              FROM content GROUP BY \"ContentID\") c
+                        ON c.id = b.\"ContentID\"",
+            )
+        } else {
+            ("NULL", "")
+        };
     let date = optional(&bookmark, "b", "DateCreated");
     let sql = format!(
-        "SELECT b.\"VolumeID\", b.\"ContentID\", b.\"Text\", {annotation}, {date}, {position}
-           FROM Bookmark b {hidden}
-          ORDER BY b.\"VolumeID\", {position}, {date}
+        "SELECT b.\"VolumeID\", b.\"ContentID\", b.\"Text\", {annotation}, {date}, {position} AS position
+           FROM Bookmark b {chapters} {hidden}
+          ORDER BY b.\"VolumeID\", position, {date}
           LIMIT {limit}",
         annotation = optional(&bookmark, "b", "Annotation"),
         limit = MAX_ROWS + 1,
@@ -224,21 +234,29 @@ pub fn read_kobo_annotations(path: &Path) -> Result<KoboExport, CommandError> {
     } else {
         ""
     };
+    // Each book's title and author: its first book row, read in one pass
+    // over the content table rather than one lookup (one scan, without an
+    // index) per book.
     let author = optional(&content, "content", "Attribution");
-    let mut book_row = conn.prepare(&format!(
-        "SELECT \"Title\", {author} FROM content WHERE \"ContentID\" = ?1{kind} LIMIT 1"
+    let mut book_rows = conn.prepare(&format!(
+        "SELECT \"ContentID\", \"Title\", {author} FROM content WHERE 1{kind}"
     ))?;
+    let mut rows = book_rows.query([])?;
+    let mut described: HashMap<String, (Option<String>, Option<String>)> = HashMap::new();
+    while let Some(row) = rows.next()? {
+        let Ok(Some(id)) = row.get::<_, Option<String>>(0) else {
+            continue;
+        };
+        if books.contains_key(&id) && !described.contains_key(&id) {
+            let title = text_of(row.get(1).ok().flatten());
+            let author = text_of(row.get(2).ok().flatten());
+            described.insert(id, (title, author));
+        }
+    }
+    drop(rows);
     let mut result = Vec::with_capacity(books.len());
     for (volume_id, annotations) in books {
-        let (title, author) = book_row
-            .query_row([&volume_id], |row| {
-                Ok((
-                    text_of(row.get(0).ok().flatten()),
-                    text_of(row.get(1).ok().flatten()),
-                ))
-            })
-            .optional()?
-            .unwrap_or((None, None));
+        let (title, author) = described.remove(&volume_id).unwrap_or((None, None));
         result.push(KoboBook {
             volume_id,
             title,
@@ -316,6 +334,54 @@ mod tests {
         assert_eq!(dune.annotations[1].position, Some(2.5));
         // A bookmark whose book row is gone is still reported, untitled.
         assert_eq!(export.books[1].title, None);
+    }
+
+    /// Each bookmark's chapter and each book's title used to be
+    /// looked up one at a time, and without an index on `ContentID` each
+    /// lookup scanned the whole content table, so a few megabytes of rows
+    /// took minutes. Real devices index the column; the file is not ours.
+    #[test]
+    fn a_database_without_an_index_is_read_in_linear_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("KoboReader.sqlite");
+        let mut conn = Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, VolumeIndex INTEGER);
+             CREATE TABLE Bookmark (VolumeID TEXT, ContentID TEXT, Text TEXT, ChapterProgress REAL);",
+        )
+        .unwrap();
+        let books = 20_000;
+        let transaction = conn.transaction().unwrap();
+        for book in 0..books {
+            transaction
+                .execute(
+                    "INSERT INTO content VALUES (?1, 6, 'Title ' || ?2, 'Author', -1),
+                                                (?1 || '#ch', 9, 'Chapter', NULL, ?2)",
+                    rusqlite::params![format!("book-{book}"), book],
+                )
+                .unwrap();
+            transaction
+                .execute(
+                    "INSERT INTO Bookmark VALUES (?1, ?1 || '#ch', 'Passage', 0.5)",
+                    [format!("book-{book}")],
+                )
+                .unwrap();
+        }
+        transaction.commit().unwrap();
+        drop(conn);
+        let export = crate::fuzz_regressions::finishes_within(
+            crate::fuzz_regressions::REPLAY_LIMIT,
+            move || read_kobo_annotations(&path).unwrap(),
+        );
+        assert_eq!(export.books.len(), books);
+        let book = export
+            .books
+            .iter()
+            .find(|book| book.volume_id == "book-7")
+            .unwrap();
+        assert_eq!(book.title.as_deref(), Some("Title 7"));
+        assert_eq!(book.author.as_deref(), Some("Author"));
+        assert_eq!(book.annotations[0].position, Some(7.5));
     }
 
     #[test]

@@ -1,0 +1,127 @@
+# Fuzz targets for read-aware-store's readers of untrusted book files.
+# cargo-fuzz builds this crate on nightly with libFuzzer and a sanitizer, so it
+# is its own workspace: the repository's stable workspace never builds it.
+# How to run it: docs/development/testing.md ("Fuzzing the book readers").
+[package]
+name = "read-aware-store-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+read-aware-store = { path = ".." }
+libfuzzer-sys = "0.4.13"
+arbitrary = { version = "1.5", features = ["derive"] }
+# The same versions the store uses, so one copy of each is linked: rusqlite
+# writes Kobo databases, miniz_oxide compresses ZIP entries and PNG data,
+# image decodes the covers the store stores.
+rusqlite = { version = "0.32", features = ["bundled"] }
+miniz_oxide = "0.8"
+crc32fast = "1"
+serde_json = { version = "1", features = ["raw_value"] }
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
+
+# Optimized, with debug assertions and overflow checks on: an arithmetic
+# overflow on file-derived numbers is a finding, not a wrap.
+[profile.release]
+debug = 1
+debug-assertions = true
+overflow-checks = true
+
+[[bin]]
+name = "book_archive"
+path = "fuzz_targets/book_archive.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "palm_book"
+path = "fuzz_targets/palm_book.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "epub_metadata"
+path = "fuzz_targets/epub_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mobi_metadata"
+path = "fuzz_targets/mobi_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fb2_metadata"
+path = "fuzz_targets/fb2_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "comic_metadata"
+path = "fuzz_targets/comic_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "office_metadata"
+path = "fuzz_targets/office_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf_metadata"
+path = "fuzz_targets/pdf_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kobo_annotations"
+path = "fuzz_targets/kobo_annotations.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "covers"
+path = "fuzz_targets/covers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "book_text"
+path = "fuzz_targets/book_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import"
+path = "fuzz_targets/import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "metadata_text"
+path = "fuzz_targets/metadata_text.rs"
+test = false
+doc = false
+bench = false

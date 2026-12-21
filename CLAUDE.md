@@ -216,8 +216,9 @@ design system's named radii, that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
 (not `transform`), that imports use the apps' path aliases, that web tests stand in
 for the native side only through the native shell (no hand-installed
-`__TAURI_INTERNALS__`, no spy on `platform/ipc`), and that every built-in
-plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`).
+`__TAURI_INTERNALS__`, no spy on `platform/ipc`), that every built-in
+plugin has its own desktop e2e file (`apps/desktop/e2e/plugin-<id>.e2e.ts`), and
+that every release with an upgrade fixture is in the `compat` workflow's matrix.
 `bun run format` applies Biome (`biome.json`); Rust uses `cargo fmt` with the toolchain
 pinned in `rust-toolchain.toml` (bump it together with the workflows' `toolchain:`).
 The Rust crates form one Cargo workspace at the repo root (build output in `target/`):
@@ -232,7 +233,9 @@ the plugins first, and a bare `cargo` build or test of `read-aware-desktop` need
 `.github/workflows/ci.yml` gates PRs and `main` on typecheck, lint, formatting, tests, `lint:deps`,
 docs, the runtime suites, rustfmt/clippy, the native Rust tests on macOS, Linux and
 Windows, a compile check of the desktop crate for iOS and Android, and the desktop e2e
-suites on macOS. `lint:deps` only accepts a shrinking
+suites on macOS. `.github/workflows/compat.yml` runs released builds against this one
+(their store syncing with this store, their sync client against this relay) nightly and
+on PRs that touch sync. `lint:deps` only accepts a shrinking
 `.dependency-cruiser-known-violations.json`; after fixing violations, run
 `bun run lint:deps:baseline` in that workspace and commit the smaller file.
 

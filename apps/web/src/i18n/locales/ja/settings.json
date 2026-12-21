@@ -537,6 +537,7 @@
       "scopeThread": "会話：{{title}}",
       "untitledThread": "無題の会話",
       "noScope": "本を取り込むか会話を始めると、このレシピを使えます。",
+      "scopesFailed": "本と会話の一覧を読み込めませんでした。",
       "capture": "キャプチャ",
       "capturing": "キャプチャ中…",
       "captureTitle": "今すぐキャプチャ",

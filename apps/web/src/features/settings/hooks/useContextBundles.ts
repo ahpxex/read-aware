@@ -16,6 +16,7 @@ import { listLibraryBooks } from "@/features/library/lib/library-db";
 import { createResourceOwner } from "@/services/resources";
 import type { ResourceOwner } from "@/services/resource-owner";
 import {
+  contextBundleRecipeListsScopes,
   contextBundleScopeChoices,
   contextBundleSelectorFor,
   defaultContextBundleScope,
@@ -25,12 +26,17 @@ import {
 const log = createLogger("context-bundle-settings");
 const HISTORY_LIMIT = 20;
 
+type ScopeBook = { id: string; title: string };
+type ScopeThread = { id: string; title?: string };
+const NO_BOOKS: ScopeBook[] = [];
+const NO_THREADS: ScopeThread[] = [];
+
 /** The product UI acts as the user with the host's full grants through the same gate as plugins and the Agent. */
 export const contextBundleSettingsHost = {
   supported: () => isTauri() && !isMobileOS(),
-  books: async (): Promise<{ id: string; title: string }[]> =>
+  books: async (): Promise<ScopeBook[]> =>
     (await listLibraryBooks()).map((book) => ({ id: book.id, title: book.title })),
-  threads: (): Promise<{ id: string; title?: string }[]> => userDomain.conversations.queries.listThreads(),
+  threads: (): Promise<ScopeThread[]> => userDomain.conversations.queries.listThreads(),
   capture: (selector: ContextBundleSelector, signal: AbortSignal) =>
     userDomain.memory.commands.context.capture(selector, signal),
   history: (query: ContextBundleHistoryQuery, signal: AbortSignal) =>
@@ -39,6 +45,17 @@ export const contextBundleSettingsHost = {
     userDomain.memory.queries.context.export(query, owner, signal),
   createOwner: (): ResourceOwner => createResourceOwner(),
 };
+
+type ContextBundleScopeSourcesState =
+  | { status: "loading" }
+  | { status: "ready"; books: ScopeBook[]; threads: ScopeThread[] }
+  | { status: "failed"; error: unknown };
+
+/** What the settings page shows of the scope lists: loading, read, or the failure to retry. */
+export type ContextBundleScopeListState =
+  | { status: "loading" }
+  | { status: "ready" }
+  | { status: "failed"; error: unknown };
 
 export type ContextBundleHistoryState =
   | { status: "unsupported" }
@@ -54,8 +71,8 @@ export function useContextBundles() {
   const supported = contextBundleSettingsHost.supported();
   const [recipe, setRecipeState] = useState<ContextBundleKind>("user_profile_context");
   const [scope, setScopeState] = useState("user");
-  const [books, setBooks] = useState<{ id: string; title: string }[]>([]);
-  const [threads, setThreads] = useState<{ id: string; title?: string }[]>([]);
+  const [scopeSources, setScopeSources] = useState<ContextBundleScopeSourcesState>({ status: "loading" });
+  const [scopeRevision, setScopeRevision] = useState(0);
   const [history, setHistory] = useState<ContextBundleHistoryState>(
     supported ? { status: "idle" } : { status: "unsupported" },
   );
@@ -70,18 +87,6 @@ export function useContextBundles() {
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
-    if (supported) {
-      void Promise.all([contextBundleSettingsHost.books(), contextBundleSettingsHost.threads()]).then(
-        ([bookList, threadList]) => {
-          if (controller.signal.aborted) return;
-          setBooks(bookList);
-          setThreads(threadList);
-        },
-        (error) => {
-          if (!controller.signal.aborted) log.error("Listing context bundle scopes failed", error);
-        },
-      );
-    }
     return () => {
       controller.abort();
       const retired = owner.current;
@@ -90,6 +95,29 @@ export function useContextBundles() {
     };
   }, [supported]);
 
+  // The books and conversations a recipe can be scoped to. A failed read is
+  // the failure, with a retry: never an empty list, which would claim there
+  // is nothing to scope to.
+  useEffect(() => {
+    if (!supported) return;
+    let stale = false;
+    setScopeSources({ status: "loading" });
+    void Promise.all([contextBundleSettingsHost.books(), contextBundleSettingsHost.threads()]).then(
+      ([books, threads]) => {
+        if (!stale) setScopeSources({ status: "ready", books, threads });
+      },
+      (error) => {
+        log.error("Listing context bundle scopes failed", error);
+        if (!stale) setScopeSources({ status: "failed", error });
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [supported, scopeRevision]);
+
+  const books = scopeSources.status === "ready" ? scopeSources.books : NO_BOOKS;
+  const threads = scopeSources.status === "ready" ? scopeSources.threads : NO_THREADS;
   const choices = useMemo(() => contextBundleScopeChoices(recipe, books, threads), [recipe, books, threads]);
   const effectiveScope = defaultContextBundleScope(choices, scope);
   const selector = useMemo(
@@ -233,11 +261,17 @@ export function useContextBundles() {
       t("dataSync.contextBundles.saveFailed"),
     );
 
+  const scopeList: ContextBundleScopeListState =
+    !contextBundleRecipeListsScopes(recipe) || scopeSources.status === "ready" ? { status: "ready" } : scopeSources;
+
   return {
     supported,
     recipe,
     scope: effectiveScope,
     choices,
+    /** The book and conversation lists, as far as this recipe's scopes depend on them. */
+    scopeList,
+    retryScopes: () => setScopeRevision((value) => value + 1),
     selector,
     history,
     busy,

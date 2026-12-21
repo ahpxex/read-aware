@@ -64,3 +64,8 @@ export function summarizeContextBundle(bundle: ContextBundle): { version: string
 export function shortContextBundleVersion(version: string): string {
   return version.startsWith("cb1:") ? version.slice(4, 16) : version;
 }
+
+/** Whether a recipe's scopes come from the library and conversation lists (not the reader alone). */
+export function contextBundleRecipeListsScopes(recipe: ContextBundleKind): boolean {
+  return CONTEXT_BUNDLE_SCOPE_KINDS[recipe].some((kind) => kind !== "user");
+}

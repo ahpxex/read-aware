@@ -537,6 +537,7 @@
       "scopeThread": "对话：{{title}}",
       "untitledThread": "未命名对话",
       "noScope": "导入一本书或开始一个对话后即可使用此配方。",
+      "scopesFailed": "无法列出你的书和对话。",
       "capture": "捕获",
       "capturing": "捕获中…",
       "captureTitle": "立即捕获",

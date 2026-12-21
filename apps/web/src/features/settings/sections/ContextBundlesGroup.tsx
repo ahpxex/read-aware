@@ -21,6 +21,10 @@ export function ContextBundlesGroup() {
         : t("settings:dataSync.contextBundles.scopeThread", {
             title: choice.title || t("settings:dataSync.contextBundles.untitledThread"),
           });
+  const scopeFailure =
+    bundles.scopeList.status === "failed"
+      ? describeError(bundles.scopeList.error, { fallback: t("settings:dataSync.contextBundles.scopesFailed") })
+      : null;
   const failure =
     bundles.history.status === "failed"
       ? describeError(bundles.history.error, { fallback: t("settings:dataSync.contextBundles.loadFailed") })
@@ -55,10 +59,20 @@ export function ContextBundlesGroup() {
       <SettingsRow
         title={t("settings:dataSync.contextBundles.scope")}
         description={
-          bundles.supported && bundles.choices.length === 0 ? t("settings:dataSync.contextBundles.noScope") : undefined
+          scopeFailure ? (
+            <InlineError
+              compact
+              onRetry={scopeFailure.retryable ? bundles.retryScopes : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {scopeFailure.body}
+            </InlineError>
+          ) : bundles.supported && bundles.scopeList.status === "ready" && bundles.choices.length === 0 ? (
+            t("settings:dataSync.contextBundles.noScope")
+          ) : undefined
         }
         control={
-          bundles.choices.length > 0 && (
+          bundles.choices.length > 0 ? (
             <Select
               ariaLabel={t("settings:dataSync.contextBundles.scope")}
               variant="outlined"
@@ -67,6 +81,8 @@ export function ContextBundlesGroup() {
               onChange={bundles.setScope}
               options={bundles.choices.map((choice) => ({ value: choice.value, label: label(choice) }))}
             />
+          ) : (
+            bundles.supported && bundles.scopeList.status === "loading" && <Spinner size="sm" />
           )
         }
       />

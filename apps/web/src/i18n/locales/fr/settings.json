@@ -537,6 +537,7 @@
       "scopeThread": "Conversation : {{title}}",
       "untitledThread": "Conversation sans titre",
       "noScope": "Importez un livre ou démarrez une conversation pour utiliser cette recette.",
+      "scopesFailed": "Impossible de lister vos livres et conversations.",
       "capture": "Capturer",
       "capturing": "Capture…",
       "captureTitle": "Capturer maintenant",

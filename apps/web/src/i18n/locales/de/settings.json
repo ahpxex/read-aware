@@ -537,6 +537,7 @@
       "scopeThread": "Unterhaltung: {{title}}",
       "untitledThread": "Unbenannte Unterhaltung",
       "noScope": "Importiere ein Buch oder beginne eine Unterhaltung, um dieses Rezept zu verwenden.",
+      "scopesFailed": "Bücher und Unterhaltungen konnten nicht aufgelistet werden.",
       "capture": "Erfassen",
       "capturing": "Wird erfasst…",
       "captureTitle": "Jetzt erfassen",

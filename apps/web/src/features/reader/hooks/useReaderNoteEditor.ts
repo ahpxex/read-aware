@@ -24,12 +24,21 @@ function pending(draft: Draft): boolean {
   return text.length > 0 && draft.text !== draft.base.content;
 }
 
+/** Write `draft` on the passage `card` holds: a new note, or an edit of the note it began from. */
+async function writeDraft(card: Card, draft: Draft): Promise<void> {
+  if (draft.base) await changeObservedAnnotation(draft.base, { op: "updateNote", body: draft.text });
+  else await createNote(card.bookId, card.target.cfiRange, card.target.chapterHref, card.target.text, draft.text);
+}
+
 /**
  * The reader's note card for one passage: its notes, read in the caller's
  * live list, plus one draft. Closing saves ("close is save"): `done` commits
  * the draft and closes, so a dismissal — Escape, a tap on the page, turning
  * it, opening another passage — never loses what was written. A failed save
- * keeps the card open with the text, and reports.
+ * keeps the card open with the text, and reports. Leaving the book with the
+ * card open (the reader closing, another book opening) is a dismissal too:
+ * the draft is written and the card goes with the book; a failure then is
+ * reported, as there is no card left to keep the text in.
  */
 export function useReaderNoteEditor(
   bookId: string | undefined,
@@ -44,6 +53,8 @@ export function useReaderNoteEditor(
   const cardRef = useRef<Card | null>(null);
   /** The commit in flight for the current card, joined by any other caller. */
   const inFlight = useRef<{ owner: number; done: Promise<boolean> } | null>(null);
+  const reportRef = useRef(report);
+  reportRef.current = report;
 
   const setDraft = useCallback((next: Draft) => {
     draftRef.current = next;
@@ -54,17 +65,27 @@ export function useReaderNoteEditor(
     setCard(next);
   }, []);
 
+  /**
+   * The book is being left with the card open: close is save. A save already
+   * in flight carries the card's text. Retires the card either way.
+   */
+  const leaveCard = useCallback(() => {
+    const card = cardRef.current,
+      draft = draftRef.current;
+    const live = card !== null && card.owner === generation.current;
+    if (live && inFlight.current?.owner !== card.owner && pending(draft))
+      writeDraft(card, draft).catch((error: unknown) => reportRef.current(error, "save"));
+    generation.current++;
+  }, []);
+
   useEffect(() => {
     generation.current++;
     inFlight.current = null;
     setOpenCard(null);
     setDraft(emptyDraft);
     setIsSaving(false);
-    return () => {
-      // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation is a counter, not a node: cleanup bumps the live value
-      generation.current++;
-    };
-  }, [bookId, setDraft, setOpenCard]);
+    return leaveCard;
+  }, [bookId, leaveCard, setDraft, setOpenCard]);
 
   /** Write the draft, if it holds anything. Resolves whether the card may move on. */
   const commit = useCallback((): Promise<boolean> => {
@@ -77,15 +98,7 @@ export function useReaderNoteEditor(
     setIsSaving(true);
     const done = (async () => {
       try {
-        if (snapshot.base) await changeObservedAnnotation(snapshot.base, { op: "updateNote", body: snapshot.text });
-        else
-          await createNote(
-            current.bookId,
-            current.target.cfiRange,
-            current.target.chapterHref,
-            current.target.text,
-            snapshot.text,
-          );
+        await writeDraft(current, snapshot);
         // Written: the next draft on this card starts as a new note.
         if (generation.current === owner && draftRef.current === snapshot) setDraft(emptyDraft);
         return true;

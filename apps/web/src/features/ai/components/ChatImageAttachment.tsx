@@ -2,19 +2,39 @@ import { createPortal } from "react-dom";
 import { Button, IconButton, InlineError, Skeleton } from "@read-aware/ui";
 import { X } from "@phosphor-icons/react";
 import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
-import { useTranslation } from "@/i18n";
+import { errorCode } from "@read-aware/core";
+import { cn } from "@read-aware/ui/cn";
+import { describeError, useTranslation } from "@/i18n";
 import { loadChatImage } from "../lib/chat-image";
 import { useWebImage } from "../hooks/useWebImage";
 import type { ChatImageAttachment as Attachment } from "../lib/chat-types";
 
 export function ChatImageAttachment({ attachment, onRemove }: { attachment: Attachment; onRemove?: () => void }) {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const preview = useWebImage(attachment.cacheKey, attachment.cacheKey, loadChatImage);
+  // An image the device no longer holds (or whose bytes are no image) is gone;
+  // any other failure to read it may pass, and says why with a retry.
+  const gone = preview.failure !== undefined && errorCode(preview.failure) === "ai/invalid-image";
+  const failure = preview.failure && !gone ? describeError(preview.failure) : null;
   return (
     <div className="relative w-28">
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-mark bg-fill">
-        {preview.failed ? (
+      <div
+        className={cn(
+          "flex items-center justify-center overflow-hidden rounded-mark bg-fill",
+          // A failure's words and retry need more room than a thumbnail's frame.
+          failure ? "min-h-21 p-1.5" : "aspect-[4/3]",
+        )}
+      >
+        {gone ? (
           <InlineError compact>{t("chat.localImageUnavailable")}</InlineError>
+        ) : failure ? (
+          <InlineError
+            compact
+            onRetry={failure.retryable ? preview.retry : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {failure.body}
+          </InlineError>
         ) : preview.url ? (
           <Button
             variant="link"

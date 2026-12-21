@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppError, toError } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import { cachedWebImage } from "../lib/web-image-cache";
 
 const log = createLogger("chat-image");
+
+/** Bytes that arrived but are no image: loading them again cannot help. */
+const undecodable = () => new AppError("ai/invalid-image", "The image's bytes could not be decoded");
+
+/**
+ * An image shown from its cache or source: its preview, the original once the
+ * viewer opens, and, when it cannot be shown, why (`failure`, for
+ * `describeError`) and a way to load it again (`retry`), so a passing failure
+ * is not taken for an image that is gone.
+ */
 export function useWebImage(url: string, thumbnailUrl = url, load = cachedWebImage) {
-  const [state, setState] = useState<{ source: string; url?: string; failed?: boolean }>({ source: url });
+  const [state, setState] = useState<{ source: string; url?: string; failure?: Error }>({ source: url });
+  const [attempt, setAttempt] = useState(0);
   const [openedSource, setOpenedSource] = useState<string | null>(null);
   const [original, setOriginal] = useState<{ source: string; url: string } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -29,13 +41,13 @@ export function useWebImage(url: string, thumbnailUrl = url, load = cachedWebIma
       .catch((error) => {
         if (controller.signal.aborted) return;
         log.warn("Could not load retrieved image", error);
-        setState({ source: url, failed: true });
+        setState({ source: url, failure: toError(error) });
       });
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [url, thumbnailUrl, load]);
+  }, [url, thumbnailUrl, load, attempt]);
   useEffect(() => {
     if (openedSource !== url || thumbnailUrl === url) return;
     const controller = new AbortController();
@@ -59,20 +71,23 @@ export function useWebImage(url: string, thumbnailUrl = url, load = cachedWebIma
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [openedSource, url, thumbnailUrl, load]);
+  const current: typeof state = state.source === url ? state : { source: url };
   return {
-    ...(state.source === url ? state : { source: url }),
+    ...current,
+    failed: current.failure !== undefined,
+    retry: () => setAttempt((count) => count + 1),
     triggerRef,
     openViewer: () => setOpenedSource(url),
     closeViewer,
     viewerUrl:
-      openedSource === url && state.source === url && !state.failed
+      openedSource === url && state.source === url && state.failure === undefined
         ? original?.source === url
           ? original.url
           : state.url
         : undefined,
     failedImage: () => {
       log.warn("Retrieved image could not be decoded");
-      setState({ source: url, failed: true });
+      setState({ source: url, failure: undecodable() });
     },
   };
 }

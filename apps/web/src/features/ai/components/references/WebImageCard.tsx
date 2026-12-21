@@ -1,21 +1,28 @@
 import { Button, Caption, InlineError, Skeleton } from "@read-aware/ui";
 import { createPortal } from "react-dom";
 import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
-import { useTranslation } from "@/i18n";
+import { describeError, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useWebImage } from "@/features/ai/hooks/useWebImage";
 import type { ChatWebImageReference } from "@/features/ai/lib/chat-types";
 
 /** One source-backed illustration in the existing persisted reference timeline. */
 export function WebImageCard({ image }: { image: ChatWebImageReference }) {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const openExternalLink = useExternalLink();
   const preview = useWebImage(image.url, image.thumbnailUrl);
   return (
     <figure className="m-0 flex w-60 max-w-full flex-col gap-1.5" data-testid="chat-web-image">
       <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-mark bg-fill/40">
         {preview.failed ? (
-          <InlineError compact>{t("chat.references.imageUnavailable")}</InlineError>
+          <InlineError
+            compact
+            // A source that failed in passing (offline, a timeout) can be asked again.
+            onRetry={preview.failure && describeError(preview.failure).retryable ? preview.retry : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {t("chat.references.imageUnavailable")}
+          </InlineError>
         ) : preview.url ? (
           <Button
             variant="link"

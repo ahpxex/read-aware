@@ -78,11 +78,18 @@ beforeEach(async () => {
     .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     .answer("preferences_load_all", []);
 });
+// Whatever a failed test left behind, the page, the relay and the globals go back.
 afterEach(async () => {
   registryBinding.abort();
-  await device?.stop();
-  await app.cleanup();
-  relay.restore();
+  try {
+    await device?.stop();
+  } finally {
+    try {
+      await app.cleanup();
+    } finally {
+      relay.restore();
+    }
+  }
 });
 
 test("a font imported on another device is listed as syncing until its file arrives", async () => {

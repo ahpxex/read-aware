@@ -59,12 +59,19 @@ beforeEach(async () => {
     .answer("bookmarks_list", [])
     .answer("ai_chat_load", []);
 });
+// Whatever a failed test left behind, the page, the relay and the globals go back.
 afterEach(async () => {
-  await device?.stop();
-  await app.cleanup();
-  if (savedAbortController) Object.defineProperty(globalThis, "AbortController", savedAbortController);
-  relay.restore();
-  getDefaultStore().set(libraryBooksAtom, []);
+  try {
+    await device?.stop();
+  } finally {
+    try {
+      await app.cleanup();
+    } finally {
+      if (savedAbortController) Object.defineProperty(globalThis, "AbortController", savedAbortController);
+      relay.restore();
+      getDefaultStore().set(libraryBooksAtom, []);
+    }
+  }
 });
 
 /** The reader as App.tsx composes it, opening `book` on mount. */

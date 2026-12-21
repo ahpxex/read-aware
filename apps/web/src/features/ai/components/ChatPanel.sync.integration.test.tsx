@@ -92,11 +92,18 @@ beforeEach(async () => {
     .answer("preferences_load_all", []);
   await device.boot();
 });
+// Whatever a failed test left behind, the page, the relay and the globals go back.
 afterEach(async () => {
   setChatTransport(original);
-  await device?.stop();
-  await app.cleanup();
-  relay.restore();
+  try {
+    await device?.stop();
+  } finally {
+    try {
+      await app.cleanup();
+    } finally {
+      relay.restore();
+    }
+  }
 });
 
 test("the phone's messages appear in the chat open here once a sync brings them", async () => {

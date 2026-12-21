@@ -6,6 +6,7 @@
  * standing in at the chat transport seam (`setChatTransport`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { AppError } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
@@ -398,6 +399,51 @@ test("copying a reply puts its text on the clipboard, and a copy the clipboard r
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't copy the message");
   expect(toast.textContent).not.toContain("not focused");
+});
+
+/** A model that fails every turn with `error`, recording what it was asked. */
+function failingModel(error: unknown): ChatTurnRequest[] {
+  const requests: ChatTurnRequest[] = [];
+  setChatTransport({
+    // oxlint-disable-next-line require-yield -- fails before its first chunk, as a refused request does
+    async *sendTurn(request) {
+      requests.push(request);
+      throw error;
+    },
+  });
+  return requests;
+}
+
+test("a turn the provider refuses for a bad key points at Settings and offers no retry that would fail the same way", async () => {
+  failingModel(new AppError("ai/auth", "401 invalid x-api-key", { retryable: false }));
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-auth");
+
+  await send("Who wrote Refactoring?");
+
+  const row = await app.screen.findByRole("alert");
+  expect(row.textContent).toContain("The AI provider rejected the API key. Check it in Settings.");
+  expect(row.textContent).not.toContain("invalid x-api-key");
+  expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+test("a turn that failed for a passing reason retries the same question as a retry", async () => {
+  const requests = failingModel(new AppError("ai/rate-limited", "429 slow down", { retryable: true }));
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-limited");
+  await send("Who wrote Refactoring?");
+  const row = await app.screen.findByRole("alert");
+  expect(row.textContent).toContain("The AI provider is limiting requests right now.");
+
+  model(() => "Martin Fowler.");
+  await app.user.click(app.screen.getByRole("button", { name: "Retry" }));
+
+  expect(await app.screen.findByText("Martin Fowler.")).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
+  expect(requests).toHaveLength(1);
 });
 
 /** Waits for the page to reach a state no single query names. */

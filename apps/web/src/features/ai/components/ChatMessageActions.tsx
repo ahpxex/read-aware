@@ -10,7 +10,11 @@
  * stable `errorCode` (`describeErrorCode`) — the raw thrown message is never
  * rendered (it lives in the log and the message's `error` column for
  * diagnostics). A code with a fix surface (no key / bad key) appends an
- * inline "open settings" link.
+ * inline "open settings" link. Retry is offered only where it is honest
+ * advice: a recognized failure that is not retryable (a bad key, an exhausted
+ * quota, a context too large) would fail the same way, so it gets its fix, or
+ * nothing to press. A failure without a recognized code keeps its retry: nothing
+ * says it would fail again.
  */
 import { ArrowsClockwise, Check, Copy, PencilSimple } from "@phosphor-icons/react";
 import { useSetAtom } from "jotai";
@@ -106,7 +110,7 @@ export function ChatMessageError({
   return (
     <InlineError
       title={t("ai:chat.message.failed")}
-      onRetry={onRetry}
+      onRetry={described && !described.retryable ? undefined : onRetry}
       retryLabel={t("ai:chat.message.retry")}
       action={
         described?.action === "open-ai-settings" ? (

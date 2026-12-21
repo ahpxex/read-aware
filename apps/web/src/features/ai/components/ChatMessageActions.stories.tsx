@@ -25,7 +25,8 @@ type Story = StoryObj<typeof meta>;
 /** No code (legacy rows, unclassified throw): the generic localized line, with retry. */
 export const UnknownFailure: Story = {};
 
-/** Recognized code (no API key): localized copy plus the open-settings fix. */
+/** Recognized code (no API key): localized copy plus the open-settings fix, and
+ *  no retry — it would fail the same way until a key is added. */
 export const NotConfigured: Story = {
   args: {
     code: "ai/not-configured",
@@ -39,7 +40,8 @@ export const RateLimited: Story = {
   },
 };
 
-/** Auth failure: the key is wrong — copy points at Settings, with the fix link. */
+/** Auth failure: the key is wrong — copy points at Settings, with the fix link
+ *  instead of a retry. */
 export const AuthFailure: Story = {
   args: {
     code: "ai/auth",

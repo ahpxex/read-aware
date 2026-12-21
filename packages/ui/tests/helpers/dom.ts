@@ -34,6 +34,33 @@ class InertResizeObserver {
   disconnect() {}
 }
 
+/**
+ * Media queries as a window of `width` answers them: width conditions
+ * (`min-width` / `max-width`, in px or rem) by that width, every other
+ * feature (a coarse pointer, reduced motion, dark mode) as not matching.
+ * The viewport never changes in a test, so no change is ever reported.
+ */
+function viewportMedia(width: number): (query: string) => MediaQueryList {
+  const px = (value: string, unit: string) => Number(value) * (unit === "rem" ? 16 : 1);
+  const holds = (condition: string) => {
+    const range = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem)\s*\)$/.exec(condition.trim());
+    if (!range) return false;
+    const limit = px(range[2]!, range[3]!);
+    return range[1] === "min" ? width >= limit : width <= limit;
+  };
+  return (query) =>
+    ({
+      matches: query.split(",").some((alternative) => alternative.split(/\band\b/).every(holds)),
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}
+
 export function installDom({ width = 1024, height = 768 }: { width?: number; height?: number } = {}): TestDom {
   const dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
     url: "http://localhost",
@@ -50,6 +77,7 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
     clientHeight: { configurable: true, value: height },
   });
   window.HTMLElement.prototype.scrollIntoView = () => {};
+  window.matchMedia = viewportMedia(width);
   const globals: Record<string, unknown> = {
     window,
     document: window.document,

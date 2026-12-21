@@ -2,8 +2,7 @@ import { actorOrigin } from "../platform/domain-actor";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { ResourceOwner, type ResourceAdapter } from "../services/resource-owner";
 import { createBookImportTasks } from "./library-import-tasks";
-import * as environment from "../platform/environment";
-import * as ipc from "../platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import * as blobs from "../platform/blob-store";
 import * as events from "../platform/domain-events";
 import * as library from "../features/library/lib/library-db";
@@ -37,7 +36,6 @@ function fixture() {
   const resources = new ResourceOwner(adapter, () => {}),
     tasks = createBookImportTasks(resources, "plugin:import-test");
   const book = pendingImportPlaceholder("actual-book", { kind: "file", file: new File(["text"], "book.txt") }, "txt");
-  const native = spyOn(environment, "isTauri").mockReturnValue(true);
   const list = spyOn(library, "listLibraryBooks").mockResolvedValue([]);
   const get = spyOn(library, "getBookRecord").mockResolvedValue(book);
   const put = spyOn(blobs, "putDesktopBlob").mockResolvedValue({ sha256: "hash", byteSize: 4 });
@@ -56,17 +54,16 @@ function fixture() {
   };
   // A mounted library observer also refreshes reading statistics after import.
   // Keep its projection response distinct from the native import receipt.
-  const invoke = spyOn(ipc, "invoke").mockImplementation(
-    async (command) =>
-      (command === "reading_time_load"
-        ? { totals: [], daily: [], hourly: [] }
-        : command === "library_import"
-          ? staged
-          : undefined) as never,
-  );
+  const native = installNativeShell()
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    // A file's bytes are staged under an import intent the import then clears.
+    .answer("library_begin_import", null)
+    .answer("library_finish_import", null)
+    .answer("library_import", staged);
   const commit = spyOn(events, "broadcastDomainEventDrafts").mockImplementation(() => {});
   const observe = spyOn(events, "observeCommittedStamps").mockImplementation(() => {});
-  for (const spy of [native, list, get, put, invoke, commit, observe]) restore.push(() => spy.mockRestore());
+  restore.push(() => native.restore());
+  for (const spy of [list, get, put, commit, observe]) restore.push(() => spy.mockRestore());
   return {
     tasks,
     resources,
@@ -74,7 +71,7 @@ function fixture() {
     staged,
     list,
     put,
-    invoke,
+    native,
     commit,
     get released() {
       return released;
@@ -86,12 +83,10 @@ test("resource task milestones follow native staging and commit; cancellation ca
   const f = fixture(),
     entered = Promise.withResolvers<void>(),
     finish = Promise.withResolvers<void>();
-  f.invoke.mockImplementation(async (command) => {
-    if (command === "reading_time_load") return { totals: [], daily: [], hourly: [] } as never;
-    if (command !== "library_import") return undefined as never;
+  f.native.answer("library_import", async () => {
     entered.resolve();
     await finish.promise;
-    return f.staged as never;
+    return f.staged;
   });
   try {
     const ref = await f.resources.create({ name: "book.txt" });
@@ -142,7 +137,7 @@ test("preparation cancellation has no native writes and input bytes are snapshot
     await f.tasks.drain();
     expect(f.tasks.get(cancelled.taskId)).toMatchObject({ phase: "cancelled", receipt: null });
     expect(f.put).not.toHaveBeenCalled();
-    expect(f.invoke).not.toHaveBeenCalled();
+    expect(f.native.calls).toEqual([]);
     const bytes = new Uint8Array([1, 2, 3]);
     const task = await f.tasks.start({ kind: "file", fileName: "snapshot.txt", data: bytes });
     bytes.fill(9);
@@ -174,7 +169,7 @@ test("only an owned sealed input can start; admission cancellation and owner ret
     await expect(f.tasks.start({ kind: "file", fileName: "a.txt", data: new ArrayBuffer(1) })).rejects.toMatchObject({
       code: "ui/superseded",
     });
-    expect(f.invoke).not.toHaveBeenCalled();
+    expect(f.native.calls).toEqual([]);
   } finally {
     await f.resources.dispose();
     await f.tasks.drain();

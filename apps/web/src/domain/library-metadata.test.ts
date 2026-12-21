@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { changeBookTags, editBooks } from "./library-metadata";
 
 type Row = { id: string; tags?: string[]; rating?: number | null };
@@ -6,44 +7,26 @@ type Committed = { type: string; payload: Record<string, unknown> };
 
 let rows: Row[] = [];
 let committed: Committed[][] = [];
-let calls: string[] = [];
-const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell;
 
 beforeEach(() => {
   rows = [];
   committed = [];
-  calls = [];
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          calls.push(command);
-          if (command === "local_device_get")
-            return { deviceId: "metadata-test", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "library_get_book") return rows.find((row) => row.id === args.id) ?? null;
-          if (command === "library_get_books") return rows.filter((row) => (args.ids as string[]).includes(row.id));
-          if (command === "commit_events") {
-            const events = (args.events as { type: string; payloadJson?: string; payload?: unknown }[]).map(
-              (event) => ({
-                type: event.type,
-                payload: (event.payloadJson ? JSON.parse(event.payloadJson) : event.payload) as Record<string, unknown>,
-              }),
-            );
-            committed.push(events);
-            return { appended: events.length, applied: events.length };
-          }
-          return undefined;
-        },
-      },
-    },
-  });
+  native = installNativeShell()
+    .answer("local_device_get", { deviceId: "metadata-test", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("library_get_book", (args: { id: string }) => rows.find((row) => row.id === args.id) ?? null)
+    .answer("library_get_books", (args: { ids: string[] }) => rows.filter((row) => args.ids.includes(row.id)))
+    .answer("commit_events", (args: { events: { type: string; payloadJson?: string; payload?: unknown }[] }) => {
+      const events = args.events.map((event) => ({
+        type: event.type,
+        payload: (event.payloadJson ? JSON.parse(event.payloadJson) : event.payload) as Record<string, unknown>,
+      }));
+      committed.push(events);
+      return { appended: events.length, applied: events.length };
+    });
 });
 
-afterEach(() => {
-  if (previous) Object.defineProperty(globalThis, "window", previous);
-  else Reflect.deleteProperty(globalThis, "window");
-});
+afterEach(() => native.restore());
 
 test("a batch edit writes every book's fields, tags and rating in one commit, and nothing a book already has", async () => {
   rows = [
@@ -57,7 +40,7 @@ test("a batch edit writes every book's fields, tags and rating in one commit, an
     rating: 4,
   });
 
-  expect(calls.filter((command) => command === "library_get_books")).toHaveLength(1);
+  expect(native.callsTo("library_get_books")).toHaveLength(1);
   expect(committed).toHaveLength(1);
   const events = committed[0]!;
   const forBook = (id: string) => events.filter((event) => event.payload.bookId === id).map((event) => event.type);

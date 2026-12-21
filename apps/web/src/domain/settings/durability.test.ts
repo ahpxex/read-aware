@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { createSettingsDomain } from "./domain";
 import { localKV, onLocalKVWrite } from "@/platform/local-store";
 import { onAppEvent } from "@/platform/app-events";
@@ -17,35 +18,26 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const disk = new Map<string, string>();
 const pending: { entries: [string, string][]; resolve(): void; reject(error: unknown): void }[] = [];
 const subscriptions: (() => void)[] = [];
-let previousWindow: PropertyDescriptor | undefined;
+let native: NativeShell;
 let hold = false;
 
 // Native detection and module-lifetime event clocks must not leak into other suites.
 if (process.env.SETTINGS_DURABILITY_CASE === "1") {
   beforeEach(async () => {
-    previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: {
-        __TAURI_INTERNALS__: {
-          invoke: (command: string, args: { key: string; value: string; entries: [string, string][] }) => {
-            if (command === "desktop_startup_enabled") return Promise.resolve(false);
-            if (command === "local_device_get")
-              return Promise.resolve({ deviceId: "settings-test", lastHlcWallMs: null, lastHlcCounter: null });
-            if (command !== "set_kv" && command !== "set_kv_batch") return Promise.resolve();
-            const entries: [string, string][] = command === "set_kv" ? [[args.key, args.value]] : args.entries;
-            return new Promise<void>((resolve, reject) => {
-              const commit = () => {
-                for (const [key, value] of entries) disk.set(key, value);
-                resolve();
-              };
-              if (hold) pending.push({ entries, resolve: commit, reject });
-              else commit();
-            });
-          },
-        },
-      },
-    });
+    // Writes are held until the test settles them, one native batch at a time.
+    const write = (entries: [string, string][]) =>
+      new Promise<void>((resolve, reject) => {
+        const commit = () => {
+          for (const [key, value] of entries) disk.set(key, value);
+          resolve();
+        };
+        if (hold) pending.push({ entries, resolve: commit, reject });
+        else commit();
+      });
+    native = installNativeShell()
+      .answer("desktop_startup_enabled", false)
+      .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
+      .answer("set_kv_batch", (args: { entries: [string, string][] }) => write(args.entries));
     hold = false;
     await localKV.setItemAsync(APP_SETTINGS_KEY, JSON.stringify(DEFAULT_APP_SETTINGS));
     await localKV.setItemAsync(GENERAL_SETTINGS_KEY, JSON.stringify(DEFAULT_GENERAL_SETTINGS));
@@ -58,8 +50,7 @@ if (process.env.SETTINGS_DURABILITY_CASE === "1") {
     for (const write of pending.splice(0)) write.resolve();
     await tick();
     for (const unsubscribe of subscriptions.splice(0)) unsubscribe();
-    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   });
 
   describe("settings durable command boundary", () => {

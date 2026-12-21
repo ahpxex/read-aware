@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ProjectionInvalidation } from "@read-aware/core";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { emitAppEvent } from "../platform/app-events";
 import { broadcastDomainEventDrafts } from "../platform/domain-events";
 import { createProjectionInvalidationObserver } from "./projection-invalidation";
@@ -117,24 +118,14 @@ test("observer limits, failed callbacks and disposal do not block peers or leak 
 });
 
 test("sync notifications follow committed projection commands, including partial-cycle and backfill paths", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
   const actor = buildPluginContext({ ...manifest, permissions: ["library:read", "conversations:read"] }, "1", []);
   actor.lifecycle.promote();
-  let result: unknown,
-    failed = false;
   const gate = Promise.withResolvers<void>();
-  let delayed = false;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async () => {
-          if (delayed) await gate.promise;
-          if (failed) throw { code: "db/locked", message: "private failure" };
-          return result;
-        },
-      },
-    },
+  // Applying pulled events moves the clock past the device's stamps.
+  const native = installNativeShell().answer("local_device_get", {
+    deviceId: "invalidation-test",
+    lastHlcWallMs: null,
+    lastHlcCounter: null,
   });
   const seen: ProjectionInvalidation[] = [];
   actor.context.domains.library!.events.observeInvalidation((event) => {
@@ -143,8 +134,10 @@ test("sync notifications follow committed projection commands, including partial
   const store = createIpcSyncStore();
   try {
     await tick();
-    result = { applied: 1, appended: 1, replayed: false };
-    delayed = true;
+    native.answer("apply_remote_events", async () => {
+      await gate.promise;
+      return { applied: 1, appended: 1, replayed: false };
+    });
     const applying = store.applyRemote([]);
     await tick();
     expect(seen.length).toBe(1);
@@ -152,37 +145,36 @@ test("sync notifications follow committed projection commands, including partial
     await applying;
     await tick();
     expect(seen.at(-1)?.source).toBe("remote");
-    delayed = false;
     // A later cycle failure must not hide the earlier committed page.
-    failed = true;
+    native.fail("apply_remote_events", "db/locked", "private failure");
     await expect(store.applyRemote([])).rejects.toMatchObject({ code: "db/locked" });
     await tick();
     expect(seen.length).toBe(2);
-    failed = false;
-    result = { applied: 0, appended: 0, replayed: false };
+    native.answer("apply_remote_events", { applied: 0, appended: 0, replayed: false });
     await store.applyRemote([]);
     await tick();
     expect(seen.length).toBe(2);
-    result = 3;
+    native.answer("stage_remote_events", 3);
     await store.stageRemote([], []);
     await tick();
     expect(seen.length).toBe(2);
+    native.answer("finalize_staged_events", 3);
     await store.finalizeStaged();
     await tick();
     expect(seen.length).toBe(3);
-    result = {};
+    native.answer("checkpoint_restore_bootstrap", {});
     await store.restoreBootstrapCheckpoint("private-key");
     await tick();
     expect(seen.length).toBe(4);
-    result = { replayed: false };
+    native.answer("sync_backfill_events", { replayed: false });
     await store.backfillEvents([], []);
     await tick();
     expect(seen.length).toBe(4);
-    result = { replayed: true };
+    native.answer("sync_backfill_events", { replayed: true });
     await store.backfillEvents([], []);
     await tick();
     expect(seen.length).toBe(5);
-    result = { complete: true };
+    native.answer("sync_backfill_settle", { complete: true });
     await store.settleBackfill();
     await tick();
     expect(seen.length).toBe(6);
@@ -190,7 +182,6 @@ test("sync notifications follow committed projection commands, including partial
   } finally {
     gate.resolve();
     actor.lifecycle.stop();
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   }
 });

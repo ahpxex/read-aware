@@ -1,5 +1,6 @@
 import { emitAppEvent } from "../platform/app-events";
 import { expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { AppError, type BookContentObservation, type BookContentState } from "@read-aware/core";
 import { createContentStateObserver, getBookContentState } from "./book-content-state";
 import { localKV, flushLocalKV } from "../platform/local-store";
@@ -11,29 +12,23 @@ import { readingRuntime } from "./reading-runtime";
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("source queries report local metadata, provider changes and invalidation without loading content or disclosing reading", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
   const bookId = "content-state",
     key = "read-aware-virtual-books";
   let format = "virtual",
     exists = true,
-    local = true,
-    failure = false;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string) => {
-          if (failure) throw { code: "db/locked", message: "private storage failure" };
-          const row = { id: bookId, title: "Book", format, coverStatus: "none" };
-          if (command === "library_get_book") return exists ? row : null;
-          if (command === "library_load") return exists ? [row] : [];
-          if (command === "get_blob_info") return local ? { sha256: "hash", byteSize: 20, mimeType: "private" } : null;
-          if (command === "set_kv" || command === "delete_kv") return;
-          throw Error(`Unexpected IPC: ${command}`);
-        },
-      },
-    },
-  });
+    local = true;
+  const row = () => ({ id: bookId, title: "Book", format, coverStatus: "none" });
+  const native = installNativeShell()
+    .answer("set_kv", null)
+    .answer("delete_kv", null)
+    // A promoted plugin resumes its saved jobs; these plugins have none.
+    .answer("durable_job_list", []);
+  const answerReads = () =>
+    native
+      .answer("library_get_book", () => (exists ? row() : null))
+      .answer("library_load", () => (exists ? [row()] : []))
+      .answer("get_blob_info", () => (local ? { sha256: "hash", byteSize: 20, mimeType: "private" } : null));
+  answerReads();
   const saved = localKV.getItem(key);
   const owner = buildPluginContext(
     {
@@ -150,16 +145,17 @@ test("source queries report local metadata, provider changes and invalidation wi
     });
     local = false;
     expect((await query()).availability).toBe("missing");
-    failure = true;
+    for (const command of ["library_get_book", "library_load", "get_blob_info"])
+      native.fail(command, "db/locked", "private storage failure");
     await expect(query()).rejects.toMatchObject({ code: "db/locked" });
-    failure = false;
+    answerReads();
     exists = false;
     await expect(query()).rejects.toMatchObject({ code: "library/book-not-found" });
     reader.lifecycle.stop();
     expect(query).toThrow();
     await expect(getBookContentState("")).rejects.toMatchObject({ code: "ui/invalid-target" });
   } finally {
-    failure = false;
+    answerReads();
     owner.lifecycle.stop();
     reader.lifecycle.stop();
     ungranted.lifecycle.stop();
@@ -167,8 +163,7 @@ test("source queries report local metadata, provider changes and invalidation wi
     if (saved === null) localKV.removeItem(key);
     else localKV.setItem(key, saved);
     await flushLocalKV();
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   }
 });
 

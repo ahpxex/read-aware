@@ -1,36 +1,23 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { ResourceOwner } from "../services/resource-owner";
 import { resourceAdapter } from "../services/resources";
 import { onAppEvent } from "../platform/app-events";
 import { chooseBookCoverResource } from "./library-covers";
 
-type Call = { command: string; args: Record<string, unknown> };
-let calls: Call[] = [];
-let answer: () => unknown = () => ({ events: [] });
-const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell;
 const cleanups: Array<() => void | Promise<void>> = [];
 
 beforeEach(() => {
-  calls = [];
-  answer = () => ({ events: [] });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: Record<string, unknown>) => {
-          calls.push({ command, args });
-          if (command === "library_choose_cover_resource") return answer();
-          return undefined;
-        },
-      },
-    },
-  });
+  native = installNativeShell()
+    .answer("library_choose_cover_resource", { events: [] })
+    // A changed library has the app read the reading time again (state/ui), once that module is loaded.
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] });
 });
 
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-  if (previous) Object.defineProperty(globalThis, "window", previous);
-  else Reflect.deleteProperty(globalThis, "window");
+  native.restore();
 });
 
 async function ownerWithImage() {
@@ -52,13 +39,9 @@ test("an actor's own image resource becomes the cover through the native id, and
   let changed = 0;
   cleanups.push(onAppEvent("library-changed", () => changed++));
   await chooseBookCoverResource(owner, "b1", ref.id, "plugin:calibre-import");
-  const native = calls.filter((call) => call.command === "library_choose_cover_resource");
-  expect(native).toEqual([
-    {
-      command: "library_choose_cover_resource",
-      // The plugin's public reference never reaches the native side, only the host's own id.
-      args: { bookId: "b1", resourceId: "native-image", origin: "plugin:calibre-import" },
-    },
+  expect(native.callsTo("library_choose_cover_resource")).toEqual([
+    // The plugin's public reference never reaches the native side, only the host's own id.
+    { bookId: "b1", resourceId: "native-image", origin: "plugin:calibre-import" },
   ]);
   expect(changed).toBe(1);
   // The resource stays the actor's to release.
@@ -70,14 +53,12 @@ test("a resource the actor does not own is refused before anything is written", 
   await expect(chooseBookCoverResource(owner, "b1", "someone-elses", "plugin:calibre-import")).rejects.toMatchObject({
     code: "fs/not-found",
   });
-  expect(calls.some((call) => call.command === "library_choose_cover_resource")).toBe(false);
+  expect(native.callsTo("library_choose_cover_resource")).toEqual([]);
 });
 
 test("the native refusal of a non-image reaches the caller as library/invalid-cover", async () => {
   const { owner, ref } = await ownerWithImage();
-  answer = () => {
-    throw { code: "library/invalid-cover", message: "The picked file is not an image" };
-  };
+  native.fail("library_choose_cover_resource", "library/invalid-cover", "The picked file is not an image");
   await expect(chooseBookCoverResource(owner, "b1", ref.id, "plugin:calibre-import")).rejects.toMatchObject({
     code: "library/invalid-cover",
   });

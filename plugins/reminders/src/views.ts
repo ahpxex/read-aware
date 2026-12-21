@@ -544,24 +544,42 @@ export function createReminderViews(ctx: PluginContext) {
     return { kind: "section", title: t("deviceTitle"), blocks };
   };
 
+  /**
+   * This device's part: its settings and what the OS allows. Any of them
+   * unreadable puts one error in place of the device sections; the
+   * reminders above stay usable.
+   */
+  const readDeviceState = async () => {
+    const [device, permission, alarmPermission] = await Promise.all([
+      readDevice().catch(async (error: unknown) => {
+        await warn("reminders.settings-read-failed");
+        throw error;
+      }),
+      delivery.permission().catch(async (error: unknown) => {
+        await warn("reminders.permission-read-failed");
+        throw error;
+      }),
+      delivery.alarmPermission().catch(async (error: unknown) => {
+        await warn("reminders.alarm-permission-read-failed");
+        throw error;
+      }),
+    ]);
+    return { device, permission, alarmPermission };
+  };
+
   const page = async (): Promise<PluginView> => {
     const reading: Promise<ListRead> = reminders.queries.list().then(
       (list) => ({ list }),
       (error: unknown) => ({ error }),
     );
-    const [listRead, reminderBlock, missed, device, permission, alarmPermission] = await Promise.all([
+    const [listRead, reminderBlock, missed, deviceState] = await Promise.all([
       reading,
       reading.then(remindersSection),
       missedSection().catch(async (error: unknown) => {
         await warn("reminders.missed-failed");
         return [{ kind: "error", code: errorCode(error) } as PluginBlock];
       }),
-      readDevice().catch(async (error: unknown) => {
-        await warn("reminders.settings-read-failed");
-        return { error: errorCode(error) };
-      }),
-      delivery.permission(),
-      delivery.alarmPermission(),
+      readDeviceState().catch((error: unknown) => ({ error: errorCode(error) })),
     ]);
     // An unreadable list has no alarms to ask about; the section above says why.
     const hasAlarms = "list" in listRead && listRead.list.some((reminder) => reminder.enabled && reminder.alarm);
@@ -571,9 +589,12 @@ export function createReminderViews(ctx: PluginContext) {
       content: [
         ...missed,
         reminderBlock,
-        ...("error" in device
-          ? [{ kind: "error" as const, code: device.error }]
-          : [readingSection(device), deviceSection(device, permission, alarmPermission, hasAlarms)]),
+        ...("error" in deviceState
+          ? [{ kind: "error" as const, code: deviceState.error }]
+          : [
+              readingSection(deviceState.device),
+              deviceSection(deviceState.device, deviceState.permission, deviceState.alarmPermission, hasAlarms),
+            ]),
       ],
     };
   };

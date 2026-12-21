@@ -37,6 +37,7 @@ function fixture(options: { reminders?: Reminder[]; failSettings?: boolean } = {
     alarmPermission: "unsupported" as "granted" | "denied" | "prompt" | "unsupported",
     missed: [] as { reminderId: string; title: string; at: string }[],
     requestFails: false,
+    permissionFails: false,
     listReads: 0,
   };
   const writes: Write[] = [],
@@ -155,6 +156,7 @@ function fixture(options: { reminders?: Reminder[]; failSettings?: boolean } = {
     services: {
       reminderDelivery: {
         async permission() {
+          if (state.permissionFails) throw { code: "reminders/permission-unavailable" };
           return state.permission;
         },
         async requestPermission() {
@@ -545,6 +547,18 @@ test("a failed settings read shows an error in place of the device sections whil
   await plugin.activate(f.ctx);
   const root = await f.root();
   expect(allBlocks(root).some((block) => block.kind === "error" && block.code === "settings/denied")).toBe(true);
+  expect(list(section(root, "Your reminders")).items).toHaveLength(1);
+  expect(() => section(root, "This device")).toThrow();
+});
+
+test("a notification permission the device cannot read shows an error in place of the device sections while reminders stay usable", async () => {
+  const f = fixture({ reminders: [stored()] });
+  f.state.permissionFails = true;
+  await plugin.activate(f.ctx);
+  const root = await f.root();
+  expect(
+    allBlocks(root).some((block) => block.kind === "error" && block.code === "reminders/permission-unavailable"),
+  ).toBe(true);
   expect(list(section(root, "Your reminders")).items).toHaveLength(1);
   expect(() => section(root, "This device")).toThrow();
 });

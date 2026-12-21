@@ -268,6 +268,7 @@
     "not-on-relay": "This book’s file is missing from this device and was not found on the sync service. Import the original file, or sync it from a device that still has it.",
     "unauthenticated": "Sign in to your sync account again to download this book's file.",
     "unreachable": "This book’s file is missing from this device, and the sync service could not be reached. Check your connection and try again, or import the original file from the library.",
+    "misdirected": "This book’s file is missing from this device, and another service answered in place of the sync service, usually a proxy or firewall on this network. Import the original file, or open the book on a network that reaches the sync service.",
     "undecodable": "The downloaded file couldn't be decrypted with this device's sync passphrase.",
     "reimport": "Import the file"
   },

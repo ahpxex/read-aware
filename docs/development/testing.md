@@ -123,7 +123,7 @@ cd apps/web && bun test
 
 账户页、Data & Sync、标题栏的同步标记这类界面，集成测试让应用自己的调度器、同步引擎和中继客户端照常运行，不替换它们，也不直接设置调度器的状态。替身只在两条边界上：
 
-- `tests/helpers/sync-relay.ts` 的 `installRelay(config)` 把中继自己的路由（`apps/relay`，经 `apps/relay/test/harness.ts` 跑在 bun:sqlite 上的真实 SQL）装在 `fetch` 后面。账户、套餐、设备列表、邮箱里的事件、被登出的会话收到的 401、满了的配额，都是中继自己的回答；`config` 可以收紧它的限额（如 `maxAccountEvents`）。中继以外的请求让测试失败。进程内的路由给不了的由测试在应用和中继之间的线路（`relay.network`，一个 `FaultyNetwork`）上说明：`network.inject(route, fault)` 是断网、服务器出错或限流、别的服务占了这个地址；`network.hold(route)` 让一个请求停在路上，测试借此看到运行到一半的同步；`network.exchanges(route)` 是应用发过的请求和结果。`ring()` 是另一台设备写入后响起的门铃。`peer(email)` 是同一账户的另一台设备，它经中继的 HTTP 接口设置口令、推送加密事件、登出设备。
+- `tests/helpers/sync-relay.ts` 的 `installRelay(config)` 把中继自己的路由（`apps/relay`，经 `apps/relay/test/harness.ts` 跑在 bun:sqlite 上的真实 SQL）装在 `fetch` 后面。账户、套餐、设备列表、邮箱里的事件、被登出的会话收到的 401、满了的配额，都是中继自己的回答；`config` 可以收紧它的限额（如 `maxAccountEvents`）。中继以外的请求让测试失败。进程内的路由给不了的由测试在应用和中继之间的线路（`relay.network`，一个 `FaultyNetwork`）上说明：`network.inject(route, fault)` 是断网、服务器出错或限流、别的服务占了这个地址（`html`），或网络把请求重定向到它的登录页（`sign-in-page`）；`network.hold(route)` 让一个请求停在路上，测试借此看到运行到一半的同步；`network.exchanges(route)` 是应用发过的请求和结果。`ring()` 是另一台设备写入后响起的门铃。`peer(email)` 是同一账户的另一台设备，它经中继的 HTTP 接口设置口令、推送加密事件、登出设备。
 - `tests/helpers/sync-device.ts` 的 `installSyncDevice(app.native)` 有状态地回答同步用到的原生命令：同步档案、凭据、游标、待发送的事件，以及收到的远端事件（`applied`）。`signedInAs(peer, session)` 让这台设备像上次启动时那样已登录，`boot()` 启动调度器，`stop()` 停下并等正在跑的同步结束。
 
 WebDAV 后端的界面同理：`tests/helpers/webdav-server.ts` 的 `installWebdavServer(app.native, account)` 回答 HTTP 插件的 IPC 命令，背后是插件自带的内存 WebDAV 服务器加上账户的 Basic 认证；`changePassword`、`outage` 和 `peer` 分别是改密码、服务器不可达或报错、同一文件夹里的另一台设备。

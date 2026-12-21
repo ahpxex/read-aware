@@ -90,11 +90,14 @@ function retryAfterMs(headers: Headers): number | null {
 }
 
 /**
- * The URL answered 200 but with the wrong kind of content — an HTML page where
- * ciphertext or JSON was expected. That is never the relay talking: it is a
- * misconfigured relay URL (e.g. a host whose interceptor answers every path),
- * a captive portal, or a proxy. Distinct from RelayError so callers can say
- * "wrong server" instead of surfacing a misleading decode failure.
+ * The relay's own address answered 200 but with the wrong kind of content — an
+ * HTML page where ciphertext or JSON was expected. That is never the relay
+ * talking: another service answers on its address (a relay URL pointing at the
+ * wrong host, or a proxy that answers in its place). Asking again on the same
+ * network gets the same answer, so callers say "another service" rather than
+ * "unreachable", and never surface a misleading decode failure. A network
+ * sign-in page that redirected the request elsewhere is not this: that is
+ * `RelayInterceptedError`, which passes once the network lets the request through.
  */
 export class RelayMisdirectedError extends Error {
   constructor(contentType: string) {
@@ -102,6 +105,34 @@ export class RelayMisdirectedError extends Error {
       `relay answered "${contentType || "unknown content"}" where ${""}sync data was expected — the relay URL likely points at the wrong server`,
     );
     this.name = "RelayMisdirectedError";
+  }
+}
+
+/**
+ * The request was redirected away from the relay's origin before anything
+ * answered it: a network that intercepts traffic until its sign-in page is
+ * completed (a captive portal). The relay itself never redirects an API
+ * request. It is a network failure like any other — retryable, carrying the
+ * network code — since the same request goes through once the network lets it.
+ */
+export class RelayInterceptedError extends AppError {
+  constructor(method: string, path: string, origin: string) {
+    super(ERR_SYNC_NETWORK, `relay ${method} ${path.split("?")[0]} was redirected to ${origin} by the network`, {
+      retryable: true,
+    });
+    this.name = "RelayInterceptedError";
+  }
+}
+
+/** The origin a response was redirected to, when that is not the relay's own. */
+function interceptingOrigin(res: Response, base: string): string | null {
+  if (!res.redirected || !res.url) return null;
+  try {
+    const reached = new URL(res.url).origin;
+    return reached === new URL(base).origin ? null : reached;
+  } catch {
+    // An unparseable final URL is not the relay's either.
+    return res.url;
   }
 }
 
@@ -218,6 +249,13 @@ export function createRelayClient(options: RelayClientOptions) {
         fetchFn(`${base}${path}`, { method, body, headers, signal: controller.signal }),
         expired,
       ]);
+      const intercepted = interceptingOrigin(res, base);
+      if (intercepted) {
+        // Nothing of the page is read: the body is dropped, and a failure to
+        // drop it changes nothing for the error thrown here.
+        res.body?.cancel().catch(() => {});
+        throw new RelayInterceptedError(method, path, intercepted);
+      }
       arm("body", timeouts.stallMs);
       const chunks: Uint8Array[] = [];
       let size = 0;
@@ -274,9 +312,10 @@ export function createRelayClient(options: RelayClientOptions) {
       throw new RelayError(res.status, message, relayCode, retryAfterMs(res.headers));
     }
     // A 200 with the wrong content kind is not the relay: it is some other
-    // server answering on the relay's URL (misconfigured base URL, captive
-    // portal, an intercepting proxy). Catching it here turns "envelope failed
-    // to decode" mysteries into a diagnosable "wrong server" upfront.
+    // service answering on the relay's URL (a misconfigured base URL, a proxy
+    // answering in its place). Catching it here turns "envelope failed to
+    // decode" mysteries into a diagnosable "another service" upfront. A
+    // sign-in page the network redirected to never gets this far (exchange).
     const kind = (res.headers.get("content-type") ?? "").toLowerCase();
     if (expect === "json" && res.status !== 204 && !kind.includes("application/json")) {
       throw new RelayMisdirectedError(kind);

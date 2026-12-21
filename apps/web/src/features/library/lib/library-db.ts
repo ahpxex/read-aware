@@ -165,11 +165,19 @@ export async function listLibraryBooks() {
  * - `not-on-relay`    the relay answered: it has no bytes. The importing
  *                     device never (successfully) uploaded them.
  * - `unauthenticated` the session died — signing in again may be all it takes.
- * - `unreachable`     the ask failed in transit (offline, wrong server, 5xx) —
- *                     retrying can genuinely succeed.
+ * - `unreachable`     the ask failed in transit (offline, a network sign-in
+ *                     page, 5xx) — retrying can genuinely succeed.
+ * - `misdirected`     another service answers on the sync service's address;
+ *                     asking again on this network gets the same answer.
  * - `undecodable`     ciphertext came back but this passphrase can't open it.
  */
-export type BookFileMissingReason = "no-sync" | "not-on-relay" | "unauthenticated" | "unreachable" | "undecodable";
+export type BookFileMissingReason =
+  | "no-sync"
+  | "not-on-relay"
+  | "unauthenticated"
+  | "unreachable"
+  | "misdirected"
+  | "undecodable";
 
 export type StoredBookFileResult =
   | { status: "ok"; file: StoredBookSource }
@@ -195,11 +203,9 @@ async function fetchBookFile(
       return {
         ok: false,
         reason:
-          fetched.reason === "unauthenticated"
-            ? "unauthenticated"
-            : fetched.reason === "undecodable"
-              ? "undecodable"
-              : "unreachable",
+          fetched.reason === "unauthenticated" || fetched.reason === "undecodable" || fetched.reason === "misdirected"
+            ? fetched.reason
+            : "unreachable",
       };
   }
 }

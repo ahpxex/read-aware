@@ -268,6 +268,7 @@
     "not-on-relay": "Die Buchdatei fehlt auf diesem Gerät und wurde beim Synchronisierungsdienst nicht gefunden. Importiere die Originaldatei oder synchronisiere sie von einem Gerät, auf dem sie noch vorhanden ist.",
     "unauthenticated": "Melde dich erneut bei deinem Sync-Konto an, um die Datei dieses Buches herunterzuladen.",
     "unreachable": "Die Buchdatei fehlt auf diesem Gerät und der Synchronisierungsdienst ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut, oder importiere die Originaldatei in der Bibliothek.",
+    "misdirected": "Die Buchdatei fehlt auf diesem Gerät, und statt des Synchronisierungsdienstes hat ein anderer Dienst geantwortet, meist ein Proxy oder eine Firewall in diesem Netzwerk. Importiere die Originaldatei oder öffne das Buch in einem Netzwerk, das den Synchronisierungsdienst erreicht.",
     "undecodable": "Die heruntergeladene Datei konnte mit der Sync-Passphrase dieses Geräts nicht entschlüsselt werden.",
     "reimport": "Datei importieren"
   },

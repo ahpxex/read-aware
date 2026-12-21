@@ -92,8 +92,10 @@ export type NetworkFault =
   /** A server or proxy answers instead of the relay (5xx, 429), uncommitted,
    *  with the relay's wire code and `Retry-After` when given. */
   | { kind: "status"; status: number; code?: RelayErrorCode; error?: string; retryAfterSeconds?: number }
-  /** Something else answers on the relay's address (a captive portal, a proxy). */
+  /** Something else answers on the relay's own address (a proxy answering in its place, a wrong relay URL). */
   | { kind: "html" }
+  /** The network redirects the request to its sign-in page on another origin (a captive portal). */
+  | { kind: "sign-in-page" }
   /** The relay handles it; the body arrives cut off halfway. */
   | { kind: "truncate" }
   /** The last response to the same URL is delivered again instead (a GET answered twice). */
@@ -150,10 +152,21 @@ function statusResponse(fault: Extract<NetworkFault, { kind: "status" }>): Respo
 }
 
 const htmlResponse = () =>
-  new Response("<!doctype html><title>Sign in to the network</title>", {
+  new Response("<!doctype html><title>Blocked by your network's proxy</title>", {
     status: 200,
     headers: { "content-type": "text/html" },
   });
+
+function signInPageResponse(): Response {
+  const page = new Response("<!doctype html><title>Sign in to the network</title>", {
+    status: 200,
+    headers: { "content-type": "text/html" },
+  });
+  // What fetch reports after following the network's redirect to its portal.
+  Object.defineProperty(page, "redirected", { value: true });
+  Object.defineProperty(page, "url", { value: "http://portal.network.example/login" });
+  return page;
+}
 
 type FaultRule = { route: RelayRoute; fault: NetworkFault; remaining: number };
 type Hold = { route: RelayRoute; gate: PromiseWithResolvers<void>; arrived: PromiseWithResolvers<void> };
@@ -256,6 +269,10 @@ export class FaultyNetwork {
     if (fault?.kind === "html") {
       exchange.outcome = "html";
       return htmlResponse();
+    }
+    if (fault?.kind === "sign-in-page") {
+      exchange.outcome = "sign-in-page";
+      return signInPageResponse();
     }
     if (fault?.kind === "replay") {
       const previous = this.lastResponses.get(urlKey);

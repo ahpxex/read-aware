@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { ReaderWorkspace } from "./ReaderWorkspace";
 
@@ -130,6 +131,23 @@ export const FileMissingUnreachable: Story = {
   args: {
     isReaderLoading: false,
     readerLoadError: { kind: "file-missing", reason: "unreachable" },
+  },
+};
+
+/**
+ * Another service answers on the sync service's address (a proxy or firewall
+ * on this network): asking again here gets the same answer, so the offer is
+ * to import the file, not to retry.
+ */
+export const FileMissingMisdirected: Story = {
+  args: {
+    isReaderLoading: false,
+    readerLoadError: { kind: "file-missing", reason: "misdirected" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "Import the file" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
   },
 };
 

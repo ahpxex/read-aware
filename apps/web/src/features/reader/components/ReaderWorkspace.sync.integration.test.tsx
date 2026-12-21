@@ -157,7 +157,7 @@ test("a file the sync service could not be reached for is asked for again on Try
 }, 15_000);
 
 for (const [answered, fault] of [
-  ["a network sign-in page", { kind: "html" }],
+  ["a network sign-in page", { kind: "sign-in-page" }],
   ["a server failure", { kind: "status", status: 503 }],
 ] as const) {
   test(`a file request answered by ${answered} is offered again`, async () => {
@@ -169,6 +169,18 @@ for (const [answered, fault] of [
     expect(app.screen.getByRole("button", { name: "Try again" })).toBeDefined();
   }, 15_000);
 }
+
+test("a file request another service answers in the relay's place is said so, and the file asked for, not a retry", async () => {
+  await device.boot();
+  relay.network.inject({ path: "/v1/blobs/" }, { kind: "html" });
+  await app.render(<Reader book={book} />);
+
+  const failure = await openFails();
+  expect(failure.textContent).toContain("another service answered in place of the sync service");
+  expect(failure.textContent).not.toContain("could not be reached");
+  expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
+}, 15_000);
 
 test("a device signed out from another one is sent to sign in again, not to retry", async () => {
   await device.boot();

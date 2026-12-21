@@ -414,10 +414,11 @@ const TRANSPORT_SYNC_COPY: Record<string, CopyEntry> = {
   [ERR_SYNC_RATE_LIMITED]: { key: "syncRateLimitedTransport", retryable: true },
   [ERR_SYNC_UNAUTHORIZED]: { key: "syncUnauthorizedTransport", retryable: false, action: TRANSPORT_SETTINGS },
   [ERR_SYNC_CHECKPOINT_PRECONDITION]: { key: "syncCheckpointPreconditionTransport", retryable: true },
+  // A transport's server address is the user's own setting; the relay's is not.
+  [ERR_SYNC_MISDIRECTED]: { key: "syncMisdirectedTransport", retryable: false, action: TRANSPORT_SETTINGS },
   // The same words, another fix: a transport's server, credentials and
   // connection are its plugin's settings, and it has no ReadAware plan.
   [ERR_SYNC_PASSPHRASE]: { key: "syncPassphrase", retryable: false, action: TRANSPORT_SETTINGS },
-  [ERR_SYNC_MISDIRECTED]: { key: "syncMisdirected", retryable: false, action: TRANSPORT_SETTINGS },
   [ERR_SYNC_QUOTA]: { key: "syncQuota", retryable: false },
   [ERR_SYNC_RECORD_QUOTA]: { key: "syncRecordQuota", retryable: false },
   [ERR_SYNC_FILE_TOO_LARGE]: { key: "syncFileTooLarge", retryable: false },

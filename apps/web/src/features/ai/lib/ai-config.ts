@@ -176,7 +176,10 @@ function readStored(strict = false): StoredAIConfig | null {
  * settings panel shows when the user switches to it.
  */
 export function getStoredProviderSettings(provider: AIProvider): ResolvedProviderSettings {
-  const stored = readStored();
+  return resolveProviderSettings(readStored(), provider);
+}
+
+function resolveProviderSettings(stored: StoredAIConfig | null, provider: AIProvider): ResolvedProviderSettings {
   const entry = stored?.models?.[provider];
   const legacy = stored?.provider === provider ? stored : undefined;
   const model = entry?.model ?? legacy?.model ?? DEFAULT_MODELS[provider] ?? "";
@@ -250,6 +253,20 @@ export function getAIConfig(options?: { migrateLegacy?: boolean; strict?: boolea
     if (options?.strict) throw error;
     return null;
   }
+}
+
+/**
+ * `config` as `getAIConfig` reads it back once `saveAIConfig` has stored it:
+ * normalized the way the store keeps it (trimmed routing slugs, a resolved
+ * fast tier, a canonical custom endpoint), with the key it saves.
+ */
+export function asStoredAIConfig(config: AIConfig): AIConfig {
+  const stored = JSON.parse(encodeAIConfig(config)) as StoredAIConfig;
+  return {
+    provider: config.provider,
+    apiKey: config.apiKey,
+    ...resolveProviderSettings(stored, config.provider),
+  };
 }
 
 /** Encode non-secret preferences for both native UI saves and atomic domain commands. */

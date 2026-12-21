@@ -127,3 +127,24 @@ export function aiConfigFromDraft(draft: AIConfigDraft): AIConfig {
         : undefined,
   };
 }
+
+/**
+ * The draft once the stored configuration moved from `known` (what the draft
+ * last agreed with) to `next`: a save the store refused, a sync pull, the
+ * `ra` CLI. A field the store changed takes the stored value and the reader's
+ * other edits stay; another stored provider replaces the form outright.
+ */
+export function mergeStoredAIConfig(
+  draft: AIConfigDraft,
+  known: AIConfig | null,
+  next: AIConfig | null,
+): AIConfigDraft {
+  const before = aiConfigDraft(known);
+  const after = aiConfigDraft(next);
+  if (after.provider !== before.provider) return after;
+  // The reader has switched to a provider the store has not saved yet: the
+  // change is to the provider being left, which switching back reads afresh.
+  if (draft.provider !== before.provider) return draft;
+  const changed = Object.entries(after).filter(([field, value]) => before[field as keyof AIConfigDraft] !== value);
+  return changed.length ? { ...draft, ...(Object.fromEntries(changed) as Partial<AIConfigDraft>) } : draft;
+}

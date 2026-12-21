@@ -9,6 +9,7 @@ installFileGlobals({ localStorage: memoryStorage(storage) });
 
 import { DEFAULT_CUSTOM_OPENAI_API, LEGACY_CUSTOM_OPENAI_API, READAWARE_MODEL_IDS } from "@read-aware/agent";
 import {
+  asStoredAIConfig,
   DEFAULT_MODELS,
   DEFAULT_THINKING_LEVEL,
   getStoredApiKey,
@@ -345,4 +346,29 @@ describe("API key slots", () => {
     expect(getSecret("ai-api-key")).toBe("");
     expect(getAIConfig()).toBeNull();
   });
+});
+
+test("asStoredAIConfig is what reading a saved configuration gives back", () => {
+  const configs = [
+    {
+      provider: "openrouter" as const,
+      apiKey: "or-fixture",
+      model: "smart",
+      fastModel: "smart",
+      thinkingLevel: "low" as const,
+      openRouterRouting: { order: [" CoreWeave ", "", "deepinfra"], allowFallbacks: false },
+    },
+    {
+      provider: "custom" as const,
+      apiKey: "",
+      model: "local",
+      fastModel: "quick",
+      customBaseUrl: "https://llm.example/v1/chat/completions",
+      customMaxOutputTokens: 512.7,
+    },
+  ];
+  for (const config of configs) {
+    saveAIConfig(config);
+    expect(asStoredAIConfig(config)).toEqual(getAIConfig({ migrateLegacy: false })!);
+  }
 });

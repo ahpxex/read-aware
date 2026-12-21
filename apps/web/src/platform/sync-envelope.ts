@@ -227,7 +227,23 @@ export function openBlob(key: Uint8Array, blobKey: string, wire: Uint8Array): Ui
   }
   const nonce = wire.subarray(1, 1 + NONCE_BYTES);
   const cipher = xchacha20poly1305(key, nonce, utf8(`ra-blob:v1:${blobKey}`));
-  return cipher.decrypt(wire.subarray(1 + NONCE_BYTES));
+  return decryptBlob(() => cipher.decrypt(wire.subarray(1 + NONCE_BYTES)), blobKey);
+}
+
+/**
+ * Decrypt a blob or blob part, naming a refusal as this envelope's. A blob
+ * that well-formed bytes fail to authenticate was sealed under another key or
+ * altered after sealing; no retry changes either, so callers must be able to
+ * tell it from a transfer that failed (the scheduler reads the
+ * `sync envelope:` prefix as undecodable). The cipher's own message
+ * ("invalid tag") carries no such meaning.
+ */
+function decryptBlob(decrypt: () => Uint8Array, blobKey: string): Uint8Array {
+  try {
+    return decrypt();
+  } catch (error) {
+    throw new Error(`sync envelope: blob "${blobKey}" does not open with this key`, { cause: error });
+  }
 }
 
 // ─── Chunked blobs (v2) ──────────────────────────────────────────────────────
@@ -299,7 +315,7 @@ export function openBlobPart(
   }
   const nonce = wire.subarray(1, 1 + NONCE_BYTES);
   const cipher = xchacha20poly1305(key, nonce, blobPartAad(blobKey, index, partCount));
-  return cipher.decrypt(wire.subarray(1 + NONCE_BYTES));
+  return decryptBlob(() => cipher.decrypt(wire.subarray(1 + NONCE_BYTES)), blobKey);
 }
 
 /** The 5-byte object stored at a chunked blob's main key. */

@@ -164,6 +164,11 @@ describe("blob envelope", () => {
     expect(() => openBlob(key, "bookfile:b1", wire)).toThrow();
   });
 
+  test("bytes sealed under another key are refused as this envelope's, not a transfer failure", () => {
+    const wire = sealBlob(new Uint8Array(32).fill(7), "bookfile:b1", bytes);
+    expect(() => openBlob(key, "bookfile:b1", wire)).toThrow(/^sync envelope: .*does not open with this key/);
+  });
+
   test("an unrecognized version byte is refused", () => {
     const wire = sealBlob(key, "bookfile:b1", bytes);
     wire[0] = 9;
@@ -208,7 +213,7 @@ describe("chunked blob envelope (v2)", () => {
 
   test("a part served under another blob key is rejected", () => {
     const wires = sealAll("bookfile:big");
-    expect(() => openBlobPart(key, "bookfile:other", 0, 3, wires[0])).toThrow();
+    expect(() => openBlobPart(key, "bookfile:other", 0, 3, wires[0])).toThrow(/^sync envelope: /);
   });
 
   test("descriptor round-trips and discriminates from v1", () => {

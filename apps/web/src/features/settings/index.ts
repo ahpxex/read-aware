@@ -16,7 +16,7 @@ export { useDisplayMode } from "./hooks/useDisplayMode";
 // popover labels it.
 export { findUserFont, userFontFaceCss, userFontsAtom } from "./lib/user-fonts";
 
-export { BUILTIN_READER_PALETTES } from "./lib/reader-theme";
+export { BUILTIN_READER_PALETTES, readerPaletteTokens } from "./lib/reader-theme";
 export type { ReaderPalette } from "./lib/reader-theme";
 export { ReaderBackgroundLayer } from "./components/ReaderBackgroundLayer";
 // The reader's appearance popovers embed the same typography controls as the

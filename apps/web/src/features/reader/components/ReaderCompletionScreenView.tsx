@@ -30,7 +30,7 @@ import { computeBookInsights } from "@/features/stats/lib/reading-insights";
 import { emptyBookStats } from "../lib/reading-stats";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
 import type { ReaderTheme } from "@/features/settings/lib/reader-settings";
-import { readerPaletteTokens } from "@/features/settings/lib/reader-theme";
+import { readerPaletteTokens } from "@/features/settings";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { Annotation } from "@/features/annotations/lib/annotation-types";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";

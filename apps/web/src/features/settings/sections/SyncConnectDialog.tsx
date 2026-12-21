@@ -33,7 +33,7 @@ import { syncLoginTokenAtom } from "@/state/ui";
 import { useConnectSecret } from "../hooks/useConnectSecret";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
-import { signInLinkFailureKey } from "../lib/sync-failure-copy";
+import { connectFailureKey, signInLinkFailureKey, tokenRetryKey } from "../lib/sync-failure-copy";
 import { ConnectSecretField } from "./ConnectSecretField";
 import { RecoveryKitStep } from "./RecoveryKitStep";
 
@@ -120,7 +120,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       // Network failures and 5xx responses keep the raw token in the field so
       // the user can retry instead of losing a still-valid deep link.
       const tokenRejected = error instanceof RelayError && (error.status === 400 || error.status === 401);
-      setTokenError(t(tokenRejected ? "syncConnect.signIn.tokenInvalid" : "syncConnect.signIn.tokenRetry"));
+      setTokenError(t(tokenRejected ? "syncConnect.signIn.tokenInvalid" : tokenRetryKey(error)));
     }
   };
 
@@ -226,7 +226,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: t("syncConnect.failed"),
+        description: t(connectFailureKey(error)),
       });
     }
   };

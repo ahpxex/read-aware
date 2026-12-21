@@ -46,10 +46,17 @@ async function renderAccount() {
   );
 }
 
+/** Opens the connect dialog and waits until it has taken focus: typing starts after that. */
+async function openConnect() {
+  await app.user.click(await app.screen.findByRole("button", { name: "Connect account" }));
+  const dialog = await app.screen.findByRole("dialog", { name: "Connect account" });
+  await eventually(() => expect(dialog.contains(app.document.activeElement)).toBe(true));
+  return dialog;
+}
+
 /** From the signed-out page to the passphrase field, by email. */
 async function signInUpTo(secret: "passphrase" | "confirm" = "passphrase") {
-  await app.user.click(await app.screen.findByRole("button", { name: "Connect account" }));
-  await app.screen.findByRole("dialog", { name: "Connect account" });
+  await openConnect();
   await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
   await app.user.type(app.screen.getByRole("textbox", { name: "Email" }), EMAIL);
   await app.user.click(app.screen.getByRole("button", { name: "Send sign-in link" }));
@@ -266,4 +273,79 @@ test("a device offline says its plan shows once it is back, and shows it when th
   restore();
   await act(async () => void app.window.dispatchEvent(new app.window.Event("online")));
   expect(await app.screen.findByText("Free plan")).toBeDefined();
+}, 15_000);
+
+/** The destructive toast a refused connect shows, once it is up. */
+async function connectRefusedToast() {
+  const toast = await app.screen.findByRole("status");
+  return toast.textContent ?? "";
+}
+
+test("a first device whose passphrase the relay cannot store right now is told the server is down, not to check its connection", async () => {
+  await device.boot();
+  await renderAccount();
+  await signInUpTo();
+  relay.fault({ method: "POST", path: "/v1/account/keys" }, { status: 503, error: "maintenance" });
+
+  await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
+
+  const toast = await connectRefusedToast();
+  expect(toast).toContain("the sync server is temporarily unavailable");
+  expect(toast).not.toContain("Check your internet connection");
+  // Nothing was kept; the passphrase step stays for another try.
+  expect(device.profile.syncEnabled).toBe(false);
+  expect(app.screen.getByRole("button", { name: "Connect" })).toBeDefined();
+}, 15_000);
+
+test("a connect refused for too many requests says to wait", async () => {
+  await device.boot();
+  await renderAccount();
+  await signInUpTo();
+  relay.fault(
+    { method: "POST", path: "/v1/account/keys" },
+    { status: 429, code: "relay/rate-limited", error: "slow down", retryAfterSeconds: 60 },
+  );
+
+  await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
+
+  const toast = await connectRefusedToast();
+  expect(toast).toContain("Wait a few minutes, then try again.");
+  expect(toast).not.toContain("Check your internet connection");
+}, 15_000);
+
+test("a connect that cannot reach the sync server says to check the connection", async () => {
+  await device.boot();
+  await renderAccount();
+  await signInUpTo();
+  relay.fault({ path: "/v1/" }, "offline");
+
+  await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
+
+  expect(await connectRefusedToast()).toContain("Couldn't connect. Check your internet connection and try again.");
+}, 15_000);
+
+test("a sign-in token the sync server is down for is kept, and the server is named as the cause", async () => {
+  await device.boot();
+  await renderAccount();
+  await openConnect();
+  await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
+  await app.user.type(app.screen.getByRole("textbox", { name: "Email" }), EMAIL);
+  await app.user.click(app.screen.getByRole("button", { name: "Send sign-in link" }));
+  const token = (await app.screen.findByRole("textbox", { name: "Sign-in link or token" })) as HTMLInputElement;
+  const issued = token.value;
+  const restore = relay.fault({ method: "POST", path: "/v1/auth/verify" }, { status: 503, error: "maintenance" });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
+
+  expect(
+    await app.screen.findByText(
+      "The sync server is temporarily unavailable. Try again in a moment — the token has been kept below.",
+    ),
+  ).toBeDefined();
+  expect((app.screen.getByRole("textbox", { name: "Sign-in link or token" }) as HTMLInputElement).value).toBe(issued);
+
+  // The kept token still works once the server is back.
+  restore();
+  await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
+  expect(await app.screen.findByText(EMAIL)).toBeDefined();
 }, 15_000);

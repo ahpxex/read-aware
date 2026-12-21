@@ -399,6 +399,9 @@
     "connecting": "Conectando…",
     "connected": "La sincronización está activada.",
     "failed": "No se pudo conectar. Comprueba tu conexión a internet e inténtalo de nuevo.",
+    "failedServer": "No se pudo conectar: el servidor de sincronización no está disponible temporalmente. Inténtalo de nuevo en un momento.",
+    "failedRateLimited": "No se pudo conectar: el servidor de sincronización está limitando las solicitudes. Espera unos minutos y vuelve a intentarlo.",
+    "failedOther": "No se pudo conectar. Inténtalo de nuevo en un momento; los detalles están en el registro de la app.",
     "intro": {
       "heading": "Tu biblioteca, en todos tus dispositivos",
       "everywhere": "Tus libros, subrayados, notas y el punto donde vas te acompañan a cada dispositivo en el que lees.",
@@ -423,7 +426,9 @@
       "tokenLabel": "Enlace o token de acceso",
       "verifying": "Verificando…",
       "tokenInvalid": "Ese enlace o token de inicio de sesión no funcionó: puede haber expirado o ya haberse usado. Solicita uno nuevo.",
-      "tokenRetry": "No pudimos verificar este token ahora. Comprueba tu conexión e inténtalo de nuevo; el token se conserva abajo."
+      "tokenRetry": "No pudimos verificar este token ahora. Comprueba tu conexión e inténtalo de nuevo; el token se conserva abajo.",
+      "tokenRetryServer": "El servidor de sincronización no está disponible temporalmente. Inténtalo de nuevo en un momento; el token se conserva abajo.",
+      "tokenRetryRateLimited": "Demasiados intentos de inicio de sesión desde esta red. Espera unos minutos y vuelve a intentarlo; el token se conserva abajo."
     },
     "confirm": {
       "signedInAs": "Conectando como",

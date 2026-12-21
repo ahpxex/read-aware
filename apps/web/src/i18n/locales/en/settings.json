@@ -399,6 +399,9 @@
     "connecting": "Connecting…",
     "connected": "Sync is on.",
     "failed": "Couldn't connect. Check your internet connection and try again.",
+    "failedServer": "Couldn't connect: the sync server is temporarily unavailable. Try again in a moment.",
+    "failedRateLimited": "Couldn't connect: the sync server is limiting requests. Wait a few minutes, then try again.",
+    "failedOther": "Couldn't connect. Try again in a moment; the details are in the app log.",
     "intro": {
       "heading": "Your library, on every device",
       "everywhere": "Your books, highlights, notes and reading place come with you to every device you read on.",
@@ -423,7 +426,9 @@
       "tokenLabel": "Sign-in link or token",
       "verifying": "Verifying…",
       "tokenInvalid": "That sign-in link or token didn't work — it may have expired or already have been used. Request a new one.",
-      "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below."
+      "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below.",
+      "tokenRetryServer": "The sync server is temporarily unavailable. Try again in a moment — the token has been kept below.",
+      "tokenRetryRateLimited": "Too many sign-in attempts from this network. Wait a few minutes, then try again — the token has been kept below."
     },
     "confirm": {
       "signedInAs": "Signing in as",

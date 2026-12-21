@@ -399,6 +399,9 @@
     "connecting": "Verbinde…",
     "connected": "Synchronisierung ist aktiv.",
     "failed": "Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+    "failedServer": "Verbindung fehlgeschlagen: Der Sync-Server ist vorübergehend nicht verfügbar. Versuche es gleich noch einmal.",
+    "failedRateLimited": "Verbindung fehlgeschlagen: Der Sync-Server begrenzt gerade die Anfragen. Warte ein paar Minuten und versuche es dann erneut.",
+    "failedOther": "Verbindung fehlgeschlagen. Versuche es gleich noch einmal; die Details stehen im App-Protokoll.",
     "intro": {
       "heading": "Deine Bibliothek auf jedem Gerät",
       "everywhere": "Deine Bücher, Markierungen, Notizen und deine Leseposition begleiten dich auf jedes Gerät, auf dem du liest.",
@@ -423,7 +426,9 @@
       "tokenLabel": "Anmeldelink oder Token",
       "verifying": "Wird geprüft…",
       "tokenInvalid": "Dieser Anmelde-Link oder Token hat nicht funktioniert — er ist möglicherweise abgelaufen oder bereits verwendet. Fordere einen neuen an.",
-      "tokenRetry": "Dieser Token konnte gerade nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut — der Token bleibt unten erhalten."
+      "tokenRetry": "Dieser Token konnte gerade nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut — der Token bleibt unten erhalten.",
+      "tokenRetryServer": "Der Sync-Server ist vorübergehend nicht verfügbar. Versuche es gleich noch einmal — der Token bleibt unten erhalten.",
+      "tokenRetryRateLimited": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warte ein paar Minuten und versuche es dann erneut — der Token bleibt unten erhalten."
     },
     "confirm": {
       "signedInAs": "Verbindung als",

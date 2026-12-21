@@ -42,3 +42,53 @@ export function signInLinkFailureKey(error: unknown): SignInLinkFailureKey {
       return "syncConnect.signIn.sendFailed";
   }
 }
+
+/** The settings keys a connect that failed after sign-in is told with. */
+export type ConnectFailureKey =
+  | "syncConnect.failed"
+  | "syncConnect.failedServer"
+  | "syncConnect.failedRateLimited"
+  | "syncConnect.failedOther";
+
+/**
+ * Why the last step of connecting failed (storing the passphrase's key
+ * material, or reading it back), with the advice that fits: the network,
+ * the server being down or limiting requests, or another refusal whose
+ * details are only in the log. A refused passphrase or recovery key is the
+ * secret field's to say, not this.
+ */
+export function connectFailureKey(error: unknown): ConnectFailureKey {
+  switch (classifySyncError(error)) {
+    case ERR_SYNC_NETWORK:
+      return "syncConnect.failed";
+    case ERR_SYNC_SERVER:
+      return "syncConnect.failedServer";
+    case ERR_SYNC_RATE_LIMITED:
+      return "syncConnect.failedRateLimited";
+    default:
+      return "syncConnect.failedOther";
+  }
+}
+
+/** The settings keys a sign-in token that could not be checked yet is told with. */
+export type TokenRetryKey =
+  | "syncConnect.signIn.tokenRetry"
+  | "syncConnect.signIn.tokenRetryServer"
+  | "syncConnect.signIn.tokenRetryRateLimited";
+
+/**
+ * Why a sign-in token could not be checked although it may still be good
+ * (it is kept for another try): the network, the server being down, or the
+ * server limiting sign-in attempts. A token the relay rejected outright is
+ * `syncConnect.signIn.tokenInvalid` instead.
+ */
+export function tokenRetryKey(error: unknown): TokenRetryKey {
+  switch (classifySyncError(error)) {
+    case ERR_SYNC_SERVER:
+      return "syncConnect.signIn.tokenRetryServer";
+    case ERR_SYNC_RATE_LIMITED:
+      return "syncConnect.signIn.tokenRetryRateLimited";
+    default:
+      return "syncConnect.signIn.tokenRetry";
+  }
+}

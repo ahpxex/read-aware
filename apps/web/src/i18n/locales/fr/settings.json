@@ -399,6 +399,9 @@
     "connecting": "Connexion…",
     "connected": "La synchronisation est activée.",
     "failed": "Connexion impossible. Vérifiez votre connexion Internet et réessayez.",
+    "failedServer": "Connexion impossible : le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant.",
+    "failedRateLimited": "Connexion impossible : le serveur de synchronisation limite les requêtes. Patientez quelques minutes, puis réessayez.",
+    "failedOther": "Connexion impossible. Réessayez dans un instant ; les détails figurent dans le journal de l’app.",
     "intro": {
       "heading": "Votre bibliothèque, sur tous vos appareils",
       "everywhere": "Vos livres, surlignages, notes et l'endroit où vous en êtes vous suivent sur chaque appareil où vous lisez.",
@@ -423,7 +426,9 @@
       "tokenLabel": "Lien ou jeton de connexion",
       "verifying": "Vérification…",
       "tokenInvalid": "Ce lien ou jeton de connexion n'a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
-      "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous."
+      "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous.",
+      "tokenRetryServer": "Le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant — le jeton est conservé ci-dessous.",
+      "tokenRetryRateLimited": "Trop de tentatives de connexion depuis ce réseau. Patientez quelques minutes, puis réessayez — le jeton est conservé ci-dessous."
     },
     "confirm": {
       "signedInAs": "Connexion en tant que",

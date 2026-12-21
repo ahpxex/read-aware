@@ -399,6 +399,9 @@
     "connecting": "连接中…",
     "connected": "同步已开启。",
     "failed": "无法连接。请检查网络后重试。",
+    "failedServer": "无法连接：同步服务器暂时不可用。请稍后再试。",
+    "failedRateLimited": "无法连接：同步服务器正在限制请求。请等几分钟后再试。",
+    "failedOther": "无法连接。请稍后再试，详细信息见应用日志。",
     "intro": {
       "heading": "你的书库，在每台设备上",
       "everywhere": "书、划线、笔记和读到的位置，跟着你到每一台读书的设备。",
@@ -423,7 +426,9 @@
       "tokenLabel": "登录链接或令牌",
       "verifying": "验证中…",
       "tokenInvalid": "登录链接或令牌无效——可能已过期或已被使用，请重新申请。",
-      "tokenRetry": "暂时无法验证该令牌。请检查网络后重试，令牌已保留在下方。"
+      "tokenRetry": "暂时无法验证该令牌。请检查网络后重试，令牌已保留在下方。",
+      "tokenRetryServer": "同步服务器暂时不可用。请稍后再试，令牌已保留在下方。",
+      "tokenRetryRateLimited": "来自此网络的登录尝试过多。请等几分钟后再试，令牌已保留在下方。"
     },
     "confirm": {
       "signedInAs": "即将连接的账号",

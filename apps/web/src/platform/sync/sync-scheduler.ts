@@ -132,7 +132,9 @@ export type SyncStatusSnapshot = {
    * how much is left), so pull renders indeterminate.
    */
   cycleTotals: { events: number; blobs: number } | null;
-  /** What the last completed cycle moved (for the detail surfaces). */
+  /** What the last completed cycle moved (for the detail surfaces).
+   *  `pulled` counts what other devices wrote: this device's own changes
+   *  coming back with the pull are not something it received. */
   lastCycle: { pulled: number; pushed: number; blobs: number; backfilled?: number } | null;
   /** Pre-frontier events still to backfill behind a snapshot bootstrap;
    *  0 once the log is complete (also 0 when no bootstrap happened). */
@@ -361,6 +363,7 @@ async function runAcceptedPush(): Promise<SyncCycleOutcome> {
   return {
     pushed,
     pulled: 0,
+    received: 0,
     blobs: 0,
     verified: 0,
     backfilled: 0,
@@ -451,7 +454,7 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
         lastErrorCode: outcome.uploadErrorCode ?? null,
         progress: null,
         cycleTotals: null,
-        lastCycle: { pulled, pushed, blobs, backfilled: outcome.backfilled },
+        lastCycle: { pulled: outcome.received, pushed, blobs, backfilled: outcome.backfilled },
         backfillRemaining: outcome.backfillRemaining,
       },
       origin,

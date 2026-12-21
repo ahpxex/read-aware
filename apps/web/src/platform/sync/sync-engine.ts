@@ -453,7 +453,10 @@ export type SyncEngineOptions = {
 export type SyncCycleOutcome = {
   uploadErrorCode?: SyncCycleProgress["uploadErrorCode"];
   pushed: number;
+  /** Events the pull merged, this device's own coming back among them. */
   pulled: number;
+  /** Of those, the ones other devices wrote: what this device received. */
+  received: number;
   blobs: number;
   verified: number;
   backfilled: number;
@@ -695,7 +698,18 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
 
   async function pullOnce(): Promise<number> {
+    return (await pullPages()).merged;
+  }
+
+  /**
+   * The pull, page by page. `merged` counts every event it handed to the
+   * store; `received` only those other devices wrote — this device's own
+   * pushes come back with the pull too, and are not news to it.
+   */
+  async function pullPages(): Promise<{ merged: number; received: number }> {
     const key = requireKey();
+    const own = await store.deviceId();
+    let received = 0;
     // A previous session may have staged events it never finalized (crash,
     // killed process); heal before pulling more on top. No-op normally.
     await store.finalizeStaged();
@@ -729,6 +743,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           await store.setEventsCursor(page.next, maxStamp(page.events.map((e) => e.hlc)));
           merged += page.events.length;
           options.onRemoteLanded?.();
+          received += plains.filter((event) => event.hlc.deviceId !== own).length;
           report({ phase: "pull", pulled: merged });
         }
         after = page.next;
@@ -740,7 +755,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       if (staging) await store.finalizeStaged();
     }
     await store.touch("pull");
-    return merged;
+    return { merged, received };
   }
 
   // ── Verification ──────────────────────────────────────────────────────────
@@ -1400,7 +1415,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       }
       // The pull commits its cursor page by page, so a failure part-way keeps
       // what landed and the next cycle resumes there.
-      const pulled = await pullOnce();
+      const { merged: pulled, received } = await pullPages();
       const backfill = await backfillOnce();
       if (uploadError !== null) throw uploadError;
       await checkpointOnce({ pushedThisCycle: pushed });
@@ -1409,6 +1424,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         uploadErrorCode: progress.uploadErrorCode,
         pushed,
         pulled,
+        received,
         blobs,
         verified,
         backfilled: backfill.appended,

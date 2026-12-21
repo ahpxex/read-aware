@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore, useAtom } from "jotai";
 import { act } from "react";
-import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { installAppDom, TEST_DEVICE, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
 import { installRelay, type NetworkFault, type Peer, type RelayRoute, type TestRelay } from "@tests/helpers/sync-relay";
@@ -106,7 +106,8 @@ async function openDataSync() {
   return app.screen.findByRole("heading", { name: "Data & Sync" });
 }
 
-const note = (id: string, wallMs: number, deviceId = "device-mac"): PlainEvent => ({
+/** A change, written on this device unless another one is named. */
+const note = (id: string, wallMs: number, deviceId = TEST_DEVICE.deviceId): PlainEvent => ({
   id,
   type: "shelf.created",
   hlc: { wallMs, counter: 0, deviceId },
@@ -169,10 +170,10 @@ test("the header popover kept open through a run says what the run moved", async
 
   pull.release();
 
-  // (What "received" counts includes this device's own change coming back
-  // with the pull; the sent count and the files are what the run moved.)
+  // The pull brings this device's own change back with the phone's two;
+  // only the phone's are something it received.
   expect(
-    await app.screen.findByText(/^Last cycle: \d+ received · 1 sent · 0 files$/, undefined, { timeout: 3_000 }),
+    await app.screen.findByText("Last cycle: 2 received · 1 sent · 0 files", undefined, { timeout: 3_000 }),
   ).toBeDefined();
   expect(device.applied.map((event) => event.id)).toEqual(expect.arrayContaining(["evt-a", "evt-b"]));
   expect(app.screen.getByText(/^Last synced /)).toBeDefined();

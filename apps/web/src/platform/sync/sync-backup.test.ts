@@ -109,6 +109,7 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
   const password = "a synthetic backup password";
   const outcome = {
     pulled: 1,
+    received: 1,
     pushed: 0,
     blobs: 0,
     verified: 0,

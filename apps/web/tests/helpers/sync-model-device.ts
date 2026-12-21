@@ -100,7 +100,6 @@ export function projectionOf(events: Iterable<PlainEvent>): ModelProjection {
   const books = new Map<string, { virtual: boolean }>();
   const removedBooks = new Set<string>();
   const fonts = new Map<string, string>();
-  const removedFonts = new Set<string>();
   for (const event of [...events].sort(byStamp)) {
     const payload = event.payload as Record<string, string>;
     switch (event.type) {
@@ -112,11 +111,13 @@ export function projectionOf(events: Iterable<PlainEvent>): ModelProjection {
         removedBooks.add(payload.bookId);
         books.delete(payload.bookId);
         break;
-      case "font.imported":
-        if (!removedFonts.has(payload.fontId)) fonts.set(payload.fontId, payload.blobKey);
+      // A font's id is its file's sha256 (`user_fonts`): the same file
+      // imported anywhere is one font, and the later of an import and a
+      // removal stands (an upsert, a delete).
+      case "userFont.imported":
+        fonts.set(payload.fontId, payload.blobKey);
         break;
-      case "font.removed":
-        removedFonts.add(payload.fontId);
+      case "userFont.removed":
         fonts.delete(payload.fontId);
         break;
     }
@@ -277,9 +278,13 @@ export class ModelDevice {
   /**
    * What follows a projection change natively: a book or font the projections
    * no longer name loses its file (tombstoned, which queues the key for relay
-   * release); a key they name without a row gets a manifest row.
+   * release); a key they name without a row gets a manifest row. Releasing a
+   * file waits for current projections (`release_book_files_inner` and the
+   * font cleanup refuse while they are stale), so a stale view releases
+   * nothing.
    */
   private afterProjectionChange(): void {
+    if (this.stale) return;
     const { referenced } = this.projection();
     for (const [key, row] of this.blobs) {
       if (row.deleted || !/^(bookfile|userfont):/.test(key) || referenced.has(key)) continue;

@@ -236,7 +236,9 @@ function activatePlugin(manifest: PluginManifest, origin: DomainActor = "system"
   origin = causalActor(origin);
   if (active.has(manifest.id)) return Promise.resolve();
   const pending = activating.get(manifest.id);
-  if (pending) return pending;
+  // A start a deactivation already waits on ends stopped: this one starts
+  // anew once that deactivation is done.
+  if (pending && !deactivating.has(manifest.id)) return pending;
   assertBookAccessNotChanging(manifest.id);
   const work = (async () => {
     try {
@@ -394,14 +396,31 @@ function registerManifestContributions(manifest: PluginManifest, sandbox: Sandbo
   }
 }
 
-/** Dispose every contribution, then tear the plugin's realm down. */
+/**
+ * Dispose every contribution, then tear the plugin's realm down. A start
+ * still in progress is waited for and then stopped, so it cannot finish
+ * after this and leave the plugin running.
+ */
 function deactivatePlugin(id: string, origin: DomainActor = "system"): Promise<void> {
   const pending = deactivating.get(id);
   if (pending) return pending;
-  const entry = active.get(id);
-  if (!entry) return Promise.resolve();
-  active.delete(id);
-  const work = stopPluginInstance(entry, causalActor(origin));
+  origin = causalActor(origin);
+  const starting = activating.get(id);
+  let work: Promise<void>;
+  if (starting) {
+    // An activation records its own failure and never rejects.
+    work = starting.then(() => {
+      const started = active.get(id);
+      if (!started) return;
+      active.delete(id);
+      return stopPluginInstance(started, origin);
+    });
+  } else {
+    const entry = active.get(id);
+    if (!entry) return Promise.resolve();
+    active.delete(id);
+    work = stopPluginInstance(entry, origin);
+  }
   deactivating.set(id, work);
   const release = () => {
     if (deactivating.get(id) === work) deactivating.delete(id);

@@ -6,19 +6,29 @@
  * plugin's sandbox Worker stood in for.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
+import { localKV } from "@/platform/local-store";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
-import { initializePlugins } from "@/features/plugins/runtime/plugin-host";
+import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
+import type { InstalledPlugin } from "@/features/plugins";
+import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
+import { initializePlugins, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
 import { updatePluginsFromMarketplace } from "@/features/plugins/runtime/plugin-updates";
 import { installedPluginsAtom, pluginsListFailureAtom } from "@/features/plugins/state/plugin-store";
 import { PluginsPanel } from "./PluginsPanel";
 
 let app: AppDom;
+let sandboxes: PluginSandboxes;
 beforeEach(async () => {
   app = await installAppDom();
+  sandboxes = standInPluginSandboxes();
   getDefaultStore().set(installedPluginsAtom, []);
 });
 afterEach(async () => {
+  // The host keeps running plugins for the process, as the app does: stop them.
+  await shutdownPlugins();
+  sandboxes.restore();
   await app.cleanup();
   // Left failed, the next file to open Settings → Plugins would ask the shell again.
   getDefaultStore().set(pluginsListFailureAtom, null);
@@ -86,4 +96,68 @@ test("a boot that could not list the plugins does not spend the day's marketplac
   // for a boot that lists them, rather than recorded as done for the day.
   expect(fetched).toEqual([]);
   expect(app.native.callsTo("set_kv")).toEqual([]);
+});
+
+/** Retries `assertion` while the host's pending work settles, failing with its last error. */
+async function eventually(assertion: () => void): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      assertion();
+      return;
+    } catch (error) {
+      if (attempt >= 40) throw error;
+      await wait(5);
+    }
+  }
+}
+
+const wordCount: InstalledPlugin = {
+  manifest: { id: "word-count", name: "Word Count", version: "1.0.0", schemaVersion: 1, requires: {} },
+  enabled: false,
+  builtin: false,
+  installSource: "marketplace",
+};
+
+/**
+ * Word Count installed (off unless `enabled`), its data at the schema it
+ * declares, so starting it migrates nothing. The host keeps whether it is
+ * enabled, its data schema and its book grant as device-local settings.
+ */
+async function installed(enabled = false) {
+  app.native.answer("set_kv", null).answer("delete_kv", null);
+  await localKV.setItemAsync(`${PLUGIN_SCHEMA_KEY_PREFIX}word-count`, "1");
+  await localKV.setItemAsync("read-aware-plugins-book-access", "{}");
+  getDefaultStore().set(installedPluginsAtom, [{ ...wordCount, enabled }]);
+  await app.render(<PluginsPanel />);
+  return app.screen.getByRole("switch", { name: "Enable Word Count" });
+}
+
+test("turning a plugin off while it is still starting leaves it off, not running", async () => {
+  const toggle = await installed();
+  const release = sandboxes.holdStart("word-count");
+
+  await app.user.click(toggle);
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await app.user.click(toggle);
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  // The start the first click began finishes after the second click.
+  release();
+
+  await eventually(() => expect(sandboxes.terminated).toEqual(["word-count"]));
+  expect(sandboxes.running("word-count")).toBe(false);
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(JSON.parse(localKV.getItem("read-aware-plugins-enabled") ?? "{}")["word-count"]).toBe(false);
+});
+
+test("turning a plugin back on while its turning off is still pending leaves it running", async () => {
+  const toggle = await installed();
+  const release = sandboxes.holdStart("word-count");
+
+  await app.user.click(toggle);
+  await app.user.click(toggle);
+  await app.user.click(toggle);
+  release();
+
+  await eventually(() => expect(sandboxes.running("word-count")).toBe(true));
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
 });

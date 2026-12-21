@@ -4158,23 +4158,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/lib/diagnostics.ts",
-    "to": "src/features/update/lib/software-update.ts",
-    "unresolvedTo": "@/features/update/lib/software-update",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/lib/full-backup-apply.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
     "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
@@ -4549,57 +4532,6 @@
       "aliased-tsconfig-paths",
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/AboutPanel.tsx",
-    "to": "src/features/update/hooks/useSoftwareUpdate.ts",
-    "unresolvedTo": "@/features/update/hooks/useSoftwareUpdate",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/AboutPanel.tsx",
-    "to": "src/features/update/lib/update-channel.ts",
-    "unresolvedTo": "@/features/update/lib/update-channel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/AboutPanel.tsx",
-    "to": "src/features/update/lib/version-codename.ts",
-    "unresolvedTo": "@/features/update/lib/version-codename",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {

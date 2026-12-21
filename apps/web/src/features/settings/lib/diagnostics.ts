@@ -14,7 +14,7 @@ import { causalActor, stampEventCause, type DomainActor } from "@/platform/domai
 import { invoke } from "@/platform/ipc";
 import { AppError } from "@read-aware/core";
 import { verifyProjectionReport, type ProjectionReport } from "@/platform/projection-verification";
-import { readCurrentAppVersion } from "@/features/update/lib/software-update";
+import { readCurrentAppVersion } from "@/features/update";
 import { isAndroid, isIOS, isMacOS, isTauri, isWindows } from "@/platform/environment";
 import { exportTextFile } from "@/platform/export-file";
 import { appHttpFetch } from "@/platform/http-client";

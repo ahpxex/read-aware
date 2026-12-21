@@ -20,9 +20,7 @@ import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActi
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
 import { SyncIndicator } from "./features/sync";
-import { UpdateIndicator } from "./features/update/components/UpdateIndicator";
-import { WhatsNewDialog } from "./features/update/components/WhatsNewDialog";
-import { useSoftwareUpdate } from "./features/update/hooks/useSoftwareUpdate";
+import { UpdateIndicator, useSoftwareUpdate, WhatsNewDialog } from "./features/update";
 import { ShelfViewMenu } from "./features/shelf/components/ShelfViewMenu";
 import { TagManagerDialog } from "./features/shelf/components/TagManagerDialog";
 import { useShelfMoreCommands } from "./features/shelf/hooks/useShelfMoreCommands";

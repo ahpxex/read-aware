@@ -12,9 +12,13 @@ import {
   siteBaseUrl,
 } from "@/platform/site-url";
 import { Trans, useTranslation } from "@/i18n";
-import { useSoftwareUpdate } from "@/features/update/hooks/useSoftwareUpdate";
-import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/features/update/lib/update-channel";
-import { versionCodename } from "@/features/update/lib/version-codename";
+import {
+  getUpdateChannel,
+  setUpdateChannel,
+  subscribeUpdateChannel,
+  useSoftwareUpdate,
+  versionCodename,
+} from "@/features/update";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";

@@ -3,8 +3,13 @@
  * until it is stopped or snoozed; the window shows the earliest and chimes
  * while any rings. Read on load too, so an alarm that rang before the page
  * listened (a cold start, a reload) still rings here.
+ *
+ * The list is read again after every change (a new alarm, a Stop, a Snooze),
+ * and those reads can answer out of order: a read never lands over one issued
+ * after it, so a slow read from before an alarm rang cannot take that alarm
+ * off the screen.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
@@ -20,11 +25,16 @@ export function useAlarmRinger() {
   const { toast } = useToast();
   const [ringing, setRinging] = useState<RingingAlarm[]>([]);
   const [busy, setBusy] = useState(false);
+  const reads = useRef({ issued: 0, landed: 0 });
   const sounding = ringing.length > 0;
 
   const read = async () => {
+    const request = ++reads.current.issued;
     try {
-      setRinging(await reminderDelivery.ringing());
+      const alarms = await reminderDelivery.ringing();
+      if (request < reads.current.landed) return;
+      reads.current.landed = request;
+      setRinging(alarms);
     } catch (error) {
       // The alarm's system notification still rang; only the in-window ringer is missing.
       log.error("Reading the ringing alarms failed", error);

@@ -420,6 +420,17 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             if keep == merged {
                 return Ok(false);
             }
+            // A keeper another device removed first leaves nothing to fold
+            // into: the merged record stays as the one copy, with everything
+            // it holds, rather than moving its rows onto a book that is gone.
+            let keeper_exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM books WHERE id = ?1)",
+                params![keep],
+                |row| row.get(0),
+            )?;
+            if !keeper_exists {
+                return Ok(false);
+            }
             tx.execute(
                 "INSERT OR REPLACE INTO book_aliases (merged_id, keep_id) VALUES (?1, ?2)",
                 params![merged, keep],

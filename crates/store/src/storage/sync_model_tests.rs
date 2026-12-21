@@ -2077,7 +2077,8 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
                 let merged = s(ev, "mergedId");
                 merged_books.insert(keep.clone());
                 merged_books.insert(merged.clone());
-                if keep != merged {
+                // A removed keeper leaves the merged record as it was.
+                if keep != merged && books.contains(&keep) {
                     for target in alias.values_mut() {
                         if *target == merged {
                             *target = keep.clone();

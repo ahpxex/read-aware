@@ -1212,11 +1212,12 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     (
         77,
         "projection_rules_for_concurrent_book_edits",
-        // Projections built before three apply rules changed (a filing into a
+        // Projections built before four apply rules changed (a filing into a
         // removed collection, a range written for a merged-away book, rows
-        // written for a removed book) are rebuilt at boot where they show the
-        // old outcome; see the hook in `run_migrations_up_to`. The version
-        // itself retires checkpoints that baked those outcomes in.
+        // written for a removed book, a merge into a removed keeper) are
+        // rebuilt at boot where they show the old outcome; see the hook in
+        // `run_migrations_up_to`. The version itself retires checkpoints
+        // that baked those outcomes in.
         "SELECT 1;",
     ),
 ];
@@ -1376,8 +1377,10 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             if *version == 77 {
                 // The outcomes the earlier rules left: a book filed in a
                 // collection that no longer exists, rows of a book that no
-                // longer exists, a reminder linking one, and an annotation
-                // whose source range names another book. Events those rules
+                // longer exists, a reminder linking one, an annotation whose
+                // source range names another book, and a merge the log orders
+                // after its keeper's removal (it took the merged record with
+                // it, rows and all). Events those rules
                 // left dormant (a tagging past the limit, a range for a
                 // merged-away book) wake by themselves (`dormant::settle_in`).
                 let outdated: bool = tx.query_row(
@@ -1391,7 +1394,14 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                          OR EXISTS(SELECT 1 FROM reminders WHERE book_id IS NOT NULL
                                 AND book_id NOT IN (SELECT id FROM books))
                          OR EXISTS(SELECT 1 FROM annotations WHERE range_json IS NOT NULL
-                                AND json_extract(range_json, '$.bookId') IS NOT book_id)",
+                                AND json_extract(range_json, '$.bookId') IS NOT book_id)
+                         OR EXISTS(SELECT 1 FROM domain_events m JOIN domain_events r
+                                ON r.type = 'book.removed'
+                               AND json_extract(r.payload_json, '$.bookId')
+                                   = json_extract(m.payload_json, '$.keepId')
+                             WHERE m.type = 'book.merged'
+                               AND (r.hlc_wall_ms, r.hlc_counter, r.hlc_device)
+                                   < (m.hlc_wall_ms, m.hlc_counter, m.hlc_device))",
                     [],
                     |row| row.get(0),
                 )?;

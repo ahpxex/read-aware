@@ -5157,6 +5157,75 @@ fn what_a_device_writes_for_a_book_another_device_removed_does_not_bring_it_back
 }
 
 #[test]
+fn a_duplicate_merged_into_a_copy_another_device_removed_stays_as_the_one_copy() {
+    let mut a = migrated_conn();
+    let mut b = migrated_conn();
+    let shared = [
+        imported("e1", 1_000, "b1", "Dune"),
+        imported("e2", 1_100, "b2", "Dune"),
+        ev(
+            "e3",
+            1_200,
+            "book.metadataEdited",
+            serde_json::json!({ "bookId": "b2", "fields": { "publisher": "Chilton" } }),
+        ),
+        ev(
+            "e4",
+            1_300,
+            "highlight.created",
+            serde_json::json!({ "highlightId": "h1", "bookId": "b2", "text": "x", "color": "yellow" }),
+        ),
+    ];
+    commit_events_inner(&mut a, &shared).unwrap();
+    apply_remote_events_inner(&mut b, &shared).unwrap();
+    // B removes b1; A, not having seen that, folds b2 into b1 a moment later.
+    commit_events_inner(
+        &mut b,
+        &[ev_on(
+            "device-b",
+            "b1",
+            2_000,
+            "book.removed",
+            serde_json::json!({ "bookId": "b1" }),
+        )],
+    )
+    .unwrap();
+    commit_events_inner(
+        &mut a,
+        &[ev_on(
+            "device-a",
+            "a1",
+            3_000,
+            "book.merged",
+            serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+        )],
+    )
+    .unwrap();
+    exchange(&mut a, &mut b);
+    for conn in [&a, &b] {
+        // b2 is the one copy left, with what it held — nothing moved onto
+        // the removed b1.
+        assert_eq!(
+            scalar::<String>(conn, "SELECT group_concat(id) FROM books"),
+            "b2"
+        );
+        assert_eq!(scalar::<i64>(conn, "SELECT COUNT(*) FROM book_aliases"), 0);
+        assert_eq!(
+            scalar::<String>(
+                conn,
+                "SELECT group_concat(DISTINCT book_id) FROM book_metadata"
+            ),
+            "b2"
+        );
+        assert_eq!(
+            scalar::<String>(conn, "SELECT book_id FROM annotations WHERE id = 'h1'"),
+            "b2"
+        );
+    }
+    assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
+}
+
+#[test]
 fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     use super::events::projections_stale_conn;
     let staged = || {
@@ -5187,6 +5256,29 @@ fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     let mut clean = staged();
     run_migrations(&mut clean).unwrap();
     assert!(!projections_stale_conn(&clean).unwrap());
+    // One whose log merges a duplicate into a copy removed before it.
+    let mut merged_late = staged();
+    commit_events_inner(
+        &mut merged_late,
+        &[
+            imported("e4", 1_300, "b2", "Dune"),
+            ev(
+                "e5",
+                1_400,
+                "book.removed",
+                serde_json::json!({ "bookId": "b1" }),
+            ),
+            ev(
+                "e6",
+                1_500,
+                "book.merged",
+                serde_json::json!({ "keepId": "b1", "mergedId": "b2" }),
+            ),
+        ],
+    )
+    .unwrap();
+    run_migrations(&mut merged_late).unwrap();
+    assert!(projections_stale_conn(&merged_late).unwrap());
     // One they left with a book on a removed shelf and a removed book's tag.
     let mut outdated = staged();
     outdated

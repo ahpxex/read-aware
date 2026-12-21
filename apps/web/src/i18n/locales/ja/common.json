@@ -96,6 +96,8 @@
     "pluginDataBusy": "プラグインを更新中です。更新が完了してから保存を再試行してください。",
     "pluginUninstallIncomplete": "このプラグインのファイルは削除されましたが、データを消去できなかったため実行できません。もう一度アンインストールすると完了します。",
     "pluginInstallBusy": "このプラグインはすでにインストール中です。完了してからもう一度お試しください。",
+    "pluginMarketplaceUnreachable": "プラグインマーケットプレイスに接続できませんでした。接続を確認して、もう一度お試しください。",
+    "pluginMarketplaceInvalid": "プラグインマーケットプレイスから、このバージョンの ReadAware では読み取れない一覧が届きました。",
     "pluginObjectAccessDenied": "この本はプラグインのアクセス範囲外です。プラグイン設定で本へのアクセス権を確認してください。",
     "pluginSettingsStale": "プラグインが変更されました。設定を閉じて開き直してから保存してください。",
     "settingsUnavailable": "設定を読み取れませんでした。もう一度お試しください。",

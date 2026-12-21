@@ -58,6 +58,8 @@ type Marketplace = {
   readonly fetched: string[];
   /** The registry fails from now on, as an unreachable mirror does. */
   fail(): void;
+  /** The registry answers with a page that is no listing from now on, as a broken publish does. */
+  corrupt(): void;
   /** The next fetch of `path` waits, as a slow download does, until the returned function is called. */
   hold(path: string): () => void;
 };
@@ -66,6 +68,7 @@ type Marketplace = {
 function marketplace(): Marketplace {
   let registry: PluginManifest[] | (() => Promise<PluginManifest[]>) = [];
   let down = false;
+  let corrupt = false;
   const folders = new Map<string, PluginManifest>();
   const fetched: string[] = [];
   const held = new Map<string, Promise<void>>();
@@ -79,6 +82,7 @@ function marketplace(): Marketplace {
     }
     if (down) throw new TypeError("Failed to fetch");
     if (path === "registry.json") {
+      if (corrupt) return new Response("<html>Not a listing</html>");
       const entries = typeof registry === "function" ? await registry() : registry;
       return new Response(JSON.stringify({ plugins: entries }));
     }
@@ -98,6 +102,9 @@ function marketplace(): Marketplace {
     fetched,
     fail() {
       down = true;
+    },
+    corrupt() {
+      corrupt = true;
     },
     hold(path) {
       let release!: () => void;
@@ -172,13 +179,26 @@ test("a registry that cannot be reached is an error with a retry, never the empt
   network.fail();
   await openMarketplace();
 
-  expect(await app.screen.findByText("Could not load the marketplace.")).toBeDefined();
+  expect(
+    await app.screen.findByText("Couldn't reach the plugin marketplace. Check your connection and try again."),
+  ).toBeDefined();
   expect(app.screen.queryByText("No plugins published yet.")).toBeNull();
 
   network = marketplace();
   network.list([release("word-count", "1.0.0")]);
   await app.user.click(app.screen.getByRole("button", { name: "Retry" }));
   expect(await app.screen.findByText("Word Count")).toBeDefined();
+});
+
+test("a registry the app cannot read is an error without a retry, which would fetch the same listing", async () => {
+  network.corrupt();
+  await openMarketplace();
+
+  expect(
+    await app.screen.findByText("The plugin marketplace sent a listing this version of ReadAware can't read."),
+  ).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(app.screen.queryByText("No plugins published yet.")).toBeNull();
 });
 
 test("a listing older than the installed plugin is not offered as an update", async () => {

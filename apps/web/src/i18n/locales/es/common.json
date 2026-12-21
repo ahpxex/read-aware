@@ -96,6 +96,8 @@
     "pluginDataBusy": "Este complemento se está actualizando. Intenta guardar de nuevo cuando termine.",
     "pluginUninstallIncomplete": "Se eliminaron los archivos de este complemento, pero no se pudieron borrar sus datos, así que no puede ejecutarse. Desinstálalo de nuevo para terminar.",
     "pluginInstallBusy": "Este complemento ya se está instalando. Inténtalo de nuevo cuando termine.",
+    "pluginMarketplaceUnreachable": "No se pudo conectar con el mercado de plugins. Comprueba tu conexión e inténtalo de nuevo.",
+    "pluginMarketplaceInvalid": "El mercado de plugins envió una lista que esta versión de ReadAware no puede leer.",
     "pluginObjectAccessDenied": "Este libro está fuera del acceso autorizado del plugin. Revisa su acceso a libros en la configuración de plugins.",
     "pluginSettingsStale": "Este complemento ha cambiado. Cierra y vuelve a abrir sus ajustes antes de guardar.",
     "settingsUnavailable": "No se pudieron leer los ajustes. Inténtalo de nuevo.",

@@ -96,6 +96,8 @@
     "pluginDataBusy": "Ce plugin est en cours de mise à jour. Réessayez d’enregistrer une fois la mise à jour terminée.",
     "pluginUninstallIncomplete": "Les fichiers de ce plugin ont été supprimés, mais ses données n’ont pas pu être effacées : il ne peut donc pas fonctionner. Désinstallez-le à nouveau pour terminer.",
     "pluginInstallBusy": "Ce plugin est déjà en cours d’installation. Réessayez une fois l’installation terminée.",
+    "pluginMarketplaceUnreachable": "Impossible de joindre le marché des plugins. Vérifiez votre connexion et réessayez.",
+    "pluginMarketplaceInvalid": "Le marché des plugins a envoyé une liste que cette version de ReadAware ne peut pas lire.",
     "pluginObjectAccessDenied": "Ce livre est hors du périmètre autorisé du plugin. Vérifiez ses droits d’accès aux livres dans les paramètres des plugins.",
     "pluginSettingsStale": "Ce plugin a changé. Fermez puis rouvrez ses paramètres avant d’enregistrer.",
     "settingsUnavailable": "Impossible de lire les paramètres. Réessayez.",

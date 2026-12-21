@@ -33,7 +33,7 @@ function loadRegistry(): Promise<void> {
       store.set(registryAtom, { status: "ready", entries: await fetchMarketplaceRegistry() });
     } catch (error) {
       log.error("marketplace registry fetch failed", error);
-      store.set(registryAtom, { status: "error" });
+      store.set(registryAtom, { status: "error", error });
     } finally {
       inFlight = undefined;
     }

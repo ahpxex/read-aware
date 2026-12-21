@@ -11,6 +11,7 @@
  * interception, a burst of handshake-error noise in the logs), so we pay it
  * once, not on every registry check and every file of an install.
  */
+import { AppError, ERR_PLUGIN_MARKETPLACE_INVALID, ERR_PLUGIN_MARKETPLACE_UNREACHABLE } from "@read-aware/core";
 import {
   PLUGIN_PERMISSIONS,
   type InstalledPlugin,
@@ -56,10 +57,17 @@ export type MarketplaceEntry = {
 
 export type MarketplaceLoadState =
   | { status: "loading" }
-  | { status: "error" }
+  /** `error` is coded (`plugin/marketplace-*`), so its copy says whether retrying can help. */
+  | { status: "error"; error: unknown }
   | { status: "ready"; entries: MarketplaceEntry[] };
 
-async function fetchFromMirrors(path: string): Promise<Response> {
+/**
+ * Fetches `path` from the first mirror that serves it, body and all, so a
+ * mirror whose body breaks off falls through to the next one too. When none
+ * does, the failure is `plugin/marketplace-unreachable`, with the last
+ * mirror's error as its cause.
+ */
+async function fetchFromMirrors<T>(path: string, read: (response: Response) => Promise<T>): Promise<T> {
   let lastError: unknown = new Error("no marketplace source configured");
   for (const base of orderMirrors(SOURCES, localKV.getItem(MIRROR_KEY))) {
     try {
@@ -71,17 +79,20 @@ async function fetchFromMirrors(path: string): Promise<Response> {
         lastError = new Error(`${response.status} for ${path}`);
         continue;
       }
+      const body = await read(response);
       if (localKV.getItem(MIRROR_KEY) !== base) localKV.setItemAfterBackup(MIRROR_KEY, base);
-      return response;
+      return body;
     } catch (error) {
       lastError = error;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+  throw new AppError(ERR_PLUGIN_MARKETPLACE_UNREACHABLE, `no marketplace mirror served ${path}`, {
+    cause: lastError,
+  });
 }
 
 async function fetchText(path: string): Promise<string> {
-  return (await fetchFromMirrors(path)).text();
+  return fetchFromMirrors(path, (response) => response.text());
 }
 
 /** Extensions installed byte-for-byte (base64 through the IPC seam). */
@@ -96,7 +107,7 @@ async function fetchFilePayload(base: string, name: string): Promise<PluginFileP
   if (!isBinaryPath(name)) {
     return { path: name, content: await fetchText(`${base}/${name}`) };
   }
-  const bytes = new Uint8Array(await (await fetchFromMirrors(`${base}/${name}`)).arrayBuffer());
+  const bytes = new Uint8Array(await fetchFromMirrors(`${base}/${name}`, (response) => response.arrayBuffer()));
   // btoa needs a binary string; chunk to keep the argument sizes sane.
   let binary = "";
   const CHUNK = 0x8000;
@@ -156,11 +167,11 @@ export async function fetchMarketplaceRegistry(): Promise<MarketplaceEntry[]> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
-    throw new Error("registry.json is not valid JSON");
+  } catch (error) {
+    throw new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json is not valid JSON", { cause: error });
   }
-  const list = (parsed as { plugins?: unknown[] }).plugins;
-  if (!Array.isArray(list)) throw new Error("registry.json has no plugins array");
+  const list = (parsed as { plugins?: unknown[] } | null)?.plugins;
+  if (!Array.isArray(list)) throw new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json has no plugins array");
   return list.map(asEntry).filter((entry): entry is MarketplaceEntry => entry !== null);
 }
 

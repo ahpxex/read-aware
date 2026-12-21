@@ -87,11 +87,44 @@ describe("fetchMarketplaceRegistry mirror memory", () => {
       throw new Error("offline");
     });
 
-    await expect(fetchMarketplaceRegistry()).rejects.toThrow("offline");
+    const failure = await fetchMarketplaceRegistry().catch((error: unknown) => error);
+    expect(failure).toMatchObject({ code: "plugin/marketplace-unreachable", cause: { message: "offline" } });
 
     const hosts = stubFetch(() => registry());
     await fetchMarketplaceRegistry();
     expect(hosts).toEqual(["raw.githubusercontent.com"]);
+  });
+});
+
+describe("fetchMarketplaceRegistry failures", () => {
+  test("a mirror whose body breaks off is not the answer: the next mirror is", async () => {
+    const hosts = stubFetch((url) =>
+      url.includes("raw.githubusercontent.com")
+        ? new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new TypeError("connection reset"));
+              },
+            }),
+          )
+        : new Response(JSON.stringify({ plugins: [{ id: "word-count", name: "Word Count", version: "1.0.0" }] })),
+    );
+
+    expect(await fetchMarketplaceRegistry()).toMatchObject([{ id: "word-count" }]);
+    hosts.length = 0;
+    await fetchMarketplaceRegistry();
+    expect(hosts).toEqual(["cdn.jsdelivr.net"]);
+  });
+
+  test("a registry that is no listing is invalid, which fetching again cannot change", async () => {
+    stubFetch(() => new Response("<html>Not a listing</html>"));
+    await expect(fetchMarketplaceRegistry()).rejects.toMatchObject({ code: "plugin/marketplace-invalid" });
+
+    stubFetch(() => new Response("null"));
+    await expect(fetchMarketplaceRegistry()).rejects.toMatchObject({ code: "plugin/marketplace-invalid" });
+
+    stubFetch(() => new Response(JSON.stringify({ entries: [] })));
+    await expect(fetchMarketplaceRegistry()).rejects.toMatchObject({ code: "plugin/marketplace-invalid" });
   });
 });
 

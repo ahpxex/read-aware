@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppError, ERR_PLUGIN_MARKETPLACE_INVALID, ERR_PLUGIN_MARKETPLACE_UNREACHABLE } from "@read-aware/core";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import type { MarketplaceEntry } from "../runtime/marketplace";
 import { PluginMarketplaceView } from "./PluginMarketplaceView";
@@ -96,7 +97,20 @@ export const Loading: Story = {
 /** The registry could not be reached; localized copy plus retry — the raw fetch error lives in the log. */
 export const LoadError: Story = {
   args: {
-    state: { status: "error" },
+    state: {
+      status: "error",
+      error: new AppError(ERR_PLUGIN_MARKETPLACE_UNREACHABLE, "no marketplace mirror served registry.json"),
+    },
+  },
+};
+
+/** A mirror served a registry the app can't read: fetching it again would return the same, so no retry. */
+export const UnreadableListing: Story = {
+  args: {
+    state: {
+      status: "error",
+      error: new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json is not valid JSON"),
+    },
   },
 };
 

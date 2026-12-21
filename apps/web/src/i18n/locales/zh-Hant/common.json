@@ -96,6 +96,8 @@
     "pluginDataBusy": "外掛正在更新，請在更新完成後重試儲存。",
     "pluginUninstallIncomplete": "此外掛的檔案已移除，但其資料未能清除，因此無法執行。請再次解除安裝以完成。",
     "pluginInstallBusy": "此外掛正在安裝，請在安裝完成後重試。",
+    "pluginMarketplaceUnreachable": "無法連線至外掛市集。請檢查網路連線後重試。",
+    "pluginMarketplaceInvalid": "外掛市集傳來的清單無法被此版本的 ReadAware 讀取。",
     "pluginObjectAccessDenied": "這本書不在外掛的授權範圍內。請在外掛設定中查看書籍存取權限。",
     "pluginSettingsStale": "外掛已發生變更，請關閉並重新開啟設定後再儲存。",
     "settingsUnavailable": "無法讀取設定，請重試。",

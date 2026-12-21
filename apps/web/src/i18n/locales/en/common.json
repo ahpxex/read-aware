@@ -96,6 +96,8 @@
     "pluginDataBusy": "This plugin is being updated. Try saving again when the update finishes.",
     "pluginUninstallIncomplete": "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
     "pluginInstallBusy": "This plugin is already being installed. Try again when that finishes.",
+    "pluginMarketplaceUnreachable": "Couldn't reach the plugin marketplace. Check your connection and try again.",
+    "pluginMarketplaceInvalid": "The plugin marketplace sent a listing this version of ReadAware can't read.",
     "pluginObjectAccessDenied": "This book is outside the plugin’s access. Review its book access in plugin settings.",
     "pluginSettingsStale": "This plugin has changed. Close and reopen its settings before saving.",
     "settingsUnavailable": "Settings could not be read. Try again.",

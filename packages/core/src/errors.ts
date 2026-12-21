@@ -80,6 +80,10 @@ export const ERR_PLUGIN_APP_UPDATE_REQUIRED = "plugin/app-update-required";
 export const ERR_PLUGIN_UNINSTALL_INCOMPLETE = "plugin/uninstall-incomplete";
 /** The plugin is already being installed or updated; one install of a plugin runs at a time. */
 export const ERR_PLUGIN_INSTALL_BUSY = "plugin/install-busy";
+/** No marketplace mirror answered with the requested file (offline, timeout, HTTP error); trying again may work. */
+export const ERR_PLUGIN_MARKETPLACE_UNREACHABLE = "plugin/marketplace-unreachable";
+/** A mirror answered, but its registry is no listing this app can read; fetching it again returns the same. */
+export const ERR_PLUGIN_MARKETPLACE_INVALID = "plugin/marketplace-invalid";
 /** Native software update checks and installs (desktop and Android). */
 export const ERR_UPDATE_UNAVAILABLE = "update/unavailable";
 export const ERR_UPDATE_NOT_READY = "update/not-ready";

@@ -9,6 +9,7 @@
  */
 import { Badge, Button, Caption, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import { describeError } from "@/i18n/describe-error";
 import { matchesPluginQuery } from "../lib/search";
 import {
   pluginDescriptionText,
@@ -57,12 +58,16 @@ export function PluginMarketplaceView({
   }
 
   if (state.status === "error") {
+    // Retry only where fetching again can help; a listing the app can't read would come back the same.
+    const failure = describeError(state.error, { fallback: t("settings.marketplaceError") });
     return (
       <div className="flex flex-col items-start gap-3 py-6">
-        <Caption className="text-fg-muted">{t("settings.marketplaceError")}</Caption>
-        <Button size="sm" variant="outline" onClick={onRetry}>
-          {t("settings.retry")}
-        </Button>
+        <Caption className="text-fg-muted">{failure.body}</Caption>
+        {failure.retryable && (
+          <Button size="sm" variant="outline" onClick={onRetry}>
+            {t("settings.retry")}
+          </Button>
+        )}
       </div>
     );
   }

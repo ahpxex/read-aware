@@ -185,6 +185,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "plugin/data-busy": { key: "pluginDataBusy", retryable: true },
   "plugin/uninstall-incomplete": { key: "pluginUninstallIncomplete", retryable: false },
   "plugin/install-busy": { key: "pluginInstallBusy", retryable: true },
+  "plugin/marketplace-unreachable": { key: "pluginMarketplaceUnreachable", retryable: true },
+  "plugin/marketplace-invalid": { key: "pluginMarketplaceInvalid", retryable: false },
   "transaction/conflict": { key: "transactionConflict", retryable: false },
   "changes/cursor-expired": { key: "changesExpired", retryable: false },
   "changes/cursor-scope-changed": { key: "changesScopeChanged", retryable: false },

@@ -195,7 +195,10 @@ export async function installSyncDevice(
     .answer("preferences_load_all", [])
     .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     // A new connection seals the credentials this device already holds into the log.
-    .answer("restored_credentials_enqueue_current", null);
+    .answer("restored_credentials_enqueue_current", null)
+    // A file fetched from the relay is stored by the test (`put_blob`, the
+    // download commands) and then not owed back to it.
+    .answer("sync_mark_blobs_pushed", null);
 
   // The secret snapshot outlives a test: this device starts without
   // credentials, read from its store as the app does at launch.

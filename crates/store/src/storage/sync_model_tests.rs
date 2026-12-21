@@ -402,11 +402,7 @@ fn hlc_key(ev: &EventRow) -> (i64, i64, String) {
 
 type Snapshot = BTreeMap<&'static str, BTreeMap<String, i64>>;
 
-const DORMANT_SPEC: apply::DiffSpec = apply::DiffSpec {
-    table: "dormant_events",
-    local_columns: &[],
-    domain_rows: None,
-};
+const DORMANT_SPEC: apply::DiffSpec = apply::DiffSpec::derived("dormant_events");
 
 fn snapshot_in(tx: &Transaction<'_>) -> Result<Snapshot, TestCaseError> {
     let mut out = BTreeMap::new();

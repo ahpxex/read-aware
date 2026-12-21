@@ -52,7 +52,10 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         | "capability_changes"
         | "capability_change_cursors"
         | "restored_credential_publications"
-        | "book_import_cleanup" => PreserveDevice,
+        | "book_import_cleanup"
+        // This device's chat presentation a replay holds for rows the log
+        // has yet to bring back (`local_layer.rs`).
+        | "projection_local_layer" => PreserveDevice,
         "identity_consolidation_checkpoint"
         | "context_bundle_source_clock"
         | "plugin_document_generations"

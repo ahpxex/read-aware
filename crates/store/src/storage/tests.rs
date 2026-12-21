@@ -3,6 +3,8 @@
 use super::*;
 #[path = "book_context_tests.rs"]
 mod book_context_tests;
+#[path = "chat_replay_tests.rs"]
+mod chat_replay_tests;
 #[path = "chat_tests.rs"]
 mod chat_tests;
 #[path = "context_bundle_history_tests.rs"]

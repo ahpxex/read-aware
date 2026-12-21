@@ -10,7 +10,7 @@ fn event(
     stamp: (i64, &str),
 ) {
     conn.execute(
-        "INSERT INTO domain_events(id,type,hlc_wall_ms,hlc_counter,hlc_device,aggregate_type,aggregate_id,payload_json,created_at) VALUES (?1,?2,1000,?3,?4,?5,?6,?7,'then')",
+        "INSERT INTO domain_events(id,type,hlc_wall_ms,hlc_counter,hlc_device,aggregate_type,aggregate_id,payload_json,created_at) VALUES (?1,?2,1000,?3,?4,?5,?6,?7,'2026-09-27T10:00:00.000Z')",
         params![id, kind, stamp.0, stamp.1, aggregate.0, aggregate.1, payload.to_string()],
     )
     .unwrap();
@@ -85,7 +85,7 @@ fn restore_merges_both_histories_keeps_this_devices_state_and_fills_what_it_lack
         .execute_batch(
             "UPDATE ai_messages SET parts_json='[\"this device\"]' WHERE id='target-message';
              INSERT INTO ai_messages(id,conversation_id,role,seq,content,created_at,parts_json,error)
-                VALUES ('target-stub','chat','assistant',9,'failed here','now','[]','ai/network');",
+                VALUES ('target-stub','chat','assistant',9,'failed here','2026-09-27T10:05:00.000Z','[]','ai/network');",
         )
         .unwrap();
     kv(&target, "read-aware-theme", "\"light\"");
@@ -104,7 +104,7 @@ fn restore_merges_both_histories_keeps_this_devices_state_and_fills_what_it_lack
         conn.execute_batch(
             "UPDATE ai_messages SET parts_json='[\"archive\"]' WHERE id='source-message';
              INSERT INTO ai_messages(id,conversation_id,role,seq,content,created_at,parts_json,error)
-                VALUES ('source-stub','chat','assistant',8,'failed there','old','[]','ai/network');
+                VALUES ('source-stub','chat','assistant',8,'failed there','2026-09-27T10:05:00.000Z','[]','ai/network');
              INSERT INTO vocabulary_entries(id,term,language,entry_json,added_at) VALUES ('word','restored','en','{}','now');",
         )
         .unwrap();

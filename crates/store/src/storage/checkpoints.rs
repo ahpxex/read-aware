@@ -814,13 +814,39 @@ pub fn restore_bootstrap_checkpoint(
     };
 
     let tx = conn.transaction()?;
-    restore_tables_from_file(&tx, &file)?;
+    // This device's own writes (its unconfirmed events) keep their local
+    // layer — the chat's presentation — across the replacement; while they
+    // wait for the backfill below, so does their layer.
+    let info = super::local_layer::replacing_projections(&tx, |tx| {
+        let info =
+            adopt_bootstrap_tables(tx, data_dir, file, &meta, blob_key, frontier_seq, &record)?;
+        let settled = !events::projections_stale_conn(tx)?;
+        Ok((info, settled))
+    })?;
+    tx.commit()?;
+    Ok(info)
+}
+
+/// The bootstrap's replacement of the projections: the checkpoint's tables,
+/// the cursors and registry that make it the replay base, and this device's
+/// unconfirmed events on top (or, behind the frontier, stale projections that
+/// wait for the backfill).
+fn adopt_bootstrap_tables(
+    tx: &Transaction<'_>,
+    data_dir: &Path,
+    file: Connection,
+    meta: &CheckpointFileMeta,
+    blob_key: &str,
+    frontier_seq: i64,
+    record: &BlobInfo,
+) -> Result<CheckpointInfo, CommandError> {
+    restore_tables_from_file(tx, &file)?;
     // A local event behind the frontier can delete this checkpoint below.
     // Windows requires its SQLite file handle to be closed before removal.
     drop(file);
-    super::capability_changes::invalidate(&tx)?;
+    super::capability_changes::invalidate(tx)?;
     sync_cursor_set_inner(
-        &tx,
+        tx,
         &SyncCursor {
             feed_name: "events".into(),
             remote_cursor: Some(frontier_seq.to_string()),
@@ -828,7 +854,7 @@ pub fn restore_bootstrap_checkpoint(
         },
     )?;
     sync_cursor_set_inner(
-        &tx,
+        tx,
         &SyncCursor {
             feed_name: BACKFILL_FEED.into(),
             remote_cursor: Some("0".into()),
@@ -853,9 +879,9 @@ pub fn restore_bootstrap_checkpoint(
             meta.created_at,
         ],
     )?;
-    set_log_complete(&tx, false)?;
-    set_backfill_frontier(&tx, Some(frontier_seq))?;
-    events::set_projections_stale_conn(&tx, false)?;
+    set_log_complete(tx, false)?;
+    set_backfill_frontier(tx, Some(frontier_seq))?;
+    events::set_projections_stale_conn(tx, false)?;
     let info = tx.query_row(
         "SELECT * FROM projection_checkpoints WHERE blob_key = ?1",
         params![blob_key],
@@ -879,17 +905,16 @@ pub fn restore_bootstrap_checkpoint(
         })?;
     if let Some(min) = local_min {
         if min <= frontier {
-            invalidate_checkpoints_behind(&tx, data_dir, &min, None)?;
-            events::set_projections_stale_conn(&tx, true)?;
+            invalidate_checkpoints_behind(tx, data_dir, &min, None)?;
+            events::set_projections_stale_conn(tx, true)?;
         } else {
             let now = super::dormant::wall_now();
-            events::for_each_event_after(&tx, Some(&frontier), |ev| {
-                super::dormant::apply_logged(&tx, ev, now)?;
+            events::for_each_event_after(tx, Some(&frontier), |ev| {
+                super::dormant::apply_logged(tx, ev, now)?;
                 Ok(())
             })?;
         }
     }
-    tx.commit()?;
     Ok(info)
 }
 

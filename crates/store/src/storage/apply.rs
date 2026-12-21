@@ -1664,18 +1664,51 @@ fn upsert_annotation(
     Ok(())
 }
 
-/// How a projection table is compared against a fresh replay.
+/// How a projection table relates to the log: what a fresh replay must
+/// reproduce, and what is this device's own state on its rows.
 ///
 /// Not every column in a projection table is event-derived, and pretending
 /// otherwise would make the consistency check cry wolf forever. Each spec names
-/// the parts that SHOULD match, so drift means a real recording failure.
+/// the parts that SHOULD match, so drift means a real recording failure. The
+/// rest — the local columns and the local-only rows — is the table's local
+/// layer: nothing in the log describes it, so no replay can rebuild it, and
+/// every path that replaces the projections keeps it across the replay
+/// (`local_layer.rs`) by the rules below.
 pub struct DiffSpec {
     pub table: &'static str,
     /// Columns excluded from the comparison because nothing in the log
-    /// describes them (local caches and UI-only state).
+    /// describes them (local caches and UI-only state). After a replay a row
+    /// takes back this device's values, as long as the log still has it.
     pub local_columns: &'static [&'static str],
-    /// Restricts the comparison to rows the log is supposed to describe.
+    /// Restricts the comparison to rows the log is supposed to describe. The
+    /// rows outside it are local-only: a replay puts back this device's own,
+    /// subject to `local_rows_kept_when`.
     pub domain_rows: Option<&'static str>,
+    /// Of `local_columns`, the times of activity on the row: after a replay
+    /// the later of this device's value and the replayed one stands, so a
+    /// peer's newer activity the replay merged is not moved back.
+    pub later_local_columns: &'static [&'static str],
+    /// When a local-only row comes back after a replay: an SQL condition on
+    /// the row (as `kept`) and the replayed tables. None: always.
+    pub local_rows_kept_when: Option<&'static str>,
+}
+
+impl DiffSpec {
+    /// A table every column and row of which the log describes.
+    pub const fn derived(table: &'static str) -> Self {
+        DiffSpec {
+            table,
+            local_columns: &[],
+            domain_rows: None,
+            later_local_columns: &[],
+            local_rows_kept_when: None,
+        }
+    }
+
+    /// Whether this device holds state of its own on the table's rows.
+    pub fn has_local_layer(&self) -> bool {
+        !self.local_columns.is_empty() || self.domain_rows.is_some()
+    }
 }
 
 /// Projection tables `apply_event` owns, in a safe truncation order. A rebuild
@@ -1710,141 +1743,61 @@ pub const DERIVED_TABLES: &[&str] = &[
 ];
 
 pub const DIFF_SPECS: &[DiffSpec] = &[
-    DiffSpec {
-        table: "onboarding_receipts",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "context_bundles",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "context_bundle_items",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "user_profile",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "entities",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "entity_aliases",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "entity_redirects",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "annotations",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "bookmarks",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "reminders",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "book_metadata",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "book_tags",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "book_covers",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "books",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "collections",
-        local_columns: &[],
-        domain_rows: None,
-    },
+    DiffSpec::derived("onboarding_receipts"),
+    DiffSpec::derived("context_bundles"),
+    DiffSpec::derived("context_bundle_items"),
+    DiffSpec::derived("user_profile"),
+    DiffSpec::derived("entities"),
+    DiffSpec::derived("entity_aliases"),
+    DiffSpec::derived("entity_redirects"),
+    DiffSpec::derived("annotations"),
+    DiffSpec::derived("bookmarks"),
+    DiffSpec::derived("reminders"),
+    DiffSpec::derived("book_metadata"),
+    DiffSpec::derived("book_tags"),
+    DiffSpec::derived("book_covers"),
+    DiffSpec::derived("books"),
+    DiffSpec::derived("collections"),
     DiffSpec {
         table: "ai_messages",
-        // `parts_json` holds the assistant's rendered structure and `error`
-        // (with its `error_code`) marks a failed turn — presentation state
-        // layered on the message, which the log records by
-        // role/content/attachments. `seq` is a
-        // device-local display hint: events carry the saving device's array
-        // index, but after a multi-device merge the next local save renumbers
-        // the interleaved transcript (`ai_chat_commit`), so live and replayed
-        // seq legitimately disagree. Those are the only columns the save
-        // writes outside `apply_event`.
+        // `parts_json` holds the assistant's rendered structure (tool calls
+        // and their outcomes, reasoning, citations) and `error` (with its
+        // `error_code`) marks a failed turn — presentation state layered on
+        // the message, which the log records by role/content/attachments.
+        // `seq` is a device-local display hint: events carry the saving
+        // device's array index, but after a multi-device merge the next local
+        // save renumbers the interleaved transcript (`ai_chat_commit`), so
+        // live and replayed seq legitimately disagree. Those are the only
+        // columns the save writes outside `apply_event`.
         local_columns: &["parts_json", "error", "error_code", "seq"],
-        // Error stubs are transient UX (a retry replaces them), never a
-        // conversation fact, so they are not expected in a replay at all.
+        // Error stubs are this device's transient UX (a retry replaces them),
+        // never a conversation fact, so a replay does not produce them.
         domain_rows: Some("error IS NULL"),
+        later_local_columns: &[],
+        // A failed turn follows the question it answered: it comes back while
+        // its conversation still has a message from before it. A clear
+        // (here or on a peer) takes every such message, and the stub with it.
+        local_rows_kept_when: Some(
+            "EXISTS (SELECT 1 FROM ai_messages m
+                      WHERE m.conversation_id = kept.conversation_id
+                        AND m.error IS NULL AND m.created_at <= kept.created_at)",
+        ),
     },
     DiffSpec {
         table: "ai_conversations",
-        // Bumped by local-only writes (error stubs) that emit no event.
+        // Bumped by this device's saves (`ai_chat_commit`), which order the
+        // thread list; the log's messages and clears move it too.
         local_columns: &["updated_at"],
         domain_rows: None,
+        later_local_columns: &["updated_at"],
+        local_rows_kept_when: None,
     },
-    DiffSpec {
-        table: "memories",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "reading_time_totals",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "reading_time_daily",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "reading_time_hourly",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "synced_preferences",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "book_aliases",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "user_fonts",
-        local_columns: &[],
-        domain_rows: None,
-    },
-    DiffSpec {
-        table: "chapter_digests",
-        local_columns: &[],
-        domain_rows: None,
-    },
+    DiffSpec::derived("memories"),
+    DiffSpec::derived("reading_time_totals"),
+    DiffSpec::derived("reading_time_daily"),
+    DiffSpec::derived("reading_time_hourly"),
+    DiffSpec::derived("synced_preferences"),
+    DiffSpec::derived("book_aliases"),
+    DiffSpec::derived("user_fonts"),
+    DiffSpec::derived("chapter_digests"),
 ];

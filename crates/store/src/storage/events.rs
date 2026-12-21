@@ -567,12 +567,35 @@ fn derived_row_counts(
 }
 
 /// Replay the WHOLE log into the derived tables from an empty base, inside
-/// `tx`. Every column of every derived table comes back from the log — covers
-/// included, since `book.coverExtracted` projects them; the bytes they point
-/// at live in the device-local blob registry, which the wipe never touches.
-/// This is the ground truth `verify_projections` diffs against; ordinary
-/// merges go through `replay_projections`, which starts from a checkpoint.
+/// `tx`. Every event-derived column of every derived table comes back from
+/// the log — covers included, since `book.coverExtracted` projects them; the
+/// bytes they point at live in the device-local blob registry, which the wipe
+/// never touches. This device's local layer on those rows (`DIFF_SPECS` local
+/// columns and rows: the chat's presentation) is kept across the replay
+/// (`local_layer.rs`). This is the ground truth `verify_projections` diffs
+/// against; ordinary merges go through `replay_projections`, which starts
+/// from a checkpoint.
 pub fn replay_into(tx: &Transaction<'_>) -> Result<RebuildReport, CommandError> {
+    replay_into_filling(tx, |_| Ok(()))
+}
+
+/// [`replay_into`], with `fill` run on the replayed rows before this device's
+/// local layer goes back on them: it may give a local layer to rows this
+/// device never had one for (a full restore fills them from the archive).
+pub fn replay_into_filling(
+    tx: &Transaction<'_>,
+    fill: impl FnOnce(&Transaction<'_>) -> Result<(), CommandError>,
+) -> Result<RebuildReport, CommandError> {
+    super::local_layer::replacing_projections(tx, |tx| {
+        let report = replay_from_empty(tx)?;
+        fill(tx)?;
+        Ok((report, true))
+    })
+}
+
+/// The log alone, from empty: what a replay produces before the local layer
+/// goes back on it. Only the replacing paths above and below call this.
+fn replay_from_empty(tx: &Transaction<'_>) -> Result<RebuildReport, CommandError> {
     for table in apply::DERIVED_TABLES
         .iter()
         .chain(super::dormant::REPLAY_STATE_TABLES)
@@ -618,7 +641,21 @@ fn replay_tail(
 /// mid-backfill whose bootstrap checkpoint a straggler just invalidated):
 /// replaying a partial log would produce wrong tables, so the caller leaves
 /// the projections stale until the backfill completes.
+///
+/// Either way this device's local layer is kept across it, the checkpoint's
+/// (older, or another device's) giving way to this device's current one.
 pub fn replay_projections(
+    tx: &Transaction<'_>,
+    data_dir: &Path,
+) -> Result<Option<RebuildReport>, CommandError> {
+    super::local_layer::replacing_projections(tx, |tx| {
+        let report = replay_from_base(tx, data_dir)?;
+        let settled = report.is_some();
+        Ok((report, settled))
+    })
+}
+
+fn replay_from_base(
     tx: &Transaction<'_>,
     data_dir: &Path,
 ) -> Result<Option<RebuildReport>, CommandError> {
@@ -648,7 +685,7 @@ pub fn replay_projections(
     if !checkpoints::log_complete(tx)? {
         return Ok(None);
     }
-    Ok(Some(replay_into(tx)?))
+    Ok(Some(replay_from_empty(tx)?))
 }
 
 pub fn rebuild_projections_inner(conn: &mut Connection) -> Result<RebuildReport, CommandError> {

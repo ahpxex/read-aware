@@ -4,8 +4,9 @@
 //! combined log with the shared rules (`apply.rs`). State the log does not
 //! carry is merged by one rule, "keep what this device has, fill what it
 //! lacks": the presentation layer on replayed rows (`DIFF_SPECS` local
-//! columns and local-only rows) and local settings, virtual bindings and
-//! legacy rows. Nothing is written as a restore fact of its own, so nothing
+//! columns and local-only rows, kept by the replay itself — `local_layer.rs`
+//! in the store — with the archive filling rows this device never had) and
+//! local settings, virtual bindings and legacy rows. Nothing is written as a restore fact of its own, so nothing
 //! new enters the sync stream except the archive's genuine events. Files,
 //! plugin namespaces and credential keys are installed by the enclosing
 //! full-restore operation.
@@ -39,13 +40,11 @@ impl RowPlan {
             ));
         }
         let source = self.events.source.connection();
-        let layers = keep_local_layers(tx)?;
         let added = self.insert_new_events(tx, &mut check)?;
         tx.execute_batch("PRAGMA defer_foreign_keys=ON;")?;
         check()?;
-        events::replay_into(tx)?;
+        events::replay_into_filling(tx, |tx| fill_archive_presentation(tx, source, &mut check))?;
         check()?;
-        restore_local_layers(tx, source, &layers, &mut check)?;
         fill_missing_local_state(tx, source, &mut check)?;
         // Existing checkpoints describe the pre-restore projections.
         tx.execute("DELETE FROM projection_checkpoints", [])?;
@@ -96,159 +95,63 @@ impl RowPlan {
     }
 }
 
-/// One table's local layer saved across the replay.
-struct KeptLayer {
-    /// Position in DIFF_SPECS, naming its temp tables.
-    index: usize,
-    table: &'static str,
-    primary: Vec<String>,
-    local_columns: &'static [&'static str],
-    /// Domain-row filter: rows outside it are local-only (e.g. error stubs).
-    domain_rows: Option<&'static str>,
-}
-const KEEP_COLUMNS: &str = "temp.backup_keep_columns_";
-const KEEP_ROWS: &str = "temp.backup_keep_rows_";
-
-fn keep_local_layers(tx: &Transaction<'_>) -> Result<Vec<KeptLayer>, CommandError> {
-    let mut layers = Vec::new();
-    for (index, spec) in DIFF_SPECS.iter().enumerate() {
-        if spec.local_columns.is_empty() && spec.domain_rows.is_none() {
-            continue;
-        }
+/// The archive's presentation on the replayed rows (`DIFF_SPECS` local
+/// columns). The replay then puts this device's own back over the rows it
+/// had, so the archive's stands only where this device had none. Its
+/// local-only rows (failed-turn stubs) are another device's transient UI and
+/// are not carried over.
+fn fill_archive_presentation(
+    tx: &Transaction<'_>,
+    source: &Connection,
+    check: &mut impl FnMut() -> Result<(), CommandError>,
+) -> Result<(), CommandError> {
+    for spec in DIFF_SPECS
+        .iter()
+        .filter(|spec| !spec.local_columns.is_empty())
+    {
         let mut primary: Vec<_> = scan::columns(tx, spec.table)?
             .into_iter()
             .filter(|c| c.primary > 0)
             .collect();
         primary.sort_by_key(|c| c.primary);
         let primary: Vec<String> = primary.into_iter().map(|c| scan::quoted(&c.name)).collect();
-        let filter = spec.domain_rows.unwrap_or("1");
-        if !spec.local_columns.is_empty() {
-            let kept = primary
-                .iter()
-                .cloned()
-                .chain(spec.local_columns.iter().map(|c| scan::quoted(c)))
-                .collect::<Vec<_>>()
-                .join(",");
-            tx.execute_batch(&format!(
-                "DROP TABLE IF EXISTS {KEEP_COLUMNS}{index};
-                 CREATE TEMP TABLE backup_keep_columns_{index} AS SELECT {kept} FROM {} WHERE {filter};",
-                scan::quoted(spec.table)
-            ))?;
-        }
-        if let Some(filter) = spec.domain_rows {
-            tx.execute_batch(&format!(
-                "DROP TABLE IF EXISTS {KEEP_ROWS}{index};
-                 CREATE TEMP TABLE backup_keep_rows_{index} AS SELECT * FROM {} WHERE NOT ({filter});",
-                scan::quoted(spec.table)
-            ))?;
-        }
-        layers.push(KeptLayer {
-            index,
-            table: spec.table,
-            primary,
-            local_columns: spec.local_columns,
-            domain_rows: spec.domain_rows,
-        });
-    }
-    Ok(layers)
-}
-
-fn restore_local_layers(
-    tx: &Transaction<'_>,
-    source: &Connection,
-    layers: &[KeptLayer],
-    check: &mut impl FnMut() -> Result<(), CommandError>,
-) -> Result<(), CommandError> {
-    for layer in layers {
-        let index = layer.index;
-        let table = scan::quoted(layer.table);
-        let key_match = |alias: &str| {
-            layer
-                .primary
-                .iter()
-                .map(|key| format!("{alias}.{key} IS {table}.{key}"))
-                .collect::<Vec<_>>()
-                .join(" AND ")
-        };
-        if !layer.local_columns.is_empty() {
-            // This device's own presentation wins where it has a row.
-            let keep = format!("{KEEP_COLUMNS}{index}");
-            let assignments = layer
-                .local_columns
-                .iter()
-                .map(|column| {
-                    let column = scan::quoted(column);
-                    format!(
-                        "{column}=(SELECT k.{column} FROM {keep} k WHERE {})",
-                        key_match("k")
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join(",");
-            tx.execute(
-                &format!(
-                    "UPDATE {table} SET {assignments} WHERE EXISTS (SELECT 1 FROM {keep} k WHERE {})",
-                    key_match("k")
-                ),
-                [],
-            )?;
-            // The archive fills it in for rows only the archive knew.
-            let selected = layer
-                .primary
-                .iter()
-                .cloned()
-                .chain(layer.local_columns.iter().map(|c| scan::quoted(c)))
-                .collect::<Vec<_>>()
-                .join(",");
-            let mut rows = source.prepare(&format!(
-                "SELECT {selected} FROM {table} WHERE {}",
-                layer.domain_rows.unwrap_or("1")
-            ))?;
-            let keys = layer.primary.len();
-            let assignments = layer
-                .local_columns
-                .iter()
-                .enumerate()
-                .map(|(i, column)| format!("{}=?{}", scan::quoted(column), keys + i + 1))
-                .collect::<Vec<_>>()
-                .join(",");
-            let predicate = layer
-                .primary
-                .iter()
-                .enumerate()
-                .map(|(i, key)| format!("{key} IS ?{}", i + 1))
-                .collect::<Vec<_>>()
-                .join(" AND ");
-            let kept = layer
-                .primary
-                .iter()
-                .enumerate()
-                .map(|(i, key)| format!("k.{key} IS ?{}", i + 1))
-                .collect::<Vec<_>>()
-                .join(" AND ");
-            let mut update = tx.prepare(&format!(
-                "UPDATE {table} SET {assignments} WHERE {predicate} AND NOT EXISTS (SELECT 1 FROM {keep} k WHERE {kept})"
-            ))?;
-            let mut source_rows = rows.query([])?;
-            while let Some(row) = source_rows.next()? {
-                check()?;
-                let values = (0..keys + layer.local_columns.len())
-                    .map(|i| row.get_ref(i).map(scan::BoundCell))
-                    .collect::<Result<Vec<_>, _>>()?;
-                update.execute(params_from_iter(values))?;
-            }
-        }
-        if layer.domain_rows.is_some() {
-            // Local-only rows (failed-turn stubs) are this device's transient
-            // UI; the archive's are not carried over.
-            tx.execute(
-                &format!("INSERT OR IGNORE INTO {table} SELECT * FROM {KEEP_ROWS}{index}"),
-                [],
-            )?;
-        }
-        tx.execute_batch(&format!(
-            "DROP TABLE IF EXISTS {KEEP_COLUMNS}{index}; DROP TABLE IF EXISTS {KEEP_ROWS}{index};"
+        let table = scan::quoted(spec.table);
+        let selected = primary
+            .iter()
+            .cloned()
+            .chain(spec.local_columns.iter().map(|c| scan::quoted(c)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let mut rows = source.prepare(&format!(
+            "SELECT {selected} FROM {table} WHERE {}",
+            spec.domain_rows.unwrap_or("1")
         ))?;
+        let keys = primary.len();
+        let assignments = spec
+            .local_columns
+            .iter()
+            .enumerate()
+            .map(|(i, column)| format!("{}=?{}", scan::quoted(column), keys + i + 1))
+            .collect::<Vec<_>>()
+            .join(",");
+        let predicate = primary
+            .iter()
+            .enumerate()
+            .map(|(i, key)| format!("{key} IS ?{}", i + 1))
+            .collect::<Vec<_>>()
+            .join(" AND ");
+        let mut update = tx.prepare(&format!(
+            "UPDATE {table} SET {assignments} WHERE {predicate} AND {}",
+            spec.domain_rows.unwrap_or("1")
+        ))?;
+        let mut source_rows = rows.query([])?;
+        while let Some(row) = source_rows.next()? {
+            check()?;
+            let values = (0..keys + spec.local_columns.len())
+                .map(|i| row.get_ref(i).map(scan::BoundCell))
+                .collect::<Result<Vec<_>, _>>()?;
+            update.execute(params_from_iter(values))?;
+        }
     }
     Ok(())
 }

@@ -1221,6 +1221,28 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // that baked those outcomes in.
         "SELECT 1;",
     ),
+    (
+        78,
+        "projection_local_layer",
+        // This device's local layer on projection rows (`DIFF_SPECS` local
+        // columns and local-only rows: the chat's rendered parts, display
+        // order, failed-turn stubs, activity time), held while a replay
+        // replaces the projections and put back on the rows it produces
+        // (`local_layer.rs`). Empty between replays, except where one left
+        // the projections stale (a bootstrap behind its own local writes):
+        // then the rows the log will bring back wait here for the replay that
+        // does. One row per held column; `value` has no affinity, so every
+        // value comes back exactly as it was. Device-local: never synced,
+        // checkpointed or restored from a backup.
+        "CREATE TABLE IF NOT EXISTS projection_local_layer (
+            table_name  TEXT NOT NULL,
+            kind        TEXT NOT NULL CHECK (kind IN ('columns', 'row')),
+            row_key     TEXT NOT NULL,
+            column_name TEXT NOT NULL,
+            value,
+            PRIMARY KEY (table_name, kind, row_key, column_name)
+         ) WITHOUT ROWID;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1239,7 +1261,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 77;
+pub const SCHEMA_VERSION: i64 = 78;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

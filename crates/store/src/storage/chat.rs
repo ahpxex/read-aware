@@ -93,6 +93,7 @@ pub fn ai_chat_replace_inner(
         "DELETE FROM ai_messages WHERE conversation_id = ?1 AND error IS NOT NULL",
         params![conversation_id],
     )?;
+    super::local_layer::forget_held_rows(&tx, "ai_messages", "conversation_id", conversation_id)?;
     for (seq, message) in messages.iter().enumerate() {
         tx.execute(
             "INSERT INTO ai_messages
@@ -188,10 +189,13 @@ pub fn ai_chat_commit_inner(
     validate_chat_commit(conversation_id, events, presentation, error_stubs)?;
     let tx = conn.transaction()?;
     let report = commit_events_in_transaction(&tx, events)?;
+    // The save states this conversation's failed turns: those on the rows
+    // and those a replay holds for later (`local_layer.rs`) give way.
     tx.execute(
         "DELETE FROM ai_messages WHERE conversation_id = ?1 AND error IS NOT NULL",
         params![conversation_id],
     )?;
+    super::local_layer::forget_held_rows(&tx, "ai_messages", "conversation_id", conversation_id)?;
     for row in presentation {
         tx.execute(
             "UPDATE ai_messages SET seq = ?3, parts_json = ?4

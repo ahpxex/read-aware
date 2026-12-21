@@ -88,9 +88,10 @@ export function ContextBundlesGroup() {
       />
       <SettingsRow
         title={t("settings:dataSync.contextBundles.history")}
-        description={
-          <span className="block">
-            <span className="block">{t("settings:dataSync.contextBundles.historyDescription")}</span>
+        description={t("settings:dataSync.contextBundles.historyDescription")}
+        // The description is a paragraph; the versions are a list under it.
+        detail={
+          <div className="font-sans text-[13px] leading-5 text-fg-muted">
             {bundles.history.status === "loading" && <Spinner size="sm" />}
             {failure && (
               <InlineError
@@ -102,10 +103,10 @@ export function ContextBundlesGroup() {
               </InlineError>
             )}
             {bundles.history.status === "ready" && bundles.history.page.items.length === 0 && (
-              <span className="mt-1 block">{t("settings:dataSync.contextBundles.noVersions")}</span>
+              <p>{t("settings:dataSync.contextBundles.noVersions")}</p>
             )}
             {bundles.history.status === "ready" && bundles.history.page.items.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1.5" aria-label={t("settings:dataSync.contextBundles.history")}>
+              <ul className="flex flex-col gap-1.5" aria-label={t("settings:dataSync.contextBundles.history")}>
                 {bundles.history.page.items.map((item) => (
                   <li key={item.version} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <span className="min-w-0">
@@ -152,7 +153,7 @@ export function ContextBundlesGroup() {
                 )}
               </span>
             )}
-          </span>
+          </div>
         }
       />
     </SettingsGroup>

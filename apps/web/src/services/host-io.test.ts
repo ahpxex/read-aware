@@ -62,7 +62,8 @@ test("plugin directory projects only public metadata and observers release", asy
         version: "1.0.0",
         schemaVersion: 1,
         description: "PRIVATE",
-        settings: { password: "SECRET" },
+        // A declared setting, in the shape the manifest check admits, whose copy stays private.
+        settings: [{ kind: "secret", id: "password", label: "SECRET" }],
       },
       enabled: true,
       error: "RAW SECRET",

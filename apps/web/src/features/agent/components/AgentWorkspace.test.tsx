@@ -429,6 +429,31 @@ test("a turn the provider refuses for a bad key points at Settings and offers no
   expect(app.screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
 
+test("a failed turn keeps its reason in the store, so read back it still points at its fix", async () => {
+  failingModel(new AppError("ai/auth", "401 invalid x-api-key", { retryable: false }));
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-auth-stored");
+  await send("Who wrote Refactoring?");
+  await app.screen.findByRole("alert");
+
+  const [stub] = (app.native.callsTo("ai_chat_commit").at(-1) as { errorStubs: Array<Record<string, unknown>> })
+    .errorStubs;
+  expect(stub).toMatchObject({ role: "assistant", errorCode: "ai/auth" });
+
+  // The conversation is read back (a sync pull landed), stub and all.
+  transcripts({
+    "thread-auth-stored": [row("thread-auth-stored", 0, "user", "Who wrote Refactoring?"), { ...stub, seq: 1 } as Row],
+  });
+  await act(async () => emitAppEvent("conversations-changed", {}, "system"));
+
+  await waitUntil(() => app.native.callsTo("ai_chat_load").length === 2);
+  const notice = await app.screen.findByRole("alert");
+  expect(notice.textContent).toContain("The AI provider rejected the API key. Check it in Settings.");
+  expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
 test("a turn that failed for a passing reason retries the same question as a retry", async () => {
   const requests = failingModel(new AppError("ai/rate-limited", "429 slow down", { retryable: true }));
   transcripts({});

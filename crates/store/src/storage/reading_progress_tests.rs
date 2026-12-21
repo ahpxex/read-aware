@@ -420,10 +420,11 @@ fn upgrade_settles_the_last_observed_page_without_double_counting_or_rebuilding_
 /// migrations add). Every schema-changing migration >= 54 is reverted here:
 /// v55's column, v56's font tables/triggers, v57's column, v58/v59's bookmarks,
 /// v60's conversation title, v64/v65's metadata and covers, v67's reminders,
-/// v68's memory content key.
+/// v68's memory content key, v73's chat error code.
 fn revert_to_v53(conn: &Connection) {
     conn.execute_batch(
-        "DROP INDEX ix_dormant_events_reason_hlc;
+        "ALTER TABLE ai_messages DROP COLUMN error_code;
+         DROP INDEX ix_dormant_events_reason_hlc;
          DROP TABLE dormant_events;
          ALTER TABLE books DROP COLUMN progress_observed_counter;
          ALTER TABLE reading_sessions_pending DROP COLUMN position_counter;

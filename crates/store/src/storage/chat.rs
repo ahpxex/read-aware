@@ -29,6 +29,9 @@ pub struct AiMessage {
     pub parts_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// The failure's stable code (`ChatMessage.errorCode`), on error stubs only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<String>,
 }
 
 pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
@@ -42,6 +45,7 @@ pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
         attachments_json: row.get("attachments_json")?,
         parts_json: row.get("parts_json")?,
         error: row.get("error")?,
+        error_code: row.get("error_code")?,
     })
 }
 
@@ -67,13 +71,14 @@ pub fn ai_chat_replace_inner(
         tx.execute(
             "INSERT INTO ai_messages
                 (id, conversation_id, role, seq, content, created_at,
-                 attachments_json, parts_json, error)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+                 attachments_json, parts_json, error, error_code)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
              ON CONFLICT(id) DO UPDATE SET
                 role=excluded.role, seq=excluded.seq, content=excluded.content,
                 created_at=excluded.created_at,
                 attachments_json=excluded.attachments_json,
-                parts_json=excluded.parts_json, error=excluded.error",
+                parts_json=excluded.parts_json, error=excluded.error,
+                error_code=excluded.error_code",
             params![
                 message.id,
                 conversation_id,
@@ -84,6 +89,7 @@ pub fn ai_chat_replace_inner(
                 message.attachments_json,
                 message.parts_json,
                 message.error,
+                message.error_code,
             ],
         )?;
     }
@@ -171,8 +177,8 @@ pub fn ai_chat_commit_inner(
         tx.execute(
             "INSERT INTO ai_messages
                 (id, conversation_id, role, seq, content, created_at,
-                 attachments_json, parts_json, error)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+                 attachments_json, parts_json, error, error_code)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
              ON CONFLICT(id) DO NOTHING",
             params![
                 stub.id,
@@ -184,6 +190,7 @@ pub fn ai_chat_commit_inner(
                 stub.attachments_json,
                 stub.parts_json,
                 stub.error,
+                stub.error_code,
             ],
         )?;
     }

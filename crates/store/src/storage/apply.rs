@@ -1634,14 +1634,15 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
     DiffSpec {
         table: "ai_messages",
         // `parts_json` holds the assistant's rendered structure and `error`
-        // marks a failed turn — presentation state layered on the message,
-        // which the log records by role/content/attachments. `seq` is a
+        // (with its `error_code`) marks a failed turn — presentation state
+        // layered on the message, which the log records by
+        // role/content/attachments. `seq` is a
         // device-local display hint: events carry the saving device's array
         // index, but after a multi-device merge the next local save renumbers
         // the interleaved transcript (`ai_chat_commit`), so live and replayed
-        // seq legitimately disagree. Those three are the only columns the save
+        // seq legitimately disagree. Those are the only columns the save
         // writes outside `apply_event`.
-        local_columns: &["parts_json", "error", "seq"],
+        local_columns: &["parts_json", "error", "error_code", "seq"],
         // Error stubs are transient UX (a retry replaces them), never a
         // conversation fact, so they are not expected in a replay at all.
         domain_rows: Some("error IS NULL"),

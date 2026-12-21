@@ -66,6 +66,8 @@ interface AiMessageRow {
   attachmentsJson?: string;
   partsJson?: string;
   error?: string;
+  /** The failure's stable code, on error stubs (store v73; absent on older ones). */
+  errorCode?: string;
 }
 
 function rowToMessage(row: AiMessageRow): ChatMessage {
@@ -77,6 +79,7 @@ function rowToMessage(row: AiMessageRow): ChatMessage {
     attachments: row.attachmentsJson ? (JSON.parse(row.attachmentsJson) as ChatAttachment[]) : undefined,
     parts: row.partsJson ? (JSON.parse(row.partsJson) as ChatAssistantPart[]) : undefined,
     error: row.error || undefined,
+    errorCode: (row.error && row.errorCode) || undefined,
   };
 }
 
@@ -91,6 +94,7 @@ function messageToRow(conversationId: string, message: ChatMessage, seq: number)
     attachmentsJson: message.attachments ? JSON.stringify(message.attachments) : undefined,
     partsJson: message.parts ? JSON.stringify(message.parts) : undefined,
     error: message.error,
+    errorCode: message.error ? message.errorCode : undefined,
   };
 }
 

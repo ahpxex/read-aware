@@ -44,6 +44,7 @@ fn stub(id: &str, seq: i64, error: &str) -> AiMessage {
         attachments_json: None,
         parts_json: None,
         error: Some(error.into()),
+        error_code: None,
     }
 }
 
@@ -348,6 +349,38 @@ fn a_stale_save_neither_deletes_merged_peer_messages_nor_keeps_dead_error_stubs(
     let mut survivors: Vec<String> = rows(&conn).into_iter().map(|row| row.0).collect();
     survivors.sort();
     assert_eq!(survivors, vec!["m-a1", "m-a2", "m-b1"]);
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn an_error_stub_keeps_its_failure_code_for_the_chat_to_read_back() {
+    let mut conn = migrated_conn();
+    ai_chat_commit_inner(
+        &mut conn,
+        CONVERSATION,
+        &[
+            started("e1", 1_000),
+            appended("e2", 1_001, "u1", "user", 0, "question"),
+        ],
+        &[shown("u1", 0, None)],
+        &[AiMessage {
+            error_code: Some("ai/auth".into()),
+            ..stub("m-err", 1, "401 invalid x-api-key")
+        }],
+    )
+    .unwrap();
+    let read: Vec<AiMessage> = conn
+        .prepare("SELECT * FROM ai_messages WHERE conversation_id = ?1 ORDER BY seq")
+        .unwrap()
+        .query_map([CONVERSATION], chat::row_to_ai_message)
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(read.len(), 2);
+    assert_eq!(read[0].error_code, None);
+    assert_eq!(read[1].error.as_deref(), Some("401 invalid x-api-key"));
+    assert_eq!(read[1].error_code.as_deref(), Some("ai/auth"));
+    // Device-local like the stub itself: the log replays without it.
     assert_replay_matches_live(&mut conn);
 }
 

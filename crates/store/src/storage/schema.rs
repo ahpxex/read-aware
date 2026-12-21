@@ -1164,6 +1164,16 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         "ALTER TABLE books ADD COLUMN progress_observed_counter INTEGER;
          ALTER TABLE reading_sessions_pending ADD COLUMN position_counter INTEGER;",
     ),
+    (
+        73,
+        "ai_message_error_code",
+        // A failed turn's stable failure code (`ai/auth`, `db/locked`, …) beside
+        // its raw `error`: the chat renders its copy, its fix and whether a
+        // retry can help from the code, which a transcript read back from the
+        // store lost without it. Device-local like `error`; NULL on every
+        // event-backed message and on stubs from before the column.
+        "ALTER TABLE ai_messages ADD COLUMN error_code TEXT;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1182,7 +1192,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 72;
+pub const SCHEMA_VERSION: i64 = 73;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

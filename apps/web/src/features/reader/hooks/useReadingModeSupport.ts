@@ -38,17 +38,23 @@ export function useReadingModeSupport(
   useEffect(() => {
     if (!pdf) return;
     let current = true;
-    const read = () =>
-      library.queries.books.getTextState(bookId).then(
+    // Each change reads again; only the latest read answers, however the
+    // reads finish: an earlier one looked before the change it would undo.
+    let latest = 0;
+    const read = () => {
+      const attempt = ++latest;
+      const answers = () => current && attempt === latest;
+      return library.queries.books.getTextState(bookId).then(
         (snapshot) => {
-          if (current) setFound({ bookId, text: snapshot.text });
+          if (answers()) setFound({ bookId, text: snapshot.text });
         },
         (error: unknown) => {
           // Not knowing is not a finding of no text: the mode stays on offer.
           log.warn("Could not read whether the book has text", error);
-          if (current) setFound({ bookId, text: "unknown" });
+          if (answers()) setFound({ bookId, text: "unknown" });
         },
       );
+    };
     void read();
     const off = onAppEvent("book-text-changed", (event) => {
       if (event.bookId === bookId) void read();

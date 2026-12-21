@@ -58,7 +58,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await device?.stop();
-  await plugin?.stop();
+  await plugin?.release();
   await app.cleanup();
 });
 

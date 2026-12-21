@@ -14,6 +14,7 @@ import { activeGlobalThreadAtom } from "@/features/ai";
 import { emitAppEvent } from "@/platform/app-events";
 import { getChatTransport, setChatTransport } from "@/features/ai/lib/chat-transport";
 import type { ChatStreamChunk, ChatTurnRequest } from "@/features/ai/lib/chat-types";
+import { threadsPaletteOpenAtom } from "../state/threads-palette";
 import { AgentWorkspace } from "./AgentWorkspace";
 
 const original = getChatTransport();
@@ -72,12 +73,15 @@ function deferred<T>() {
   return { promise, settle: (value: T) => act(async () => settle(value)) };
 }
 
-/** A model whose reply is held until the test releases it. */
+/** A model whose reply is held until the test releases it; a stop ends it, as a real one does. */
 function heldModel() {
   const reply = deferred<string>();
   setChatTransport({
-    async *sendTurn() {
-      yield { type: "text", text: await reply.promise } satisfies ChatStreamChunk;
+    async *sendTurn(_request, signal) {
+      const stopped = new Promise<never>((_, reject) =>
+        signal?.addEventListener("abort", () => reject(new DOMException("stopped", "AbortError")), { once: true }),
+      );
+      yield { type: "text", text: await Promise.race([reply.promise, stopped]) } satisfies ChatStreamChunk;
     },
   });
   return reply;
@@ -252,6 +256,125 @@ test("a read of the store that started before a save and lands after it does not
     ["aiMessage.appended", "Who wrote it?"],
     ["aiMessage.appended", "Martin Fowler."],
   ]);
+});
+
+/** The store's transcripts by conversation, as `ai_chat_load` answers them. */
+function transcripts(byId: Record<string, Row[]>) {
+  app.native.answer("ai_chat_load", ({ conversationId }: { conversationId: string }) => byId[conversationId] ?? []);
+}
+
+async function switchTo(threadId: string) {
+  await act(async () => getDefaultStore().set(activeGlobalThreadAtom, threadId));
+}
+
+test("a reply still streaming when the reader switches threads lands in its own thread, never in the one switched to", async () => {
+  const reply = heldModel();
+  const store: Record<string, Row[]> = {
+    "thread-novels": [
+      row("thread-novels", 0, "user", "Sort the novels by genre"),
+      row("thread-novels", 1, "assistant", "Done: three genres."),
+    ],
+  };
+  transcripts(store);
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-shelf");
+  await send("Who wrote Refactoring?");
+  await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 1);
+
+  await switchTo("thread-novels");
+  expect(await app.screen.findByText("Done: three genres.")).toBeDefined();
+  expect(app.screen.queryByText("Who wrote Refactoring?")).toBeNull();
+  // The other thread's turn does not show as this one's.
+  expect(app.screen.queryByRole("button", { name: "Stop generating" })).toBeNull();
+
+  await reply.settle("Martin Fowler.");
+  await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 2);
+  expect((app.native.callsTo("ai_chat_commit") as Commit[]).map((commit) => commit.conversationId)).toEqual([
+    "thread-shelf",
+    "thread-shelf",
+  ]);
+  expect(app.screen.queryByText("Martin Fowler.")).toBeNull();
+
+  store["thread-shelf"] = [
+    row("thread-shelf", 0, "user", "Who wrote Refactoring?"),
+    row("thread-shelf", 1, "assistant", "Martin Fowler."),
+  ];
+  await switchTo("thread-shelf");
+  expect(await app.screen.findByText("Martin Fowler.")).toBeDefined();
+  expect(app.screen.queryByText("Done: three genres.")).toBeNull();
+});
+
+test("switching away and back while a reply streams shows the same turn still streaming, and its reply once done", async () => {
+  const reply = heldModel();
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  await openThread("thread-shelf");
+  await send("Who wrote Refactoring?");
+  await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 1);
+
+  await switchTo("thread-novels");
+  await switchTo("thread-shelf");
+  // The question was saved before the switch; the reply is still coming.
+  transcripts({ "thread-shelf": [row("thread-shelf", 0, "user", "Who wrote Refactoring?")] });
+  expect(await app.screen.findByRole("button", { name: "Stop generating" })).toBeDefined();
+
+  transcripts({
+    "thread-shelf": [
+      row("thread-shelf", 0, "user", "Who wrote Refactoring?"),
+      row("thread-shelf", 1, "assistant", "Martin Fowler."),
+    ],
+  });
+  await reply.settle("Martin Fowler.");
+  expect(await app.screen.findByText("Martin Fowler.")).toBeDefined();
+  expect(app.screen.getAllByText("Martin Fowler.")).toHaveLength(1);
+  expect(app.screen.getAllByText("Who wrote Refactoring?")).toHaveLength(1);
+});
+
+test("deleting the open thread while its reply streams stops the turn, then clears it and opens the next thread", async () => {
+  const reply = heldModel();
+  const today = new Date().toISOString();
+  const store: Record<string, Row[]> = {
+    "thread-novels": [
+      row("thread-novels", 0, "user", "Sort the novels by genre"),
+      row("thread-novels", 1, "assistant", "Done: three genres."),
+    ],
+  };
+  transcripts(store);
+  app.native.answer("ai_chat_commit", accept);
+  app.native.answer("ai_chat_list", () => [
+    ...(store["thread-shelf"]
+      ? [{ id: "thread-shelf", title: "Who wrote Refactoring?", updatedAt: today, messageCount: 1 }]
+      : []),
+    { id: "thread-novels", title: "Sort the novels by genre", updatedAt: today, messageCount: 2 },
+  ]);
+  await openThread("thread-shelf");
+  await send("Who wrote Refactoring?");
+  await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 1);
+  store["thread-shelf"] = [row("thread-shelf", 0, "user", "Who wrote Refactoring?")];
+  app.native.answer("commit_events", (args: Commit) => {
+    delete store["thread-shelf"];
+    return accept(args);
+  });
+
+  await act(async () => getDefaultStore().set(threadsPaletteOpenAtom, true));
+  await app.user.click(await app.screen.findByRole("combobox", { name: "Search conversations" }));
+  await app.screen.findByRole("option", { name: /Who wrote Refactoring/ });
+  await app.user.keyboard("{Shift>}{Delete}{/Shift}");
+
+  await waitUntil(() => getDefaultStore().get(activeGlobalThreadAtom) === "thread-novels");
+  expect(await app.screen.findByText("Done: three genres.")).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Stop generating" })).toBeNull();
+  // The stopped turn produced nothing to keep; the clear followed it.
+  expect(committed()).toEqual([
+    ["aiConversation.started", "thread-shelf"],
+    ["aiMessage.appended", "Who wrote Refactoring?"],
+  ]);
+  expect(
+    (app.native.callsTo("commit_events") as Commit[]).flatMap((commit) => commit.events.map((event) => event.type)),
+  ).toEqual(["aiConversation.cleared"]);
+  // A reply arriving now has no turn to land in.
+  await reply.settle("Martin Fowler.");
+  expect(app.native.callsTo("ai_chat_commit")).toHaveLength(1);
 });
 
 /** Waits for the page to reach a state no single query names. */

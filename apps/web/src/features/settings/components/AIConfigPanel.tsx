@@ -4,13 +4,12 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { DEFAULT_CUSTOM_OPENAI_API, type CustomOpenAIApi } from "@read-aware/agent";
+import type { CustomOpenAIApi } from "@read-aware/agent";
 import { Accordion, Button, Caption, Divider, IconButton, Select, Stack, TextField, Toggle } from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { Trans, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
-import { useReactiveSetting } from "@/hooks/useReactiveSetting";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
@@ -18,23 +17,17 @@ import { useSyncConnection } from "../hooks/useSyncConnection";
 import { planOffer } from "../lib/plan-value";
 import { PlanOffer } from "./PlanOffer";
 import { useAIConnectionTest } from "../hooks/useAIConnectionTest";
+import { useAIConfigDraft } from "../hooks/useAIConfigDraft";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import {
-  getAIConfig,
-  getStoredApiKey,
-  getStoredProviderSettings,
-  saveAIConfig,
-  clearAIConfig,
-  DEFAULT_MODELS,
-  DEFAULT_THINKING_LEVEL,
   SUBSCRIPTION_MODELS,
   PROVIDER_LABELS,
   PROVIDER_KEY_URLS,
   THINKING_LEVELS,
-  type AIConfig,
   type AIProvider,
   type ThinkingLevel,
 } from "@/features/ai/lib/ai-config";
+import type { AIConfigDraft } from "../lib/ai-config-draft";
 import { ModelField } from "./ModelField";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 
@@ -42,48 +35,28 @@ type AIConfigPanelProps = {
   advancedContent?: ReactNode;
 };
 
-function parsePositiveInteger(value: string): number | undefined {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
-
 export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
   const { t } = useTranslation("settings");
   const openExternalLink = useExternalLink();
   const connectionTestRef = useMaintenanceSurface("ai-connection");
-  const [initialConfig] = useState(() => getAIConfig());
-  const initialProvider = initialConfig?.provider ?? "openai";
-  const initialModel = initialConfig?.model ?? DEFAULT_MODELS[initialProvider];
-  const initialFastModel = initialConfig?.fastModel || initialModel;
-  const initialUsesSeparateFastModel = initialFastModel !== initialModel;
-
-  const [provider, setProvider] = useState<AIProvider>(initialProvider);
-  const [apiKey, setApiKey] = useState(initialConfig?.apiKey ?? "");
-  const [model, setModel] = useState(initialModel);
-  const [fastModel, setFastModel] = useState(initialFastModel);
-  const [useSeparateFastModel, setUseSeparateFastModel] = useState(initialUsesSeparateFastModel);
-  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>(
-    initialConfig?.thinkingLevel ?? DEFAULT_THINKING_LEVEL,
-  );
-  const [fastThinkingLevel, setFastThinkingLevel] = useState<ThinkingLevel>(
-    initialUsesSeparateFastModel
-      ? (initialConfig?.fastThinkingLevel ?? DEFAULT_THINKING_LEVEL)
-      : (initialConfig?.thinkingLevel ?? DEFAULT_THINKING_LEVEL),
-  );
-  const [customBaseUrl, setCustomBaseUrl] = useState(initialConfig?.customBaseUrl ?? "");
-  const [customApi, setCustomApi] = useState<CustomOpenAIApi>(initialConfig?.customApi ?? DEFAULT_CUSTOM_OPENAI_API);
-  const [customSupportsThinking, setCustomSupportsThinking] = useState(Boolean(initialConfig?.customSupportsThinking));
-  const [customMaxOutputTokens, setCustomMaxOutputTokens] = useState(
-    initialConfig?.customMaxOutputTokens ? String(initialConfig.customMaxOutputTokens) : "",
-  );
-  const [openRouterSort, setOpenRouterSort] = useState<string>(initialConfig?.openRouterRouting?.sort ?? "");
-  const [openRouterOrder, setOpenRouterOrder] = useState((initialConfig?.openRouterRouting?.order ?? []).join(", "));
-  const [openRouterAllowFallbacks, setOpenRouterAllowFallbacks] = useState(
-    initialConfig?.openRouterRouting?.allowFallbacks !== false,
-  );
-  const [isConfigured, setIsConfigured] = useState(Boolean(initialConfig));
-  const [saveRevision, setSaveRevision] = useState(0);
+  const form = useAIConfigDraft();
+  const {
+    provider,
+    apiKey,
+    model,
+    fastModel,
+    useSeparateFastModel,
+    thinkingLevel,
+    fastThinkingLevel,
+    customBaseUrl,
+    customApi,
+    customSupportsThinking,
+    customMaxOutputTokens,
+    openRouterSort,
+    openRouterOrder,
+    openRouterAllowFallbacks,
+  } = form.draft;
+  const { flush: flushConfig, invalidCustomMaxOutputTokens, invalidSeparateFastModel } = form;
   const [showKey, setShowKey] = useState(false);
 
   // The ReadAware subscription rides the sync account: the panel reads its
@@ -115,97 +88,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
     />
   );
 
-  const parsedCustomMaxOutputTokens = parsePositiveInteger(customMaxOutputTokens);
-  const hasInvalidCustomMaxOutputTokens =
-    provider === "custom" && Boolean(customMaxOutputTokens.trim()) && parsedCustomMaxOutputTokens === undefined;
-  const hasInvalidSeparateFastModel = useSeparateFastModel && (!fastModel.trim() || fastModel.trim() === model.trim());
-  const reactiveConfig: AIConfig = {
-    provider,
-    apiKey: apiKey.trim(),
-    model: model.trim(),
-    fastModel: useSeparateFastModel ? fastModel.trim() || undefined : undefined,
-    thinkingLevel,
-    fastThinkingLevel: useSeparateFastModel ? fastThinkingLevel : thinkingLevel,
-    customBaseUrl: provider === "custom" ? customBaseUrl.trim() : undefined,
-    customApi: provider === "custom" ? customApi : undefined,
-    customSupportsThinking: provider === "custom" ? customSupportsThinking : undefined,
-    customMaxOutputTokens: provider === "custom" ? parsedCustomMaxOutputTokens : undefined,
-    openRouterRouting:
-      provider === "openrouter"
-        ? {
-            sort:
-              openRouterSort === "price" || openRouterSort === "throughput" || openRouterSort === "latency"
-                ? openRouterSort
-                : undefined,
-            order: openRouterOrder
-              .split(",")
-              .map((slug) => slug.trim())
-              .filter(Boolean),
-            allowFallbacks: openRouterAllowFallbacks,
-          }
-        : undefined,
-  };
-  const { flush: flushConfig, discardPending } = useReactiveSetting({
-    value: reactiveConfig,
-    revision: saveRevision,
-    persist: saveAIConfig,
-    enabled: !hasInvalidCustomMaxOutputTokens && !hasInvalidSeparateFastModel,
-  });
-
-  const markConfigChanged = () => {
-    setSaveRevision((current) => current + 1);
-    setIsConfigured(true);
-    resetTest();
-  };
-
-  // Switching provider swaps in that provider's OWN remembered settings —
-  // its credential slot, its last-saved model tiers (defaults when never
-  // saved), its custom endpoint. Nothing of another provider's setup leaks
-  // across or gets clobbered. Done in the change handler (not an effect) so
-  // loading a saved config on mount doesn't overwrite the stored choices.
-  const handleProviderChange = (value: string) => {
-    flushConfig();
-    const next = value as AIProvider;
-    setProvider(next);
-    setApiKey(getStoredApiKey(next));
-    const remembered = getStoredProviderSettings(next);
-    const usesSeparateFastModel = remembered.fastModel !== remembered.model;
-    setModel(remembered.model);
-    setFastModel(remembered.fastModel);
-    setUseSeparateFastModel(usesSeparateFastModel);
-    setThinkingLevel(remembered.thinkingLevel);
-    setFastThinkingLevel(usesSeparateFastModel ? remembered.fastThinkingLevel : remembered.thinkingLevel);
-    setCustomBaseUrl(remembered.customBaseUrl);
-    setCustomApi(remembered.customApi);
-    setCustomSupportsThinking(remembered.customSupportsThinking);
-    setCustomMaxOutputTokens(remembered.customMaxOutputTokens ? String(remembered.customMaxOutputTokens) : "");
-    setOpenRouterSort(remembered.openRouterRouting?.sort ?? "");
-    setOpenRouterOrder((remembered.openRouterRouting?.order ?? []).join(", "));
-    setOpenRouterAllowFallbacks(remembered.openRouterRouting?.allowFallbacks !== false);
-    markConfigChanged();
-  };
-
-  const handleClear = () => {
-    discardPending();
-    clearAIConfig();
-    const defaultModel = DEFAULT_MODELS[provider];
-    setApiKey("");
-    setModel(defaultModel);
-    setFastModel(defaultModel);
-    setUseSeparateFastModel(false);
-    setThinkingLevel(DEFAULT_THINKING_LEVEL);
-    setFastThinkingLevel(DEFAULT_THINKING_LEVEL);
-    setCustomBaseUrl("");
-    setCustomApi(DEFAULT_CUSTOM_OPENAI_API);
-    setCustomSupportsThinking(false);
-    setCustomMaxOutputTokens("");
-    setOpenRouterSort("");
-    setOpenRouterOrder("");
-    setOpenRouterAllowFallbacks(true);
-    setIsConfigured(false);
-    resetTest();
-  };
-
   const providerOptions = Object.entries(PROVIDER_LABELS).map(([value, label]) => ({
     value: value as AIProvider,
     label,
@@ -235,35 +117,42 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
     (provider === "readaware" ? !subscriptionReady : !apiKey.trim()) ||
     !model.trim() ||
     (provider === "custom" && !customBaseUrl.trim()) ||
-    hasInvalidCustomMaxOutputTokens ||
-    hasInvalidSeparateFastModel;
-  const { isTesting, testResult, handleTest, resetTest } = useAIConnectionTest(
-    reactiveConfig,
-    !isIncomplete,
-    flushConfig,
-  );
+    invalidCustomMaxOutputTokens ||
+    invalidSeparateFastModel;
+  const { isTesting, testResult, handleTest, resetTest } = useAIConnectionTest(form.config, !isIncomplete, flushConfig);
 
-  const handleModelChange = (value: string) => {
-    setModel(value);
-    if (!useSeparateFastModel) setFastModel(value);
-    markConfigChanged();
+  // Every edit invalidates a test result: it certified the form as it was.
+  const change = (patch: Partial<AIConfigDraft> | ((draft: AIConfigDraft) => Partial<AIConfigDraft>)) => {
+    form.edit(patch);
+    resetTest();
   };
 
-  const handleSeparateFastModelChange = (enabled: boolean) => {
-    setUseSeparateFastModel(enabled);
-    const distinctFastModel = [fastModel, ...modelOptions.map((option) => option.value)].find(
-      (candidate) => candidate && candidate !== model,
-    );
-    setFastModel(enabled ? distinctFastModel || "" : model);
-    if (!enabled) setFastThinkingLevel(thinkingLevel);
-    markConfigChanged();
+  const handleProviderChange = (value: string) => {
+    form.changeProvider(value as AIProvider);
+    resetTest();
   };
+
+  const handleClear = () => {
+    form.clear();
+    resetTest();
+  };
+
+  const handleModelChange = (value: string) =>
+    change((draft) => (draft.useSeparateFastModel ? { model: value } : { model: value, fastModel: value }));
+
+  const handleSeparateFastModelChange = (enabled: boolean) =>
+    change((draft) => {
+      if (!enabled)
+        return { useSeparateFastModel: false, fastModel: draft.model, fastThinkingLevel: draft.thinkingLevel };
+      const distinctFastModel = [draft.fastModel, ...modelOptions.map((option) => option.value)].find(
+        (candidate) => candidate && candidate !== draft.model,
+      );
+      return { useSeparateFastModel: true, fastModel: distinctFastModel || "" };
+    });
 
   const handleSharedThinkingChange = (value: string) => {
     const level = value as ThinkingLevel;
-    setThinkingLevel(level);
-    setFastThinkingLevel(level);
-    markConfigChanged();
+    change({ thinkingLevel: level, fastThinkingLevel: level });
   };
 
   return (
@@ -282,10 +171,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               label={t("aiConfig.customBaseUrl.label")}
               type="url"
               value={customBaseUrl}
-              onChange={(event) => {
-                setCustomBaseUrl(event.target.value);
-                markConfigChanged();
-              }}
+              onChange={(event) => change({ customBaseUrl: event.target.value })}
               onBlur={flushConfig}
               placeholder="https://api.example.com/v1"
               helperText={t("aiConfig.customBaseUrl.helper")}
@@ -293,10 +179,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
             <Select
               label={t("aiConfig.customApi.label")}
               value={customApi}
-              onChange={(value) => {
-                setCustomApi(value as CustomOpenAIApi);
-                markConfigChanged();
-              }}
+              onChange={(value) => change({ customApi: value as CustomOpenAIApi })}
               options={customApiOptions}
               helperText={t("aiConfig.customApi.helper")}
             />
@@ -336,10 +219,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
             label={t("aiConfig.apiKey.label")}
             type={showKey ? "text" : "password"}
             value={apiKey}
-            onChange={(event) => {
-              setApiKey(event.target.value);
-              markConfigChanged();
-            }}
+            onChange={(event) => change({ apiKey: event.target.value })}
             onBlur={flushConfig}
             placeholder={t("aiConfig.apiKey.placeholder", {
               provider: PROVIDER_LABELS[provider],
@@ -400,7 +280,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
           <Button ref={connectionTestRef} onClick={() => void handleTest()} disabled={isIncomplete || isTesting}>
             {isTesting ? t("aiConfig.testing") : t("aiConfig.test")}
           </Button>
-          {isConfigured && (
+          {form.isConfigured && (
             <Button variant="ghost" onClick={handleClear}>
               {t("aiConfig.clear")}
             </Button>
@@ -428,10 +308,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                     <Toggle
                       label={t("aiConfig.customSupportsThinking")}
                       checked={customSupportsThinking}
-                      onChange={(checked) => {
-                        setCustomSupportsThinking(checked);
-                        markConfigChanged();
-                      }}
+                      onChange={(checked) => change({ customSupportsThinking: checked })}
                     />
                     <TextField
                       label={t("aiConfig.customMaxOutputTokens.label")}
@@ -439,14 +316,11 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       min={1}
                       step={1}
                       value={customMaxOutputTokens}
-                      onChange={(event) => {
-                        setCustomMaxOutputTokens(event.target.value);
-                        markConfigChanged();
-                      }}
+                      onChange={(event) => change({ customMaxOutputTokens: event.target.value })}
                       onBlur={flushConfig}
                       placeholder={t("aiConfig.customMaxOutputTokens.placeholder")}
                       helperText={t("aiConfig.customMaxOutputTokens.helper")}
-                      error={hasInvalidCustomMaxOutputTokens ? t("aiConfig.customMaxOutputTokens.error") : undefined}
+                      error={invalidCustomMaxOutputTokens ? t("aiConfig.customMaxOutputTokens.error") : undefined}
                     />
                   </>
                 )}
@@ -463,10 +337,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                     catalog={catalog}
                     label={t("aiConfig.fastModel")}
                     value={fastModel}
-                    onChange={(value) => {
-                      setFastModel(value);
-                      markConfigChanged();
-                    }}
+                    onChange={(value) => change({ fastModel: value })}
                     onBlur={flushConfig}
                     placeholder={t("aiConfig.model")}
                     helperText={t("aiConfig.fastModelHelper")}
@@ -485,20 +356,14 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       <Select
                         label={t("aiConfig.smartThinking")}
                         value={thinkingLevel}
-                        onChange={(value) => {
-                          setThinkingLevel(value as ThinkingLevel);
-                          markConfigChanged();
-                        }}
+                        onChange={(value) => change({ thinkingLevel: value as ThinkingLevel })}
                         options={thinkingOptions}
                         helperText={t("aiConfig.smartThinkingHelper")}
                       />
                       <Select
                         label={t("aiConfig.fastThinking")}
                         value={fastThinkingLevel}
-                        onChange={(value) => {
-                          setFastThinkingLevel(value as ThinkingLevel);
-                          markConfigChanged();
-                        }}
+                        onChange={(value) => change({ fastThinkingLevel: value as ThinkingLevel })}
                         options={thinkingOptions}
                         helperText={t("aiConfig.fastThinkingHelper")}
                       />
@@ -520,10 +385,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       <Select
                         label={t("aiConfig.openRouter.sort.label")}
                         value={openRouterSort}
-                        onChange={(value) => {
-                          setOpenRouterSort(value);
-                          markConfigChanged();
-                        }}
+                        onChange={(value) => change({ openRouterSort: value })}
                         options={[
                           { value: "", label: t("aiConfig.openRouter.sort.default") },
                           { value: "price", label: t("aiConfig.openRouter.sort.price") },
@@ -535,10 +397,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       <TextField
                         label={t("aiConfig.openRouter.order.label")}
                         value={openRouterOrder}
-                        onChange={(event) => {
-                          setOpenRouterOrder(event.target.value);
-                          markConfigChanged();
-                        }}
+                        onChange={(event) => change({ openRouterOrder: event.target.value })}
                         onBlur={flushConfig}
                         placeholder="coreweave, deepinfra"
                         helperText={t("aiConfig.openRouter.order.helper")}
@@ -546,10 +405,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       <Toggle
                         label={t("aiConfig.openRouter.allowFallbacks")}
                         checked={openRouterAllowFallbacks}
-                        onChange={(checked) => {
-                          setOpenRouterAllowFallbacks(checked);
-                          markConfigChanged();
-                        }}
+                        onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
                       />
                     </Stack>
                   </>

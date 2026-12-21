@@ -45,6 +45,7 @@ import {
   loadReadingStatsStore,
   type ReadingStatsStore,
 } from "../features/reader/lib/reading-stats";
+import { getReadingTimeHydrateFailure } from "../platform/interim-projections";
 import {
   readTextUnitModeSettings,
   updateTextUnitModeSettings,
@@ -317,23 +318,38 @@ onLocalKVChange((key, _value, origin) => {
 
 const readingStatsBaseAtom = atom<ReadingStatsStore>(getReadingStatsStore());
 
+/**
+ * The reading time could not be read, and no read has succeeded since: what
+ * `readingStatsAtom` holds is not the reader's reading time (the boot read
+ * failed). Null once a read succeeds; surfaces show the failure, not zeros.
+ */
+export const readingStatsLoadFailureAtom = atom<{ error: unknown } | null>(getReadingTimeHydrateFailure());
+
+const log = createLogger("reading-stats");
+
+/**
+ * Read the reading time from the store again. A failure keeps the last good
+ * snapshot when there is one, and otherwise is the reading time's state.
+ */
+export async function reloadReadingStats(): Promise<void> {
+  const store = getDefaultStore();
+  try {
+    store.set(readingStatsBaseAtom, await loadReadingStatsStore());
+    store.set(readingStatsLoadFailureAtom, null);
+  } catch (error) {
+    if (store.get(readingStatsLoadFailureAtom)) {
+      log.error("Reading stats read failed again", error);
+      store.set(readingStatsLoadFailureAtom, { error });
+    } else log.warn("Reading stats reload failed; keeping the previous snapshot", error);
+  }
+}
+
 // Reading time is event-sourced: a sync pull writes the reading_time
 // projections straight through Rust, and the boot-time snapshot above knows
 // nothing about it — without this, a fresh device shows empty stats until
 // its next restart. Reload whenever merged events repaint the library.
 // (Momentarily un-flushed tracker minutes re-appear on the next tick.)
-// A failed reload keeps the last good snapshot; the next library change retries.
-const log = createLogger("reading-stats");
-onAppEvent("library-changed", () => {
-  void loadReadingStatsStore().then(
-    (store) => {
-      getDefaultStore().set(readingStatsBaseAtom, store);
-    },
-    (error: unknown) => {
-      log.warn("Reading stats reload failed; keeping the previous snapshot", error);
-    },
-  );
-});
+onAppEvent("library-changed", () => void reloadReadingStats());
 
 /**
  * Per-book reading-time stats, seeded from the SQLite projection at boot.

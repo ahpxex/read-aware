@@ -3,6 +3,7 @@
   "periodTablist": "Lesezeitraum",
   "readingCalendar": "Lesekalender",
   "annotationCountsFailed": "Deine Notizen und Markierungen konnten nicht gezählt werden; sie fehlen in dieser Statistik.",
+  "readingTimeFailed": "Deine Lesezeit konnte nicht gelesen werden",
   "empty": {
     "title": "Noch nichts gelesen",
     "description": "Öffne ein Buch — deine Lesezeit, deine Serien und ein Kalender deiner Gewohnheit bauen sich hier auf."

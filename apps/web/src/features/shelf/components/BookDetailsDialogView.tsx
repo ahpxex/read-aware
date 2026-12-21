@@ -16,7 +16,7 @@ import {
 import { cn } from "@read-aware/ui/cn";
 import { formatNumber, formatPercent, i18n, useTranslation } from "@/i18n";
 import { describeErrorCode } from "@/i18n/describe-error";
-import { readingStatsAtom } from "@/state/ui";
+import { readingStatsAtom, readingStatsLoadFailureAtom } from "@/state/ui";
 import type { BookMetadataPatch, LibraryBook } from "@/features/library";
 import { formatReadingDuration, getBookReadingStats } from "@/features/reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
@@ -203,7 +203,9 @@ export function BookDetailsPanel({
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
-  const readingTime = formatReadingDuration(getBookReadingStats(store, book.id).totalMs);
+  // Unknown, not zero, while the reading time could not be read.
+  const readingTimeUnknown = useAtomValue(readingStatsLoadFailureAtom) !== null;
+  const readingTime = readingTimeUnknown ? "-" : formatReadingDuration(getBookReadingStats(store, book.id).totalMs);
   const highlightCount = marks.marks.filter((mark) => mark.type === "highlight").length;
   const noteCount = marks.marks.length - highlightCount;
   const countsKnown = !marks.loadFailed && !marks.isLoading;

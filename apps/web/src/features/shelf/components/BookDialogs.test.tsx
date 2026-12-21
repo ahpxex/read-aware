@@ -7,15 +7,20 @@
  * `library_get_book`, `commit_events`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { BookMetadataRecord, TagSummary } from "@read-aware/core";
+import { getDefaultStore } from "jotai";
+import { AppError, ERR_DB_LOCKED, type BookMetadataRecord, type TagSummary } from "@read-aware/core";
 import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import type { LibraryBook, LibraryBookRow } from "@/features/library";
+import { readingStatsAtom, readingStatsLoadFailureAtom } from "@/state/ui";
 import { BookDetailsDialog } from "./BookDialogs";
 
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
+  // The app's reading time, read: none for this book.
+  getDefaultStore().set(readingStatsAtom, {});
+  getDefaultStore().set(readingStatsLoadFailureAtom, null);
 });
 afterEach(() => app.cleanup());
 
@@ -182,4 +187,16 @@ test("book information the store cannot read is an error with a retry, and the r
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   await app.screen.findByText(/Ticknor and Fields/);
   expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+test("the reading time is unknown, not zero, while the store could not read it", async () => {
+  storeBook(metadata("Ticknor and Fields"));
+  getDefaultStore().set(readingStatsLoadFailureAtom, {
+    error: new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }),
+  });
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  await app.screen.findByText(/Ticknor and Fields/);
+
+  // The stat strip pairs a caption with its figure; the pair has no role of its own.
+  expect(app.screen.getByText("Reading time").parentElement?.textContent).toBe("Reading time-");
 });

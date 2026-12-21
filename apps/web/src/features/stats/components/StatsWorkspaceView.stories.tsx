@@ -68,3 +68,19 @@ export const NoReadingYet: Story = {
   args: { books: [], annotations: emptyAnnotations },
   decorators: [withAtoms(seed(readingStatsAtom, {}))],
 };
+
+/**
+ * The reading time could not be read at launch: the page says so, with a
+ * retry for a transient failure, rather than claiming no reading yet.
+ */
+export const ReadingTimeUnreadable: Story = {
+  args: {
+    books: [],
+    annotations: emptyAnnotations,
+    readingTime: {
+      failure: { error: new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }) },
+      retry: () => {},
+    },
+  },
+  decorators: [withAtoms(seed(readingStatsAtom, {}))],
+};

@@ -3,6 +3,7 @@
   "periodTablist": "Reading period",
   "readingCalendar": "Reading calendar",
   "annotationCountsFailed": "Couldn't count your notes and highlights, so they're left out of these stats.",
+  "readingTimeFailed": "Couldn't read your reading time",
   "empty": {
     "title": "No reading yet",
     "description": "Open a book — your reading time, streaks, and a calendar of your habit will build up here."

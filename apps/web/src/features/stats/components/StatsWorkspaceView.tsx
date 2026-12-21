@@ -9,12 +9,15 @@ import type { LibraryBook } from "@/features/library";
 import { formatReadingDuration } from "@/features/reader";
 import { computeGlobalInsights, periodTabLabel, STATS_PERIODS } from "../lib/reading-insights";
 import type { AnnotationCounts } from "../hooks/useAnnotationCounts";
+import type { ReadingTimeLoad } from "../hooks/useReadingTimeLoad";
 import { PeriodOverview } from "./PeriodOverview";
 
 export type StatsWorkspaceViewProps = {
   books: LibraryBook[];
   /** Library-wide note/highlight counts; the container loads them. */
   annotations: AnnotationCounts;
+  /** Whether the reading time could be read; absent where it always is (stories). */
+  readingTime?: ReadingTimeLoad;
   onOpenBook: (book: LibraryBook) => void;
 };
 
@@ -23,7 +26,7 @@ export type StatsWorkspaceViewProps = {
  * `readingStatsAtom`; the annotation counts come in as a prop because they
  * load from the annotations store (see `StatsWorkspace`, the container).
  */
-export function StatsWorkspaceView({ books, annotations, onOpenBook }: StatsWorkspaceViewProps) {
+export function StatsWorkspaceView({ books, annotations, readingTime, onOpenBook }: StatsWorkspaceViewProps) {
   const { t } = useTranslation(["stats", "common"]);
   const store = useAtomValue(readingStatsAtom);
   // One clock reading per visit (the page mounts each time it is opened). A
@@ -57,6 +60,23 @@ export function StatsWorkspaceView({ books, annotations, onOpenBook }: StatsWork
     // `t` is rebound per language, so the labels rebuild on a switch.
     [store, books, annotations, now, onOpenBook, t],
   );
+
+  if (readingTime?.failure) {
+    // What the app holds is not the reading time: neither an empty page nor partial figures.
+    const failure = describeError(readingTime.failure.error);
+    return (
+      <div className="ra-motion-page-enter mx-auto flex min-h-full max-w-5xl flex-col items-center justify-center px-6 py-16">
+        <InlineError
+          className="w-full max-w-md"
+          title={t("readingTimeFailed")}
+          onRetry={failure.retryable ? readingTime.retry : undefined}
+          retryLabel={t("common:errorBoundary.retry")}
+        >
+          {failure.body}
+        </InlineError>
+      </div>
+    );
+  }
 
   if (insights.totalMs === 0) {
     return (

@@ -3,6 +3,7 @@
   "periodTablist": "閱讀期間",
   "readingCalendar": "閱讀日曆",
   "annotationCountsFailed": "無法統計你的筆記和螢光標示，以下統計暫未計入它們。",
+  "readingTimeFailed": "無法讀取閱讀時間",
   "empty": {
     "title": "尚無閱讀紀錄",
     "description": "打開一本書 — 你的閱讀時間、連續天數與閱讀習慣日曆將在此累積。"

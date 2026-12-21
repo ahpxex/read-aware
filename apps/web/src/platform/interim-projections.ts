@@ -38,6 +38,8 @@ export type ReadingTimeWire = {
 };
 
 let readingTime: ReadingTimeWire = { totals: [], daily: [], hourly: [] };
+/** Why the boot snapshot holds no reading time: its read failed. */
+let readingTimeFailure: { error: unknown } | null = null;
 
 // ─── One-time app_kv → SQLite migrations ─────────────────────────────────────
 
@@ -152,8 +154,11 @@ export async function hydrateInterimProjections(kv: LegacyKvAccess): Promise<voi
     await flushPendingReadingSessions();
     try {
       readingTime = await invoke<ReadingTimeWire>("reading_time_load");
+      readingTimeFailure = null;
     } catch (err) {
-      log.error("hydrate failed; starting empty", err);
+      // Empty is not the reading time: surfaces say it is unread until a later read succeeds.
+      log.error("hydrate failed; the reading time is unread", err);
+      readingTimeFailure = { error: err };
     }
   });
 }
@@ -163,6 +168,11 @@ export async function hydrateInterimProjections(kv: LegacyKvAccess): Promise<voi
 /** The boot snapshot — live truth after boot is the readingStatsAtom. */
 export function getReadingTimeSnapshot(): ReadingTimeWire {
   return readingTime;
+}
+
+/** Why the boot snapshot holds no reading time: what its read threw; null when it was read. */
+export function getReadingTimeHydrateFailure(): { error: unknown } | null {
+  return readingTimeFailure;
 }
 
 /** Fresh read from SQLite (async consumers, e.g. the reading domain). */

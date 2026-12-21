@@ -83,7 +83,7 @@ describe("pull", () => {
   });
 
   test("tells as each page lands, so a pull that fails on a later page has told of the first", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const producer = fakeDevice();
     for (let i = 1; i <= 4; i += 1) producer.commitLocal(plain(`e${i}`, 2_000 + i, "device-b", `第${i}条`));
     await engineFor(producer, relay).pushOnce();

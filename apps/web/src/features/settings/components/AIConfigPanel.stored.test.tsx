@@ -13,7 +13,7 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
-import { hydrateSecrets } from "@/platform/secret-store";
+import { deleteSecretAsync, hydrateSecrets } from "@/platform/secret-store";
 import { AIConfigPanel } from "./AIConfigPanel";
 
 function storedConfig(model: string, customBaseUrl = "https://llm.example/v1"): string {
@@ -39,6 +39,12 @@ beforeEach(async () => {
     lastPullAt: null,
   });
   await hydrateSecrets();
+  // The credential snapshot is module state other suites write: start every
+  // test without a Custom key (nor the single-slot era's), removed the way a
+  // synced removal lands (no roaming event).
+  app.native.answer("secret_delete", null);
+  await deleteSecretAsync("ai-api-key.custom", "remote");
+  await deleteSecretAsync("ai-api-key", "remote");
   await seedLocalKV({ [AI_CONFIG_KEY]: storedConfig("model-one") });
 });
 afterEach(() => app.cleanup());

@@ -10,6 +10,7 @@
     "dev:frontend": "bun run prepare:plugins && bun run --filter @read-aware/web dev",
     "build:frontend": "bun run prepare:plugins && bun run --filter @read-aware/web build",
     "tauri": "tauri",
+    "build:test-runtime": "bun scripts/build-test-runtime.ts",
     "test:e2e": "understudy test",
     "test:e2e:ios": "understudy test --config understudy.ios.config.ts",
     "test:e2e:android": "understudy test --config understudy.android.config.ts",

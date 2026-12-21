@@ -23,6 +23,13 @@ auto-launch = { path = "apps/desktop/vendor/auto-launch" }
 [profile.e2e]
 inherits = "dev"
 
+# The test runtime plugin authors run their end-to-end tests on
+# (apps/desktop/scripts/build-test-runtime.ts): optimized like a release, with
+# debug assertions on, which Understudy requires.
+[profile.test-runtime]
+inherits = "release"
+debug-assertions = true
+
 # Tauri's third-party dependency graph dominates target/debug when every crate
 # carries full debug data. Keep ReadAware's own symbols, but omit dependency
 # debug info to make local builds substantially smaller.

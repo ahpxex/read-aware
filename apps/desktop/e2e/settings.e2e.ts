@@ -98,3 +98,47 @@ describe("AI settings", () => {
     await expect(settings().getByRole("textbox", { name: "Custom Base URL" })).toHaveValue("http://127.0.0.1:9/v1");
   });
 });
+
+describe("Customize", () => {
+  let app: LaunchedApp;
+  beforeAll(async () => {
+    app = await launchReadAware();
+  });
+  afterAll(() => app?.close());
+
+  const settings = () => app.getByRole("dialog", { name: "Settings" });
+  const bar = () => settings().getByRole("list", { name: "Shelf header", exact: true });
+  const more = () => settings().getByRole("list", { name: "Shelf header: More menu", exact: true });
+
+  async function openCustomize() {
+    await app.keyboard.press("ControlOrMeta+,");
+    await settings()
+      .getByRole("navigation", { name: "Settings sections" })
+      .getByRole("button", { name: "Customize", exact: true })
+      .click();
+    await expect(settings().getByRole("heading", { name: "Customize", level: 1 })).toBeVisible();
+  }
+
+  test("the keyboard alone moves a shelf header item into its More menu, and the move survives a restart", async () => {
+    await openCustomize();
+    const search = bar().getByRole("button", { name: "Search", exact: true });
+    await search.focus();
+    await app.keyboard.press("Enter");
+    await expect(app.getByRole("menuitem", { name: "Move right" })).toBeFocused();
+    await app.keyboard.press("End");
+    await expect(app.getByRole("menuitem", { name: "Move to the More menu" })).toBeFocused();
+    await app.keyboard.press("Enter");
+
+    const moved = more().getByRole("button", { name: "Search", exact: true });
+    await expect(moved).toBeFocused();
+    await expect(bar().getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+    // The More menu's length depends on the plugins this instance runs, so only
+    // the place's shape is checked; the editor's tests pin the exact numbers.
+    await expect(app.getByText(/^Search moved to Shelf header: More menu, position \d+ of \d+\.$/)).toBeAttached();
+
+    app = await app.restart();
+    await openCustomize();
+    await expect(more().getByRole("button", { name: "Search", exact: true })).toBeVisible();
+    await expect(bar().getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+  });
+});

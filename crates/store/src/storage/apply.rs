@@ -61,6 +61,7 @@ mod profile;
 use crate::error::CommandError;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
+use std::collections::HashMap;
 
 use super::EventRow;
 
@@ -104,6 +105,29 @@ fn event_time(ev: &EventRow) -> String {
     ev.created_at
         .clone()
         .unwrap_or_else(|| iso_from_millis(ev.hlc.wall_ms))
+}
+
+/// `ai_messages.attachments_json` for an `aiMessage.appended` payload. Event
+/// attachments use `anchor`; the projection column has always held the
+/// reader's `cfiRange` spelling. Translate, don't leak.
+fn message_attachments_json(p: &Value) -> Option<String> {
+    p.get("attachments").and_then(Value::as_array).map(|list| {
+        let mapped: Vec<Value> = list
+            .iter()
+            .map(|a| {
+                if a.get("kind").and_then(Value::as_str) == Some("image") {
+                    return serde_json::json!({ "kind": "image", "cacheKey": a.get("cacheKey"), "name": a.get("name") });
+                }
+                serde_json::json!({
+                    "kind": "selection",
+                    "text": a.get("text").and_then(Value::as_str).unwrap_or_default(),
+                    "cfiRange": a.get("anchor").cloned().unwrap_or(Value::Null),
+                    "chapterHref": a.get("chapterHref").cloned().unwrap_or(Value::Null),
+                })
+            })
+            .collect();
+        Value::Array(mapped).to_string()
+    })
 }
 
 /// The longest conversation title `aiConversation.titled` may carry, in
@@ -796,25 +820,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                  VALUES (?1, ?2, ?2) ON CONFLICT(id) DO NOTHING",
                 params![conversation_id, at],
             )?;
-            // Event attachments use `anchor`; the projection column has always
-            // held the reader's `cfiRange` spelling. Translate, don't leak.
-            let attachments = p.get("attachments").and_then(Value::as_array).map(|list| {
-                let mapped: Vec<Value> = list
-                    .iter()
-                    .map(|a| {
-                        if a.get("kind").and_then(Value::as_str) == Some("image") {
-                            return serde_json::json!({ "kind": "image", "cacheKey": a.get("cacheKey"), "name": a.get("name") });
-                        }
-                        serde_json::json!({
-                            "kind": "selection",
-                            "text": a.get("text").and_then(Value::as_str).unwrap_or_default(),
-                            "cfiRange": a.get("anchor").cloned().unwrap_or(Value::Null),
-                            "chapterHref": a.get("chapterHref").cloned().unwrap_or(Value::Null),
-                        })
-                    })
-                    .collect();
-                Value::Array(mapped).to_string()
-            });
+            let attachments = message_attachments_json(p);
             tx.execute(
                 "INSERT INTO ai_messages
                     (id, conversation_id, role, seq, content, created_at, attachments_json)
@@ -1325,6 +1331,65 @@ pub fn recover_logged_progress(tx: &Transaction<'_>) -> Result<(), CommandError>
         let id = resolve_book_alias(tx, &id)?.unwrap_or(id);
         apply_position(tx, &id, position, observed, &at)
     })?;
+    Ok(())
+}
+
+/// Settle the chat rows builds before `ai_chat_commit` (v0.6.4 and earlier)
+/// wrote outside the log, on their logged events (v74).
+///
+/// Those builds committed each message's event and then replaced the
+/// conversation's rows from the webview's own copy (`ai_chat_replace`), and
+/// cleared a conversation by committing the event and then stamping the row
+/// with SQLite's clock (`ai_chat_clear`). So two event-owned columns of an
+/// old library hold what the webview wrote, not what the event says:
+/// `ai_messages.attachments_json`, serialized in the webview's key order
+/// (and without keys it left undefined), and `ai_conversations.cleared_at`,
+/// a few milliseconds after the event's time. A replay — on this device after
+/// a restore, or on every other device — derives both from the log, so the
+/// live rows disagreed with the history they claim to project.
+///
+/// This applies the rules `apply_event` uses to exactly those two columns:
+/// each message takes its last logged append's attachments, and each cleared
+/// conversation the time of its last logged clear, or none when a message was
+/// appended after it. Rows without a logged event (error stubs, which are
+/// device-local) and every other column are left alone.
+pub fn recover_logged_chat_rows(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    let mut attachments: HashMap<String, Option<String>> = HashMap::new();
+    let mut cleared: HashMap<String, Option<String>> = HashMap::new();
+    super::events::for_each_event_after(tx, None, |ev| {
+        let p = &ev.payload;
+        match ev.event_type.as_str() {
+            "aiMessage.appended" => {
+                if let Some(message) = str_of(p, "messageId") {
+                    attachments.insert(message, message_attachments_json(p));
+                }
+                if let Some(conversation) = str_of(p, "conversationId") {
+                    cleared.insert(conversation, None);
+                }
+            }
+            "aiConversation.cleared" => {
+                if let Some(conversation) = str_of(p, "conversationId") {
+                    cleared.insert(conversation, Some(event_time(ev)));
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    })?;
+    for (message, json) in &attachments {
+        tx.execute(
+            "UPDATE ai_messages SET attachments_json = ?2
+              WHERE id = ?1 AND error IS NULL AND attachments_json IS NOT ?2",
+            params![message, json],
+        )?;
+    }
+    for (conversation, at) in &cleared {
+        tx.execute(
+            "UPDATE ai_conversations SET cleared_at = ?2
+              WHERE id = ?1 AND cleared_at IS NOT NULL AND cleared_at IS NOT ?2",
+            params![conversation, at],
+        )?;
+    }
     Ok(())
 }
 

@@ -509,3 +509,103 @@ fn a_blank_or_overlong_title_is_rejected() {
     .is_err());
     assert_eq!(title_and_activity(&conn).0, None);
 }
+
+/// v0.6.4 and earlier committed a message's event and then replaced the
+/// conversation's rows from the webview (`ai_chat_replace`: attachments in the
+/// webview's key order, undefined keys left out), and cleared a conversation
+/// by committing the event and stamping the row with SQLite's clock
+/// (`ai_chat_clear`, a few milliseconds later). Migration v74 settles both
+/// columns on the logged events, so a replay agrees with the upgraded rows.
+#[test]
+fn chat_rows_an_old_build_wrote_outside_the_log_settle_on_their_events_at_upgrade() {
+    let mut conn = migrated_conn();
+    let attachment = json!([{ "attachmentId": "x1", "kind": "selection", "text": "the gate", "anchor": "epubcfi(/6/4!/4/2,/1:0,/1:8)" }]);
+    let other = |id: &str, wall: i64, event_type: &str, payload: serde_json::Value| {
+        let mut event = ev(id, wall, event_type, payload);
+        event.aggregate_id = Some("b2".into());
+        event
+    };
+    commit_events_inner(
+        &mut conn,
+        &[
+            started("e1", 1_000),
+            ev(
+                "e2",
+                1_001,
+                "aiMessage.appended",
+                json!({ "messageId": "u1", "conversationId": CONVERSATION, "role": "user", "seq": 0,
+                        "content": "question", "attachments": attachment }),
+            ),
+            appended("e3", 1_002, "a1", "assistant", 1, "answer"),
+            ev("e4", 1_010, "aiConversation.cleared", json!({ "conversationId": CONVERSATION })),
+            other("e5", 1_020, "aiConversation.started", json!({ "conversationId": "b2", "bookId": "b2" })),
+            other("e6", 1_021, "aiConversation.cleared", json!({ "conversationId": "b2" })),
+            other(
+                "e7",
+                1_030,
+                "aiMessage.appended",
+                json!({ "messageId": "u2", "conversationId": "b2", "role": "user", "seq": 0, "content": "again",
+                        "attachments": attachment }),
+            ),
+        ],
+    )
+    .unwrap();
+    // The cleared conversation's rows are gone; put back what the old save
+    // wrote for the later one, and the old clear's stamps.
+    conn.execute_batch(
+        r#"UPDATE ai_messages SET attachments_json =
+              '[{"kind":"selection","text":"the gate","cfiRange":"epubcfi(/6/4!/4/2,/1:0,/1:8)"}]'
+            WHERE id = 'u2';
+           UPDATE ai_conversations SET cleared_at = '1970-01-01T00:00:01.013Z' WHERE id = 'b1';
+           UPDATE ai_conversations SET cleared_at = '1970-01-01T00:00:01.024Z' WHERE id = 'b2';
+           INSERT INTO ai_messages (id, conversation_id, role, seq, content, created_at, attachments_json, error)
+            VALUES ('s1', 'b2', 'assistant', 1, '', '1970-01-01T00:00:01.031Z', '[{"kind":"local"}]', 'timed out');"#,
+    )
+    .unwrap();
+    let column = |conn: &Connection, sql: &str| -> Option<String> {
+        conn.query_row(sql, [], |r| r.get(0)).unwrap()
+    };
+
+    conn.execute("DELETE FROM schema_migrations WHERE version >= 74", [])
+        .unwrap();
+    run_migrations(&mut conn).unwrap();
+
+    assert_eq!(
+        column(
+            &conn,
+            "SELECT attachments_json FROM ai_messages WHERE id = 'u2'"
+        )
+        .as_deref(),
+        Some(
+            r#"[{"cfiRange":"epubcfi(/6/4!/4/2,/1:0,/1:8)","chapterHref":null,"kind":"selection","text":"the gate"}]"#
+        ),
+        "the attachment as its event records it"
+    );
+    assert_eq!(
+        column(
+            &conn,
+            "SELECT cleared_at FROM ai_conversations WHERE id = 'b1'"
+        )
+        .as_deref(),
+        Some("1970-01-01T00:00:01.010Z"),
+        "the clear at its event's time"
+    );
+    assert_eq!(
+        column(
+            &conn,
+            "SELECT cleared_at FROM ai_conversations WHERE id = 'b2'"
+        ),
+        None,
+        "a message after the clear reactivated the conversation"
+    );
+    assert_eq!(
+        column(
+            &conn,
+            "SELECT attachments_json FROM ai_messages WHERE id = 's1'"
+        )
+        .as_deref(),
+        Some(r#"[{"kind":"local"}]"#),
+        "a device-local error stub is not the log's to settle"
+    );
+    assert_replay_matches_live(&mut conn);
+}

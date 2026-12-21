@@ -1174,6 +1174,14 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // event-backed message and on stubs from before the column.
         "ALTER TABLE ai_messages ADD COLUMN error_code TEXT;",
     ),
+    (
+        74,
+        "chat_rows_from_log",
+        // Builds before v0.6.5 wrote two event-owned chat columns outside the
+        // log; the Rust step (`apply::recover_logged_chat_rows`) settles them
+        // on their logged events. No schema change.
+        "",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1192,7 +1200,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 73;
+pub const SCHEMA_VERSION: i64 = 74;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1258,6 +1266,9 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             // observations to positions that already reflect them: no change.
             if *version == 72 {
                 super::apply::recover_logged_progress(&tx)?;
+            }
+            if *version == 74 {
+                super::apply::recover_logged_chat_rows(&tx)?;
             }
             if *version == 36 {
                 super::context_bundle_publication::install_source_clock(&tx)?;

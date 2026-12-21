@@ -74,6 +74,13 @@ export interface ConnectRelayOptions {
    * step must close the dialog.
    */
   kit?: (step: Locator) => Promise<void>;
+  /**
+   * Runs as soon as the reader presses Connect for the last time, before the
+   * first sync can have finished: what the app says about that sync in a toast
+   * is gone six seconds later, sooner than the rest of the connect takes on a
+   * slow machine.
+   */
+  connected?: () => Promise<void>;
 }
 
 /**
@@ -134,6 +141,7 @@ export async function connectRelayAccount(
     await passphrase.fill(PASSPHRASE);
   }
   await submit.click();
+  await options.connected?.();
 
   if (account === "new") {
     // The device that chose the passphrase is offered its recovery kit.

@@ -249,9 +249,11 @@ describe("a recovery kit stands in for a forgotten passphrase", () => {
       kit: async (step) => {
         await first.standIns.queue("dialog.save", kitFile);
         await step.getByRole("button", { name: "Save recovery kit…" }).click();
+        // A toast for six seconds: looked for now, not once the first sync
+        // has finished, which on a slow runner takes longer than that.
+        await expect(first.getByRole("status").filter({ hasText: "Recovery kit saved." })).toBeVisible();
       },
     });
-    await expect(first.getByRole("status").filter({ hasText: "Recovery kit saved." })).toBeVisible();
     const { request } = await first.standIns.waitForRequest("dialog.save");
     assert(request.defaultPath).toMatch(/^readaware-recovery-kit-\d{4}-\d{2}-\d{2}\.txt$/);
 
@@ -457,9 +459,15 @@ describe("the devices signed in to an account", () => {
 
   test("each device lists the other, and the one that joins hears how many devices now hold the library", async () => {
     await connectAccount(first, "new");
-    await connectAccount(second, "existing");
-    // Said once, after the first sync of the device that just connected.
-    await expect(second.getByRole("status").filter({ hasText: "Your library is now on 2 devices." })).toBeVisible();
+    await connectAccount(second, "existing", {
+      // Said once, in a toast, after the first sync of the device that just
+      // connected: looked for from the moment it connects. The first sync has
+      // as long as the connect gives it.
+      connected: () =>
+        expect(second.getByRole("status").filter({ hasText: "Your library is now on 2 devices." })).toBeVisible({
+          timeout: 30_000,
+        }),
+    });
 
     for (const app of [first, second]) {
       const settings = await accountPage(app);

@@ -8,7 +8,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { emitAppEvent } from "@/platform/app-events";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
 import { useLibraryController } from "../hooks/useLibraryController";
 import type { Collection, LibraryBookRow } from "../lib/library-types";
@@ -141,9 +143,9 @@ test("a removed book whose file stays behind leaves the shelf and says the clean
   app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
   await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
 
-  expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]);
   // The book is gone: what failed is the cleanup after it, and the toast says that.
   const toast = await app.screen.findByRole("status");
+  expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]);
   expect(toast.textContent).toContain("The books were removed, but local file cleanup did not finish.");
   expect(toast.textContent).not.toContain("permission");
   expect(toast.textContent).not.toContain("os error");
@@ -151,4 +153,75 @@ test("a removed book whose file stays behind leaves the shelf and says the clean
   // Its extracted text goes with it, once.
   await wait(0);
   expect(app.native.callsTo("book_text_remove")).toEqual([{ bookId: "walden" }]);
+});
+
+const philosophy: Collection = {
+  id: "philosophy",
+  name: "Philosophy",
+  createdAt: "2026-11-01T10:00:00.000Z",
+  lastOpenedAt: null,
+};
+
+test("a collection delete the store refuses brings the collection back with its books, and says why", async () => {
+  storeLibrary([row("walden", "Walden", { collectionId: "philosophy" }), row("emma", "Emma")], [philosophy]);
+  await app.render(<Shelf />);
+  // Opening the collection is recorded, as opening a book is.
+  app.native.answer("commit_events", { appended: 1, applied: 1 });
+  // Every library change also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.user.click(await app.screen.findByRole("button", { name: /Philosophy/ }));
+  await app.screen.findByRole("heading", { name: "Philosophy" });
+  expect(committed()).toEqual([["collection.opened", { collectionId: "philosophy" }]]);
+  await app.user.click(app.screen.getByRole("button", { name: "Delete collection" }));
+  expect(app.screen.getByRole("dialog", { name: "Delete collection?" })).toBeDefined();
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Delete" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(committed().slice(1)).toEqual([["collection.removed", { collectionId: "philosophy" }]]);
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  // Read again, the shelf is the store's: the collection stands with Walden in it.
+  expect(await app.screen.findByRole("button", { name: /Philosophy/ })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Info about Walden" })).toBeNull();
+  expect(app.screen.getByRole("button", { name: "Info about Emma" })).toBeDefined();
+});
+
+test("a star the store refuses comes off again, and says why", async () => {
+  storeLibrary([row("walden", "Walden")]);
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Star Walden" });
+  // Starring reads the book first (library-db.ts), then commits.
+  app.native.answer("library_get_book", row("walden", "Walden"));
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Star Walden" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(committed()).toEqual([["book.starred", { bookId: "walden", starred: true }]]);
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(app.screen.getByRole("button", { name: "Star Walden" })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Unstar Walden" })).toBeNull();
+});
+
+test("a library change during a read is read again, so the shelf never settles on the older read", async () => {
+  const later = [row("walden", "Walden"), row("emma", "Emma")];
+  let firstRead: ((books: LibraryBookRow[]) => void) | null = null;
+  app.native.answer("library_load", () =>
+    firstRead === null ? new Promise<LibraryBookRow[]>((resolve) => (firstRead = resolve)) : later,
+  );
+  app.native.answer("library_list_collections", []);
+  app.native.answer("library_books_needing_extraction", []);
+  // A change elsewhere also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.render(<Shelf />);
+  await wait(0);
+
+  // Something else changed the library while the first read was out.
+  await act(async () => emitAppEvent("library-changed", {}, "system"));
+  await act(async () => firstRead!([row("walden", "Walden")]));
+
+  expect(await app.screen.findByRole("button", { name: "Info about Emma" })).toBeDefined();
+  expect(app.native.callsTo("library_load")).toHaveLength(2);
 });

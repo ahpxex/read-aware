@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { hostShell } from "./environment";
 
 const previous = new Map<string, PropertyDescriptor | undefined>();
@@ -9,10 +10,15 @@ function setGlobal(name: string, value: unknown) {
 }
 
 function shell(tauri: boolean, userAgent: string, platform = "", maxTouchPoints = 0) {
-  // The bridge's presence is what `hostShell` detects, so the test sets the bare marker itself; no IPC is made.
-  setGlobal("window", tauri ? { __TAURI_INTERNALS__: {} } : {});
+  setGlobal("window", {});
   setGlobal("navigator", { userAgent, platform, maxTouchPoints });
-  return hostShell();
+  // In the desktop and mobile shells the native bridge is there; the test makes no call through it.
+  const native = tauri ? installNativeShell() : undefined;
+  try {
+    return hostShell();
+  } finally {
+    native?.restore();
+  }
 }
 
 afterEach(() => {

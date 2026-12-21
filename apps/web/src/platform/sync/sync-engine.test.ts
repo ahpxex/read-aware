@@ -82,6 +82,38 @@ describe("pull", () => {
     expect(consumer.applied.length).toBe(5);
   });
 
+  test("tells as each page lands, so a pull that fails on a later page has told of the first", async () => {
+    const relay = fakeRelay();
+    const producer = fakeDevice();
+    for (let i = 1; i <= 4; i += 1) producer.commitLocal(plain(`e${i}`, 2_000 + i, "device-b", `第${i}条`));
+    await engineFor(producer, relay).pushOnce();
+
+    const consumer = fakeDevice();
+    let pulls = 0;
+    const flaky: SyncRelayApi = {
+      ...relay,
+      async pullEvents(after, limit) {
+        pulls += 1;
+        if (pulls === 2) throw new TypeError("Load failed");
+        return relay.pullEvents(after, limit);
+      },
+    };
+    let landed = 0;
+    const engine = createSyncEngine({
+      store: consumer.store,
+      relay: flaky,
+      masterKey: () => key,
+      observe: () => {},
+      batchSize: 2,
+      onRemoteLanded: () => {
+        landed += 1;
+      },
+    });
+    await expect(engine.pullOnce()).rejects.toThrow("Load failed");
+    expect(consumer.applied.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(landed).toBe(1);
+  });
+
   test("a backlog behind the frontier stages later pages and replays once at the end", async () => {
     const relay = await realRelay();
     const producer = fakeDevice();

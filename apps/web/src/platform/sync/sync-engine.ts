@@ -428,6 +428,12 @@ export type SyncEngineOptions = {
   observe: (stamps: HlcStamp[]) => void;
   /** Called after every page/batch/blob with the cycle's running counters. */
   onProgress?: (progress: SyncCycleProgress) => void;
+  /**
+   * Called when other devices' changes reach this device's log during a cycle
+   * (a pulled page, a restored checkpoint), as each lands. The cycle may fail
+   * afterwards, so its outcome cannot be what tells the views to re-read.
+   */
+  onRemoteLanded?: () => void;
   /** Events per push batch / pull page. */
   batchSize?: number;
   /** The largest event record sent as is (tests shrink it; production
@@ -722,6 +728,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           }
           await store.setEventsCursor(page.next, maxStamp(page.events.map((e) => e.hlc)));
           merged += page.events.length;
+          options.onRemoteLanded?.();
           report({ phase: "pull", pulled: merged });
         }
         after = page.next;
@@ -857,6 +864,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       log.info(
         `bootstrapped from checkpoint ${info.blobKey} (frontier seq ${info.remoteSeq}, ${info.eventCount} events)`,
       );
+      options.onRemoteLanded?.();
       return "restored";
     } catch (error) {
       const code = errorCode(error);

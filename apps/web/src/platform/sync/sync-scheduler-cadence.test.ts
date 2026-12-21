@@ -121,6 +121,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
   const { toBase64 } = await import("../sync-envelope");
   const { transportAccountId } = await import("./transport-registry");
   const scheduler = await import("./sync-scheduler");
+  const { onAppEvent } = await import("../app-events");
 
   // ── Engine and relay stand-ins ─────────────────────────────────────────────
   let cycles = 0;
@@ -131,10 +132,18 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
   let moreBlobs = false;
   /** While set, a cycle (or push) waits here — a cycle "in flight". */
   let gate: Promise<void> | null = null;
-  spyOn(engineModule, "createSyncEngine").mockReturnValue({
+  /** A page of other devices' changes lands before the cycle fails. */
+  let landsBeforeFailing = false;
+  let engineOptions: Parameters<typeof engineModule.createSyncEngine>[0] | undefined;
+  spyOn(engineModule, "createSyncEngine").mockImplementation((options) => {
+    engineOptions = options;
+    return stubEngine;
+  });
+  const stubEngine = {
     async syncOnce() {
       cycles++;
       if (gate) await gate;
+      if (landsBeforeFailing) engineOptions?.onRemoteLanded?.();
       if (cycleFailure) throw cycleFailure;
       return {
         pulled: 0,
@@ -157,8 +166,8 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     async fetchBlob() {
       return "fetched";
     },
-  } as unknown as SyncEngine);
-  spyOn(dedupe, "reconcileDuplicateBooks").mockResolvedValue(0);
+  } as unknown as SyncEngine;
+  const reconciled = spyOn(dedupe, "reconcileDuplicateBooks").mockResolvedValue(0);
   spyOn(roaming, "refreshRoamingPreferences").mockResolvedValue(undefined);
   // By default the ticket never settles: tests that are not about the
   // doorbell keep it out of the way.
@@ -182,6 +191,7 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     cycles = 0;
     pushes = 0;
     cycleFailure = null;
+    landsBeforeFailing = false;
     uploadErrorCode = undefined;
     moreBlobs = false;
     gate = null;
@@ -624,6 +634,33 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       await settle();
       expect(cycles).toBe(2);
     } finally {
+      await stop();
+    }
+  });
+
+  test("a cycle that fails after other devices' changes landed still tells the shelf to re-read", async () => {
+    reset();
+    const shelf: string[] = [];
+    const stopListening = onAppEvent("library-changed", () => shelf.push("library-changed"));
+    const stop = await startRelay();
+    try {
+      await settle();
+      shelf.length = 0;
+      reconciled.mockClear();
+      // A page applied, then a later one fails: the next cycle has nothing
+      // left to pull for it, so this one must say so.
+      landsBeforeFailing = true;
+      cycleFailure = new TypeError("Load failed");
+      await expect(scheduler.syncNow()).rejects.toThrow("Load failed");
+      expect(reconciled).toHaveBeenCalledTimes(1);
+      expect(shelf).toEqual(["library-changed"]);
+      expect(scheduler.getSyncStatusSnapshot().state).toBe("error");
+      // A failure before anything landed tells nothing.
+      landsBeforeFailing = false;
+      await expect(scheduler.syncNow()).rejects.toThrow("Load failed");
+      expect(shelf).toEqual(["library-changed"]);
+    } finally {
+      stopListening();
       await stop();
     }
   });

@@ -221,6 +221,8 @@ onSyncTransportsChanged(() => transportSessions.refresh());
 let engine: SyncEngine | null = null;
 // SyncWorkGate serializes physical cycles and blob reads; detach the sink on settlement.
 let progressSink: ((progress: SyncCycleProgress) => void) | undefined;
+/** The running cycle's note that other devices' changes reached this device. */
+let landedSink: (() => void) | undefined;
 
 async function resolveEngine(): Promise<SyncEngine> {
   if (engine) return engine;
@@ -248,6 +250,7 @@ async function resolveEngine(): Promise<SyncEngine> {
     // Every page/batch/blob lands in the status snapshot, which is what the
     // header indicator and the Data & Sync panel subscribe to.
     onProgress: (progress) => progressSink?.(progress),
+    onRemoteLanded: () => landedSink?.(),
   });
   return engine;
 }
@@ -367,8 +370,32 @@ async function runAcceptedPush(): Promise<SyncCycleOutcome> {
   };
 }
 
+/**
+ * Other devices' changes reached this device's projections: tell what shows
+ * them. Merged events write projections straight through Rust, and nothing
+ * else tells the mounted UI. Duplicate records another device imported are
+ * collapsed first, so the reload paints the merged shelf, not a momentary
+ * duplicate. Mounted conversations re-read too: their save path diffs the
+ * in-memory transcript, and a stale one would keep hiding (though never
+ * deleting — see ai_chat_commit) freshly merged peer messages. Roamed
+ * preferences (theme, typography) are re-overlaid onto KV and announced.
+ */
+async function announceLanded(origin: DomainActor): Promise<void> {
+  await reconcileDuplicateBooks();
+  emitAppEvent("library-changed", {}, origin);
+  emitAppEvent("conversations-changed", {}, origin);
+  await refreshRoamingPreferences(origin);
+}
+
 async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> {
   progressSink = (progress) => setStatus({ progress }, origin);
+  // Pages commit one by one: a cycle that fails after one landed (a later
+  // page, the push it rethrows, the checkpoint) has still changed what the
+  // views show, and the next cycle has nothing left to pull for it.
+  let landed = false;
+  landedSink = () => {
+    landed = true;
+  };
   // Denominators first: what the outbox holds now is what this cycle's push
   // and blob phases will work through. Best-effort — without them the ring
   // just stays indeterminate.
@@ -402,24 +429,21 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
   );
   try {
     await flushRestoredCredentialPublications();
-    const outcome = await (await resolveEngine()).syncOnce();
-    const { pulled, pushed, blobs, bootstrapped } = outcome;
-    if (pulled > 0 || bootstrapped) {
-      // Another device may have imported content this shelf already holds —
-      // collapse same-sha records BEFORE announcing, so the reload that
-      // follows paints the merged shelf, not a momentary duplicate.
-      await reconcileDuplicateBooks();
-      // Merged events write projections straight through Rust — nothing else
-      // tells the mounted UI. The shelf already reloads on this event.
-      emitAppEvent("library-changed", {}, origin);
-      // Mounted conversations must re-read too: their save path diffs the
-      // in-memory transcript, and a stale one would keep hiding (though never
-      // deleting — see ai_chat_commit) freshly merged peer messages.
-      emitAppEvent("conversations-changed", {}, origin);
-      // Roamed preferences (theme, typography) follow the same wake-up:
-      // re-overlay the projection onto KV and announce what moved.
-      await refreshRoamingPreferences(origin);
+    let outcome: SyncCycleOutcome;
+    try {
+      outcome = await (await resolveEngine()).syncOnce();
+    } catch (error) {
+      if (landed) {
+        // The cycle's own failure is what its caller reports; this only
+        // keeps what did land from staying invisible.
+        await announceLanded(origin).catch((announceError: unknown) =>
+          log.warn("could not show the changes a failed sync brought in", announceError),
+        );
+      }
+      throw error;
     }
+    const { pulled, pushed, blobs, bootstrapped } = outcome;
+    if (landed || pulled > 0 || bootstrapped) await announceLanded(origin);
     setStatus(
       {
         state: outcome.uploadErrorCode ? "error" : "idle",
@@ -442,6 +466,7 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
     return outcome;
   } finally {
     progressSink = undefined;
+    landedSink = undefined;
   }
 }
 

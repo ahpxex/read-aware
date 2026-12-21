@@ -575,6 +575,23 @@ export async function realRelay(options: RealRelayOptions = {}) {
       );
       if (!response.ok) throw new Error(`the tier change answered ${response.status}`);
     },
+    /**
+     * The relay client one run of the app builds over this device's session.
+     * Once `alive()` turns false it starts no request: a process that died
+     * sends nothing new, though a request already on the wire may still land.
+     */
+    clientFor(alive: () => boolean) {
+      const guarded = ((input: RequestInfo | URL, init?: RequestInit) =>
+        alive()
+          ? network.fetch(input, init)
+          : Promise.reject(new Error("the process that would send this request is gone"))) as typeof fetch;
+      return createRelayClient({
+        baseUrl: RELAY_URL,
+        session: () => session,
+        fetchFn: guarded,
+        timeouts: options.timeouts,
+      });
+    },
     /** Sign in again (the user reconnects): a fresh session for the same account. */
     async signInAgain() {
       session = (await signIn(harness, email)).session;

@@ -144,14 +144,20 @@ export function webdavFolder() {
     network,
     /**
      * A device's relay port: a fresh feed over the device's persisted
-     * journal (`store`) — what the host builds after every restart.
+     * journal (`store`) — what the host builds after every restart. Once
+     * `alive()` turns false it starts no request: a process that died sends
+     * nothing new, though a request already on the wire may still land.
      */
-    device(deviceId: string, store: TransportFeedStore = journalStore(), now?: () => number) {
+    device(deviceId: string, store: TransportFeedStore = journalStore(), now?: () => number, alive = () => true) {
+      const fetchFn: WebdavFetch = (url, init) =>
+        alive()
+          ? network.fetchFn(url, init)
+          : Promise.reject(new Error("the process that would send this request is gone"));
       const client = createWebdavClient({
         baseUrl: DAV_BASE,
         username: "reader",
         password: "s3cret",
-        fetchFn: network.fetchFn,
+        fetchFn,
         // Generous: a model-based suite holds requests while it interleaves.
         timeoutMs: 600_000,
       });

@@ -292,6 +292,9 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
 
   async function attach(device: Device) {
     const dev = device.index;
+    // This run of the app: once its process dies it starts no new request.
+    const incarnation = device.model.alive;
+    const alive = () => device.model.alive === incarnation;
     if (primary) {
       const session = device.session ?? (dev === 0 ? primary : await anotherDevice(primary));
       device.session = session;
@@ -314,11 +317,11 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
         const fate = await hold(dev, label);
         return fate ? relayFault(fate, route.method) : null;
       };
-      device.relay = session;
+      device.relay = session.clientFor(alive);
     } else if (folder) {
-      device.relay = folder.device(device.model.deviceId, device.journal, () => now);
+      device.relay = folder.device(device.model.deviceId, device.journal, () => now, alive);
     }
-    device.incarnation = device.model.alive;
+    device.incarnation = incarnation;
     device.engine = createSyncEngine({
       store: device.model.handle(),
       relay: device.relay,

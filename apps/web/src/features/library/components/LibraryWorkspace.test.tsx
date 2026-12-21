@@ -6,6 +6,7 @@
  * (`library_load`, `library_list_collections`, `commit_events`, …).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { wait } from "@read-aware/ui/testing";
 import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
@@ -116,4 +117,38 @@ test("a library the store cannot read is an error with a retry, never the empty 
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(await app.screen.findByRole("button", { name: "Info about Walden" })).toBeDefined();
   expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+/** The events each `commit_events` call carried, in order. */
+function committed() {
+  const commits = app.native.callsTo("commit_events") as Array<{ events: Array<{ type: string; payload: unknown }> }>;
+  return commits.flatMap((commit) => commit.events.map((event) => [event.type, event.payload]));
+}
+
+test("a removed book whose file stays behind leaves the shelf and says the cleanup, not the removal, failed", async () => {
+  const store = storeLibrary([row("walden", "Walden")]);
+  await app.render(<Shelf />);
+  await app.user.click(await app.screen.findByRole("button", { name: "Remove Walden" }));
+  expect(app.screen.getByRole("dialog", { name: "Remove book?" })).toBeDefined();
+
+  app.native.answer("commit_events", () => {
+    store.books = [];
+    return { appended: 1, applied: 1 };
+  });
+  app.native.fail("library_release_book_files", "fs/permission", "Operation not permitted (os error 1)");
+  app.native.answer("book_text_remove", null);
+  // Every library change also reloads the app's reading time (state/ui.ts).
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+
+  expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]);
+  // The book is gone: what failed is the cleanup after it, and the toast says that.
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The books were removed, but local file cleanup did not finish.");
+  expect(toast.textContent).not.toContain("permission");
+  expect(toast.textContent).not.toContain("os error");
+  expect(app.screen.queryByRole("button", { name: "Info about Walden" })).toBeNull();
+  // Its extracted text goes with it, once.
+  await wait(0);
+  expect(app.native.callsTo("book_text_remove")).toEqual([{ bookId: "walden" }]);
 });

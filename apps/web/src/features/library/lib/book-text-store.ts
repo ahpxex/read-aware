@@ -224,6 +224,3 @@ export const ensureBookTextExtracted = async (
   preopened?: FoliateBook,
   origin?: DomainActor,
 ): Promise<readonly ChapterMeta[]> => (await repository.ensure(bookId, !!preopened, origin))?.chapters ?? [];
-export async function deleteBookText(bookIds: string[]): Promise<void> {
-  for (const bookId of bookIds) await repository.remove(bookId);
-}

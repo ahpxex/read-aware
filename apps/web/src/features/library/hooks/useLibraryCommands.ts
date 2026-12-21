@@ -2,8 +2,6 @@ import { useCallback } from "react";
 import { useSetAtom } from "jotai";
 import { AppError } from "@read-aware/core";
 import { userDomain } from "@/domain";
-import { createLogger } from "@/platform/logger";
-import { deleteBookText } from "../lib/book-text-store";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
 import {
   libraryBooksAtom,
@@ -13,8 +11,6 @@ import {
   removeBooks,
   sortCollections,
 } from "../state/library-store";
-
-const log = createLogger("library");
 
 type LibraryCommandOptions = {
   reportError: (error: unknown) => void;
@@ -136,19 +132,16 @@ export function useLibraryCommands({ reportError, reload }: LibraryCommandOption
   const removeBooksById = useCallback(
     (ids: string[]) => {
       if (ids.length === 0) return;
-      const remove =
-        ids.length === 1
-          ? userDomain.library.commands.books.remove(ids[0]!)
-          : userDomain.library.commands.books.removeMany(ids);
-      void remove
+      // One book or many, the removal's receipt tells a removal that failed
+      // from a committed one whose file release did not finish; the
+      // single-book command throws for both. Each book's extracted text goes
+      // with it on `book-removed` (book-text-store.ts), whichever path removed it.
+      void userDomain.library.commands.books
+        .removeMany(ids)
         .then((receipt) => {
           setBooks((current) => removeBooks(current, ids));
-          if (receipt && receipt.files.status === "pending")
+          if (receipt.files.status === "pending")
             reportError(new AppError("library/removal-cleanup-pending", "Books removed; local files need cleanup"));
-          // Best-effort: a failure strands orphaned full-text rows, not user data.
-          void deleteBookText(ids).catch((error: unknown) => {
-            log.warn("full-text cleanup failed after book removal", error);
-          });
         })
         .catch(reportError);
     },

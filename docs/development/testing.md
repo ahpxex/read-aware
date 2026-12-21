@@ -119,6 +119,15 @@ cd apps/web && bun test
 
 `bun run lint` 里的 `scripts/check-native-stand-ins.ts` 拒绝上面这些手写替身。例外只有本身就是替身或不在 `bun test` 里跑的文件，在脚本的 `ALLOWED` 里写明原因：原生端替身自己、智能体评测用的无头应用（`tests/headless/shell.ts`）、真实浏览器里的阅读器运行时测试（`tests/runtime/harness.ts`）。
 
+### 同步界面：真实的中继，同步存储是替身
+
+账户页、Data & Sync、标题栏的同步标记这类界面，集成测试让应用自己的调度器、同步引擎和中继客户端照常运行，不替换它们，也不直接设置调度器的状态。替身只在两条边界上：
+
+- `tests/helpers/sync-relay.ts` 的 `installRelay(config)` 把中继自己的路由（`apps/relay`，经 `apps/relay/test/harness.ts` 跑在 bun:sqlite 上的真实 SQL）装在 `fetch` 后面。账户、套餐、设备列表、邮箱里的事件、被登出的会话收到的 401、满了的配额，都是中继自己的回答；`config` 可以收紧它的限额（如 `maxAccountEvents`）。中继以外的请求让测试失败。进程内的路由给不了的由测试说明：`fault(route, …)` 是断网、服务器出错或限流、别的服务占了这个地址；`hold(route)` 让一个请求停在路上，测试借此看到运行到一半的同步；`ring()` 是另一台设备写入后响起的门铃。`peer(email)` 是同一账户的另一台设备，它经中继的 HTTP 接口设置口令、推送加密事件、登出设备。
+- `tests/helpers/sync-device.ts` 的 `installSyncDevice(app.native)` 有状态地回答同步用到的原生命令：同步档案、凭据、游标、待发送的事件，以及收到的远端事件（`applied`）。`signedInAs(peer, session)` 让这台设备像上次启动时那样已登录，`boot()` 启动调度器，`stop()` 停下并等正在跑的同步结束。
+
+测试结束时先 `relay.releaseHolds()`，再 `device.stop()`，最后 `relay.restore()`：一个没放行的请求会让设备停不下来。例子见 `apps/web/src/features/settings/sections/AccountPanel.integration.test.tsx` 和 `SyncGroup.integration.test.tsx`。
+
 ## 升级测试：发布过的版本写的库
 
 用户可能从任何一个发布版直接升到当前版本，一次启动跑完中间所有迁移。`crates/store/tests/upgrade/fixtures/<tag>/` 里每个目录是一个发布版用**它自己的代码**写出的库（`library/`：`read-aware.db` 和它引用的 blob 文件）和 `manifest.json`（那个版本通过自己的读接口读回来的内容）。数据覆盖多种格式的书、阅读进度和时长、划线笔记、书签、书单、标签和元数据编辑、AI 对话（含清空和出错的回合）、记忆和画像、设置、插件数据、虚拟书、提醒，以及删除和改过的条目。

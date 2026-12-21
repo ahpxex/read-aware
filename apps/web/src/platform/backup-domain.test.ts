@@ -1,16 +1,20 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_DOMAIN_PROOF === "1") {
   type Pending = { command: string; args: any; resolve(value?: unknown): void; reject(error: unknown): void };
-  const pending: Pending[] = [],
-    calls: string[] = [];
+  const pending: Pending[] = [];
   const holds = new Set<string>();
   const credentialObligations = new Set<string>();
   const summary: string | null = "before";
   const revision = `profile2:${"a".repeat(64)}`;
-  const native = async (command: string, args: any): Promise<unknown> => {
-    calls.push(command);
-    if (holds.has(command))
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  // A held command waits for the test to settle it; otherwise it answers at once.
+  const serve = (command: string, answer: (args: any) => unknown = () => null) =>
+    native.answer(command, (args: any) => {
+      if (!holds.has(command)) return answer(args);
       return new Promise((resolve, reject) =>
         pending.push({
           command,
@@ -35,46 +39,46 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
           reject,
         }),
       );
-    if (command === "local_device_get") return { deviceId: "domain-proof", lastHlcWallMs: null, lastHlcCounter: null };
-    if (command === "profile_initialize") return { migrated: false, snapshot: { summary, revision } };
-    if (command === "profile_inspect") return { summary, revision };
-    if (command === "commit_events") return { appended: args.events.length, applied: args.events.length };
-    if (command === "restored_credentials_pending") return [...credentialObligations];
-    if (["secret_keys", "reading_sessions_pending"].includes(command)) return [];
-    if (command === "backup_close_reading_sessions") return [];
-    if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
-    if (command === "backup_export_sources") return [];
-    if (command === "backup_export_capture") return { taskId: args.taskId, format: 2 };
-    if (command === "backup_export_write") return true;
-    if (command === "plugin:dialog|open") return "/synthetic/source.age";
-    if (command === "backup_import_open")
-      return {
-        taskId: args.taskId,
-        format: 2,
-        schemaVersion: 1,
-        tables: {},
-        events: 0,
-        blobs: 0,
-        credentials: 0,
-        pluginPrograms: 0,
-      };
-    if (command === "backup_import_plan")
-      return {
-        taskId: args.taskId,
-        newEvents: 0,
-        existingEvents: 0,
-        conflictingEvents: 0,
-        tables: {},
-        files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
-        pluginPrograms: 0,
-      };
-    return undefined;
-  };
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: { __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 } },
-  });
+    });
+  serve("local_device_get", () => ({ deviceId: "domain-proof", lastHlcWallMs: null, lastHlcCounter: null }));
+  serve("profile_initialize", () => ({ migrated: false, snapshot: { summary, revision } }));
+  serve("profile_inspect", () => ({ summary, revision }));
+  serve("commit_events", (args) => ({ appended: args.events.length, applied: args.events.length }));
+  serve("restored_credentials_pending", () => [...credentialObligations]);
+  serve("restored_credentials_publish");
+  serve("secret_keys", () => []);
+  serve("secret_set");
+  serve("set_kv_batch");
+  serve("entity_commit");
+  serve("reading_sessions_pending", () => []);
+  serve("backup_close_reading_sessions", () => []);
+  serve("backup_export_choose_destination", () => "/synthetic/backup.age");
+  serve("backup_export_sources", () => []);
+  serve("backup_export_capture", (args) => ({ taskId: args.taskId, format: 2 }));
+  serve("backup_export_write", () => true);
+  serve("backup_export_cancel");
+  serve("plugin:dialog|open", () => "/synthetic/source.age");
+  serve("backup_import_open", (args) => ({
+    taskId: args.taskId,
+    format: 2,
+    schemaVersion: 1,
+    tables: {},
+    events: 0,
+    blobs: 0,
+    credentials: 0,
+    pluginPrograms: 0,
+  }));
+  serve("backup_import_plan", (args) => ({
+    taskId: args.taskId,
+    newEvents: 0,
+    existingEvents: 0,
+    conflictingEvents: 0,
+    tables: {},
+    files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
+    pluginPrograms: 0,
+  }));
+  serve("backup_import_apply");
+  serve("backup_import_cancel");
   const { withDomainBackup } = await import("./domain-write-gate");
   const events = await import("./domain-events");
   const kv = await import("./local-store");
@@ -193,7 +197,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
     try {
       while (!pending.some((item) => item.command === "backup_export_capture")) await tick();
       capture = take("backup_export_capture");
-      const before = calls.length;
+      const before = native.calls.length;
       for (const origin of ["user", "agent", "plugin:writer"] as const) {
         await expect(
           events.commitDomainEvents({ type: "book.starred", payload: { bookId: "b", starred: true }, origin }),
@@ -241,7 +245,7 @@ if (process.env.BACKUP_DOMAIN_PROOF === "1") {
       await tick();
       expect(settingMirror).toBe('{"theme":"dark"}');
       // Rejected admissions only log; no domain, KV or credential IPC is dispatched.
-      expect(calls.slice(before).filter((command) => command !== "plugin:log|log")).toEqual([]);
+      expect(native.calls.slice(before)).toEqual([]);
       expect(kv.localKV.getItem("read-aware-app-settings")).toBe('{"theme":"dark"}');
       expect(secrets.getSecret("ai-api-key.proof")).toBe("synthetic");
       expect(failures).toEqual([

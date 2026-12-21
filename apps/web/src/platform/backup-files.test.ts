@@ -1,36 +1,40 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_FILES_PROOF === "1") {
-  type Call = { command: string; args: any; options?: any };
-  type Pending = Call & { resolve(value?: unknown): void; reject(error: unknown): void };
-  const calls: Call[] = [],
-    pending: Pending[] = [],
+  type Pending = { command: string; args: any; resolve(value?: unknown): void; reject(error: unknown): void };
+  const pending: Pending[] = [],
     holds = new Set<string>();
   const receipt = { sha256: "a".repeat(64), byteSize: 7 };
-  let failChunk = false;
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        async invoke(command: string, args: any, options?: any) {
-          calls.push({ command, args, options });
-          if (holds.has(command))
-            return new Promise((resolve, reject) => pending.push({ command, args, options, resolve, reject }));
-          if (failChunk && ["blob_write_chunk", "blob_write_chunk_raw"].includes(command))
-            throw { code: "db/locked", message: "synthetic chunk failure" };
-          if (["put_blob", "blob_write_commit", "blob_download_commit"].includes(command)) return receipt;
-          if (command === "blob_download_open") return { token: "download-token", nextPart: 0 };
-          if (command === "local_device_get")
-            return { deviceId: "files-proof", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "commit_events") return { appended: args.events.length, applied: args.events.length };
-          if (["ai_chat_load", "reading_sessions_pending", "restored_credentials_pending"].includes(command)) return [];
-          if (command === "backup_close_reading_sessions") return [];
-          return undefined;
-        },
-      },
-    },
-  });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  // A held command waits for the test to settle it; otherwise it answers at once.
+  const serve = (command: string, answer: (args: any) => unknown = () => null) =>
+    native.answer(command, (args: any) =>
+      holds.has(command)
+        ? new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }))
+        : answer(args),
+    );
+  const CHUNKS = ["blob_write_chunk", "blob_write_chunk_raw"];
+  for (const command of ["put_blob", "blob_write_commit", "blob_download_commit"]) serve(command, () => receipt);
+  for (const command of [
+    "blob_write_open",
+    ...CHUNKS,
+    "blob_write_abort",
+    "blob_download_append",
+    "blob_download_append_raw",
+    "blob_download_seal_part",
+    "delete_blob",
+  ])
+    serve(command);
+  serve("blob_download_open", () => ({ token: "download-token", nextPart: 0 }));
+  serve("local_device_get", () => ({ deviceId: "files-proof", lastHlcWallMs: null, lastHlcCounter: null }));
+  serve("commit_events", (args) => ({ appended: args.events.length, applied: args.events.length }));
+  for (const command of ["ai_chat_load", "reading_sessions_pending", "restored_credentials_pending"])
+    serve(command, () => []);
+  serve("ai_chat_commit");
+  serve("backup_close_reading_sessions", () => []);
   const blobs = await import("./blob-store"),
     environment = await import("./environment");
   const { withDomainBackup } = await import("./domain-write-gate");
@@ -71,7 +75,7 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
     async (mobileMode) => {
       const mobile = spyOn(environment, "isMobileOS").mockReturnValue(mobileMode);
       holds.add("blob_write_abort");
-      failChunk = true;
+      for (const command of CHUNKS) native.fail(command, "db/locked", "synthetic chunk failure");
       let ended = false,
         captured = false;
       const write = blobs.putDesktopBlob("bookfile:failed", new Uint8Array(9 * 1024 * 1024)).catch((error) => {
@@ -88,7 +92,7 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
       expect(await write).toMatchObject({ code: "db/locked" });
       await backup;
       expect(captured).toBe(true);
-      failChunk = false;
+      for (const command of CHUNKS) serve(command);
       holds.clear();
       mobile.mockRestore();
     },
@@ -100,8 +104,8 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
       const mobile = spyOn(environment, "isMobileOS").mockReturnValue(mobileMode);
       const download = await blobs.openDesktopBlobDownload("bookfile:incremental", 1);
       await download.appendPart(0, new Uint8Array([1, 2, 3]));
-      expect(calls.at(-2)?.command).toBe(mobileMode ? "blob_download_append" : "blob_download_append_raw");
-      expect(calls.at(-1)).toMatchObject({
+      expect(native.calls.at(-2)?.command).toBe(mobileMode ? "blob_download_append" : "blob_download_append_raw");
+      expect(native.calls.at(-1)).toMatchObject({
         command: "blob_download_seal_part",
         args: { key: "bookfile:incremental", token: "download-token", index: 0 },
       });
@@ -125,7 +129,7 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
     const download = await blobs.openDesktopBlobDownload("bookfile:stream", 2);
     await download.appendPart(0, new Uint8Array([1, 2]));
     await withDomainBackup(async () => {
-      const before = calls.length;
+      const before = native.calls.length;
       for (const run of [
         () => blobs.putDesktopBlob("booktext:new", new Uint8Array([1])),
         () => blobs.deleteDesktopBlob("bookfile:old"),
@@ -134,13 +138,13 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
       ]) {
         await expect(run()).rejects.toMatchObject({ code: "backup/busy" });
       }
-      expect(calls).toHaveLength(before);
+      expect(native.calls).toHaveLength(before);
       // Staged parts live outside the library, so a capture does not stop them.
       await download.appendPart(1, new Uint8Array([3]));
-      expect(calls.at(-1)?.command).toBe("blob_download_seal_part");
+      expect(native.calls.at(-1)?.command).toBe("blob_download_seal_part");
     });
     await blobs.deleteDesktopBlob("bookfile:old");
-    expect(calls.at(-1)?.command).toBe("delete_blob");
+    expect(native.calls.at(-1)?.command).toBe("delete_blob");
   });
 
   test("a chat save captures one candidate and drains its events with their presentation state", async () => {
@@ -183,11 +187,11 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
     await backup;
     holds.clear();
     await withDomainBackup(async () => {
-      const before = calls.length;
+      const before = native.calls.length;
       // Existing IDs produce no new events: presentation-only saves still fence.
       await expect(saveConversation(conversationId, messages)).rejects.toMatchObject({ code: "backup/busy" });
       await expect(clearConversation(conversationId)).rejects.toMatchObject({ code: "backup/busy" });
-      expect(calls).toHaveLength(before);
+      expect(native.calls).toHaveLength(before);
     });
     holds.add("commit_events");
     const clear = clearConversation(conversationId);

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { AppError, type BackupReceipt } from "@read-aware/core";
 import { initI18n } from "@/i18n";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { hostMaintenance } from "@/services/maintenance";
 import { workspace } from "@/services/workspace";
 import * as fullImport from "../lib/full-backup-import";
@@ -146,16 +147,9 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
         await tick();
       });
     };
+    const native = installNativeShell().answer("plugin:app|version", "1.0.0");
     try {
       await initI18n("en");
-      Object.assign(dom.window, {
-        __TAURI_INTERNALS__: {
-          invoke: async (command: string) => {
-            if (command === "plugin:app|version") return "1.0.0";
-            throw new Error("Unexpected native command " + command);
-          },
-        },
-      });
       await act(async () => {
         root.render(
           <StrictMode>
@@ -415,6 +409,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       });
       controls.forEach((off) => off());
       mocks.forEach((mock) => mock.mockRestore());
+      native.restore();
       dom.window.close();
       for (const [key, descriptor] of saved) {
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);

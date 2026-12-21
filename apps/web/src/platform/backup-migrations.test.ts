@@ -1,10 +1,9 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
-  type Call = { command: string; args: any };
-  type Pending = Call & { resolve(value?: unknown): void; reject(error: unknown): void };
-  const calls: Call[] = [],
-    pending: Pending[] = [],
+  type Pending = { command: string; args: any; resolve(value?: unknown): void; reject(error: unknown): void };
+  const pending: Pending[] = [],
     holds = new Set<string>();
   const legacy = new Map<string, string>();
   let memoryRows: unknown[] | undefined,
@@ -57,22 +56,29 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
       },
     },
   });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        async invoke(command: string, args: any) {
-          calls.push({ command, args });
-          if (holds.has(command) || (command === "set_kv" && holds.has(args.key)))
-            return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
-          if (command === "reading_time_load") return { totals: [], daily: [], hourly: [] };
-          if (command === "reading_sessions_pending") return [];
-          if (command === "vocabulary_migrate_to_plugin_documents") return 0;
-          return undefined;
-        },
-      },
-    },
-  });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  // A held command (or a held key's set_kv) waits for the test to settle it; otherwise it answers at once.
+  const serve = (command: string, answer: unknown = null) =>
+    native.answer(command, (args: any) =>
+      holds.has(command) || (command === "set_kv" && holds.has(args.key))
+        ? new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }))
+        : answer,
+    );
+  for (const command of [
+    "secret_set",
+    "set_kv",
+    "delete_kv",
+    "ai_chat_replace",
+    "memory_put",
+    "plugin_docs_put",
+    "reading_time_import",
+    "wipe_all_data",
+  ])
+    serve(command);
+  serve("reading_time_load", { totals: [], daily: [], hourly: [] });
+  serve("reading_sessions_pending", []);
+  serve("vocabulary_migrate_to_plugin_documents", 0);
   const migration = await import("./desktop-import");
   const { hydrateInterimProjections } = await import("./interim-projections");
   const { withDomainBackup } = await import("./domain-write-gate");
@@ -90,7 +96,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
   test("capture rejects legacy import entrypoints before source reads or native writes", async () => {
     const cleared: string[] = [];
     await withDomainBackup(async () => {
-      const before = calls.length;
+      const before = native.calls.length;
       for (const action of [
         migration.importDesktopDataIntoSqlite,
         migration.importWebviewMemoriesIntoSqlite,
@@ -105,7 +111,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
       ]) {
         await expect(action()).rejects.toMatchObject({ code: "backup/busy" });
       }
-      expect(calls).toHaveLength(before);
+      expect(native.calls).toHaveLength(before);
       expect(cleared).toEqual([]);
     });
   });
@@ -125,7 +131,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
     expect(await work).toMatchObject({ code: "db/locked" });
     await backup;
     expect(legacy.get("read-aware-ai-key")).toBe("legacy-copy");
-    expect(calls.some((call) => call.command === "set_kv" && call.args.key === flag)).toBe(false);
+    expect(native.callsTo("set_kv").some((args: any) => args.key === flag)).toBe(false);
     holds.clear();
     holds.add(flag);
     const retry = migration.importDesktopDataIntoSqlite();
@@ -238,9 +244,9 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
       await backup;
       expect(legacyClears).toBe(1);
       holds.clear();
-      const before = calls.length;
+      const before = native.calls.length;
       await expect(deleteAllData()).rejects.toMatchObject({ code: "backup/busy" });
-      expect(calls).toHaveLength(before);
+      expect(native.calls).toHaveLength(before);
       expect(legacyClears).toBe(1);
       await expect(withDomainBackup(async () => {})).rejects.toMatchObject({ code: "backup/busy" });
     } finally {

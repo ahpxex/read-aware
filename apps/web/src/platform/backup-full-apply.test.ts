@@ -1,9 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 const scenarios = ["reviewed", "committed", "backup/changed", "backup/recovery-required"] as const;
 const scenario = process.env.FULL_APPLY_PROOF as (typeof scenarios)[number] | undefined;
 if (scenario) {
-  const { AppError } = await import("@read-aware/core");
   const entered = Promise.withResolvers<void>(),
     release = Promise.withResolvers<void>();
   const receipt = (taskId: string) => ({
@@ -19,57 +19,47 @@ if (scenario) {
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      setTimeout,
-      clearTimeout,
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: {
-        transformCallback: () => 1,
-        invoke: async (command: string, args: any) => {
-          if (command === "plugin:dialog|open") return "/synthetic/source.age";
-          if (command === "backup_import_open")
-            return {
-              taskId: args.taskId,
-              format: 2,
-              schemaVersion: 1,
-              tables: {},
-              events: 0,
-              blobs: 0,
-              credentials: 0,
-              pluginPrograms: 0,
-            };
-          if (command === "backup_import_plan")
-            return {
-              taskId: args.taskId,
-              newEvents: 0,
-              existingEvents: 0,
-              conflictingEvents: 0,
-              tables: {},
-              files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
-              pluginPrograms: 0,
-            };
-          if (command === "backup_import_apply") {
-            entered.resolve();
-            await release.promise;
-            if (scenario !== "committed") throw new AppError(scenario!, "Synthetic restore failure");
-            return receipt(args.taskId);
-          }
-          if (command === "local_device_get")
-            return { deviceId: "apply-proof", lastHlcWallMs: null, lastHlcCounter: null };
-          if (
-            [
-              "reading_sessions_pending",
-              "backup_close_reading_sessions",
-              "secret_keys",
-              "restored_credentials_pending",
-            ].includes(command)
-          )
-            return [];
-        },
-      },
-    },
+    writable: true,
+    value: { crypto, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell()
+    .answer("plugin:dialog|open", "/synthetic/source.age")
+    .answer("backup_import_open", (args: any) => ({
+      taskId: args.taskId,
+      format: 2,
+      schemaVersion: 1,
+      tables: {},
+      events: 0,
+      blobs: 0,
+      credentials: 0,
+      pluginPrograms: 0,
+    }))
+    .answer("backup_import_plan", (args: any) => ({
+      taskId: args.taskId,
+      newEvents: 0,
+      existingEvents: 0,
+      conflictingEvents: 0,
+      tables: {},
+      files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
+      pluginPrograms: 0,
+    }))
+    .answer("backup_import_apply", async (args: any) => {
+      entered.resolve();
+      await release.promise;
+      // The native side's own failure, as the Rust command sends it.
+      if (scenario !== "committed") throw { code: scenario, message: "Synthetic restore failure" };
+      return receipt(args.taskId);
+    })
+    .answer("backup_import_cancel", null)
+    .answer("local_device_get", { deviceId: "apply-proof", lastHlcWallMs: null, lastHlcCounter: null });
+  for (const command of [
+    "reading_sessions_pending",
+    "backup_close_reading_sessions",
+    "secret_keys",
+    "restored_credentials_pending",
+  ])
+    native.answer(command, []);
+  afterAll(() => native.restore());
   const { prepareFullBackupImport } = await import("../features/settings/lib/full-backup-import");
   const { runDomainWrite } = await import("./domain-write-gate");
   const request = { files: {}, programs: {}, programResults: {}, credentials: {} };

@@ -1,39 +1,32 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_SCHEDULES_PROOF === "1") {
   let capture: Promise<void> | undefined;
-  const native = async (command: string, args: any): Promise<unknown> => {
-    if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
-    if (command === "backup_export_capture") {
-      await capture;
-      return { taskId: args.taskId, format: 2 };
-    }
-    if (command === "local_device_get")
-      return { deviceId: "schedule-proof", lastHlcWallMs: null, lastHlcCounter: null };
-    if (command === "backup_export_write") return true;
-    if (
-      [
-        "backup_export_sources",
-        "reading_sessions_pending",
-        "backup_close_reading_sessions",
-        "secret_keys",
-        "restored_credentials_pending",
-      ].includes(command)
-    )
-      return [];
-    return undefined;
-  };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      setTimeout,
-      clearTimeout,
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 },
-    },
+    writable: true,
+    value: { crypto, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell()
+    .answer("backup_export_choose_destination", "/synthetic/backup.age")
+    .answer("backup_export_capture", async (args: any) => {
+      await capture;
+      return { taskId: args.taskId, format: 2 };
+    })
+    .answer("local_device_get", { deviceId: "schedule-proof", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("backup_export_write", true)
+    .answer("backup_export_cancel", null);
+  for (const command of [
+    "backup_export_sources",
+    "reading_sessions_pending",
+    "backup_close_reading_sessions",
+    "secret_keys",
+    "restored_credentials_pending",
+  ])
+    native.answer(command, []);
+  afterAll(() => native.restore());
   const kv = await import("@/platform/local-store");
   const { pluginSchedules } = await import("@/features/plugins/runtime/plugin-scheduler");
   const { exportFullBackup } = await import("./full-backup-export");

@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_READING_PROOF === "1") {
   const bucket = {
@@ -21,84 +22,98 @@ if (process.env.BACKUP_READING_PROOF === "1") {
   let closeGate: Promise<void> | undefined;
   const writes: string[] = [];
   let physicalIo: ((command: string) => Promise<void>) | undefined;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        transformCallback: () => 1,
-        invoke: async (command: string, args: any) => {
-          if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
-          if (command === "plugin:dialog|open") return "/synthetic/source.age";
-          if (command === "backup_export_sources") return [];
-          if (command === "backup_import_open")
-            return {
-              taskId: args.taskId,
-              format: 2,
-              schemaVersion: 1,
-              tables: {},
-              events: 0,
-              blobs: 0,
-              credentials: 0,
-              pluginPrograms: 0,
-            };
-          if (command === "backup_export_capture") {
-            await physicalIo?.(command);
-            return { taskId: args.taskId, format: 2 };
-          }
-          if (command === "backup_import_plan") {
-            await physicalIo?.(command);
-            return {
-              taskId: args.taskId,
-              newEvents: 0,
-              existingEvents: 0,
-              conflictingEvents: 0,
-              tables: {},
-              files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
-              pluginPrograms: 0,
-            };
-          }
-          if (command === "reading_session_accrue" || command === "reading_session_position") {
-            writes.push(command);
-            let row = pending.find((row) => row.bookId === args.bookId);
-            if (!row) {
-              row = { ...bucket, bookId: args.bookId, ms: 0, startedAt: args.atEpochMs, lastAt: args.atEpochMs };
-              pending.push(row);
-            }
-            if (command === "reading_session_accrue") row.ms += args.deltaMs;
-            else Object.assign(row, { progress: args.progress, positionAt: args.atEpochMs });
-            return row;
-          }
-          if (command === "reading_session_flush") {
-            pending = [];
-            return { appended: args.events.length, applied: args.events.length };
-          }
-          if (command === "reading_sessions_pending") return pending.map((value) => ({ ...value }));
-          if (command === "local_device_get")
-            return { deviceId: "reading-proof", lastHlcWallMs: frontier, lastHlcCounter: 10 };
-          if (command === "backup_close_reading_sessions") {
-            closes++;
-            await closeGate;
-            requests.push(args.events);
-            for (const event of args.events) {
-              expect(event.hlc.wallMs >= frontier).toBe(true);
-              expect(event.origin).toBe("system");
-            }
-            if (failure && failuresLeft-- > 0) {
-              frontier += 1000;
-              pending = pending.map((value) => ({ ...value, ms: value.ms + 5 }));
-              throw { code: failure, message: "synthetic failure" };
-            }
-            pending = [];
-            return args.events.map((event: any) => ({
-              ...event,
-              payload: { ...event.payload, ms: 37, endedAt: 1037 },
-            }));
-          }
-          return undefined;
-        },
-      },
-    },
-  });
+  // The native side of reading sessions and backup tasks; each command below is answered by it.
+  const host = async (command: string, args: any): Promise<unknown> => {
+    if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
+    if (command === "plugin:dialog|open") return "/synthetic/source.age";
+    if (command === "backup_export_sources") return [];
+    if (command === "backup_import_open")
+      return {
+        taskId: args.taskId,
+        format: 2,
+        schemaVersion: 1,
+        tables: {},
+        events: 0,
+        blobs: 0,
+        credentials: 0,
+        pluginPrograms: 0,
+      };
+    if (command === "backup_export_capture") {
+      await physicalIo?.(command);
+      return { taskId: args.taskId, format: 2 };
+    }
+    if (command === "backup_import_plan") {
+      await physicalIo?.(command);
+      return {
+        taskId: args.taskId,
+        newEvents: 0,
+        existingEvents: 0,
+        conflictingEvents: 0,
+        tables: {},
+        files: { sourceOnly: 0, targetOnly: 0, same: 0, different: 0, unavailable: 0 },
+        pluginPrograms: 0,
+      };
+    }
+    if (command === "reading_session_accrue" || command === "reading_session_position") {
+      writes.push(command);
+      let row = pending.find((row) => row.bookId === args.bookId);
+      if (!row) {
+        row = { ...bucket, bookId: args.bookId, ms: 0, startedAt: args.atEpochMs, lastAt: args.atEpochMs };
+        pending.push(row);
+      }
+      if (command === "reading_session_accrue") row.ms += args.deltaMs;
+      else Object.assign(row, { progress: args.progress, positionAt: args.atEpochMs });
+      return row;
+    }
+    if (command === "reading_session_flush") {
+      pending = [];
+      return { appended: args.events.length, applied: args.events.length };
+    }
+    if (command === "reading_sessions_pending") return pending.map((value) => ({ ...value }));
+    if (command === "local_device_get")
+      return { deviceId: "reading-proof", lastHlcWallMs: frontier, lastHlcCounter: 10 };
+    if (command === "backup_close_reading_sessions") {
+      closes++;
+      await closeGate;
+      requests.push(args.events);
+      for (const event of args.events) {
+        expect(event.hlc.wallMs >= frontier).toBe(true);
+        expect(event.origin).toBe("system");
+      }
+      if (failure && failuresLeft-- > 0) {
+        frontier += 1000;
+        pending = pending.map((value) => ({ ...value, ms: value.ms + 5 }));
+        throw { code: failure, message: "synthetic failure" };
+      }
+      pending = [];
+      return args.events.map((event: any) => ({
+        ...event,
+        payload: { ...event.payload, ms: 37, endedAt: 1037 },
+      }));
+    }
+    // The export write and task retirements: answers the flow does not read.
+    return null;
+  };
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  for (const command of [
+    "backup_export_choose_destination",
+    "plugin:dialog|open",
+    "backup_export_sources",
+    "backup_import_open",
+    "backup_export_capture",
+    "backup_import_plan",
+    "reading_session_accrue",
+    "reading_session_position",
+    "reading_session_flush",
+    "reading_sessions_pending",
+    "local_device_get",
+    "backup_close_reading_sessions",
+    "backup_export_write",
+    "backup_export_cancel",
+    "backup_import_cancel",
+  ])
+    native.answer(command, (args: any) => host(command, args));
   const { closeReadingSessionsForBackup: close } = await import("./reading-session");
   const { onDomainEventBroadcast } = await import("./domain-events");
   onDomainEventBroadcast((event) => published.push(event));

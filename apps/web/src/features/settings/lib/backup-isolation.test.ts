@@ -1,11 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.BACKUP_ISOLATION_PROOF === "1") {
-  const calls: string[] = [];
   const holds = new Map<string, Promise<void>>();
   let captureFailure: unknown;
-  const native = async (command: string, args: any): Promise<unknown> => {
-    calls.push(command);
+  // The native side of the backup tasks; each command below is answered by it.
+  const host = async (command: string, args: any): Promise<unknown> => {
     await holds.get(command);
     if (command === "backup_export_choose_destination") return "/synthetic/backup.age";
     if (command === "plugin:dialog|open") return "/synthetic/source.age";
@@ -46,19 +46,34 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
       ].includes(command)
     )
       return [];
-    return undefined;
+    // Retiring a task: nothing to return.
+    return null;
   };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      setTimeout,
-      clearTimeout,
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: { invoke: native, transformCallback: () => 1 },
-    },
+    writable: true,
+    value: { crypto, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell();
+  afterAll(() => native.restore());
+  for (const command of [
+    "backup_export_choose_destination",
+    "plugin:dialog|open",
+    "backup_export_capture",
+    "backup_import_open",
+    "backup_import_plan",
+    "local_device_get",
+    "backup_export_sources",
+    "reading_sessions_pending",
+    "backup_close_reading_sessions",
+    "secret_keys",
+    "restored_credentials_pending",
+    "backup_export_cancel",
+    "backup_import_cancel",
+  ])
+    native.answer(command, (args: any) => host(command, args));
+  const commands = () => native.calls.map((call) => call.command);
   const { PluginPreferencePublication } = await import("@/platform/plugin-preference-publication");
   const { withPluginDataUpdate } = await import("@/platform/plugin-data-access");
   const { exportFullBackup } = await import("./full-backup-export");
@@ -75,7 +90,7 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
     const update = withPluginDataUpdate("backup-proof", () => migrating.promise);
     try {
       for (const run of entries()) await expect(run()).rejects.toMatchObject({ code: "plugin/data-busy" });
-      expect(calls.filter((command) => physical.includes(command))).toEqual([]);
+      expect(commands().filter((command) => physical.includes(command))).toEqual([]);
     } finally {
       migrating.resolve();
       await update;
@@ -84,7 +99,7 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
     scope.quarantine();
     try {
       for (const run of entries()) await expect(run()).rejects.toMatchObject({ code: "plugin/recovery-required" });
-      expect(calls.filter((command) => physical.includes(command))).toEqual([]);
+      expect(commands().filter((command) => physical.includes(command))).toEqual([]);
     } finally {
       scope.rollback();
     }
@@ -97,7 +112,7 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
     const result = exportFullBackup(password).catch((error) => error);
     try {
       await Bun.sleep(0);
-      expect(calls).toContain("backup_export_capture");
+      expect(commands()).toContain("backup_export_capture");
       await expect(withPluginDataUpdate("backup-late-reader", async () => {})).rejects.toMatchObject({
         code: "plugin/data-busy",
       });
@@ -119,14 +134,14 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
     const result = prepareFullBackupImport(password, controller.signal).catch((error) => error);
     try {
       await Bun.sleep(0);
-      expect(calls).toContain("backup_import_plan");
+      expect(commands()).toContain("backup_import_plan");
       controller.abort();
       await expect(withPluginDataUpdate("backup-import-owner", async () => {})).rejects.toMatchObject({
         code: "plugin/data-busy",
       });
       planning.resolve();
       expect(await result).toMatchObject({ name: "AbortError" });
-      expect(calls.at(-1)).toBe("backup_import_cancel");
+      expect(commands().at(-1)).toBe("backup_import_cancel");
       await withPluginDataUpdate("backup-import-owner", async () => {});
     } finally {
       planning.resolve();
@@ -141,7 +156,7 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
       code: "plugin/data-busy",
     });
     await review.dispose();
-    expect(calls.at(-1)).toBe("backup_import_cancel");
+    expect(commands().at(-1)).toBe("backup_import_cancel");
     await withPluginDataUpdate("backup-review-owner", async () => {});
   });
 } else {

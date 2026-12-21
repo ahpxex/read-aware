@@ -109,8 +109,9 @@ function coreMailbox(
 /** Injected shelf outages: a matching put rejects without storing anything. */
 type BlobFaults = { failPut: ((key: string) => boolean) | null };
 
-function memoryBlobStore(faults: BlobFaults, now: () => number): BlobStore {
-  const objects = new Map<string, { bytes: Uint8Array; upload: string | null; uploadedMs: number }>();
+type StoredObject = { bytes: Uint8Array; upload: string | null; uploadedMs: number };
+
+function memoryBlobStore(faults: BlobFaults, now: () => number, objects = new Map<string, StoredObject>()): BlobStore {
   const path = (accountId: string, key: string) => `${accountId}/${key}`;
   return {
     async put(accountId, key, bytes, upload) {
@@ -175,6 +176,8 @@ export function makeRelay(
   const reportPayloads = new Map<string, Uint8Array>();
   const background: Promise<unknown>[] = [];
   const blobFaults: BlobFaults = { failPut: null };
+  /** The R2 stand-in's objects, by `<accountId>/<storage key>`. */
+  const storedObjects = new Map<string, StoredObject>();
   // The Rate Limiting binding's contract: a fixed window per key. Unlimited
   // unless a test sets a budget.
   let accountRequestLimit = Number.POSITIVE_INFINITY;
@@ -214,7 +217,7 @@ export function makeRelay(
       }
       return mailbox;
     },
-    blobs: memoryBlobStore(blobFaults, () => nowMs),
+    blobs: memoryBlobStore(blobFaults, () => nowMs, storedObjects),
     aiUsage: new SqlAiUsageStore(d1Over(db)),
     aiModels: ai.models ?? [],
     aiFetch: ai.fetch,
@@ -293,6 +296,32 @@ export function makeRelay(
         split: number;
       };
       return row.split === 1;
+    },
+    /**
+     * One account's shelf as R2 holds it, by storage key (a part is
+     * `<key>#<upload>#<i>`, or `<key>#<i>` in place): what a client's suite
+     * inspects, and where it injects storage faults (an object lost or
+     * corrupted on the shelf) that no request can cause.
+     */
+    shelf(accountId: string) {
+      const prefix = `${accountId}/`;
+      return {
+        get: (key: string) => storedObjects.get(prefix + key)?.bytes,
+        has: (key: string) => storedObjects.has(prefix + key),
+        delete: (key: string) => storedObjects.delete(prefix + key),
+        /** Replace an object's bytes in place, keeping its version tag. */
+        corrupt(key: string, bytes: Uint8Array) {
+          const object = storedObjects.get(prefix + key);
+          if (!object) throw new Error(`no stored object ${key}`);
+          storedObjects.set(prefix + key, { ...object, bytes });
+        },
+        keys: () =>
+          [...storedObjects.keys()].filter((name) => name.startsWith(prefix)).map((name) => name.slice(prefix.length)),
+      };
+    },
+    /** Events an account's mailbox holds. */
+    mailboxCount(accountId: string): number {
+      return mailboxCores.get(accountId)?.count() ?? 0;
     },
     /** Make blob puts whose key matches reject (null restores the shelf). */
     failBlobPuts(matches: ((key: string) => boolean) | null) {

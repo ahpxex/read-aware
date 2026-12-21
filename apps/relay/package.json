@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "exports": {
+    "./test-harness": "./test/harness.ts"
+  },
   "scripts": {
     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var MAGIC_LINK_ECHO:1 --var APP_LINK_SCHEME:readaware-dev --var RELAY_ORIGIN:http://localhost:8787 --var APP_ORIGIN:http://localhost:5175 --var WEB_APP_ORIGIN:http://localhost:5175",
     "deploy": "bun run deploy:migrations && wrangler deploy",

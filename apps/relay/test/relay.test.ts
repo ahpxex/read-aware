@@ -811,6 +811,9 @@ describe("the per-account request budget", () => {
     const refused = await handle(post("/v1/events", { events: [sealed()] }, reader.session));
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toBe("60");
+    // The webview reads it cross-origin: unexposed, it would see no header
+    // and wait out its own back-off (ten minutes) instead of a minute.
+    expect(refused.headers.get("access-control-expose-headers")).toContain("retry-after");
     expect(((await refused.json()) as { code: string }).code).toBe("relay/rate-limited");
     expect((await handle(get("/v1/account", other.session))).status).toBe(200);
 

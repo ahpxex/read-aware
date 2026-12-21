@@ -138,11 +138,14 @@ function billingReturnPage(lang: RelayLang, scheme: "readaware" | "readaware-dev
  * The client is a Tauri webview (origin `tauri://localhost` or a dev
  * localhost), so every response needs CORS. `*` is safe here: auth is a
  * bearer token the page attaches explicitly, never an ambient cookie.
+ * A cross-origin page sees only the headers listed as exposed (beyond the
+ * CORS-safelisted few): the blob headers, and `retry-after`, by which a 429
+ * tells the client when to come back.
  */
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, HEAD, POST, PUT, DELETE, OPTIONS",
-  "access-control-expose-headers": `${BLOB_HEAD_BYTES_HEADER}, ${BLOB_HEAD_PARTS_HEADER}, ${BLOB_HEAD_STAGED_HEADER}, ${BLOB_UPLOAD_HEADER}`,
+  "access-control-expose-headers": `${BLOB_HEAD_BYTES_HEADER}, ${BLOB_HEAD_PARTS_HEADER}, ${BLOB_HEAD_STAGED_HEADER}, ${BLOB_UPLOAD_HEADER}, retry-after`,
   "access-control-allow-headers": "authorization, content-type",
   "access-control-max-age": "86400",
 };

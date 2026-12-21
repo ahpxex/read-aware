@@ -68,6 +68,25 @@ describe("histories a random run once broke", () => {
     });
   });
 
+  test("a refused file's probe that lands behind newer files does not leave the server reported full", async () => {
+    await runScenario({
+      backend: "webdav",
+      batchSize: 2,
+      tightQuota: false,
+      commands: [
+        { t: "write", dev: 1, kind: "import", n: 0 },
+        { t: "write", dev: 1, kind: "font", n: 0 },
+        { t: "start", dev: 1, op: "sync", n: 0 },
+        { t: "write", dev: 1, kind: "import", n: 0 },
+        { t: "deliver", pick: 0, fate: "full" },
+        { t: "deliver", pick: 0, fate: "full" },
+        { t: "write", dev: 1, kind: "import", n: 0 },
+        { t: "write", dev: 1, kind: "import", n: 0 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+      ],
+    });
+  });
+
   test("a device that bootstraps over its own unconfirmed font keeps the font's file", async () => {
     const report = await runScenario({
       backend: "relay",

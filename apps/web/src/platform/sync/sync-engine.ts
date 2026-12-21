@@ -1135,10 +1135,15 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
    * file goes back into the outbox as a probe. When it lands, the backend
    * evidently has room and every other refused file follows it; when it is
    * refused again, it waits for the next probe like the rest.
+   *
+   * The notice follows the backend's latest answer: shown from a refusal
+   * until a probe lands, but not while a probe waits in the outbox for its
+   * answer (a pass bounded by `blobBatchSize` may reach it a cycle later) —
+   * otherwise the cycle whose pass finally lands it would still say "full".
    */
   async function probeQuotaRejected(rejected: Array<{ key: string; byteSize: number | null }>): Promise<number> {
     if (lastQuotaProbeAt !== null && clock() - lastQuotaProbeAt < QUOTA_PROBE_MS) {
-      reportUploadLimit(ERR_SYNC_QUOTA);
+      if (quotaProbeKey === null) reportUploadLimit(ERR_SYNC_QUOTA);
       return 0;
     }
     lastQuotaProbeAt = clock();
@@ -1176,6 +1181,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         if (!(await uploadLocalBlob(key, task.key))) {
           // Manifest-only or vanished bytes: nothing to push, ever.
           await store.markBlobsRejected([task.key], ERR_SYNC_NO_LOCAL_BYTES);
+          if (task.key === quotaProbeKey) quotaProbeKey = null;
           continue;
         }
         await store.markBlobsPushed([task.key]);
@@ -1200,6 +1206,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           await store.markBlobsRejected([task.key], code);
           // That refusal is the backend's latest answer about its room.
           if (code === ERR_SYNC_QUOTA && !relay.blobQuota) lastQuotaProbeAt = clock();
+          // A refused probe has had its answer.
+          if (task.key === quotaProbeKey) quotaProbeKey = null;
         } else {
           await store.markBlobsFailed([task.key], message);
         }

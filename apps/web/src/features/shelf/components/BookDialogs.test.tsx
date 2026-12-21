@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { BookMetadataRecord, TagSummary } from "@read-aware/core";
+import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import type { LibraryBook, LibraryBookRow } from "@/features/library";
 import { BookDetailsDialog } from "./BookDialogs";
@@ -121,4 +122,14 @@ test("a saved edit commits only what changed, closes the form and shows the stor
   await app.screen.findByText(/Princeton University Press/);
   expect(app.screen.queryByRole("textbox", { name: "Publisher" })).toBeNull();
   expect(app.screen.queryByRole("status")).toBeNull();
+});
+
+test("opening the details reads the book's information once", async () => {
+  storeBook(metadata("Ticknor and Fields"));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  await app.screen.findByText(/Ticknor and Fields/);
+  await wait(0);
+
+  expect(app.native.callsTo("library_get_book_metadata")).toEqual([{ bookId: "walden" }]);
+  expect(app.native.callsTo("library_list_tags")).toHaveLength(1);
 });

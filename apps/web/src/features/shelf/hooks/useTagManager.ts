@@ -46,7 +46,7 @@ export function useTagManager(open: boolean): TagManagerState {
         setLoadFailure(describeError(error));
       }
     };
-    void load();
+    // The observation's first invalidation is the initial read.
     const stop = library.events.observeInvalidation(load);
     return () => {
       active = false;

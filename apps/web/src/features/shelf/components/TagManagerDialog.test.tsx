@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { TagSummary } from "@read-aware/core";
+import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { TagManagerDialog } from "./TagManagerDialog";
 
@@ -91,4 +92,13 @@ test("tags the store cannot read are an error with a retry, never the empty shel
   storeTags([{ name: "Sci-fi", bookCount: 2 }]);
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(await app.screen.findByText("Sci-fi")).toBeDefined();
+});
+
+test("opening the manager reads the tags once", async () => {
+  storeTags([{ name: "Sci-fi", bookCount: 2 }]);
+  await app.render(<TagManagerDialog open onClose={() => {}} />);
+  await app.screen.findByText("Sci-fi");
+  await wait(0);
+
+  expect(app.native.callsTo("library_list_tags")).toHaveLength(1);
 });

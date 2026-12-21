@@ -71,7 +71,7 @@ export function useBookMetadata(bookId: string, open: boolean, runLookUp?: LookU
       }
     };
     setLoading(true);
-    void load();
+    // The observation's first invalidation is the initial read.
     const stop = library.events.observeInvalidation(load);
     return () => {
       active = false;

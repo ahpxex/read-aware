@@ -1,0 +1,7 @@
+# libFuzzer's instrumentation needs nightly (`-Zsanitizer`). Pinned so a fuzz
+# run is reproducible; bump it together with `toolchain:` in
+# .github/workflows/fuzz.yml.
+[toolchain]
+channel = "nightly-2026-11-18"
+profile = "minimal"
+components = ["rustfmt"]

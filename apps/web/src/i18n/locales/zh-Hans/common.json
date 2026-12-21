@@ -93,7 +93,7 @@
     "updateInvalidRelease": "更新未通过校验，未予安装。",
     "updateInstallFailed": "更新无法安装，请前往 ReadAware 官网下载。",
     "exportTargetInvalid": "此次导出的保存位置已失效，请重新导出并选择保存位置。",
-    "pluginDataBusy": "插件正在更新，请在更新完成后重试保存。",
+    "pluginDataBusy": "此插件的另一项更改仍在进行中，请在完成后重试。",
     "pluginUninstallIncomplete": "此插件的文件已移除，但其数据未能清除，因此无法运行。请再次卸载以完成。",
     "pluginInstallBusy": "此插件正在安装，请在安装完成后重试。",
     "pluginMarketplaceUnreachable": "无法连接插件市场。请检查网络连接后重试。",

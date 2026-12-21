@@ -183,7 +183,10 @@ test("a plugin the host cannot turn off right now stays on and says why", async 
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't turn off Word Count");
-  expect(toast.textContent).toContain("This plugin is being updated.");
+  // Its book access is being changed, not the plugin updated, and the toggle saves nothing.
+  expect(toast.textContent).toContain(
+    "Another change to this plugin is still in progress. Try again when it finishes.",
+  );
   expect(toggle.getAttribute("aria-checked")).toBe("true");
   draining();
   await narrowing;

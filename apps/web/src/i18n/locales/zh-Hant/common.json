@@ -93,7 +93,7 @@
     "updateInvalidRelease": "更新未通過驗證，未予安裝。",
     "updateInstallFailed": "更新無法安裝，請前往 ReadAware 官網下載。",
     "exportTargetInvalid": "此次匯出的儲存位置已失效，請重新匯出並選擇儲存位置。",
-    "pluginDataBusy": "外掛正在更新，請在更新完成後重試儲存。",
+    "pluginDataBusy": "此外掛的另一項變更仍在進行中，請在完成後重試。",
     "pluginUninstallIncomplete": "此外掛的檔案已移除，但其資料未能清除，因此無法執行。請再次解除安裝以完成。",
     "pluginInstallBusy": "此外掛正在安裝，請在安裝完成後重試。",
     "pluginMarketplaceUnreachable": "無法連線至外掛市集。請檢查網路連線後重試。",

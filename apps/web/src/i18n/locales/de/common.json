@@ -93,7 +93,7 @@
     "updateInvalidRelease": "Das Update hat die Prüfung nicht bestanden und wurde nicht installiert.",
     "updateInstallFailed": "Das Update konnte nicht installiert werden. Lade es stattdessen von der ReadAware-Website herunter.",
     "exportTargetInvalid": "Der Speicherort dieses Exports ist nicht mehr gültig. Exportiere erneut und wähle den Speicherort.",
-    "pluginDataBusy": "Dieses Plugin wird aktualisiert. Versuchen Sie danach erneut zu speichern.",
+    "pluginDataBusy": "Eine andere Änderung an diesem Plugin läuft noch. Versuchen Sie es erneut, wenn sie abgeschlossen ist.",
     "pluginUninstallIncomplete": "Die Dateien dieses Plugins wurden entfernt, seine Daten konnten aber nicht gelöscht werden, daher kann es nicht laufen. Deinstallieren Sie es erneut, um den Vorgang abzuschließen.",
     "pluginInstallBusy": "Dieses Plugin wird bereits installiert. Versuchen Sie es erneut, wenn das abgeschlossen ist.",
     "pluginMarketplaceUnreachable": "Der Plugin-Marktplatz ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",

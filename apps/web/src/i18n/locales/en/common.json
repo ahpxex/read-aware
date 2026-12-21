@@ -93,7 +93,7 @@
     "updateInvalidRelease": "The update failed verification and wasn't installed.",
     "updateInstallFailed": "The update couldn't be installed. Download it from the ReadAware website instead.",
     "exportTargetInvalid": "This export's save location is no longer valid. Export again and choose where to save it.",
-    "pluginDataBusy": "This plugin is being updated. Try saving again when the update finishes.",
+    "pluginDataBusy": "Another change to this plugin is still in progress. Try again when it finishes.",
     "pluginUninstallIncomplete": "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
     "pluginInstallBusy": "This plugin is already being installed. Try again when that finishes.",
     "pluginMarketplaceUnreachable": "Couldn't reach the plugin marketplace. Check your connection and try again.",

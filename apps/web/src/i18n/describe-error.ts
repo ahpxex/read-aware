@@ -182,6 +182,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "library/too-many-tags": { key: "tooManyTags", retryable: false },
   "library/invalid-cover": { key: "coverInvalid", retryable: false },
   "plugin/recovery-required": { key: "pluginRecoveryRequired", retryable: false },
+  // Raised by an update, a backup or a book-access change, and shown by settings saves, the
+  // on/off toggle, uninstall, book access and backups alike: its copy names no cause or action.
   "plugin/data-busy": { key: "pluginDataBusy", retryable: true },
   "plugin/uninstall-incomplete": { key: "pluginUninstallIncomplete", retryable: false },
   "plugin/install-busy": { key: "pluginInstallBusy", retryable: true },

@@ -138,6 +138,42 @@ fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：�
 3. 那个版本加了新的数据种类时，在生成器里写入它、在 manifest 里读回它，并在测试里检查它。
 4. 跑上面四条命令。升级测试失败说明迁移有问题：加一个新的迁移修正，不要改已发布迁移的效果，也不要改 fixture 去迁就测试。
 
+## 模糊测试：读不可信书文件的原生代码
+
+导入的书、书里的图片、Kobo 的数据库都是别人的文件。`crates/store/fuzz` 是一组 cargo-fuzz（libFuzzer）目标，给 `crates/store` 里读这些文件的代码喂变异出来的输入：
+
+| 目标 | 读什么 |
+| --- | --- |
+| `book_archive` | EPUB/CBZ 的 ZIP 条目（`book_archive.rs`） |
+| `palm_book` | MOBI/AZW3 的记录、PalmDOC 与 HUFF/CDIC 解压、嵌入字体（`palm_book.rs`） |
+| `epub_metadata`、`mobi_metadata`、`fb2_metadata`、`comic_metadata`、`office_metadata`、`pdf_metadata` | 各格式的元数据与封面提取（PDF 只在 macOS 上有原生代码可测） |
+| `covers` | 封面的解码、缩放与规范化（`covers.rs`） |
+| `kobo_annotations` | Kobo 的 `KoboReader.sqlite` |
+| `book_text` | 书的派生文本：写入、读取、章节、搜索和预筛 |
+| `import` | 从原始字节开始的整条导入：格式嗅探、元数据、封面、`import_book` |
+| `metadata_text` | 元数据字段的清洗与上限 |
+
+输入的第一个字节决定读法：偶数是原样的文件，种子就是仓库里真实的样例（`seeds/<目标>/`）；奇数是一段结构化描述，目标据此造出会撒谎的容器（ZIP 的大小和 CRC、Palm 数据库的记录表、PNG 的尺寸、SQLite 的表结构），覆盖原样变异很难碰到的情况。除了不崩溃，目标还检查：每次读取在 5 秒内完成；字段值不超过投影器接受的上限；能往返的数据往返一致（存进去的 ZIP 条目、PalmDOC 压缩的文本、嵌入字体读回来不变）；同样的输入读两遍结果相同。时间、内存和单次分配的上限由 libFuzzer 的参数兜底。
+
+运行（需要 nightly，`crates/store/fuzz/rust-toolchain.toml` 钉住了版本）：
+
+```sh
+cargo install cargo-fuzz --locked --version 0.13.2
+cd crates/store/fuzz
+cargo fuzz build
+mkdir -p corpus/epub_metadata
+cargo fuzz run epub_metadata corpus/epub_metadata seeds/epub_metadata -- \
+  -max_total_time=600 -timeout=30 -rss_limit_mb=4096 -malloc_limit_mb=2048
+```
+
+`corpus/`、`artifacts/` 和 `target/` 不进 git。发现的输入落在 `artifacts/<目标>/`：
+
+- 重放：`cargo fuzz run <目标> artifacts/<目标>/crash-…`；缩小：`cargo fuzz tmin <目标> artifacts/<目标>/crash-…`。
+- 结构化输入要变成具体文件时，设 `READ_AWARE_FUZZ_DUMP=<目录>` 重放一遍，目标会把它造出的文件写到那里。
+- 在根上修，然后把输入留成回归测试，用稳定版跟 `cargo test -p read-aware-store` 一起跑：小文件放进 `crates/store/src/fuzz_cases/<读取器>/`（`epub`、`mobi`、`fb2`、`cbz`、`docx`、`odt`、`archive`、`palm`、`cover`、`kobo`、`sniff`），由 `src/fuzz_regressions.rs` 在限定时间内重放；太大而不便入库的输入（嵌套十万层的文档、膨胀到几百兆的条目）在被修模块的测试里生成，用 `fuzz_regressions::finishes_within` 限时。
+
+CI 的 `fuzz` workflow（`.github/workflows/fuzz.yml`）每晚在 main 上让每个目标从种子跑一分钟，发现的输入作为 artifact 保留；改到 `crates/store` 的 pull request 只构建这些目标。回归测试已经在 `ci` workflow 的原生测试里跑，所以修过的问题复发时，失败在引入它的 pull request 上。
+
 ## 选哪一层
 
 - 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。
@@ -145,3 +181,4 @@ fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：�
 - 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
 - 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。
 - 迁移、投影规则或存储格式的改动：升级测试（每个发布版写的库都要升上来）。
+- 读不可信文件的原生代码（书、图片、导入的数据库）：Rust 单元测试，加上模糊测试找到的回归用例。

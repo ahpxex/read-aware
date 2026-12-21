@@ -237,7 +237,9 @@ async fn sync_safe_area(app: tauri::AppHandle) -> Result<(), CommandError> {
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn sync_safe_area() {}
+fn sync_safe_area() -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// While captured, Android's volume keys navigate the reader — turning pages
 /// or stepping a text-unit mode — instead of changing the volume (see
@@ -277,7 +279,9 @@ async fn set_volume_key_capture(app: tauri::AppHandle, captured: bool) -> Result
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn set_volume_key_capture(_captured: bool) {}
+fn set_volume_key_capture(_captured: bool) -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// Move the Android task to the background (like pressing Home), keeping the
 /// process — and the loaded book — warm for an instant return. The web layer
@@ -312,7 +316,9 @@ async fn move_task_to_back(app: tauri::AppHandle) -> Result<(), CommandError> {
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn move_task_to_back() {}
+fn move_task_to_back() -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// Launch the Android system document picker for book files (see
 /// `MainActivity.startBookPick`). The result is NOT pushed back over the
@@ -353,7 +359,9 @@ async fn book_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), C
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn book_pick_start(_generation: i32) {}
+fn book_pick_start(_generation: i32) -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// Collect (and clear) the parked book-pick result. `None` while the picker
 /// is still open; `Some("<generation>")` = cancelled; otherwise
@@ -392,8 +400,8 @@ async fn book_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, Command
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn book_pick_poll() -> Option<String> {
-    None
+fn book_pick_poll() -> Result<Option<String>, CommandError> {
+    Ok(None)
 }
 
 /// Same parked-result picker for font files (`MainActivity.startFontPick`).
@@ -432,7 +440,9 @@ async fn font_pick_start(app: tauri::AppHandle, generation: i32) -> Result<(), C
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn font_pick_start(_generation: i32) {}
+fn font_pick_start(_generation: i32) -> Result<(), CommandError> {
+    Ok(())
+}
 
 #[cfg(target_os = "android")]
 #[crate::ipc::contract]
@@ -467,8 +477,8 @@ async fn font_pick_poll(app: tauri::AppHandle) -> Result<Option<String>, Command
 #[cfg(not(target_os = "android"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn font_pick_poll() -> Option<String> {
-    None
+fn font_pick_poll() -> Result<Option<String>, CommandError> {
+    Ok(None)
 }
 
 /// iOS counterpart: a small ObjC bridge in the Xcode project (see
@@ -491,17 +501,20 @@ pub extern "C" fn ra_register_status_bar_bridge(bridge: extern "C" fn(bool)) {
 #[cfg(target_os = "ios")]
 #[crate::ipc::contract]
 #[tauri::command]
-fn set_status_bar_hidden(hidden: bool) {
+fn set_status_bar_hidden(hidden: bool) -> Result<(), CommandError> {
     match STATUS_BAR_BRIDGE.get() {
         Some(bridge) => bridge(hidden),
         None => log::error!("set_status_bar_hidden: StatusBarBridge was not registered"),
     }
+    Ok(())
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn set_status_bar_hidden(_hidden: bool) {}
+fn set_status_bar_hidden(_hidden: bool) -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// A battery snapshot for the reader header/footer strips: `level` is a 0..1
 /// fraction. `None` where the host can't report one (desktops, simulators).
@@ -579,18 +592,20 @@ pub extern "C" fn ra_register_battery_bridge(bridge: extern "C" fn(*mut f32, *mu
 #[cfg(target_os = "ios")]
 #[crate::ipc::contract]
 #[tauri::command]
-fn battery_status() -> Option<BatteryStatus> {
-    let bridge = BATTERY_BRIDGE.get()?;
+fn battery_status() -> Result<Option<BatteryStatus>, CommandError> {
+    let Some(bridge) = BATTERY_BRIDGE.get() else {
+        return Ok(None);
+    };
     let mut level: f32 = -1.0;
     let mut charging = false;
     bridge(&mut level, &mut charging);
     if !(0.0..=1.0).contains(&level) {
-        return None;
+        return Ok(None);
     }
-    Some(BatteryStatus {
+    Ok(Some(BatteryStatus {
         level: f64::from(level),
         charging,
-    })
+    }))
 }
 
 /// Desktop has no pull API for battery state; the command still resolves for
@@ -598,8 +613,8 @@ fn battery_status() -> Option<BatteryStatus> {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn battery_status() -> Option<BatteryStatus> {
-    None
+fn battery_status() -> Result<Option<BatteryStatus>, CommandError> {
+    Ok(None)
 }
 
 /// Show or hide the macOS traffic-light window buttons.
@@ -646,7 +661,9 @@ async fn set_traffic_lights_visible(
 #[cfg(not(target_os = "macos"))]
 #[crate::ipc::contract]
 #[tauri::command]
-fn set_traffic_lights_visible(_visible: bool) {}
+fn set_traffic_lights_visible(_visible: bool) -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// Enumerate the user-facing font families installed on this machine, for the
 /// reader's font picker.

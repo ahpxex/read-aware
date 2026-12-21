@@ -26,7 +26,7 @@ fn roots() -> [PathBuf; 2] {
     ]
 }
 
-fn sources(dir: &Path, files: &mut Vec<PathBuf>) {
+pub(crate) fn sources(dir: &Path, files: &mut Vec<PathBuf>) {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())

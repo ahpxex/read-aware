@@ -181,8 +181,8 @@ pub async fn book_folder_pick(
 #[cfg(mobile)]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_folder_pick() -> Option<FolderScan> {
-    None
+pub fn book_folder_pick(_title: String) -> Result<Option<FolderScan>, CommandError> {
+    Ok(None)
 }
 
 // ── Mobile folder pickers ───────────────────────────────────────────────────
@@ -325,13 +325,15 @@ pub fn book_folder_release() -> Result<(), CommandError> {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_folder_pick_start(_generation: i32) {}
+pub fn book_folder_pick_start(_generation: i32) -> Result<(), CommandError> {
+    Ok(())
+}
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_folder_pick_poll() -> Option<String> {
-    None
+pub fn book_folder_pick_poll() -> Result<Option<String>, CommandError> {
+    Ok(None)
 }
 
 /// Android grants last as long as the activity, and desktop scans hold
@@ -339,7 +341,9 @@ pub fn book_folder_pick_poll() -> Option<String> {
 #[cfg(not(target_os = "ios"))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_folder_release() {}
+pub fn book_folder_release() -> Result<(), CommandError> {
+    Ok(())
+}
 
 #[cfg(test)]
 #[path = "book_folders_tests.rs"]

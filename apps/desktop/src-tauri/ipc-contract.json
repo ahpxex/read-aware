@@ -7673,7 +7673,14 @@
     },
     "android_update_check": {
       "arguments": {
-        "properties": {},
+        "properties": {
+          "manifestUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "required": [],
         "type": "object",
         "unevaluatedProperties": false
@@ -8425,7 +8432,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "anyOf": [
           {
@@ -9027,7 +9034,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": [
           "string",
@@ -9049,7 +9056,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -9061,7 +9068,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -9073,7 +9080,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": [
           "string",
@@ -9095,7 +9102,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -10590,7 +10597,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": [
           "string",
@@ -10612,7 +10619,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -11782,7 +11789,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -13720,7 +13727,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -13756,7 +13763,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -14408,7 +14415,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "type": "null"
       }
@@ -14525,7 +14532,7 @@
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
         "$ref": "#/$defs/results/TextServices",
         "unevaluatedProperties": false

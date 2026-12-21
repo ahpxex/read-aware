@@ -461,6 +461,7 @@ pub async fn android_update_check(
 #[tauri::command]
 pub async fn android_update_check(
     _state: tauri::State<'_, AndroidUpdateState>,
+    _manifest_url: Option<String>,
 ) -> Result<Option<AvailableAndroidUpdate>, CommandError> {
     Ok(None)
 }

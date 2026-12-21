@@ -4797,6 +4797,7 @@ dependencies = [
  "objc2-store-kit",
  "plist",
  "quick-xml 0.39.4",
+ "quote",
  "read-aware-desktop-macros",
  "read-aware-store",
  "regex",

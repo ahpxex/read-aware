@@ -928,7 +928,9 @@ pub async fn book_picker_warmup(app: tauri::AppHandle) -> Result<(), CommandErro
 #[cfg(not(target_os = "macos"))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_picker_warmup() {}
+pub fn book_picker_warmup() -> Result<(), CommandError> {
+    Ok(())
+}
 
 /// macOS book file picker: opens the pre-warmed reusable `NSOpenPanel` with
 /// `beginWithCompletionHandler:` and stats picked files in one IPC round-trip.
@@ -997,8 +999,11 @@ pub async fn book_files_pick(
 #[cfg(not(target_os = "macos"))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_files_pick() -> Option<Vec<PickedBookFile>> {
-    None
+pub fn book_files_pick(
+    _title: String,
+    _extensions: Vec<String>,
+) -> Result<Option<Vec<PickedBookFile>>, CommandError> {
+    Ok(None)
 }
 
 /// Bring an already-open macOS `NSOpenPanel` back in front of the main window
@@ -1013,7 +1018,9 @@ pub async fn book_picker_focus(app: tauri::AppHandle) -> Result<(), CommandError
 #[cfg(not(target_os = "macos"))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_picker_focus() {}
+pub fn book_picker_focus() -> Result<(), CommandError> {
+    Ok(())
+}
 
 #[cfg(test)]
 mod tests {

@@ -165,6 +165,8 @@ windows = { version = "0.62.2", features = [
 
 [dev-dependencies]
 syn = { version = "2", features = ["full", "visit"] }
+# Prints the command signatures syn reads, to compare platform variants (ipc_tests.rs).
+quote = "1"
 rust-ini = "0.21.3"
 # Config contract tests: read the committed iOS Info.plist, and match URLs
 # against the native HTTP scope the way tauri-plugin-http does.

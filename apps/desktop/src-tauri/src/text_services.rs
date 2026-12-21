@@ -123,21 +123,21 @@ fn bounded_text(text: &str) -> Result<String, CommandError> {
 #[cfg(target_os = "macos")]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn text_services_list() -> TextServices {
-    TextServices {
+pub fn text_services_list() -> Result<TextServices, CommandError> {
+    Ok(TextServices {
         look_up: true,
         ..TextServices::default()
-    }
+    })
 }
 
 #[cfg(target_os = "ios")]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn text_services_list() -> TextServices {
-    TextServices {
+pub fn text_services_list() -> Result<TextServices, CommandError> {
+    Ok(TextServices {
         look_up: LOOK_UP_BRIDGE.get().is_some(),
         ..TextServices::default()
-    }
+    })
 }
 
 /// Queried on the UI thread each time: the user installs and removes apps
@@ -179,8 +179,8 @@ pub async fn text_services_list(app: tauri::AppHandle) -> Result<TextServices, C
 #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn text_services_list() -> TextServices {
-    TextServices::default()
+pub fn text_services_list() -> Result<TextServices, CommandError> {
+    Ok(TextServices::default())
 }
 
 // ── Look Up (macOS, iOS) ────────────────────────────────────────────────────

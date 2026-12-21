@@ -6,16 +6,18 @@ import {
   closeReadingSessionsForBackup,
 } from "@/platform/reading-session";
 import { createLogger } from "@/platform/logger";
-import { ReadingTraceCoordinator } from "./reading-trace";
+import { ReadingTraceCoordinator, type TraceStore } from "./reading-trace";
 
 const log = createLogger("reading-session");
-export const readingTraces = new ReadingTraceCoordinator({
+/** Where the reader's sessions are written: the device's reading-session store. */
+export const readingTraceStore: TraceStore = {
   accrue: accrueReadingSession,
   position: noteReadingPosition,
   pending: listPendingReadingSessions,
   flush: flushReadingSessions,
   report: (error) => log.error("reading trace persistence failed; close must not claim durability", error),
-});
+};
+export const readingTraces = new ReadingTraceCoordinator(readingTraceStore);
 
 /** Close portable facts on their owning device and keep this reader's later
  * observations behind the backup until all its physical work has finished. */

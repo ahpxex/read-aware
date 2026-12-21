@@ -3,7 +3,7 @@ import { AppError } from "@read-aware/core";
 import { bucketKeyAt, sameBucket, type BucketKey } from "./reading-session-policy";
 import { newerObservation, type ObservationClock } from "./synced-position";
 
-type TraceStore = {
+export type TraceStore = {
   accrue(bookId: string, ms: number, at: number): Promise<unknown>;
   /** Notes a page turn; the bucket it lands in carries the clock it was observed at. */
   position(bookId: string, progress: SessionPosition, at: number): Promise<ReadingSessionBucket | null>;
@@ -18,7 +18,14 @@ export class ReadingTrace {
   private live = true;
   private sample: (() => void) | undefined;
   private retirement: Promise<void> | undefined;
-  private writeFailure: { error: unknown } | undefined;
+  /**
+   * What this session read that the store does not have. Time is added tick
+   * by tick, so a refused tick stays lost whatever follows; a page turn is
+   * overwritten by the next one, so a refused one is made good once the store
+   * notes a later turn.
+   */
+  private lostTime: { error: unknown } | undefined;
+  private lostPosition: { error: unknown } | undefined;
 
   constructor(
     readonly id: string,
@@ -53,7 +60,12 @@ export class ReadingTrace {
     if (!this.live || ms <= 0) return;
     this.background(async () => {
       await this.rollover(at);
-      await this.write(() => this.store.accrue(this.bookId, ms, at));
+      try {
+        await this.store.accrue(this.bookId, ms, at);
+      } catch (error) {
+        this.lostTime ??= { error };
+        throw error;
+      }
     });
   }
 
@@ -62,11 +74,16 @@ export class ReadingTrace {
     const snapshot = structuredClone(progress);
     this.background(async () => {
       await this.rollover(at);
-      await this.write(async () => {
-        const bucket = await this.store.position(this.bookId, snapshot, at);
-        if (bucket?.positionAt != null)
-          this.observed({ at: bucket.positionAt, counter: bucket.positionCounter ?? null });
-      });
+      let bucket: ReadingSessionBucket | null;
+      try {
+        bucket = await this.store.position(this.bookId, snapshot, at);
+      } catch (error) {
+        this.lostPosition = { error };
+        throw error;
+      }
+      // The store has where the book is now: an earlier refused turn no longer matters.
+      this.lostPosition = undefined;
+      if (bucket?.positionAt != null) this.observed({ at: bucket.positionAt, counter: bucket.positionCounter ?? null });
     });
   }
 
@@ -81,19 +98,11 @@ export class ReadingTrace {
     this.live = false;
     this.retirement = this.enqueue(async () => {
       await this.flushExcept();
-      // A successful flush cannot make a failed accrual/position write durable.
-      if (this.writeFailure) throw this.writeFailure.error;
+      // A successful flush cannot make a refused tick or last page turn durable.
+      const lost = this.lostTime ?? this.lostPosition;
+      if (lost) throw lost.error;
     });
     return this.retirement;
-  }
-
-  private async write(work: () => Promise<unknown>): Promise<void> {
-    try {
-      await work();
-    } catch (error) {
-      this.writeFailure ??= { error };
-      throw error;
-    }
   }
 
   private async rollover(at: number): Promise<void> {

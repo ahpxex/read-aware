@@ -29,7 +29,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
     const disk = new Map<string, string>(),
       writes: [string, string | null][][] = [];
     let enabled = false;
-    const adapter = { read: async (): Promise<unknown> => enabled, persist: async () => {} };
+    const adapter = { read: async (): Promise<boolean> => enabled, persist: async () => {} };
     let reads = 0;
     const write = async (entries: [string, string | null][]) => {
       writes.push(entries);
@@ -111,9 +111,6 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
         code: "settings/unavailable",
       });
       expect((await agent.queries.read("general.language")).value).toBeDefined();
-      f.adapter.read = async () => {
-        throw { code: "settings/unavailable", message: "PRIVATE OS FAILURE" };
-      };
       await expect(agent.queries.snapshot({ section: "general" })).rejects.toMatchObject({
         code: "settings/unavailable",
       });

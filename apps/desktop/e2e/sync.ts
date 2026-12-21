@@ -81,6 +81,12 @@ export interface ConnectRelayOptions {
    * slow machine.
    */
   connected?: () => Promise<void>;
+  /**
+   * Whether to wait for Data & Sync to show the first sync finished (the
+   * default). A device whose network the test keeps from finishing a sync
+   * connects without it.
+   */
+  awaitFirstSync?: boolean;
 }
 
 /**
@@ -154,6 +160,7 @@ export async function connectRelayAccount(
   // The Account page now shows who is signed in on this device.
   await expect(settings.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   await closeSettings(app);
+  if (options.awaitFirstSync === false) return;
   // The first sync starts by itself.
   const sync = await open.sync(app);
   await expect(syncStatus(app, sync)).toHaveText(SYNCED, { timeout: 30_000 });

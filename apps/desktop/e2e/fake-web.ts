@@ -1,12 +1,16 @@
 /**
  * A local web server for the services plugins reach over the network: feeds,
- * speech synthesis. Tests route paths to responses and read back what the
- * app requested; anything unrouted gets a 404 and is recorded too.
+ * speech synthesis, catalogues. Tests route paths to responses and read back
+ * what the app requested; anything unrouted gets a 404 and is recorded too.
+ * A plugin that only reaches fixed public origins is sent here with
+ * `routeOrigins` (apps/web/src/platform/origin-routes.ts).
  */
+import type { App } from "@ahpx/understudy";
 
 export interface WebRequest {
   method: string;
   path: string;
+  query: URLSearchParams;
   headers: Headers;
   body: string;
 }
@@ -40,6 +44,20 @@ export class FakeWeb {
     this.routes.set(route, typeof handler === "function" ? handler : () => (handler as Response).clone());
   }
 
+  /**
+   * Sends the app's requests to these public origins here instead, so a
+   * plugin bound to one service (Open Library) meets this server.
+   */
+  async routeOrigins(app: App, origins: string[]): Promise<void> {
+    const local = new URL(this.url("/")).origin;
+    await app.evaluate(
+      (routes) => {
+        (window as unknown as { __readawareOriginRoutes: Record<string, string> }).__readawareOriginRoutes = routes;
+      },
+      Object.fromEntries(origins.map((origin) => [origin, local])),
+    );
+  }
+
   /** The requests made to `path`. */
   requested(path: string): WebRequest[] {
     return this.requests.filter((request) => request.path === path);
@@ -50,10 +68,12 @@ export class FakeWeb {
   }
 
   private async handle(request: Request): Promise<Response> {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     const recorded: WebRequest = {
       method: request.method,
       path,
+      query: url.searchParams,
       headers: request.headers,
       body: request.method === "GET" || request.method === "HEAD" ? "" : await request.text(),
     };

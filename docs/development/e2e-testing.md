@@ -52,6 +52,25 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR
   foliate-js 把书渲染在 closed shadow root 里的 iframe 中，用 `app.locator("iframe").frame()` 进入；
   判断内容在不在当前页用 `toBeInViewport`，`toBeVisible` 不能区分。
 
+## 插件作者的测试运行时
+
+插件市场（ahpxex/readaware-plugins）要求每个上架和更新的插件带端到端测试，在真实应用里跑。作者没有
+ReadAware 的源码和构建环境，所以每个 release 附带一个**测试运行时**：
+`ReadAware-test-runtime-<版本>-macos-arm64.tar.gz`，由 `release.yml` 的 `test-runtime` job 用
+`bun run --cwd apps/desktop build:test-runtime`（`scripts/build-test-runtime.ts`）构建并上传。
+
+- 包里是带 `understudy` feature 的 `read-aware-desktop`、`ra` 和 `runtime.json`（格式版本、应用版本、平台、
+  身份、两个二进制的相对路径、relay 地址）。
+- cargo profile `test-runtime` 继承 `release`、打开 `debug-assertions`：Understudy 只在 debug 断言下编译；
+  前端用 `tauri/custom-protocol` 打进二进制，从 `tauri://localhost` 加载，不需要 dev server。身份同端到端构建
+  （`com.readaware.app.e2e`），relay 指向本机 `127.0.0.1:8796`。
+- 内置插件只用打进二进制的那一套。开发构建会直接读源码仓库的 `plugins/*/dist`，这只在 Tauri 的 `dev`
+  构建（前端来自 dev server）里发生；测试运行时不是，所以即使在构建它的机器上，它装的内置插件也与正式版一致。
+- 市场仓库的 harness（`testing/`）按 `types/host-capabilities.json` 的 `appVersion` 下载对应 release 的运行时，
+  缓存在 `~/Library/Caches/readaware-test-runtime`；`READAWARE_TEST_RUNTIME` 指向本地构建的运行时目录
+  （`target/test-runtime/ReadAware-test-runtime-<版本>-macos-arm64`）即可在发版前验证。
+- 目前只有 macOS arm64。
+
 ## 测试覆盖
 
 每个文件启动一个自己的实例，文件之间并行，文件内的用例按顺序执行、共享状态。书来自

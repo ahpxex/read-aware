@@ -142,7 +142,8 @@ gh run watch <run-id> --exit-status            # 或后台轮询
   `gh run view <run-id> --log-failed` 看原因；构建环境抖动就
   `gh run rerun <run-id> --failed`。desktop 全矩阵 + updater-manifest
   成功是硬性门槛（桌面端自动更新依赖 updater-manifest 产出的
-  latest.json）；iOS/Android 单独失败可先发布桌面端，向用户说明后补。
+  latest.json）；`test-runtime` 也是正式版的硬性门槛：插件市场的端到端测试
+  按版本号下载这个 release 的 `ReadAware-test-runtime-*.tar.gz`，缺了它市场 CI 全红；iOS/Android 单独失败可先发布桌面端，向用户说明后补。
 - testflight 失败：先看是哪一步。签名/构建/上传失败就
   `gh run rerun <run-id> --failed`；上传已成功、只是等待处理或提审失败时，
   不要 rerun（会再构建上传一个新构建号），改为本机补跑
@@ -266,6 +267,7 @@ feed/sitemap/索引页全自动）。zh/ja 先机翻再校对；**整篇博客�
 ```bash
 bun scripts/sync-plugin-dts.ts            # 默认用 tauri.conf.json 版本对应的 vX.Y.Z tag
 cd ../readaware-plugins && bun run check  # validate + typecheck + test + 产物比对
+bun run e2e                               # 下载这个 release 的测试运行时，跑全部插件和模板的端到端测试
 ```
 
 - 生成器从 tag 的源码出三份产物：市场仓库的 `types/plugin-api.d.ts`、
@@ -274,6 +276,8 @@ cd ../readaware-plugins && bun run check  # validate + typecheck + test + 产物
 - `bun run check` 失败多半是某个能力出了新的 major：按报错改 `template/`、
   README / AGENTS.md 里的示例 manifest 与说明（校验会连文档示例一起查），必要时
   给受影响的市场插件出新版本。
+- `bun run e2e` 失败：先看是应用行为变了还是插件的问题。插件的问题给它出新版本
+  （带覆盖改动的端到端测试）；应用的回归回到本仓库修。
 - 市场仓库单独提交（`feat: generate the X.Y.Z contract`）并推送；本仓库的 landing
   JSON 随第 6 步的文档提交或单独提交推送。`bun scripts/sync-plugin-dts.ts --check`
   可确认三份产物与 tag 一致。

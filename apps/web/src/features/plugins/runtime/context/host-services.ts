@@ -2,6 +2,7 @@ import { bookServiceStorage, denyUnscopedServiceData } from "../plugin-service-s
 import { inferenceHistoryStorage } from "../plugin-inference-history-storage";
 import { resourceModelImage } from "@/services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
+import { withOriginRoutes } from "@/platform/origin-routes";
 import { createPluginNetworkService } from "../plugin-network";
 import { createPluginNotifications } from "../plugin-notifications";
 import { createPluginReminderDelivery } from "../plugin-reminder-delivery";
@@ -86,7 +87,7 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
     ctx.services.network = lazy.network ??= createPluginNetworkService(
       manifest.networkAccess,
       lifecycle,
-      corsFreeFetch,
+      withOriginRoutes(corsFreeFetch),
       selfOrigin,
     );
   }

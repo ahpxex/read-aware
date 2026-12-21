@@ -113,7 +113,7 @@ describe("the reader's tools", () => {
     await expect(slider).toBeVisible();
   });
 
-  test("turning past the last page shows the completion screen, which marks the book finished", async () => {
+  test("turning past the last page shows the completion screen, with the book finished and the choice to say otherwise", async () => {
     await showReaderControls(app);
     await positionSlider(app).press("End");
     await expect(positionSlider(app)).toHaveAttribute("aria-valuetext", /· 100%$/);
@@ -122,13 +122,15 @@ describe("the reader's tools", () => {
       .getByRole("group", { name: "Return to where you were" })
       .getByRole("button", { name: "Stay here" })
       .click();
-    const finish = app.getByRole("button", { name: "Mark as finished" });
+    const completion = app.getByRole("heading", { name: BOOKS.refactoring.title, level: 1 });
     await expect(async () => {
       await app.keyboard.press("ArrowRight");
-      await expect(finish).toBeVisible({ timeout: 1_500 });
+      await expect(completion).toBeVisible({ timeout: 1_500 });
     }).toPass();
-    const completion = app.getByRole("heading", { name: BOOKS.refactoring.title, level: 1 });
-    await expect(completion).toBeVisible();
+    // Read to its end, the book is finished, as the store and the shelf have
+    // it: the screen says so and offers to take it back.
+    const finishedToggle = app.getByRole("button", { name: "Finished", exact: true });
+    await expect(finishedToggle).toBeVisible();
 
     // Asking for a look back opens the chat over the completion screen, which
     // stays. Wait out the screen's exit fade, which would otherwise still show
@@ -141,8 +143,12 @@ describe("the reader's tools", () => {
     await chat.getByRole("button", { name: "Close chat" }).click();
     await expect(completion).toBeVisible();
 
+    // Taking it back, then saying it again, each lands.
+    await finishedToggle.click();
+    const finish = app.getByRole("button", { name: "Mark as finished" });
+    await expect(finish).toBeVisible();
     await finish.click();
-    await expect(app.getByRole("button", { name: "Finished", exact: true })).toBeVisible();
+    await expect(finishedToggle).toBeVisible();
     await app.getByRole("button", { name: "Back to the book" }).click();
     await expect(completion).toHaveCount(0);
     await backToShelf(app);

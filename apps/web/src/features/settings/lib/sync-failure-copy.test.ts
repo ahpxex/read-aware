@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
+import { AppError, ERR_SYNC_RATE_LIMITED, ERR_SYNC_SERVER, ERR_SYNC_UNAUTHORIZED } from "@read-aware/core";
 import { initI18n } from "@/i18n";
 import { RelayError } from "@/platform/sync/relay-client";
-import { describeSyncNowFailure } from "./sync-failure-copy";
+import { describeSyncNowFailure, describeTransportCheckFailure } from "./sync-failure-copy";
 
 test("a failed manual sync names the classified cause and falls back only for unclassifiable failures", async () => {
   await initI18n("en");
@@ -31,4 +32,27 @@ test("a failed manual sync through a plugin transport asks for the next Sync now
     "The sync server didn't accept the username or password. Check them in the plugin's settings.",
   );
   expect(describeSyncNowFailure(new Error("PRIVATE"), "transport", fallback)).toBe(fallback);
+});
+
+test("a plugin transport's failed check or connect says to try again, not to press a Sync now the dialog lacks", async () => {
+  await initI18n("en");
+  const fallback = "FALLBACK";
+  expect(describeTransportCheckFailure(new TypeError("Load failed"), fallback)).toEqual({
+    body: "Can't reach the sync server. Check the connection, then try again.",
+    retryable: true,
+  });
+  expect(describeTransportCheckFailure(new AppError(ERR_SYNC_SERVER, "503"), fallback)).toEqual({
+    body: "The sync server is temporarily unavailable. Try again in a moment.",
+    retryable: true,
+  });
+  expect(describeTransportCheckFailure(new AppError(ERR_SYNC_RATE_LIMITED, "429"), fallback)).toEqual({
+    body: "The sync server is limiting requests. Wait a moment, then try again.",
+    retryable: true,
+  });
+  // Refused credentials keep the copy that names their fix; trying again does not help.
+  expect(describeTransportCheckFailure(new AppError(ERR_SYNC_UNAUTHORIZED, "401"), fallback)).toEqual({
+    body: "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+    retryable: false,
+  });
+  expect(describeTransportCheckFailure(new Error("PRIVATE"), fallback).body).toBe(fallback);
 });

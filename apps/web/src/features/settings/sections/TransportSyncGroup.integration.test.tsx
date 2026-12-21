@@ -221,6 +221,41 @@ async function editSetting(field: HTMLElement, value: string) {
   await app.user.tab();
 }
 
+test("a server out of reach when connecting: the dialog says to try again, and Try again goes on once it answers", async () => {
+  server.outage("unreachable");
+  const dialog = await openConnect();
+  await app.within(dialog).findByText("Can't reach the sync server. Check the connection, then try again.");
+  expect(app.within(dialog).queryByText(/Sync now/)).toBeNull();
+
+  server.outage(null);
+  await app.user.click(app.within(dialog).getByRole("button", { name: "Try again" }));
+  await app.within(dialog).findByText(/holds no synced data yet/);
+}, 15_000);
+
+test("a server down when connecting: the dialog says to try again in a moment", async () => {
+  server.outage(503);
+  const dialog = await openConnect();
+  await app.within(dialog).findByText("The sync server is temporarily unavailable. Try again in a moment.");
+  expect(app.within(dialog).getByRole("button", { name: "Try again" })).toBeDefined();
+}, 15_000);
+
+test("the server lost between the check and Connect: the toast says to try again, and Connect then connects", async () => {
+  const phone = server.peer("device-phone", ROOT);
+  await phone.publishKeys("correct horse battery");
+  const dialog = await openConnect();
+  await app.within(dialog).findByText(/already holds encrypted data/);
+  server.outage("unreachable");
+
+  await connectWith("Encryption passphrase", "correct horse battery");
+  await toastSaying("Can't reach the sync server. Check the connection, then try again.");
+  expect(device.profile.syncEnabled).toBe(false);
+
+  // The dialog keeps what was typed: Connect again once the server answers.
+  server.outage(null);
+  await app.user.click(app.within(dialog).getByRole("button", { name: "Connect" }));
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+}, 15_000);
+
 test("the password changed on the server after connecting: Sync now names the credentials, and works again once the settings hold the new one", async () => {
   await connected();
   server.changePassword("rotated-app-password");

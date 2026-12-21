@@ -18,11 +18,12 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Caption, Dialog, Spinner, useToast } from "@read-aware/ui";
-import { describeSyncError, useTranslation } from "@/i18n";
+import { useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
 import { contributionText } from "@/i18n/plugin-text";
 import { useConnectSecret } from "../hooks/useConnectSecret";
+import { describeTransportCheckFailure } from "../lib/sync-failure-copy";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
 import { ConnectSecretField } from "./ConnectSecretField";
@@ -76,7 +77,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       log.error("sync transport probe failed", error);
       setStep({
         name: "unreachable",
-        message: describeSyncError(error, "transport", { fallback: t("dataSync.transport.checkFailed") }).body,
+        message: describeTransportCheckFailure(error, t("dataSync.transport.checkFailed")).body,
       });
     }
   };
@@ -125,9 +126,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       toast({
         variant: "destructive",
         title: t("dataSync.noticeError"),
-        description: describeSyncError(error, "transport", {
-          fallback: t("dataSync.transport.checkFailed"),
-        }).body,
+        description: describeTransportCheckFailure(error, t("dataSync.transport.checkFailed")).body,
       });
     }
   };

@@ -10,11 +10,45 @@
  * and keeps its credentials in the plugin's settings.
  */
 import { ERR_SYNC_NETWORK, ERR_SYNC_RATE_LIMITED, ERR_SYNC_SERVER } from "@read-aware/core";
-import { describeSyncErrorCode, type SyncBackend } from "@/i18n/describe-error";
+import { i18n } from "@/i18n/instance";
+import {
+  describeSyncError,
+  describeSyncErrorCode,
+  type ErrorDescription,
+  type SyncBackend,
+} from "@/i18n/describe-error";
 import { classifySyncError } from "@/platform/sync/classify-sync-error";
 
 export function describeSyncNowFailure(error: unknown, backend: SyncBackend, fallback: string): string {
   return describeSyncErrorCode(classifySyncError(error) ?? undefined, backend)?.body ?? fallback;
+}
+
+/** The settings keys a plugin transport's failed check or connect is told with. */
+type TransportCheckFailureKey =
+  | "dataSync.transport.checkOffline"
+  | "dataSync.transport.checkServer"
+  | "dataSync.transport.checkRateLimited";
+
+const TRANSPORT_CHECK_KEYS: Partial<Record<string, TransportCheckFailureKey>> = {
+  [ERR_SYNC_NETWORK]: "dataSync.transport.checkOffline",
+  [ERR_SYNC_SERVER]: "dataSync.transport.checkServer",
+  [ERR_SYNC_RATE_LIMITED]: "dataSync.transport.checkRateLimited",
+};
+
+/**
+ * Why a plugin transport's server could not be checked or connected to, in
+ * the connect dialog's words. The status row's copy for a passing cause
+ * (offline, server down, rate-limited) sends the reader to Sync now, which
+ * the dialog does not have: there, trying again is its own button. Other
+ * causes keep the row's copy, which already names the fix (the plugin's
+ * settings for refused credentials) and says whether trying again helps.
+ * Unclassifiable failures get `fallback`.
+ */
+export function describeTransportCheckFailure(error: unknown, fallback: string): ErrorDescription {
+  const code = classifySyncError(error);
+  const key = code ? TRANSPORT_CHECK_KEYS[code] : undefined;
+  if (key) return { body: i18n.t(key, { ns: "settings" }), retryable: true };
+  return describeSyncErrorCode(code ?? undefined, "transport") ?? describeSyncError(error, "transport", { fallback });
 }
 
 /** The settings keys a refused sign-in link request is told with. */

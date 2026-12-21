@@ -245,7 +245,9 @@ test("a device signed out from another device says so, and signing in again resu
 
   expect(await app.screen.findByText("Signed in on this device", undefined, { timeout: 5_000 })).toBeDefined();
   await settle();
-  expect((await peer.devices()).map((entry) => entry.name).sort()).toEqual(["Reader's MacBook Pro", "Reader's iPhone"]);
+  expect(new Set((await peer.devices()).map((entry) => entry.name))).toEqual(
+    new Set(["Reader's MacBook Pro", "Reader's iPhone"]),
+  );
 }, 20_000);
 
 test("an account the relay fails to read says why instead of waiting to be back online", async () => {

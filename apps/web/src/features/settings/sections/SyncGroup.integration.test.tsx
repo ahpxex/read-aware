@@ -144,7 +144,7 @@ test("a sync run reads the same in the header and on Data & Sync, from sending t
   expect(await lastSynced()).toBeDefined();
   expect(app.screen.queryByText(/Waiting to send/)).toBeNull();
   expect((app.screen.getByRole("button", { name: "Sync now" }) as HTMLButtonElement).disabled).toBe(false);
-  expect([...device.pushed.keys()].sort()).toEqual(["evt-1", "evt-2"]);
+  expect(new Set(device.pushed.keys())).toEqual(new Set(["evt-1", "evt-2"]));
   expect(device.applied.map((event) => event.id)).toContain("evt-phone");
   // The chip leaves once the run is over (after its minimum time on screen).
   await eventually(() => expect(app.screen.queryByRole("button", { name: /Syncing/ })).toBeNull(), {

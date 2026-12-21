@@ -9,7 +9,11 @@
  * device's time zone; nothing here keeps a timer.
  *
  * Who may change what: the reader and the agent (acting on the reader's
- * request) may change any reminder; a plugin only the ones it created.
+ * request) may change any reminder; a plugin only the ones it created. A
+ * reminder manager — a built-in plugin holding `reminders:manage`, which runs
+ * the reminders feature — may change any reminder too, recording each change
+ * as the reader's act or the Agent's, never its own
+ * (`createReminderManagerCommands`).
  */
 import {
   AppError,
@@ -22,7 +26,7 @@ import {
 import { invoke } from "../platform/ipc";
 import { isTauri } from "../platform/environment";
 import { commitDomainEvents } from "../platform/domain-events";
-import { actorOrigin, type DomainActor } from "../platform/domain-actor";
+import { actorFromEvent, actorOrigin, stampEventCause, type DomainActor } from "../platform/domain-actor";
 import { observeReminderInvalidation } from "./projection-invalidation";
 
 /** At most this many reminders still to ring, so every device can schedule
@@ -144,6 +148,72 @@ export async function removeReminder(id: string, origin: DomainActor = "user"): 
     await changeable(id, origin);
     await commitDomainEvents({ type: "reminder.removed", origin, payload: { reminderId: id } });
   });
+}
+
+/** Whose act a reminder manager's write records: the reader's (the default) or the Agent's. */
+export type ReminderWriteOptions = { as?: "reader" | "agent" };
+
+function invalidWriteOptions(detail: string): AppError {
+  return new AppError("reminders/invalid-input", `Invalid reminder options: ${detail}`);
+}
+
+/** The `as` that write options name; anything but `{ as?: "reader" | "agent" }` is invalid. */
+function writeOptionsActor(options: unknown): ReminderWriteOptions["as"] {
+  if (options === undefined) return undefined;
+  if (!options || typeof options !== "object" || Array.isArray(options))
+    throw invalidWriteOptions("expected an object");
+  if (Object.keys(options).some((key) => key !== "as")) throw invalidWriteOptions("unknown field");
+  const as = (options as { as?: unknown }).as;
+  if (as === undefined || as === "reader" || as === "agent") return as;
+  throw invalidWriteOptions("as");
+}
+
+/** Only a reminder manager chooses whose act a write records; any other caller passing `as` is refused. */
+export function assertNoReminderWriteActor(options: unknown): void {
+  if (writeOptionsActor(options) !== undefined) throw invalidWriteOptions("`as` requires reminders:manage");
+}
+
+/** The manager's write as the reader's or the Agent's act. It stays on the
+ * manager's causal path, so a reaction to it cannot loop back through it. */
+function managedActor(manager: DomainActor, options: unknown): DomainActor {
+  const origin = writeOptionsActor(options) === "agent" ? "agent" : "user";
+  return actorFromEvent(stampEventCause({}, manager), origin);
+}
+
+export type ReminderManagerCommands = {
+  create(input: ReminderFields, options?: ReminderWriteOptions): Promise<Reminder>;
+  update(id: string, input: ReminderFields, options?: ReminderWriteOptions): Promise<Reminder>;
+  setEnabled(id: string, enabled: boolean, options?: ReminderWriteOptions): Promise<void>;
+  remove(id: string, options?: ReminderWriteOptions): Promise<void>;
+};
+
+/**
+ * The commands of a reminder manager (`manager`, a built-in plugin holding
+ * `reminders:manage`). It may change any reminder and has no plugin share —
+ * the app-wide limit and every other check still apply — and each write
+ * records the reader's act (`as: "reader"`, the default) or the Agent's
+ * (`as: "agent"`), so what it sets shows as theirs.
+ */
+export function createReminderManagerCommands(manager: DomainActor, lifetime?: AbortSignal): ReminderManagerCommands {
+  const live = () => lifetime?.throwIfAborted();
+  return {
+    create: async (input, options) => {
+      live();
+      return createReminder(input, managedActor(manager, options));
+    },
+    update: async (id, input, options) => {
+      live();
+      return updateReminder(String(id), input, managedActor(manager, options));
+    },
+    setEnabled: async (id, enabled, options) => {
+      live();
+      return setReminderEnabled(String(id), enabled, managedActor(manager, options));
+    },
+    remove: async (id, options) => {
+      live();
+      return removeReminder(String(id), managedActor(manager, options));
+    },
+  };
 }
 
 /** The read model of a just-created reminder when the store cannot be read back (browser shell). */

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BUILTIN_ONLY_PERMISSIONS,
   PLUGIN_PERMISSIONS,
   HOST_CAPABILITY_CATALOG,
+  isBuiltinOnlyPermission,
   canUseContribution,
   canUseHostService,
   permissionForContribution,
@@ -37,6 +39,7 @@ describe("plugin capability catalog", () => {
       "service:llm",
       "service:clipboard",
       "service:notifications",
+      "reminders:manage",
     ]);
   });
 
@@ -46,6 +49,7 @@ describe("plugin capability catalog", () => {
     expect(permissionForContribution("agentContextProviders")).toBe("agent:context");
     expect(permissionForHostService("storage")).toBeNull();
     expect(permissionForHostService("network")).toBe("service:network");
+    expect(permissionForHostService("reminderDelivery")).toBe("reminders:manage");
   });
 
   test("uses the catalogs for runtime capability gates", () => {
@@ -59,6 +63,15 @@ describe("plugin capability catalog", () => {
     expect(canUseHostService("storage", permissions)).toBe(true);
     expect(canUseHostService("network", permissions)).toBe(true);
     expect(canUseHostService("llm", permissions)).toBe(false);
+    expect(canUseHostService("reminderDelivery", permissions)).toBe(false);
+    expect(canUseHostService("reminderDelivery", new Set(["reminders:manage"]))).toBe(true);
+  });
+
+  test("reserves privileged permissions for built-in plugins", () => {
+    expect(BUILTIN_ONLY_PERMISSIONS).toEqual(["reader:modes", "reminders:manage"]);
+    for (const permission of BUILTIN_ONLY_PERMISSIONS) expect(PLUGIN_PERMISSIONS).toContain(permission);
+    expect(isBuiltinOnlyPermission("reminders:manage")).toBe(true);
+    expect(isBuiltinOnlyPermission("reminders:write")).toBe(false);
   });
 
   test("versions every independently negotiable capability", () => {

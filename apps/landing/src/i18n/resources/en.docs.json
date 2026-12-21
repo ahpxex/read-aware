@@ -247,6 +247,10 @@
         "purpose": "Show an immediate system notification on this device; a tap opens a book or the plugin's settings page.",
         "hostOwns": "Permission, OS consent, rate limits, attribution and what a tap may open."
       },
+      "services__reminderDelivery": {
+        "purpose": "Run this device's reminder delivery in the bundled Reminders plugin: notification and alarm permissions, missed reminders, and re-read requests.",
+        "hostOwns": "Native delivery, OS prompts, the missed list, and whether any plugin provides reminders on a device."
+      },
       "schemas__views": {
         "purpose": "Describe host-rendered lists, forms, details, markdown and supported block layouts.",
         "hostOwns": "Schema validation, rendering, focus, loading states and callbacks."
@@ -358,6 +362,7 @@
       "memory__write": "Apply authorized memory changes and start supported memory work, subject to revision, scope and additional generation grants.",
       "reminders__read": "Read reminders and when they next ring; a linked book only within the book grant.",
       "reminders__write": "Create reminders and change or delete only the ones this plugin created.",
+      "reminders__manage": "Manage every reminder as the reader or the Agent and run reminder delivery on this device; bundled-only.",
       "service__diagnostics": "Enter supported host diagnostic export and reporting flows with user review.",
       "service__sync": "Inspect sync state and request supported host-managed sync or account flows."
     },

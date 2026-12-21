@@ -5,6 +5,11 @@ import { buildPluginContext } from "./plugin-context";
 
 /** The reminders projection behind a faked native store: `reminder.*` events apply to it. */
 let rows: Reminder[] = [];
+/** This device's delivery state behind the faked shell. */
+let missed: { reminderId: string; title: string; bookId?: string; at: string }[] = [];
+let notify: "granted" | "denied" | "prompt" = "prompt";
+let alarms: "granted" | "denied" | "prompt" | "unsupported" = "prompt";
+const native: { command: string; args: any }[] = [];
 const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 function apply(type: string, payload: Record<string, any>, origin: string): void {
@@ -32,11 +37,29 @@ function apply(type: string, payload: Record<string, any>, origin: string): void
 
 beforeEach(() => {
   rows = [];
+  missed = [];
+  notify = "prompt";
+  alarms = "prompt";
+  native.length = 0;
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
       __TAURI_INTERNALS__: {
         invoke: async (command: string, args: any) => {
+          native.push({ command, args });
+          if (command === "reminders_missed") return structuredClone(missed);
+          if (command === "reminders_missed_clear") {
+            missed = [];
+            return undefined;
+          }
+          if (command === "reminders_permission") {
+            if (args.request) notify = "granted";
+            return notify;
+          }
+          if (command === "reminders_alarm_permission") {
+            if (args.request) alarms = "granted";
+            return alarms;
+          }
           if (command === "local_device_get")
             return { deviceId: "reminders-test", lastHlcWallMs: null, lastHlcCounter: null };
           if (command === "reminders_list") return structuredClone(rows);
@@ -182,5 +205,174 @@ describe("plugin reminders", () => {
     expect(seen).toEqual([1]);
     observer.dispose();
     runtime.lifecycle.stop();
+  });
+
+  test("a reminder manager changes any reminder, as the reader by default or as the Agent", async () => {
+    rows = [
+      { ...userReminder("agent-set"), origin: "agent" },
+      { ...userReminder("other-plugin"), origin: "plugin:x" },
+    ];
+    const runtime = plugin(["reminders:write", "reminders:manage"], undefined, "reminders");
+    const reminders = runtime.context.domains.reminders!;
+    const asReader = await reminders.commands!.create({ title: "Read on", schedule: later(), alarm: false });
+    expect(asReader.origin).toBe("user");
+    const asAgent = await reminders.commands!.create(
+      { title: "Agent's", schedule: later(), alarm: true },
+      { as: "agent" },
+    );
+    expect(asAgent.origin).toBe("agent");
+    // Nothing it does shows as the plugin's own.
+    expect(rows.some((row) => row.origin.startsWith("plugin:reminders"))).toBe(false);
+
+    await reminders.commands!.update("agent-set", { title: "Renamed", schedule: later(), alarm: false });
+    await reminders.commands!.setEnabled("other-plugin", false, { as: "reader" });
+    await reminders.commands!.remove(asReader.id, { as: "agent" });
+    expect(rows.find((row) => row.id === "agent-set")?.title).toBe("Renamed");
+    expect(rows.find((row) => row.id === "other-plugin")?.enabled).toBe(false);
+    expect(rows.some((row) => row.id === asReader.id)).toBe(false);
+
+    const invalid = { code: "reminders/invalid-input" };
+    await expect(
+      reminders.commands!.create({ title: "x", schedule: later(), alarm: false }, { as: "plugin" } as never),
+    ).rejects.toMatchObject(invalid);
+    await expect(reminders.commands!.remove("agent-set", { as: "agent", by: "me" } as never)).rejects.toMatchObject(
+      invalid,
+    );
+    // Validation still applies.
+    await expect(
+      reminders.commands!.create({
+        title: "gone",
+        schedule: { kind: "once", at: new Date(Date.now() - 60_000).toISOString() },
+        alarm: false,
+      }),
+    ).rejects.toMatchObject({ code: "reminders/in-the-past" });
+    await expect(reminders.commands!.remove("missing")).rejects.toMatchObject({ code: "reminders/not-found" });
+    runtime.lifecycle.stop();
+    expect(() => reminders.commands!.remove("agent-set")).toThrow();
+  });
+
+  test("a reminder manager has no share of its own, only the app's limit", async () => {
+    const runtime = plugin(["reminders:write", "reminders:manage"]);
+    const reminders = runtime.context.domains.reminders!;
+    for (let i = 0; i < 64; i++)
+      await reminders.commands!.create(
+        { title: `n${i}`, schedule: later(), alarm: false },
+        i % 2 ? { as: "agent" } : {},
+      );
+    expect(rows).toHaveLength(64);
+    await expect(
+      reminders.commands!.create({ title: "one more", schedule: later(), alarm: false }),
+    ).rejects.toMatchObject({ code: "reminders/limit" });
+    runtime.lifecycle.stop();
+  });
+
+  test("without reminders:manage a plugin cannot name whose act a write is", async () => {
+    rows = [userReminder("readers")];
+    const runtime = plugin(["reminders:write"]);
+    const reminders = runtime.context.domains.reminders!;
+    const invalid = { code: "reminders/invalid-input" };
+    await expect(
+      reminders.commands!.create({ title: "x", schedule: later(), alarm: false }, { as: "reader" }),
+    ).rejects.toMatchObject(invalid);
+    await expect(reminders.commands!.remove("readers", { as: "agent" })).rejects.toMatchObject(invalid);
+    await expect(reminders.commands!.remove("readers")).rejects.toMatchObject({ code: "reminders/not-owner" });
+    // Options naming no one change nothing.
+    const own = await reminders.commands!.create({ title: "x", schedule: later(), alarm: false }, {});
+    expect(own.origin).toBe("plugin:demo");
+    expect(rows.map((row) => row.id)).toEqual(["readers", own.id]);
+    runtime.lifecycle.stop();
+  });
+
+  test("under a book grant, reminders:manage widens nothing", async () => {
+    rows = [userReminder("granted-user", "granted")];
+    const runtime = plugin(["reminders:write", "reminders:manage"], { mode: "book", bookId: "granted" });
+    const reminders = runtime.context.domains.reminders!;
+    await expect(reminders.commands!.remove("granted-user")).rejects.toMatchObject({ code: "reminders/not-owner" });
+    await expect(
+      reminders.commands!.create({ title: "x", schedule: later(), alarm: false, bookId: "granted" }, { as: "agent" }),
+    ).rejects.toMatchObject({ code: "reminders/invalid-input" });
+    const own = await reminders.commands!.create({ title: "x", schedule: later(), alarm: false, bookId: "granted" });
+    expect(own.origin).toBe("plugin:demo");
+    runtime.lifecycle.stop();
+  });
+});
+
+describe("plugin reminder delivery", () => {
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  test("the service needs reminders:manage", () => {
+    const writer = plugin(["reminders:write", "service:notifications"]);
+    expect(writer.context.services.reminderDelivery).toBeUndefined();
+    const manager = plugin(["reminders:write", "reminders:manage"]);
+    expect(manager.context.services.reminderDelivery?.observe).toBeFunction();
+    for (const runtime of [writer, manager]) runtime.lifecycle.stop();
+  });
+
+  test("its methods reach this device's delivery, asking only while the OS still can", async () => {
+    missed = [{ reminderId: "r1", title: "Read", bookId: "b1", at: "2030-01-01T09:00:00.000Z" }];
+    const runtime = plugin(["reminders:write", "reminders:manage"]);
+    const delivery = runtime.context.services.reminderDelivery!;
+    expect(await delivery.permission()).toBe("prompt");
+    expect(await delivery.requestPermission()).toBe("granted");
+    expect(native.filter((call) => call.command === "reminders_permission" && call.args.request)).toHaveLength(1);
+    // A settled answer is not asked again.
+    expect(await delivery.requestPermission()).toBe("granted");
+    expect(native.filter((call) => call.command === "reminders_permission" && call.args.request)).toHaveLength(1);
+    expect(await delivery.alarmPermission()).toBe("prompt");
+    expect(await delivery.requestAlarmPermission()).toBe("granted");
+    expect(await delivery.missed()).toEqual(missed);
+    await delivery.clearMissed();
+    expect(await delivery.missed()).toEqual([]);
+    runtime.lifecycle.stop();
+    expect(() => delivery.clearMissed()).toThrow();
+  });
+
+  test("observe asks for a re-read after clearing, a reminder change or the app coming back", async () => {
+    const savedDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const win = Object.assign(new EventTarget(), (globalThis as { window: object }).window);
+    const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    Object.defineProperty(globalThis, "window", { configurable: true, value: win });
+    Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
+    try {
+      const runtime = plugin(["reminders:write", "reminders:manage"]);
+      const delivery = runtime.context.services.reminderDelivery!;
+      const seen: number[] = [];
+      const observer = delivery.observe((event) => {
+        seen.push(event.revision);
+      });
+      await settle();
+      expect(seen).toEqual([]);
+      await delivery.clearMissed();
+      await settle();
+      expect(seen).toEqual([1]);
+      await runtime.context.domains.reminders!.commands!.create({ title: "x", schedule: later(), alarm: false });
+      await settle();
+      expect(seen).toEqual([1, 2]);
+      win.dispatchEvent(new Event("focus"));
+      await settle();
+      doc.visibilityState = "hidden";
+      doc.dispatchEvent(new Event("visibilitychange"));
+      await settle();
+      expect(seen).toEqual([1, 2, 3]);
+      observer.dispose();
+      win.dispatchEvent(new Event("focus"));
+      await settle();
+      expect(seen).toEqual([1, 2, 3]);
+
+      // The activation disposes what it still observes.
+      const later2 = delivery.observe(() => {
+        seen.push(-1);
+      });
+      runtime.lifecycle.stop();
+      win.dispatchEvent(new Event("focus"));
+      await settle();
+      expect(seen).toEqual([1, 2, 3]);
+      later2.dispose();
+    } finally {
+      if (savedDocument) Object.defineProperty(globalThis, "document", savedDocument);
+      else Reflect.deleteProperty(globalThis, "document");
+    }
   });
 });

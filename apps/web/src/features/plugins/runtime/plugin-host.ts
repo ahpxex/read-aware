@@ -21,6 +21,7 @@ import { localKV } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
 import { clearPluginScheduleState } from "./plugin-scheduler";
+import { publishRemindersProvider } from "./reminders-provider";
 import type {
   InstalledPlugin,
   PluginBookAccess,
@@ -194,6 +195,8 @@ export async function initializePlugins(): Promise<void> {
       .map((plugin) => activatePlugin(plugin.manifest, origin)),
   );
   markPluginsReady();
+  // From here on the shell rings reminders only while a plugin provides them.
+  publishRemindersProvider();
 
   // Any deletion path (shelf UI included) must release the virtual-book
   // binding, or the registry leaks dead entries.

@@ -247,6 +247,10 @@
         "purpose": "Sofort eine Systemmitteilung auf diesem Gerät zeigen; ein Tippen öffnet ein Buch oder die Einstellungsseite des Plugins.",
         "hostOwns": "Berechtigung, Systemfreigabe, Ratenbegrenzung, Herkunftsangabe und was ein Tippen öffnen darf."
       },
+      "services__reminderDelivery": {
+        "purpose": "Die Erinnerungszustellung dieses Geräts im gebündelten Erinnerungs-Plugin betreiben: Mitteilungs- und Weckerberechtigungen, verpasste Erinnerungen und Aufforderungen zum erneuten Lesen.",
+        "hostOwns": "Native Zustellung, Systemabfragen, die Liste verpasster Erinnerungen und ob ein Plugin auf einem Gerät Erinnerungen bereitstellt."
+      },
       "schemas__views": {
         "purpose": "Vom Host gerenderte Listen, Formulare, Details, Markdown und unterstützte Blocklayouts beschreiben.",
         "hostOwns": "Schemasvalidierung, Rendering, Fokus, Ladezustände und Callbacks."
@@ -358,6 +362,7 @@
       "memory__write": "Autorisierte Erinnerungsänderungen anwenden und unterstützte Erinnerungsarbeit starten, abhängig von Revision, Bereich und zusätzlichen Generierungsberechtigungen.",
       "reminders__read": "Erinnerungen und ihr nächstes Klingeln lesen; ein verknüpftes Buch nur im Buchzugriff.",
       "reminders__write": "Erinnerungen erstellen und nur die von diesem Plugin erstellten ändern oder löschen.",
+      "reminders__manage": "Jede Erinnerung als Leser oder Agent verwalten und die Erinnerungszustellung auf diesem Gerät betreiben; nur gebündelt.",
       "service__diagnostics": "Unterstützte Diagnoseexport- und Berichtsabläufe des Hosts mit Nutzerprüfung öffnen.",
       "service__sync": "Sync-Status prüfen und unterstützte host-eigene Sync- oder Kontoabläufe anfordern."
     },

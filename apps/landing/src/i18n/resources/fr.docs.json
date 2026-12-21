@@ -247,6 +247,10 @@
         "purpose": "Afficher immédiatement une notification système sur cet appareil ; un appui ouvre un livre ou la page de réglages du plugin.",
         "hostOwns": "Autorisation, consentement du système, limites de fréquence, attribution et ce qu’un appui peut ouvrir."
       },
+      "services__reminderDelivery": {
+        "purpose": "Assurer l’envoi des rappels de cet appareil dans le plugin Rappels intégré : autorisations de notification et d’alarme, rappels manqués et demandes de relecture.",
+        "hostOwns": "L’envoi natif, les demandes du système, la liste des rappels manqués et le fait qu’un plugin fournisse ou non les rappels sur un appareil."
+      },
       "schemas__views": {
         "purpose": "Décrire des listes, formulaires, détails, markdown et mises en page de blocs prises en charge et rendus par l’hôte.",
         "hostOwns": "Validation du schéma, rendu, focus, états de chargement et callbacks."
@@ -358,6 +362,7 @@
       "memory__write": "Appliquer les changements de mémoire autorisés et lancer les travaux de mémoire pris en charge, sous réserve de la révision, de la portée et des autorisations de génération supplémentaires.",
       "reminders__read": "Lire les rappels et leur prochaine sonnerie ; le livre lié seulement dans l’accès aux livres.",
       "reminders__write": "Créer des rappels et modifier ou supprimer uniquement ceux créés par ce plugin.",
+      "reminders__manage": "Gérer tout rappel au nom du lecteur ou de l’Agent et assurer leur envoi sur cet appareil ; plugins intégrés uniquement.",
       "service__diagnostics": "Accéder aux flux d’exportation et de signalement de diagnostics pris en charge par l’hôte, avec révision par l’utilisateur.",
       "service__sync": "Inspecter l’état de synchronisation et demander les flux de synchronisation ou de compte gérés par l’hôte."
     },

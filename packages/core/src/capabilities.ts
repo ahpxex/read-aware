@@ -45,6 +45,9 @@ export const HOST_SERVICE_CATALOG = {
   llm: { version: "1.8.0", permission: "service:llm" },
   clipboard: { version: "1.1.0", permission: "service:clipboard" },
   notifications: { version: "1.0.0", permission: "service:notifications" },
+  /** Built-in plugins only (rejected at activation otherwise): the provider of
+   * this device's reminder delivery, which also manages every reminder. */
+  reminderDelivery: { version: "1.0.0", permission: "reminders:manage" },
 } as const;
 
 export type HostServiceId = keyof typeof HOST_SERVICE_CATALOG;
@@ -83,6 +86,18 @@ export const PLUGIN_PERMISSIONS: readonly PluginPermission[] = [
   ...declaredPermissions(CONTRIBUTION_CATALOG),
   ...declaredPermissions(HOST_SERVICE_CATALOG),
 ];
+
+/** Permissions only bundled first-party plugins may hold: activation rejects
+ * any other plugin declaring one, and the public plugin contract
+ * (scripts/sync-plugin-dts.ts) leaves them and what they unlock out. */
+export const BUILTIN_ONLY_PERMISSIONS = [
+  "reader:modes",
+  "reminders:manage",
+] as const satisfies readonly PluginPermission[];
+
+export function isBuiltinOnlyPermission(permission: string): boolean {
+  return (BUILTIN_ONLY_PERMISSIONS as readonly string[]).includes(permission);
+}
 
 export function permissionForContribution(id: ContributionId): ContributionPermission | null {
   return CONTRIBUTION_CATALOG[id].permission;

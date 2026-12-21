@@ -6,7 +6,7 @@ export const DOMAIN_CATALOG = {
   conversations: { version: "1.7.0", pluginAccess: ["read", "write"] },
   settings: { version: "1.12.0", pluginAccess: [] },
   memory: { version: "2.8.0", pluginAccess: ["read", "write"] },
-  reminders: { version: "1.0.0", pluginAccess: ["read", "write"] },
+  reminders: { version: "1.1.0", pluginAccess: ["read", "write"] },
 } as const;
 
 export type DomainId = keyof typeof DOMAIN_CATALOG;

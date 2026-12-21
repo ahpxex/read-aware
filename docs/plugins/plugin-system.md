@@ -4934,7 +4934,7 @@ notifications on mobile and leaves the reminders, and other devices, untouched.
 atomic settings transaction (`transaction/invalid-operation`), like the other
 desktop-integration paths.
 
-### Reminders 1.0 and Notifications 1.0
+### Reminders 1.1, Reminder Delivery 1.0 and Notifications 1.0
 
 [代码] `domains.reminders` lists and changes the reader's reminders, the same
 `reminder.*` events and `reminders` projection that Settings → Reminders and the
@@ -4958,6 +4958,47 @@ own time zone (`nextAt`). `queries.list/get` need `reminders:read`;
   rejects `plugin/object-access-denied`.
 - Reminder writes in the app run one at a time, so concurrent creates cannot
   pass a limit.
+
+[代码] Reminders 1.1 adds manage semantics for a plugin that also holds
+`reminders:manage`, the permission that runs the reminders feature. Such a
+plugin may change any reminder, whoever set it, and has no share of its own:
+the app's 64 and every other check still apply. Each command takes an optional
+last argument `{ as?: "reader" | "agent" }` naming whose act it records. The
+event origin is `user` (the reader, the default) or `agent`, so what the plugin
+creates shows as the reader's or the Agent's, never under the plugin's id. The
+write stays on the plugin's causal path, so a reaction to it cannot loop back
+through the plugin. Without `reminders:manage`, `as` rejects
+`reminders/invalid-input`. Under a current/specified-book grant,
+`reminders:manage` widens nothing: the grant and ownership rules above apply,
+and `as` rejects.
+
+`services.reminderDelivery` (Reminder Delivery 1.0, `reminders:manage`) is this
+device's side of reminders, the part the shell cannot sync:
+
+| Method | Result |
+| --- | --- |
+| `permission()` | whether this device may show the app's notifications: `granted`, `denied` or `prompt` |
+| `requestPermission()` | asks the OS only while it still can (`prompt`), then resolves like `permission()` |
+| `alarmPermission()` | whether alarm reminders ring as real alarms here (Android's exact alarms, iOS's AlarmKit), or `unsupported` where they ring otherwise (desktop rings them in its window) |
+| `requestAlarmPermission()` | unless granted or unsupported, asks the reader: iOS prompts, Android opens its alarm screen and the answer arrives when the app resumes |
+| `missed()` / `clearMissed()` | the occurrences this device missed while closed or asleep, oldest first (`{ reminderId, title, bookId?, at }`), and emptying that list |
+| `observe(handler)` | a request to re-read, carrying `{ revision }` only: after `clearMissed`, when the app comes back to the foreground (a permission changed in system settings) and after any reminder change (a missed entry appears as delivery runs); not on subscribing, and disposed with the activation |
+
+`reminders:manage` is reserved for built-in plugins, like `reader:modes`
+(`BUILTIN_ONLY_PERMISSIONS` in `packages/core/src/capabilities.ts`). Activation
+rejects any other manifest declaring it (`plugin/invalid-package`), and the
+public plugin contract leaves the permission and `services.reminderDelivery`
+out (`scripts/sync-plugin-dts.ts`).
+
+The permission also gates delivery itself. Once plugins have started, and on
+every later change to the installed plugins, the webview writes
+`device:reminders-provider` (`"true"`/`"false"`, only when it changes): whether
+some installed plugin is enabled, has no error and declares `reminders:manage`.
+The host decides on that permission alone, never on a plugin id. With no
+provider, the native shell on this device rings no reminders and sends no
+reading notifications. The reminders stay in the library and ring again once a
+provider runs. Until the webview first answers, an absent key reads as
+provided.
 
 `services.notifications` (Notifications 1.0, `service:notifications`) posts one
 system notification now, on this device only:
@@ -4985,13 +5026,20 @@ only some reminder events name a book. Under a book grant, use
 Directed tests cover:
 - the rate, attribution, grant and validation rules;
 - concurrent creates at the limit;
-- filtered invalidations.
+- filtered invalidations;
+- manage semantics: any reminder, `as` origins, the app-wide limit only, `as`
+  refused without `reminders:manage` and under a book grant;
+- the built-in-only activation check, the delivery service and its
+  observations, and the provider computation, which writes only a changed
+  answer.
 
 In the running desktop app, the not-owner, 16-reminder and book-grant rules and
 the change cursor were checked against the real store. A real sandboxed plugin
 Worker listed, created and disabled reminders, received invalidations and sent
 a notification. The notification banner and a tap on it still need checking in
-the packaged app.
+the packaged app. Reminders 1.1, Reminder Delivery 1.0 and the provider gate
+have directed tests only; running-app acceptance comes with the built-in
+Reminders plugin.
 
 ### Smart selection
 

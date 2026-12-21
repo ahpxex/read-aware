@@ -1,6 +1,11 @@
 import { AppError, normalizeReminderFields, type ProjectionInvalidation, type Reminder } from "@read-aware/core";
 import type { PluginRemindersDomain } from "@read-aware/plugin-types";
 import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
+import {
+  assertNoReminderWriteActor,
+  createReminderManagerCommands,
+  type ReminderManagerCommands,
+} from "@/domain/reminders";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { eventCause, ObservationCauses, stampEventCause } from "@/platform/domain-actor";
 import { createLogger } from "@/platform/logger";
@@ -13,7 +18,10 @@ const log = createLogger("plugin-reminders");
 
 /**
  * The reminders domain. The shared domain already limits a plugin to
- * changing its own reminders and to its share of the limit; this adds the
+ * changing its own reminders and to its share of the limit; a plugin that
+ * also holds `reminders:manage` (built-in only) gets the domain's manager
+ * commands instead, changing any reminder as the reader or the Agent
+ * (`{ as }`), and any other plugin passing `as` is refused. This adds the
  * lifecycle rules and, under a current/specified-book grant, narrows it to
  * the granted book's reminders: reads list only those, every write names
  * that book, and invalidations fire only when that view changed (or, for a
@@ -25,10 +33,28 @@ export function installRemindersDomain(
   ctx: PluginContext,
   reminders: NonNullable<PluginActorKit["domain"]["reminders"]>,
 ): void {
-  const { lifecycle, objectAccess: policy, currentBook, track, operationActor } = kit;
+  const { lifecycle, objectAccess: policy, currentBook, track, operationActor, permissions } = kit;
   const commands = reminders.commands;
 
   if (!policy.restricted) {
+    const managed =
+      commands && permissions.has("reminders:manage")
+        ? createReminderManagerCommands(operationActor, lifecycle.signal)
+        : undefined;
+    /** A manager's write, or this plugin's own (which may not name another actor). */
+    const write = <T>(
+      operation: string,
+      options: unknown,
+      asManager: (manager: ReminderManagerCommands) => Promise<T>,
+      asPlugin: () => Promise<T>,
+    ) => {
+      lifecycle.assertActive(`reminders.${operation}`);
+      if (managed) return asManager(managed);
+      return (async () => {
+        assertNoReminderWriteActor(options);
+        return asPlugin();
+      })();
+    };
     ctx.domains.reminders = {
       queries: {
         list: () => lifecycle.read("reminders.list", () => reminders.queries.list()),
@@ -40,22 +66,34 @@ export function installRemindersDomain(
       ...(commands
         ? {
             commands: {
-              create: (input) => {
-                lifecycle.assertActive("reminders.create");
-                return commands.create(input);
-              },
-              update: (id, input) => {
-                lifecycle.assertActive("reminders.update");
-                return commands.update(id, input);
-              },
-              setEnabled: (id, enabled) => {
-                lifecycle.assertActive("reminders.setEnabled");
-                return commands.setEnabled(id, enabled);
-              },
-              remove: (id) => {
-                lifecycle.assertActive("reminders.remove");
-                return commands.remove(id);
-              },
+              create: (input, options) =>
+                write(
+                  "create",
+                  options,
+                  (manager) => manager.create(input, options),
+                  () => commands.create(input),
+                ),
+              update: (id, input, options) =>
+                write(
+                  "update",
+                  options,
+                  (manager) => manager.update(id, input, options),
+                  () => commands.update(id, input),
+                ),
+              setEnabled: (id, enabled, options) =>
+                write(
+                  "setEnabled",
+                  options,
+                  (manager) => manager.setEnabled(id, enabled, options),
+                  () => commands.setEnabled(id, enabled),
+                ),
+              remove: (id, options) =>
+                write(
+                  "remove",
+                  options,
+                  (manager) => manager.remove(id, options),
+                  () => commands.remove(id),
+                ),
             },
           }
         : {}),
@@ -115,20 +153,24 @@ export function installRemindersDomain(
     },
     commands: commands
       ? {
-          create: restricted.command(async (input) => {
+          create: restricted.command(async (input, options?: unknown) => {
+            assertNoReminderWriteActor(options);
             const bookId = fieldsBook("create", input);
             return run("create", bookId, () => commands.create(input), "write");
           }),
-          update: restricted.command(async (id, input) => {
+          update: restricted.command(async (id, input, options?: unknown) => {
+            assertNoReminderWriteActor(options);
             const bookId = await target("update", id);
             if (fieldsBook("update", input) !== bookId) throw pluginObjectAccessDenied("reminders.update", bookId);
             return run("update", bookId, () => commands.update(id, input), "write");
           }),
-          setEnabled: restricted.command(async (id, enabled) => {
+          setEnabled: restricted.command(async (id, enabled, options?: unknown) => {
+            assertNoReminderWriteActor(options);
             const bookId = await target("setEnabled", id);
             return run("setEnabled", bookId, () => commands.setEnabled(id, enabled), "write");
           }),
-          remove: restricted.command(async (id) => {
+          remove: restricted.command(async (id, options?: unknown) => {
+            assertNoReminderWriteActor(options);
             const bookId = await target("remove", id);
             return run("remove", bookId, () => commands.remove(id), "write");
           }),

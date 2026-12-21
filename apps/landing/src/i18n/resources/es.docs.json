@@ -247,6 +247,10 @@
         "purpose": "Mostrar al instante una notificación del sistema en este dispositivo; al tocarla se abre un libro o la página de ajustes del plugin.",
         "hostOwns": "Permiso, consentimiento del sistema, límites de frecuencia, atribución y lo que puede abrir un toque."
       },
+      "services__reminderDelivery": {
+        "purpose": "Gestionar la entrega de recordatorios de este dispositivo en el plugin de recordatorios incluido: permisos de notificación y de alarma, recordatorios perdidos y avisos para volver a leer.",
+        "hostOwns": "La entrega nativa, las solicitudes del sistema, la lista de perdidos y si algún plugin ofrece recordatorios en un dispositivo."
+      },
       "schemas__views": {
         "purpose": "Describir listas, formularios, detalles, markdown y diseños de bloques renderizados por el host.",
         "hostOwns": "El host valida el esquema y controla la representación, los valores seguros y el ciclo de vida."
@@ -358,6 +362,7 @@
       "memory__write": "Leer y gestionar memory write según la autorización del host.",
       "reminders__read": "Leer los recordatorios y cuándo vuelven a sonar; el libro vinculado solo dentro del acceso a libros.",
       "reminders__write": "Crear recordatorios y cambiar o eliminar solo los creados por este plugin.",
+      "reminders__manage": "Gestionar cualquier recordatorio como el lector o el Agente y encargarse de su entrega en este dispositivo; solo incluidos.",
       "service__diagnostics": "Leer y gestionar service diagnostics según la autorización del host.",
       "service__sync": "Leer y gestionar service sync según la autorización del host."
     },

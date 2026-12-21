@@ -1,5 +1,10 @@
 /** Shared by normal activation and backup review; never runs plugin code. */
-import { AppError, ERR_PLUGIN_APP_UPDATE_REQUIRED, ERR_PLUGIN_INVALID_PACKAGE } from "@read-aware/core";
+import {
+  AppError,
+  ERR_PLUGIN_APP_UPDATE_REQUIRED,
+  ERR_PLUGIN_INVALID_PACKAGE,
+  isBuiltinOnlyPermission,
+} from "@read-aware/core";
 import { versionSatisfies } from "../lib/manifest";
 import type { PluginManifest } from "../lib/plugin-types";
 import { assertPluginCapabilityRequirements } from "./plugin-capabilities";
@@ -12,7 +17,8 @@ export function assertPluginManifestCanActivate(
     throw new AppError(ERR_PLUGIN_APP_UPDATE_REQUIRED, `requires app version ${manifest.minAppVersion} or newer`);
   }
   assertPluginCapabilityRequirements(manifest);
-  if (manifest.permissions?.includes("reader:modes") && !host.builtin) {
-    throw new AppError(ERR_PLUGIN_INVALID_PACKAGE, "reader:modes is currently reserved for built-in plugins");
+  const reserved = host.builtin ? undefined : manifest.permissions?.find(isBuiltinOnlyPermission);
+  if (reserved) {
+    throw new AppError(ERR_PLUGIN_INVALID_PACKAGE, `${reserved} is currently reserved for built-in plugins`);
   }
 }

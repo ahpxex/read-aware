@@ -4,6 +4,7 @@ import { resourceModelImage } from "@/services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { createPluginNetworkService } from "../plugin-network";
 import { createPluginNotifications } from "../plugin-notifications";
+import { createPluginReminderDelivery } from "../plugin-reminder-delivery";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import { pluginOperationSignal } from "../plugin-call-options";
 import { canUseHostService } from "@read-aware/core";
@@ -75,6 +76,10 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       lifecycle,
       objectAccess,
     );
+  }
+
+  if (canUseHostService("reminderDelivery", permissions)) {
+    ctx.services.reminderDelivery = createPluginReminderDelivery(lifecycle, track, operationActor);
   }
 
   if (canUseHostService("network", permissions)) {

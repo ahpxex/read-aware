@@ -60,6 +60,12 @@ describe("activation failures name who must update", () => {
         }),
       ),
     ).toBe(ERR_PLUGIN_INVALID_PACKAGE);
+    // Reminder delivery, and managing every reminder, belong to built-in plugins only.
+    const manager = manifest({ permissions: ["reminders:write", "reminders:manage"] });
+    expect(codeOf(() => assertPluginManifestCanActivate(manager, { appVersion: "0.6.5", builtin: false }))).toBe(
+      ERR_PLUGIN_INVALID_PACKAGE,
+    );
+    expect(() => assertPluginManifestCanActivate(manager, { appVersion: "0.6.5", builtin: true })).not.toThrow();
   });
 
   test("names this host does not know mean the plugin targets a newer app", () => {

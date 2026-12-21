@@ -40,6 +40,8 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   // A reminder may name a book, shown only within the grant.
   "reminders:read": true,
   "reminders:write": true,
+  // Managing every reminder reaches the books they name; delivery lists missed ones with theirs.
+  "reminders:manage": true,
   "agent:tools": true,
   "agent:context": true,
   "agent:retrieval": true,

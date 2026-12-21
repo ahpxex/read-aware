@@ -259,12 +259,13 @@ export const localKV = {
    * `getItem` still returns the previous value. A user's change keeps using
    * `setItem`, so a refusal reaches the person who made it.
    */
-  setItemAfterBackup(key: string, value: string): void {
+  setItemAfterBackup(key: string, value: string, actor: DomainActor | null = null): void {
+    actorCause(actor ?? undefined);
     if (!isTauri()) {
-      localKV.setItem(key, value);
+      localKV.setItem(key, value, "local", actor);
       return;
     }
-    void writeLocal([key], () => writes.write(key, value, "local", null), "store", runDomainWriteAfterBackup);
+    void writeLocal([key], () => writes.write(key, value, "local", actor), "store", runDomainWriteAfterBackup);
   },
 
   removeItem(key: string, origin: KVWriteOrigin = "local", actor: DomainActor | null = null): void {

@@ -1,4 +1,4 @@
-import { HOST_CAPABILITY_CATALOG } from "@read-aware/core";
+import { HOST_CAPABILITY_CATALOG, isBuiltinOnlyPermission } from "@read-aware/core";
 import reference from "./plugin-api.generated.json";
 import released from "./released-capabilities.generated.json";
 
@@ -66,6 +66,7 @@ const TOPICS: Record<CapabilityKey, CapabilityTopic[]> = {
   "services:llm": ["intelligence"],
   "services:clipboard": ["integration", "reading"],
   "services:notifications": ["automation", "integration"],
+  "services:reminderDelivery": ["automation"],
   "schemas:views": ["interface"],
   "schemas:settings": ["interface"],
   "schemas:themes": ["interface"],
@@ -113,7 +114,7 @@ export const CAPABILITIES: CapabilityEntry[] = Object.entries(HOST_CAPABILITY_CA
             : ("permission-free" as const),
       topics: TOPICS[key],
       methods: (reference as Record<string, CapabilityMethod[]>)[key] ?? [],
-      bundledOnly: key === "contributions:readerModes",
+      bundledOnly: permissions.some(isBuiltinOnlyPermission),
     };
   }),
 );

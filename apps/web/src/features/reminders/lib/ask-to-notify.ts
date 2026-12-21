@@ -11,7 +11,7 @@ const log = createLogger("reminders");
 
 export async function askToNotify(): Promise<void> {
   try {
-    if ((await reminderDelivery.permission()) === "prompt") await reminderDelivery.permission(true);
+    await reminderDelivery.requestPermission();
   } catch (error) {
     // What asked is saved either way; the panel shows the permission state.
     log.warn("Asking for notification permission failed", error);

@@ -9,6 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { appLinkScheme } from "./app-identity";
 import { isTauri } from "./environment";
+import { stampEventCause, type DomainActor } from "./domain-actor";
 import { invoke } from "./ipc";
 import { localKV } from "./local-store";
 import { createLogger } from "./logger";
@@ -55,6 +56,16 @@ const OPENED_EVENT = "reminder-opened";
 
 /** The app_kv key the shell reads its own localized strings from (`reminders::SHELL_STRINGS_KEY`). */
 export const SHELL_STRINGS_KEY = "device:shell-strings";
+
+/** The app_kv key the shell reads whether reminders are provided on this
+ * device (`desktop_preferences::REMINDERS_PROVIDER_KEY`): "true" or "false",
+ * absent reads as provided. Without a provider the device rings no reminders
+ * and sends no reading notifications. */
+export const REMINDERS_PROVIDER_KEY = "device:reminders-provider";
+
+/** Who hears that this device's missed reminders were cleared, with the
+ * clearing's causal source. */
+const missedClearedListeners = new Set<(source: object) => void>();
 
 /** Strings the native shell shows by itself, in the app's language. */
 export type ShellStrings = {
@@ -120,9 +131,42 @@ export const reminderDelivery = {
     if (!isTauri()) return [];
     return invoke<MissedReminder[]>("reminders_missed");
   },
-  async clearMissed(): Promise<void> {
+  /** `actor`: who cleared them, so observers reacting to it trace back to that act. */
+  async clearMissed(actor?: DomainActor): Promise<void> {
     if (!isTauri()) return;
     await invoke("reminders_missed_clear");
+    const source = stampEventCause({}, actor);
+    for (const listener of missedClearedListeners) {
+      try {
+        listener(source);
+      } catch (error) {
+        log.warn("A missed-reminders listener failed", error);
+      }
+    }
+  },
+  /** `clearMissed` emptied what `missed()` returns; `source` carries its cause. */
+  onMissedCleared(handler: (source: object) => void): () => void {
+    const listener = (source: object) => handler(source);
+    missedClearedListeners.add(listener);
+    return () => {
+      missedClearedListeners.delete(listener);
+    };
+  },
+  /** The app came back to the foreground, where a permission changed in system
+   * settings meanwhile first shows: a desktop window regained focus, or a
+   * mobile webview (which fires no focus on resume) became visible again. */
+  onReturned(handler: () => void): () => void {
+    if (typeof window === "undefined" || typeof document === "undefined") return () => {};
+    const onFocus = () => handler();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") handler();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   },
   /** The alarms ringing now, earliest first. */
   async ringing(): Promise<RingingAlarm[]> {
@@ -150,11 +194,24 @@ export const reminderDelivery = {
     if (!isTauri()) return "denied";
     return invoke<NotificationPermission>("reminders_permission", { request });
   },
+  /** Asks for the permission to notify only while the OS still can
+   * (`prompt`), so a settled answer is never asked again; resolves to the
+   * permission after asking. */
+  async requestPermission(): Promise<NotificationPermission> {
+    const current = await reminderDelivery.permission();
+    return current === "prompt" ? reminderDelivery.permission(true) : current;
+  },
   /** With `request`, asks the reader: iOS shows its prompt, Android opens the
    * screen where they allow alarms (the answer arrives when the app resumes). */
   async alarmPermission(request = false): Promise<AlarmPermission> {
     if (!isTauri()) return "unsupported";
     return invoke<AlarmPermission>("reminders_alarm_permission", { request });
+  },
+  /** `alarmPermission(true)` unless alarms are already allowed or ring otherwise
+   * here. A denial can still be lifted: Android's screen is where it is. */
+  async requestAlarmPermission(): Promise<AlarmPermission> {
+    const current = await reminderDelivery.alarmPermission();
+    return current === "granted" || current === "unsupported" ? current : reminderDelivery.alarmPermission(true);
   },
   /** The reader opened the app from a ringing Android alarm or an Android
    * reading notification: its app link, with the startup link drained after
@@ -185,6 +242,14 @@ export const reminderDelivery = {
     const value = JSON.stringify(strings);
     if (localKV.getItem(SHELL_STRINGS_KEY) === value) return;
     localKV.setItemAfterBackup(SHELL_STRINGS_KEY, value);
+  },
+  /** Tell the shell whether a plugin provides reminders on this device
+   * (`REMINDERS_PROVIDER_KEY`). Writes only a change to the stored value. */
+  publishRemindersProvided(provided: boolean, actor: DomainActor | null = null): void {
+    if (!isTauri()) return;
+    const value = String(provided);
+    if (localKV.getItem(REMINDERS_PROVIDER_KEY) === value) return;
+    localKV.setItemAfterBackup(REMINDERS_PROVIDER_KEY, value, actor);
   },
 };
 

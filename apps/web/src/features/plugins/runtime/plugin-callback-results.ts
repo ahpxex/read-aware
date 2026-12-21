@@ -59,6 +59,7 @@ export const PLUGIN_CALLBACK_RESULT_SINKS = [
   "services.plugins.observeContributions",
   "services.maintenance.observe",
   "services.sync.observe",
+  "services.reminderDelivery.observe",
   "services.session.observeEnvironment",
   "services.llm.ask",
   "services.llm.askDetailed",

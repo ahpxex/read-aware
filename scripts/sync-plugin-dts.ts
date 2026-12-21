@@ -26,9 +26,10 @@
  * 1. Value exports lose `export`: plugins run in a sandbox without the host's
  *    runtime modules, so a mirror that exported values would invite imports
  *    that cannot resolve. The declarations stay for the types that use them.
- * 2. `reader:modes` and the reader-mode contribution stay out of the public
- *    contract — reserved for bundled first-party plugins, rejected at
- *    activation and by the registry validator.
+ * 2. The built-in-only permissions (`BUILTIN_ONLY_PERMISSIONS` in core:
+ *    `reader:modes`, `reminders:manage`) and the contributions and services
+ *    they unlock stay out of the public contract — reserved for bundled
+ *    first-party plugins, rejected at activation and by the registry validator.
  *
  * `--check` regenerates in memory and fails when any output differs. Run it,
  * or regenerate, in the release flow (.agents/skills/publishing/SKILL.md).
@@ -55,8 +56,30 @@ const landingCatalogPath = join(repoRoot, "apps/landing/src/lib/released-capabil
 
 const ICONS_PATH = "apps/web/src/features/plugins/lib/plugin-icons.tsx";
 const SHORTCUTS_PATH = "apps/web/src/features/settings/lib/shortcuts.ts";
-const RESERVED_PERMISSION = "reader:modes";
-const RESERVED_CONTRIBUTION = "readerModes";
+/** Releases before core exported `BUILTIN_ONLY_PERMISSIONS` reserved this one alone. */
+const LEGACY_RESERVED_PERMISSIONS = ["reader:modes"];
+
+/** What the release reserves for built-in plugins, read from its own catalog. */
+type Reserved = {
+  permissions: string[];
+  /** Members of the contract's object types to drop, by type name. */
+  members: Record<"PluginContributions" | "PluginHostServices", string[]>;
+};
+
+function reservedOf(core: Record<string, unknown>): Reserved {
+  const permissions = (core.BUILTIN_ONLY_PERMISSIONS as string[] | undefined) ?? LEGACY_RESERVED_PERMISSIONS;
+  const unlocked = (catalog: unknown) =>
+    Object.entries(catalog as Record<string, { permission: string | null }>)
+      .filter(([, entry]) => entry.permission !== null && permissions.includes(entry.permission))
+      .map(([id]) => id);
+  return {
+    permissions,
+    members: {
+      PluginContributions: unlocked(core.CONTRIBUTION_CATALOG),
+      PluginHostServices: unlocked(core.HOST_SERVICE_CATALOG),
+    },
+  };
+}
 
 function git(...gitArgs: string[]): string {
   return execFileSync("git", gitArgs, { cwd: repoRoot, encoding: "utf8" }).trim();
@@ -155,7 +178,7 @@ function bundle(entry: string, out: string): string {
 type Edit = { start: number; end: number; text: string };
 
 /** Stage 3: the public-contract policy, as edits on the bundle's syntax tree. */
-function applyPolicy(text: string): string {
+function applyPolicy(text: string, reserved: Reserved): string {
   const file = ts.createSourceFile("plugin-api.d.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const edits: Edit[] = [];
   const removeExport = (node: ts.VariableStatement | ts.FunctionDeclaration) => {
@@ -163,7 +186,7 @@ function applyPolicy(text: string): string {
     if (exported) edits.push({ start: exported.getStart(file), end: exported.getEnd() + 1, text: "" });
   };
   let permission = false;
-  let readerModes = false;
+  const dropped = new Set<string>();
   for (const statement of file.statements) {
     if (ts.isVariableStatement(statement) || ts.isFunctionDeclaration(statement)) removeExport(statement);
     if (!ts.isTypeAliasDeclaration(statement)) continue;
@@ -172,15 +195,17 @@ function applyPolicy(text: string): string {
       edits.push({
         start: type.getStart(file),
         end: type.getEnd(),
-        text: `Exclude<${type.getText(file)}, "${RESERVED_PERMISSION}">`,
+        text: `Exclude<${type.getText(file)}, ${reserved.permissions.map((name) => JSON.stringify(name)).join(" | ")}>`,
       });
       permission = true;
     }
-    if (statement.name.text === "PluginContributions" && ts.isTypeLiteralNode(statement.type)) {
+    const owner = statement.name.text;
+    if (Object.hasOwn(reserved.members, owner) && ts.isTypeLiteralNode(statement.type)) {
+      const names = reserved.members[owner as keyof Reserved["members"]];
       for (const member of statement.type.members) {
-        if (member.name && ts.isIdentifier(member.name) && member.name.text === RESERVED_CONTRIBUTION) {
+        if (member.name && ts.isIdentifier(member.name) && names.includes(member.name.text)) {
           edits.push({ start: member.getFullStart(), end: member.getEnd(), text: "" });
-          readerModes = true;
+          dropped.add(`${owner}.${member.name.text}`);
         }
       }
     }
@@ -237,7 +262,8 @@ function applyPolicy(text: string): string {
     });
   }
   if (!permission) throw new Error("public PluginPermission alias not found");
-  if (!readerModes) throw new Error(`PluginContributions.${RESERVED_CONTRIBUTION} not found`);
+  for (const [owner, names] of Object.entries(reserved.members))
+    for (const name of names) if (!dropped.has(`${owner}.${name}`)) throw new Error(`${owner}.${name} not found`);
   let result = text;
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
@@ -346,8 +372,17 @@ function typeKeys(mirror: string, name: string): string[] {
   throw new Error(`type ${name} not found in the mirror`);
 }
 
-async function releasedCapabilities(source: string, commit: string, mirror: string): Promise<ReleasedCapabilities> {
-  const core = await import(join(source, "packages/core/src/capabilities.ts"));
+function releaseCore(source: string): Promise<Record<string, unknown>> {
+  return import(join(source, "packages/core/src/capabilities.ts"));
+}
+
+function releasedCapabilities(
+  core: Record<string, unknown>,
+  reserved: Reserved,
+  source: string,
+  commit: string,
+  mirror: string,
+): ReleasedCapabilities {
   const permissionsOf = (family: string, entry: Record<string, unknown>, id: string): string[] => {
     if (family === "domains") return ((entry.pluginAccess as string[]) ?? []).map((access) => `${id}:${access}`);
     // Mirrors resolvePluginCapabilities: the themes schema is visible only with ui:themes.
@@ -358,8 +393,9 @@ async function releasedCapabilities(source: string, commit: string, mirror: stri
   for (const [family, catalog] of Object.entries(core.HOST_CAPABILITY_CATALOG as Record<string, object>)) {
     const entries: Record<string, CatalogEntry> = {};
     for (const [id, raw] of Object.entries(catalog as Record<string, Record<string, unknown>>)) {
-      if (id === RESERVED_CONTRIBUTION) continue;
-      entries[id] = { version: String(raw.version), permissions: permissionsOf(family, raw, id) };
+      const permissions = permissionsOf(family, raw, id);
+      if (permissions.some((permission) => reserved.permissions.includes(permission))) continue;
+      entries[id] = { version: String(raw.version), permissions };
     }
     capabilities[family as keyof ReleasedCapabilities["capabilities"]] = entries;
   }
@@ -367,7 +403,9 @@ async function releasedCapabilities(source: string, commit: string, mirror: stri
     appVersion: ref.replace(/^v/, ""),
     ref,
     commit,
-    permissions: (core.PLUGIN_PERMISSIONS as string[]).filter((permission) => permission !== RESERVED_PERMISSION),
+    permissions: (core.PLUGIN_PERMISSIONS as string[]).filter(
+      (permission) => !reserved.permissions.includes(permission),
+    ),
     capabilities,
     icons: iconNames(source),
     builtInShortcuts: builtInShortcuts(source),
@@ -397,8 +435,10 @@ const source = extractRelease(ref);
 const work = mkdtempSync(join(tmpdir(), "readaware-plugin-contract-out-"));
 try {
   const commit = git("rev-parse", "--verify", `${ref}^{commit}`);
-  const contract = applyPolicy(bundle(emitDeclarations(source, work), work));
-  const release = await releasedCapabilities(source, commit, contract);
+  const core = await releaseCore(source);
+  const reserved = reservedOf(core);
+  const contract = applyPolicy(bundle(emitDeclarations(source, work), work), reserved);
+  const release = releasedCapabilities(core, reserved, source, commit, contract);
   const mirror = header(release) + contract;
   verifyMirror(mirror, work);
   const catalog = `${JSON.stringify(release, null, 2)}\n`;

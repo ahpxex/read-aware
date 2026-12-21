@@ -2189,7 +2189,17 @@ export type { BookGraphTaskOptions, BookGraphTaskSnapshot, BookGraphTaskStatus, 
  * ring, within the app's 64 (`reminders/limit`). A one-off must be in the future
  * (`reminders/in-the-past`). Reminders a plugin created stay after it is uninstalled until
  * the reader removes them. With a current/specified-book grant, reads list only the
- * reminders of the granted book, and every write names that book (`bookId`). */
+ * reminders of the granted book, and every write names that book (`bookId`).
+ *
+ * Reminders 1.1: with `reminders:manage` as well (built-in plugins only), a plugin may
+ * change any reminder and has no share of its own (the app's 64 still apply), and each
+ * command takes a last `{ as }` naming whose act it records: the reader's (`"reader"`,
+ * the default) or the Agent's (`"agent"`). What it creates shows as the reader's or the
+ * Agent's, never as the plugin's. Without `reminders:manage`, `as` rejects
+ * `reminders/invalid-input`; under a current/specified-book grant, `reminders:manage`
+ * widens nothing. */
+export type PluginReminderWriteOptions = { as?: "reader" | "agent" };
+
 export type PluginRemindersDomain = {
   queries: {
     /** Oldest first, each with when it next rings on this device. */
@@ -2197,11 +2207,18 @@ export type PluginRemindersDomain = {
     get(id: string): Promise<import("@read-aware/core").Reminder | null>;
   };
   commands?: {
-    create(input: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
-    /** Replaces the editable fields of one of this plugin's reminders. */
-    update(id: string, input: import("@read-aware/core").ReminderFields): Promise<import("@read-aware/core").Reminder>;
-    setEnabled(id: string, enabled: boolean): Promise<void>;
-    remove(id: string): Promise<void>;
+    create(
+      input: import("@read-aware/core").ReminderFields,
+      options?: PluginReminderWriteOptions,
+    ): Promise<import("@read-aware/core").Reminder>;
+    /** Replaces the editable fields of one of this plugin's reminders (any reminder with `reminders:manage`). */
+    update(
+      id: string,
+      input: import("@read-aware/core").ReminderFields,
+      options?: PluginReminderWriteOptions,
+    ): Promise<import("@read-aware/core").Reminder>;
+    setEnabled(id: string, enabled: boolean, options?: PluginReminderWriteOptions): Promise<void>;
+    remove(id: string, options?: PluginReminderWriteOptions): Promise<void>;
   };
   events: {
     /** A request to re-read after any reminder change, carrying no reminder data. */
@@ -2924,6 +2941,30 @@ export type PluginHostServices = {
    * every device, set a reminder instead. */
   notifications?: {
     send(notification: PluginNotification): Promise<{ status: "sent" | "not-permitted" }>;
+  };
+  /** Reminder Delivery 1.0, requires reminders:manage (built-in plugins only): this device's
+   * side of reminders, for the plugin that provides them. The host rings reminders and sends
+   * reading notifications on a device only while an enabled plugin holding reminders:manage
+   * runs there without an error; with none, the device rings nothing (the reminders stay). */
+  reminderDelivery?: {
+    /** Whether this device may show the app's notifications. */
+    permission(): Promise<"granted" | "denied" | "prompt">;
+    /** Asks the OS while it still can (`prompt`), then answers as `permission()`. */
+    requestPermission(): Promise<"granted" | "denied" | "prompt">;
+    /** Whether alarm reminders ring as real alarms here (Android's exact alarms, iOS's
+     * AlarmKit); `unsupported` where they ring otherwise (desktop rings them in its window). */
+    alarmPermission(): Promise<"granted" | "denied" | "prompt" | "unsupported">;
+    /** Unless already granted or unsupported, asks the reader: iOS shows its prompt, Android
+     * opens the screen where they allow alarms, and its answer arrives when the app is
+     * resumed (`observe`). */
+    requestAlarmPermission(): Promise<"granted" | "denied" | "prompt" | "unsupported">;
+    /** The occurrences this device missed while it was closed or asleep, oldest first. */
+    missed(): Promise<{ reminderId: string; title: string; bookId?: string; at: string }[]>;
+    clearMissed(): Promise<void>;
+    /** A request to re-read the above, carrying no data: after `clearMissed`, when the app
+     * comes back to the foreground (permissions change in system settings) and after any
+     * reminder change (a missed entry appears as delivery runs). Not on subscribing. */
+    observe(handler: PluginObservationHandler<{ revision: number }>): PluginDisposable;
   };
   storage: PluginStorage;
   logging: PluginLoggingService;

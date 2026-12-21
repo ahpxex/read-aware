@@ -59,7 +59,7 @@ test("a read that fails after one that worked drops the old counts", async () =>
   app.native.answer("sync_outbox_counts", { events: 3, blobs: 1, unverifiedEvents: 0, unverifiedBlobs: 0 });
   app.native.answer("sync_book_backlog", [DUNE]);
   await app.render(<BacklogRows active />);
-  await app.screen.findByText(/Waiting to send: 3 changes, 1 files/);
+  await app.screen.findByText(/Waiting to send: 3 changes, 1 file/);
   await app.screen.findByText("Dune");
 
   app.native.fail("sync_outbox_counts", "db/locked", "database is locked");

@@ -295,6 +295,7 @@
   },
   "syncMoments": {
     "devices_one": "Votre bibliothèque est maintenant sur {{count}} appareil.",
+    "devices_many": "Votre bibliothèque est maintenant sur {{count}} d’appareils.",
     "devices_other": "Votre bibliothèque est maintenant sur {{count}} appareils."
   }
 }

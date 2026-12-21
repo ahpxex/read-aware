@@ -23,7 +23,13 @@ import { describeSyncErrorCode, useTranslation } from "@/i18n";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { SyncBacklog } from "../hooks/useSyncStatus";
 import { syncCycleFraction } from "../lib/sync-progress";
-import { movingBookText, syncPhaseText } from "../lib/sync-progress-text";
+import {
+  backfillRemainingText,
+  lastCycleText,
+  movingBookText,
+  pendingText,
+  syncPhaseText,
+} from "../lib/sync-progress-text";
 import { SyncActivityMark } from "./SyncActivityMark";
 
 type SyncProgressDetailProps = {
@@ -102,26 +108,12 @@ export function SyncProgressDetail({
         {backlogError !== null ? (
           <Item icon={<WarningCircle {...ICON} />}>{t("dataSync.progress.pendingUnknown")}</Item>
         ) : (
-          hasBacklog && (
-            <Item icon={<UploadSimple {...ICON} />}>
-              {t("dataSync.progress.pending", { events: backlog.events, blobs: backlog.blobs })}
-            </Item>
-          )
+          hasBacklog && <Item icon={<UploadSimple {...ICON} />}>{pendingText(t, backlog)}</Item>
         )}
         {!syncing && status.backfillRemaining > 0 && (
-          <Item icon={<ArrowsClockwise {...ICON} />}>
-            {t("dataSync.progress.backfillRemaining", { count: status.backfillRemaining })}
-          </Item>
+          <Item icon={<ArrowsClockwise {...ICON} />}>{backfillRemainingText(t, status.backfillRemaining)}</Item>
         )}
-        {hasLastCycle && (
-          <Item icon={<ArrowsClockwise {...ICON} />}>
-            {t("dataSync.progress.lastCycle", {
-              pulled: lastCycle.pulled,
-              pushed: lastCycle.pushed,
-              blobs: lastCycle.blobs,
-            })}
-          </Item>
-        )}
+        {hasLastCycle && <Item icon={<ArrowsClockwise {...ICON} />}>{lastCycleText(t, lastCycle)}</Item>}
       </span>
       {syncing && fraction !== null && <Progress size="sm" value={fraction * 100} className="max-w-56" />}
     </span>

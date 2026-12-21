@@ -299,7 +299,7 @@ describe("a backup restored into another library", () => {
     await expect(target.getByText("Change not saved")).toHaveCount(0);
 
     await merge.click();
-    await expect(dialog.getByText(/^Merged \d+ history entries, \d+ files/)).toBeVisible({ timeout: 60_000 });
+    await expect(dialog.getByText(/^Merged \d+ history entr(?:y|ies), \d+ files?\b/)).toBeVisible({ timeout: 60_000 });
     // The button reloads the page from its click handler, so the page can be
     // replaced before the click's own script reports back. That is the click
     // doing its job; whether it did is what the shelf below shows.

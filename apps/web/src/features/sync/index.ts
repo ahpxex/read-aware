@@ -17,4 +17,4 @@ export {
 } from "./hooks/useSyncStatus";
 export { useBlobBookTitle } from "./hooks/useBlobBookTitle";
 export { syncCycleFraction } from "./lib/sync-progress";
-export { movingBookText } from "./lib/sync-progress-text";
+export { movingBookText, pendingText } from "./lib/sync-progress-text";

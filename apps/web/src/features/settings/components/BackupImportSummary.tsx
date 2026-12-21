@@ -1,5 +1,6 @@
 import { Body, Button, Stack } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import { backupAddsText } from "../lib/backup-counts-text";
 import { backupMergeSummary } from "../lib/full-backup-review-model";
 import type { useBackupImport } from "../hooks/useBackupImport";
 
@@ -15,8 +16,8 @@ export function BackupImportSummary({ flow, view }: { flow: BackupImportFlow; vi
   return (
     <Stack gap="md" aria-busy={view.busy}>
       <Body>
-        {t("dataSync.importDialog.summary", {
-          events: view.review.plan.newEvents,
+        {backupAddsText(t, {
+          entries: view.review.plan.newEvents,
           files: adds.files,
           plugins: adds.plugins,
           credentials: adds.credentials,

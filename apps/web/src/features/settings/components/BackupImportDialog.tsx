@@ -1,6 +1,7 @@
 import { Body, Button, Dialog, Progress, Stack, TextField } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { useBackupImport } from "../hooks/useBackupImport";
+import { backupMergedText } from "../lib/backup-counts-text";
 import { BackupImportSummary } from "./BackupImportSummary";
 
 export type BackupImportFlow = ReturnType<typeof useBackupImport>;
@@ -64,10 +65,10 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
       ) : view?.step === "result" ? (
         <Stack gap="md">
           <Body>
-            {t("dataSync.importDialog.success", {
-              rows: view.receipt.domainRows,
+            {backupMergedText(t, {
+              entries: view.receipt.domainRows,
               files: view.receipt.files,
-              plugins: view.receipt.plugins,
+              namespaces: view.receipt.plugins,
               credentials: view.receipt.credentials,
             })}
           </Body>

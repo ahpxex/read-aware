@@ -43,7 +43,7 @@ async function restore(app: LaunchedApp, path: string): Promise<number> {
   await dialog.getByRole("textbox", { name: "Backup password" }).fill(PASSWORD);
   await dialog.getByRole("button", { name: "Choose backup file" }).click();
   await dialog.getByRole("button", { name: "Merge into this library" }).click({ timeout: 30_000 });
-  const merged = dialog.getByText(/^Merged \d+ history entries, \d+ files/);
+  const merged = dialog.getByText(/^Merged \d+ history entr(?:y|ies), \d+ files?\b/);
   await expect(merged).toBeVisible({ timeout: 60_000 });
   const entries = Number((await merged.textContent())?.match(/^Merged (\d+)/)?.[1]);
   // The button reloads the page from its own click handler (see files.e2e.ts),

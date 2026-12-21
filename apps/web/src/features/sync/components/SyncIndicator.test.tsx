@@ -86,7 +86,7 @@ test("the popover opened again shows no counts from its last opening while the s
   app.native.answer("sync_outbox_counts", { events: 3, blobs: 1, unverifiedEvents: 0, unverifiedBlobs: 0 });
   const chip = await uploading("book-dune");
   await app.user.click(chip);
-  await app.screen.findByText("Waiting to send: 3 changes, 1 files");
+  await app.screen.findByText("Waiting to send: 3 changes, 1 file");
   await app.user.click(chip);
   await eventually(() => expect(app.screen.queryByText(/Waiting to send/)).toBeNull());
 
@@ -109,10 +109,10 @@ test("a slow count overtaken by a later one never replaces it", async () => {
 
   // While the cycle runs the popover polls; the next poll answers first.
   app.native.answer("sync_outbox_counts", { events: 1, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 });
-  await app.screen.findByText("Waiting to send: 1 changes, 0 files", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Waiting to send: 1 change, 0 files", undefined, { timeout: 3_000 });
   slow.resolve({ events: 40, blobs: 2, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   expect(app.screen.queryByText("Waiting to send: 40 changes, 2 files")).toBeNull();
-  expect(app.screen.getByText("Waiting to send: 1 changes, 0 files")).toBeDefined();
+  expect(app.screen.getByText("Waiting to send: 1 change, 0 files")).toBeDefined();
 });

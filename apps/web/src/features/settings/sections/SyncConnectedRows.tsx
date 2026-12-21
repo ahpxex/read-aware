@@ -16,7 +16,13 @@ import { ERR_SYNC_FILE_TOO_LARGE, ERR_SYNC_QUOTA } from "@read-aware/core";
 import { describeError, formatBytes, useTranslation, describeSyncErrorCode } from "@/i18n";
 import type { ErrorAction, SyncBackend } from "@/i18n/describe-error";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
-import { movingBookText, syncCycleFraction, type SyncBacklog, type SyncBookBacklogRow } from "@/features/sync";
+import {
+  movingBookText,
+  pendingText,
+  syncCycleFraction,
+  type SyncBacklog,
+  type SyncBookBacklogRow,
+} from "@/features/sync";
 import { backlogLimits, rejectionCode } from "../lib/sync-backlog";
 
 type SyncStatusRowProps = {
@@ -86,9 +92,7 @@ export function SyncStatusRow({
               time: new Date(status.lastSyncAt).toLocaleTimeString(),
             })
           : t("dataSync.syncStatus.never"),
-        backlogError !== null
-          ? t("dataSync.progress.pendingUnknown")
-          : pending && t("dataSync.progress.pending", { events: pending.events, blobs: pending.blobs }),
+        backlogError !== null ? t("dataSync.progress.pendingUnknown") : pending && pendingText(t, pending),
         hint,
       ]
         .filter(Boolean)

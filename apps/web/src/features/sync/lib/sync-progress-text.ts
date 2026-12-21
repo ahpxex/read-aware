@@ -43,6 +43,31 @@ export function syncPhaseText(t: T, progress: SyncCycleProgress): string {
 }
 
 /**
+ * What waits to be sent, each count in its own plural form ("1 change,
+ * 3 files"): a sentence holding two counts is built from counted phrases.
+ */
+export function pendingText(t: T, backlog: { events: number; blobs: number }): string {
+  return t("dataSync.progress.pending", {
+    changes: t("dataSync.counts.changes", { count: backlog.events }),
+    files: t("dataSync.counts.files", { count: backlog.blobs }),
+  });
+}
+
+/** What the last cycle moved, each count in its own plural form. */
+export function lastCycleText(t: T, cycle: { pulled: number; pushed: number; blobs: number }): string {
+  return t("dataSync.progress.lastCycle", {
+    received: t("dataSync.counts.received", { count: cycle.pulled }),
+    sent: t("dataSync.counts.sent", { count: cycle.pushed }),
+    files: t("dataSync.counts.files", { count: cycle.blobs }),
+  });
+}
+
+/** How much of the history is still to fill in. */
+export function backfillRemainingText(t: T, remaining: number): string {
+  return t("dataSync.progress.backfillRemaining", { count: remaining });
+}
+
+/**
  * Which book is moving right now, with part progress for a chunked file.
  * Null when nothing is moving or its title did not resolve: a raw blob key is
  * never shown in its place.

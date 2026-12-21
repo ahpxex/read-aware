@@ -188,6 +188,10 @@ export async function installSyncDevice(
     .answer("user_fonts_removal_backlog", [])
     .answer("restored_credentials_pending", [])
     .answer("reading_sessions_pending", [])
+    // What a pull that changed something reloads: the roamed preferences and
+    // the reading statistics. The library and the books are the test's.
+    .answer("preferences_load_all", [])
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     // A new connection seals the credentials this device already holds into the log.
     .answer("restored_credentials_enqueue_current", null);
 

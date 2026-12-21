@@ -128,7 +128,9 @@ function faultResponse(fault: Exclude<RelayFault, "offline">): Response {
  * talks to the relay and to nothing else.
  */
 export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): TestRelay {
-  const server = makeRelay(config);
+  // Peers sign in through the same door as the app: a test's handful of
+  // sign-ins must not trip the per-address limit meant for abuse.
+  const server = makeRelay({ authMailPerEmailPer15Min: 100, ...config });
   const requests: RelayRequest[] = [];
   const faults: Array<{ route: RelayRoute; fault: RelayFault }> = [];
   const holds: Array<{ route: RelayRoute; gate: PromiseWithResolvers<void>; arrived: PromiseWithResolvers<void> }> = [];

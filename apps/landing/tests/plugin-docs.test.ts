@@ -19,14 +19,28 @@ import released from "@/lib/released-capabilities.generated.json";
 const descriptions = Object.fromEntries(
   Object.entries(en.capabilityBrowser.descriptions).map(([key, value]) => [key.replace("__", ":"), value]),
 ) as CapabilityDescriptions;
+/** A plural form's key without its category: each language has its own forms (scripts/check-plural-forms.ts). */
+const PLURAL_FORM = /_(?:zero|one|two|few|many|other)$/;
 const keys = (object: object, prefix = ""): string[] =>
-  Object.entries(object)
-    .flatMap(([key, value]) =>
-      typeof value === "object" && value !== null
-        ? keys(value, `${prefix}${key}.`)
-        : [`${prefix}${key}:${typeof value}`],
-    )
-    .sort();
+  [
+    ...new Set(
+      Object.entries(object).flatMap(([key, value]) =>
+        typeof value === "object" && value !== null
+          ? keys(value, `${prefix}${key}.`)
+          : [`${prefix}${key.replace(PLURAL_FORM, "_<plural>")}:${typeof value}`],
+      ),
+    ),
+  ].sort();
+/** Each string's placeholders, a plural family's from all of its forms together. */
+const placeholderSets = (group: Record<string, unknown>) => {
+  const sets = new Map<string, Set<string>>();
+  for (const [key, value] of Object.entries(group)) {
+    if (typeof value !== "string") continue;
+    const stem = key.replace(PLURAL_FORM, "");
+    sets.set(stem, new Set([...(sets.get(stem) ?? []), ...placeholders(value)]));
+  }
+  return new Map([...sets].map(([stem, set]) => [stem, [...set].sort()]));
+};
 const blocks = (text: string) => Array.from(text.matchAll(/```[^\n]*\n[\s\S]*?```/g), (match) => match[0]);
 const structure = (text: string) =>
   Array.from(text.matchAll(/^(#{1,3}) |^```([^\n]*)|^(READAWARE_\w+_SLOT)$/gm), (match) =>
@@ -36,7 +50,7 @@ const links = (text: string) => Array.from(text.matchAll(/\]\(([^)]+)\)/g), (mat
 const placeholders = (text: string) => text.match(/\{\{[^}]+\}\}/g)?.sort() ?? [];
 const sourceCopy = en.permissionPreview;
 const copy = pluginPermissionPreviewCopy(sourceCopy, {
-  count: (key, count) => sourceCopy[key].replace("{{count}}", String(count)),
+  count: (key, count) => sourceCopy[`${key}_${count === 1 ? "one" : "other"}`].replace("{{count}}", String(count)),
   value: (key, value) => sourceCopy[key].replace("{{value}}", value),
 });
 
@@ -58,10 +72,9 @@ for (const locale of LOCALES) {
       expect(body.match(/READAWARE_\w+_SLOT/g) ?? []).toEqual(page.body.match(/READAWARE_\w+_SLOT/g) ?? []);
     }
     for (const group of ["capabilityBrowser", "permissionPreview"] as const) {
-      for (const [key, value] of Object.entries(en[group])) {
-        if (typeof value === "string")
-          expect(placeholders(translated[group][key]), `${locale}:${key}`).toEqual(placeholders(value));
-      }
+      const theirs = placeholderSets(translated[group]);
+      for (const [stem, ours] of placeholderSets(en[group]))
+        expect(theirs.get(stem), `${locale}:${stem}`).toEqual(ours);
     }
     expect(
       Object.keys(translated.capabilityBrowser.descriptions)

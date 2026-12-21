@@ -31,7 +31,10 @@ export function CapabilityBrowserSlot() {
       descriptions: capabilityDescriptions(resource.descriptions),
       result: (count: number) => t("capabilityBrowser.result", { count }),
       catalogSummary: (capabilities: number, methods: number) =>
-        t("capabilityBrowser.catalogSummary", { capabilities, methods }),
+        t("capabilityBrowser.catalogSummary", {
+          capabilities: t("capabilityBrowser.capabilities", { count: capabilities }),
+          methods: t("capabilityBrowser.methods", { count: methods }),
+        }),
       releasedVersion: (app: string, version: string) => t("capabilityBrowser.releasedVersion", { app, version }),
       notReleased: (app: string) => t("capabilityBrowser.notReleased", { app }),
     } satisfies PluginCapabilityBrowserCopy;

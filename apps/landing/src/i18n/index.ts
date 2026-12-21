@@ -14,7 +14,19 @@ export interface LandingRouterContext {
 
 type TranslatedLocale = Exclude<Locale, "en">;
 
-const docsLoaders: Record<Locale, () => Promise<{ default: DocsResource }>> = {
+type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
+
+/**
+ * A language's copy of an English resource: every key English has, except the
+ * plural forms (`<stem>_one`, `_few`…), which follow that language's own
+ * categories — Japanese has only `_other`, Russian adds `_few` and `_many`.
+ * `scripts/check-plural-forms.ts` checks those forms instead.
+ */
+type Translation<T> = T extends string
+  ? string
+  : { [K in keyof T as K extends `${string}_${PluralCategory}` ? never : K]: Translation<T[K]> };
+
+const docsLoaders: Record<Locale, () => Promise<{ default: Translation<DocsResource> }>> = {
   en: () => import("./resources/en.docs.json"),
   zh: () => import("./resources/zh.docs.json"),
   "zh-hant": () => import("./resources/zh-hant.docs.json"),

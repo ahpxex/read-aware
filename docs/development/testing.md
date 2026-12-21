@@ -72,6 +72,7 @@ test("a delete the store refuses keeps the thread and says why", async () => {
 
 - `native.answer(command, value | (args) => value)`：这个命令此后返回什么，可以是异步函数。
 - `native.fail(command, code, message)`：这个命令此后像 Rust 命令一样失败。
+- `native.reject(command, message)`：这个命令此后在任何命令代码运行之前被拒绝，带一段纯文本：原生桥丢掉了调用，或 Tauri 插件自己的错误（插件以文本失败）。IPC 层把它报告为 `ipc/unknown`。命令已经执行、只是回复丢了的情形，让函数回答在做完它的事之后 `throw new LostReply(message)`。
 - `native.forget(command)`：去掉测试给这个命令的回答。Tauri 事件插件的命令（如 `plugin:event|listen`）默认由替身自己的事件总线处理；测试回答或让它失败（一个被拒绝的监听）后，`forget` 让它回到事件总线。
 - `native.calls`、`native.callsTo(command)`：应用调用过的命令和参数（带请求头的调用，如传原始字节的命令，另有 `headers`）；`native.logs`：应用写进原生日志的内容。
 - `native.listeners(event)`：应用在这个事件上还活着的监听数，用来断言取消监听。
@@ -83,11 +84,34 @@ test("a delete the store refuses keeps the thread and says why", async () => {
 
 不需要 DOM 的测试直接用 `installNativeShell()`：没有窗口时它装一个只有原生桥（和 `window.setTimeout` 这类计时器）的空窗口，`restore()` 时移除。测试自己搭了窗口的，先把窗口装好再调用它，替身就装在那个窗口上。
 
+### 替身守着原生端的 IPC 契约
+
+替身的回答和失败要是原生端真会发出的。`apps/desktop/src-tauri/ipc-contract.json` 是桌面应用 IPC 契约，由 Rust 命令本身生成：每个注册的命令收什么参数（键名按 Tauri 的规则转成 camelCase，`Option` 参数可以缺省）、成功时回答什么、能不能失败，以及原生端会发出的全部错误码。参数和结果的形状是 JSON Schema（2020-12），由 `schemars` 从 Rust 类型按它们的 serde 属性推出：参数按 serde 反序列化的样子，结果按序列化的样子。每个 `#[tauri::command]` 上方都有 `#[crate::ipc::contract]`（`src-tauri/macros`），调用处理器和契约由同一张命令表（`lib.rs` 的 `ipc_commands!`）生成，所以注册了却不在契约里的命令编译不过。错误码由 `src-tauri/src/ipc_error_codes.rs` 从 desktop 和 `crates/store` 的源码里读出：`CommandError` 的错误码写成字面量或 `const`。
+
+替身（`tests/helpers/native-contract.ts`）拿这份契约检查测试和应用两边：
+
+- 回答、失败或拒绝一个桌面应用没有注册的命令，当场抛错，并给出相近的命令名。
+- `answer` 的值不是这个命令会回答的形状，当场抛错，指出哪个字段：缺了原生端总会发的字段、多了它从不发的字段、类型或取值不对。函数回答在每次调用时检查，问题在 `restore()` 时让测试失败。回答经 JSON 往返后才交给应用，和走原生桥一样（原始字节的命令是 `ArrayBuffer`）。
+- `fail` 一个不返回 `Result` 的命令，或用一个原生端不会发出的错误码，当场抛错。函数回答抛出的也必须是 `{ code, message }`（错误码同样要是原生端会发的）或 `LostReply`。
+- 应用每次调用的参数都按命令读取的形状检查：缺少命令要求的参数、多出命令不读的键、类型不对，都在 `restore()` 时让测试失败，并指出调用和字段。
+- Tauri 插件的命令（`plugin:…`）不在契约里，不检查；它们以文本失败，用 `reject`。
+
+`tests/fixtures/native-rows.ts` 给出常用的完整行（如 `libraryBookRow(id, patch)`），测试只改它关心的字段。契约里形状真正宽松的地方来自 Rust 本身：类型是 `serde_json::Value` 或 `RawValue` 的字段（例如书的阅读位置 `progress`、事件的 `payload`、批注的 `range`、后台任务的 `plan` 和 `state`）收什么都行，这时由回答它的测试负责给出合理的值。
+
+改了命令的签名、它收发的类型或错误码之后，重新生成契约，再跑 web 测试：
+
+```sh
+READAWARE_WRITE_IPC_CONTRACT=1 cargo test -p read-aware-desktop --lib ipc::
+cd apps/web && bun test
+```
+
+`cargo test -p read-aware-desktop` 在提交的契约过期时失败，所以 CI 在 macOS、Linux 和 Windows 上都检查它。同一个命令按平台编译的不同实现（`#[cfg(target_os = …)]`）必须收同样的参数、回答同样的类型（桩实现回答 `Ok` 的空值），这样各平台生成的契约一致；iOS 和 Android 的实现在 CI 里只编译不测试，由一个读源码的测试检查。`bun run lint` 里的 `scripts/check-native-error-codes.ts` 检查契约里的每个错误码都在 `packages/core/src/errors.ts` 的 `NATIVE_ERROR_CODES` 里声明，反过来也一样。
+
 ### 原生端只有这一个替身
 
 应用的 web 测试要替原生端回答时，一律经原生端替身：组件和集成测试用 `installAppDom()`，不渲染界面的单元测试用 `installNativeShell()`。不要自己往窗口上装 `__TAURI_INTERNALS__`，不要 `spyOn` 或 `mock.module` 替换 `platform/ipc`，也不要直接引入 `@tauri-apps/api/mocks`。这样的替身绕过了 IPC 层的归一化：Rust 端的失败本应经它变成带错误码的 `IpcError`，绕过之后测试可能在真实的错误路径坏掉时照样通过，还会悄悄接受测试本来没想回答的命令。
 
-- 失败用 `native.fail(command, code, message)`，不要手写 `AppError` 或 `{ code, message }` 去抛。
+- 失败用 `native.fail(command, code, message)`，不要手写 `AppError` 去抛；原生桥或插件的文本失败用 `native.reject(command, message)`。
 - 断言调用参数用 `native.callsTo(command)`，断言没有调用用 `native.calls`。
 - 有状态的回答（当作磁盘的 Map、挂起的 Promise、记录顺序）写成 `native.answer(command, (args) => …)`，可以是异步的。
 - 浏览器路径（`isTauri()` 为假）的测试不装替身。

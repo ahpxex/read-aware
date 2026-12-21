@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
   test("repair drains accepted writes, retains all barriers after commit, and releases only rolled-back failure", async () => {
     const { DomainWriteGate } = await import("@/platform/domain-write-gate");
@@ -31,15 +32,12 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
     mock.module("./backup-capture", () => ({
       withBackupCapture: (op: () => Promise<unknown>, signal?: AbortSignal) => gate.withPaused(op, signal),
     }));
-    mock.module("@/platform/ipc", () => ({
-      invoke: async (command: string) => {
-        expect(command).toBe("rebuild_projections");
-        calls++;
-        await native.promise;
-        if (fail) throw Error("transaction rolled back");
-        return { eventsReplayed: 4, rows: { privateTable: 2 } };
-      },
-    }));
+    const shell = installNativeShell().answer("rebuild_projections", async () => {
+      calls++;
+      await native.promise;
+      if (fail) throw { code: "db/error", message: "transaction rolled back" };
+      return { eventsReplayed: 4, rows: { privateTable: 2 } };
+    });
     const { applyProjectionRepair } = await import("./projection-repair-apply");
     const accepted = Promise.withResolvers<void>();
     const write = gate.run(() => accepted.promise);
@@ -52,7 +50,7 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
     expect(calls).toBe(1);
     await expect(gate.run(async () => {})).rejects.toMatchObject({ code: "backup/busy" });
     native.resolve();
-    expect((await repair).message).toBe("transaction rolled back");
+    expect(await repair).toMatchObject({ code: "db/error" });
     expect(syncPaused).toBe(false);
     expect(pluginsPaused).toBe(false);
     await gate.run(async () => {});
@@ -67,6 +65,7 @@ if (process.env.PROJECTION_REPAIR_APPLY_CASE === "1") {
     expect(syncPaused).toBe(true);
     expect(pluginsPaused).toBe(true);
     await expect(gate.run(async () => {})).rejects.toMatchObject({ code: "backup/busy" });
+    shell.restore();
   });
 } else {
   test("isolated projection repair write barrier contract", async () => {

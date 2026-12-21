@@ -1,11 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
-import { AppError } from "@read-aware/core";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 const scenario = process.env.DATA_WIPE_BOOT_CASE;
 if (scenario) {
   test(`wipe recovery before hydration: ${scenario}`, async () => {
-    const ipc = await import("./ipc"),
-      environment = await import("./environment");
     const legacy = await import("./desktop-import"),
       interim = await import("./interim-projections");
     const secrets = await import("./secret-store"),
@@ -16,26 +14,27 @@ if (scenario) {
     let loads = 0,
       imports = 0;
     const flags = { "read-aware-migrated-v1": "1", "read-aware-migrated-memories-v1": "1" };
+    const native = installNativeShell()
+      .answer("load_kv_all", () => {
+        order.push("load_kv_all");
+        if (scenario === "snapshot-fails") throw { code: "db/locked", message: "native snapshot unavailable" };
+        return loads++ === 0
+          ? {
+              ...flags,
+              [scenario === "webview-only" ? "read-aware-wipe-webview-pending" : "read-aware-wipe-pending"]: "1",
+            }
+          : flags;
+      })
+      .answer("delete_kv", () => {
+        order.push("delete_kv");
+        return null;
+      })
+      .answer("wipe_all_data", () => {
+        order.push("wipe_all_data");
+        if (scenario === "cleanup-fails") throw { code: "data/wipe-incomplete", message: "file access still denied" };
+        return null;
+      });
     const mocks = [
-      spyOn(environment, "isTauri").mockReturnValue(true),
-      spyOn(ipc, "invoke").mockImplementation(async <T>(command: string): Promise<T> => {
-        order.push(command);
-        if (command === "load_kv_all") {
-          if (scenario === "snapshot-fails") throw new AppError("db/locked", "native snapshot unavailable");
-          return (
-            loads++ === 0
-              ? {
-                  ...flags,
-                  [scenario === "webview-only" ? "read-aware-wipe-webview-pending" : "read-aware-wipe-pending"]: "1",
-                }
-              : flags
-          ) as T;
-        }
-        if (command === "delete_kv") return undefined as T;
-        expect(command).toBe("wipe_all_data");
-        if (scenario === "cleanup-fails") throw new AppError("data/wipe-incomplete", "file access still denied");
-        return undefined as T;
-      }),
       spyOn(legacy, "importDesktopDataIntoSqlite").mockImplementation(async () => {
         imports++;
       }),
@@ -82,6 +81,7 @@ if (scenario) {
       expect(imports).toBe(0);
     } finally {
       for (const mock of mocks) mock.mockRestore();
+      native.restore();
     }
   });
 } else {

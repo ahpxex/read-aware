@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { AppError } from "@read-aware/core";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 const scenario = process.env.DATA_WIPE_CASE;
 if (scenario) {
@@ -12,7 +12,18 @@ if (scenario) {
       pluginsPaused = false,
       calls = 0,
       cleared = 0;
-    mock.module("@/platform/environment", () => ({ isTauri: () => true }));
+    const shell = installNativeShell().answer("wipe_all_data", async () => {
+      calls++;
+      await native.promise;
+      if (scenario === "rolled-back" || scenario === "cleanup-pending")
+        throw {
+          code: scenario === "rolled-back" ? "db/error" : "data/wipe-incomplete",
+          message: "synthetic native failure",
+        };
+      return null;
+    });
+    if (scenario === "ack-fails") shell.fail("delete_kv", "db/error", "acknowledgement failed");
+    else shell.answer("delete_kv", null);
     mock.module("@/platform/sync/sync-scheduler", () => ({
       syncRelayClient: () => ({
         logout: async () => {
@@ -46,22 +57,6 @@ if (scenario) {
         cleared++;
       },
     }));
-    mock.module("@/platform/ipc", () => ({
-      invoke: async (command: string) => {
-        if (command === "delete_kv") {
-          if (scenario === "ack-fails") throw new AppError("db/error", "acknowledgement failed");
-          return;
-        }
-        expect(command).toBe("wipe_all_data");
-        calls++;
-        await native.promise;
-        if (scenario === "rolled-back" || scenario === "cleanup-pending")
-          throw new AppError(
-            scenario === "rolled-back" ? "db/error" : "data/wipe-incomplete",
-            "synthetic native failure",
-          );
-      },
-    }));
     const wipe = await import("./delete-all-data");
     const write = gate.run(() => accepted.promise);
     const result = wipe.deleteAllData().catch((error) => error);
@@ -93,6 +88,7 @@ if (scenario) {
       await expect(wipe.deleteAllData()).rejects.toMatchObject({ code: "backup/busy" });
       expect(calls).toBe(1);
     }
+    shell.restore();
   });
 } else {
   for (const name of ["rolled-back", "cleanup-pending", "ack-fails", "complete"])

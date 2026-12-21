@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "APIキー",
       "placeholder": "{{provider}}のAPIキーを入力",
-      "helper": "APIキーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。"
+      "helper": "APIキーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。",
+      "readFailed": "保存済みのキーを読み込めませんでした。{{reason}}"
     },
     "show": "表示",
     "hide": "非表示",

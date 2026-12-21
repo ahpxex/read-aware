@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "API Key",
       "placeholder": "Enter your {{provider}} API key",
-      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware's servers."
+      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware's servers.",
+      "readFailed": "Your saved key couldn't be read. {{reason}}"
     },
     "show": "Show",
     "hide": "Hide",

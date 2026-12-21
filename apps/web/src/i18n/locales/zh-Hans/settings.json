@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "API 密钥",
       "placeholder": "输入你的 {{provider}} API 密钥",
-      "helper": "你的 API 密钥经过加密，仅存储在这台设备上，不会发送到 ReadAware 的服务器。"
+      "helper": "你的 API 密钥经过加密，仅存储在这台设备上，不会发送到 ReadAware 的服务器。",
+      "readFailed": "无法读取你保存的密钥。{{reason}}"
     },
     "show": "显示",
     "hide": "隐藏",

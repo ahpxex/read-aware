@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "Clave de API",
       "placeholder": "Introduce tu clave de API de {{provider}}",
-      "helper": "Tu clave de API se cifra y se guarda únicamente en este dispositivo. Nunca se envía a los servidores de ReadAware."
+      "helper": "Tu clave de API se cifra y se guarda únicamente en este dispositivo. Nunca se envía a los servidores de ReadAware.",
+      "readFailed": "No se pudo leer tu clave guardada. {{reason}}"
     },
     "show": "Mostrar",
     "hide": "Ocultar",

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
@@ -116,4 +117,31 @@ test("a key the credential store refuses to keep is taken back out of the field"
   expect((app.screen.getByLabelText("API Key") as HTMLInputElement).value).toBe("");
   // The rest of the form, saved beside it, stays as it is.
   expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-one");
+});
+
+test("a saved key the store could not read at launch says so, not an empty key field, and trying again shows it", async () => {
+  const key = "sk-custom-Hm4Tq8Wz2Rk6Yb1Nc9Vx";
+  // The key is saved, but the store is busy when the app reads it at launch.
+  app.native
+    .answer("secret_keys", ({ prefix }: { prefix: string }) => (prefix === "ai-api-key" ? ["ai-api-key.custom"] : []))
+    .fail("secret_get", "db/locked", "database is locked");
+  await hydrateSecrets();
+  try {
+    await renderPanel();
+
+    const alert = await app.screen.findByRole("alert");
+    expect(alert.textContent).toContain("Your saved key couldn't be read.");
+    expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+    expect(alert.textContent).not.toContain("database is locked");
+
+    // The store answers now: trying again reads the key into the field.
+    app.native.answer("secret_get", ({ key: slot }: { key: string }) => (slot === "ai-api-key.custom" ? key : null));
+    await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+
+    await eventually(() => expect((app.screen.getByLabelText("API Key") as HTMLInputElement).value).toBe(key));
+    expect(app.screen.queryByRole("alert")).toBeNull();
+  } finally {
+    // Module state outlives the test: take the credential away again.
+    await deleteSecretAsync("ai-api-key.custom", "remote");
+  }
 });

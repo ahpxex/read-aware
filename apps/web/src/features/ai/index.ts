@@ -22,6 +22,7 @@ export { isCatalogProvider } from "./lib/model-catalog";
 // The AI settings form edits the connection: it drafts, writes and clears it,
 // and follows the configuration as the store reads it back.
 export {
+  apiKeyReadFailure,
   asStoredAIConfig,
   clearAIConfig,
   DEFAULT_MODELS,

@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "API-Schlüssel",
       "placeholder": "Gib deinen {{provider}}-API-Schlüssel ein",
-      "helper": "Dein API-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert. Er wird nie an ReadAware-Server gesendet."
+      "helper": "Dein API-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert. Er wird nie an ReadAware-Server gesendet.",
+      "readFailed": "Dein gespeicherter Schlüssel konnte nicht gelesen werden. {{reason}}"
     },
     "show": "Anzeigen",
     "hide": "Verbergen",

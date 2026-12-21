@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useReactiveSetting } from "@/hooks/useReactiveSetting";
 import { onAppEvent } from "@/platform/app-events";
 import { onLocalKVChange } from "@/platform/local-store";
-import { onSecretCommit } from "@/platform/secret-store";
+import { onSecretCommit, rereadSecrets } from "@/platform/secret-store";
 import {
   AI_CONFIG_KEY,
+  apiKeyReadFailure,
   asStoredAIConfig,
   clearAIConfig,
   getAIConfig,
@@ -106,6 +107,17 @@ export function useAIConfigDraft() {
     edit(aiConfigDraft({ provider, apiKey: getStoredApiKey(provider), ...getStoredProviderSettings(provider) }));
   };
 
+  // A saved key the store could not read at launch reads as empty: the form
+  // says so rather than passing the field off as no key, and can ask again.
+  // A key a re-read finds arrives like any other stored change (`follow`);
+  // one it still cannot read is looked up again after it.
+  const [, keyReread] = useReducer((count: number) => count + 1, 0);
+  const keyReadFailure = draft.provider === "readaware" ? null : apiKeyReadFailure(draft.provider);
+  const retryKeyRead = async () => {
+    await rereadSecrets();
+    keyReread();
+  };
+
   const clear = () => {
     discardPending();
     write(null, () => clearAIConfig());
@@ -113,5 +125,16 @@ export function useAIConfigDraft() {
     setIsConfigured(false);
   };
 
-  return { draft, config, ...problems, isConfigured, edit, changeProvider, clear, flush };
+  return {
+    draft,
+    config,
+    ...problems,
+    isConfigured,
+    keyReadFailure,
+    retryKeyRead,
+    edit,
+    changeProvider,
+    clear,
+    flush,
+  };
 }

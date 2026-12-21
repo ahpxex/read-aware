@@ -292,7 +292,8 @@
     "apiKey": {
       "label": "Clé API",
       "placeholder": "Saisissez votre clé API {{provider}}",
-      "helper": "Votre clé API est chiffrée et stockée uniquement sur cet appareil. Elle n’est jamais envoyée aux serveurs de ReadAware."
+      "helper": "Votre clé API est chiffrée et stockée uniquement sur cet appareil. Elle n’est jamais envoyée aux serveurs de ReadAware.",
+      "readFailed": "Impossible de lire votre clé enregistrée. {{reason}}"
     },
     "show": "Afficher",
     "hide": "Masquer",

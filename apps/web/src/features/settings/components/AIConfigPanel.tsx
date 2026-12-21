@@ -5,10 +5,21 @@
 
 import { useState, type ReactNode } from "react";
 import type { CustomOpenAIApi } from "@read-aware/agent";
-import { Accordion, Button, Caption, Divider, IconButton, Select, Stack, TextField, Toggle } from "@read-aware/ui";
+import {
+  Accordion,
+  Button,
+  Caption,
+  Divider,
+  IconButton,
+  InlineError,
+  Select,
+  Stack,
+  TextField,
+  Toggle,
+} from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { Trans, useTranslation } from "@/i18n";
+import { describeError, Trans, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
@@ -36,7 +47,7 @@ type AIConfigPanelProps = {
 };
 
 export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
-  const { t } = useTranslation("settings");
+  const { t } = useTranslation(["settings", "common"]);
   const openExternalLink = useExternalLink();
   const connectionTestRef = useMaintenanceSurface("ai-connection");
   const form = useAIConfigDraft();
@@ -65,7 +76,9 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
   // and the proxy answers. A plugin transport has no ReadAware account.
   const sync = useSyncConnection();
   const accountConnected = sync.connected && sync.connectedTransport === null;
-  const withoutOwnKey = provider !== "readaware" && !apiKey.trim();
+  // A key the store could not read is not "no key of your own".
+  const withoutOwnKey = provider !== "readaware" && !apiKey.trim() && !form.keyReadFailure;
+  const keyFailure = form.keyReadFailure ? describeError(form.keyReadFailure) : null;
   const subscriptionInfo = useSyncAccountInfo(accountConnected && (provider === "readaware" || withoutOwnKey));
   const subscriptionCredits = subscriptionInfo?.limits?.aiMonthlyCredits;
   const subscriptionReady = accountConnected && (subscriptionInfo === null || subscriptionCredits !== 0);
@@ -234,6 +247,15 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               />
             }
           />
+        )}
+        {keyFailure && (
+          <InlineError
+            compact
+            onRetry={keyFailure.retryable ? () => void form.retryKeyRead() : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {t("aiConfig.apiKey.readFailed", { reason: keyFailure.body })}
+          </InlineError>
         )}
 
         {keyUrl && (

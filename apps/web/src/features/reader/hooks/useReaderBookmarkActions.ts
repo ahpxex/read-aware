@@ -30,12 +30,15 @@ export function useReaderBookmarkActions(chapterLabel?: (href: string) => string
       fail("adding a bookmark failed", error);
     }
   }, [chapterLabel, fail, t, toast]);
+  /** Resolves true once the store has the new name. */
   const rename = useCallback(
     async (bookmark: Bookmark, name: string) => {
       try {
         await renameBookmark(bookmark, name, "user");
+        return true;
       } catch (error) {
         fail("renaming a bookmark failed", error);
+        return false;
       }
     },
     [fail],

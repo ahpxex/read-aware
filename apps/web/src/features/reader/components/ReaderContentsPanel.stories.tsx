@@ -15,7 +15,7 @@ const notes = {
   onNavigate: fn(),
   onDelete: fn(),
   onRetryLoad: fn(),
-  bookmarks: { ...NotesStories.args.bookmarks, onOpen: fn(), onRename: fn(), onRemove: fn() },
+  bookmarks: { ...NotesStories.args.bookmarks, onOpen: fn(), onRename: fn(async () => true), onRemove: fn() },
 };
 
 /**

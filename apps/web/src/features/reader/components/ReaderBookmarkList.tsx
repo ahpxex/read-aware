@@ -14,14 +14,17 @@ export type ReaderBookmarks = {
   /** Read the bookmarks again; offered only when the failure is retryable. */
   onRetry?: () => void;
   onOpen: (bookmark: Bookmark) => void;
-  onRename: (bookmark: Bookmark, name: string) => void;
+  /** Resolves true once the store has the new name; false when it refused it (and said so). */
+  onRename: (bookmark: Bookmark, name: string) => Promise<boolean>;
   onRemove: (bookmark: Bookmark) => void;
 };
 
 /**
  * One bookmark among the notes list's marks: a bookmark glyph where an
  * annotation has its color rule, the name, then the date. Rename happens in
- * place; the actions sit in a menu that touch can reach too.
+ * place: the field closes once the store has the name, and a rename it
+ * refused keeps what was typed, to save again. The actions sit in a menu that
+ * touch can reach too.
  */
 export function BookmarkRow({
   bookmark,
@@ -34,10 +37,20 @@ export function BookmarkRow({
   const { t } = useTranslation("reader");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(bookmark.name);
+  // One save at a time: Enter saves, and so does the blur that may follow it.
+  const [saving, setSaving] = useState(false);
   const commit = () => {
+    if (saving) return;
     const next = draft.trim();
-    if (next && next !== bookmark.name) onRename(bookmark, next);
-    setEditing(false);
+    if (!next || next === bookmark.name) {
+      setEditing(false);
+      return;
+    }
+    setSaving(true);
+    void onRename(bookmark, next).then((saved) => {
+      setSaving(false);
+      if (saved) setEditing(false);
+    });
   };
   if (editing)
     return (
@@ -47,6 +60,7 @@ export function BookmarkRow({
           hideLabel
           autoFocus
           value={draft}
+          readOnly={saving}
           maxLength={120}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}

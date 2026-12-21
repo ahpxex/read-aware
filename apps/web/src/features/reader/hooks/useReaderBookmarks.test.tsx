@@ -48,7 +48,7 @@ function BookmarksHarness({ bookId }: { bookId: string }) {
         error,
         onRetry: retry,
         onOpen: (entry) => void actions.open(entry),
-        onRename: (entry, name) => void actions.rename(entry, name),
+        onRename: actions.rename,
         onRemove: (entry) => void actions.remove(entry),
       }}
     />
@@ -155,4 +155,51 @@ test("switching books shows only the new book's bookmarks, even when the old boo
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(app.screen.queryByRole("button", { name: /^Sietch Tabr/ })).toBeNull();
   expect(app.screen.getByRole("button", { name: /^Castle Caladan/ })).toBeDefined();
+});
+
+test("a rename the store refuses keeps the name that was typed, to save again, and says why", async () => {
+  storeBookmarks({ "book-dune": [sietch] });
+  await app.render(<BookmarksHarness bookId="book-dune" />);
+  await app.user.click(await app.screen.findByRole("button", { name: "Actions for “Sietch Tabr”" }));
+  await app.user.click(await app.screen.findByRole("menuitem", { name: "Rename" }));
+  const field = app.screen.getByRole("textbox", { name: "Bookmark name" });
+  await app.user.clear(field);
+  await app.user.type(field, "The cave of birds");
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  await app.user.keyboard("{Enter}");
+
+  const toast = await app.screen.findByRole("status");
+  expect(committed()).toEqual([
+    ["bookmark.renamed", { bookmarkId: "bm-sietch", bookId: "book-dune", name: "The cave of birds" }],
+  ]);
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  // Nothing was renamed: what was typed is still there to save again.
+  expect((app.screen.getByRole("textbox", { name: "Bookmark name" }) as HTMLInputElement).value).toBe(
+    "The cave of birds",
+  );
+});
+
+test("a saved rename commits once, closes the field and lists the store's name", async () => {
+  const store = storeBookmarks({ "book-dune": [sietch] });
+  await app.render(<BookmarksHarness bookId="book-dune" />);
+  await app.user.click(await app.screen.findByRole("button", { name: "Actions for “Sietch Tabr”" }));
+  await app.user.click(await app.screen.findByRole("menuitem", { name: "Rename" }));
+  const field = app.screen.getByRole("textbox", { name: "Bookmark name" });
+  await app.user.clear(field);
+  await app.user.type(field, "The cave of birds");
+  app.native.answer("commit_events", () => {
+    store.list({ "book-dune": [{ ...sietch, name: "The cave of birds" }] });
+    return { appended: 1, applied: 1 };
+  });
+
+  // Enter saves; the blur as the field closes must not save it a second time.
+  await app.user.keyboard("{Enter}");
+
+  expect(await app.screen.findByRole("button", { name: /^The cave of birds/ })).toBeDefined();
+  expect(app.screen.queryByRole("textbox", { name: "Bookmark name" })).toBeNull();
+  expect(committed()).toEqual([
+    ["bookmark.renamed", { bookmarkId: "bm-sietch", bookId: "book-dune", name: "The cave of birds" }],
+  ]);
 });

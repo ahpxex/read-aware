@@ -275,7 +275,7 @@ export function ReaderShellOverlay({
     error: bookmarksError,
     onRetry: retryBookmarks,
     onOpen: (bookmark) => void bookmarkActions.open(bookmark),
-    onRename: (bookmark, name) => void bookmarkActions.rename(bookmark, name),
+    onRename: bookmarkActions.rename,
     onRemove: (bookmark) => void bookmarkActions.remove(bookmark),
   };
 

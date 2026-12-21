@@ -86,7 +86,7 @@ const meta = {
       ],
       failed: false,
       onOpen: () => {},
-      onRename: () => {},
+      onRename: async () => true,
       onRemove: () => {},
     },
   },

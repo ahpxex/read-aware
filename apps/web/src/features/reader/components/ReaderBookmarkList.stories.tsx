@@ -24,7 +24,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { bookmark, onOpen: fn(), onRename: fn(), onRemove: fn() },
+  args: { bookmark, onOpen: fn(), onRename: fn(async () => true), onRemove: fn() },
 } satisfies Meta<typeof BookmarkRow>;
 
 export default meta;

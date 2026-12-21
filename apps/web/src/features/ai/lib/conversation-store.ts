@@ -6,6 +6,7 @@ import { isTauri } from "@/platform/environment";
 import { commitDomainEventBatch, type CommitReport, type DomainEventDraft } from "@/platform/domain-events";
 import { createLogger } from "@/platform/logger";
 import type { ChatAssistantPart, ChatAttachment, ChatMessage } from "./chat-types";
+import { liveTurns } from "./live-turns";
 
 const log = createLogger("conversation-store");
 
@@ -268,14 +269,16 @@ export async function clearConversation(
   if (!isTauri()) {
     memoryStore.delete(conversationId);
     memoryTitles.delete(conversationId);
-    return;
+  } else {
+    // The event deletes every message (including local error stubs) and
+    // tombstones in the same transaction. No second projection write can
+    // overwrite the event timestamp or erase a subsequently appended turn.
+    const draft: DomainEventDraft = { type: "aiConversation.cleared", payload: { conversationId }, origin };
+    await commitDomainEventBatch([draft], { signal });
+    wrote(conversationId, new Set());
   }
-  // The event deletes every message (including local error stubs) and
-  // tombstones in the same transaction. No second projection write can
-  // overwrite the event timestamp or erase a subsequently appended turn.
-  const draft: DomainEventDraft = { type: "aiConversation.cleared", payload: { conversationId }, origin };
-  await commitDomainEventBatch([draft], { signal });
-  wrote(conversationId, new Set());
+  // Whatever a turn left unsaved went with the conversation.
+  liveTurns.discardUnsaved(conversationId);
 }
 
 /** Preview-mode titles (the desktop store keeps them in its projection). */

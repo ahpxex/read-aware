@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { idle, unauthenticated } from "@/features/sync/components/sync.fixtures";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { SyncConnectDialog } from "./SyncConnectDialog";
@@ -52,7 +52,8 @@ export const SignInStep: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(body.getByRole("button", { name: /^Continue$/ }));
-    await expect(body.getByRole("button", { name: /Google/ })).toBeVisible();
+    // The dialog fades in as it opens; the step is visible once that settles.
+    await waitFor(() => expect(body.getByRole("button", { name: /Google/ })).toBeVisible());
   },
 };
 
@@ -91,6 +92,25 @@ export const VerificationRetry: Story = {
   },
 };
 
+type PlayContext = Parameters<NonNullable<Story["play"]>>[0];
+
+/**
+ * Signs in with a token and stops at the account it opened, shown as `email`
+ * — the address the story's `verifyToken` answers with.
+ */
+async function confirmIdentity(context: PlayContext, email: string): Promise<void> {
+  await SignInStep.play?.(context);
+  const body = within(context.canvasElement.ownerDocument.body);
+  await userEvent.click(body.getByRole("button", { name: /Google/ }));
+  await userEvent.type(body.getByRole("textbox"), "story-sign-in-token");
+  // Exact match: the OAuth buttons also start with "Continue".
+  await userEvent.click(body.getByRole("button", { name: /^Continue$/ }));
+  await expect(body.getByText(email)).toBeVisible();
+  // Identity confirmation is a separate action: no password control exists
+  // until the user explicitly continues from the displayed account.
+  await expect(body.queryByLabelText("Encryption passphrase")).not.toBeInTheDocument();
+}
+
 /** The identity gate: the account a token opened, in full, BEFORE the
  *  passphrase field appears — the login-CSRF defense in its visible form. */
 export const ConfirmedIdentity: Story = {
@@ -104,18 +124,7 @@ export const ConfirmedIdentity: Story = {
       }),
     }),
   },
-  play: async (context) => {
-    await SignInStep.play?.(context);
-    const body = within(context.canvasElement.ownerDocument.body);
-    await userEvent.click(body.getByRole("button", { name: /Google/ }));
-    await userEvent.type(body.getByRole("textbox"), "story-sign-in-token");
-    // Exact match: the OAuth buttons also start with "Continue".
-    await userEvent.click(body.getByRole("button", { name: /^Continue$/ }));
-    await expect(body.getByText("attacker@example.com")).toBeVisible();
-    // Identity confirmation is a separate action: no password control exists
-    // until the user explicitly continues from the displayed account.
-    await expect(body.queryByLabelText("Encryption passphrase")).not.toBeInTheDocument();
-  },
+  play: (context) => confirmIdentity(context, "attacker@example.com"),
 };
 
 /** The encryption secret appears only after the visible identity gate. On a
@@ -144,7 +153,7 @@ const existingAccount = connection({
 export const ExistingAccountPassphrase: Story = {
   args: { sync: existingAccount },
   play: async (context) => {
-    await ConfirmedIdentity.play?.(context);
+    await confirmIdentity(context, "reader@example.com");
     const body = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(body.getByRole("button", { name: /^Continue$/ }));
     await expect(body.getByLabelText("Encryption passphrase")).toBeVisible();

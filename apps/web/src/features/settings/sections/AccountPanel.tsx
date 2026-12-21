@@ -17,20 +17,40 @@ import { getRelayUploadLimit, subscribeSyncStatus } from "@/platform/sync/sync-s
 import { settingsSectionRequestAtom } from "@/state/ui";
 import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { useSyncAccountFlows } from "../hooks/useSyncAccountFlows";
-import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
+import { ERR_SYNC_NETWORK, ERR_SYNC_UNAUTHORIZED } from "@read-aware/core";
+import { describeError, describeSyncErrorCode, useTranslation } from "@/i18n";
+import { classifySyncError } from "@/platform/sync/classify-sync-error";
+import { retrySyncAccountInfo, useSyncAccountInfo, useSyncAccountInfoFailure } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
 import { quotaBlockOf } from "../lib/plan-value";
 import { AccountDevicesGroup } from "./AccountDevicesGroup";
-import { AccountPanelView } from "./AccountPanelView";
+import { AccountPanelView, type AccountUnavailable } from "./AccountPanelView";
 import { AccountSecurityGroup } from "./AccountSecurityGroup";
 
+/**
+ * Why the account could not be read, in the words the sync status uses for
+ * the same cause: offline (the page says when it shows), a session the relay
+ * no longer honours (sign in again), or anything else with its own copy.
+ */
+function accountUnavailableOf(error: unknown, fallback: string): AccountUnavailable | null {
+  if (error === null) return null;
+  const code = classifySyncError(error);
+  if (code === ERR_SYNC_NETWORK) return { kind: "offline" };
+  if (code === ERR_SYNC_UNAUTHORIZED) return { kind: "signedOut" };
+  const failure = describeSyncErrorCode(code ?? undefined, "relay") ?? describeError(error, { fallback });
+  return { kind: "failed", message: failure.body, retryable: failure.retryable };
+}
+
 export function AccountPanel() {
+  const { t } = useTranslation("settings");
   const sync = useSyncConnection();
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const quotaBlock = quotaBlockOf(useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit));
   // Account info (email, plan, usage) is the relay's — a transport connection
   // has no account to ask about.
-  const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlock);
+  const relayAccount = sync.connected && sync.connectedTransport === null;
+  const accountInfo = useSyncAccountInfo(relayAccount, quotaBlock);
+  const accountFailure = useSyncAccountInfoFailure(relayAccount);
   const purchaseAllowed = useExternalPurchaseAllowed();
   const flows = useSyncAccountFlows(sync, purchaseAllowed);
 
@@ -40,6 +60,8 @@ export function AccountPanel() {
       status={sync.status}
       profile={sync.profile}
       accountInfo={accountInfo}
+      accountUnavailable={accountUnavailableOf(accountFailure, t("dataSync.plan.loadFailed"))}
+      onRetryAccount={() => void retrySyncAccountInfo()}
       quotaBlock={quotaBlock}
       connectOpen={flows.connectOpen}
       onConnectOpenChange={flows.setConnectOpen}

@@ -18,7 +18,7 @@
  */
 import type { ReactNode } from "react";
 import type { BillingPlanId } from "@read-aware/core";
-import { Button, Dialog, SettingsRow } from "@read-aware/ui";
+import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import type { SyncProfile } from "@/platform/sync/sync-store";
@@ -33,13 +33,28 @@ import { AccountPlanGroup } from "./AccountPlanGroup";
 import { SyncConnectDialog } from "./SyncConnectDialog";
 import { SyncDisconnectDialog } from "./SyncConnectedRows";
 
+/**
+ * Why the account's plan and usage are not shown although the relay was
+ * asked: this device is offline (they show once it is back), the relay no
+ * longer honours this device's session, or the read failed for another
+ * reason (`message` is localized; `retryable` per describeError).
+ */
+export type AccountUnavailable =
+  | { kind: "offline" }
+  | { kind: "signedOut" }
+  | { kind: "failed"; message: string; retryable: boolean };
+
 export type AccountPanelViewProps = {
   /** The web shell has no store and no sync: the page explains where accounts live. */
   supported: boolean;
   status: SyncStatusSnapshot;
   profile: SyncProfile | null;
-  /** Fetched from the relay, so quietly absent while offline. */
+  /** Fetched from the relay; null until it answers. */
   accountInfo: SyncAccountInfo | null;
+  /** Why the relay's answer is missing, once asking it failed. */
+  accountUnavailable?: AccountUnavailable | null;
+  /** Ask the relay for the account again. */
+  onRetryAccount?: () => void;
   /** Which ceiling the relay is refusing uploads against, if any. */
   quotaBlock: QuotaBlock;
   connectOpen: boolean;
@@ -110,6 +125,8 @@ function AccountPanelBody({
   status,
   profile,
   accountInfo,
+  accountUnavailable = null,
+  onRetryAccount,
   quotaBlock,
   onConnectOpenChange,
   disconnectOpen,
@@ -128,7 +145,7 @@ function AccountPanelBody({
   devices,
   security,
 }: AccountPanelViewProps) {
-  const { t } = useTranslation("settings");
+  const { t } = useTranslation(["settings", "common"]);
 
   if (!supported) {
     return (
@@ -206,7 +223,9 @@ function AccountPanelBody({
     );
   }
 
-  const sessionRejected = status.state === "unauthenticated";
+  // The scheduler learns of a dead session from a cycle; reading the account
+  // may learn it first. Either way, signing in again is what helps.
+  const sessionRejected = status.state === "unauthenticated" || accountUnavailable?.kind === "signedOut";
   // The email is the human name of the account; the opaque id only appears
   // while the relay hasn't answered yet (offline), shortened to stay legible.
   const accountLabel = accountInfo?.email ?? `${(profile?.remoteAccountId ?? "").slice(0, 8)}…`;
@@ -220,9 +239,9 @@ function AccountPanelBody({
           description={
             sessionRejected
               ? t("dataSync.accountPage.identity.sessionEnded")
-              : accountInfo
-                ? t("dataSync.accountPage.identity.signedIn")
-                : t("dataSync.accountPage.identity.offline")
+              : !accountInfo && accountUnavailable?.kind === "offline"
+                ? t("dataSync.accountPage.identity.offline")
+                : t("dataSync.accountPage.identity.signedIn")
           }
           control={
             <div className="flex flex-wrap items-center gap-1">
@@ -239,7 +258,19 @@ function AccountPanelBody({
         />
       </SettingsGroup>
 
-      {/* Fetched from the relay, so quietly absent while offline. */}
+      {/* Fetched from the relay: absent while it loads and while offline (the
+          account row says when it shows); a read that failed says why. */}
+      {!accountInfo && accountUnavailable?.kind === "failed" && (
+        <SettingsGroup title={t("dataSync.plan.title")}>
+          <InlineError
+            compact
+            onRetry={accountUnavailable.retryable ? onRetryAccount : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {accountUnavailable.message}
+          </InlineError>
+        </SettingsGroup>
+      )}
       {accountInfo && (
         <AccountPlanGroup
           account={accountInfo}

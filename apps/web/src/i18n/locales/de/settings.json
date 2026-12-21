@@ -758,6 +758,7 @@
     },
     "plan": {
       "title": "Tarif & Nutzung",
+      "loadFailed": "Tarif und Nutzung konnten nicht geladen werden.",
       "name": "Tarif: {{plan}}",
       "free": "Leseposition, Markierungen und Notizen synchronisieren ohne Limit",
       "subscribed": "Monatliches Abo",

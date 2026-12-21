@@ -758,6 +758,7 @@
     },
     "plan": {
       "title": "Plan y uso",
+      "loadFailed": "No se pudieron cargar tu plan y tu uso.",
       "name": "Plan {{plan}}",
       "free": "El punto de lectura, los subrayados y las notas se sincronizan sin límite",
       "subscribed": "Suscripción mensual",

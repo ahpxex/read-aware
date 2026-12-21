@@ -9,6 +9,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import {
+  getSyncAccountInfoFailure,
   getSyncAccountInfoSnapshot,
   refreshSyncAccountInfo,
   subscribeSyncAccountInfo,
@@ -47,3 +48,17 @@ export function useSyncAccountInfo(active: boolean, quotaBlock: QuotaBlock = nul
 
   return active ? info : null;
 }
+
+/**
+ * Why the relay could not give the account, while no answer is in hand (a
+ * read that failed after one that worked keeps that answer instead). Null
+ * while the account loads, once it is read, and while `active` is false.
+ */
+export function useSyncAccountInfoFailure(active: boolean): unknown {
+  const info = useSyncExternalStore(subscribeSyncAccountInfo, getSyncAccountInfoSnapshot, getSyncAccountInfoSnapshot);
+  const failure = useSyncExternalStore(subscribeSyncAccountInfo, getSyncAccountInfoFailure, getSyncAccountInfoFailure);
+  return active && info === null ? failure : null;
+}
+
+/** Ask the relay for the account again (a reader's retry). */
+export const retrySyncAccountInfo = (): Promise<void> => refreshSyncAccountInfo();

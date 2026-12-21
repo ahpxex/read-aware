@@ -758,6 +758,7 @@
     },
     "plan": {
       "title": "Plan & usage",
+      "loadFailed": "Couldn't load your plan and usage.",
       "name": "{{plan}} plan",
       "free": "Reading place, highlights and notes sync without limit",
       "subscribed": "Monthly subscription",

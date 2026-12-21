@@ -34,6 +34,7 @@ const meta = {
     profile: relayProfile,
     accountInfo: accountInfo("free"),
     quotaBlock: null,
+    onRetryAccount: () => {},
     connectOpen: false,
     onConnectOpenChange: () => {},
     disconnectOpen: false,
@@ -131,9 +132,31 @@ export const ConnectedStaff: Story = {
   args: { accountInfo: accountInfo("staff", { blobBytesUsed: 3.1 * 1024 * MB, aiCreditsUsed: 9_120 }) },
 };
 
-/** Offline: the account never answered, so the email is the short account id. */
-export const OfflineAccountInfo: Story = {
+/** Loading: the relay has not answered yet; the email is the short account id meanwhile. */
+export const LoadingAccountInfo: Story = {
   args: { accountInfo: null },
+};
+
+/** Offline: the account never answered; the plan shows once the device is back. */
+export const OfflineAccountInfo: Story = {
+  args: { accountInfo: null, accountUnavailable: { kind: "offline" } },
+};
+
+/** The relay could not give the plan (here, down for a moment): said in its place, with a retry. */
+export const AccountInfoFailed: Story = {
+  args: {
+    accountInfo: null,
+    accountUnavailable: {
+      kind: "failed",
+      message: "The sync server is temporarily unavailable. It will retry automatically.",
+      retryable: true,
+    },
+  },
+};
+
+/** Reading the account found the session ended before a sync cycle did. */
+export const AccountInfoSignedOut: Story = {
+  args: { accountInfo: null, accountUnavailable: { kind: "signedOut" } },
 };
 
 /** The session ended: Sign in again sits beside Sign out, and nothing is lost. */

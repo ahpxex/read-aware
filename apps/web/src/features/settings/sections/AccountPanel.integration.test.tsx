@@ -8,6 +8,7 @@
  * another device or losing the relay is what the app does.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, settle, type SyncDevice } from "@tests/helpers/sync-device";
@@ -237,3 +238,32 @@ test("a device signed out from another device says so, and signing in again resu
   expect((await peer.devices()).map((entry) => entry.name).sort()).toEqual(["Reader's MacBook Pro", "Reader's iPhone"]);
 }, 20_000);
 
+test("an account the relay fails to read says why instead of waiting to be back online", async () => {
+  const peer = await firstDevice();
+  const restore = relay.fault({ method: "GET", path: "/v1/account" }, { status: 503, error: "maintenance" });
+  await bootSignedIn(peer);
+  await renderAccount();
+
+  expect(
+    await app.screen.findByText("The sync server is temporarily unavailable. It will retry automatically."),
+  ).toBeDefined();
+  expect(app.screen.queryByText("Your plan and usage will show when you're back online.")).toBeNull();
+  expect(app.screen.queryByText("Free plan")).toBeNull();
+
+  // Retrying is offered (a server outage passes), and reads the plan once it is back.
+  restore();
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+  expect(await app.screen.findByText("Free plan")).toBeDefined();
+}, 15_000);
+
+test("a device offline says its plan shows once it is back, and shows it when the network returns", async () => {
+  const peer = await firstDevice();
+  await bootSignedIn(peer);
+  const restore = relay.fault({ path: "/v1/" }, "offline");
+  await renderAccount();
+
+  expect(await app.screen.findByText("Your plan and usage will show when you're back online.")).toBeDefined();
+  restore();
+  await act(async () => void app.window.dispatchEvent(new app.window.Event("online")));
+  expect(await app.screen.findByText("Free plan")).toBeDefined();
+}, 15_000);

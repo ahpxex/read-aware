@@ -32,11 +32,19 @@ export type SyncAccountInfo = {
 const log = createLogger("sync");
 
 let snapshot: { generation: number; info: SyncAccountInfo } | null = null;
+/** Why the latest read failed, until one succeeds: a failed read is not "no account yet". */
+let failure: { generation: number; error: unknown } | null = null;
 let inFlight: { generation: number; request: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 
 function publish(next: typeof snapshot) {
   snapshot = next;
+  failure = null;
+  for (const listener of listeners) listener();
+}
+
+function publishFailure(next: NonNullable<typeof failure>) {
+  failure = next;
   for (const listener of listeners) listener();
 }
 
@@ -51,9 +59,19 @@ export function getSyncAccountInfoSnapshot(): SyncAccountInfo | null {
 }
 
 /**
+ * Why the current connection's latest read of the account failed, or null
+ * when it succeeded or has not failed. Surfaces that have no answer yet tell
+ * a failure (the server down, a refused session) apart from one still on its
+ * way; a later success clears it.
+ */
+export function getSyncAccountInfoFailure(): unknown {
+  return failure && failure.generation === getSyncConnectionGeneration() ? failure.error : null;
+}
+
+/**
  * Ask the relay for the account again. Concurrent callers on one connection
  * share a request. A failure keeps the last answer (offline, an expired
- * session) and leaves a trace, so "the plan never loads" stays diagnosable.
+ * session), is logged, and is kept as the failure until a read succeeds.
  */
 export function refreshSyncAccountInfo(): Promise<void> {
   const status = getSyncStatusSnapshot();
@@ -83,6 +101,7 @@ export function refreshSyncAccountInfo(): Promise<void> {
     })
     .catch((error: unknown) => {
       log.warn("sync account info fetch failed", error);
+      if (generation === getSyncConnectionGeneration()) publishFailure({ generation, error });
     })
     .finally(() => {
       if (inFlight?.request === request) inFlight = null;

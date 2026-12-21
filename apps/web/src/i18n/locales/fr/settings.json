@@ -758,6 +758,7 @@
     },
     "plan": {
       "title": "Offre et utilisation",
+      "loadFailed": "Impossible de charger votre offre et votre utilisation.",
       "name": "Offre {{plan}}",
       "free": "Votre page, vos surlignages et vos notes se synchronisent sans limite",
       "subscribed": "Abonnement mensuel",

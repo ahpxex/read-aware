@@ -50,6 +50,10 @@ export interface BookConversation {
   streamingParts: ChatAssistantPart[];
   /** Human-readable progress from the transport (e.g. "Thinking…"). */
   status: string | null;
+  /**
+   * Send a new turn. Like `retry` and `edit`, it is taken (true) while the
+   * last turn's reply is still being saved, and starts once that save settles.
+   */
   send: (text: string, attachments?: ChatAttachment[]) => boolean;
   /**
    * Retry a failed model step from the runtime checkpoint; successful replies
@@ -384,18 +388,42 @@ export function useBookConversation(
     [bookId, bookTitle, thread, persist, t],
   );
 
+  /**
+   * Starts the turn `begin` builds from the transcript then shown, now or once
+   * the last turn's save has settled. A reply is on screen, with its Send,
+   * Regenerate and Edit, before the store has taken it; a turn started in
+   * between would save against a transcript the store does not hold yet, so
+   * the reader's request waits for that save instead of being refused. It is
+   * refused while a turn runs or the conversation is being cleared, and when
+   * the transcript it was asked on has changed by the time it could start.
+   */
+  const startTurn = useCallback(
+    (begin: (current: ChatMessage[]) => (() => void) | null): boolean => {
+      if (isLoading || liveTurns.running(bookId) || conversationRuntime.isControlling(bookId)) return false;
+      const asked = messagesRef.current;
+      const start = begin(asked);
+      if (!start) return false;
+      if (conversationRuntime.canStart(bookId)) {
+        start();
+        return true;
+      }
+      void conversationRuntime.settled(bookId).then(() => {
+        // Another turn, a clear or a reload got there first: what was asked no longer applies.
+        if (liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return;
+        const current = messagesRef.current;
+        if (current.length === asked.length && current.every((message, index) => message.id === asked[index]?.id))
+          begin(current)?.();
+      });
+      return true;
+    },
+    [bookId, isLoading],
+  );
+
   const send = useCallback(
     (text: string, attachments?: ChatAttachment[]) => {
       const trimmed = text.trim();
       const hasAttachment = !!attachments && attachments.length > 0;
-      if (
-        (!trimmed && !hasAttachment) ||
-        isLoading ||
-        liveTurns.running(bookId) ||
-        !conversationRuntime.canStart(bookId)
-      )
-        return false;
-
+      if (!trimmed && !hasAttachment) return false;
       const userMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",
@@ -403,51 +431,45 @@ export function useBookConversation(
         createdAt: new Date().toISOString(),
         attachments: hasAttachment ? attachments : undefined,
       };
-      runTurn(messagesRef.current, userMessage);
-      return true;
+      return startTurn((current) => () => runTurn(current, userMessage));
     },
-    [bookId, isLoading, runTurn],
+    [startTurn, runTurn],
   );
 
-  const retry = useCallback(() => {
-    if (isLoading || liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return false;
-    const current = messagesRef.current;
-    let lastUserIndex = -1;
-    for (let i = current.length - 1; i >= 0; i -= 1) {
-      if (current[i].role === "user") {
-        lastUserIndex = i;
-        break;
-      }
-    }
-    if (lastUserIndex < 0) return false;
-    // Same user message object — id, attachments and timestamp preserved.
-    const failed = current.slice(lastUserIndex + 1).some((message) => message.role === "assistant" && message.error);
-    runTurn(current.slice(0, lastUserIndex), current[lastUserIndex], failed ? "retry" : "regenerate");
-    return true;
-  }, [bookId, isLoading, runTurn]);
+  const retry = useCallback(
+    () =>
+      startTurn((current) => {
+        const lastUserIndex = current.findLastIndex((message) => message.role === "user");
+        if (lastUserIndex < 0) return null;
+        // Same user message object — id, attachments and timestamp preserved.
+        const failed = current
+          .slice(lastUserIndex + 1)
+          .some((message) => message.role === "assistant" && message.error);
+        return () => runTurn(current.slice(0, lastUserIndex), current[lastUserIndex]!, failed ? "retry" : "regenerate");
+      }),
+    [startTurn, runTurn],
+  );
 
   const edit = useCallback(
-    (messageId: string, text: string) => {
-      if (isLoading || liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return false;
-      const current = messagesRef.current;
-      const index = current.findLastIndex((message) => message.role === "user");
-      const original = current[index];
-      if (!original || original.id !== messageId) return false;
-      const trimmed = text.trim();
-      if (!trimmed && !original.attachments?.length) return false;
-      // A new id, not the old one with new text: the store persists a
-      // transcript as appends and removals by id, so the edited turn must be
-      // a new message for the original (and its reply) to be removed.
-      const edited: ChatMessage = {
-        ...original,
-        id: crypto.randomUUID(),
-        content: trimmed,
-        createdAt: new Date().toISOString(),
-      };
-      runTurn(current.slice(0, index), edited, "regenerate");
-      return true;
-    },
-    [bookId, isLoading, runTurn],
+    (messageId: string, text: string) =>
+      startTurn((current) => {
+        const index = current.findLastIndex((message) => message.role === "user");
+        const original = current[index];
+        if (!original || original.id !== messageId) return null;
+        const trimmed = text.trim();
+        if (!trimmed && !original.attachments?.length) return null;
+        // A new id, not the old one with new text: the store persists a
+        // transcript as appends and removals by id, so the edited turn must be
+        // a new message for the original (and its reply) to be removed.
+        const edited: ChatMessage = {
+          ...original,
+          id: crypto.randomUUID(),
+          content: trimmed,
+          createdAt: new Date().toISOString(),
+        };
+        return () => runTurn(current.slice(0, index), edited, "regenerate");
+      }),
+    [startTurn, runTurn],
   );
 
   const retrySave = useCallback(() => {

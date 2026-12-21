@@ -83,3 +83,21 @@ test("old session disposal cannot remove a replacement and cancelled/failed drai
   expect(changes).toHaveLength(count);
   expect(runtime.snapshot()).toEqual([]);
 });
+
+test("settled waits for every turn and save in flight, whatever their outcome, and for flights started meanwhile", async () => {
+  const runtime = new ConversationRuntime(() => {});
+  await runtime.settled("thread-a");
+  let failSave!: (error: unknown) => void;
+  runtime.track("thread-a", () => {}, new Promise<void>((_, reject) => (failSave = reject)));
+  let finishNext!: () => void;
+  let settled = false;
+  const waiting = runtime.settled("thread-a").then(() => (settled = true));
+  runtime.track("thread-a", () => {}, new Promise<void>((resolve) => (finishNext = resolve)));
+  failSave(Error("database is locked"));
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  finishNext();
+  await waiting;
+  expect(runtime.canStart("thread-a")).toBe(true);
+});

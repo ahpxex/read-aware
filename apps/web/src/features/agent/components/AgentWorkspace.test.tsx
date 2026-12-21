@@ -498,6 +498,58 @@ test("opening a thread the store cannot remember goes back to the open one and r
   off();
 });
 
+/**
+ * The reply's save, held: the question's save is taken at once, the reply's
+ * waits until the returned function is called, as a slow database does.
+ */
+function holdReplySave(): () => Promise<void> {
+  const save = deferred<void>();
+  let saves = 0;
+  app.native.answer("ai_chat_commit", async (args: Commit) => {
+    if (++saves === 2) await save.promise;
+    return accept(args);
+  });
+  return () => save.settle();
+}
+
+test("Regenerate pressed while the reply is still being saved regenerates once the save lands", async () => {
+  const requests = model((request) => (request.reset ? "Kent Beck and Martin Fowler." : "Martin Fowler."));
+  transcripts({});
+  const releaseSave = holdReplySave();
+  await openThread("thread-regenerate");
+  await send("Who wrote Refactoring?");
+  await app.screen.findByText("Martin Fowler.");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Regenerate response" }));
+  await releaseSave();
+
+  expect(await app.screen.findByText("Kent Beck and Martin Fowler.")).toBeDefined();
+  expect(requests.map((request) => [request.message.content, request.reset])).toEqual([
+    ["Who wrote Refactoring?", false],
+    ["Who wrote Refactoring?", true],
+  ]);
+});
+
+test("an edit sent while the reply is still being saved is answered once the save lands", async () => {
+  const requests = model((request) => (request.message.content === "Who wrote it?" ? "Martin Fowler." : "In 1999."));
+  transcripts({});
+  const releaseSave = holdReplySave();
+  await openThread("thread-edit");
+  await send("Who wrote it?");
+  await app.screen.findByText("Martin Fowler.");
+
+  await app.user.click(app.screen.getByRole("button", { name: "Edit message" }));
+  const editor = app.screen.getByRole("textbox", { name: "Edit your message" });
+  await app.user.clear(editor);
+  await app.user.type(editor, "When was it published?{Enter}");
+  // The edit is taken: the editor closes at once.
+  expect(app.screen.queryByRole("textbox", { name: "Edit your message" })).toBeNull();
+  await releaseSave();
+
+  expect(await app.screen.findByText("In 1999.")).toBeDefined();
+  expect(requests.map((request) => request.message.content)).toEqual(["Who wrote it?", "When was it published?"]);
+});
+
 test("two thread choices the store refuses in turn go back to the thread it holds, not the first choice", async () => {
   transcripts({
     "thread-shelf": [row("thread-shelf", 0, "user", "Who wrote Refactoring?")],

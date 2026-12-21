@@ -64,6 +64,15 @@ export class ConversationRuntime {
   canStart(id: string) {
     return !this.blocked.has(id) && !this.flights.get(id)?.size;
   }
+  /**
+   * Settles once nothing is in flight in `id` any more: its turns and their
+   * saves have finished, however they ended. A flight that started meanwhile
+   * is waited for too.
+   */
+  async settled(id: string): Promise<void> {
+    for (let flights = this.flights.get(id); flights?.size; flights = this.flights.get(id))
+      await Promise.allSettled([...flights].map((flight) => flight.done));
+  }
   isControlling(id: string) {
     return this.blocked.has(id);
   }

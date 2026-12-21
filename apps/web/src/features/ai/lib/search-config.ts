@@ -14,7 +14,8 @@ export interface SearchConfig {
 const log = createLogger("search-config");
 // AI tool credentials share the audited encrypted backup/roaming family,
 // but use a separate namespace from model provider keys.
-const keySlot = (provider: WebProviderId): SecretKey => `ai-api-key.search.${provider}`;
+export const SEARCH_KEY_SLOT_PREFIX = "ai-api-key.search.";
+const keySlot = (provider: WebProviderId): SecretKey => `${SEARCH_KEY_SLOT_PREFIX}${provider}`;
 export const getSearchApiKey = (provider: WebProviderId) => getSecret(keySlot(provider));
 
 export function getSearchConfig(onReadError?: (error: AppError) => void): SearchConfig {
@@ -62,4 +63,20 @@ export function saveSearchConfig(config: SearchConfig): void {
     "local",
     actor,
   );
+}
+
+/**
+ * A settings draft after the stored configuration moved from `known` to
+ * `next`: each field the store changed takes the stored value, every other
+ * field keeps the draft's. A refused save rolls its field back; an edit from
+ * another device lands without undoing what the reader is typing.
+ */
+export function mergeStoredSearchConfig(draft: SearchConfig, known: SearchConfig, next: SearchConfig): SearchConfig {
+  // A key belongs to its provider: a provider the store moved brings its own key.
+  const providerMoved = next.provider !== known.provider;
+  return {
+    enabled: next.enabled !== known.enabled ? next.enabled : draft.enabled,
+    provider: providerMoved ? next.provider : draft.provider,
+    apiKey: providerMoved || next.apiKey !== known.apiKey ? next.apiKey : draft.apiKey,
+  };
 }

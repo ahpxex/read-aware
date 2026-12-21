@@ -1,0 +1,70 @@
+/**
+ * Settings → AI → Web search as the desktop app runs it: the panel,
+ * `useSearchConfig`, its debounced write-through and the device-local KV and
+ * secret stores, with the shell's write-failure toasts beside it and only the
+ * native side answered (`set_kv`, `set_kv_batch`).
+ */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
+import { wait } from "@read-aware/ui/testing";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { seedLocalKV } from "@tests/helpers/local-kv";
+import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
+import { SEARCH_CONFIG_KEY } from "@/features/ai/lib/search-config";
+import { SearchConfigPanel } from "./SearchConfigPanel";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+  await seedLocalKV({ [SEARCH_CONFIG_KEY]: JSON.stringify({ enabled: true, provider: "tinyfish" }) });
+});
+afterEach(() => app.cleanup());
+
+async function renderPanel() {
+  await app.render(
+    <>
+      <LocalWriteFailureToasts />
+      <SearchConfigPanel />
+    </>,
+  );
+  return app.screen.findByRole("switch", { name: "Allow web search" });
+}
+
+test("a search switch the store refuses to keep goes back on and says why", async () => {
+  const toggle = await renderPanel();
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  app.native.fail("set_kv", "db/locked", "database is locked");
+  app.native.fail("set_kv_batch", "db/locked", "database is locked");
+
+  await app.user.click(toggle);
+  // The edit is written after the panel's short debounce.
+  await wait(400);
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+  expect(app.screen.getByRole("switch", { name: "Allow web search" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("search settings changed on another device show in the open panel", async () => {
+  await renderPanel();
+
+  await act(() => seedLocalKV({ [SEARCH_CONFIG_KEY]: JSON.stringify({ enabled: false, provider: "tinyfish" }) }));
+
+  expect(app.screen.getByRole("switch", { name: "Allow web search" }).getAttribute("aria-checked")).toBe("false");
+});
+
+test("a change from elsewhere does not undo the key being typed", async () => {
+  await renderPanel();
+  app.native.answer("secret_set", null);
+  app.native.answer("set_kv", null);
+  await app.user.type(app.screen.getByLabelText("Search API key"), "tf-key");
+
+  await act(() => seedLocalKV({ [SEARCH_CONFIG_KEY]: JSON.stringify({ enabled: false, provider: "tinyfish" }) }));
+
+  expect(app.screen.getByRole("switch", { name: "Allow web search" }).getAttribute("aria-checked")).toBe("false");
+  expect((app.screen.getByLabelText("Search API key") as HTMLInputElement).value).toBe("tf-key");
+  // The typed key is still saved, with the switch as it now stands.
+  await wait(400);
+  expect(app.native.callsTo("secret_set").at(-1)).toMatchObject({ key: "ai-api-key.search.tinyfish", value: "tf-key" });
+});

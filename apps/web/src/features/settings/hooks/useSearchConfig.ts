@@ -3,11 +3,19 @@ import { WEB_PROVIDERS, isWebProviderId } from "@read-aware/agent";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
 import { useReactiveSetting } from "@/hooks/useReactiveSetting";
-import { flushLocalKV } from "@/platform/local-store";
-import { flushSecretWrites } from "@/platform/secret-store";
+import { flushLocalKV, onLocalKVChange } from "@/platform/local-store";
+import { flushSecretWrites, onSecretCommit } from "@/platform/secret-store";
 import { appHttpFetch } from "@/platform/http-client";
 import { createLogger } from "@/platform/logger";
-import { getSearchApiKey, getSearchConfig, saveSearchConfig, type SearchConfig } from "@/features/ai/lib/search-config";
+import {
+  getSearchApiKey,
+  getSearchConfig,
+  mergeStoredSearchConfig,
+  saveSearchConfig,
+  SEARCH_CONFIG_KEY,
+  SEARCH_KEY_SLOT_PREFIX,
+  type SearchConfig,
+} from "@/features/ai/lib/search-config";
 
 const log = createLogger("search-settings");
 export function useSearchConfig() {
@@ -22,6 +30,8 @@ export function useSearchConfig() {
   });
   const [config, setConfig] = useState(initial.config);
   const [readError, setReadError] = useState(initial.readError);
+  /** The stored configuration the draft last agreed with; see the follow effect. */
+  const stored = useRef(initial.config);
   const [revision, setRevision] = useState(0);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -35,6 +45,36 @@ export function useSearchConfig() {
     },
     [],
   );
+  // Follow the stored configuration: a save the store refused (rolled back),
+  // a sync pull or the `ra` CLI. A field the store changed since the draft
+  // last agreed with it takes the stored value; the reader's other edits
+  // stay. The draft's own writes agree with themselves, so they change
+  // nothing here. The key field follows only keys that arrived from
+  // elsewhere: this device's own key commits trail the typing.
+  useEffect(() => {
+    const follow = () => {
+      let failure: string | null = null;
+      const next = getSearchConfig((error) => {
+        failure = describeError(error).body;
+      });
+      const known = stored.current;
+      stored.current = next;
+      setReadError(failure);
+      setConfig((draft) => mergeStoredSearchConfig(draft, known, next));
+    };
+    const stopConfig = onLocalKVChange((key) => {
+      if (key === SEARCH_CONFIG_KEY) follow();
+    });
+    const stopKeys = onSecretCommit((key, source) => {
+      if (!key.startsWith(SEARCH_KEY_SLOT_PREFIX)) return;
+      if (source === "remote") follow();
+      else stored.current = { ...stored.current, apiKey: getSearchApiKey(stored.current.provider) };
+    });
+    return () => {
+      stopConfig();
+      stopKeys();
+    };
+  }, []);
   const change = (next: Partial<SearchConfig>) => {
     active.current?.abort();
     active.current = null;

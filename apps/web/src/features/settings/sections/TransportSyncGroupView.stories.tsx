@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+import {
+  AppError,
+  ERR_SYNC_NETWORK,
+  ERR_SYNC_RATE_LIMITED,
+  ERR_SYNC_TRANSPORT_MISMATCH,
+  ERR_SYNC_UNAUTHORIZED,
+} from "@read-aware/core";
 import type { SyncProfile } from "@/platform/sync/sync-store";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
-import { backlog, failed, idle, uploadingBook } from "@/features/sync/components/sync.fixtures";
+import { backlog, failed, idle, snapshot, uploadingBook } from "@/features/sync/components/sync.fixtures";
 import type { SyncBookBacklogRow } from "@/features/sync/hooks/useSyncStatus";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { TransportSyncGroupView } from "./TransportSyncGroupView";
@@ -121,4 +129,86 @@ export const ConnectedElsewhere: Story = {
 /** The disconnect confirmation, as the Backend row opens it. */
 export const DisconnectDialogOpen: Story = {
   args: { disconnectOpen: true },
+};
+
+/** A transport's failed Sync now, as its status row words it. */
+const transportFailure = (code: string) =>
+  snapshot({ state: "error", backend: "transport", transportRef: webdavTransport.ref, lastErrorCode: code });
+
+/** The server refused the username or password: the fix is the plugin's settings above. */
+export const FailedCredentialsRefused: Story = {
+  args: { status: transportFailure(ERR_SYNC_UNAUTHORIZED) },
+};
+
+/** The plugin's server settings changed after connecting: reconnect to adopt them. */
+export const FailedServerSettingsChanged: Story = {
+  args: { status: transportFailure(ERR_SYNC_TRANSPORT_MISMATCH) },
+};
+
+/** Too many requests for now (the server's limit or the app's on the plugin): wait, then Sync now. */
+export const FailedRateLimited: Story = {
+  args: { status: transportFailure(ERR_SYNC_RATE_LIMITED) },
+};
+
+/** Not connected, the connect dialog open on a transport whose check answers with `probe`. */
+const connecting = (probeTransport: () => Promise<{ hasKeys: boolean }>) => ({
+  connectRef: webdavTransport.ref,
+  sync: { ...inertSync, connected: false, connectedTransport: null, profile: null, probeTransport },
+});
+
+type PlayContext = Parameters<NonNullable<Story["play"]>>[0];
+
+/** The open connect dialog, once its check has answered with `text`. */
+async function dialogSays({ canvasElement }: PlayContext, text: string) {
+  const body = within(canvasElement.ownerDocument.body);
+  const dialog = await body.findByRole("dialog", { name: "Connect WebDAV" });
+  await waitFor(() => expect(within(dialog).getByText(text)).toBeVisible());
+  return within(dialog);
+}
+
+/** Connect pressed: checking the server the plugin's settings name. */
+export const ConnectChecking: Story = {
+  args: connecting(() => new Promise(() => {})),
+};
+
+/** The server holds nothing yet: this device sets the passphrase. */
+export const ConnectEmptyServer: Story = {
+  args: connecting(async () => ({ hasKeys: false })),
+  play: async (context) => {
+    await dialogSays(context, "This server holds no synced data yet — this device will set its encryption passphrase.");
+  },
+};
+
+/** Another device set the server up: the same passphrase, or the recovery key in its place. */
+export const ConnectExistingData: Story = {
+  args: connecting(async () => ({ hasKeys: true })),
+  play: async (context) => {
+    const dialog = await dialogSays(
+      context,
+      "This server already holds encrypted data. Enter the same passphrase that created it.",
+    );
+    await expect(dialog.getByRole("button", { name: "Use recovery key instead" })).toBeVisible();
+  },
+};
+
+/** The server can't be reached: the dialog's own Try again. */
+export const ConnectServerUnreachable: Story = {
+  args: connecting(() => Promise.reject(new AppError(ERR_SYNC_NETWORK, "connection refused"))),
+  play: async (context) => {
+    const dialog = await dialogSays(context, "Can't reach the sync server. Check the connection, then try again.");
+    await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
+  },
+};
+
+/** The server refused the credentials: checking again can't help, Back leads to the settings. */
+export const ConnectCredentialsRefused: Story = {
+  args: connecting(() => Promise.reject(new AppError(ERR_SYNC_UNAUTHORIZED, "401"))),
+  play: async (context) => {
+    const dialog = await dialogSays(
+      context,
+      "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+    );
+    await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
+    await expect(dialog.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  },
 };

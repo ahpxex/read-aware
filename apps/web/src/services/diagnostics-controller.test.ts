@@ -1,9 +1,9 @@
 import { actorCause, causalActor, eventCause } from "../platform/domain-actor";
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { HostDiagnosticsService, projectionVerificationSummary } from "./diagnostics-controller";
 import { verifyProjectionReport, type ProjectionReport } from "../platform/projection-verification";
-import * as ipc from "../platform/ipc";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 const report: ProjectionReport = {
   consistent: false,
@@ -139,7 +139,7 @@ test("settings diagnostics and actor diagnostics share the same native verificat
   // The native flight stamps provenance onto the report it resolves; keep that off the shared fixture.
   const flight: ProjectionReport = structuredClone(report);
   const gate = Promise.withResolvers<ProjectionReport>();
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async () => gate.promise as never);
+  const native = installNativeShell().answer("verify_projections", () => gate.promise);
   const service = new HostDiagnosticsService(
     { requestReport, supported: () => true, verify: verifyProjectionReport },
     () => {},
@@ -149,8 +149,7 @@ test("settings diagnostics and actor diagnostics share the same native verificat
     const settings = verifyProjectionReport(origin),
       actor = service.verifyProjections(undefined, "plugin:diagnostics");
     await Promise.resolve();
-    expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("verify_projections");
+    expect(native.calls.map((call) => call.command)).toEqual(["verify_projections"]);
     gate.resolve(flight);
     expect(await settings).toBe(flight);
     expect(await actor).toMatchObject({ onlyLiveRows: 2, onlyReplayedRows: 4 });
@@ -158,6 +157,6 @@ test("settings diagnostics and actor diagnostics share the same native verificat
   } finally {
     gate.resolve(flight);
     await gate.promise;
-    invoke.mockRestore();
+    native.restore();
   }
 });

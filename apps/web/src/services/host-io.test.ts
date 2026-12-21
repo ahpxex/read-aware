@@ -6,6 +6,7 @@ import { pluginDirectory, pluginDirectoryPage } from "./plugin-directory";
 import { installedPluginsAtom, setInstalledPlugins } from "../features/plugins/state/plugin-store";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import type { PluginPermission } from "@read-aware/plugin-types";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -135,11 +136,10 @@ test("IO availability enforces grants without effects and rechecks clipboard ent
 test("export inspection opens no dialog and execution rechecks its entry", async () => {
   const services = actor([]).context.services;
   const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  const invoke = () => {
-    throw Error("inspection must not call native IO");
-  };
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { __TAURI_INTERNALS__: { invoke } } });
+  // Inspection must not call native IO: the shell answers nothing.
+  const native = installNativeShell();
   cleanups.push(() => {
+    native.restore();
     if (original) Object.defineProperty(globalThis, "window", original);
     else Reflect.deleteProperty(globalThis, "window");
   });
@@ -150,6 +150,7 @@ test("export inspection opens no dialog and execution rechecks its entry", async
   });
   expect(snapshot.state).toBe("unknown");
   expect(JSON.stringify(snapshot)).not.toContain("private.txt");
+  expect(native.calls).toEqual([]);
   expect(() =>
     services.session.operationAvailability({ operation: "ui.exportFile", filename: "x", byteLength: 67108865 }),
   ).toThrow();

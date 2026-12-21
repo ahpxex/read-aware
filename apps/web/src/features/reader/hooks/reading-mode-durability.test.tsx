@@ -8,6 +8,7 @@ import { sentenceReaderCopy, sentenceReaderUnits } from "../../../../../../plugi
 import { flushLocalKV, localKV, onLocalKVCommit, type KVCommit } from "@/platform/local-store";
 import { readTextUnitModeSettings } from "../lib/text-unit-mode-state";
 import { actorCause, eventCause, reactionActor, stampEventCause } from "@/platform/domain-actor";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 
 const bookId = "mode-durability-test";
 const bookKey = `read-aware-navigator-state:${bookId}`;
@@ -20,6 +21,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 if (process.env.MODE_DURABILITY_CASE === "1") {
   let dom: JSDOM, root: Root, state: ReturnType<typeof useReadingModeControl>;
   let globals: Map<string, PropertyDescriptor | undefined>;
+  let native: NativeShell;
   let contribution: ReturnType<typeof registerReaderModeContribution>;
   let hold = false;
   let feedbackEnabled = true;
@@ -52,26 +54,23 @@ if (process.env.MODE_DURABILITY_CASE === "1") {
     globals = new Map(Object.keys(values).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
     for (const [key, value] of Object.entries(values))
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke(command: string, args: { key: string; value: string; entries: [string, string | null][] }) {
-          if (!["set_kv", "delete_kv", "set_kv_batch"].includes(command)) return Promise.resolve();
-          const entries: [string, string | null][] =
-            command === "set_kv_batch" ? args.entries : [[args.key, command === "delete_kv" ? null : args.value]];
-          return new Promise<void>((resolve, reject) => {
-            const commit = () => {
-              for (const [key, value] of entries) {
-                if (value === null) disk.delete(key);
-                else disk.set(key, value);
-              }
-              resolve();
-            };
-            if (hold) pending.push({ entries, commit, reject });
-            else commit();
-          });
-        },
-      },
-    });
+    // Device-local KV writes land on `disk`, or wait in `pending` while `hold` is set.
+    const write = (entries: [string, string | null][]) =>
+      new Promise<void>((resolve, reject) => {
+        const commit = () => {
+          for (const [key, value] of entries) {
+            if (value === null) disk.delete(key);
+            else disk.set(key, value);
+          }
+          resolve();
+        };
+        if (hold) pending.push({ entries, commit, reject });
+        else commit();
+      });
+    native = installNativeShell()
+      .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
+      .answer("delete_kv", (args: { key: string }) => write([[args.key, null]]))
+      .answer("set_kv_batch", (args: { entries: [string, string | null][] }) => write(args.entries));
     hold = false;
     feedbackEnabled = true;
     await localKV.removeItemAsync(legacyKey);
@@ -129,6 +128,7 @@ if (process.env.MODE_DURABILITY_CASE === "1") {
       if (value) Object.defineProperty(globalThis, key, value);
       else Reflect.deleteProperty(globalThis, key);
     }
+    native.restore();
   });
 
   test("real mode hook settles on the book-state receipt, then records the confirmed unit preference", async () => {

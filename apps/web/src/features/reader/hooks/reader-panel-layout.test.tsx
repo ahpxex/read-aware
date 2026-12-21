@@ -18,6 +18,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { useReaderControls } from "./useReaderControls";
 import { useReaderPanels, type ReservedDocks } from "./useReaderPanels";
@@ -39,7 +40,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   };
   const command = readerPanels.setPanel.bind(readerPanels);
   const requestPanel = (...args: Parameters<typeof command>) => begin(() => command(...args));
-  let dom: JSDOM, root: Root, state: ReturnType<typeof useReaderPanels>;
+  let dom: JSDOM, root: Root, state: ReturnType<typeof useReaderPanels>, native: NativeShell;
   let globals: Map<string, PropertyDescriptor | undefined>;
   const disk = new Map<string, string>();
   const pending: { value: string; commit(): void; reject(error: unknown): void }[] = [];
@@ -99,21 +100,18 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     globals = new Map(Object.keys(values).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
     for (const [name, value] of Object.entries(values))
       Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke(command: string, args: { key: string; value: string }) {
-          if (command !== "set_kv") return Promise.resolve();
-          return new Promise<void>((resolve, reject) => {
-            const commit = () => {
-              disk.set(args.key, args.value);
-              resolve();
-            };
-            if (hold && [key, sizesKey].includes(args.key)) pending.push({ value: args.value, commit, reject });
-            else commit();
-          });
-        },
-      },
-    });
+    native = installNativeShell().answer(
+      "set_kv",
+      (args: { key: string; value: string }) =>
+        new Promise<void>((resolve, reject) => {
+          const commit = () => {
+            disk.set(args.key, args.value);
+            resolve();
+          };
+          if (hold && [key, sizesKey].includes(args.key)) pending.push({ value: args.value, commit, reject });
+          else commit();
+        }),
+    );
     hold = false;
     getDefaultStore().set(readerPanelIntentAtom, null);
     getDefaultStore().set(readerPanelAcknowledgementsAtom, { panel: null, ask: null });
@@ -145,6 +143,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       if (value) Object.defineProperty(globalThis, name, value);
       else Reflect.deleteProperty(globalThis, name);
     }
+    native.restore();
   });
 
   test("real hook reveals chrome, mirrors optimistic state, then acknowledges durable DOM completion", async () => {
@@ -664,6 +663,8 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   });
   test("public all/book plugin reactions retain one cause through chrome, optimistic view, durable layout and receipt", async () => {
     hold = false;
+    // A promoted plugin recovers its durable jobs; these have none.
+    native.answer("durable_job_list", []);
     for (const mode of ["all", "book"] as const) {
       const runtime = buildPluginContext(
         {
@@ -724,6 +725,7 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
   });
   test("public panel observations stop a cross-plugin cycle and accept another independent user intent", async () => {
     hold = false;
+    native.answer("durable_job_list", []);
     for (const mode of ["all", "book"] as const) {
       const make = (id: string) => {
         const runtime = buildPluginContext(

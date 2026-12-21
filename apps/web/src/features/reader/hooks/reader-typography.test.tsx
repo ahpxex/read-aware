@@ -6,6 +6,7 @@ import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
 import { actorCause, causalActor, eventCause, stampEventCause } from "@/platform/domain-actor";
 import { readingRenderActor } from "../lib/reading-render-context";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.READER_TYPOGRAPHY_CASE === "1") {
   // `waiting` stands in for a font's download, `stored` for faces already on this device.
@@ -51,16 +52,14 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
     let heldWrite: ReturnType<typeof Promise.withResolvers<void>> | undefined;
     Object.assign(dom.window, {
       matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-      __TAURI_INTERNALS__: {
-        invoke(command: string) {
-          if (command === "local_device_get")
-            return Promise.resolve({ deviceId: "typography", lastHlcWallMs: null, lastHlcCounter: null });
-          if (command === "desktop_startup_enabled") return Promise.resolve(false);
-          if (command === "set_kv_batch" && heldWrite) return heldWrite.promise;
-          return Promise.resolve();
-        },
-      },
     });
+    const native = installNativeShell()
+      .answer("local_device_get", { deviceId: "typography", lastHlcWallMs: null, lastHlcCounter: null })
+      .answer("set_kv_batch", () => heldWrite?.promise ?? null)
+      .answer("set_kv", null)
+      .answer("delete_kv", null)
+      // The plugin promoted below recovers its durable jobs; it has none.
+      .answer("durable_job_list", []);
     const root = createRoot(dom.window.document.getElementById("root")!);
     const rendered: { css: string; context: object }[] = [],
       layouts: object[] = [],
@@ -480,6 +479,7 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);
         else Reflect.deleteProperty(globalThis, key);
       }
+      native.restore();
     }
   });
 } else {

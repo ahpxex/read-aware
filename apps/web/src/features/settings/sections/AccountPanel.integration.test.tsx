@@ -30,7 +30,7 @@ beforeEach(async () => {
   device = await installSyncDevice(app.native);
 });
 afterEach(async () => {
-  relay.releaseHolds();
+  relay.network.releaseHolds();
   await device?.stop();
   await app.cleanup();
   relay.restore();
@@ -185,7 +185,7 @@ test("an account with no passphrase yet asks this device to choose one, with no 
   // Too short to protect a library: said on the field, nothing sent.
   await typeSecretAndConnect("Encryption passphrase", "short");
   expect(await app.screen.findByText("Use at least 8 characters.")).toBeDefined();
-  expect(relay.requestsTo({ method: "POST", path: "/v1/account/keys" })).toEqual([]);
+  expect(relay.network.exchanges({ method: "POST", path: "/v1/account/keys" })).toEqual([]);
 }, 15_000);
 
 test("signing out on this device keeps the library and ends the session on the relay", async () => {
@@ -252,7 +252,10 @@ test("a device signed out from another device says so, and signing in again resu
 
 test("an account the relay fails to read says why instead of waiting to be back online", async () => {
   const peer = await firstDevice();
-  const restore = relay.fault({ method: "GET", path: "/v1/account" }, { status: 503, error: "maintenance" });
+  const restore = relay.network.inject(
+    { method: "GET", path: "/v1/account" },
+    { kind: "status", status: 503, error: "maintenance" },
+  );
   await bootSignedIn(peer);
   await renderAccount();
 
@@ -271,7 +274,7 @@ test("an account the relay fails to read says why instead of waiting to be back 
 test("a device offline says its plan shows once it is back, and shows it when the network returns", async () => {
   const peer = await firstDevice();
   await bootSignedIn(peer);
-  const restore = relay.fault({ path: "/v1/" }, "offline");
+  const restore = relay.network.inject({ path: "/v1/" }, { kind: "drop" });
   await renderAccount();
 
   expect(await app.screen.findByText("Your plan and usage will show when you're back online.")).toBeDefined();
@@ -290,7 +293,10 @@ test("a first device whose passphrase the relay cannot store right now is told t
   await device.boot();
   await renderAccount();
   await signInUpTo();
-  relay.fault({ method: "POST", path: "/v1/account/keys" }, { status: 503, error: "maintenance" });
+  relay.network.inject(
+    { method: "POST", path: "/v1/account/keys" },
+    { kind: "status", status: 503, error: "maintenance" },
+  );
 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
@@ -306,9 +312,9 @@ test("a connect refused for too many requests says to wait", async () => {
   await device.boot();
   await renderAccount();
   await signInUpTo();
-  relay.fault(
+  relay.network.inject(
     { method: "POST", path: "/v1/account/keys" },
-    { status: 429, code: "relay/rate-limited", error: "slow down", retryAfterSeconds: 60 },
+    { kind: "status", status: 429, code: "relay/rate-limited", error: "slow down", retryAfterSeconds: 60 },
   );
 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
@@ -322,7 +328,7 @@ test("a connect that cannot reach the sync server says to check the connection",
   await device.boot();
   await renderAccount();
   await signInUpTo();
-  relay.fault({ path: "/v1/" }, "offline");
+  relay.network.inject({ path: "/v1/" }, { kind: "drop" });
 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
@@ -338,7 +344,10 @@ test("a sign-in token the sync server is down for is kept, and the server is nam
   await app.user.click(app.screen.getByRole("button", { name: "Send sign-in link" }));
   const token = (await app.screen.findByRole("textbox", { name: "Sign-in link or token" })) as HTMLInputElement;
   const issued = token.value;
-  const restore = relay.fault({ method: "POST", path: "/v1/auth/verify" }, { status: 503, error: "maintenance" });
+  const restore = relay.network.inject(
+    { method: "POST", path: "/v1/auth/verify" },
+    { kind: "status", status: 503, error: "maintenance" },
+  );
 
   await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
 
@@ -376,7 +385,10 @@ test("a device sign-out the sync server is down for says so and keeps the device
   await bootSignedIn(peer);
   await renderAccount();
   const devices = await app.screen.findByRole("list", { name: "Signed-in devices" }, { timeout: 3_000 });
-  relay.fault({ method: "DELETE", path: "/v1/devices/" }, { status: 502, error: "bad gateway" });
+  relay.network.inject(
+    { method: "DELETE", path: "/v1/devices/" },
+    { kind: "status", status: 502, error: "bad gateway" },
+  );
 
   await app.user.click(app.screen.getByRole("button", { name: "Sign out Reader's iPhone" }));
   const confirm = await app.screen.findByRole("dialog", { name: "Sign out Reader's iPhone?" });

@@ -32,7 +32,7 @@ describe("push", () => {
     const relay = await realRelay();
     const device = fakeDevice();
     device.commitLocal(plain("e1", 1_001, "device-a", "…"));
-    relay.network.inject("POST /v1/events", { kind: "status", status: 503 });
+    relay.network.inject({ method: "POST", path: "/v1/events" }, { kind: "status", status: 503 }, 1);
 
     await expect(engineFor(device, relay).pushOnce()).rejects.toThrow("relay 503");
     expect(device.failed.get("e1")).toStartWith("relay 503");
@@ -1258,7 +1258,7 @@ describe("a cycle after a long gap", () => {
       },
     };
     await expect(engineFor(a, signedOut).syncOnce()).rejects.toMatchObject({ status: 401 });
-    expect(relay.network.exchanges("GET /v1/events?")).toHaveLength(0);
+    expect(relay.network.exchanges({ method: "GET", path: "/v1/events?" })).toHaveLength(0);
   });
 });
 
@@ -1309,7 +1309,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
 
     const fresh = fakeDevice();
     const engine = engineFor(fresh, relay);
-    const pulls = () => relay.network.exchanges("GET /v1/events?").length;
+    const pulls = () => relay.network.exchanges({ method: "GET", path: "/v1/events?" }).length;
     const pullsBefore = pulls();
     const outcome = await engine.syncOnce();
     expect(outcome.bootstrapped).toBe(true);
@@ -1446,12 +1446,10 @@ describe("a relay that predates the verification/snapshot endpoints", () => {
   test("404/405 answers degrade to the pessimistic path instead of failing the cycle", async () => {
     const older = await realRelay();
     // What a relay without the routes answers them with.
-    const always = Number.POSITIVE_INFINITY;
-    older.network
-      .inject("POST /v1/events/have", { kind: "status", status: 404 }, always)
-      .inject("HEAD /v1/blobs/", { kind: "status", status: 405 }, always)
-      .inject("GET /v1/snapshots", { kind: "status", status: 404 }, always)
-      .inject("PUT /v1/snapshots", { kind: "status", status: 404 }, always);
+    older.network.inject({ method: "POST", path: "/v1/events/have" }, { kind: "status", status: 404 });
+    older.network.inject({ method: "HEAD", path: "/v1/blobs/" }, { kind: "status", status: 405 });
+    older.network.inject({ method: "GET", path: "/v1/snapshots" }, { kind: "status", status: 404 });
+    older.network.inject({ method: "PUT", path: "/v1/snapshots" }, { kind: "status", status: 404 });
     const device = fakeDevice();
     device.commitLocal(plain("e1", 2_001, "device-a", "一条"));
     device.putLocalBlob("bookfile:b1", new Uint8Array(4));
@@ -1466,7 +1464,7 @@ describe("a relay that predates the verification/snapshot endpoints", () => {
     expect(outcome.bootstrapped).toBe(false);
     expect(device.unverified.size + device.unverifiedBlobs.size).toBe(0);
     expect(older.count()).toBe(1);
-    expect(older.network.exchanges("PUT /v1/snapshots")).toEqual([]);
+    expect(older.network.exchanges({ method: "PUT", path: "/v1/snapshots" })).toEqual([]);
   });
 });
 

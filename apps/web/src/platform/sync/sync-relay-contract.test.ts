@@ -2,7 +2,7 @@
  * The relay port's contract (`SyncRelayApi`), held by every implementation
  * the engine meets: the first-party relay through the app's relay client
  * (run in process — tests/helpers/sync-relay.ts), the transport feed over the
- * WebDAV plugin (tests/helpers/sync-webdav.ts), and the in-memory fake relay
+ * WebDAV plugin (tests/helpers/webdav-server.ts), and the in-memory fake relay
  * kept in sync-test-kit.ts. One list of scenarios runs against all three, so
  * the fake cannot drift from the relay it stands in for, and a plugin backend
  * keeps what the engine assumes of any backend.
@@ -14,7 +14,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { realRelay } from "@tests/helpers/sync-relay";
-import { webdavFolder } from "@tests/helpers/sync-webdav";
+import { webdavFolder } from "@tests/helpers/webdav-server";
 import { blobUploadId, sealEvent } from "../sync-envelope";
 import type { SyncRelayApi } from "./sync-engine";
 import { fakeRelay, plain, testMasterKey } from "./sync-test-kit";
@@ -33,7 +33,7 @@ const BACKENDS: Backend[] = [
     numbered: true,
     async open() {
       const a = await realRelay();
-      return { a, b: await realRelay({ harness: a.harness, email: a.email }) };
+      return { a, b: await realRelay({ server: a.server, email: a.email }) };
     },
   },
   {

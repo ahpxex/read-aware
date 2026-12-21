@@ -1,7 +1,7 @@
 /**
  * Named faults and restarts between the engine and a real backend: the relay
  * in process (tests/helpers/sync-relay.ts) and the WebDAV plugin's feed
- * (tests/helpers/sync-webdav.ts), each device the real engine over a store
+ * (tests/helpers/webdav-server.ts), each device the real engine over a store
  * written to the native contract (tests/helpers/sync-model-device.ts). Every
  * test breaks one exchange, or kills the app at one point, and then checks
  * that the next cycles converge without losing, duplicating or re-sending
@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { ModelDevice } from "@tests/helpers/sync-model-device";
 import { anotherDevice, type RealRelay, realRelay } from "@tests/helpers/sync-relay";
-import { feedCursorPosition, journalStore, webdavFolder } from "@tests/helpers/sync-webdav";
+import { feedCursorPosition, journalStore, webdavFolder } from "@tests/helpers/webdav-server";
 import { blobContentDigest } from "../sync-envelope";
 import { createSyncEngine, type SyncRelayApi } from "./sync-engine";
 import { testMasterKey } from "./sync-test-kit";
@@ -95,7 +95,7 @@ function onRequest(relay: RealRelay, when: (method: string, path: string) => boo
 }
 
 const eventPosts = (relay: RealRelay) =>
-  relay.network.exchanges("POST /v1/events").filter((x) => !x.path.includes("have"));
+  relay.network.exchanges({ method: "POST", path: "/v1/events" }).filter((x) => !x.path.includes("have"));
 
 describe("relay: an exchange that goes wrong", () => {
   for (const kind of ["lose-response", "timeout"] as const) {
@@ -103,7 +103,7 @@ describe("relay: an exchange that goes wrong", () => {
       const relay = await realRelay();
       const a = new ModelDevice("dev-a", clock);
       writeNotes(a, 2);
-      relay.network.inject("POST /v1/events", { kind });
+      relay.network.inject({ method: "POST", path: "/v1/events" }, { kind }, 1);
       // The cycle still pulls: its own events come back with their seqs.
       await expect(engineOn(a, relay).syncOnce()).rejects.toThrow();
       expect(relay.count()).toBe(2);
@@ -144,7 +144,7 @@ describe("relay: an exchange that goes wrong", () => {
     writeNotes(b, 4);
     await engineOn(b, await anotherDevice(relay)).syncOnce();
     const a = new ModelDevice("dev-a", clock);
-    relay.network.inject("GET /v1/events", { kind: "truncate" });
+    relay.network.inject({ method: "GET", path: "/v1/events" }, { kind: "truncate" }, 1);
     await expect(engineOn(a, relay).syncOnce()).rejects.toThrow();
     expect(a.log.size).toBe(0);
     expect(a.pullCursor).toBe(0);
@@ -157,7 +157,7 @@ describe("relay: an exchange that goes wrong", () => {
     const a = new ModelDevice("dev-a", clock);
     writeNotes(a, 3);
     importBook(a, "book-1", fileBytes(150));
-    relay.harness.limitAccountRequests(2);
+    relay.server.limitAccountRequests(2);
     const error = await engineOn(a, relay)
       .syncOnce()
       .then(() => null)
@@ -165,8 +165,8 @@ describe("relay: an exchange that goes wrong", () => {
     expect(error).toMatchObject({ status: 429 });
     expect((error as { retryAfterMs: number | null }).retryAfterMs).toBeGreaterThan(0);
     expect((await a.handle().outboxCounts()).events).toBe(4);
-    relay.harness.advance(61_000);
-    relay.harness.limitAccountRequests(Number.POSITIVE_INFINITY);
+    relay.server.advance(61_000);
+    relay.server.limitAccountRequests(Number.POSITIVE_INFINITY);
     await converge([[a, relay]]);
     expect(relay.count()).toBe(4);
     await expectConverged([a]);
@@ -402,7 +402,7 @@ describe("WebDAV: what a real server and network do", () => {
     const a = new ModelDevice("dev-a", clock, feedCursorPosition);
     const b = new ModelDevice("dev-b", clock, feedCursorPosition);
     writeNotes(a, 2);
-    folder.network.inject("PUT /events/", { kind: "torn-put" });
+    folder.network.inject("PUT /events/", { kind: "torn-put" }, 1);
     await expect(engineOn(a, folder.device("dev-a")).syncOnce()).rejects.toThrow();
     await converge([
       [a, folder.device("dev-a")],
@@ -417,7 +417,7 @@ describe("WebDAV: what a real server and network do", () => {
     const a = new ModelDevice("dev-a", clock, feedCursorPosition);
     const b = new ModelDevice("dev-b", clock, feedCursorPosition);
     writeNotes(a, 2);
-    folder.network.inject("PUT /events/", { kind: "lose-response" });
+    folder.network.inject("PUT /events/", { kind: "lose-response" }, 1);
     await expect(engineOn(a, folder.device("dev-a")).syncOnce()).rejects.toThrow();
     await converge([
       [a, folder.device("dev-a")],
@@ -453,7 +453,7 @@ describe("WebDAV: what a real server and network do", () => {
     const b = new ModelDevice("dev-b", clock, feedCursorPosition);
     writeNotes(a, 2);
     await engineOn(a, folder.device("dev-a")).syncOnce();
-    folder.network.inject("GET /events/dev-a/", { kind: "absent" });
+    folder.network.inject("GET /events/dev-a/", { kind: "absent" }, 1);
     const journal = journalStore();
     await engineOn(b, folder.device("dev-b", journal)).syncOnce();
     expect(b.log.size).toBe(0);

@@ -17,7 +17,7 @@ import { createSyncEngine, type SyncEngine, type SyncRelayApi } from "@/platform
 import { testMasterKey } from "@/platform/sync/sync-test-kit";
 import { ModelDevice, projectionOf } from "./sync-model-device";
 import { anotherDevice, type NetworkFault, type RealRelay, realRelay } from "./sync-relay";
-import { type DavFault, feedCursorPosition, journalStore, type WebdavFolder, webdavFolder } from "./sync-webdav";
+import { type DavFault, feedCursorPosition, journalStore, type WebdavFolder, webdavFolder } from "./webdav-server";
 
 // ── Scenarios ─────────────────────────────────────────────────────────────────
 
@@ -492,7 +492,7 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
         break;
       case "tick":
         now += command.ms;
-        primary?.harness.advance(command.ms);
+        primary?.server.advance(command.ms);
         break;
       case "join":
         if (devices.length < MAX_DEVICES) await addDevice();
@@ -501,7 +501,7 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
         await primary?.setTier(command.paid ? "sync" : "free");
         break;
       case "throttle":
-        primary?.harness.limitAccountRequests(command.perMinute ?? Number.POSITIVE_INFINITY);
+        primary?.server.limitAccountRequests(command.perMinute ?? Number.POSITIVE_INFINITY);
         break;
     }
     await flush();
@@ -515,11 +515,11 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
     if (guard > 1_000) fail("operations never settled after the faults healed");
     await Promise.allSettled([...operations]);
   }
-  primary?.harness.limitAccountRequests(Number.POSITIVE_INFINITY);
+  primary?.server.limitAccountRequests(Number.POSITIVE_INFINITY);
   await primary?.setTier("sync");
   // Time passes too: past every Retry-After and every per-process throttle.
   now += HEAL_MS;
-  primary?.harness.advance(HEAL_MS);
+  primary?.server.advance(HEAL_MS);
   for (const device of devices) {
     device.model.disarmCrash();
     device.session?.network.heal();

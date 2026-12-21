@@ -122,7 +122,7 @@ function Reader({ book }: { book: LibraryBook }) {
 }
 
 const FILE = "bookfile:book-dune";
-const fileRequests = () => relay.requestsTo({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}` });
+const fileRequests = () => relay.network.exchanges({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}` });
 
 async function openFails() {
   return app.screen.findByRole("region", { name: "Could not open this book" }, { timeout: 5_000 });
@@ -140,7 +140,7 @@ test("a book whose file never reached the sync service asks for the file, not a 
 
 test("a file the sync service could not be reached for is asked for again on Try again", async () => {
   await device.boot();
-  const back = relay.fault({ path: "/v1/blobs/" }, "offline");
+  const back = relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   await app.render(<Reader book={book} />);
 
   const failure = await openFails();
@@ -157,12 +157,12 @@ test("a file the sync service could not be reached for is asked for again on Try
 }, 15_000);
 
 for (const [answered, fault] of [
-  ["a network sign-in page", "html"],
-  ["a server failure", { status: 503 }],
+  ["a network sign-in page", { kind: "html" }],
+  ["a server failure", { kind: "status", status: 503 }],
 ] as const) {
   test(`a file request answered by ${answered} is offered again`, async () => {
     await device.boot();
-    relay.fault({ path: "/v1/blobs/" }, fault);
+    relay.network.inject({ path: "/v1/blobs/" }, fault);
     await app.render(<Reader book={book} />);
 
     expect((await openFails()).textContent).toContain("the sync service could not be reached");
@@ -232,7 +232,7 @@ test("a large file downloading shows in the header, and a download cut off resum
   await peer.putChunkedBlob(FILE, [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6])]);
   stageDownloads();
   await device.boot();
-  const secondPart = relay.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}?part=1` });
+  const secondPart = relay.network.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}?part=1` });
   await app.render(
     <>
       <SyncIndicator />
@@ -249,24 +249,24 @@ test("a large file downloading shows in the header, and a download cut off resum
   expect(await app.screen.findByRole("status", { name: "Opening book-dune.epub" })).toBeDefined();
 
   // The connection drops before it arrives.
-  const back = relay.fault({ path: "/v1/blobs/" }, "offline");
+  const back = relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   secondPart.release();
   await openFails();
   back();
 
   // Trying again fetches only the part that did not arrive.
-  const parts = () => fileRequests().filter((request) => request.path.includes("part="));
+  const parts = () => fileRequests().filter((request) => request.url.searchParams.has("part"));
   const before = parts().length;
-  const retried = relay.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}?part=` });
+  const retried = relay.network.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}?part=` });
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   await retried.arrived;
   expect(
     parts()
       .slice(before)
-      .map((request) => new URL(request.path, "https://relay").searchParams.get("part")),
+      .map((request) => request.url.searchParams.get("part")),
   ).toEqual(["1"]);
   // What happens once it lands is the reader engine's (desktop e2e).
-  relay.fault({ path: "/v1/blobs/" }, "offline");
+  relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   retried.release();
   await openFails();
 }, 20_000);
@@ -340,7 +340,7 @@ test("a newer place read on another device arrives with a sync and is offered, n
   await peer.putBlob(FILE, new TextEncoder().encode("the book"));
   await device.boot();
   // A large book still on its way: the reading has begun, the page has not.
-  const file = relay.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}` });
+  const file = relay.network.hold({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}` });
   await app.render(<Reader book={{ ...here, coverUrl: null }} />);
   await file.arrived;
   expect(app.screen.queryByRole("group", { name: "Reading position from another device" })).toBeNull();
@@ -359,7 +359,7 @@ test("a newer place read on another device arrives with a sync and is offered, n
   await app.user.click(app.screen.getByRole("button", { name: "Stay here" }));
   expect(app.screen.queryByRole("group", { name: "Reading position from another device" })).toBeNull();
 
-  relay.fault({ path: "/v1/blobs/" }, "offline");
+  relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   file.release();
   await openFails();
 }, 20_000);

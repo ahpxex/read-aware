@@ -123,10 +123,12 @@ cd apps/web && bun test
 
 账户页、Data & Sync、标题栏的同步标记这类界面，集成测试让应用自己的调度器、同步引擎和中继客户端照常运行，不替换它们，也不直接设置调度器的状态。替身只在两条边界上：
 
-- `tests/helpers/sync-relay.ts` 的 `installRelay(config)` 把中继自己的路由（`apps/relay`，经 `apps/relay/test/harness.ts` 跑在 bun:sqlite 上的真实 SQL）装在 `fetch` 后面。账户、套餐、设备列表、邮箱里的事件、被登出的会话收到的 401、满了的配额，都是中继自己的回答；`config` 可以收紧它的限额（如 `maxAccountEvents`）。中继以外的请求让测试失败。进程内的路由给不了的由测试说明：`fault(route, …)` 是断网、服务器出错或限流、别的服务占了这个地址；`hold(route)` 让一个请求停在路上，测试借此看到运行到一半的同步；`ring()` 是另一台设备写入后响起的门铃。`peer(email)` 是同一账户的另一台设备，它经中继的 HTTP 接口设置口令、推送加密事件、登出设备。
+- `tests/helpers/sync-relay.ts` 的 `installRelay(config)` 把中继自己的路由（`apps/relay`，经 `apps/relay/test/harness.ts` 跑在 bun:sqlite 上的真实 SQL）装在 `fetch` 后面。账户、套餐、设备列表、邮箱里的事件、被登出的会话收到的 401、满了的配额，都是中继自己的回答；`config` 可以收紧它的限额（如 `maxAccountEvents`）。中继以外的请求让测试失败。进程内的路由给不了的由测试在应用和中继之间的线路（`relay.network`，一个 `FaultyNetwork`）上说明：`network.inject(route, fault)` 是断网、服务器出错或限流、别的服务占了这个地址；`network.hold(route)` 让一个请求停在路上，测试借此看到运行到一半的同步；`network.exchanges(route)` 是应用发过的请求和结果。`ring()` 是另一台设备写入后响起的门铃。`peer(email)` 是同一账户的另一台设备，它经中继的 HTTP 接口设置口令、推送加密事件、登出设备。
 - `tests/helpers/sync-device.ts` 的 `installSyncDevice(app.native)` 有状态地回答同步用到的原生命令：同步档案、凭据、游标、待发送的事件，以及收到的远端事件（`applied`）。`signedInAs(peer, session)` 让这台设备像上次启动时那样已登录，`boot()` 启动调度器，`stop()` 停下并等正在跑的同步结束。
 
-测试结束时先 `relay.releaseHolds()`，再 `device.stop()`，最后 `relay.restore()`：一个没放行的请求会让设备停不下来。例子见 `apps/web/src/features/settings/sections/AccountPanel.integration.test.tsx` 和 `SyncGroup.integration.test.tsx`。
+WebDAV 后端的界面同理：`tests/helpers/webdav-server.ts` 的 `installWebdavServer(app.native, account)` 回答 HTTP 插件的 IPC 命令，背后是插件自带的内存 WebDAV 服务器加上账户的 Basic 认证；`changePassword`、`outage` 和 `peer` 分别是改密码、服务器不可达或报错、同一文件夹里的另一台设备。
+
+测试结束时先 `relay.network.releaseHolds()`，再 `device.stop()`，最后 `relay.restore()`：一个没放行的请求会让设备停不下来。例子见 `apps/web/src/features/settings/sections/AccountPanel.integration.test.tsx` 和 `SyncGroup.integration.test.tsx`。
 
 ## 升级测试：发布过的版本写的库
 
@@ -241,13 +243,15 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 ## 同步引擎与中继：真实中继、故障注入和随机历史
 
 `apps/web/src/platform/sync` 的引擎测试不再对着手写的假中继跑。
-`apps/web/tests/helpers/sync-relay.ts` 的 `realRelay()` 在进程内启动 `apps/relay` 本身
-（`@read-aware/relay/test-harness` 的 `makeRelay`：内存 SQLite 和对象存储），应用的
-relay client 经 `fetch` 直接调用它的请求处理器，所以路由、鉴权、限流、额度、分页、
+它们和上面的界面集成测试用同一个 `apps/web/tests/helpers/sync-relay.ts`：`realRelay()`
+在进程内启动 `apps/relay` 本身（`@read-aware/relay/test-harness` 的 `makeRelay`：内存
+SQLite 和对象存储），把一台已登录设备的 relay client 交给引擎，请求经同一种
+`FaultyNetwork` 线路直接调用中继的请求处理器，所以路由、鉴权、限流、额度、分页、
 删除记录和检查点前置条件都是中继的真实实现。`sync-engine.test.ts`、`blob-reclaim.test.ts`、
-`sync-faults.test.ts` 和 `sync-model.test.ts` 都跑在它上面。WebDAV 一侧由
-`tests/helpers/sync-webdav.ts` 把 `plugins/webdav-sync` 的客户端和传输接到插件自带的
-假 WebDAV 服务器，再经应用的 `transport-feed.ts` 交给引擎。这两个后端和中继、插件包
+`sync-faults.test.ts` 和 `sync-model.test.ts` 都跑在它上面。WebDAV 一侧同样只有一个
+`tests/helpers/webdav-server.ts`：`webdavFolder()` 把 `plugins/webdav-sync` 的客户端和
+传输接到插件自带的假 WebDAV 服务器（与 `installWebdavServer` 是同一个服务器和
+`FaultyDav` 线路），再经应用的 `transport-feed.ts` 交给引擎。这两个后端和中继、插件包
 只能从测试引用（`lint:deps` 的 `sync-backends-only-in-tests` 规则）。
 
 - `sync-relay-contract.test.ts`：同一组协议场景依次跑真实中继、WebDAV 传输和

@@ -5,8 +5,8 @@
  * run the app's own scheduler, sync engine and relay client against the
  * relay's own router (`installRelay`); only the native store is a stand-in
  * (`installSyncDevice`). An outage is the relay's answer at its HTTP
- * boundary (`relay.fault`), a cycle in progress a request held on its way
- * (`relay.hold`).
+ * boundary (`relay.network.inject`), a cycle in progress a request held on
+ * its way (`relay.network.hold`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore, useAtom } from "jotai";
@@ -14,7 +14,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
-import { installRelay, type Peer, type RelayRoute, type TestRelay } from "@tests/helpers/sync-relay";
+import { installRelay, type NetworkFault, type Peer, type RelayRoute, type TestRelay } from "@tests/helpers/sync-relay";
 import { SyncLimitToast } from "@/components/SyncLimitToast";
 import { SyncIndicator } from "@/features/sync";
 import type { PlainEvent } from "@/platform/sync-envelope";
@@ -48,7 +48,7 @@ beforeEach(async () => {
     }));
 });
 afterEach(async () => {
-  relay.releaseHolds();
+  relay.network.releaseHolds();
   await device?.stop();
   await app.cleanup();
   relay.restore();
@@ -120,7 +120,7 @@ test("a sync run reads the same in the header and on Data & Sync, from sending t
   device.queue(note("evt-2", 1_755_000_000_002));
   const phone = await signedIn();
   await phone.push([note("evt-phone", 1_755_000_000_000, "device-phone")]);
-  const push = relay.hold(PUSH);
+  const push = relay.network.hold(PUSH);
   await launch();
   await push.arrived;
 
@@ -159,7 +159,7 @@ test("the header popover kept open through a run says what the run moved", async
     note("evt-a", 1_755_000_000_000, "device-phone"),
     note("evt-b", 1_755_000_000_003, "device-phone"),
   ]);
-  const pull = relay.hold(PULL);
+  const pull = relay.network.hold(PULL);
   await launch();
   await pull.arrived;
   await app.user.click(await app.screen.findByRole("button", { name: /Syncing/ }, { timeout: 2_000 }));
@@ -208,31 +208,31 @@ test("another device's write rings the doorbell, and this device pulls it withou
 const failures: Array<{
   name: string;
   route: RelayRoute;
-  fault: Parameters<TestRelay["fault"]>[1];
+  fault: NetworkFault;
   says: string;
 }> = [
   {
     name: "the network is gone",
     route: { path: "/v1/" },
-    fault: "offline",
+    fault: { kind: "drop" },
     says: "Can't reach the sync server. It will retry automatically.",
   },
   {
     name: "the server is down",
     route: PULL,
-    fault: { status: 503 },
+    fault: { kind: "status", status: 503 },
     says: "The sync server is temporarily unavailable. It will retry automatically.",
   },
   {
     name: "the server limits requests",
     route: PULL,
-    fault: { status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
+    fault: { kind: "status", status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
     says: "Syncing is being rate-limited. It will retry automatically.",
   },
   {
     name: "another service answers on the relay's address",
     route: PULL,
-    fault: "html",
+    fault: { kind: "html" },
     says: "The sync server address answered as a different service. Check the server address.",
   },
 ];
@@ -240,7 +240,7 @@ const failures: Array<{
 for (const failure of failures) {
   test(`a sync that fails because ${failure.name} says so on Data & Sync`, async () => {
     device.queue(note("evt-1", 1_755_000_000_001));
-    relay.fault(failure.route, failure.fault);
+    relay.network.inject(failure.route, failure.fault);
     await launchSignedIn();
     await openDataSync();
 
@@ -255,7 +255,7 @@ test("a Sync now the server is down for is reported as a failed action, with the
   await launchSignedIn();
   await openDataSync();
   await lastSynced();
-  relay.fault(PULL, { status: 502, error: "bad gateway" });
+  relay.network.inject(PULL, { kind: "status", status: 502, error: "bad gateway" });
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
@@ -266,7 +266,7 @@ test("a Sync now the server is down for is reported as a failed action, with the
 }, 15_000);
 
 test("an offline device syncs again as soon as the network is back", async () => {
-  const undo = relay.fault({ path: "/v1/" }, "offline");
+  const undo = relay.network.inject({ path: "/v1/" }, { kind: "drop" });
   await launchSignedIn();
   await openDataSync();
   await app.screen.findByText("Can't reach the sync server. It will retry automatically.", undefined, {
@@ -296,7 +296,12 @@ test("a window brought back to the front catches up on what it missed", async ()
 }, 15_000);
 
 test("a rate-limited sync comes back when the server said it could", async () => {
-  const undo = relay.fault(PULL, { status: 429, code: "relay/rate-limited", retryAfterSeconds: 1 });
+  const undo = relay.network.inject(PULL, {
+    kind: "status",
+    status: 429,
+    code: "relay/rate-limited",
+    retryAfterSeconds: 1,
+  });
   await launchSignedIn();
   await openDataSync();
   await app.screen.findByText("Syncing is being rate-limited. It will retry automatically.", undefined, {
@@ -350,7 +355,8 @@ test("a library the relay holds no more of raises one notice that leads to the p
 
 test("synced reading data at its limit raises the reading-data notice and says so on Data & Sync", async () => {
   device.queue(note("evt-1", 1_755_000_000_001));
-  relay.fault(PUSH, {
+  relay.network.inject(PUSH, {
+    kind: "status",
     status: 413,
     code: "relay/record-quota-exceeded",
     error: "account blob quota for reading data exceeded",

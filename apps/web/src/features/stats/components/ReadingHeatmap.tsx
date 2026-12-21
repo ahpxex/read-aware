@@ -1,4 +1,4 @@
-import { Caption } from "@read-aware/ui";
+import { Caption, ScrollArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatDate, getWeekdayNames, useTranslation } from "@/i18n";
 import { formatReadingDuration, type DailyReadingMap } from "@/features/reader/lib/reading-stats";
@@ -54,7 +54,7 @@ export function ReadingHeatmap({ daily, now, cell = 10, className }: ReadingHeat
 
   return (
     <div className={className}>
-      <div className="overflow-x-auto pb-1">
+      <ScrollArea className="pb-1">
         <div className="inline-block">
           <div className="flex" style={{ gap: AXIS_GAP }}>
             <div style={{ width: AXIS_W }} />
@@ -102,7 +102,7 @@ export function ReadingHeatmap({ daily, now, cell = 10, className }: ReadingHeat
             </div>
           </div>
         </div>
-      </div>
+      </ScrollArea>
       <div className="mt-3 flex items-center justify-end gap-1.5">
         <Caption className="text-fg-subtle">{t("heatmap.less")}</Caption>
         {([0, 1, 2, 3, 4] as HeatmapLevel[]).map((level) => (

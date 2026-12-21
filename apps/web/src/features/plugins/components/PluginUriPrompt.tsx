@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@read-aware/ui";
+import { Button, Dialog, ScrollArea } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { usePluginUriPrompt } from "../hooks/usePluginUriPrompt";
 import { contributionText } from "@/i18n/plugin-text";
@@ -18,12 +18,12 @@ export function PluginUriPrompt() {
       {prompt && (
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-sm text-fg-muted">{t(enabled ? "uri.description" : "uri.unavailable")}</p>
-          <div
-            className="max-h-40 overflow-auto break-all rounded-control border border-border p-2 font-mono text-xs"
+          <ScrollArea
+            className="max-h-40 break-all rounded-control border border-border p-2 font-mono text-xs"
             dir="ltr"
           >
             {prompt.link.url}
-          </div>
+          </ScrollArea>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={close}>
               {t("uri.cancel")}

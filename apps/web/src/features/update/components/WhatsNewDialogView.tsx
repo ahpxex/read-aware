@@ -1,5 +1,5 @@
 import { ArrowSquareOut, DiscordLogo, Star } from "@phosphor-icons/react";
-import { Alert, Body, Button, buttonClassName, Dialog, Heading, Skeleton } from "@read-aware/ui";
+import { Alert, Body, Button, buttonClassName, Dialog, Heading, ScrollArea, Skeleton } from "@read-aware/ui";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useLocale, useTranslation } from "@/i18n";
 import { PROJECT_DISCORD_URL, PROJECT_REPOSITORY_URL } from "@/platform/site-url";
@@ -100,7 +100,7 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
           )}
         </div>
 
-        <div className="min-h-0 overflow-y-auto">
+        <ScrollArea className="min-h-0">
           {loading ? (
             // Skeletons echo the filled layout's shape — a summary paragraph,
             // a group heading, list items — so the swap-in doesn't reflow.
@@ -153,7 +153,7 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
               {t("update.whatsNewBody")}
             </Body>
           )}
-        </div>
+        </ScrollArea>
 
         <section className="shrink-0 border-t border-border px-6 pb-4 pt-5 sm:px-8">
           <h3 className="font-sans text-sm font-medium text-fg">{t("common:community.title")}</h3>

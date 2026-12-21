@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
-import { IconButton } from "@read-aware/ui";
+import { IconButton, ScrollArea } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
@@ -78,9 +78,9 @@ export function ReaderFootnotePopover({
         className="absolute flex max-h-[min(45vh,22rem)] w-[min(24rem,calc(100%-2rem))] flex-col overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] shadow-[0_8px_28px_-8px_rgba(28,25,23,0.32)]"
         style={position}
       >
-        <div className="min-h-0 overflow-y-auto py-3 pl-3.5 pr-9">
+        <ScrollArea className="min-h-0 py-3 pl-3.5 pr-9">
           <p className="font-serif text-[0.9375rem] leading-relaxed text-fg-muted">{text}</p>
-        </div>
+        </ScrollArea>
         {/* Outside the scroller so it stays put while a long note scrolls. */}
         <IconButton
           label={t("closeNote")}

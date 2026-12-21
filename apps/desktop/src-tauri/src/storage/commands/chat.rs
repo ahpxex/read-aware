@@ -11,20 +11,7 @@ pub async fn ai_chat_load(
     crate::storage::blocking("ai_chat_load", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
-        let mut stmt = conn
-            // seq alone is not unique across devices (each device numbers its own
-            // transcript); created_at then id break ties deterministically so
-            // merged conversations interleave the same way everywhere.
-            .prepare(
-                "SELECT * FROM ai_messages WHERE conversation_id = ?1
-             ORDER BY seq, created_at, id",
-            )?;
-        let rows = stmt.query_map(params![conversation_id], row_to_ai_message)?;
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r?);
-        }
-        Ok(out)
+        ai_chat_load_inner(&conn, &conversation_id)
     })
     .await
 }
@@ -35,14 +22,7 @@ pub async fn ai_chat_load_all(app: tauri::AppHandle) -> Result<Vec<AiMessage>, C
     crate::storage::blocking("ai_chat_load_all", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
-        let mut stmt = conn
-            .prepare("SELECT * FROM ai_messages ORDER BY conversation_id, seq, created_at, id")?;
-        let rows = stmt.query_map([], row_to_ai_message)?;
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r?);
-        }
-        Ok(out)
+        ai_chat_load_all_inner(&conn)
     })
     .await
 }
@@ -117,32 +97,7 @@ pub async fn ai_chat_list(app: tauri::AppHandle) -> Result<Vec<AiChatSummary>, C
     crate::storage::blocking("ai_chat_list", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
-        let mut stmt = conn.prepare(
-            "SELECT c.id, c.updated_at, COUNT(m.id) AS message_count,
-                    (SELECT content FROM ai_messages
-                     WHERE conversation_id = c.id AND role = 'user'
-                     ORDER BY seq, created_at, id LIMIT 1) AS preview,
-                    c.title
-             FROM ai_conversations c
-             LEFT JOIN ai_messages m ON m.conversation_id = c.id
-             GROUP BY c.id, c.title
-             HAVING COUNT(m.id) > 0
-             ORDER BY c.updated_at DESC",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok(AiChatSummary {
-                id: row.get(0)?,
-                updated_at: row.get(1)?,
-                message_count: row.get(2)?,
-                preview: row.get(3)?,
-                title: row.get(4)?,
-            })
-        })?;
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r?);
-        }
-        Ok(out)
+        ai_chat_list_inner(&conn)
     })
     .await
 }

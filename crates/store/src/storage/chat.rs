@@ -50,6 +50,31 @@ pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
     })
 }
 
+/// One conversation's transcript as the chat reads it, in display order.
+/// `seq` alone is not unique across devices (each device numbers its own
+/// transcript); `created_at` then `id` break ties deterministically so merged
+/// conversations interleave the same way everywhere.
+pub fn ai_chat_load_inner(
+    conn: &Connection,
+    conversation_id: &str,
+) -> Result<Vec<AiMessage>, CommandError> {
+    let mut stmt = conn.prepare(
+        "SELECT * FROM ai_messages WHERE conversation_id = ?1
+         ORDER BY seq, created_at, id",
+    )?;
+    let rows = stmt.query_map(params![conversation_id], row_to_ai_message)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// Every transcript (the agent's conversation search), grouped by conversation
+/// in display order.
+pub fn ai_chat_load_all_inner(conn: &Connection) -> Result<Vec<AiMessage>, CommandError> {
+    let mut stmt =
+        conn.prepare("SELECT * FROM ai_messages ORDER BY conversation_id, seq, created_at, id")?;
+    let rows = stmt.query_map([], row_to_ai_message)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
 pub fn ai_chat_replace_inner(
     conn: &mut Connection,
     conversation_id: &str,
@@ -216,4 +241,29 @@ pub struct AiChatSummary {
     pub preview: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+}
+
+pub fn ai_chat_list_inner(conn: &Connection) -> Result<Vec<AiChatSummary>, CommandError> {
+    let mut stmt = conn.prepare(
+        "SELECT c.id, c.updated_at, COUNT(m.id) AS message_count,
+                (SELECT content FROM ai_messages
+                 WHERE conversation_id = c.id AND role = 'user'
+                 ORDER BY seq, created_at, id LIMIT 1) AS preview,
+                c.title
+         FROM ai_conversations c
+         LEFT JOIN ai_messages m ON m.conversation_id = c.id
+         GROUP BY c.id, c.title
+         HAVING COUNT(m.id) > 0
+         ORDER BY c.updated_at DESC",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(AiChatSummary {
+            id: row.get(0)?,
+            updated_at: row.get(1)?,
+            message_count: row.get(2)?,
+            preview: row.get(3)?,
+            title: row.get(4)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }

@@ -79,6 +79,23 @@ export const EINK_READER_PALETTE: ReaderPalette = {
   muted: "#333333",
 };
 
+/**
+ * The app's semantic color tokens, restated in a palette's colors: set on a
+ * surface painted with the reader's palette instead of the app canvas (the
+ * completion screen), so shared components inside it (an `InlineError`, a
+ * `Caption`) read against the page they sit on, not the app's theme.
+ */
+export function readerPaletteTokens(palette: ReaderPalette): Record<`--${string}`, string> {
+  return {
+    "--color-fg": palette.text,
+    "--color-fg-muted": palette.muted,
+    "--color-fg-subtle": palette.muted,
+    "--color-border": palette.rule,
+    "--color-fill": palette.faint,
+    "--ra-main-surface-color": palette.bg,
+  };
+}
+
 /** The registered plugin theme behind a reader theme value, if any. */
 export function findPluginReaderTheme(
   theme: ReaderTheme | ReaderThemePreference,

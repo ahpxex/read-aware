@@ -29,6 +29,7 @@ import { computeBookInsights } from "@/features/stats/lib/reading-insights";
 import { emptyBookStats } from "../lib/reading-stats";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
 import type { ReaderTheme } from "@/features/settings/lib/reader-settings";
+import { readerPaletteTokens } from "@/features/settings/lib/reader-theme";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { Annotation } from "@/features/annotations/lib/annotation-types";
 import { userDomain } from "@/domain";
@@ -204,7 +205,7 @@ export function ReaderCompletionScreenView({
         // still swallowed clicks. An animation carries its own from/to.
         visible ? "ra-motion-fade-in" : "ra-motion-surface-exit",
       )}
-      style={{ backgroundColor: palette.bg, color: palette.text }}
+      style={{ ...readerPaletteTokens(palette), backgroundColor: palette.bg, color: palette.text }}
       onClick={onTapSurface}
     >
       <IconButton

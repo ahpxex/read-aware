@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useSetAtom } from "jotai";
-import { AppError } from "@read-aware/core";
+import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
+import { useTranslation } from "@/i18n";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
 import { OptimisticEdits, type Revert } from "../lib/optimistic-edits";
 import {
@@ -38,6 +39,8 @@ const sameNames = (a: BookNames, b: BookNames) => a.title === b.title && a.autho
 export function useLibraryCommands({ reportError, reload, refreshBook }: LibraryCommandOptions) {
   const setBooks = useSetAtom(libraryBooksAtom);
   const setCollections = useSetAtom(libraryCollectionsAtom);
+  const { toast } = useToast();
+  const { t } = useTranslation("shelf");
   const [starEdits] = useState(() => new OptimisticEdits<boolean>((a, b) => a === b));
   const [nameEdits] = useState(() => new OptimisticEdits<BookNames>(sameNames));
 
@@ -196,12 +199,14 @@ export function useLibraryCommands({ reportError, reload, refreshBook }: Library
         .removeMany(ids)
         .then((receipt) => {
           setBooks((current) => removeBooks(current, ids));
+          // The books are gone; what did not finish is the cleanup after
+          // them, which the receipt's error code says why (the store logged it).
           if (receipt.files.status === "pending")
-            reportError(new AppError("library/removal-cleanup-pending", "Books removed; local files need cleanup"));
+            toast({ variant: "destructive", description: t("removeBooks.cleanupPending", { count: ids.length }) });
         })
         .catch(reportError);
     },
-    [reportError, setBooks],
+    [reportError, setBooks, t, toast],
   );
 
   const handleRemoveBook = useCallback((book: LibraryBook) => removeBooksById([book.id]), [removeBooksById]);

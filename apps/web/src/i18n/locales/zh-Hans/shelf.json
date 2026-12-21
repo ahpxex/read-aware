@@ -75,7 +75,8 @@
   },
   "removeBooks": {
     "title_other": "移除 {{count}} 本书？",
-    "body_other": "将这 {{count}} 本书从你的书库中移除，并从本设备删除它们存储的文件？此操作无法撤销。"
+    "body_other": "将这 {{count}} 本书从你的书库中移除，并从本设备删除它们存储的文件？此操作无法撤销。",
+    "cleanupPending_other": "{{count}} 本书已移除，但本地文件清理尚未完成。"
   },
   "collectionDialog": {
     "title_other": "将 {{count}} 本书加入…",

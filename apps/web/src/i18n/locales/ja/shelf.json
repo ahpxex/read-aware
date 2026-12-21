@@ -75,7 +75,8 @@
   },
   "removeBooks": {
     "title_other": "{{count}}冊の本を削除しますか？",
-    "body_other": "これら{{count}}冊の本をライブラリから削除し、この端末に保存されているファイルも削除しますか？この操作は取り消せません。"
+    "body_other": "これら{{count}}冊の本をライブラリから削除し、この端末に保存されているファイルも削除しますか？この操作は取り消せません。",
+    "cleanupPending_other": "{{count}}冊の本は削除されましたが、ローカルファイルの削除は完了していません。"
   },
   "collectionDialog": {
     "title_other": "{{count}}冊の本を追加…",

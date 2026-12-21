@@ -83,7 +83,10 @@
     "title_other": "¿Quitar {{count}} libros?",
     "body_one": "¿Quitar este libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
     "body_many": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
-    "body_other": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer."
+    "body_other": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
+    "cleanupPending_one": "El libro se eliminó, pero la limpieza de su archivo local no terminó.",
+    "cleanupPending_many": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
+    "cleanupPending_other": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó."
   },
   "collectionDialog": {
     "title_one": "Añadir {{count}} libro a…",

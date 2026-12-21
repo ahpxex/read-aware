@@ -79,7 +79,9 @@
     "title_one": "{{count}} Buch entfernen?",
     "title_other": "{{count}} Bücher entfernen?",
     "body_one": "Dieses Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
-    "body_other": "Diese {{count}} Bücher aus deiner Bibliothek entfernen und ihre gespeicherten Dateien von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden."
+    "body_other": "Diese {{count}} Bücher aus deiner Bibliothek entfernen und ihre gespeicherten Dateien von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
+    "cleanupPending_one": "Das Buch wurde entfernt, aber seine lokale Datei wurde noch nicht vollständig bereinigt.",
+    "cleanupPending_other": "Die {{count}} Bücher wurden entfernt, aber die lokalen Dateien wurden noch nicht vollständig bereinigt."
   },
   "collectionDialog": {
     "title_one": "{{count}} Buch hinzufügen zu…",

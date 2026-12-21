@@ -79,7 +79,9 @@
     "title_one": "Remove {{count}} book?",
     "title_other": "Remove {{count}} books?",
     "body_one": "Remove this book from your library and delete its stored file from this device? This can’t be undone.",
-    "body_other": "Remove these {{count}} books from your library and delete their stored files from this device? This can’t be undone."
+    "body_other": "Remove these {{count}} books from your library and delete their stored files from this device? This can’t be undone.",
+    "cleanupPending_one": "The book was removed, but its local file cleanup did not finish.",
+    "cleanupPending_other": "The {{count}} books were removed, but local file cleanup did not finish."
   },
   "collectionDialog": {
     "title_one": "Add {{count}} book to…",

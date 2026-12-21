@@ -146,13 +146,34 @@ test("a removed book whose file stays behind leaves the shelf and says the clean
   // The book is gone: what failed is the cleanup after it, and the toast says that.
   const toast = await app.screen.findByRole("status");
   expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]);
-  expect(toast.textContent).toContain("The books were removed, but local file cleanup did not finish.");
+  expect(toast.textContent).toContain("The book was removed, but its local file cleanup did not finish.");
   expect(toast.textContent).not.toContain("permission");
   expect(toast.textContent).not.toContain("os error");
   expect(app.screen.queryByRole("button", { name: "Info about Walden" })).toBeNull();
   // Its extracted text goes with it, once.
   await wait(0);
   expect(app.native.callsTo("book_text_remove")).toEqual([{ bookId: "walden" }]);
+});
+
+test("removed books whose files stay behind are counted in the notice", async () => {
+  const store = storeLibrary([row("walden", "Walden"), row("emma", "Emma")]);
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Info about Emma" });
+  await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
+  await app.user.click(await app.screen.findByRole("button", { name: "Remove selected" }));
+  expect(await app.screen.findByRole("dialog", { name: "Remove 2 books?" })).toBeDefined();
+
+  app.native.answer("commit_events", () => {
+    store.books = [];
+    return { appended: 2, applied: 2 };
+  });
+  app.native.fail("library_release_book_files", "fs/permission", "Operation not permitted (os error 1)");
+  app.native.answer("book_text_remove", null);
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The 2 books were removed, but local file cleanup did not finish.");
 });
 
 const philosophy: Collection = {

@@ -37,6 +37,7 @@ function fixture(options: { reminders?: Reminder[]; failSettings?: boolean } = {
     alarmPermission: "unsupported" as "granted" | "denied" | "prompt" | "unsupported",
     missed: [] as { reminderId: string; title: string; at: string }[],
     requestFails: false,
+    listReads: 0,
   };
   const writes: Write[] = [],
     settingWrites: { path: string; value: unknown }[][] = [],
@@ -98,6 +99,7 @@ function fixture(options: { reminders?: Reminder[]; failSettings?: boolean } = {
       reminders: {
         queries: {
           async list() {
+            state.listReads++;
             return [...reminders.values()];
           },
           async get(id: string) {
@@ -545,6 +547,16 @@ test("a failed settings read shows an error in place of the device sections whil
   expect(allBlocks(root).some((block) => block.kind === "error" && block.code === "settings/denied")).toBe(true);
   expect(list(section(root, "Your reminders")).items).toHaveLength(1);
   expect(() => section(root, "This device")).toThrow();
+});
+
+test("the page reads the reminders once each time it is built", async () => {
+  const f = fixture({ reminders: [stored({ alarm: true })] });
+  f.state.alarmPermission = "prompt";
+  await plugin.activate(f.ctx);
+  const root = await f.root();
+  expect(f.state.listReads).toBe(1);
+  // The one read still decides whether the alarm permission matters here.
+  expect(() => action(section(root, "This device"), "allow-alarms")).not.toThrow();
 });
 
 test("the page republishes after reminder, delivery and settings changes, and stops once disposed", async () => {

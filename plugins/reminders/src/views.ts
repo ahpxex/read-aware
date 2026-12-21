@@ -376,14 +376,15 @@ export function createReminderViews(ctx: PluginContext) {
     ];
   };
 
-  const remindersSection = async (): Promise<PluginBlock> => {
-    let list: Reminder[];
-    try {
-      list = await reminders.queries.list();
-    } catch (error) {
+  /** The reminders, or why the store could not give them; read once per page. */
+  type ListRead = { list: Reminder[] } | { error: unknown };
+
+  const remindersSection = async (read: ListRead): Promise<PluginBlock> => {
+    if ("error" in read) {
       await warn("reminders.list-failed");
-      return { kind: "section", title: t("listTitle"), blocks: [{ kind: "error", code: errorCode(error) }] };
+      return { kind: "section", title: t("listTitle"), blocks: [{ kind: "error", code: errorCode(read.error) }] };
     }
+    const { list } = read;
     // The host's limit counts every reminder still to ring: all but a past one-off.
     const now = Date.now();
     const full =
@@ -544,8 +545,13 @@ export function createReminderViews(ctx: PluginContext) {
   };
 
   const page = async (): Promise<PluginView> => {
-    const [reminderBlock, missed, device, permission, alarmPermission, list] = await Promise.all([
-      remindersSection(),
+    const reading: Promise<ListRead> = reminders.queries.list().then(
+      (list) => ({ list }),
+      (error: unknown) => ({ error }),
+    );
+    const [listRead, reminderBlock, missed, device, permission, alarmPermission] = await Promise.all([
+      reading,
+      reading.then(remindersSection),
       missedSection().catch(async (error: unknown) => {
         await warn("reminders.missed-failed");
         return [{ kind: "error", code: errorCode(error) } as PluginBlock];
@@ -556,9 +562,9 @@ export function createReminderViews(ctx: PluginContext) {
       }),
       delivery.permission(),
       delivery.alarmPermission(),
-      reminders.queries.list().catch(() => [] as Reminder[]),
     ]);
-    const hasAlarms = list.some((reminder) => reminder.enabled && reminder.alarm);
+    // An unreadable list has no alarms to ask about; the section above says why.
+    const hasAlarms = "list" in listRead && listRead.list.some((reminder) => reminder.enabled && reminder.alarm);
     return {
       kind: "detail",
       title: t("title"),

@@ -188,6 +188,24 @@ function filterSnapshot(policy: SettingsAccessPolicy, snapshot: SettingsSnapshot
   };
 }
 
+/**
+ * The OS startup registration a settings write starts from. Changing it needs
+ * the OS state, so an unreadable registration refuses that write. Any other
+ * write keeps the stored preference instead: the shell then leaves the
+ * registration alone, and one OS read failing does not block the language or
+ * any other setting.
+ */
+async function registeredStartup(stored: boolean, changing: boolean): Promise<boolean> {
+  if (!desktopStartup.supported()) return false;
+  if (changing) return desktopStartup.read();
+  try {
+    return await desktopStartup.read();
+  } catch (error) {
+    log.warn("Startup registration unreadable; the stored preference stands for this write", error);
+    return stored;
+  }
+}
+
 async function applySettingsChanges(
   origin: DomainActor,
   changes: SettingChange[],
@@ -202,7 +220,10 @@ async function applySettingsChanges(
   if (touchesGeneral || canAccess(policy, "read", "general.launchAtStartup")) {
     before.general = {
       ...before.general,
-      launchAtStartup: desktopStartup.supported() ? await desktopStartup.read() : false,
+      launchAtStartup: await registeredStartup(
+        before.general.launchAtStartup,
+        changes.some((change) => change.path === "general.launchAtStartup"),
+      ),
     };
   }
   if (changes.some((change) => change.path === "general.launchAtStartup") && !desktopStartup.supported()) {

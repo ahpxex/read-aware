@@ -63,3 +63,21 @@ test("a general setting changed on another device shows in the open panel", asyn
 
   await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
 });
+
+test("a general setting saves while the startup registration cannot be read, and the switch keeps saying so", async () => {
+  app.native.fail("desktop_startup_enabled", "settings/unavailable", "Reading startup registration: denied");
+  await app.render(<GeneralPanel />);
+  await app.screen.findByRole("alert");
+  const toggle = app.screen.getByRole("switch", { name: WHATS_NEW, checked: true });
+
+  await app.user.click(toggle);
+
+  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
+  const written = app.native.callsTo("set_kv_batch").at(-1) as { entries: [string, string | null][] };
+  const general = written.entries.find(([key]) => key === GENERAL_SETTINGS_KEY);
+  // The startup preference goes back as it was stored: the write asks nothing of the OS.
+  expect(JSON.parse(general![1]!)).toMatchObject({ whatsNewDialog: false, launchAtStartup: false });
+  // No failure toast; the switch's own error still stands, in the app's words.
+  expect(app.screen.queryByRole("status")).toBeNull();
+  expect(app.screen.getByRole("alert").textContent).not.toContain("denied");
+});

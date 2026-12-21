@@ -73,12 +73,25 @@ fn apply(startup: &impl Startup, enabled: bool) -> Result<(), CommandError> {
     Ok(())
 }
 
+/// `stored` is the preference the write replaces (`None` when there was none,
+/// or it was unreadable). A write that keeps it, such as a language change, does
+/// not ask for a startup change: it reconciles the registration when the OS can
+/// report it, and is not refused when the OS cannot. A write that changes it
+/// needs the OS state to change and to roll back to.
 pub(crate) fn commit<T>(
     startup: &impl Startup,
     desired: bool,
+    stored: Option<bool>,
     persist: impl FnOnce() -> Result<T, CommandError>,
 ) -> Result<T, CommandError> {
-    let before = startup.enabled()?;
+    let before = match startup.enabled() {
+        Ok(enabled) => enabled,
+        Err(error) if stored == Some(desired) => {
+            log::warn!("Startup registration unreadable; saving preferences that keep it: {error}");
+            return persist();
+        }
+        Err(error) => return Err(error),
+    };
     if before == desired {
         return persist();
     }
@@ -166,25 +179,25 @@ mod tests {
     #[test]
     fn native_success_is_verified_before_database_commit_and_disable_is_real() {
         let os = Fake::default();
-        commit(&os, true, || {
+        commit(&os, true, None, || {
             assert!(os.enabled.get());
             Ok(())
         })
         .unwrap();
-        commit(&os, false, || {
+        commit(&os, false, None, || {
             assert!(!os.enabled.get());
             Ok(())
         })
         .unwrap();
         assert_eq!(*os.calls.borrow(), [true, false]);
-        commit(&os, false, || Ok(())).unwrap();
+        commit(&os, false, None, || Ok(())).unwrap();
         assert_eq!(os.calls.borrow().len(), 2);
     }
 
     #[test]
     fn sqlite_commit_failure_restores_original_os_state_and_stable_error() {
         let os = Fake::default();
-        let error = commit(&os, true, || {
+        let error = commit(&os, true, None, || {
             Err::<(), _>(CommandError::new("db/locked", "injected commit failure"))
         })
         .unwrap_err();
@@ -197,26 +210,53 @@ mod tests {
     fn read_failure_does_not_write_and_partial_os_failure_is_compensated() {
         let os = Fake::default();
         os.fail_read.set(true);
-        assert!(commit::<()>(&os, true, || panic!("must not persist")).is_err());
+        assert!(commit::<()>(&os, true, None, || panic!("must not persist")).is_err());
         assert!(os.calls.borrow().is_empty());
         os.fail_read.set(false);
         os.fail_write.set(true);
-        assert!(commit::<()>(&os, true, || panic!("must not persist")).is_err());
+        assert!(commit::<()>(&os, true, None, || panic!("must not persist")).is_err());
         assert!(!os.enabled.get());
         assert_eq!(*os.calls.borrow(), [true, false]);
+    }
+
+    #[test]
+    fn unreadable_registration_does_not_refuse_a_write_that_keeps_the_stored_preference() {
+        let os = Fake::default();
+        os.fail_read.set(true);
+        let persisted = Cell::new(false);
+        commit(&os, false, Some(false), || {
+            persisted.set(true);
+            Ok(())
+        })
+        .unwrap();
+        assert!(persisted.get());
+        assert!(os.calls.borrow().is_empty());
+        // A write that changes the preference still needs the OS state.
+        assert!(commit::<()>(&os, true, Some(false), || panic!("must not persist")).is_err());
+        assert!(os.calls.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_readable_registration_is_reconciled_even_when_the_stored_preference_is_kept() {
+        // The OS dropped the login item; turning the switch back on writes the
+        // same stored value, and the registration must still follow it.
+        let os = Fake::default();
+        commit(&os, true, Some(true), || Ok(())).unwrap();
+        assert!(os.enabled.get());
+        assert_eq!(*os.calls.borrow(), [true]);
     }
 
     #[test]
     fn unchanged_os_write_is_not_a_successful_settings_commit() {
         let os = Fake::default();
         os.ignore_write.set(true);
-        assert!(commit::<()>(&os, true, || panic!("must not persist")).is_err());
+        assert!(commit::<()>(&os, true, None, || panic!("must not persist")).is_err());
     }
 
     #[test]
     fn failed_compensation_does_not_pretend_the_os_was_restored() {
         let os = Fake::default();
-        let error = commit(&os, true, || {
+        let error = commit(&os, true, None, || {
             os.ignore_write.set(true);
             Err::<(), _>(CommandError::new("db/locked", "injected database failure"))
         })

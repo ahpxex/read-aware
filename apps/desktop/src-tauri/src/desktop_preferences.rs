@@ -18,14 +18,30 @@ fn stored_file_associations(value: Option<&str>) -> bool {
     }
 }
 
-pub(crate) fn initialize(app: &tauri::AppHandle, conn: &Connection) -> Result<(), CommandError> {
-    let stored: Option<String> = conn
+fn stored_general(conn: &Connection) -> Result<Option<String>, CommandError> {
+    Ok(conn
         .query_row(
             "SELECT value_json FROM app_kv WHERE key = ?1",
             [GENERAL_KEY],
             |row| row.get(0),
         )
-        .optional()?;
+        .optional()?)
+}
+
+/// The startup preference a write replaces; an unparsable record keeps none.
+#[cfg(desktop)]
+fn stored_launch_at_startup(stored: Option<&str>) -> Option<bool> {
+    match parse(stored) {
+        Ok(preferences) => Some(preferences.launch_at_startup),
+        Err(error) => {
+            log::warn!("Stored desktop preferences are invalid: {error}");
+            None
+        }
+    }
+}
+
+pub(crate) fn initialize(app: &tauri::AppHandle, conn: &Connection) -> Result<(), CommandError> {
+    let stored = stored_general(conn)?;
     let enabled = stored_file_associations(stored.as_deref());
     let queue = app.state::<crate::external_open::ExternalOpenQueue>();
     // OS registration must not hold boot hostage: a registry/conflict failure
@@ -42,14 +58,16 @@ pub(crate) fn initialize(app: &tauri::AppHandle, conn: &Connection) -> Result<()
     Ok(())
 }
 
-/// Caller holds Db. The queue is locked only around SQLite persistence, never
-/// around a potentially slow OS operation. A failed commit publishes nothing.
+/// Caller holds Db and passes its connection, which `persist` writes through.
+/// The queue is locked only around SQLite persistence, never around a
+/// potentially slow OS operation. A failed commit publishes nothing.
 pub(crate) fn commit_entries<T>(
     app: &tauri::AppHandle,
+    conn: &mut Connection,
     entries: &[(String, Option<String>)],
-    persist: impl FnOnce() -> Result<T, CommandError>,
+    persist: impl FnOnce(&mut Connection) -> Result<T, CommandError>,
 ) -> Result<T, CommandError> {
-    let committed = commit_os_preferences(app, entries, persist)?;
+    let committed = commit_os_preferences(app, conn, entries, persist)?;
     // Shell-only consumers follow what was committed, never what was refused.
     #[cfg(desktop)]
     crate::background::after_commit(app, entries);
@@ -58,21 +76,25 @@ pub(crate) fn commit_entries<T>(
 
 fn commit_os_preferences<T>(
     app: &tauri::AppHandle,
+    conn: &mut Connection,
     entries: &[(String, Option<String>)],
-    persist: impl FnOnce() -> Result<T, CommandError>,
+    persist: impl FnOnce(&mut Connection) -> Result<T, CommandError>,
 ) -> Result<T, CommandError> {
     let Some((_, value)) = entries.iter().rev().find(|(key, _)| key == GENERAL_KEY) else {
-        return persist();
+        return persist(conn);
     };
     let desired = parse(value.as_deref())?;
+    #[cfg(desktop)]
+    let stored = stored_launch_at_startup(stored_general(conn)?.as_deref());
     let publish = || {
         app.state::<crate::external_open::ExternalOpenQueue>()
-            .commit(desired.file_associations, value.is_none(), persist)
+            .commit(desired.file_associations, value.is_none(), || persist(conn))
     };
     #[cfg(desktop)]
     return crate::desktop_startup::commit(
         &crate::desktop_startup::NativeStartup(app),
         desired.launch_at_startup,
+        stored,
         || crate::file_associations::commit(app, desired.file_associations, publish),
     );
     #[cfg(not(desktop))]

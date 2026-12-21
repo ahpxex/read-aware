@@ -21,8 +21,9 @@ pub async fn wipe_all_data(app: tauri::AppHandle) -> Result<(), CommandError> {
             read_aware_store::book_text::close_all(&data_dir.0)?;
             crate::desktop_preferences::commit_entries(
                 &app,
+                &mut conn,
                 &[(crate::desktop_preferences::GENERAL_KEY.to_string(), None)],
-                || wipe_all_data_inner(&mut conn, &data_dir.0),
+                |conn| wipe_all_data_inner(conn, &data_dir.0),
             )
         })
     })

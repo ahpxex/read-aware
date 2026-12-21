@@ -61,8 +61,8 @@ pub async fn set_kv(key: String, value: String, app: tauri::AppHandle) -> Result
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
         let entries = vec![(key, Some(value))];
-        crate::desktop_preferences::commit_entries(&app, &entries, || {
-            set_kv_batch_inner(&mut conn, entries.clone())
+        crate::desktop_preferences::commit_entries(&app, &mut conn, &entries, |conn| {
+            set_kv_batch_inner(conn, entries.clone())
         })
     })
     .await
@@ -81,8 +81,8 @@ pub async fn set_kv_batch(
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
         let events = events.unwrap_or_default();
-        crate::desktop_preferences::commit_entries(&app, &entries, || {
-            set_kv_batch_with_preferences_inner(&mut conn, entries.clone(), &events)
+        crate::desktop_preferences::commit_entries(&app, &mut conn, &entries, |conn| {
+            set_kv_batch_with_preferences_inner(conn, entries.clone(), &events)
         })
     })
     .await
@@ -95,8 +95,8 @@ pub async fn delete_kv(key: String, app: tauri::AppHandle) -> Result<(), Command
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
         let entries = vec![(key, None)];
-        crate::desktop_preferences::commit_entries(&app, &entries, || {
-            set_kv_batch_inner(&mut conn, entries.clone())
+        crate::desktop_preferences::commit_entries(&app, &mut conn, &entries, |conn| {
+            set_kv_batch_inner(conn, entries.clone())
         })
     })
     .await
@@ -122,8 +122,8 @@ pub async fn replace_kv_prefix(
             } else {
                 vec![]
             };
-        crate::desktop_preferences::commit_entries(&app, &general, || {
-            replace_kv_prefix_inner(&mut conn, &prefix, entries)
+        crate::desktop_preferences::commit_entries(&app, &mut conn, &general, |conn| {
+            replace_kv_prefix_inner(conn, &prefix, entries)
         })
     })
     .await

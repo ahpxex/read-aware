@@ -1,0 +1,639 @@
+{
+  "absent": {
+    "annotations": [
+      "hl-0003",
+      "nt-0003",
+      "hl-0004"
+    ],
+    "books": [
+      "f78a3130-bfd9-4052-a554-228890ed0d06",
+      "565e5ab0-965f-41fd-8333-850a1fdeb8ea"
+    ],
+    "collections": [
+      "c0110000-0000-4000-8000-000000000003"
+    ],
+    "messages": [
+      "msg-0004",
+      "msg-0201"
+    ]
+  },
+  "annotations": {
+    "ask-0001": {
+      "bookId": "f0426ad1-20a3-46cf-b13a-ee76ea98a973",
+      "cfiRange": "page:1",
+      "chapterHref": null,
+      "color": null,
+      "content": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": null,
+      "style": null,
+      "text": "Field notes on migrating birds.",
+      "type": "ask"
+    },
+    "hl-0001": {
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "cfiRange": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+      "chapterHref": "chapter1.xhtml",
+      "color": "blue",
+      "content": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": {
+        "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+        "cfi": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "contentVersion": "sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6"
+      },
+      "style": null,
+      "text": "gardener kept the lavender beds in perfect",
+      "type": "highlight"
+    },
+    "hl-0002": {
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "cfiRange": "epubcfi(/6/6!/4/2,/1:0,/1:6)",
+      "chapterHref": "chapter2.xhtml",
+      "color": "green",
+      "content": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": {
+        "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+        "cfi": "epubcfi(/6/6!/4/2,/1:0,/1:6)",
+        "contentVersion": "sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6"
+      },
+      "style": "underline",
+      "text": "养成好习惯",
+      "type": "highlight"
+    },
+    "hl-0005": {
+      "bookId": "40e341aa-48d3-4c7c-acda-5b0e91fbed74",
+      "cfiRange": "txt:3:4",
+      "chapterHref": null,
+      "color": "yellow",
+      "content": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": null,
+      "style": null,
+      "text": "clockmaker",
+      "type": "highlight"
+    },
+    "nt-0001": {
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "cfiRange": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+      "chapterHref": "chapter1.xhtml",
+      "color": null,
+      "content": "Silence as a gardening tool — compare with chapter two.",
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": {
+        "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+        "cfi": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "contentVersion": "sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6"
+      },
+      "style": null,
+      "text": "gardener kept the lavender beds in perfect",
+      "type": "note"
+    },
+    "nt-0002": {
+      "bookId": "40e341aa-48d3-4c7c-acda-5b0e91fbed74",
+      "cfiRange": null,
+      "chapterHref": null,
+      "color": null,
+      "content": "A note with no quote.",
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "range": null,
+      "style": null,
+      "text": "",
+      "type": "note"
+    }
+  },
+  "blobs": {
+    "bookfile:176ab959-27d4-46ef-a47e-ef5331aa55c0": {
+      "sha256": "7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6",
+      "size": 3279
+    },
+    "bookfile:40e341aa-48d3-4c7c-acda-5b0e91fbed74": {
+      "sha256": "94da250b36b78477b7a2130fbbafe00468a1f972705ff9bd4bc0b476da7bdb55",
+      "size": 126
+    },
+    "bookfile:a64dea62-f1c2-415f-a271-b33ff732a5dc": {
+      "sha256": "126382108785c04d91dd939dfe409a9bcd6b659fccb0696594004c421d47310a",
+      "size": 426
+    },
+    "bookfile:f0426ad1-20a3-46cf-b13a-ee76ea98a973": {
+      "sha256": "f1bbc726191a9717cada7dcbf1d76e8322d517f1c555a7d1aba40465a74ac807",
+      "size": 701
+    },
+    "cover:176ab959-27d4-46ef-a47e-ef5331aa55c0": {
+      "sha256": "6d6f02b40c7c916129bb3c8eb9c356f6b0778df2f93d2ad225ca1ca8b6fc51b1",
+      "size": 1824
+    },
+    "cover:f0426ad1-20a3-46cf-b13a-ee76ea98a973": {
+      "sha256": "9a6952555e59c81463879fb1714bc9ac4967bf58779625d627eec42792c5b5b8",
+      "size": 11539
+    },
+    "userfont:84c17105788a238a73b3eb0bfb1014d86bca1cb71e3f35fe2a4f3ff07b0061f8": {
+      "sha256": "84c17105788a238a73b3eb0bfb1014d86bca1cb71e3f35fe2a4f3ff07b0061f8",
+      "size": 21704
+    }
+  },
+  "bookAliases": {
+    "565e5ab0-965f-41fd-8333-850a1fdeb8ea": "40e341aa-48d3-4c7c-acda-5b0e91fbed74"
+  },
+  "bookMetadata": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0": {
+      "extractedVersion": 3,
+      "fields": {
+        "authors": {
+          "source": "file",
+          "value": [
+            "Ada Marlowe"
+          ]
+        },
+        "identifiers": {
+          "source": "file",
+          "value": [
+            {
+              "scheme": "uuid",
+              "value": "7b1c2f40-0000-4000-8000-00000000a001"
+            }
+          ]
+        },
+        "language": {
+          "source": "file",
+          "value": "en"
+        },
+        "publisher": {
+          "source": "user",
+          "value": "Quiet Press"
+        },
+        "series": {
+          "source": "user",
+          "value": "Seasons"
+        },
+        "seriesIndex": {
+          "source": "user",
+          "value": 1
+        },
+        "subjects": {
+          "source": "user",
+          "value": [
+            "Gardening",
+            "Patience"
+          ]
+        }
+      },
+      "rating": 4.5,
+      "tags": [
+        "Fiction",
+        "Slow reads"
+      ]
+    },
+    "40e341aa-48d3-4c7c-acda-5b0e91fbed74": {
+      "extractedVersion": 3,
+      "fields": {},
+      "rating": null,
+      "tags": []
+    },
+    "6f1d2a4e-0000-4000-8000-00000000a006": {
+      "extractedVersion": null,
+      "fields": {},
+      "rating": null,
+      "tags": []
+    },
+    "a64dea62-f1c2-415f-a271-b33ff732a5dc": {
+      "extractedVersion": 3,
+      "fields": {
+        "authorSort": {
+          "source": "file",
+          "value": "Volkova, Mira"
+        },
+        "authors": {
+          "source": "file",
+          "value": [
+            "Mira Volkova"
+          ]
+        },
+        "description": {
+          "source": "plugin:open-library",
+          "value": "Songs of a northern river."
+        },
+        "language": {
+          "source": "file",
+          "value": "en"
+        },
+        "open-library.workId": {
+          "source": "plugin:open-library",
+          "value": "OL123W"
+        },
+        "published": {
+          "source": "plugin:open-library",
+          "value": "1998"
+        },
+        "subjects": {
+          "source": "file",
+          "value": [
+            "prose"
+          ]
+        }
+      },
+      "rating": 2.0,
+      "tags": [
+        "Fiction",
+        "Poetry"
+      ]
+    },
+    "f0426ad1-20a3-46cf-b13a-ee76ea98a973": {
+      "extractedVersion": null,
+      "fields": {
+        "description": {
+          "source": "user",
+          "value": null
+        }
+      },
+      "rating": null,
+      "tags": []
+    }
+  },
+  "bookmarks": {
+    "bm-0001": {
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "chapterHref": "chapter1.xhtml",
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "kind": "location",
+      "name": "The gate",
+      "target": {
+        "cfi": "epubcfi(/6/4!/4/2/1:0)",
+        "contentVersion": "sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6"
+      }
+    },
+    "bm-0002": {
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "chapterHref": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "kind": "selection",
+      "name": "养成好习惯",
+      "target": {
+        "cfi": "epubcfi(/6/6!/4/2,/1:0,/1:6)",
+        "contentVersion": "sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6",
+        "textQuote": {
+          "exact": "养成好习惯",
+          "suffix": "。"
+        }
+      }
+    },
+    "bm-0003": {
+      "bookId": "a64dea62-f1c2-415f-a271-b33ff732a5dc",
+      "chapterHref": null,
+      "createdAt": "2026-12-21T15:06:41.168Z",
+      "kind": "location",
+      "name": "Halfway",
+      "target": {
+        "contentVersion": "sha256:126382108785c04d91dd939dfe409a9bcd6b659fccb0696594004c421d47310a",
+        "fraction": 0.5
+      }
+    }
+  },
+  "books": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0": {
+      "author": "Ada Marlowe",
+      "cfi": "epubcfi(/6/6!/4/2/1:12)",
+      "collectionId": "c0110000-0000-4000-8000-000000000001",
+      "createdAt": "2026-12-21T15:06:38.043Z",
+      "fileName": "garden.epub",
+      "fileSize": 3279,
+      "format": "epub",
+      "hasCover": true,
+      "href": "chapter2.xhtml",
+      "lastOpenedAt": "2026-12-21T15:06:41.156Z",
+      "mimeType": "",
+      "narrativity": "narrative",
+      "progressPercent": 0.58,
+      "readingStatus": "reading",
+      "starred": true,
+      "title": "The Quiet Garden"
+    },
+    "40e341aa-48d3-4c7c-acda-5b0e91fbed74": {
+      "author": "Anonymous",
+      "cfi": "txt:3:4",
+      "collectionId": null,
+      "createdAt": "2026-12-21T15:06:38.111Z",
+      "fileName": "tales.txt",
+      "fileSize": 126,
+      "format": "txt",
+      "hasCover": false,
+      "href": null,
+      "lastOpenedAt": "2026-12-20T07:06:41.156Z",
+      "mimeType": "",
+      "narrativity": null,
+      "progressPercent": 0.75,
+      "readingStatus": "reading",
+      "starred": false,
+      "title": "Tales"
+    },
+    "6f1d2a4e-0000-4000-8000-00000000a006": {
+      "author": "",
+      "cfi": null,
+      "collectionId": null,
+      "createdAt": "2026-12-21T15:06:41.143Z",
+      "fileName": "",
+      "fileSize": 0,
+      "format": "virtual",
+      "hasCover": false,
+      "href": null,
+      "lastOpenedAt": null,
+      "mimeType": "",
+      "narrativity": null,
+      "progressPercent": 0.0,
+      "readingStatus": "unread",
+      "starred": false,
+      "title": "Feed: Morning Digest"
+    },
+    "a64dea62-f1c2-415f-a271-b33ff732a5dc": {
+      "author": "Mira Volkova",
+      "cfi": "epubcfi(/6/2!/4/2/1:5)",
+      "collectionId": "c0110000-0000-4000-8000-000000000002",
+      "createdAt": "2026-12-21T15:06:38.116Z",
+      "fileName": "river.fb2",
+      "fileSize": 426,
+      "format": "fb2",
+      "hasCover": false,
+      "href": null,
+      "lastOpenedAt": "2026-12-21T15:06:41.164Z",
+      "mimeType": "",
+      "narrativity": null,
+      "progressPercent": 0.25,
+      "readingStatus": "reading",
+      "starred": false,
+      "title": "River Songs"
+    },
+    "f0426ad1-20a3-46cf-b13a-ee76ea98a973": {
+      "author": "Jonah Reed",
+      "cfi": "page:1",
+      "collectionId": null,
+      "createdAt": "2026-12-21T15:06:38.107Z",
+      "fileName": "notes.pdf",
+      "fileSize": 701,
+      "format": "pdf",
+      "hasCover": true,
+      "href": null,
+      "lastOpenedAt": "2026-12-21T15:06:41.158Z",
+      "mimeType": "",
+      "narrativity": "expository",
+      "progressPercent": 1.0,
+      "readingStatus": "finished",
+      "starred": false,
+      "title": "Field Notes"
+    }
+  },
+  "chapterDigests": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0#0": {
+      "chapterHref": "chapter1.xhtml",
+      "digestVersion": 2,
+      "flavor": "narrative",
+      "summary": "The gardener opens the gate each morning; patience is her method."
+    },
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0#1": {
+      "chapterHref": "chapter2.xhtml",
+      "digestVersion": 2,
+      "flavor": "narrative",
+      "summary": "庭园里的树安静生长。"
+    }
+  },
+  "chatErrorStubs": [
+    {
+      "conversationId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "error": "The model provider timed out.",
+      "id": "msg-0005"
+    }
+  ],
+  "collections": {
+    "c0110000-0000-4000-8000-000000000001": "Favorites",
+    "c0110000-0000-4000-8000-000000000002": "To Read"
+  },
+  "collectionsOpened": {
+    "c0110000-0000-4000-8000-000000000002": "2026-12-21T15:06:41.146Z"
+  },
+  "commit": "88338e829a70b5fb0e0126843c61cc7e9bd1f95c",
+  "conversationTitles": {
+    "thread-7a7a0000-0000-4000-8000-000000000001": "A calm read for tonight"
+  },
+  "conversations": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0": [
+      {
+        "attachments": [
+          {
+            "cfiRange": "epubcfi(/6/4!/4/2,/1:80,/1:108)",
+            "chapterHref": "chapter1.xhtml",
+            "kind": "selection",
+            "text": "the gate opened onto a path"
+          }
+        ],
+        "content": "What does the gate stand for?",
+        "id": "msg-0001",
+        "role": "user"
+      },
+      {
+        "attachments": null,
+        "content": "It marks the threshold between the noisy world and the garden's patience.",
+        "id": "msg-0002",
+        "role": "assistant"
+      },
+      {
+        "attachments": null,
+        "content": "And the lavender?",
+        "id": "msg-0003",
+        "role": "user"
+      }
+    ],
+    "thread-7a7a0000-0000-4000-8000-000000000001": [
+      {
+        "attachments": null,
+        "content": "Recommend something calm to read tonight.",
+        "id": "msg-0101",
+        "role": "user"
+      },
+      {
+        "attachments": null,
+        "content": "The Quiet Garden suits a slow evening.",
+        "id": "msg-0102",
+        "role": "assistant"
+      }
+    ]
+  },
+  "entities": {
+    "ent-gardener": {
+      "canonicalName": "The gardener",
+      "kind": "character"
+    },
+    "ent-keeper": {
+      "canonicalName": "Garden keeper",
+      "kind": "character"
+    }
+  },
+  "eventCount": 119,
+  "kv": {
+    "read-aware-ai-config": "{\"model\":\"gpt-4.1-mini\",\"provider\":\"openai\"}",
+    "read-aware-app-settings": "{\"language\":\"en\",\"theme\":\"light\"}",
+    "read-aware-library-view": "{\"layout\":\"grid\",\"sort\":\"recent\"}",
+    "read-aware-reader-settings": "{\"fontFamily\":\"serif\",\"fontSize\":19,\"lineHeight\":1.6}",
+    "read-aware-virtual-books": "{\"6f1d2a4e-0000-4000-8000-00000000a006\":{\"key\":\"https://example.org/morning.xml\",\"pluginId\":\"rss-reader\",\"providerId\":\"feed\"}}"
+  },
+  "memories": {
+    "mem-0001": {
+      "content": "Prefers quiet, contemplative fiction in the evening.",
+      "evidenceCount": 1,
+      "importance": 0.7,
+      "kind": "preference",
+      "pinned": true,
+      "scope": "user",
+      "status": "active"
+    },
+    "mem-0002": {
+      "content": "Reader reads the gate as a threshold between noise and patience.",
+      "evidenceCount": 3,
+      "importance": 0.5,
+      "kind": "fact",
+      "pinned": false,
+      "scope": "book:176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "status": "active"
+    },
+    "mem-0003": {
+      "content": "Reads on the train.",
+      "evidenceCount": 1,
+      "importance": 0.3,
+      "kind": "fact",
+      "pinned": false,
+      "scope": "user",
+      "status": "forgotten"
+    },
+    "mem-0004": {
+      "content": "Owns a paper copy of River Songs.",
+      "evidenceCount": 1,
+      "importance": 0.4,
+      "kind": "fact",
+      "pinned": false,
+      "scope": "global",
+      "status": "superseded"
+    },
+    "onboarding:bdd3d207e06c98b067d11ff0aa9ec6d7709c8e70882a00d86ac315994bc01783": {
+      "content": "Studies botany.",
+      "evidenceCount": 1,
+      "importance": 0.7,
+      "kind": "fact",
+      "pinned": false,
+      "scope": "user",
+      "status": "active"
+    },
+    "onboarding:ddb5c7048d3c9c5af1b9ce3350584e10b24b9709bc71475772804aeae3ff9bcb": {
+      "content": "Likes short explanations.",
+      "evidenceCount": 1,
+      "importance": 0.7,
+      "kind": "preference",
+      "pinned": false,
+      "scope": "user",
+      "status": "active"
+    }
+  },
+  "pendingReadingSessions": [
+    {
+      "bookId": "a64dea62-f1c2-415f-a271-b33ff732a5dc",
+      "localDay": "2026-12-21",
+      "localHour": 14,
+      "ms": 120000,
+      "progress": {
+        "currentLocation": 2,
+        "locator": "epubcfi(/6/2!/4/4/1:0)",
+        "progressPercent": 0.5,
+        "status": "reading",
+        "totalLocations": 4
+      }
+    }
+  ],
+  "pluginDocuments": [
+    {
+      "anchor": "epubcfi(/6/4!/4/2,/1:22,/1:30)",
+      "bookId": "176ab959-27d4-46ef-a47e-ef5331aa55c0",
+      "collection": "vocabulary",
+      "id": "word-lavender",
+      "json": "{\"addedAt\":\"2026-11-30T10:00:00.000Z\",\"definition\":\"a fragrant plant\",\"word\":\"lavender\"}",
+      "pluginId": "dictionary"
+    },
+    {
+      "anchor": null,
+      "bookId": "a64dea62-f1c2-415f-a271-b33ff732a5dc",
+      "collection": "vocabulary",
+      "id": "word-willow",
+      "json": "{\"definition\":\"a tree near water\",\"word\":\"willow\"}",
+      "pluginId": "dictionary"
+    }
+  ],
+  "preferences": {
+    "read-aware-ai-config": "{\"model\":\"gpt-4.1-mini\",\"provider\":\"openai\"}",
+    "read-aware-app-settings": "{\"language\":\"en\",\"theme\":\"light\"}"
+  },
+  "profileSummary": "Reads literary fiction slowly; prefers short, concrete explanations.",
+  "readingTime": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0": {
+      "daily": {
+        "2026-12-18": 300000,
+        "2026-12-19": 420000
+      },
+      "hourly": {
+        "13": 240000,
+        "15": 300000,
+        "3": 180000
+      },
+      "totalMs": 720000
+    },
+    "40e341aa-48d3-4c7c-acda-5b0e91fbed74": {
+      "daily": {
+        "2026-12-20": 45000
+      },
+      "hourly": {
+        "7": 45000
+      },
+      "totalMs": 45000
+    },
+    "a64dea62-f1c2-415f-a271-b33ff732a5dc": {
+      "daily": {
+        "2026-12-20": 90000
+      },
+      "hourly": {
+        "18": 90000
+      },
+      "totalMs": 90000
+    },
+    "f0426ad1-20a3-46cf-b13a-ee76ea98a973": {
+      "daily": {
+        "2026-12-20": 600000
+      },
+      "hourly": {
+        "2": 600000
+      },
+      "totalMs": 600000
+    }
+  },
+  "schemaVersion": 66,
+  "spoilerSensitive": {
+    "176ab959-27d4-46ef-a47e-ef5331aa55c0": true,
+    "40e341aa-48d3-4c7c-acda-5b0e91fbed74": null,
+    "6f1d2a4e-0000-4000-8000-00000000a006": null,
+    "a64dea62-f1c2-415f-a271-b33ff732a5dc": false,
+    "f0426ad1-20a3-46cf-b13a-ee76ea98a973": null
+  },
+  "tag": "v0.7.0",
+  "tags": {
+    "Fiction": 2,
+    "Poetry": 1,
+    "Slow reads": 1
+  },
+  "userFonts": {
+    "84c17105788a238a73b3eb0bfb1014d86bca1cb71e3f35fe2a4f3ff07b0061f8": {
+      "blobKey": "userfont:84c17105788a238a73b3eb0bfb1014d86bca1cb71e3f35fe2a4f3ff07b0061f8",
+      "byteSize": 21704,
+      "fileName": "garamond.woff2",
+      "format": "woff2",
+      "italic": false,
+      "name": "EB Garamond",
+      "sha256": "84c17105788a238a73b3eb0bfb1014d86bca1cb71e3f35fe2a4f3ff07b0061f8",
+      "weight": 400
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: publishing
-description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全 8 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
+description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全 8 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
 ---
 
 # ReadAware 发版流水线
@@ -282,8 +282,26 @@ bun run e2e                               # 下载这个 release 的测试运行
   JSON 随第 6 步的文档提交或单独提交推送。`bun scripts/sync-plugin-dts.ts --check`
   可确认三份产物与 tag 一致。
 
+## 6.6 升级 fixture（正式版必做，pre-release 跳过）
+
+用户会从任何发布版直接升上来。tag 推送后，用这个 release 自己的代码生成它写的库，
+以后每个版本的升级测试都会从它升一次（详见 `docs/development/testing.md` 的「升级测试」）：
+
+```bash
+crates/store/tests/upgrade/generate.sh vX.Y.Z
+cargo test -p read-aware-store --test upgrade_fixtures
+cargo test -p read-aware-cli --test upgrade
+```
+
+- 在 `crates/store/tests/upgrade_fixtures.rs` 的 `upgrade_fixture_tests!` 加一行。
+  `generate.sh` 没有映射这个 tag，或最新的生成器对这个版本编译不过时，按文档加映射或复制一份生成器。
+- 这个版本改了完整备份的格式或捕获的内容时，加 `--backup` 再生成一份 `backup.age`，并跑
+  `cargo test -p read-aware-desktop --lib full_backups_from_released_builds`。
+- 测试失败就是升级 bug：加新迁移修掉，不要改 fixture 去迁就。fixture 单独提交
+  （`test(store): add the vX.Y.Z upgrade fixture`）。
+
 ## 7. 收尾汇报
 
 向用户汇报：版本号、release 链接、CI 结果（含重跑情况）、changelog 要点、
-官网 changelog 与文档改了什么或为何不用改、插件契约是否已同步。插件市场仓库
+官网 changelog 与文档改了什么或为何不用改、插件契约是否已同步、升级 fixture 是否已加。插件市场仓库
 （ahpxex/readaware-plugins）除第 6.5 步的契约同步外不在本流水线内，不要顺手改别的。

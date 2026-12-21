@@ -94,9 +94,30 @@ test("a delete the store refuses keeps the thread and says why", async () => {
 
 `bun run lint` 里的 `scripts/check-native-stand-ins.ts` 拒绝上面这些手写替身。例外只有本身就是替身或不在 `bun test` 里跑的文件，在脚本的 `ALLOWED` 里写明原因：原生端替身自己、智能体评测用的无头应用（`tests/headless/shell.ts`）、真实浏览器里的阅读器运行时测试（`tests/runtime/harness.ts`）。
 
+## 升级测试：发布过的版本写的库
+
+用户可能从任何一个发布版直接升到当前版本，一次启动跑完中间所有迁移。`crates/store/tests/upgrade/fixtures/<tag>/` 里每个目录是一个发布版用**它自己的代码**写出的库（`library/`：`read-aware.db` 和它引用的 blob 文件）和 `manifest.json`（那个版本通过自己的读接口读回来的内容）。数据覆盖多种格式的书、阅读进度和时长、划线笔记、书签、书单、标签和元数据编辑、AI 对话（含清空和出错的回合）、记忆和画像、设置、插件数据、虚拟书、提醒，以及删除和改过的条目。
+
+| 测试 | 证明什么 | 命令 |
+| --- | --- | --- |
+| `crates/store/tests/upgrade_fixtures.rs` | 每个 fixture 经 `init_db` 升到当前 schema 后：schema 与新库一致、`integrity_check` 和 `foreign_key_check` 通过；manifest 里的值经 store 的读接口原样读回；桌面首次启动跑的 store 恢复（插件资源、暂存的同步事件、中断的删除和导入清理、封面清扫）和 webview 迁移（画像、未关闭的阅读时段、Jumper 书签、genesis）之后，书和文件都还在；投影等于从事件日志重放的结果（`verify_inner`）；升级后的库能写入，再打开一次不再迁移 | `cargo test -p read-aware-store --test upgrade_fixtures` |
+| `apps/cli/tests/upgrade.rs` | `ra` 打开每个旧库：列出的书和 manifest 一致，导出的书文件逐字节等于原文件，能导入新书 | `cargo test -p read-aware-cli --test upgrade` |
+| `apps/desktop/src-tauri/src/upgrade_boot_tests.rs` | 桌面壳在 webview 加载前自己跑的恢复（插件更新、用户字体清理）不动旧库里的任何东西，用户字体仍可从自己的文件读出 | `cargo test -p read-aware-desktop --lib the_shell_boots_every_released_library` |
+| `apps/desktop/src-tauri/src/storage/backup_upgrade_tests.rs` | 发布版自己的备份管线写的完整备份（`backup.age`）按恢复界面的审阅页做选择后，能恢复进当前版本的库，恢复后与事件日志一致 | `cargo test -p read-aware-desktop --lib full_backups_from_released_builds` |
+
+fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：它把 tag 检出到临时 worktree，在临时数据目录里跑那个版本的存储代码（v0.6.12 起还有它的 `ra init` / `ra import`），然后替换 `fixtures/<tag>/`；`--backup`（v0.6.5 起）再用那个版本的备份管线写出 `backup.age`。每个时代一个生成器（`generators/`）：存储代码还在桌面 crate 里的版本用 `desktop_v0_*.rs`，作为那个版本桌面 crate 的单元测试运行；`crates/store` 时代用 `store_v0_*.rs` 加共用的 `generators/store/`，作为那个版本 store crate 的集成测试运行。生成器不在本仓库编译，只在对应 tag 的检出里编译。
+
+**每个正式版发布后加它的 fixture**（发版流水线里有这一步）：
+
+1. `crates/store/tests/upgrade/generate.sh vX.Y.Z`。`generate.sh` 的 `case` 没有映射这个 tag 时，先加一行；那个版本的 store API 变了、最新的生成器编译不过时，复制一份最新的生成器按新 API 改，旧版本继续用旧的那份。
+2. 在 `upgrade_fixtures.rs` 的 `upgrade_fixture_tests!` 里加一行（`every_fixture_directory_is_tested` 会提醒）。
+3. 那个版本加了新的数据种类时，在生成器里写入它、在 manifest 里读回它，并在测试里检查它。
+4. 跑上面四条命令。升级测试失败说明迁移有问题：加一个新的迁移修正，不要改已发布迁移的效果，也不要改 fixture 去迁就测试。
+
 ## 选哪一层
 
 - 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。
 - 视觉状态、主题、对比度、布局：story（Story 测试会检查它）。
 - 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
 - 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。
+- 迁移、投影规则或存储格式的改动：升级测试（每个发布版写的库都要升上来）。

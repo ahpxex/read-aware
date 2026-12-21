@@ -1,4 +1,4 @@
-use std::{fs::File, path::Path};
+use std::{collections::HashMap, fs::File, path::Path};
 
 use percent_encoding::percent_decode_str;
 use quick_xml::{
@@ -491,15 +491,20 @@ impl OpfEntry {
 /// series metadata. A malformed package yields what was read before the error.
 fn package_fields(opf: &str) -> DescriptiveFields {
     let entries = metadata_entries(opf);
+    // The first refinement of each element and property, indexed once: a
+    // package is untrusted, and looking each one up among all its entries
+    // made one with tens of thousands of creators take minutes.
+    let mut refined: HashMap<(&str, &str), &OpfEntry> = HashMap::new();
+    for entry in entries.iter().filter(|entry| entry.name == "meta") {
+        if let (Some(target), Some(property)) =
+            (entry.attribute("refines"), entry.attribute("property"))
+        {
+            refined.entry((target, property)).or_insert(entry);
+        }
+    }
     let refinements = |id: Option<&str>, property: &str| -> Option<String> {
-        let id = id?;
-        entries
-            .iter()
-            .find(|entry| {
-                entry.name == "meta"
-                    && entry.attribute("refines") == Some(&format!("#{id}"))
-                    && entry.attribute("property") == Some(property)
-            })
+        refined
+            .get(&(format!("#{}", id?).as_str(), property))
             .and_then(|entry| clean(&entry.text))
     };
     let mut fields = DescriptiveFields::default();
@@ -802,6 +807,47 @@ mod tests {
         let cover = metadata.cover.expect("cover");
         assert_eq!(cover.bytes, b"cover bytes");
         assert_eq!(cover.mime, "image/jpeg");
+    }
+
+    fn epub_with_package(dir: &Path, package: &str) -> std::path::PathBuf {
+        let path = dir.join("many.epub");
+        let mut writer = ZipWriter::new(File::create(&path).unwrap());
+        let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        writer
+            .start_file("META-INF/container.xml", deflated)
+            .unwrap();
+        writer
+            .write_all(br#"<container><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>"#)
+            .unwrap();
+        writer.start_file("content.opf", deflated).unwrap();
+        writer.write_all(package.as_bytes()).unwrap();
+        writer.finish().unwrap();
+        path
+    }
+
+    /// Each refinement was looked up among all of the package's entries, so
+    /// a package of ten thousand creators beside ten thousand refinements of
+    /// something else took minutes to read.
+    #[test]
+    fn a_package_of_many_creators_and_refinements_is_read_in_linear_time() {
+        let creators: String = (0..15_000)
+            .map(|index| format!(r#"<dc:creator id="c{index}">N{index}</dc:creator>"#))
+            .collect();
+        let refinements: String = (0..15_000)
+            .map(|index| format!(r##"<meta refines="#x{index}" property="role">aut</meta>"##))
+            .collect();
+        let package = format!(
+            r##"<package><metadata xmlns:dc="dc"><dc:title>T</dc:title>{creators}{refinements}<meta refines="#c7" property="file-as">Sort</meta></metadata></package>"##
+        );
+        let dir = tempdir().unwrap();
+        let path = epub_with_package(dir.path(), &package);
+        let metadata = crate::fuzz_regressions::finishes_within(
+            crate::fuzz_regressions::REPLAY_LIMIT,
+            move || extract_epub_metadata_from_path(&path).unwrap(),
+        );
+        assert_eq!(metadata.fields.authors.len(), 15_000);
+        assert_eq!(metadata.fields.author_sorts[7].as_deref(), Some("Sort"));
+        assert_eq!(metadata.fields.author_sorts[8], None);
     }
 
     /// A package document that declares a few bytes and inflates past the

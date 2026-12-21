@@ -116,7 +116,9 @@ test("channel changes invalidate candidates and reject stale checks even after c
   f.channel("beta");
   release.resolve(null);
   expect(await rejected).toMatchObject({ code: "ui/superseded" });
-  expect(f.controller.snapshot().availableVersion).toBeNull();
+  // Nothing failed: the selected channel is simply not checked yet.
+  expect(f.controller.snapshot()).toMatchObject({ phase: "idle", availableVersion: null, errorStage: null });
+  expect(f.logs).toHaveLength(0);
 });
 
 test("checks cannot replace the candidate during installation; repeated install shares the host flight", async () => {

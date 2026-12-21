@@ -92,10 +92,10 @@ export class SoftwareUpdateController {
       this.checking = Promise.resolve()
         .then(async () => {
           this.patch({ phase: "checking", availableVersion: null, progress: null, errorStage: null }, origin);
+          const superseded = () => revision !== this.channelRevision || channel !== this.adapter.channel();
           try {
             const update = await this.adapter.check();
-            if (revision !== this.channelRevision || channel !== this.adapter.channel())
-              throw new AppError("ui/superseded", "Update channel changed during the check");
+            if (superseded()) throw new AppError("ui/superseded", "Update channel changed during the check");
             this.checkedChannel = channel;
             this.patch(
               {
@@ -106,11 +106,20 @@ export class SoftwareUpdateController {
               origin,
             );
           } catch (error) {
-            this.report("Update check failed", error);
             const failureOrigin =
               revision !== this.channelRevision
                 ? actorFromEvent(mergeEventCauses([stampEventCause({}, origin), this.channelSource], {}))
                 : origin;
+            if (superseded()) {
+              // The reader changed channel while the check ran: whatever it
+              // found or failed on belongs to the channel they left. Nothing
+              // is known yet for the one they chose, and nothing failed.
+              if (!(error instanceof AppError && error.code === "ui/superseded"))
+                this.report("Update check for a channel left during the check failed", error);
+              this.patch({ phase: "idle", availableVersion: null, progress: null, errorStage: null }, failureOrigin);
+              throw new AppError("ui/superseded", "Update channel changed during the check");
+            }
+            this.report("Update check failed", error);
             this.patch({ phase: "error", availableVersion: null, errorStage: "check" }, failureOrigin);
             throw new AppError(error instanceof AppError ? error.code : "ipc/unknown", "Software update check failed");
           }

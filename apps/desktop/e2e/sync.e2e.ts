@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware } from "./readaware";
-import { storedInTheClear, SYNCED, syncIndicator, syncNow as syncThrough, syncStatus } from "./sync";
+import { storedInTheClear, SYNCED, syncIndicator, syncStatus } from "./sync";
+import { connectWebdav, NEW_PASSWORD, openWebdavSettings, PASSWORD, syncWebdav, USERNAME } from "./webdav";
 import {
   BOOKS,
   backToShelf,
@@ -15,64 +16,10 @@ import {
   goToChapter3,
   openBook,
   openDetails,
-  openSettings,
 } from "./ui";
 
-const USERNAME = "reader";
-const PASSWORD = "app-password";
-/** The password after the reader changes it on the server. */
-const NEW_PASSWORD = "new-app-password";
-const PASSPHRASE = "correct horse battery staple";
-
-/** Opens the WebDAV Sync plugin's page in Settings, where it is set up and synced. */
-async function openWebdavSettings(app: App): Promise<Locator> {
-  const settings = await openSettings(app, "Plugins");
-  await settings.getByRole("button", { name: /^WebDAV Sync/ }).click();
-  await expect(settings.getByRole("heading", { name: "WebDAV Sync", level: 1 })).toBeVisible();
-  return settings;
-}
-
 /** Syncs through WebDAV until nothing waits to send; it syncs only when asked to. */
-const syncNow = (app: App) => syncThrough(app, openWebdavSettings);
-
-/**
- * Points the WebDAV Sync plugin at the server and connects through it, the
- * way a reader does: plugin settings, then Connect and the passphrase. The
- * device that sets the passphrase puts its recovery kit off for later.
- */
-async function connectWebdav(app: App, dav: FakeWebdav, remote: "fresh" | "existing"): Promise<void> {
-  const settings = await openWebdavSettings(app);
-  const form = settings.getByRole("form");
-  await form.getByRole("textbox", { name: "Server URL" }).fill(dav.url);
-  await form.getByRole("textbox", { name: "Username" }).fill(USERNAME);
-  // The field stores the password when it loses focus, which the click on
-  // Connect makes it do; the connection must wait for that save.
-  await form.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
-  await settings.getByRole("button", { name: "Connect", exact: true }).click();
-  const connect = app.getByRole("dialog", { name: "Connect WebDAV" });
-  await expect(connect).toContainText(
-    remote === "fresh"
-      ? "This server holds no synced data yet — this device will set its encryption passphrase."
-      : "This server already holds encrypted data. Enter the same passphrase that created it.",
-  );
-  const passphrase = connect.getByRole("textbox", { name: "Encryption passphrase" });
-  if (remote === "existing") {
-    await passphrase.fill("not the passphrase");
-    await connect.getByRole("button", { name: "Connect" }).click();
-    await expect(connect).toContainText("That passphrase doesn't match this server's data.");
-  }
-  await passphrase.fill(PASSPHRASE);
-  await connect.getByRole("button", { name: "Connect" }).click();
-  if (remote === "fresh") {
-    // The device that chose the passphrase is offered its recovery kit.
-    await expect(connect.getByRole("heading", { name: "Save your recovery kit" })).toBeVisible({ timeout: 30_000 });
-    await connect.getByRole("button", { name: "Later", exact: true }).click();
-  }
-  await expect(connect).toHaveCount(0, { timeout: 30_000 });
-  await expect(settings.getByText(`WebDAV · ${USERNAME}@${new URL(dav.url).host}/dav/ReadAware`)).toBeVisible();
-  await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
-  await closeSettings(app);
-}
+const syncNow = syncWebdav;
 
 /** Renames a book in its details. */
 async function renameBook(app: App, from: string, to: string): Promise<void> {

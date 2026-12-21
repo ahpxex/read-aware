@@ -4,6 +4,16 @@ import type { PluginFormField } from "../lib/plugin-types";
 import { PluginFormViewBody } from "./PluginFormViewBody";
 import { noopRunner } from "./plugin.fixtures";
 
+const weekdayOptions = [
+  { value: "mon", label: "Mon" },
+  { value: "tue", label: "Tue" },
+  { value: "wed", label: "Wed" },
+  { value: "thu", label: "Thu" },
+  { value: "fri", label: "Fri" },
+  { value: "sat", label: "Sat" },
+  { value: "sun", label: "Sun" },
+];
+
 /** One field of every kind the contract allows. */
 const everyFieldKind: PluginFormField[] = [
   {
@@ -12,10 +22,28 @@ const everyFieldKind: PluginFormField[] = [
     label: "Endpoint",
     value: "https://api.example.com",
     inputMode: "url",
+    maxLength: 200,
     helperText: "Where the plugin sends its requests.",
   },
-  { kind: "textarea", id: "prompt", label: "Prompt template", value: "Explain {{word}} in one sentence.", rows: 3 },
+  {
+    kind: "textarea",
+    id: "prompt",
+    label: "Prompt template",
+    value: "Explain {{word}} in one sentence.",
+    rows: 3,
+    maxLength: 500,
+  },
   { kind: "number", id: "limit", label: "Entries per page", value: 25, min: 5, max: 100, step: 5 },
+  { kind: "time", id: "digestAt", label: "Daily digest at", value: "07:30", minuteStep: 15 },
+  { kind: "date", id: "startOn", label: "Start on", value: "2027-03-14", min: "2027-01-01", max: "2028-12-31" },
+  {
+    kind: "multiChoice",
+    id: "days",
+    label: "Repeat on",
+    value: ["mon", "wed", "fri"],
+    options: weekdayOptions,
+    minSelected: 1,
+  },
   {
     kind: "select",
     id: "voice",
@@ -142,6 +170,64 @@ export const ConditionalFields: Story = {
       ],
       onSubmit: () => undefined,
     },
+  },
+};
+
+/**
+ * A reminder editor built from the Views 1.15 fields: a length-capped title,
+ * a date bounded to the future, and weekdays that must keep one day picked.
+ * The date and the weekdays follow the repeat choice through `visibleWhen`;
+ * the hidden one is not checked on submit. Clearing every weekday and saving
+ * shows the host's field error, and the plugin's `onSubmit` never runs.
+ */
+export const ReminderEditor: Story = {
+  args: {
+    view: {
+      kind: "form",
+      title: "New reminder",
+      submitLabel: "Save",
+      fields: [
+        { kind: "text", id: "title", label: "Title", value: "Read for 20 minutes", maxLength: 80 },
+        {
+          kind: "choice",
+          id: "repeat",
+          label: "Repeat",
+          value: "weekly",
+          options: [
+            { value: "once", label: "Once" },
+            { value: "daily", label: "Daily" },
+            { value: "weekly", label: "Weekly" },
+          ],
+        },
+        {
+          kind: "date",
+          id: "date",
+          label: "Date",
+          value: "2027-03-14",
+          min: "2027-03-01",
+          visibleWhen: { field: "repeat", equals: "once" },
+        },
+        {
+          kind: "multiChoice",
+          id: "weekdays",
+          label: "Repeat on",
+          value: ["mon"],
+          options: weekdayOptions,
+          minSelected: 1,
+          visibleWhen: { field: "repeat", equals: "weekly" },
+        },
+        { kind: "time", id: "time", label: "Time", value: "21:00", minuteStep: 1 },
+      ],
+      onSubmit: () => {
+        throw new Error("The host must not submit a form whose declared constraints fail");
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("Mon"));
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(canvas.getByText("Choose at least 1 option.")).toBeVisible());
   },
 };
 

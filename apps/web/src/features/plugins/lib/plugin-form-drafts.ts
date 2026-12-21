@@ -1,5 +1,7 @@
 import type { PluginBlock, PluginFormField, PluginFormValues, PluginFormView, PluginView } from "./plugin-types";
 
+type PluginFormValue = PluginFormValues[string];
+
 function defaults(fields: PluginFormField[]): PluginFormValues {
   return Object.fromEntries(
     fields
@@ -10,14 +12,28 @@ function defaults(fields: PluginFormField[]): PluginFormValues {
           ? (field.value ?? false)
           : field.kind === "number"
             ? (field.value ?? 0)
-            : field.kind === "select" || field.kind === "choice"
-              ? (field.value ??
-                (field.kind === "select" && field.dynamicOptions ? "" : (field.options[0]?.value ?? "")))
-              : "value" in field
-                ? (field.value ?? "")
-                : "",
+            : field.kind === "multiChoice"
+              ? (field.value ?? [])
+              : field.kind === "select" || field.kind === "choice"
+                ? (field.value ??
+                  (field.kind === "select" && field.dynamicOptions ? "" : (field.options[0]?.value ?? "")))
+                : "value" in field
+                  ? (field.value ?? "")
+                  : "",
       ]),
   );
+}
+
+/**
+ * Field values compare by content: a list (multiChoice) rebuilt by a refresh
+ * is the same value when it holds the same entries, so neither an edit check
+ * nor a snapshot publish mistakes a fresh copy for a change.
+ */
+function sameValue(left: PluginFormValue | undefined, right: PluginFormValue | undefined): boolean {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length === right.length && left.every((entry, index) => entry === right[index]);
+  }
+  return Object.is(left, right);
 }
 
 /** In-memory editor state owned by a navigation frame, never plugin storage. */
@@ -40,7 +56,7 @@ export class PluginFormDraft {
   private publish(values: PluginFormValues): void {
     if (
       Object.keys(values).length === Object.keys(this.values).length &&
-      Object.entries(values).every(([id, value]) => Object.is(this.values[id], value))
+      Object.entries(values).every(([id, value]) => sameValue(this.values[id], value))
     )
       return;
     this.values = values;
@@ -57,19 +73,26 @@ export class PluginFormDraft {
       const kind = field.kind === "text" ? `${field.kind}:${field.inputMode ?? "text"}` : field.kind;
       kinds.set(field.id, kind);
       if (field.kind === "text" && field.inputMode === "password") passwords.add(field.id);
-      values[field.id] =
-        this.kinds.get(field.id) === kind && !Object.is(this.values[field.id], this.baseline[field.id])
+      const adopted =
+        this.kinds.get(field.id) === kind && !sameValue(this.values[field.id], this.baseline[field.id])
           ? this.values[field.id]
           : next[field.id];
+      // An unchanged list keeps its identity, which validation errors are keyed to.
+      values[field.id] = sameValue(adopted, this.values[field.id]) ? this.values[field.id] : adopted;
     }
     this.baseline = next;
     this.kinds = kinds;
     this.passwords = passwords;
     this.publish(values);
   }
-  update(id: string, value: string | number | boolean): void {
+  update(id: string, value: PluginFormValue): void {
     if (!this.active || !this.kinds.has(id)) return;
     const kind = this.kinds.get(id);
+    if (kind === "multiChoice") {
+      if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) return;
+      this.publish({ ...this.values, [id]: [...value] });
+      return;
+    }
     const type = kind === "number" ? "number" : kind === "toggle" || kind === "checkbox" ? "boolean" : "string";
     if (typeof value !== type || (typeof value === "number" && !Number.isFinite(value))) return;
     this.publish({ ...this.values, [id]: value });

@@ -161,3 +161,43 @@ test("modal uses a separate owner, clears underlying passwords and denies hidden
   expect(currentDraft(session)).toBe(parent);
   session.dispose();
 });
+
+test("a multiChoice draft holds a string list that keeps its identity across refreshes until edited", () => {
+  const declared = (value: string[]): PluginFormField[] => [
+    {
+      kind: "multiChoice",
+      id: "days",
+      label: "Days",
+      value,
+      options: [
+        { value: "mon", label: "Mon" },
+        { value: "tue", label: "Tue" },
+      ],
+    },
+    { kind: "multiChoice", id: "none", label: "None", options: [] },
+  ];
+  const draft = new PluginFormDraft(declared(["mon"]));
+  expect(draft.getSnapshot()).toEqual({ days: ["mon"], none: [] });
+  let calls = 0;
+  const stop = draft.subscribe(() => calls++);
+  const snapshot = draft.getSnapshot();
+  // A live refresh rebuilds the list; the same entries are the same value.
+  draft.reconcile(declared(["mon"]));
+  expect(draft.getSnapshot()).toBe(snapshot);
+  expect(calls).toBe(0);
+  // Only a list of strings is accepted for a multiChoice field.
+  draft.update("days", "mon");
+  draft.update("days", [1] as unknown as string[]);
+  expect(calls).toBe(0);
+  draft.update("days", ["mon", "tue"]);
+  expect(draft.getSnapshot().days).toEqual(["mon", "tue"]);
+  // An edited list survives a refresh of the declared default; an unedited one adopts it.
+  draft.reconcile(declared(["tue"]));
+  expect(draft.getSnapshot().days).toEqual(["mon", "tue"]);
+  draft.update("days", ["tue"]);
+  draft.reconcile(declared(["tue"]));
+  draft.reconcile(declared([]));
+  expect(draft.getSnapshot().days).toEqual([]);
+  stop();
+  draft.dispose();
+});

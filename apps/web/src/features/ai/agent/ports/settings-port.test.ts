@@ -657,3 +657,76 @@ describe("custom typography settings", () => {
     ).rejects.toThrow("reading.custom.pageMargins cannot be null");
   });
 });
+
+const REMINDER_PLUGIN: InstalledPlugin = {
+  enabled: true,
+  manifest: {
+    id: "reminder-test",
+    name: "Reminder Test",
+    version: "1.0.0",
+    schemaVersion: 1,
+    requires: {},
+    settings: [
+      { kind: "date", id: "pauseUntil", label: "Pause until", min: "2027-01-01", max: "2027-12-31" },
+      {
+        kind: "multiChoice",
+        id: "days",
+        label: "Days",
+        value: ["mon"],
+        options: [
+          { value: "mon", label: "Mon" },
+          { value: "wed", label: "Wed" },
+          { value: "fri", label: "Fri" },
+        ],
+        minSelected: 1,
+      },
+      { kind: "text", id: "title", label: "Title", value: "Read", maxLength: 8 },
+    ],
+  },
+};
+
+describe("agent plugin settings: date, multiChoice and maxLength (views 1.15)", () => {
+  test("the catalog describes each field's format and lists multiChoice options as an id-list", async () => {
+    getDefaultStore().set(installedPluginsAtom, [REMINDER_PLUGIN]);
+    const snapshot = await createSettingsPort().getSettings({ section: "plugins" });
+    const pause = setting(snapshot.settings, "plugins.reminder-test.pauseUntil");
+    expect(pause).toMatchObject({ kind: "string", nullable: true, value: null });
+    expect(pause.description).toBe('A calendar date as YYYY-MM-DD, from 2027-01-01 to 2027-12-31; "" leaves it unset.');
+    const days = setting(snapshot.settings, "plugins.reminder-test.days");
+    expect(days).toMatchObject({ kind: "id-list", value: ["mon"] });
+    expect(days.options?.map((option) => option.value)).toEqual(["mon", "wed", "fri"]);
+    expect(days.description).toBe("The selected option values, at least 1.");
+    expect(setting(snapshot.settings, "plugins.reminder-test.title").description).toBe("At most 8 characters.");
+  });
+
+  test("writes hold the same rules as the settings page, and a selection is stored in option order", async () => {
+    getDefaultStore().set(installedPluginsAtom, [REMINDER_PLUGIN]);
+    const port = createSettingsPort();
+    const rejected: Array<[string, unknown, RegExp]> = [
+      ["pauseUntil", "2027-02-30", /YYYY-MM-DD/],
+      ["pauseUntil", "2026-12-31", /on or after 2027-01-01/],
+      ["pauseUntil", "2028-01-01", /on or before 2027-12-31/],
+      ["days", [], /at least 1 selected/],
+      ["days", ["mon", "sun"], /unknown options sun/],
+      ["days", "mon", /list of option values/],
+      ["title", "Read daily", /at most 8 characters/],
+    ];
+    for (const [field, value, message] of rejected) {
+      await expect(
+        port.updateSettings([{ path: `plugins.reminder-test.${field}`, value: value as never }]),
+      ).rejects.toThrow(message);
+    }
+    expect(readPluginSettingsValues("reminder-test")).toEqual({});
+
+    await port.updateSettings([
+      { path: "plugins.reminder-test.pauseUntil", value: "2027-12-31" },
+      { path: "plugins.reminder-test.days", value: ["fri", "mon", "fri"] },
+      { path: "plugins.reminder-test.title", value: "Read now" },
+    ]);
+    expect(readPluginSettingsValues("reminder-test")).toEqual({
+      pauseUntil: "2027-12-31",
+      days: ["mon", "fri"],
+      title: "Read now",
+    });
+  });
+});

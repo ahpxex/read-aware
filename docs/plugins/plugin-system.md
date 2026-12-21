@@ -2295,6 +2295,61 @@ remain for concentrated E2E. Tree is added in views 1.6 and resource raster imag
 in views 1.7 below; the bounded editor is available in views 1.11. The stated
 real-runtime acceptance gaps remain open.
 
+### Form Dates, Multiple Choices and Length Limits (Views 1.15)
+
+[代码] `schemas.views` 1.15 adds two form field kinds and a length limit, so a
+plugin can build an editor such as a reminder's (a capped title, a day, a set of
+weekdays) from the form vocabulary instead of asking the host for a dialog:
+
+- `date` (`value?`, `helperText?`, `min?`, `max?`) renders the shared
+  `DateField`: year, month and day dropdowns in the order the app language
+  writes a date. The value is always `YYYY-MM-DD`, a civil date with no time
+  zone; `""` is unset. `min`/`max` are inclusive `YYYY-MM-DD` bounds: the control
+  offers only the years between them, leaves out the months and days outside them
+  and clamps a pick to the nearer bound. A declared value that is not a real date
+  renders unset, as a junk `time` does; bounds that are not real dates, or a `min`
+  later than `max`, fail validation.
+- `multiChoice` (`value?: string[]`, `options`, `helperText?`, `minSelected?`)
+  renders the shared `CheckboxGroup`, one labelled group of checkboxes, and is
+  `choice`'s several-at-once sibling. Option values must be unique. The value is
+  a `string[]` in option order, each value once; a declared value naming no option
+  is dropped. `minSelected` is an integer from 0 to the option count.
+- `text` and `textarea` take `maxLength`, a positive integer in UTF-16 code
+  units, passed to the input.
+
+`PluginFormValues` gains `string[]` for `multiChoice` values. A
+`visibleWhen` that names a `multiChoice` field matches while its selection
+includes one of the expected values.
+
+The host now checks a form's declared constraints before `onSubmit` runs, on an
+explicit submit and on every write-through: `number` bounds, `date` bounds,
+`maxLength` and `minSelected`. A violation stays on the form as a localized
+field error and the plugin never receives the values; a longer text is refused,
+never truncated. Only fields visible when the form submits are checked, so a
+reminder's weekdays, shown only for a weekly repeat, do not block a one-off
+reminder. Before 1.15 only declared settings enforced `number` bounds.
+
+Declared settings accept both kinds and `maxLength`, with the same rules on every
+write path. The manifest validator rejects an invalid date, bounds out of order,
+duplicate options, a `multiChoice` default naming an undeclared option, an
+impossible `minSelected` and a non-positive `maxLength`. The settings page
+prefills from the stored object, dropping a stored date that is not a date and
+stored options that no longer exist. In the Agent's settings catalog a `date` is
+a string described with its format and bounds, a `multiChoice` is an `id-list`
+with the declared options, and `maxLength` is described. A write outside the
+declaration fails, and a selection is stored in option order. The year, month and
+day names and the new messages live in the `ui` namespace, since the shared
+controls render them.
+
+[验证] Normalization, the shared validator, form drafts with list values, the
+mounted form (checkbox group, date dropdowns, `maxLength`, a hidden field left
+unchecked, errors that keep the plugin from receiving values), declared settings,
+the Agent's catalog and writes, and the `DateField` and `CheckboxGroup` controls
+have tests. The Storybook fixtures are PluginFormViewBody `EveryFieldKind` and
+`ReminderEditor` (its play function submits with no weekday picked), DateField
+`Bounded`, and the CheckboxGroup stories. No first-party plugin uses these fields
+yet, so their behavior in the running desktop app has not been checked.
+
 ### Dictionary Gist (Views 1.14)
 
 [代码] A `dictionary` block's entry may carry `gist?: string`: what the headword

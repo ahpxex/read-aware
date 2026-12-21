@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Select } from "./Select";
 import { cn } from "./lib/cn";
 
@@ -11,7 +12,8 @@ import { cn } from "./lib/cn";
  * system, and a typed date is ambiguous across locales.
  *
  * The value is a civil date with no time zone; pair it with a TimeField for a
- * moment. Days past the end of the chosen month clamp to its last day.
+ * moment. Days past the end of the chosen month clamp to its last day, and a
+ * pick outside `min`/`max` clamps to the nearer bound.
  */
 type DateFieldProps = {
   label: string;
@@ -20,12 +22,23 @@ type DateFieldProps = {
   onChange?: (value: string) => void;
   /** BCP 47 locale for month names and field order. Defaults to the runtime's. */
   locale?: string;
-  /** First and last selectable year. Defaults to this year and the next two. */
+  /**
+   * First and last selectable year. Default to the years of `min`/`max`, or
+   * else this year and the next two.
+   */
   minYear?: number;
   maxYear?: number;
+  /**
+   * Earliest and latest selectable dates, `YYYY-MM-DD`, inclusive. Months and
+   * days outside them are not offered (the current value's stay, so a stored
+   * out-of-range date still reads as itself), and a pick that would land
+   * outside them clamps to the nearer bound.
+   */
+  min?: string;
+  max?: string;
   helperText?: string;
   error?: string;
-  /** Accessible names for the three dropdowns — pass localized copy. */
+  /** Accessible names for the three dropdowns. Default to the "ui" namespace's localized copy. */
   yearLabel?: string;
   monthLabel?: string;
   dayLabel?: string;
@@ -71,19 +84,24 @@ export function DateField({
   locale,
   minYear,
   maxYear,
+  min,
+  max,
   helperText,
   error,
-  yearLabel = "Year",
-  monthLabel = "Month",
-  dayLabel = "Day",
+  yearLabel,
+  monthLabel,
+  dayLabel,
   disabled,
   className,
 }: DateFieldProps) {
+  const { t } = useTranslation("ui");
   const parsed = splitDateValue(value);
+  const lower = splitDateValue(min);
+  const upper = splitDateValue(max);
   const hasError = !!error;
   const thisYear = new Date().getFullYear();
-  const firstYear = minYear ?? thisYear;
-  const lastYear = Math.max(maxYear ?? thisYear + 2, firstYear);
+  const firstYear = minYear ?? lower?.year ?? Math.min(thisYear, upper?.year ?? thisYear);
+  const lastYear = Math.max(maxYear ?? upper?.year ?? Math.max(thisYear, firstYear) + 2, firstYear);
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
   // A stored year outside the window stays selectable instead of reading as unset.
   if (parsed && !years.includes(parsed.year)) {
@@ -100,26 +118,51 @@ export function DateField({
     }
   })();
   const dayCount = parsed ? daysInMonth(parsed.year, parsed.month) : 31;
+  const format = (year: number, month: number, day: number) => `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
+  const lowerValue = lower && format(lower.year, lower.month, lower.day);
+  const upperValue = upper && format(upper.year, upper.month, upper.day);
+  // Without a chosen year and month every month and day stays on offer; the
+  // pick then clamps into range.
+  const monthInRange = (month: number) =>
+    !parsed ||
+    month === parsed.month ||
+    ((!lower || parsed.year > lower.year || month >= lower.month) &&
+      (!upper || parsed.year < upper.year || month <= upper.month));
+  const dayInRange = (day: number) => {
+    if (!parsed || day === parsed.day) return true;
+    const date = format(parsed.year, parsed.month, day);
+    return (!lowerValue || date >= lowerValue) && (!upperValue || date <= upperValue);
+  };
 
   const options: Record<Part, { value: string; label: string }[]> = {
     year: years.map((year) => ({ value: String(year), label: String(year) })),
-    month: Array.from({ length: 12 }, (_, index) => ({ value: pad(index + 1), label: monthName(index + 1) })),
-    day: Array.from({ length: dayCount }, (_, index) => ({ value: pad(index + 1), label: String(index + 1) })),
+    month: Array.from({ length: 12 }, (_, index) => index + 1)
+      .filter(monthInRange)
+      .map((month) => ({ value: pad(month), label: monthName(month) })),
+    day: Array.from({ length: dayCount }, (_, index) => index + 1)
+      .filter(dayInRange)
+      .map((day) => ({ value: pad(day), label: String(day) })),
   };
   const current: Record<Part, string> = parsed
     ? { year: String(parsed.year), month: pad(parsed.month), day: pad(parsed.day) }
     : { year: "", month: "", day: "" };
-  const names: Record<Part, string> = { year: yearLabel, month: monthLabel, day: dayLabel };
+  const names: Record<Part, string> = {
+    year: yearLabel ?? t("date.year"),
+    month: monthLabel ?? t("date.month"),
+    day: dayLabel ?? t("date.day"),
+  };
   const widths: Record<Part, string> = { year: "w-28", month: "w-36", day: "w-20" };
 
   // Half a date is not a date: the untouched parts complete from the current
-  // value (or today), and the day clamps to the chosen month's length.
+  // value (or today), the day clamps to the chosen month's length, and the
+  // date clamps into `min`/`max`.
   const emit = (part: Part, next: string) => {
     const today = new Date();
     const base = parsed ?? { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate() };
     const merged = { ...base, [part]: Number(next) };
     const day = Math.min(merged.day, daysInMonth(merged.year, merged.month));
-    onChange?.(`${pad(merged.year, 4)}-${pad(merged.month)}-${pad(day)}`);
+    const date = format(merged.year, merged.month, day);
+    onChange?.(lowerValue && date < lowerValue ? lowerValue : upperValue && date > upperValue ? upperValue : date);
   };
 
   return (

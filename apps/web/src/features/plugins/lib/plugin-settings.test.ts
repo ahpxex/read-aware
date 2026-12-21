@@ -121,6 +121,105 @@ describe("time settings fields", () => {
   });
 });
 
+describe("date, multiChoice and maxLength settings fields (views 1.15)", () => {
+  const base = {
+    id: "views-115-test",
+    name: "Views 1.15 Test",
+    version: "1.0.0",
+    schemaVersion: 1,
+    requires: {},
+    settings: [
+      { kind: "date", id: "since", label: "Since", value: "2027-01-01", min: "2026-01-01", max: "2027-12-31" },
+      {
+        kind: "multiChoice",
+        id: "days",
+        label: "Days",
+        value: ["mon"],
+        options: [
+          { value: "mon", label: "Mon" },
+          { value: "tue", label: "Tue" },
+        ],
+        minSelected: 1,
+      },
+      { kind: "text", id: "title", label: "Title", value: "Daily", maxLength: 8 },
+    ],
+  };
+  const withField = (index: number, patch: Record<string, unknown>) => ({
+    ...base,
+    settings: base.settings.map((field, at) => (at === index ? { ...field, ...patch } : field)),
+  });
+
+  beforeAll(() => initI18n("en"));
+
+  test("valid declarations survive manifest validation", () => {
+    const parsed = parseManifestJson(JSON.stringify(base));
+    expect(parsed.settings).toMatchObject(base.settings);
+  });
+
+  test("malformed declarations are rejected at install", () => {
+    const invalid: Array<[number, Record<string, unknown>, RegExp]> = [
+      [0, { value: "2027-02-30" }, /YYYY-MM-DD/],
+      [0, { min: "01/01/2026" }, /YYYY-MM-DD/],
+      [0, { min: "2028-01-01" }, /min no later than max/],
+      [
+        1,
+        {
+          options: [
+            { value: "mon", label: "Mon" },
+            { value: "mon", label: "Again" },
+          ],
+        },
+        /unique values/,
+      ],
+      [1, { options: undefined }, /unique values/],
+      [1, { value: ["wed"] }, /name declared options/],
+      [1, { value: "mon" }, /name declared options/],
+      [1, { minSelected: 3 }, /minSelected/],
+      [2, { maxLength: 0 }, /maxLength/],
+      [2, { maxLength: 2.5 }, /maxLength/],
+    ];
+    for (const [index, patch, message] of invalid) {
+      expect(() => parseManifestJson(JSON.stringify(withField(index, patch))), JSON.stringify(patch)).toThrow(message);
+    }
+  });
+
+  test("the form prefills from stored values, dropping what no longer fits the field", () => {
+    const manifest = parseManifestJson(JSON.stringify(base));
+    storage.set(
+      "read-aware-plugin.views-115-test.settings",
+      JSON.stringify({ since: "2027-06-15", days: ["tue", "gone", "mon"], title: "Weekly" }),
+    );
+    expect(buildPluginSettingsView(manifest)?.fields.map((field) => "value" in field && field.value)).toEqual([
+      "2027-06-15",
+      ["mon", "tue"],
+      "Weekly",
+    ]);
+    storage.set(
+      "read-aware-plugin.views-115-test.settings",
+      JSON.stringify({ since: "June 15", days: "mon", title: 7 }),
+    );
+    expect(buildPluginSettingsView(manifest)?.fields.map((field) => "value" in field && field.value)).toEqual([
+      "2027-01-01",
+      ["mon"],
+      "Daily",
+    ]);
+  });
+
+  test("the settings page refuses values outside the declaration without writing", async () => {
+    const view = buildPluginSettingsView(parseManifestJson(JSON.stringify(base)))!;
+    expect(await view.onSubmit({ since: "2025-12-31", days: [], title: "Too long!" })).toEqual({
+      fieldErrors: {
+        since: "Choose a date from Jan 1, 2026 to Dec 31, 2027.",
+        days: "Choose at least 1 option.",
+        title: "Use at most 8 characters.",
+      },
+    });
+    expect(readPluginSettingsValues(base.id)).toEqual({});
+    expect(await view.onSubmit({ since: "", days: ["mon", "tue"], title: "Weekly" })).toBeUndefined();
+    expect(readPluginSettingsValues(base.id)).toEqual({ since: "", days: ["mon", "tue"], title: "Weekly" });
+  });
+});
+
 describe("settings access manifest", () => {
   test("accepts exact paths and explicit section groups", () => {
     const parsed = parseManifestJson(

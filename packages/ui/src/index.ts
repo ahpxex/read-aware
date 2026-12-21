@@ -59,6 +59,7 @@ export { DropdownMenu } from "./DropdownMenu";
 export { Popover } from "./Popover";
 export { Palette, PaletteGroup, PaletteOption } from "./Palette";
 export { ChoiceGroup } from "./ChoiceGroup";
+export { CheckboxGroup } from "./CheckboxGroup";
 export { Stepper } from "./Stepper";
 export { Slider } from "./Slider";
 export { SwatchGroup, type SwatchColors } from "./SwatchGroup";

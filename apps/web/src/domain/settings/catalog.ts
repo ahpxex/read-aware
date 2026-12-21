@@ -9,7 +9,12 @@ import type {
 import type { CustomOpenAIApi, ThinkingLevel } from "@read-aware/agent";
 import { LOCALES, LOCALE_LABELS } from "@/i18n/config";
 import { detectInitialLocale } from "@/i18n/detect";
-import { numberSettingViolation } from "./plugin-setting-range";
+import {
+  dateSettingViolation,
+  multiChoiceSettingValue,
+  numberSettingViolation,
+  textLengthViolation,
+} from "./plugin-setting-range";
 import type { AppSettings, AppThemePreference } from "@/features/settings/lib/app-settings";
 import type { AIPreferences } from "@/features/settings/lib/ai-preferences";
 import { AI_FEATURE_KEYS } from "@/features/settings/lib/ai-preferences";
@@ -642,21 +647,40 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
         ? ("enum" as const)
         : field.kind === "number"
           ? ("number" as const)
-          : ("string" as const);
+          : field.kind === "multiChoice"
+            ? ("id-list" as const)
+            : ("string" as const);
   const hasDefault = field.value !== undefined;
+  const helperText = "helperText" in field && field.helperText ? contributionText(field.helperText) : undefined;
+  // Model-facing format notes, in English like every catalog description.
+  const formatNote =
+    field.kind === "time"
+      ? "A time of day as HH:MM (24-hour)."
+      : field.kind === "date"
+        ? `A calendar date as YYYY-MM-DD${
+            field.min && field.max
+              ? `, from ${field.min} to ${field.max}`
+              : field.min
+                ? `, on or after ${field.min}`
+                : field.max
+                  ? `, on or before ${field.max}`
+                  : ""
+          }; "" leaves it unset.`
+        : field.kind === "multiChoice"
+          ? `The selected option values${field.minSelected ? `, at least ${field.minSelected}` : ""}.`
+          : (field.kind === "text" || field.kind === "textarea") && field.maxLength !== undefined
+            ? `At most ${field.maxLength} characters.`
+            : undefined;
+  const description = [helperText, formatNote].filter(Boolean).join(" ");
   return {
     path,
     section: "plugins",
     label: `${contributionText(plugin.pluginName)} — ${fieldLabel}`,
-    ...("helperText" in field && field.helperText
-      ? { description: contributionText(field.helperText) }
-      : field.kind === "time"
-        ? { description: "A time of day as HH:MM (24-hour)." }
-        : {}),
+    ...(description ? { description } : {}),
     kind,
     ...(dynamicSelect ? { dynamicOptions: true } : {}),
     ...(hasDefault ? {} : { nullable: true }),
-    ...(kind === "enum" && "options" in field
+    ...((kind === "enum" || kind === "id-list") && "options" in field
       ? {
           options: field.options.map((choice) => ({
             value: choice.value,
@@ -678,6 +702,33 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
       }
       if (field.kind === "time" && !isTimeOfDay(value)) {
         throw new Error(`${path} must be a time of day as HH:MM (24-hour)`);
+      }
+      if (field.kind === "date") {
+        const violation = dateSettingViolation(field, value);
+        if (violation?.kind === "not-a-date") throw new Error(`${path} must be a calendar date as YYYY-MM-DD or ""`);
+        if (violation?.kind === "out-of-range") {
+          throw new Error(
+            violation.min !== undefined && (value as string) < violation.min
+              ? `${path} must be on or after ${violation.min}`
+              : `${path} must be on or before ${violation.max}`,
+          );
+        }
+      }
+      if (field.kind === "text" || field.kind === "textarea") {
+        const violation = textLengthViolation(field.maxLength, value);
+        if (violation) throw new Error(`${path} must be at most ${violation.maxLength} characters`);
+      }
+      if (field.kind === "multiChoice") {
+        const result = multiChoiceSettingValue(field, value);
+        if (result.ok) return result.value;
+        const { violation } = result;
+        throw new Error(
+          violation.kind === "not-a-list"
+            ? `${path} must be a list of option values`
+            : violation.kind === "unknown"
+              ? `${path}: unknown options ${violation.values.join(", ")} — use values from this path's options`
+              : `${path} needs at least ${violation.minSelected} selected option(s)`,
+        );
       }
       if (kind === "enum") {
         const choices = "options" in field ? field.options.map((choice) => choice.value) : [];
@@ -704,7 +755,7 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
       };
       // null resets an optional field back to unset (the declared default).
       if (value === null) delete current[field.id];
-      else current[field.id] = value as string | number | boolean;
+      else current[field.id] = value as PluginFormValues[string];
       draft.pluginSettings.values = {
         ...draft.pluginSettings.values,
         [plugin.pluginId]: current,

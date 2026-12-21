@@ -16,8 +16,8 @@ import { emitAppEvent } from "@/platform/app-events";
 import { localKV, onLocalKVChange } from "@/platform/local-store";
 import { deletePluginSecret, getPluginSecret, setPluginSecret } from "@/platform/secret-store";
 import { getSettingsOptionsProvider } from "../state/plugin-store";
-import { i18n } from "@/i18n";
-import { numberSettingViolation } from "@/domain/settings/plugin-setting-range";
+import { isCalendarDate } from "@read-aware/core";
+import { pluginFormErrors } from "./plugin-form-validation";
 import type {
   InstalledPlugin,
   PluginFormField,
@@ -64,26 +64,33 @@ export function readPluginSettingsValues(pluginId: string): PluginFormValues {
   }
 }
 
-/** Declared number bounds, enforced here as the settings domain enforces them for the agent. */
-function numberFieldErrors(fields: PluginFormField[], values: PluginFormValues): Record<string, string> | null {
-  const errors: Record<string, string> = {};
-  for (const field of fields) {
-    if (field.kind !== "number") continue;
-    const violation = numberSettingViolation(field, values[field.id]);
-    if (!violation) continue;
-    const { min, max } = field;
-    errors[field.id] = i18n.t(
-      violation.kind === "not-a-number"
-        ? "settings.numberInvalid"
-        : min !== undefined && max !== undefined
-          ? "settings.numberRange"
-          : min !== undefined
-            ? "settings.numberMin"
-            : "settings.numberMax",
-      { ns: "plugins", min, max },
-    );
+/**
+ * A declared field prefilled from the stored settings object. A stored value
+ * of the wrong shape for its field (a hand-edited object, a field whose kind
+ * changed in an update) falls back to the declared default instead of
+ * reaching the control.
+ */
+function prefilledField(field: PluginFormField, value: unknown): PluginFormField {
+  // A secret field carries no value — it lives in the secret store, not in
+  // the settings object, and is never echoed back.
+  if (field.kind === "secret") return { ...field };
+  if (field.kind === "toggle" || field.kind === "checkbox") {
+    return { ...field, value: typeof value === "boolean" ? value : field.value };
   }
-  return Object.keys(errors).length ? errors : null;
+  if (field.kind === "number") {
+    return { ...field, value: typeof value === "number" ? value : field.value };
+  }
+  if (field.kind === "multiChoice") {
+    if (!Array.isArray(value)) return { ...field };
+    // An unknown option in the stored list is dropped, as in a declaration;
+    // too few selections still prefill, so the page shows them and asks for more.
+    const stored = new Set<unknown>(value);
+    return { ...field, value: field.options.map((option) => option.value).filter((option) => stored.has(option)) };
+  }
+  if (field.kind === "date") {
+    return { ...field, value: value === "" || isCalendarDate(value) ? value : field.value };
+  }
+  return { ...field, value: typeof value === "string" ? value : field.value };
 }
 
 /** Build the settings form for a manifest, prefilled with stored values. */
@@ -96,21 +103,11 @@ export function buildPluginSettingsView(manifest: PluginManifest): PluginFormVie
     kind: "form",
     title: pluginDisplayName(manifest),
     submitMode: "change",
-    fields: fields.map((field) => {
-      // A secret field carries no value — it lives in the secret store, not
-      // in the settings object, and is never echoed back.
-      if (field.kind === "secret") return { ...field };
-      const value = stored[field.id];
-      if (field.kind === "toggle" || field.kind === "checkbox") {
-        return { ...field, value: typeof value === "boolean" ? value : field.value };
-      }
-      if (field.kind === "number") {
-        return { ...field, value: typeof value === "number" ? value : field.value };
-      }
-      return { ...field, value: typeof value === "string" ? value : field.value };
-    }),
+    fields: fields.map((field) => prefilledField(field, stored[field.id])),
     onSubmit: (values) => {
-      const fieldErrors = numberFieldErrors(fields, values);
+      // The form checked these before calling; checking again here keeps the
+      // settings object within its declaration whoever calls this write.
+      const fieldErrors = pluginFormErrors(fields, values);
       if (fieldErrors) return { fieldErrors };
       const origin = causalActor("user");
       return withPluginDataWrites(

@@ -23,7 +23,7 @@ import type {
   PluginText,
   PluginView,
 } from "./plugin-types";
-import { isTimeOfDay } from "@read-aware/core";
+import { isCalendarDate, isTimeOfDay } from "@read-aware/core";
 import { bindPluginImageOwner } from "./plugin-image-owner";
 
 const MAX_DEPTH = 6;
@@ -35,6 +35,8 @@ const MAX_LIST_ITEMS = 50_000;
 const MAX_TABLE_COLUMNS = 16;
 const MAX_TABLE_ROWS = 200;
 const MAX_FORM_FIELDS = 40;
+/** A multiChoice field renders every option as a checkbox, so its list stays short. */
+const MAX_MULTI_CHOICE_OPTIONS = 100;
 const MAX_ACTIONS = 20;
 const MAX_DETAIL_CONTROLS = 8;
 const MAX_CONTROL_OPTIONS = 30;
@@ -494,6 +496,23 @@ function normalizeVisibleWhen(
   return { field, equals: values };
 }
 
+/** A text field's declared length limit: a positive safe integer, in UTF-16 code units. */
+function normalizeMaxLength(value: unknown, context: string): number | undefined {
+  if (value == null) return undefined;
+  const maxLength = finiteNumber(value, context);
+  if (!Number.isSafeInteger(maxLength) || maxLength < 1) {
+    throw new PluginViewError(`${context} must be a positive safe integer`);
+  }
+  return maxLength;
+}
+
+/** A declared date bound: absent, or a real `YYYY-MM-DD` date. */
+function calendarDate(value: unknown, context: string): string | undefined {
+  if (value == null) return undefined;
+  if (!isCalendarDate(value)) throw new PluginViewError(`${context} must be a YYYY-MM-DD date`);
+  return value;
+}
+
 function normalizeFormField(input: unknown, context: string): PluginFormField {
   const value = record(input, context);
   const kind = string(value.kind, `${context}.kind`);
@@ -503,6 +522,7 @@ function normalizeFormField(input: unknown, context: string): PluginFormField {
   const base = visibleWhen ? { visibleWhen } : {};
 
   if (kind === "text") {
+    const maxLength = normalizeMaxLength(value.maxLength, `${context}.maxLength`);
     return {
       ...base,
       kind,
@@ -512,6 +532,67 @@ function normalizeFormField(input: unknown, context: string): PluginFormField {
       placeholder: pluginText(value.placeholder, `${context}.placeholder`, true),
       helperText: pluginText(value.helperText, `${context}.helperText`, true),
       inputMode: oneOf(value.inputMode, ["text", "email", "url", "password"] as const, "text", `${context}.inputMode`),
+      ...(maxLength === undefined ? {} : { maxLength }),
+    };
+  }
+  if (kind === "date") {
+    const declared = string(value.value, `${context}.value`, true);
+    const min = calendarDate(value.min, `${context}.min`);
+    const max = calendarDate(value.max, `${context}.max`);
+    if (min !== undefined && max !== undefined && min > max) {
+      throw new PluginViewError(`${context}.min must not be later than ${context}.max`);
+    }
+    return {
+      ...base,
+      kind,
+      id,
+      label,
+      // As with `time`, a junk date renders unset instead of failing the view.
+      // A real date outside min/max is kept: the user sees it and the submit
+      // reports the range, rather than the field silently forgetting it.
+      value: isCalendarDate(declared) ? declared : undefined,
+      helperText: pluginText(value.helperText, `${context}.helperText`, true),
+      ...(min === undefined ? {} : { min }),
+      ...(max === undefined ? {} : { max }),
+    };
+  }
+  if (kind === "multiChoice") {
+    const seen = new Set<string>();
+    const options = array(value.options, `${context}.options`, MAX_MULTI_CHOICE_OPTIONS).map((option, index) => {
+      const entry = record(option, `${context}.options[${index}]`);
+      const optionValue = string(entry.value, `${context}.options[${index}].value`)!;
+      if (seen.has(optionValue)) {
+        throw new PluginViewError(`${context}.options[${index}].value must be unique`);
+      }
+      seen.add(optionValue);
+      return { value: optionValue, label: pluginText(entry.label, `${context}.options[${index}].label`) };
+    });
+    let minSelected: number | undefined;
+    if (value.minSelected != null) {
+      minSelected = finiteNumber(value.minSelected, `${context}.minSelected`);
+      if (!Number.isSafeInteger(minSelected) || minSelected < 0 || minSelected > options.length) {
+        throw new PluginViewError(`${context}.minSelected must be an integer from 0 to the option count`);
+      }
+    }
+    // Declared selections keep option order, each once; values naming no
+    // option are dropped, as a junk time or date is.
+    const declared =
+      value.value == null
+        ? undefined
+        : new Set(
+            array(value.value, `${context}.value`, MAX_MULTI_CHOICE_OPTIONS).map(
+              (entry, index) => string(entry, `${context}.value[${index}]`)!,
+            ),
+          );
+    return {
+      ...base,
+      kind,
+      id,
+      label,
+      value: declared && options.map((option) => option.value).filter((option) => declared.has(option)),
+      options,
+      helperText: pluginText(value.helperText, `${context}.helperText`, true),
+      ...(minSelected === undefined ? {} : { minSelected }),
     };
   }
   if (kind === "time") {
@@ -531,6 +612,7 @@ function normalizeFormField(input: unknown, context: string): PluginFormField {
   }
   if (kind === "textarea") {
     const rows = value.rows == null ? undefined : finiteNumber(value.rows, `${context}.rows`);
+    const maxLength = normalizeMaxLength(value.maxLength, `${context}.maxLength`);
     return {
       ...base,
       kind,
@@ -540,6 +622,7 @@ function normalizeFormField(input: unknown, context: string): PluginFormField {
       placeholder: pluginText(value.placeholder, `${context}.placeholder`, true),
       helperText: pluginText(value.helperText, `${context}.helperText`, true),
       rows: rows == null ? undefined : Math.min(20, Math.max(2, Math.floor(rows))),
+      ...(maxLength === undefined ? {} : { maxLength }),
     };
   }
   if (kind === "number") {

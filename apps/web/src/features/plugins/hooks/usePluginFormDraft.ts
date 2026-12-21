@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { useReactiveSetting } from "@/hooks/useReactiveSetting";
 import type { PluginFormValues, PluginFormView } from "../lib/plugin-types";
 import { PluginFormDraft, type PluginFormDrafts } from "../lib/plugin-form-drafts";
+import { pluginFormErrors } from "../lib/plugin-form-validation";
 import type { PluginResultRunner } from "../components/plugin-view-types";
 
 export const PluginFormDraftContext = createContext<PluginFormDrafts | null>(null);
@@ -57,7 +58,11 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
     revision: saveRevision,
     enabled: reactive && !locked,
     persist: (next) => {
-      setValidation(null);
+      // Declared constraints hold before the plugin sees a value: a write-
+      // through form shows the error and writes nothing until it is fixed.
+      const invalid = pluginFormErrors(view.fields, next);
+      setValidation(invalid && { values: next, errors: invalid });
+      if (invalid) return;
       void onResult(() => view.onSubmit({ ...next }), { background: true }).then((result) => {
         if (result?.fieldErrors && draft.getSnapshot() === next)
           setValidation({ values: next, errors: result.fieldErrors });
@@ -71,7 +76,7 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
     if (wasLocked.current && !locked) flush();
     wasLocked.current = locked;
   }, [locked, flush]);
-  const updateValue = (id: string, value: string | boolean | number) => {
+  const updateValue = (id: string, value: PluginFormValues[string]) => {
     draft.update(id, value);
     setValidation((current) => {
       if (!current || !Object.hasOwn(current.errors, id)) return current;
@@ -87,8 +92,10 @@ export function usePluginFormDraft(view: PluginFormView, onResult: PluginResultR
       flush();
       return;
     }
-    setValidation(null);
     const next = draft.getSnapshot();
+    const invalid = pluginFormErrors(view.fields, next);
+    setValidation(invalid && { values: next, errors: invalid });
+    if (invalid) return;
     void onResult(() => view.onSubmit({ ...next })).then((result) => {
       if (result?.fieldErrors && draft.getSnapshot() === next)
         setValidation({ values: next, errors: result.fieldErrors });

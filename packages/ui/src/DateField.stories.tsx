@@ -39,6 +39,15 @@ export const Unset: Story = {
   render: (args) => <ControlledDateField {...args} />,
 };
 
+/**
+ * `min`/`max` bound the years and leave out the months and days outside them
+ * in the boundary years; a pick that would land outside clamps to the bound.
+ */
+export const Bounded: Story = {
+  args: { label: "Date", value: "2027-03-20", locale: "en-US", min: "2027-03-14", max: "2028-06-30" },
+  render: (args) => <ControlledDateField {...args} />,
+};
+
 export const WithError: Story = {
   args: { label: "Date", value: "2027-01-01", locale: "en-US", minYear: 2027, error: "Pick a day in the future." },
 };

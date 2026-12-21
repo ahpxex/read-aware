@@ -9,6 +9,15 @@ await i18next.use(initReactI18next).init({
   lng: "en",
   ns: ["ui"],
   defaultNS: "ui",
-  resources: { en: { ui: { tabs: "Tabs", progress: "Progress", remove: "Remove {{name}}" } } },
+  resources: {
+    en: {
+      ui: {
+        tabs: "Tabs",
+        progress: "Progress",
+        remove: "Remove {{name}}",
+        date: { year: "Year", month: "Month", day: "Day" },
+      },
+    },
+  },
   interpolation: { escapeValue: false },
 });

@@ -9,5 +9,21 @@
   "ratingValue_one": "{{count}} звезда",
   "ratingValue_other": "{{count}} звезды",
   "ratingValue_few": "{{count}} звезды",
-  "ratingValue_many": "{{count}} звёзд"
+  "ratingValue_many": "{{count}} звёзд",
+  "date": {
+    "year": "Год",
+    "month": "Месяц",
+    "day": "День"
+  },
+  "validation": {
+    "dateInvalid": "Выберите дату.",
+    "dateRange": "Выберите дату с {{min}} по {{max}}.",
+    "dateMin": "Выберите дату не раньше {{min}}.",
+    "dateMax": "Выберите дату не позже {{max}}.",
+    "choiceUnknown": "Выберите один из предложенных вариантов.",
+    "minSelected_one": "Выберите хотя бы {{count}} вариант.",
+    "minSelected_few": "Выберите хотя бы {{count}} варианта.",
+    "minSelected_many": "Выберите хотя бы {{count}} вариантов.",
+    "minSelected_other": "Выберите хотя бы {{count}} варианта."
+  }
 }

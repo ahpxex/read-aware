@@ -2,7 +2,9 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   Button,
   Checkbox,
+  CheckboxGroup,
   ChoiceGroup,
+  DateField,
   Select,
   SettingsRow,
   Stack,
@@ -12,12 +14,13 @@ import {
   Toggle,
 } from "@read-aware/ui";
 import { PluginFormLockContext, usePluginFormDraft } from "../hooks/usePluginFormDraft";
-import { useTranslation } from "@/i18n";
+import { useLocale, useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
 import { usePluginFieldOptions } from "../hooks/usePluginFieldOptions";
 import { contributionText } from "@/i18n/plugin-text";
 import { pluginFormFieldLayout } from "../lib/plugin-view-layout";
+import { pluginFormFieldVisible } from "../lib/plugin-form-validation";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import type { PluginFormField, PluginFormValues, PluginFormView } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
@@ -29,18 +32,6 @@ type PluginFormViewBodyProps = {
   busy: boolean;
   onResult: PluginResultRunner;
 };
-
-/**
- * `visibleWhen` gates rendering only: hidden fields keep their values in the
- * form state and in the persisted object, which is what lets one settings
- * object hold a value set per variant (e.g. one voice per TTS provider).
- */
-function fieldVisible(field: PluginFormField, values: PluginFormValues): boolean {
-  if (!field.visibleWhen) return true;
-  const actual = values[field.visibleWhen.field];
-  const expected = Array.isArray(field.visibleWhen.equals) ? field.visibleWhen.equals : [field.visibleWhen.equals];
-  return expected.some((entry) => actual === entry || String(actual) === entry);
-}
 
 type SecretFieldProps = {
   field: Extract<PluginFormField, { kind: "secret" }>;
@@ -301,11 +292,12 @@ function rowDescription(helper: string | undefined, error: string | undefined) {
 
 export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyProps) {
   const { t } = useTranslation("plugins");
+  const locale = useLocale();
   const { values, errors, updateValue, submit, flush, reactive, locked } = usePluginFormDraft(view, onResult);
   // Bumped when a secret field writes/clears, so state that depends on
   // stored credentials (dynamic option lists) knows to re-resolve.
   const [secretsRevision, setSecretsRevision] = useState(0);
-  const visibleFields = view.fields.filter((field) => fieldVisible(field, values));
+  const visibleFields = view.fields.filter((field) => pluginFormFieldVisible(field, values));
 
   /** A short value: the app's settings row, label left and control trailing. */
   const rowField = (field: PluginFormField) => {
@@ -375,6 +367,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           placeholder={field.placeholder && contributionText(field.placeholder)}
           helperText={field.helperText && contributionText(field.helperText)}
           error={errors[field.id]}
+          maxLength={field.maxLength}
           value={String(values[field.id] ?? "")}
           onChange={(event) => updateValue(field.id, event.target.value)}
           onBlur={reactive ? flush : undefined}
@@ -388,6 +381,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           placeholder={field.placeholder && contributionText(field.placeholder)}
           helperText={field.helperText && contributionText(field.helperText)}
           rows={field.rows ?? 4}
+          maxLength={field.maxLength}
           error={errors[field.id]}
           value={String(values[field.id] ?? "")}
           onChange={(event) => updateValue(field.id, event.target.value)}
@@ -409,6 +403,39 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
             updateValue(field.id, value);
             if (reactive) flush();
           }}
+        />
+      );
+    }
+    if (field.kind === "date") {
+      return (
+        <DateField
+          label={contributionText(field.label)}
+          helperText={field.helperText && contributionText(field.helperText)}
+          error={errors[field.id]}
+          locale={locale}
+          min={field.min}
+          max={field.max}
+          value={String(values[field.id] ?? "")}
+          onChange={(value) => {
+            updateValue(field.id, value);
+            if (reactive) flush();
+          }}
+        />
+      );
+    }
+    if (field.kind === "multiChoice") {
+      const selected = values[field.id];
+      return (
+        <CheckboxGroup
+          label={contributionText(field.label)}
+          helperText={field.helperText && contributionText(field.helperText)}
+          error={errors[field.id]}
+          options={field.options.map((option) => ({
+            value: option.value,
+            label: contributionText(option.label),
+          }))}
+          value={Array.isArray(selected) ? selected : []}
+          onChange={(value) => updateValue(field.id, value)}
         />
       );
     }

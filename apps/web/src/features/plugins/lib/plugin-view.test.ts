@@ -489,3 +489,102 @@ describe("container size and section actions (views 1.13)", () => {
     }
   });
 });
+
+describe("date, multiChoice and maxLength form fields (views 1.15)", () => {
+  const formFields = (fields: unknown[]) =>
+    (normalizePluginView({ kind: "form", fields, onSubmit: () => ({}) }) as { fields: Record<string, unknown>[] })
+      .fields;
+  const rejects = (field: Record<string, unknown>, message: RegExp) =>
+    expect(() => normalizePluginView({ kind: "form", fields: [field], onSubmit: () => ({}) })).toThrow(message);
+
+  test("a date keeps a real YYYY-MM-DD value and its bounds, and drops a junk value", () => {
+    const fields = formFields([
+      { kind: "date", id: "on", label: "On", value: "2027-03-14", min: "2027-01-01", max: "2027-12-31" },
+      { kind: "date", id: "feb", label: "Feb", value: "2027-02-29" },
+      { kind: "date", id: "us", label: "US", value: "03/14/2027" },
+      // Outside its bounds but real: kept, so the user sees it and the submit reports the range.
+      { kind: "date", id: "past", label: "Past", value: "2026-12-01", min: "2027-01-01" },
+    ]);
+    expect(fields[0]).toEqual({
+      kind: "date",
+      id: "on",
+      label: "On",
+      value: "2027-03-14",
+      min: "2027-01-01",
+      max: "2027-12-31",
+      helperText: undefined,
+    });
+    expect(fields[1].value).toBeUndefined();
+    expect(fields[2].value).toBeUndefined();
+    expect(fields[3].value).toBe("2026-12-01");
+  });
+
+  test("date bounds must be real dates in order", () => {
+    rejects({ kind: "date", id: "d", label: "D", min: "2027-02-30" }, /min must be a YYYY-MM-DD date/);
+    rejects({ kind: "date", id: "d", label: "D", max: 20271231 }, /max must be a YYYY-MM-DD date/);
+    rejects({ kind: "date", id: "d", label: "D", min: "2027-06-01", max: "2027-05-31" }, /min must not be later/);
+  });
+
+  test("a multiChoice selection keeps option order, each value once, and drops unknown values", () => {
+    const [field] = formFields([
+      {
+        kind: "multiChoice",
+        id: "days",
+        label: "Days",
+        value: ["fri", "mon", "sun", "fri", "someday"],
+        options: [
+          { value: "mon", label: "Mon" },
+          { value: "wed", label: { default: "Wed", translations: { de: "Mi" } } },
+          { value: "fri", label: "Fri" },
+          { value: "sun", label: "Sun" },
+        ],
+        minSelected: 1,
+        helperText: "Pick the days it rings.",
+      },
+    ]);
+    expect(field).toMatchObject({
+      kind: "multiChoice",
+      value: ["mon", "fri", "sun"],
+      minSelected: 1,
+      helperText: "Pick the days it rings.",
+    });
+    expect((field.options as unknown[])[1]).toEqual({
+      value: "wed",
+      label: { default: "Wed", translations: { de: "Mi" } },
+    });
+    // No declared selection stays undefined; the draft starts it empty.
+    expect(formFields([{ kind: "multiChoice", id: "m", label: "M", options: [] }])[0].value).toBeUndefined();
+  });
+
+  test("a multiChoice declaration rejects duplicate options, a non-list value and an impossible minimum", () => {
+    const options = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    rejects(
+      { kind: "multiChoice", id: "m", label: "M", options: [...options, { value: "a", label: "A again" }] },
+      /unique/,
+    );
+    rejects({ kind: "multiChoice", id: "m", label: "M", options, value: "a" }, /value must be an array/);
+    rejects({ kind: "multiChoice", id: "m", label: "M", options, value: ["a", 1] }, /value\[1\] must be a string/);
+    for (const minSelected of [-1, 1.5, 3, "1"]) {
+      rejects({ kind: "multiChoice", id: "m", label: "M", options, minSelected }, /minSelected/);
+    }
+    expect(formFields([{ kind: "multiChoice", id: "m", label: "M", options, minSelected: 2 }])[0].minSelected).toBe(2);
+  });
+
+  test("text and textarea carry a positive integer maxLength, and a longer declared value is kept for the submit to report", () => {
+    const fields = formFields([
+      { kind: "text", id: "title", label: "Title", value: "Read", maxLength: 80 },
+      { kind: "textarea", id: "note", label: "Note", value: "Too long", maxLength: 3 },
+      { kind: "text", id: "free", label: "Free" },
+    ]);
+    expect(fields[0].maxLength).toBe(80);
+    expect(fields[1]).toMatchObject({ maxLength: 3, value: "Too long" });
+    expect("maxLength" in fields[2]).toBe(false);
+    for (const maxLength of [0, -5, 2.5, Number.POSITIVE_INFINITY, "80"]) {
+      rejects({ kind: "text", id: "t", label: "T", maxLength }, /maxLength/);
+      rejects({ kind: "textarea", id: "t", label: "T", maxLength }, /maxLength/);
+    }
+  });
+});

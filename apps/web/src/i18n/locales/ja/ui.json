@@ -7,5 +7,19 @@
   "remove": "{{name}}を削除",
   "ratingNone": "未評価",
   "ratingValue_one": "星 {{count}}",
-  "ratingValue_other": "星 {{count}}"
+  "ratingValue_other": "星 {{count}}",
+  "date": {
+    "year": "年",
+    "month": "月",
+    "day": "日"
+  },
+  "validation": {
+    "dateInvalid": "日付を選択してください。",
+    "dateRange": "{{min}}〜{{max}} の日付を選択してください。",
+    "dateMin": "{{min}} 以降の日付を選択してください。",
+    "dateMax": "{{max}} 以前の日付を選択してください。",
+    "choiceUnknown": "一覧の選択肢から選んでください。",
+    "minSelected_one": "少なくとも {{count}} 個選択してください。",
+    "minSelected_other": "少なくとも {{count}} 個選択してください。"
+  }
 }

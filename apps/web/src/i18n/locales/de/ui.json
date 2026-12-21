@@ -7,5 +7,19 @@
   "remove": "{{name}} entfernen",
   "ratingNone": "Nicht bewertet",
   "ratingValue_one": "{{count}} Stern",
-  "ratingValue_other": "{{count}} Sterne"
+  "ratingValue_other": "{{count}} Sterne",
+  "date": {
+    "year": "Jahr",
+    "month": "Monat",
+    "day": "Tag"
+  },
+  "validation": {
+    "dateInvalid": "Wähle ein Datum.",
+    "dateRange": "Wähle ein Datum zwischen {{min}} und {{max}}.",
+    "dateMin": "Wähle ein Datum ab {{min}}.",
+    "dateMax": "Wähle ein Datum bis {{max}}.",
+    "choiceUnknown": "Wähle eine der aufgeführten Optionen.",
+    "minSelected_one": "Wähle mindestens {{count}} Option.",
+    "minSelected_other": "Wähle mindestens {{count}} Optionen."
+  }
 }

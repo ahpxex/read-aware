@@ -41,7 +41,9 @@ export function pluginOptionSource(path: string, networkAllowed: boolean) {
     if (
       typeof value !== "string" &&
       typeof value !== "boolean" &&
-      !(typeof value === "number" && Number.isFinite(value))
+      !(typeof value === "number" && Number.isFinite(value)) &&
+      // A multiChoice selection (Views 1.15).
+      !(Array.isArray(value) && value.every((entry) => typeof entry === "string"))
     ) {
       throw new AppError("db/error", "Invalid saved plugin setting value");
     }

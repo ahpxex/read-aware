@@ -11,6 +11,7 @@ import {
   normalizePluginServices,
   parsePluginNetworkAccess,
   usesSubdomainOrigins,
+  isCalendarDate,
   isTimeOfDay,
 } from "@read-aware/core";
 import { intersects, validRange } from "semver";
@@ -238,7 +239,19 @@ export function validateManifest(raw: unknown): PluginManifest {
     if (!Array.isArray(record.settings)) {
       throw new PluginManifestError("manifest.settings must be an array of fields");
     }
-    const kinds = new Set(["text", "textarea", "number", "time", "select", "toggle", "checkbox", "choice", "secret"]);
+    const kinds = new Set([
+      "text",
+      "textarea",
+      "number",
+      "time",
+      "date",
+      "select",
+      "toggle",
+      "checkbox",
+      "choice",
+      "multiChoice",
+      "secret",
+    ]);
     // A secret field's id doubles as its ctx.secrets key.
     const SECRET_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
     // Field copy is PluginText: a plain string or a localized bundle.
@@ -261,6 +274,45 @@ export function validateManifest(raw: unknown): PluginManifest {
       }
       if (field.kind === "time" && field.value != null && !isTimeOfDay(field.value)) {
         throw new PluginManifestError("manifest.settings time fields need a 24-hour HH:MM value");
+      }
+      if (field.kind === "date") {
+        const { value, min, max } = field;
+        if ([value, min, max].some((entry) => entry != null && !isCalendarDate(entry))) {
+          throw new PluginManifestError("manifest.settings date fields need YYYY-MM-DD value, min and max");
+        }
+        if (isCalendarDate(min) && isCalendarDate(max) && min > max) {
+          throw new PluginManifestError("manifest.settings date fields need min no later than max");
+        }
+      }
+      if (
+        (field.kind === "text" || field.kind === "textarea") &&
+        field.maxLength != null &&
+        (!Number.isSafeInteger(field.maxLength) || (field.maxLength as number) < 1)
+      ) {
+        throw new PluginManifestError("manifest.settings maxLength must be a positive integer");
+      }
+      if (field.kind === "multiChoice") {
+        const options = field.options;
+        const values = Array.isArray(options)
+          ? options.map((option) => (option as { value?: unknown } | null)?.value)
+          : null;
+        if (!values || values.some((value) => typeof value !== "string") || new Set(values).size !== values.length) {
+          throw new PluginManifestError("manifest.settings multiChoice fields need options with unique values");
+        }
+        if (
+          field.value != null &&
+          (!Array.isArray(field.value) || field.value.some((value) => !values.includes(value)))
+        ) {
+          throw new PluginManifestError("manifest.settings multiChoice values must name declared options");
+        }
+        if (
+          field.minSelected != null &&
+          (!Number.isSafeInteger(field.minSelected) ||
+            (field.minSelected as number) < 0 ||
+            (field.minSelected as number) > values.length)
+        ) {
+          throw new PluginManifestError("manifest.settings minSelected must be an integer from 0 to the option count");
+        }
       }
       if (field.kind === "secret" && !SECRET_ID.test(String(field.id))) {
         throw new PluginManifestError(

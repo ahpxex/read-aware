@@ -832,10 +832,17 @@ export type PluginEditorView = {
  * real credentials belong in `ctx.services.secrets`, not in settings at all.
  *
  * `visibleWhen` renders the field only while another field of the same form
- * holds one of the given values (compared as strings). Hidden fields keep
+ * holds one of the given values (compared as strings; a `multiChoice` field
+ * matches while its selection includes one of them). Hidden fields keep
  * their stored values — this is how one settings object carries a value set
  * per variant (e.g. one voice per TTS provider) without the variants
  * overwriting each other.
+ *
+ * Declared constraints — `number` bounds, `date` bounds, `maxLength`,
+ * `minSelected` — are enforced by the host before `onSubmit` runs (Views
+ * 1.15): a violation stays on the form as a field error and the plugin never
+ * sees the values. Only fields that are visible when the form submits are
+ * checked; a hidden field keeps whatever it holds.
  *
  * Every user-visible string on a field (`label`, `helperText`,
  * `placeholder`, `description`, option labels) is a `PluginText`: a plain
@@ -859,6 +866,13 @@ export type PluginFormField = PluginFormFieldBase &
         placeholder?: PluginText;
         helperText?: PluginText;
         inputMode?: "text" | "email" | "url" | "password";
+        /**
+         * Longest accepted value in UTF-16 code units, a positive integer
+         * (Views 1.15). The input stops typing there; a longer value — a
+         * stored one, or an agent write — is a field error on every write
+         * path, never silently truncated.
+         */
+        maxLength?: number;
       }
     | {
         kind: "textarea";
@@ -868,6 +882,30 @@ export type PluginFormField = PluginFormFieldBase &
         placeholder?: PluginText;
         helperText?: PluginText;
         rows?: number;
+        /** As on `text` (Views 1.15). */
+        maxLength?: number;
+      }
+    | {
+        /**
+         * A calendar date (Views 1.15), rendered as three host-owned dropdowns
+         * (year, month, day) in the order the app language writes a date —
+         * never a typed date, for the reasons `time` gives. The stored value
+         * is always `YYYY-MM-DD`: a civil date with no time zone (pair it
+         * with a `time` field for a moment); an unset field is `""`.
+         */
+        kind: "date";
+        id: string;
+        label: PluginText;
+        /** `YYYY-MM-DD`. A value that is not a real date renders unset. */
+        value?: string;
+        helperText?: PluginText;
+        /**
+         * Earliest and latest acceptable dates, `YYYY-MM-DD`, inclusive. The
+         * control offers only the years between them and keeps a pick inside
+         * them; a set value outside them is a field error on every write path.
+         */
+        min?: string;
+        max?: string;
       }
     | {
         /**
@@ -972,9 +1010,36 @@ export type PluginFormField = PluginFormFieldBase &
         value?: string;
         options: { value: string; label: PluginText; icon?: string }[];
       }
+    | {
+        /**
+         * Several options at once (Views 1.15) — weekdays, tags to include —
+         * rendered as one labelled group of checkboxes. `choice` is its
+         * single-pick sibling. The stored value is a `string[]` of option
+         * values, always in the declared option order and without
+         * duplicates; a value that names no option is dropped from a
+         * declaration and rejected from a write.
+         */
+        kind: "multiChoice";
+        id: string;
+        label: PluginText;
+        value?: string[];
+        /** Option values must be unique. */
+        options: PluginSelectOption[];
+        helperText?: PluginText;
+        /**
+         * Fewest options that must stay selected, 0 to the option count;
+         * fewer is a field error on submit and on every other write path.
+         */
+        minSelected?: number;
+      }
   );
 
-export type PluginFormValues = Record<string, string | boolean | number>;
+/**
+ * A form's values keyed by field id: strings (text, textarea, time, date,
+ * select, choice), numbers, booleans (toggle, checkbox), and string lists
+ * (multiChoice, since Views 1.15).
+ */
+export type PluginFormValues = Record<string, string | boolean | number | string[]>;
 
 /**
  * Ordinary field drafts survive push/back within one host view session.

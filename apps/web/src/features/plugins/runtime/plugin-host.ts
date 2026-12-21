@@ -879,28 +879,38 @@ async function commitDisabledReplacement(
 /**
  * Remove the plugin's files. Its KV storage is deliberately kept (settings
  * survive a reinstall); its DOCUMENT collections are wiped — documents'
- * declared lifecycle is the plugin's own.
+ * declared lifecycle is the plugin's own. Until its files are removed nothing
+ * is uninstalled: a failure before that starts a plugin that was on again.
  */
 export async function uninstallPlugin(id: string, origin: DomainActor = "user"): Promise<void> {
   origin = causalActor(origin);
   assertBookAccessNotChanging(id);
   const target = getInstalled().find((entry) => entry.manifest.id === id);
   if (target?.builtin) throw new Error(`"${id}" is a built-in plugin`);
-  await withPluginDataUpdate(id, async () => {
-    await deactivatePlugin(id, origin);
-    await clearPluginScheduleState(id);
-    await uninstallPluginFiles(id);
-    await pluginDocsClear(id).catch((error) => {
-      log.error(`private data wipe for "${id}" failed`, error);
-      throw error;
+  let filesRemoved = false;
+  try {
+    await withPluginDataUpdate(id, async () => {
+      await deactivatePlugin(id, origin);
+      await clearPluginScheduleState(id);
+      await uninstallPluginFiles(id);
+      filesRemoved = true;
+      await pluginDocsClear(id).catch((error) => {
+        log.error(`private data wipe for "${id}" failed`, error);
+        throw error;
+      });
+      forgetPluginEnabled(id, origin);
+      forgetPluginInstallSource(id, origin);
+      await forgetPluginSettingsPin(id, origin);
+      await forgetPluginBookAccess(id, origin);
+      setInstalledPlugins(
+        getInstalled().filter((entry) => entry.manifest.id !== id),
+        origin,
+      );
     });
-    forgetPluginEnabled(id, origin);
-    forgetPluginInstallSource(id, origin);
-    await forgetPluginSettingsPin(id, origin);
-    await forgetPluginBookAccess(id, origin);
-    setInstalledPlugins(
-      getInstalled().filter((entry) => entry.manifest.id !== id),
-      origin,
-    );
-  });
+  } catch (error) {
+    const current = getInstalled().find((entry) => entry.manifest.id === id);
+    // After the data update the removal held, so the restart can take its own.
+    if (!filesRemoved && current?.enabled) await activatePlugin(current.manifest, origin);
+    throw error;
+  }
 }

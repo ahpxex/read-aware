@@ -228,7 +228,8 @@
     "ownSettingsOff": "Aktivieren Sie {{name}}, um seine Einstellungen zu ändern.",
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",
-    "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll."
+    "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll.",
+    "uninstallFailedTitle": "{{name}} konnte nicht deinstalliert werden"
   },
   "runtime": {
     "actionFailed": "Dieses Plugin hatte ein Problem. Details stehen im App-Protokoll."

@@ -228,7 +228,8 @@
     "ownSettingsOff": "設定を変更するには {{name}} を有効にしてください。",
     "builtin": "内蔵",
     "installFailedManifest": "このファイルは有効なプラグインパッケージではありません。",
-    "uninstallFailed": "アンインストールに失敗しました。詳細はアプリのログに記録されています。"
+    "uninstallFailed": "アンインストールに失敗しました。詳細はアプリのログに記録されています。",
+    "uninstallFailedTitle": "{{name}} をアンインストールできませんでした"
   },
   "runtime": {
     "actionFailed": "このプラグインで問題が発生しました。詳細はアプリのログに記録されています。"

@@ -228,7 +228,8 @@
     "ownSettingsOff": "啟用 {{name}} 後才能修改它的設定。",
     "builtin": "內建",
     "installFailedManifest": "這個檔案不是有效的外掛套件。",
-    "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。"
+    "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。",
+    "uninstallFailedTitle": "無法解除安裝 {{name}}"
   },
   "runtime": {
     "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"

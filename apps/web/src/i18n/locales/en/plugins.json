@@ -233,7 +233,8 @@
     "ownSettingsOff": "Turn {{name}} on to change its settings.",
     "builtin": "Built-in",
     "installFailedManifest": "This file isn't a valid plugin package.",
-    "uninstallFailed": "Uninstall failed. Details are in the app log."
+    "uninstallFailed": "Uninstall failed. Details are in the app log.",
+    "uninstallFailedTitle": "Couldn't uninstall {{name}}"
   },
   "runtime": {
     "actionFailed": "This plugin ran into a problem. Details are in the app log."

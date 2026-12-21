@@ -228,7 +228,8 @@
     "ownSettingsOff": "Activa {{name}} para cambiar sus ajustes.",
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",
-    "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación."
+    "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación.",
+    "uninstallFailedTitle": "No se pudo desinstalar {{name}}"
   },
   "runtime": {
     "actionFailed": "Este plugin tuvo un problema. Los detalles están en el registro de la aplicación."

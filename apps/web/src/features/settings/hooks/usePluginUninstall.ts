@@ -35,6 +35,7 @@ export function usePluginUninstall() {
     } catch (error) {
       log.error("plugin uninstall failed", error);
       toast({
+        title: t("settings.uninstallFailedTitle", { name: contributionText(target.name) }),
         description: describeError(error, { fallback: t("settings.uninstallFailed") }).body,
         variant: "destructive",
       });

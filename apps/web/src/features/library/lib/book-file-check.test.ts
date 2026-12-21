@@ -1,17 +1,16 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { MAX_BOOK_FILE_CHECK } from "@read-aware/core";
 import type { LibraryBook } from "./library-types";
 import type { RemoteBlobPresence } from "@/platform/sync/sync-scheduler";
 import { checkBookFiles } from "./book-file-check";
 
-const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
-beforeAll(() => {
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { __TAURI_INTERNALS__: {} } });
+// In the desktop shell; the shelf and the backend are the check's own seams, so nothing native is asked.
+let native: NativeShell;
+beforeEach(() => {
+  native = installNativeShell();
 });
-afterAll(() => {
-  if (previous) Object.defineProperty(globalThis, "window", previous);
-  else delete (globalThis as { window?: unknown }).window;
-});
+afterEach(() => native.restore());
 
 const book = (id: string, extra: Partial<LibraryBook> = {}) =>
   ({ id, title: id, format: "epub", fileLocal: false, ...extra }) as LibraryBook;

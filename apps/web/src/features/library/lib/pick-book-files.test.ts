@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import * as dialog from "@/platform/native-dialog";
 import type { TFunction } from "i18next";
 import * as environment from "@/platform/environment";
-import * as ipc from "@/platform/ipc";
 import {
   BOOK_FILE_ACCEPT,
   BOOK_FILE_EXTENSIONS,
@@ -13,14 +13,19 @@ import {
 
 const t = ((key: string) => key) as unknown as TFunction<"shelf">;
 const spies: { mockRestore(): void }[] = [];
+let native: NativeShell;
 
 function track<T extends { mockRestore(): void }>(spy: T): T {
   spies.push(spy);
   return spy;
 }
 
+beforeEach(() => {
+  native = installNativeShell();
+});
 afterEach(() => {
   while (spies.length > 0) spies.pop()?.mockRestore();
+  native.restore();
 });
 
 describe("pickBookFilesNative", () => {
@@ -28,21 +33,20 @@ describe("pickBookFilesNative", () => {
     track(spyOn(environment, "isAndroid").mockReturnValue(false));
     track(spyOn(environment, "isMacOS").mockReturnValue(true));
     const openSpy = track(spyOn(dialog, "open").mockResolvedValue(null));
-    const invokeSpy = track(
-      spyOn(ipc, "invoke").mockResolvedValue([
-        { path: "/Users/reader/Books/Dune.epub", name: "Dune.epub", size: 4096 },
-        { path: "/Users/reader/Books/Notes.pdf", name: "", size: 1024 },
-      ]),
-    );
+    native.answer("book_files_pick", [
+      { path: "/Users/reader/Books/Dune.epub", name: "Dune.epub", size: 4096 },
+      { path: "/Users/reader/Books/Notes.pdf", name: "", size: 1024 },
+    ]);
 
     const sources = await pickBookFilesNative(t);
 
     expect(openSpy).not.toHaveBeenCalled();
-    expect(invokeSpy).toHaveBeenCalledTimes(1);
-    expect(invokeSpy).toHaveBeenCalledWith("book_files_pick", {
-      title: "importDialog.title",
-      extensions: [...BOOK_FILE_EXTENSIONS],
-    });
+    expect(native.calls).toEqual([
+      {
+        command: "book_files_pick",
+        args: { title: "importDialog.title", extensions: [...BOOK_FILE_EXTENSIONS] },
+      },
+    ]);
     expect(sources).toEqual([
       { kind: "native-path", path: "/Users/reader/Books/Dune.epub", name: "Dune.epub", size: 4096 },
       { kind: "native-path", path: "/Users/reader/Books/Notes.pdf", name: "Notes.pdf", size: 1024 },
@@ -52,7 +56,7 @@ describe("pickBookFilesNative", () => {
   test("macOS cancel returns an empty list", async () => {
     track(spyOn(environment, "isAndroid").mockReturnValue(false));
     track(spyOn(environment, "isMacOS").mockReturnValue(true));
-    track(spyOn(ipc, "invoke").mockResolvedValue(null));
+    native.answer("book_files_pick", null);
 
     expect(await pickBookFilesNative(t)).toEqual([]);
   });
@@ -61,7 +65,7 @@ describe("pickBookFilesNative", () => {
     track(spyOn(environment, "isAndroid").mockReturnValue(false));
     track(spyOn(environment, "isMacOS").mockReturnValue(false));
     const openSpy = track(spyOn(dialog, "open").mockResolvedValue(["C:\\Books\\Dune.epub"]));
-    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(2048));
+    native.answer("book_file_size", 2048);
 
     const sources = await pickBookFilesNative(t);
 
@@ -70,7 +74,7 @@ describe("pickBookFilesNative", () => {
       title: "importDialog.title",
       filters: [{ name: "importDialog.filterName", extensions: [...BOOK_FILE_EXTENSIONS] }],
     });
-    expect(invokeSpy).toHaveBeenCalledWith("book_file_size", { path: "C:\\Books\\Dune.epub" });
+    expect(native.callsTo("book_file_size")).toEqual([{ path: "C:\\Books\\Dune.epub" }]);
     expect(sources).toEqual([{ kind: "native-path", path: "C:\\Books\\Dune.epub", name: "Dune.epub", size: 2048 }]);
   });
 });
@@ -82,40 +86,34 @@ describe("pickBookFilesNative", () => {
  * leaving the import guard locked until the app was killed.)
  */
 describe("pickBookFilesNative on Android", () => {
-  /** Answers book_pick_start/book_pick_poll; `parked(generation)` scripts each poll. */
-  function androidShell(parked: (generation: number, poll: number) => string | null | Error) {
+  /**
+   * Answers book_pick_start/book_pick_poll; `parked(generation)` scripts each
+   * poll, a string thrown being how the bridge fails a poll.
+   */
+  function androidShell(parked: (generation: number, poll: number) => string | null | { thrown: string }) {
     track(spyOn(environment, "isAndroid").mockReturnValue(true));
     const openSpy = track(spyOn(dialog, "open").mockResolvedValue(null));
-    const calls: string[] = [];
     let generation = -1;
     let polls = 0;
-    const invokeSpy = track(
-      spyOn(ipc, "invoke").mockImplementation((async (
-        command: string,
-        args?: { generation?: number; path?: string },
-      ) => {
-        calls.push(command);
-        if (command === "book_pick_start") {
-          generation = args!.generation!;
-          return undefined;
-        }
-        if (command === "book_pick_poll") {
-          const result = parked(generation, ++polls);
-          if (result instanceof Error) throw result;
-          return result;
-        }
-        if (command === "book_file_size") return 777;
-        throw new Error(`unexpected command ${command}`);
-      }) as typeof ipc.invoke),
-    );
-    return { openSpy, invokeSpy, calls };
+    native
+      .answer("book_pick_start", (args: { generation: number }) => {
+        generation = args.generation;
+        return null;
+      })
+      .answer("book_pick_poll", () => {
+        const result = parked(generation, ++polls);
+        if (result !== null && typeof result === "object") throw result.thrown;
+        return result;
+      })
+      .answer("book_file_size", 777);
+    return { openSpy, calls: () => native.calls.map((call) => call.command) };
   }
 
   test("a cancelled pick resolves to an empty list", async () => {
     const shell = androidShell((generation) => `${generation}\n`);
     expect(await pickBookFilesNative(t)).toEqual([]);
     expect(shell.openSpy).not.toHaveBeenCalled();
-    expect(shell.calls).toEqual(["book_pick_start", "book_pick_poll"]);
+    expect(shell.calls()).toEqual(["book_pick_start", "book_pick_poll"]);
   });
 
   test("the parked result is collected after empty polls and a stale pick's leftover", async () => {
@@ -131,7 +129,7 @@ describe("pickBookFilesNative on Android", () => {
       // An older shell parks a bare URI: the name falls back to its last segment, the size to a stat.
       { kind: "native-path", path: "content://media/43", name: "43", size: 777 },
     ]);
-    expect(shell.invokeSpy).toHaveBeenCalledWith("book_file_size", { path: "content://media/43" });
+    expect(native.callsTo("book_file_size")).toEqual([{ path: "content://media/43" }]);
   });
 
   test("a native picker failure or a failed poll rejects instead of leaving the pick pending", async () => {
@@ -139,55 +137,54 @@ describe("pickBookFilesNative on Android", () => {
     await expect(pickBookFilesNative(t)).rejects.toMatchObject({ code: "ui/unavailable" });
     for (const spy of spies.splice(0)) spy.mockRestore();
 
-    const lost = new Error("bridge went away");
-    androidShell(() => lost);
-    await expect(pickBookFilesNative(t)).rejects.toBe(lost);
+    androidShell(() => ({ thrown: "bridge went away" }));
+    await expect(pickBookFilesNative(t)).rejects.toMatchObject({
+      code: "ipc/unknown",
+      command: "book_pick_poll",
+      message: "book_pick_poll: bridge went away",
+    });
   });
 });
 
 describe("focusBookPickerNative", () => {
   test("focuses the active picker on macOS Tauri and ignores IPC errors", async () => {
-    track(spyOn(environment, "isTauri").mockReturnValue(true));
     track(spyOn(environment, "isMacOS").mockReturnValue(true));
-    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
+    native.answer("book_picker_focus", null);
 
     await focusBookPickerNative();
-    expect(invokeSpy).toHaveBeenCalledWith("book_picker_focus");
+    expect(native.callsTo("book_picker_focus")).toHaveLength(1);
 
-    invokeSpy.mockRejectedValueOnce(new Error("picker closed"));
+    native.fail("book_picker_focus", "ui/unavailable", "picker closed");
     await expect(focusBookPickerNative()).resolves.toBeUndefined();
   });
 
   test("does nothing outside macOS Tauri", async () => {
-    track(spyOn(environment, "isTauri").mockReturnValue(true));
     track(spyOn(environment, "isMacOS").mockReturnValue(false));
-    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
 
     await focusBookPickerNative();
-    expect(invokeSpy).not.toHaveBeenCalled();
+    expect(native.calls).toEqual([]);
   });
 });
 
 describe("warmupBookPickerNative", () => {
   test("warms the picker on macOS Tauri and ignores IPC errors", async () => {
-    track(spyOn(environment, "isTauri").mockReturnValue(true));
     track(spyOn(environment, "isMacOS").mockReturnValue(true));
-    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
+    native.answer("book_picker_warmup", null);
 
     await warmupBookPickerNative();
-    expect(invokeSpy).toHaveBeenCalledWith("book_picker_warmup");
+    expect(native.callsTo("book_picker_warmup")).toHaveLength(1);
 
-    invokeSpy.mockRejectedValueOnce(new Error("warmup skipped"));
+    native.fail("book_picker_warmup", "ui/unavailable", "warmup skipped");
     await expect(warmupBookPickerNative()).resolves.toBeUndefined();
   });
 
   test("does nothing outside macOS Tauri", async () => {
+    // A browser tab: the shell stays installed only to see that nothing is asked of it.
     track(spyOn(environment, "isTauri").mockReturnValue(false));
     track(spyOn(environment, "isMacOS").mockReturnValue(true));
-    const invokeSpy = track(spyOn(ipc, "invoke").mockResolvedValue(undefined));
 
     await warmupBookPickerNative();
-    expect(invokeSpy).not.toHaveBeenCalled();
+    expect(native.calls).toEqual([]);
   });
 });
 

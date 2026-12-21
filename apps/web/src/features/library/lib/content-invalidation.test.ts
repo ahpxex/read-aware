@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { localKV, flushLocalKV } from "@/platform/local-store";
 import { bindVirtualBook, resolveContentProvider } from "@/features/plugins/lib/virtual-books";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
@@ -9,24 +10,16 @@ import { readingRuntime } from "@/domain/reading-runtime";
 import { createReaderPort } from "@/features/ai/agent/ports/reader-port";
 
 test("formal plugin invalidation bypasses stale active content and rejects a read invalidated in flight", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
   const bookId = "invalidation-book",
     key = "read-aware-virtual-books";
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string) => {
-          if (command === "library_get_book")
-            return { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
-          if (command === "library_load")
-            return [{ id: bookId, title: "Feed", format: "virtual", coverStatus: "none" }];
-          if (command === "set_kv" || command === "delete_kv") return;
-          throw Error(`Unexpected IPC: ${command}`);
-        },
-      },
-    },
-  });
+  const row = { id: bookId, title: "Feed", format: "virtual", coverStatus: "none" };
+  const native = installNativeShell()
+    .answer("library_get_book", row)
+    .answer("library_load", [row])
+    .answer("set_kv", null)
+    .answer("delete_kv", null)
+    // A promoted plugin resumes its saved jobs; these plugins have none.
+    .answer("durable_job_list", []);
   const saved = localKV.getItem(key);
   const plugin = buildPluginContext(
     {
@@ -121,8 +114,7 @@ test("formal plugin invalidation bypasses stale active content and rejects a rea
     if (saved === null) localKV.removeItem(key);
     else localKV.setItem(key, saved);
     await flushLocalKV();
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   }
 });
 

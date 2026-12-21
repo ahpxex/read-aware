@@ -1,11 +1,10 @@
 import { withDomainBackup } from "@/platform/domain-write-gate";
-import * as ipc from "@/platform/ipc";
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { AppError } from "@read-aware/core";
 import * as library from "./library-db";
 import * as events from "@/platform/domain-events";
 import { pendingImportPlaceholder } from "./book-import";
-import * as environment from "@/platform/environment";
 import { onAppEvent } from "@/platform/app-events";
 import * as parsing from "@/features/reader/lib/parse-book";
 import {
@@ -17,9 +16,14 @@ import {
 } from "./book-enrichment";
 import type { FoliateBook } from "@/features/reader/lib/foliate-engine";
 
+let native: NativeShell;
 const restore: Array<() => void> = [];
+beforeEach(() => {
+  native = installNativeShell();
+});
 afterEach(() => {
   for (const cleanup of restore.splice(0).reverse()) cleanup();
+  native.restore();
 });
 function fixture() {
   const book = pendingImportPlaceholder(
@@ -86,12 +90,11 @@ test("cover preparation may await backup, but file persistence and its verdict d
       return new Blob(["cover"], { type: "image/png" });
     },
   } as unknown as FoliateBook;
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async <T>() => {
+  native.answer("library_put_cover", async () => {
     entered.resolve();
     await release.promise;
-    return { coverBlobKey: `cover:${f.book.id}` } as T;
+    return { coverBlobKey: `cover:${f.book.id}` };
   });
-  restore.push(() => invoke.mockRestore());
   const work = enrichFromOpenBook(f.book, parsed);
   await entered.promise;
   expect(prepared).toBe(true);
@@ -118,12 +121,9 @@ test("a book removed during cover preparation is rechecked before writing any co
       return new Blob(["cover"]);
     },
   } as unknown as FoliateBook;
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async () => {
-    throw Error("must not write a removed book");
-  });
-  restore.push(() => invoke.mockRestore());
+  // Nothing is answered: a removed book must not be written to.
   await enrichFromOpenBook(f.book, parsed);
-  expect(invoke).not.toHaveBeenCalled();
+  expect(native.calls).toEqual([]);
   expect(f.commit).not.toHaveBeenCalled();
   expect(enrichmentQueue.snapshot(f.book.id)).toMatchObject({ phase: "skipped", reason: "book-removed" });
 });
@@ -132,13 +132,9 @@ test("a book removed during cover preparation is rechecked before writing any co
 function missingCover(format: "epub" | "cbr" = "epub") {
   const f = fixture();
   Object.assign(f.book, { format, coverStatus: "ready", coverBlobKey: `cover:${f.book.id}`, coverLocal: false });
-  const tauri = spyOn(environment, "isTauri").mockReturnValue(true);
   const changed: string[] = [];
   const stop = onAppEvent("book-changed", ({ bookId }) => changed.push(bookId));
-  restore.push(
-    () => tauri.mockRestore(),
-    () => stop(),
-  );
+  restore.push(() => stop());
   return { ...f, changed };
 }
 
@@ -149,19 +145,15 @@ async function settled(until: () => boolean) {
 
 test("a cover on record but missing here is restored from the local file once, with no new verdict", async () => {
   const f = missingCover();
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async <T>(command: string) => {
-    expect(command).toBe("library_restore_local_cover");
-    return "restored" as T;
-  });
-  restore.push(() => invoke.mockRestore());
+  native.answer("library_restore_local_cover", "restored");
   scheduleCatchUpEnrichment([f.book]);
   await settled(() => f.changed.includes(f.book.id));
-  expect(invoke).toHaveBeenCalledTimes(1);
-  expect(invoke.mock.calls[0]?.[1]).toEqual({ bookId: f.book.id });
+  expect(native.calls.map((call) => call.command)).toEqual(["library_restore_local_cover"]);
+  expect(native.callsTo("library_restore_local_cover")).toEqual([{ bookId: f.book.id }]);
   // A shelf reload before the repaint lands does not ask again.
   scheduleCatchUpEnrichment([f.book]);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(native.calls).toHaveLength(1);
   expect(f.commit).not.toHaveBeenCalled();
 });
 
@@ -177,19 +169,16 @@ test("a missing cover only the engine can read is extracted by the engine job an
       destroyed.value = true;
     },
   } as unknown as FoliateBook);
-  const invoke = spyOn(ipc, "invoke").mockImplementation(async <T>(command: string) => {
-    if (command === "library_restore_local_cover") return "engine" as T;
-    expect(command).toBe("library_put_cover");
-    return { coverBlobKey: `cover:${f.book.id}`, sha256: "hash" } as T;
-  });
+  native
+    .answer("library_restore_local_cover", "engine")
+    .answer("library_put_cover", { coverBlobKey: `cover:${f.book.id}`, sha256: "hash" });
   restore.push(
     () => file.mockRestore(),
     () => parse.mockRestore(),
-    () => invoke.mockRestore(),
   );
   scheduleCatchUpEnrichment([f.book]);
   await settled(() => enrichmentQueue.snapshot(f.book.id).phase === "completed");
-  expect(invoke.mock.calls.map(([command]) => command)).toEqual(["library_restore_local_cover", "library_put_cover"]);
+  expect(native.calls.map((call) => call.command)).toEqual(["library_restore_local_cover", "library_put_cover"]);
   expect(f.changed).toContain(f.book.id);
   expect(f.commit).not.toHaveBeenCalled();
   expect(destroyed.value).toBe(true);

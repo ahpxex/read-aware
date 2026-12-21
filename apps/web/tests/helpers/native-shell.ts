@@ -68,10 +68,18 @@ const LOG = "plugin:log|log";
 export function installNativeShell(): NativeShell {
   const bare = typeof window === "undefined";
   if (bare) {
+    // What app code reaches through `window.` outside a document: the
+    // randomness Tauri's mock draws callback ids from and the timers.
     Object.defineProperty(globalThis, "window", {
       configurable: true,
       writable: true,
-      value: { crypto: globalThis.crypto },
+      value: {
+        crypto: globalThis.crypto,
+        setTimeout: globalThis.setTimeout,
+        clearTimeout: globalThis.clearTimeout,
+        setInterval: globalThis.setInterval,
+        clearInterval: globalThis.clearInterval,
+      },
     });
   }
   // The window it is installed on, kept for restore(): a DOM test may have

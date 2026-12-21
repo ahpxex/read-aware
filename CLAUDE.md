@@ -140,6 +140,9 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   instance: the test answers them through Understudy's stand-ins, so open new
   dialogs through `apps/web/src/platform/native-dialog.ts` or, natively,
   `src-tauri/src/stand_ins.rs`.
+- [Test layers](docs/development/testing.md): unit, component, story, integration,
+  reader runtime and e2e, and what each proves. Integration tests
+  (`installAppDom`) stand in only for the native side, below `platform/ipc`.
 - Component tests find what they check by role and accessible name through
   `dom.screen` and act on it through `dom.user` (Testing Library, bound to the
   test's own window by `installDom`), not by CSS selectors or synthetic single

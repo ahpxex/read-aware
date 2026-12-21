@@ -1,0 +1,89 @@
+# 测试分层
+
+ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但仍然真实的环境。改动选哪层，看它的行为在哪一层才看得到。
+
+| 层 | 证明什么 | 环境 | 命令（仓库根目录或对应 workspace） | 放在哪 |
+| --- | --- | --- | --- | --- |
+| 单元 | 纯函数、领域规则、存储适配器的契约 | `bun test`，没有 DOM | `bun run test` | 与源码同目录 `*.test.ts`，跨模块的在 `apps/web/tests/` |
+| 组件 | 一个控件或视图渲染出的语义、键盘和指针交互 | `bun test` + 每个测试自己的 jsdom 窗口 + Testing Library | `bun run test` | 与组件同目录 `*.test.tsx` |
+| Story | 每个 story 能渲染、play 函数通过、axe 无障碍检查零问题，浅色深色各一遍 | Vitest 浏览器模式 + 无头 Chromium | `bun run --cwd apps/web test:stories` | `*.stories.tsx` |
+| 集成 | 一条功能流：真实的组件、hook、domain、存储代码和 IPC 层，只有原生端是替身 | `bun test` + jsdom + `installAppDom` | `bun run test` | 与容器组件或 hook 同目录 `*.test.tsx` |
+| 阅读器运行时 | foliate 引擎在真实浏览器里的分页、选区和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
+| 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
+
+根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。CI 的 `ci` workflow 跑全部这些层（端到端在 macOS）。
+
+## 组件测试：按角色和名称找，用真实的事件操作
+
+`packages/ui/tests/helpers/dom.ts` 的 `installDom()`（应用里经 `@read-aware/ui/testing` 引入）给每个测试装一个独立的 jsdom 窗口，返回：
+
+- `dom.render(node)`：在 `act()` 里渲染；再调一次就是重新渲染。
+- `dom.screen`：绑定到这个窗口的 Testing Library 查询（`getByRole`、`findByText`、`queryByLabelText` 等）。
+- `dom.user`：绑定到这个窗口的 user-event（`click`、`keyboard("{Shift>}{Delete}{/Shift}")`、`tab()`、`type`）。
+- `dom.cleanup()`：卸载、关窗口、恢复被替换的全局对象，放在 `afterEach`。
+
+写法约定：
+
+- 用角色和可访问名称找元素：`dom.screen.getByRole("option", { name: /Sort the novels/ })`。断言「某个东西叫 X」就按名称 X 找它，不读 `aria-label`。只有无障碍查询表达不了的东西（纯视觉的包裹层、定位用的外层）才用 `querySelector`，并注释原因。
+- 用户操作用 `dom.user`，它发出浏览器真实的事件序列并移动焦点。只有断言事件本身（例如 `defaultPrevented`）才用 `press`、`click` 这类单事件辅助函数。
+- 不要用 Testing Library 全局的 `screen` 和 `userEvent`：每个测试有自己的窗口，全局版本绑的是加载时的 document。
+- 出现「not wrapped in act(...)」警告时，让测试等到界面稳定（`wait(ms)`、`findBy…`），不要压掉警告。
+
+jsdom 不做布局：依赖尺寸、滚动、`ResizeObserver` 的行为放到 Story 层或阅读器运行时层测。
+
+## Story 测试
+
+`apps/web/vitest.config.ts` 把 `packages/ui` 和 `apps/web` 的每个 story 放进无头 Chromium，用 Storybook 的 preview（主题、Jotai、Toast、i18n）渲染，跑它的 play 函数，再跑 a11y 插件的 axe 检查。两个项目 `storybook` 和 `storybook-dark` 分别在浅色和深色主题下跑，动效都关掉，检查的是稳定后的画面。
+
+`a11y.test` 设为 `"error"`：对比度不足、缺名称、角色用错、滚动区域键盘无法到达都会让 CI 失败。某个 story 确实需要例外时，在它自己的 `parameters.a11y` 里写明原因。文字颜色 token 的规则见 Storybook 的 Design System/Guidelines/Colors。
+
+play 函数里的 `userEvent` 发出的是合成事件：浏览器不会因此滚动页面或执行其他默认行为，断言要落在应用自己的处理结果上（焦点、状态、DOM）。
+
+## 集成测试：只有原生端是替身
+
+`apps/web/tests/helpers/app-dom.tsx` 的 `installAppDom()` 在组件测试的基础上加上应用外壳给每个界面的东西：Toast 层、英文文案、应用的默认 Jotai store，以及一个原生端替身 `native`（`tests/helpers/native-shell.ts`）。
+
+原生端替身用 Tauri 官方的 `@tauri-apps/api/mocks`，位置在应用的 IPC 层（`platform/ipc`）**之下**，所以它上面的一切和桌面应用里一样：`isTauri()` 为真；失败以 Rust 命令的形式（`{ code, message }`）到达，经真实的 IPC 层变成 `IpcError`，再由 `describeError` 变成本地化文案；原生事件经应用自己的 `listen` 订阅送达。
+
+```tsx
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+});
+afterEach(() => app.cleanup());
+
+test("a delete the store refuses keeps the thread and says why", async () => {
+  app.native.answer("ai_chat_list", [summary("thread-shelf", "Books by Martin Fowler")]);
+  getDefaultStore().set(threadsPaletteOpenAtom, true);
+  await app.render(<ThreadsPalette />);
+  await app.screen.findByRole("option", { name: /Books by Martin Fowler/ });
+  app.native.fail("commit_events", "db/locked", "database is locked");
+
+  await app.user.keyboard("{Shift>}{Delete}{/Shift}");
+
+  // 用应用自己的话说，不是存储的原文。
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).not.toContain("database is locked");
+});
+```
+
+完整的例子见 `apps/web/src/features/agent/components/ThreadsPalette.test.tsx`。
+
+- `native.answer(command, value | (args) => value)`：这个命令此后返回什么，可以是异步函数。
+- `native.fail(command, code, message)`：这个命令此后像 Rust 命令一样失败。
+- `native.calls`、`native.callsTo(command)`：应用调用过的命令和参数；`native.logs`：应用写进原生日志的内容。
+- `app.emit(event, payload)`：一个原生事件，在 `act()` 里送达。
+
+替身默认什么都不回答。流程调用了测试没有回答的命令时，调用以 `test/unanswered` 失败，`cleanup()` 再让测试失败并列出这些命令：一条流程会产生哪些原生调用，是测试要写明的内容。外壳默认只回答两样东西：本机设备身份（`local_device_get`，每个提交的事件都带着它）和设备本地设置的写入（`set_kv_batch`）。
+
+它不是第二个存储：回答是测试自己的数据，不模拟 `crates/store` 的行为。存储本身由 Rust 测试和端到端测试覆盖。应用的模块状态（默认 Jotai store、domain 缓存）在同一个测试进程里共享，和应用一样，测试自己设置它依赖的状态。
+
+不需要 DOM 的测试也可以直接用 `installNativeShell()`：没有窗口时它装一个只有原生桥的空窗口，`restore()` 时移除。
+
+## 选哪一层
+
+- 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。
+- 视觉状态、主题、对比度、布局：story（Story 测试会检查它）。
+- 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
+- 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。

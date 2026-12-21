@@ -216,6 +216,44 @@ describe("relay: an exchange that goes wrong", () => {
     expect(relay.count()).toBe(5);
     await expectConverged([a, b]);
   });
+
+  test("two devices' concurrent pushes answered in the opposite order converge with no gap", async () => {
+    const relay = await realRelay();
+    const relayB = await anotherDevice(relay);
+    const a = new ModelDevice("dev-a", clock);
+    const b = new ModelDevice("dev-b", clock);
+    writeNotes(a, 3);
+    writeNotes(b, 3, 10);
+    // A sends its push first; the relay answers it only after B's whole cycle,
+    // so B's later events take the lower seqs and A's pull must still see them.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let holding = false;
+    relay.network.gate = async (route) => {
+      if (!holding && route.method === "POST" && route.path === "/v1/events") {
+        holding = true;
+        await held;
+      }
+      return null;
+    };
+    const cycleA = engineOn(a, relay).syncOnce();
+    for (let turn = 0; !holding && turn < 1_000; turn += 1) await Bun.sleep(0);
+    expect(holding).toBe(true);
+    expect(await engineOn(b, relayB).syncOnce()).toMatchObject({ pushed: 3 });
+    release();
+    expect(await cycleA).toMatchObject({ pushed: 3 });
+    expect(a.log.size).toBe(6);
+    relay.network.gate = null;
+    await converge([
+      [a, relay],
+      [b, relayB],
+    ]);
+    expect(eventPosts(relay)).toHaveLength(1);
+    expect(relay.count()).toBe(6);
+    await expectConverged([a, b]);
+  });
 });
 
 describe("relay: the app killed mid-operation, then restarted from what it stored", () => {

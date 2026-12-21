@@ -11,6 +11,9 @@
  * gets a budget of its own, with the app's limits and a clock the test moves
  * (`advanceClock`), as each launch of the app starts with a fresh one.
  *
+ * The plugin is on the host's list of installed plugins for the test's
+ * lifetime (`setInstalledPlugins`), as the plugin host lists it at launch.
+ *
  * What the Plugins panel adds around this — installing, the enabled flag in
  * the plugin list, updates — is the plugin host's lifecycle, covered by its
  * own integration tests (`PluginsPanel.integration.test.tsx`); turning the
@@ -23,6 +26,7 @@ import type { InstalledPlugin } from "@/features/plugins";
 import type { PluginManifest } from "@/features/plugins/lib/plugin-types";
 import { startPluginWorker, type SandboxedPlugin } from "@/features/plugins/runtime/plugin-worker-host";
 import { pluginStoragePrefix } from "@/features/plugins/runtime/context/helpers";
+import { setInstalledPlugins } from "@/features/plugins/state/plugin-store";
 import {
   NETWORK_TRANSFER_LIMITS,
   NetworkTransferBudget,
@@ -99,8 +103,13 @@ export async function startWebdavPlugin(native: NativeShell): Promise<WebdavPlug
     async release() {
       await plugin.stop();
       charge.mockRestore();
+      // Off the host's list again, and with it what the list recorded for this device.
+      setInstalledPlugins([]);
     },
   };
+  // On the host's list of installed plugins, as the plugin host puts it there
+  // at launch: what its manifest keeps on this device is recorded from it.
+  setInstalledPlugins([plugin.installed]);
   await plugin.start();
   return plugin;
 }

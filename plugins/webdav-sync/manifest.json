@@ -1,7 +1,7 @@
 {
   "id": "webdav-sync",
   "name": "WebDAV Sync",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "schemaVersion": 1,
   "minAppVersion": "0.5.1",
   "requires": {
@@ -14,7 +14,7 @@
       "network": "^2.0.0"
     },
     "schemas": {
-      "settings": "^1.0.0"
+      "settings": "^1.1.0"
     }
   },
   "description": "Sync your end-to-end encrypted library through your own WebDAV server (Nextcloud, 坚果云, …) instead of the ReadAware relay.",
@@ -59,6 +59,7 @@
     {
       "kind": "text",
       "id": "serverUrl",
+      "deviceLocal": true,
       "inputMode": "url",
       "label": {
         "default": "Server URL",
@@ -89,6 +90,7 @@
     {
       "kind": "text",
       "id": "username",
+      "deviceLocal": true,
       "label": {
         "default": "Username",
         "translations": {
@@ -133,6 +135,7 @@
     {
       "kind": "text",
       "id": "basePath",
+      "deviceLocal": true,
       "label": {
         "default": "Folder",
         "translations": {

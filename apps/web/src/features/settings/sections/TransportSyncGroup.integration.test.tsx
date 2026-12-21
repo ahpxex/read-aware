@@ -14,6 +14,7 @@ import { act } from "react";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
 import { TRANSPORT_RATE_LIMIT_WAIT_MS } from "@/platform/sync/sync-scheduler";
+import { localKV } from "@/platform/local-store";
 import { deletePluginSecret, deleteSecretAsync, setPluginSecret } from "@/platform/secret-store";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
@@ -494,4 +495,69 @@ test("a folder needing more requests than a minute allows: one Sync now finishes
   expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
   expect(device.applied.length).toBe(130);
   expect(limitWaits.pending).toBe(0);
+}, 20_000);
+
+const SETTINGS_KEY = "read-aware-plugin.webdav-sync.settings";
+
+/**
+ * The store's preference projection (`synced_preferences`), as the native
+ * side keeps it from the log: each key's latest `preference.changed`.
+ */
+function preferenceProjection() {
+  const latest = new Map<string, PlainEvent>();
+  const order = (event: PlainEvent) => [event.hlc.wallMs, event.hlc.counter, event.hlc.deviceId] as const;
+  for (const event of device.applied) {
+    if (event.type !== "preference.changed") continue;
+    const key = (event.payload as { key: string }).key;
+    const held = latest.get(key);
+    if (!held || order(event) > order(held)) latest.set(key, event);
+  }
+  return [...latest].map(([key, event]) => ({
+    key,
+    valueJson: JSON.stringify((event.payload as { value: unknown }).value),
+  }));
+}
+
+/** The `preference.changed` events this device committed for the plugin's settings. */
+function publishedSettings() {
+  return app.native
+    .callsTo("commit_events")
+    .flatMap((args) => (args as { events: Array<{ type: string; payload: { key?: string } }> }).events)
+    .filter((event) => event.type === "preference.changed" && event.payload.key === SETTINGS_KEY);
+}
+
+test("the server, username and folder stay on each device: another device's change does not move this one, and this one's is not sent", async () => {
+  app.native.answer("preferences_load_all", () => preferenceProjection());
+  const phone = await connected();
+  // The phone moved its connection elsewhere, and published it as builds
+  // before these settings were device-local did.
+  await phone.push([
+    {
+      id: "pref-phone-1",
+      type: "preference.changed",
+      hlc: { wallMs: Date.now(), counter: 0, deviceId: "device-phone" },
+      payload: {
+        key: SETTINGS_KEY,
+        value: { serverUrl: "https://other.example.com/dav", username: "phone-user", basePath: "Elsewhere" },
+      },
+    },
+  ]);
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("pref-phone-1"), {
+    timeout: 5_000,
+  });
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+
+  // This device's connection is as it was, and still syncs with its folder.
+  expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
+  expect((app.screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(`${ORIGIN}/dav`);
+  expect((app.screen.getByLabelText("Username") as HTMLInputElement).value).toBe("reader");
+  device.queue(note("note-after-phone-moved", "device-test"));
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await eventually(() => expect(device.pushed.has("note-after-phone-moved")).toBe(true), { timeout: 5_000 });
+
+  // Choosing another folder here changes it here only: nothing is sent for it.
+  await editSetting(app.screen.getByLabelText("Folder"), "Mine");
+  await eventually(() => expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!).basePath).toBe("Mine"));
+  expect(publishedSettings()).toEqual([]);
 }, 20_000);

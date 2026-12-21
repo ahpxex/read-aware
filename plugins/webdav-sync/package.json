@@ -1,7 +1,7 @@
 {
   "name": "@read-aware/plugin-webdav-sync",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "exports": {
     "./transport": "./src/transport.ts",

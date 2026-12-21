@@ -32,7 +32,13 @@ fn catalog(conn: &Connection) -> Result<BTreeMap<String, Object>, CommandError> 
                 Object {
                     kind: row.get(1)?,
                     table: row.get(2)?,
-                    sql: row.get(3)?,
+                    // SQLite keeps each object's DDL as it was executed. Builds
+                    // from a Windows checkout embedded migration files with CRLF
+                    // line endings, so the same schema reads with CRLF there and
+                    // LF elsewhere; a library must restore on any platform.
+                    sql: row
+                        .get::<_, Option<String>>(3)?
+                        .map(|sql| sql.replace("\r\n", "\n")),
                 },
             )
             .is_some()

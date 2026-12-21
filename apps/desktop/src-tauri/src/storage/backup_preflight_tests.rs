@@ -182,6 +182,41 @@ fn backup_preflight_rejects_source_schema_identity_rows_and_reference_corruption
 }
 
 #[test]
+fn backup_preflight_accepts_a_schema_written_with_windows_line_endings() {
+    // Builds from a Windows checkout embedded the migration files with CRLF
+    // line endings, so SQLite stored those objects' DDL with them. The same
+    // schema must restore on every platform, whichever line endings it holds.
+    let mut archive = fixture();
+    edit(&mut archive, |conn, _| {
+        // Rewriting stored DDL needs the schema writable, which defensive mode refuses.
+        use rusqlite::config::DbConfig;
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, false)
+            .unwrap();
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_WRITABLE_SCHEMA, true)
+            .unwrap();
+        let rewritten = conn
+            .execute(
+                "UPDATE sqlite_schema SET sql=replace(sql, char(10), char(13)||char(10))
+                  WHERE name IN ('context_bundles','context_bundle_items')",
+                [],
+            )
+            .unwrap();
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_WRITABLE_SCHEMA, false)
+            .unwrap();
+        assert_eq!(rewritten, 2);
+        let crlf: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_schema WHERE instr(sql, char(13)||char(10)) > 0",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(crlf, 2);
+    });
+    preflight(archive, cancellation()).unwrap();
+}
+
+#[test]
 fn backup_preflight_rejects_forged_manifest_and_files_without_creating_keys() {
     for case in 0..5 {
         let mut archive = fixture();

@@ -1,0 +1,4 @@
+# Migrations are embedded with include_str!, byte for byte: a CRLF checkout
+# would change the DDL SQLite stores and so the schema a library is checked
+# against (backup restore compares it object for object).
+*.sql text eol=lf

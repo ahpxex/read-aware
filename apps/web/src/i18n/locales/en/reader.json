@@ -59,6 +59,7 @@
   "searchTextless": "This book has no searchable text — its pages may be images.",
   "searchTextPartial": "Some of this book’s text could not be searched.",
   "searchTextTruncated": "Showing the first {{count}} matches.",
+  "searchBookmarksFailed": "Your bookmarks couldn't be searched. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Reading position",
   "notes": "Notes",

@@ -59,6 +59,7 @@
   "searchTextless": "Ce livre n’a pas de texte consultable : ses pages sont peut-être des images.",
   "searchTextPartial": "Une partie du texte de ce livre n’a pas pu être recherchée.",
   "searchTextTruncated": "Affichage des {{count}} premiers résultats.",
+  "searchBookmarksFailed": "Impossible de rechercher dans vos signets. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Position de lecture",
   "notes": "Notes",

@@ -59,6 +59,7 @@
   "searchTextless": "這本書沒有可搜尋的文字，頁面可能是圖片。",
   "searchTextPartial": "這本書有部分文字無法搜尋。",
   "searchTextTruncated": "只顯示前 {{count}} 個結果。",
+  "searchBookmarksFailed": "無法搜尋你的書籤。{{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "閱讀位置",
   "notes": "筆記",

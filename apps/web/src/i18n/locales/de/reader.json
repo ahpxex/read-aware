@@ -59,6 +59,7 @@
   "searchTextless": "Dieses Buch hat keinen durchsuchbaren Text – die Seiten sind vielleicht Bilder.",
   "searchTextPartial": "Ein Teil des Texts konnte nicht durchsucht werden.",
   "searchTextTruncated": "Die ersten {{count}} Treffer werden angezeigt.",
+  "searchBookmarksFailed": "Deine Lesezeichen konnten nicht durchsucht werden. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Leseposition",
   "notes": "Notizen",

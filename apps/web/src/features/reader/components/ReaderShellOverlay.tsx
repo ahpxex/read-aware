@@ -262,6 +262,11 @@ export function ReaderShellOverlay({
     error: bookmarksError,
     retry: retryBookmarks,
   } = useReaderBookmarks(bookId);
+  // Kept stable across the page turns that re-render the overlay, so the search results are not rebuilt.
+  const bookmarksFailure = useMemo(
+    () => (bookmarksFailed ? { error: bookmarksError, onRetry: retryBookmarks } : null),
+    [bookmarksFailed, bookmarksError, retryBookmarks],
+  );
   const chapterLabel = useCallback((href: string) => tocLabelForHref(tocEntries, href), [tocEntries]);
   const bookmarkActions = useReaderBookmarkActions(chapterLabel);
   const bookmarkSection: ReaderBookmarks = {
@@ -398,6 +403,7 @@ export function ReaderShellOverlay({
       entries={tocEntries}
       annotations={annotations}
       bookmarks={bookmarks ?? []}
+      bookmarksFailure={bookmarksFailure}
       onClose={() => setSearchOpen(false)}
       onChapterSelect={onChapterSelect}
       onAnnotationSelect={onAnnotationSelect}

@@ -11,7 +11,7 @@ import { useSearchListPlace } from "../hooks/useSearchListPlace";
 import { matchAnnotations, matchBookmarks, matchChapters } from "../lib/contents-search";
 import { goToReadingTarget } from "../lib/reader-bookmarks";
 import type { TocEntry } from "../lib/reader-types";
-import { ReaderContentsResults, type ContentsMatches } from "./ReaderContentsResults";
+import { ReaderContentsResults, type BookmarksFailure, type ContentsMatches } from "./ReaderContentsResults";
 
 const log = createLogger("reader-search");
 const SCROLL_BODY = "pb-2";
@@ -30,6 +30,7 @@ export function ReaderSearchPanel({
   entries,
   annotations,
   bookmarks,
+  bookmarksFailure = null,
   onClose,
   showCancel = false,
   focusRestored = true,
@@ -45,6 +46,11 @@ export function ReaderSearchPanel({
   entries: TocEntry[];
   annotations: Annotation[];
   bookmarks: Bookmark[];
+  /**
+   * The bookmarks could not be read: the results say so (with a retry when
+   * trying again can help) rather than finding none.
+   */
+  bookmarksFailure?: BookmarksFailure | null;
   /** Escape on an empty field (or Cancel) closes the search. */
   onClose: () => void;
   /** A Cancel button beside the field, for hosts without another way to close. */
@@ -174,6 +180,7 @@ export function ReaderSearchPanel({
               onMark={goToMark}
               onLocation={goToLocation}
               rowsRef={rowsRef}
+              bookmarksFailure={bookmarksFailure}
             />
           </div>
         </ScrollArea>

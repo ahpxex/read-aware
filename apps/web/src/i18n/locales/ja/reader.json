@@ -59,6 +59,7 @@
   "searchTextless": "この本には検索できる文字がありません。ページが画像の可能性があります。",
   "searchTextPartial": "この本の一部の文字は検索できませんでした。",
   "searchTextTruncated": "最初の {{count}} 件を表示しています。",
+  "searchBookmarksFailed": "ブックマークを検索できませんでした。{{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "読書位置",
   "notes": "メモ",

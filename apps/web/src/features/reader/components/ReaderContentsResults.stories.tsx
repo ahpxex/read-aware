@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Bookmark, BookLocationHit } from "@read-aware/core";
+import { AppError, ERR_DB_LOCKED, type Bookmark, type BookLocationHit } from "@read-aware/core";
 import { ScrollArea } from "@read-aware/ui";
 import type { Annotation } from "@/features/annotations";
 import type { ContentsSearchState } from "../hooks/useContentsSearch";
@@ -217,5 +217,16 @@ export const ManyHits: Story = {
         );
       }),
     ),
+  },
+};
+
+/**
+ * The bookmarks could not be read: the search says so where they would be
+ * listed, with a retry when trying again can help, rather than finding none.
+ */
+export const BookmarksUnreadable: Story = {
+  args: {
+    matches: { chapters: [1, 4, 5], bookmarks: [], marks },
+    bookmarksFailure: { error: new AppError(ERR_DB_LOCKED, "database is locked"), onRetry: () => {} },
   },
 };

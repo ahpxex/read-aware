@@ -59,6 +59,7 @@
   "searchTextless": "В этой книге нет текста для поиска — возможно, страницы являются изображениями.",
   "searchTextPartial": "Часть текста этой книги не удалось найти.",
   "searchTextTruncated": "Показаны первые {{count}} совпадений.",
+  "searchBookmarksFailed": "Не удалось выполнить поиск по закладкам. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Позиция чтения",
   "notes": "Заметки",

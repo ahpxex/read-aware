@@ -56,6 +56,13 @@ export async function getBookRecord(bookId: string): Promise<LibraryBook | null>
   return row ? withCoverUrl(row) : null;
 }
 
+/** The book a command changes; one no longer in the library fails the command rather than doing nothing. */
+async function requireBookRecord(bookId: string): Promise<LibraryBook> {
+  const book = await getBookRecord(bookId);
+  if (!book) throw new AppError("library/book-not-found", `No book ${bookId}`);
+  return book;
+}
+
 async function deleteBookRecords(bookIds: string[], origin?: DomainActor) {
   assertDesktop("Removing books");
   // `book.removed` drops the row and its annotations on apply; the blobs
@@ -271,16 +278,15 @@ export async function getStoredBookFile(bookOrId: BookFileRef | string): Promise
  * Update user-editable metadata (title/author). Empty input keeps the current
  * value rather than blanking the field. Bumps `updatedAt` (a real modification)
  * but not `lastOpenedAt`, so a metadata fix doesn't masquerade as a reading
- * session. Uses only existing columns — no schema change.
+ * session. Uses only existing columns — no schema change. A book no longer
+ * in the library fails with `library/book-not-found`.
  */
 export async function updateBookMetadata(
   bookId: string,
   patch: { title?: string; author?: string },
   origin?: DomainActor,
 ): Promise<LibraryBook | null> {
-  const existingBook = await getBookRecord(bookId);
-  if (!existingBook) return null;
-
+  const existingBook = await requireBookRecord(bookId);
   const changes = bookMetadataPatch(existingBook, patch);
   if (Object.keys(changes).length === 0) {
     return existingBook;
@@ -301,20 +307,18 @@ export async function updateBookMetadata(
  *
  * Distinct from the status a reading session derives from the
  * percentage: this one is sticky, so reading on afterwards does not undo it
- * (see `book.finished` in storage/apply.rs).
+ * (see `book.finished` in storage/apply.rs). A book no longer in the library
+ * fails with `library/book-not-found`.
  */
 export async function setLibraryBookFinished(bookId: string, finished: boolean, origin?: DomainActor) {
-  const existingBook = await getBookRecord(bookId);
-  if (!existingBook) return null;
-
+  await requireBookRecord(bookId);
   await commitDomainEvents({ type: "book.finished", payload: { bookId, finished }, origin });
   return getBookRecord(bookId);
 }
 
+/** Star or unstar a book. A book no longer in the library fails with `library/book-not-found`. */
 export async function setLibraryBookStarred(bookId: string, starred: boolean, origin?: DomainActor) {
-  const existingBook = await getBookRecord(bookId);
-  if (!existingBook) return null;
-
+  await requireBookRecord(bookId);
   await commitDomainEvents({ type: "book.starred", payload: { bookId, starred }, origin });
   return getBookRecord(bookId);
 }

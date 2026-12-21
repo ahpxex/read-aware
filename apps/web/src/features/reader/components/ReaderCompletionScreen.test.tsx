@@ -138,3 +138,18 @@ test("a toggle the store keeps stays, and the last page tells the reader nothing
   expect(app.screen.getByRole("button", { name: "Finished" })).toBeDefined();
   expect(app.screen.queryByRole("status")).toBeNull();
 });
+
+test("marking a book finished that is no longer in the library commits nothing, goes back and says so", async () => {
+  app.native.answer("annotations_list", []);
+  // Removed (here, or on another device) while it was being read.
+  app.native.answer("library_get_book", null);
+  await app.render(<CompletionHarness book={dune} />);
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Mark as finished" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't save the finished state");
+  expect(toast.textContent).toContain("This book is no longer in the library.");
+  expect(app.native.callsTo("commit_events")).toEqual([]);
+  expect(app.screen.getByRole("button", { name: "Mark as finished" })).toBeDefined();
+});

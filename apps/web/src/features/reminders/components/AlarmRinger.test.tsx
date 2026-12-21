@@ -79,6 +79,38 @@ test("an alarm that rings while the last Stop is still being read back is not hi
   expect(app.screen.getByRole("dialog", { name: "Read chapter 4" })).toBeDefined();
 });
 
+test("a second alarm that rings while the first still rings is heard", async () => {
+  let ringing = [tea];
+  app.native.answer("reminders_ringing", () => ringing);
+  await app.render(<AlarmRinger />);
+  await app.screen.findByRole("dialog", { name: "Steep the tea" });
+  await eventually(() => expect(ChimeContext.starts).toBe(1));
+
+  ringing = [tea, chapter];
+  await app.emit("reminder-alarm", chapter);
+
+  // The first chime may have fallen silent by now; the new alarm chimes afresh.
+  await eventually(() => expect(ChimeContext.starts).toBe(2));
+  expect(app.screen.getByRole("dialog", { name: "Steep the tea" })).toBeDefined();
+});
+
+test("stopping one of two ringing alarms does not chime the other again", async () => {
+  let ringing = [tea, chapter];
+  app.native.answer("reminders_ringing", () => ringing);
+  app.native.answer("reminders_alarm_stop", () => {
+    ringing = [chapter];
+    return null;
+  });
+  await app.render(<AlarmRinger />);
+  await app.screen.findByRole("dialog", { name: "Steep the tea" });
+  await eventually(() => expect(ChimeContext.starts).toBe(1));
+
+  await app.user.click(app.screen.getByRole("button", { name: "Stop" }));
+  await app.screen.findByRole("dialog", { name: "Read chapter 4" });
+
+  expect(ChimeContext.starts).toBe(1);
+});
+
 test("a snooze the shell refuses says why in the app's words and keeps the alarm ringing", async () => {
   app.native.answer("reminders_ringing", [tea]);
   app.native.fail("reminders_snooze", "reminders/not-found", "Reminder not found");

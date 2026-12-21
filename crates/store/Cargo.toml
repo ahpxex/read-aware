@@ -58,3 +58,8 @@ objc = "0.2"
 # objc 0.2's msg_send!/sel! expand `cfg(feature = "cargo-clippy")` inside this
 # crate; the value belongs to that macro, not to a feature we could declare.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("cargo-clippy"))'] }
+
+[dev-dependencies]
+# Model-based sync tests (storage/sync_model_tests.rs): random devices,
+# commands and delivery schedules, shrunk to a minimal failing scenario.
+proptest = { version = "1.12", default-features = false, features = ["std"] }

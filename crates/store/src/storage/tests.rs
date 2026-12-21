@@ -21,6 +21,8 @@ mod profile_entities_tests;
 mod reading_progress_tests;
 #[path = "reading_snapshot_tests.rs"]
 mod reading_snapshot_tests;
+#[path = "sync_model_tests.rs"]
+mod sync_model_tests;
 
 #[test]
 fn durable_kv_single_key_reads_exact_committed_bytes_and_propagates_read_failure() {

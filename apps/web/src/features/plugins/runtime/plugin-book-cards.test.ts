@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Id } from "@read-aware/core";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { buildPluginContext } from "./plugin-context";
 import { getPluginAgentTools } from "./plugin-tools";
 import { pluginBookCardResult } from "./plugin-book-cards";
@@ -14,25 +15,15 @@ const manifest = {
 };
 
 test("plugin book cards hydrate actual shelf metadata, enforce grants and preserve scope", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
-  let reads = 0,
-    failure = false;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string) => {
-          if (command !== "library_load") throw Error(`Unexpected IPC: ${command}`);
-          reads++;
-          if (failure) throw { code: "db/locked", message: "private database failure" };
-          return [
-            { id: "a", title: "Actual title", author: "Actual author", format: "epub", path: "/private/a" },
-            { id: "b", title: "Second title", format: "epub" },
-          ];
-        },
-      },
-    },
-  });
+  const shelf = [
+    { id: "a", title: "Actual title", author: "Actual author", format: "epub", path: "/private/a" },
+    { id: "b", title: "Second title", format: "epub" },
+  ];
+  const native = installNativeShell()
+    .answer("library_load", shelf)
+    // Promoting a plugin recovers its saved jobs: it has none.
+    .answer("durable_job_list", []);
+  const reads = () => native.callsTo("library_load").length;
   const actor = buildPluginContext({ ...manifest, permissions: ["agent:tools", "library:read"] }, "1", []);
   const denied = buildPluginContext({ ...manifest, id: "cards-denied", permissions: ["agent:tools"] }, "1", []);
   actor.lifecycle.promote();
@@ -77,11 +68,11 @@ test("plugin book cards hydrate actual shelf metadata, enforce grants and preser
       },
     ]);
     expect(JSON.stringify(result)).not.toContain("/private");
-    expect(reads).toBe(1);
+    expect(reads()).toBe(1);
     await expect(
       tools.find((item) => item.name === "plugin_cards_denied_show")!.execute("denied", {}),
     ).rejects.toMatchObject({ code: "memory/forbidden" });
-    expect(reads).toBe(1);
+    expect(reads()).toBe(1);
     const scoped = getPluginAgentTools({ kind: "book", bookId: "a" as Id }).find((item) => item.name === tool.name)!;
     const book = await scoped.execute("book", {});
     expect(book.details).toMatchObject({
@@ -98,22 +89,21 @@ test("plugin book cards hydrate actual shelf metadata, enforce grants and preser
         }),
       },
     ]);
-    failure = true;
+    native.fail("library_load", "db/locked", "private database failure");
     await expect(tool.execute("failed", {})).rejects.toMatchObject({ code: "db/locked" });
-    failure = false;
+    native.answer("library_load", shelf);
     const cancelled = new AbortController();
     cancelled.abort();
-    const before = reads;
+    const before = reads();
     await expect(tool.execute("cancelled", {}, cancelled.signal)).rejects.toThrow();
-    expect(reads).toBe(before);
+    expect(reads()).toBe(before);
     actor.lifecycle.stop();
     await expect(tool.execute("retired", {})).rejects.toThrow();
-    expect(reads).toBe(before);
+    expect(reads()).toBe(before);
   } finally {
     actor.lifecycle.stop();
     denied.lifecycle.stop();
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    native.restore();
   }
 });
 

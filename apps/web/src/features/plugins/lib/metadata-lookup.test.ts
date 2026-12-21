@@ -1,49 +1,31 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PluginMetadataProvider } from "@read-aware/plugin-types";
+import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { onAppEvent } from "@/platform/app-events";
 import { registerPluginMetadataProvider } from "../runtime/plugin-metadata-provider";
 import { lookUpBookMetadata } from "./metadata-lookup";
 
-type Call = { command: string; args: unknown; headers?: Record<string, string> };
-
-let calls: Call[] = [];
-/** What the native cover command answers for the bytes it is given. */
-let coverAnswer: (bytes: Uint8Array) => unknown = () => ({ events: [] });
-const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+let native: NativeShell;
 const registrations: Array<{ dispose(): void }> = [];
 
 const row = { id: "b1", title: "Dune", author: "Frank Herbert", format: "epub", coverStatus: "none" };
 
 beforeEach(() => {
-  calls = [];
-  coverAnswer = () => ({ events: [] });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: unknown, options?: { headers?: Record<string, string> }) => {
-          calls.push({ command, args, headers: options?.headers });
-          if (command === "local_device_get")
-            return { deviceId: "lookup-test", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "library_get_book") return row;
-          if (command === "library_load") return [row];
-          if (command === "library_get_book_metadata") return { bookId: "b1", fields: [], tags: [], rating: null };
-          if (command === "commit_events") {
-            const events = (args as { events: unknown[] }).events;
-            return { appended: events.length, applied: events.length };
-          }
-          if (command === "library_provide_cover") return coverAnswer(args as Uint8Array);
-          return undefined;
-        },
-      },
-    },
-  });
+  native = installNativeShell()
+    .answer("local_device_get", { deviceId: "lookup-test", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("library_get_book", row)
+    .answer("library_load", [row])
+    .answer("library_get_book_metadata", { bookId: "b1", fields: [], tags: [], rating: null })
+    .answer("commit_events", ({ events }: { events: unknown[] }) => ({
+      appended: events.length,
+      applied: events.length,
+    }))
+    .answer("library_provide_cover", { events: [] });
 });
 
 afterEach(() => {
   for (const registration of registrations.splice(0)) registration.dispose();
-  if (previous) Object.defineProperty(globalThis, "window", previous);
-  else Reflect.deleteProperty(globalThis, "window");
+  native.restore();
 });
 
 function provider(lookupCover: PluginMetadataProvider["lookupCover"]) {
@@ -57,7 +39,7 @@ function provider(lookupCover: PluginMetadataProvider["lookupCover"]) {
   );
 }
 
-const coverCalls = () => calls.filter((call) => call.command === "library_provide_cover");
+const coverCalls = () => native.calls.filter((call) => call.command === "library_provide_cover");
 
 test("a lookup records the provider's fields, then hands its cover to the host as that provider's", async () => {
   const image = new Uint8Array([0xff, 0xd8, 0xff, 1, 2]);
@@ -66,6 +48,7 @@ test("a lookup records the provider's fields, then hands its cover to the host a
     return { bytes: image };
   });
   expect(await lookUpBookMetadata("covers-test", "b1")).toBe(2);
+  const calls = native.calls;
   const commits = calls.filter((call) => call.command === "commit_events");
   expect(commits).toHaveLength(1);
   const [cover] = coverCalls();
@@ -82,10 +65,10 @@ test("finding no cover clears the provider's earlier one", async () => {
 });
 
 test("an image the host will not keep counts as no cover, and the lookup still succeeds", async () => {
-  coverAnswer = (bytes) => {
+  native.answer("library_provide_cover", (bytes: Uint8Array) => {
     if (bytes.byteLength > 0) throw { code: "library/invalid-cover", message: "placeholder" };
     return { events: [] };
-  };
+  });
   provider(async () => ({ bytes: new Uint8Array([0x47, 0x49, 0x46, 0x38]) }));
   expect(await lookUpBookMetadata("covers-test", "b1")).toBe(1);
   expect(coverCalls().map((call) => (call.args as Uint8Array).byteLength)).toEqual([4, 0]);

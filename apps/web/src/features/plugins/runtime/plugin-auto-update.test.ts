@@ -1,6 +1,7 @@
 import type { PluginUpdateJournal } from "./plugin-update-journal";
 import type { SandboxedPlugin } from "./plugin-worker-host";
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_AUTO_UPDATE === "1") {
   const { getDefaultStore } = await import("jotai");
@@ -33,69 +34,58 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     ...patch,
   });
 
-  const commands: string[] = [];
   const journals = new Map<string, PluginUpdateJournal>();
   let commitGate: Promise<void> | null = null;
-  let failCommit = false;
   let registry: Array<Record<string, unknown>> = [];
   let releases = new Map<string, Record<string, unknown>>();
   const toasts: string[] = [];
   setPluginToastHandler((toast) => toasts.push(toast.kind === "notice" ? toast.message : "failure"));
 
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          commands.push(command);
-          if (command === "plugin:app|version") return "0.6.5";
-          if (command === "set_kv" || command === "delete_kv" || command === "set_kv_batch") return;
-          if (command === "local_device_get")
-            return { deviceId: "auto-update", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "preferences_load_all") return [];
-          if (command === "commit_events") return { appended: args.events.length, applied: args.events.length };
-          if (command === "plugin_data_snapshot") return { pluginId: args.id, kv: {}, documents: [], schema: null };
-          if (command === "plugins_stage_files") {
-            const manifest = args.files.find((file: { path: string }) => file.path === "manifest.json").content;
-            return { id: args.id, token: `candidate:${args.id}`, manifest };
-          }
-          if (command === "plugins_update_begin") {
-            const journal: PluginUpdateJournal = {
-              updateId: args.updateId,
-              pluginId: args.pluginId,
-              candidateToken: args.candidateToken,
-              hadPrevious: true,
-              baseline: { pluginId: args.pluginId, kv: {}, documents: [], schema: null },
-              phase: "prepared",
-              accepted: null,
-            };
-            journals.set(journal.updateId, journal);
-            return structuredClone(journal);
-          }
-          if (command === "plugins_update_get") return structuredClone(journals.get(args.updateId) ?? null);
-          if (command === "plugins_commit_candidate") {
-            await commitGate;
-            if (failCommit) throw { code: "fs/no-space", message: "disk full" };
-            const id = args.token.slice("candidate:".length);
-            return { id, manifest: JSON.stringify(releases.get(id)) };
-          }
-          if (command === "plugins_update_accept") {
-            const journal = journals.get(args.updateId)!;
-            journal.phase = "accepted";
-            journal.accepted = journal.baseline;
-            return structuredClone(journal);
-          }
-          if (command === "plugins_update_finish" || command === "plugins_update_rollback") {
-            journals.delete(args.updateId);
-            return;
-          }
-          if (command === "plugins_discard_candidate") return;
-          if (command === "desktop_startup_enabled") return false;
-        },
-      },
-    },
-  });
+  const native = installNativeShell()
+    .answer("plugin:app|version", "0.6.5")
+    .answer("set_kv", null)
+    .answer("delete_kv", null)
+    .answer("local_device_get", { deviceId: "auto-update", lastHlcWallMs: null, lastHlcCounter: null })
+    .answer("plugin_data_snapshot", (args: any) => ({ pluginId: args.id, kv: {}, documents: [], schema: null }))
+    .answer("plugins_stage_files", (args: any) => {
+      const manifest = args.files.find((file: { path: string }) => file.path === "manifest.json").content;
+      return { id: args.id, token: `candidate:${args.id}`, manifest };
+    })
+    .answer("plugins_update_begin", (args: any) => {
+      const journal: PluginUpdateJournal = {
+        updateId: args.updateId,
+        pluginId: args.pluginId,
+        candidateToken: args.candidateToken,
+        hadPrevious: true,
+        baseline: { pluginId: args.pluginId, kv: {}, documents: [], schema: null },
+        phase: "prepared",
+        accepted: null,
+      };
+      journals.set(journal.updateId, journal);
+      return structuredClone(journal);
+    })
+    .answer("plugins_update_accept", (args: any) => {
+      const journal = journals.get(args.updateId)!;
+      journal.phase = "accepted";
+      journal.accepted = journal.baseline;
+      return structuredClone(journal);
+    })
+    .answer("plugins_update_finish", (args: any) => void journals.delete(args.updateId))
+    .answer("plugins_update_rollback", (args: any) => void journals.delete(args.updateId))
+    .answer("plugins_discard_candidate", null);
+  const answerCommit = () =>
+    native.answer("plugins_commit_candidate", async (args: any) => {
+      await commitGate;
+      const id = args.token.slice("candidate:".length);
+      return { id, manifest: JSON.stringify(releases.get(id)) };
+    });
+  answerCommit();
+  afterAll(() => native.restore());
+  /** The commands since the last `reset`. */
+  let since = 0;
+  const commands = () => native.calls.slice(since).map((call) => call.command);
+
   Object.defineProperty(globalThis, "fetch", {
     configurable: true,
     value: async (url: string) => {
@@ -124,7 +114,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
   const plugins = () => getDefaultStore().get(installedPluginsAtom);
   const reset = (list: unknown[]) => {
     getDefaultStore().set(installedPluginsAtom, list as never);
-    commands.length = 0;
+    since = native.calls.length;
     starts.length = 0;
     toasts.length = 0;
     localKV.removeItem("read-aware-plugin-update-check");
@@ -142,7 +132,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     expect(JSON.parse(localKV.getItem("read-aware-plugins-install-source") ?? "{}")).toEqual({
       "theme-schedule": "marketplace",
     });
-    expect(commands.filter((command) => command.startsWith("plugins_"))).toEqual([
+    expect(commands().filter((command) => command.startsWith("plugins_"))).toEqual([
       "plugins_stage_files",
       "plugins_update_begin",
       "plugins_commit_candidate",
@@ -159,20 +149,20 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     await expect(host.updatePluginFiles("theme-schedule", payload)).rejects.toMatchObject({
       code: ERR_PLUGIN_APP_UPDATE_REQUIRED,
     });
-    expect(commands).not.toContain("plugins_commit_candidate");
-    expect(commands).toContain("plugins_discard_candidate");
+    expect(commands()).not.toContain("plugins_commit_candidate");
+    expect(commands()).toContain("plugins_discard_candidate");
 
     releases = new Map([["theme-schedule", release("theme-schedule", "1.1.0")]]);
     reset([installed("theme-schedule", "1.0.1", false)]);
-    failCommit = true;
+    native.fail("plugins_commit_candidate", "fs/no-space", "disk full");
     await expect(
       host.updatePluginFiles("theme-schedule", [
         { path: "manifest.json", content: JSON.stringify(releases.get("theme-schedule")) },
       ]),
     ).rejects.toMatchObject({ code: "fs/no-space" });
-    failCommit = false;
-    expect(commands).toContain("plugins_update_rollback");
-    expect(commands).not.toContain("plugins_update_accept");
+    answerCommit();
+    expect(commands()).toContain("plugins_update_rollback");
+    expect(commands()).not.toContain("plugins_update_accept");
     expect(plugins()[0]?.manifest.version).toBe("1.0.1");
   });
 
@@ -186,7 +176,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     const replacing = host.updatePluginFiles("theme-schedule", [
       { path: "manifest.json", content: JSON.stringify(releases.get("theme-schedule")) },
     ]);
-    while (!commands.includes("plugins_commit_candidate")) await Bun.sleep(0);
+    while (!commands().includes("plugins_commit_candidate")) await Bun.sleep(0);
     const enabling = host.setPluginEnabled("theme-schedule", true);
     await Bun.sleep(5);
     expect(starts).toEqual([]);
@@ -230,7 +220,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     expect(byId.get("future")?.manifest.version).toBe("1.0.0");
     expect(byId.get("sideloaded")).toMatchObject({ installSource: "local", manifest: { version: "1.0.0" } });
     expect(byId.get("legacy")?.manifest.version).toBe("1.0.0");
-    expect(commands.filter((command) => command === "plugins_stage_files")).toHaveLength(1);
+    expect(commands().filter((command) => command === "plugins_stage_files")).toHaveLength(1);
     expect(toasts).toEqual([
       "Theme Schedule updated to v1.1.0",
       "Theme Schedule v2.0.0 asks for new permissions — review it in Settings → Plugins → Marketplace",
@@ -238,10 +228,10 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     ]);
 
     // Same day, same app version, nothing broken: no second check.
-    commands.length = 0;
+    since = native.calls.length;
     toasts.length = 0;
     await updatePluginsFromMarketplace();
-    expect(commands.filter((command) => command.startsWith("plugins_"))).toEqual([]);
+    expect(commands().filter((command) => command.startsWith("plugins_"))).toEqual([]);
     expect(toasts).toEqual([]);
     await host.setPluginEnabled("theme-schedule", false);
   });
@@ -253,7 +243,7 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     // The reader's own install of it is under way (its consent dialog is open, say).
     await host.withPluginInstall("theme-schedule", async () => {
       await updatePluginsFromMarketplace();
-      expect(commands).not.toContain("plugins_stage_files");
+      expect(commands()).not.toContain("plugins_stage_files");
     });
     expect(plugins()[0]?.manifest.version).toBe("1.0.1");
     expect(toasts).toEqual([]);

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import type { PluginDataSnapshot } from "@/features/plugins/runtime/plugin-data-snapshot";
 
 if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
@@ -10,60 +11,35 @@ if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
       document: dom.window.document,
       localStorage: dom.window.localStorage,
     });
-    const calls: string[] = [],
-      disk = new Map<string, string>();
+    const disk = new Map<string, string>();
     const prefix = "read-aware-plugin.sample.",
       schema = "read-aware-plugin-host.schema.sample";
     let documents: PluginDataSnapshot["documents"] = [];
-    let gate: Promise<void> | undefined,
-      restoreGate: Promise<void> | undefined,
-      fail = false;
-    Object.assign(dom.window, {
-      __TAURI_INTERNALS__: {
-        invoke: async (
-          command: string,
-          args: {
-            key: string;
-            value: string;
-            pluginId: string;
-            snapshot: PluginDataSnapshot;
-          },
-        ) => {
-          calls.push(command);
-          if (command === "set_kv") {
-            await gate;
-            disk.set(args.key, args.value);
-            return;
-          }
-          if (command === "delete_kv") {
-            disk.delete(args.key);
-            return;
-          }
-          if (command === "plugin_data_snapshot")
-            return {
-              pluginId: args.pluginId,
-              kv: Object.fromEntries(
-                [...disk]
-                  .filter(([key]) => key.startsWith(prefix))
-                  .map(([key, value]) => [key.slice(prefix.length), value]),
-              ),
-              schema: disk.get(schema) ?? null,
-              documents: structuredClone(documents),
-            };
-          if (command === "plugin_data_restore") {
-            await restoreGate;
-            if (fail) throw { code: "db/error", message: "restore failed" };
-            for (const key of disk.keys()) if (key.startsWith(prefix) || key === schema) disk.delete(key);
-            for (const [key, value] of Object.entries(args.snapshot.kv)) disk.set(prefix + key, value);
-            if (args.snapshot.schema !== null) disk.set(schema, args.snapshot.schema);
-            documents = structuredClone(args.snapshot.documents);
-            return;
-          }
-          if (command.startsWith("plugin:log|")) return;
-          throw Error(`Unexpected IPC: ${command}`);
-        },
-      },
-    });
+    let gate: Promise<void> | undefined, restoreGate: Promise<void> | undefined;
+    const native = installNativeShell()
+      .answer("set_kv", async (args: { key: string; value: string }) => {
+        await gate;
+        disk.set(args.key, args.value);
+        return null;
+      })
+      .answer("plugin_data_snapshot", (args: { pluginId: string }) => ({
+        pluginId: args.pluginId,
+        kv: Object.fromEntries(
+          [...disk].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]),
+        ),
+        schema: disk.get(schema) ?? null,
+        documents: structuredClone(documents),
+      }));
+    const answerRestore = () =>
+      native.answer("plugin_data_restore", async (args: { snapshot: PluginDataSnapshot }) => {
+        await restoreGate;
+        for (const key of disk.keys()) if (key.startsWith(prefix) || key === schema) disk.delete(key);
+        for (const [key, value] of Object.entries(args.snapshot.kv)) disk.set(prefix + key, value);
+        if (args.snapshot.schema !== null) disk.set(schema, args.snapshot.schema);
+        documents = structuredClone(args.snapshot.documents);
+        return null;
+      });
+    const calls = () => native.calls.map((call) => call.command);
     const { localKV, onLocalKVCommit } = await import("@/platform/local-store");
     const { snapshotPluginData, restorePluginData, pluginDataSchemaVersion } = await import(
       "@/features/plugins/runtime/plugin-data-snapshot"
@@ -78,7 +54,7 @@ if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
       const write = localKV.setItemAsync(prefix + "setting", "before");
       const capturing = snapshotPluginData("sample");
       await Bun.sleep(0);
-      expect(calls).not.toContain("plugin_data_snapshot");
+      expect(calls()).not.toContain("plugin_data_snapshot");
       release();
       gate = undefined;
       await write;
@@ -88,13 +64,13 @@ if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
       await localKV.setItemAsync(prefix + "setting", "candidate");
       await localKV.setItemAsync(prefix + "added", "remove-me");
       await localKV.setItemAsync(schema, "2");
-      fail = true;
+      native.fail("plugin_data_restore", "db/error", "restore failed");
       const count = commits.length;
       await expect(restorePluginData("sample", baseline)).rejects.toMatchObject({ code: "db/error" });
       expect(commits).toHaveLength(count);
       expect(localKV.getItem(prefix + "setting")).toBe("candidate");
       expect(localKV.getItem(schema)).toBe("2");
-      fail = false;
+      answerRestore();
       restoreGate = new Promise<void>((resolve) => {
         release = resolve;
       });
@@ -113,14 +89,15 @@ if (process.env.PLUGIN_DATA_SNAPSHOT_CASE === "1") {
         source: "restore",
         entries: expect.arrayContaining([{ key: prefix + "setting", value: "before" }]),
       });
-      expect(calls.filter((command) => command === "plugin_data_restore")).toHaveLength(2);
-      expect(calls).not.toContain("plugin_docs_restore");
-      expect(calls).not.toContain("replace_kv_prefix");
+      expect(calls().filter((command) => command === "plugin_data_restore")).toHaveLength(2);
+      expect(calls()).not.toContain("plugin_docs_restore");
+      expect(calls()).not.toContain("replace_kv_prefix");
       expect(pluginDataSchemaVersion("3")).toBe(3);
       for (const value of [null, "", "2junk", "1.5", "0", "-1", "9007199254740992"])
         expect(pluginDataSchemaVersion(value)).toBeNull();
     } finally {
       stop();
+      native.restore();
       dom.window.close();
     }
   });

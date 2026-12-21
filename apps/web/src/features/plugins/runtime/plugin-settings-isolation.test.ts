@@ -1,6 +1,7 @@
 import type { PluginUpdateJournal } from "./plugin-update-journal";
 import type { SandboxedPlugin } from "./plugin-worker-host";
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   const { getDefaultStore } = await import("jotai");
@@ -24,7 +25,6 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     };
   };
   const disk = new Map<string, string>();
-  const commands: string[] = [];
   const publications: { payload: { key: string; value: unknown } }[][] = [];
   const id = "settings-update-proof",
     settingsKey = `read-aware-plugin.${id}.settings`,
@@ -57,141 +57,156 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   });
   const writes: ((error?: unknown) => void)[] = [];
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          commands.push(command);
-          if (command === "set_kv" || command === "delete_kv") {
-            const commit = () => {
-              if (command === "set_kv") disk.set(args.key, args.value);
-              else disk.delete(args.key);
-            };
-            if (holdKV)
-              return new Promise<void>((resolve, reject) =>
-                writes.push((error) => {
-                  if (error) reject(error);
-                  else {
-                    commit();
-                    resolve();
-                  }
-                }),
-              );
-            commit();
-            return;
-          }
-          if (command === "local_device_get")
-            return { deviceId: "update-proof", lastHlcWallMs: null, lastHlcCounter: null };
-          if (command === "preferences_load_all") return structuredClone(rows);
-          const logEvents = (events: any[]) => {
-            if (failPublication) throw { code: "db/locked", message: "event log unavailable" };
-            publications.push(structuredClone(events));
-            for (const event of events)
-              if (event.type === "preference.changed") {
-                rows = [
-                  ...rows.filter((row) => row.key !== event.payload.key),
-                  { key: event.payload.key, valueJson: JSON.stringify(event.payload.value) },
-                ];
-              }
-          };
-          if (command === "set_kv_batch") {
-            // One native transaction: a failed event append leaves KV untouched.
-            const commit = () => {
-              if (args.events?.length) logEvents(args.events);
-              for (const [key, value] of args.entries) {
-                if (value === null) disk.delete(key);
-                else disk.set(key, value);
-              }
-            };
-            if (holdKV)
-              return new Promise<void>((resolve, reject) =>
-                writes.push((error) => {
-                  if (error) {
-                    reject(error);
-                    return;
-                  }
-                  try {
-                    commit();
-                    resolve();
-                  } catch (failure) {
-                    reject(failure);
-                  }
-                }),
-              );
-            commit();
-            return;
-          }
-          if (command === "commit_events") {
-            logEvents(args.events);
-            return { appended: args.events.length, applied: args.events.length };
-          }
-          if (command === "plugins_update_begin") {
-            const journal: PluginUpdateJournal = {
-              updateId: args.updateId,
-              pluginId: id,
-              candidateToken: args.candidateToken,
-              hadPrevious: args.candidateToken ? true : null,
-              baseline: snapshot(),
-              phase: "prepared",
-              accepted: null,
-            };
-            journals.set(journal.updateId, journal);
-            if (loseBeginReply) {
-              loseBeginReply = false;
-              throw { code: "ipc/unknown", message: "reply lost after preparation" };
+  /** The native store's side of the commands below, over `disk`, `rows` and `journals`. */
+  const store = async (command: string, args: any): Promise<unknown> => {
+    if (command === "set_kv" || command === "delete_kv") {
+      const commit = () => {
+        if (command === "set_kv") disk.set(args.key, args.value);
+        else disk.delete(args.key);
+      };
+      if (holdKV)
+        return new Promise<void>((resolve, reject) =>
+          writes.push((error) => {
+            if (error) reject(error);
+            else {
+              commit();
+              resolve();
             }
-            return structuredClone(journal);
-          }
-          if (command === "plugins_update_get") return structuredClone(journals.get(args.updateId) ?? null);
-          if (command === "plugins_update_accept") {
-            const journal = journals.get(args.updateId)!;
-            if (journal.phase === "prepared") {
-              if (driftBeforeAccept) {
-                driftBeforeAccept = false;
-                await localKV.setItemAsync(`read-aware-plugin.${id}.raced`, "true");
-                throw { code: "plugin/data-busy", message: "source changed before decision" };
-              }
-              if (failPublication) throw { code: "db/locked", message: "event log unavailable" };
-              publications.push(structuredClone(args.events));
-              for (const event of args.events)
-                rows = [
-                  ...rows.filter((row) => row.key !== event.payload.key),
-                  { key: event.payload.key, valueJson: JSON.stringify(event.payload.value) },
-                ];
-              journal.phase = "accepted";
-              journal.accepted = snapshot();
-              if (loseAcceptReply) {
-                loseAcceptReply = false;
-                throw { code: "ipc/unknown", message: "reply lost after commit" };
-              }
+          }),
+        );
+      commit();
+      return;
+    }
+    if (command === "local_device_get") return { deviceId: "update-proof", lastHlcWallMs: null, lastHlcCounter: null };
+    if (command === "preferences_load_all") return structuredClone(rows);
+    const logEvents = (events: any[]) => {
+      if (failPublication) throw { code: "db/locked", message: "event log unavailable" };
+      publications.push(structuredClone(events));
+      for (const event of events)
+        if (event.type === "preference.changed") {
+          rows = [
+            ...rows.filter((row) => row.key !== event.payload.key),
+            { key: event.payload.key, valueJson: JSON.stringify(event.payload.value) },
+          ];
+        }
+    };
+    if (command === "set_kv_batch") {
+      // One native transaction: a failed event append leaves KV untouched.
+      const commit = () => {
+        if (args.events?.length) logEvents(args.events);
+        for (const [key, value] of args.entries) {
+          if (value === null) disk.delete(key);
+          else disk.set(key, value);
+        }
+      };
+      if (holdKV)
+        return new Promise<void>((resolve, reject) =>
+          writes.push((error) => {
+            if (error) {
+              reject(error);
+              return;
             }
-            return structuredClone(journal);
-          }
-          if (command === "plugins_update_finish") {
-            journals.delete(args.updateId);
-            return;
-          }
-          if (command === "plugins_update_rollback") {
-            const journal = journals.get(args.updateId)!;
-            if (journal.phase === "accepted") throw { code: "plugin/recovery-required", message: "already accepted" };
-            for (const key of disk.keys())
-              if (key.startsWith(`read-aware-plugin.${id}.`) || key === schemaKey) disk.delete(key);
-            for (const [key, value] of Object.entries(journal.baseline.kv))
-              disk.set(`read-aware-plugin.${id}.${key}`, value);
-            if (journal.baseline.schema !== null) disk.set(schemaKey, journal.baseline.schema);
-            journals.delete(args.updateId);
-            return;
-          }
-          if (command === "plugins_stage_files")
-            return { id, token: "candidate-proof", manifest: JSON.stringify(candidate) };
-          if (command === "plugins_commit_candidate") return { id, manifest: JSON.stringify(candidate) };
-          if (command === "plugin_data_snapshot") return snapshot();
-          if (command === "desktop_startup_enabled") return false;
-        },
-      },
-    },
-  });
+            try {
+              commit();
+              resolve();
+            } catch (failure) {
+              reject(failure);
+            }
+          }),
+        );
+      commit();
+      return;
+    }
+    if (command === "commit_events") {
+      logEvents(args.events);
+      return { appended: args.events.length, applied: args.events.length };
+    }
+    if (command === "plugins_update_begin") {
+      const journal: PluginUpdateJournal = {
+        updateId: args.updateId,
+        pluginId: id,
+        candidateToken: args.candidateToken,
+        hadPrevious: args.candidateToken ? true : null,
+        baseline: snapshot(),
+        phase: "prepared",
+        accepted: null,
+      };
+      journals.set(journal.updateId, journal);
+      if (loseBeginReply) {
+        loseBeginReply = false;
+        throw { code: "ipc/unknown", message: "reply lost after preparation" };
+      }
+      return structuredClone(journal);
+    }
+    if (command === "plugins_update_get") return structuredClone(journals.get(args.updateId) ?? null);
+    if (command === "plugins_update_accept") {
+      const journal = journals.get(args.updateId)!;
+      if (journal.phase === "prepared") {
+        if (driftBeforeAccept) {
+          driftBeforeAccept = false;
+          await localKV.setItemAsync(`read-aware-plugin.${id}.raced`, "true");
+          throw { code: "plugin/data-busy", message: "source changed before decision" };
+        }
+        if (failPublication) throw { code: "db/locked", message: "event log unavailable" };
+        publications.push(structuredClone(args.events));
+        for (const event of args.events)
+          rows = [
+            ...rows.filter((row) => row.key !== event.payload.key),
+            { key: event.payload.key, valueJson: JSON.stringify(event.payload.value) },
+          ];
+        journal.phase = "accepted";
+        journal.accepted = snapshot();
+        if (loseAcceptReply) {
+          loseAcceptReply = false;
+          throw { code: "ipc/unknown", message: "reply lost after commit" };
+        }
+      }
+      return structuredClone(journal);
+    }
+    if (command === "plugins_update_finish") {
+      journals.delete(args.updateId);
+      return;
+    }
+    if (command === "plugins_update_rollback") {
+      const journal = journals.get(args.updateId)!;
+      if (journal.phase === "accepted") throw { code: "plugin/recovery-required", message: "already accepted" };
+      for (const key of disk.keys())
+        if (key.startsWith(`read-aware-plugin.${id}.`) || key === schemaKey) disk.delete(key);
+      for (const [key, value] of Object.entries(journal.baseline.kv)) disk.set(`read-aware-plugin.${id}.${key}`, value);
+      if (journal.baseline.schema !== null) disk.set(schemaKey, journal.baseline.schema);
+      journals.delete(args.updateId);
+      return;
+    }
+    if (command === "plugins_stage_files") return { id, token: "candidate-proof", manifest: JSON.stringify(candidate) };
+    if (command === "plugins_commit_candidate") return { id, manifest: JSON.stringify(candidate) };
+    if (command === "plugin_data_snapshot") return snapshot();
+    if (command === "plugins_discard_candidate") return;
+    // A roaming refresh backfills the credentials still unpublished; there are none.
+    if (command === "restored_credentials_enqueue_current") return;
+    throw new Error(`store: no ${command}`);
+  };
+  const native = installNativeShell();
+  for (const command of [
+    "set_kv",
+    "delete_kv",
+    "set_kv_batch",
+    "local_device_get",
+    "preferences_load_all",
+    "commit_events",
+    "plugins_update_begin",
+    "plugins_update_get",
+    "plugins_update_accept",
+    "plugins_update_finish",
+    "plugins_update_rollback",
+    "plugins_stage_files",
+    "plugins_commit_candidate",
+    "plugin_data_snapshot",
+    "plugins_discard_candidate",
+    "restored_credentials_enqueue_current",
+  ])
+    native.answer(command, (args: any) => store(command, args));
+  afterAll(() => native.restore());
+  const commands = () => native.calls.map((call) => call.command);
 
   test("production host update blocks external settings through rollback and restart", async () => {
     const migration = gate(),
@@ -234,10 +249,10 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     ).rejects.toMatchObject({ code: "plugin/data-busy" });
     migration.resolve();
     await tick();
-    expect(commands).not.toContain("plugins_update_rollback");
+    expect(commands()).not.toContain("plugins_update_rollback");
     teardown.resolve();
     expect((await update).message).toContain("migration failed");
-    expect(commands).toContain("plugins_update_rollback");
+    expect(commands()).toContain("plugins_update_rollback");
     expect(starts).toEqual([1, 2, 1]);
     expect(grants).toEqual([{ mode: "all" }, { mode: "book", bookId: "A" }, { mode: "all" }]);
     expect(publications).toEqual([]);
@@ -329,11 +344,11 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     loseBeginReply = true;
     loseAcceptReply = true;
     driftBeforeAccept = true;
-    const restored = commands.filter((command) => command === "plugins_update_rollback").length;
+    const restored = commands().filter((command) => command === "plugins_update_rollback").length;
     publications.length = 0;
     expect((await host.installPluginFiles(id, [])).manifest.version).toBe("3.0.0");
-    expect(commands.filter((command) => command === "plugins_update_rollback")).toHaveLength(restored);
-    expect(commands).toContain("plugins_update_get");
+    expect(commands().filter((command) => command === "plugins_update_rollback")).toHaveLength(restored);
+    expect(commands()).toContain("plugins_update_get");
     expect(publications).toHaveLength(1);
     expect(publications[0]!.some((event) => event.payload.key.endsWith(".raced") && event.payload.value === true)).toBe(
       true,
@@ -347,18 +362,18 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     const host = await import("./plugin-host");
     const start = spyOn(worker, "startPluginWorker");
     const starts = start.mock.calls.length;
-    const commits = commands.filter((command) => command === "plugins_commit_candidate").length;
-    const discards = commands.filter((command) => command === "plugins_discard_candidate").length;
+    const commits = commands().filter((command) => command === "plugins_commit_candidate").length;
+    const discards = commands().filter((command) => command === "plugins_discard_candidate").length;
     await withPluginDataBackup("export", async () => {
       await expect(host.installPluginFiles(id, [])).rejects.toMatchObject({ code: "plugin/data-busy" });
       expect(start.mock.calls.length).toBe(starts);
-      expect(commands.filter((command) => command === "plugins_commit_candidate")).toHaveLength(commits);
-      expect(commands.filter((command) => command === "plugins_discard_candidate")).toHaveLength(discards + 1);
+      expect(commands().filter((command) => command === "plugins_commit_candidate")).toHaveLength(commits);
+      expect(commands().filter((command) => command === "plugins_discard_candidate")).toHaveLength(discards + 1);
     });
   });
 
   test("activation teardown failure never restores a snapshot under the failed runtime", async () => {
-    const restoresBefore = commands.filter((command) => command === "plugins_update_rollback").length;
+    const restoresBefore = commands().filter((command) => command === "plugins_update_rollback").length;
     spyOn(worker, "startPluginWorker").mockImplementation(
       async () =>
         ({
@@ -376,17 +391,17 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     getDefaultStore().set(installedPluginsAtom, [{ manifest: { ...candidate, schemaVersion: 4 }, enabled: false }]);
     const host = await import("./plugin-host");
     await host.setPluginEnabled(id, true);
-    expect(commands.filter((command) => command === "plugins_update_rollback")).toHaveLength(restoresBefore);
+    expect(commands().filter((command) => command === "plugins_update_rollback")).toHaveLength(restoresBefore);
     expect(getDefaultStore().get(installedPluginsAtom)[0]?.error?.message).toContain("runtime still draining");
     await expect(
       createSettingsDomain("agent").commands.update([{ path: `plugins.${id}.enabled`, value: false }]),
     ).rejects.toMatchObject({ code: "plugin/recovery-required" });
-    const removedBefore = commands.filter((command) => command === "plugins_uninstall").length;
+    const removedBefore = commands().filter((command) => command === "plugins_uninstall").length;
     await expect(host.uninstallPlugin(id)).rejects.toMatchObject({ code: "plugin/recovery-required" });
-    expect(commands.filter((command) => command === "plugins_uninstall")).toHaveLength(removedBefore);
-    const discardedBefore = commands.filter((command) => command === "plugins_discard_candidate").length;
+    expect(commands().filter((command) => command === "plugins_uninstall")).toHaveLength(removedBefore);
+    const discardedBefore = commands().filter((command) => command === "plugins_discard_candidate").length;
     await expect(host.installPluginFiles(id, [])).rejects.toMatchObject({ code: "plugin/recovery-required" });
-    expect(commands.filter((command) => command === "plugins_discard_candidate")).toHaveLength(discardedBefore + 1);
+    expect(commands().filter((command) => command === "plugins_discard_candidate")).toHaveLength(discardedBefore + 1);
     const current = disk.get(settingsKey);
     rows = [
       { key: settingsKey, valueJson: '{"unsafeRemote":true}' },

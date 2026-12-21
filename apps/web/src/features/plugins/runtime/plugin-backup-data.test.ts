@@ -1,46 +1,31 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 
 if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
   type Pending = { command: string; resolve(value?: unknown): void; reject(error: unknown): void };
-  const pending: Pending[] = [],
-    commands: string[] = [];
+  const pending: Pending[] = [];
   let hold = true;
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: {
-        invoke(command: string) {
-          commands.push(command);
-          if (command === "local_device_get")
-            return Promise.resolve({ deviceId: "plugin-backup", lastHlcWallMs: null, lastHlcCounter: null });
-          // No saved jobs. An unreadable answer would fail each plugin's job
-          // recovery, whose error log then lands among the counted commands
-          // at whatever moment the recovery settles.
-          if (command === "durable_job_list") return Promise.resolve([]);
-          if (
-            [
-              "set_kv",
-              "set_kv_batch",
-              "delete_kv",
-              "secret_set",
-              "secret_delete",
-              "plugin_docs_put",
-              "plugin_docs_delete",
-              "plugin_docs_apply",
-              "commit_events",
-            ].includes(command) &&
-            hold
-          ) {
-            return new Promise((resolve, reject) => pending.push({ command, resolve, reject }));
-          }
-          return Promise.resolve(command === "plugin_docs_apply" ? { status: "applied", documents: [] } : undefined);
-        },
-      },
-    },
+    writable: true,
+    value: { crypto: globalThis.crypto, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell()
+    .answer("local_device_get", { deviceId: "plugin-backup", lastHlcWallMs: null, lastHlcCounter: null })
+    // No saved jobs. An unreadable answer would fail each plugin's job
+    // recovery, whose error log then lands among the counted commands
+    // at whatever moment the recovery settles.
+    .answer("durable_job_list", []);
+  /** A write the store holds while `hold` is set, until the test settles it. */
+  for (const command of ["set_kv_batch", "secret_set", "secret_delete", "plugin_docs_put", "plugin_docs_apply"])
+    native.answer(command, () => {
+      const settled = command === "plugin_docs_apply" ? { status: "applied", documents: [] } : null;
+      if (!hold) return settled;
+      return new Promise((resolve, reject) => pending.push({ command, resolve, reject }));
+    });
+  afterAll(() => native.restore());
+  const commands = () => native.calls.map((call) => call.command);
   const { buildPluginContext } = await import("./plugin-context");
   const { withPluginDataBackup, withPluginDataUpdate } = await import("@/platform/plugin-data-access");
   const { hostMaintenance } = await import("@/services/maintenance");
@@ -83,7 +68,7 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     expect(entered).toBe(false);
     expect(pending).toHaveLength(4);
     late.lifecycle.promote();
-    const count = commands.length;
+    const count = commands().length;
     const rejected = [
       storage.set("later", 1),
       storage.remove("state"),
@@ -95,14 +80,14 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
       late.context.services.storage.set("new", 1),
     ];
     for (const write of rejected) await expect(write).rejects.toMatchObject({ code: "backup/busy" });
-    expect(commands).toHaveLength(count);
+    expect(commands()).toHaveLength(count);
     for (const work of pending.splice(0))
-      work.resolve(work.command === "plugin_docs_apply" ? { status: "applied", documents: [] } : undefined);
+      work.resolve(work.command === "plugin_docs_apply" ? { status: "applied", documents: [] } : null);
     // The roaming preference event committed inside the same KV transaction.
     await Promise.all(saved);
     await Bun.sleep(0);
     expect(pending).toEqual([]);
-    expect(commands).not.toContain("commit_events");
+    expect(commands()).not.toContain("commit_events");
     expect(entered).toBe(true);
     expect(runtime.lifecycle.phase).toBe("active");
     io.resolve();

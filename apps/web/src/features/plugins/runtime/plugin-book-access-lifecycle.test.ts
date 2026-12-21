@@ -1,4 +1,5 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import type { SandboxedPlugin } from "./plugin-worker-host";
 
 if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
@@ -10,26 +11,20 @@ if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: {
-      addEventListener() {},
-      removeEventListener() {},
-      __TAURI_INTERNALS__: {
-        invoke: async (command: string, args: any) => {
-          if (command === "set_kv") {
-            if (args.key === accessKey && holdGrant)
-              await new Promise<void>((resolve) => {
-                releaseGrant = resolve;
-              });
-            if (args.key === accessKey && failGrant)
-              throw { code: "db/locked", message: "Injected grant write failure" };
-            disk.set(args.key, args.value);
-          }
-          if (command === "delete_kv") disk.delete(args.key);
-          if (command === "desktop_startup_enabled") return false;
-        },
-      },
-    },
+    writable: true,
+    value: { crypto: globalThis.crypto, addEventListener() {}, removeEventListener() {} },
   });
+  const native = installNativeShell().answer("set_kv", async (args: { key: string; value: string }) => {
+    if (args.key === accessKey && holdGrant)
+      await new Promise<void>((resolve) => {
+        releaseGrant = resolve;
+      });
+    // The store refuses the grant's write, as a Rust command fails.
+    if (args.key === accessKey && failGrant) throw { code: "db/locked", message: "Injected grant write failure" };
+    disk.set(args.key, args.value);
+    return null;
+  });
+  afterAll(() => native.restore());
   const worker = await import("./plugin-worker-host");
   const { getDefaultStore } = await import("jotai");
   const { localKV } = await import("@/platform/local-store");

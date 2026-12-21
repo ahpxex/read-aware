@@ -26,6 +26,8 @@ import { DEFAULT_RELAY_URL } from "@/platform/sync/relay-url";
 import {
   deriveMasterKey,
   makeKeyCheck,
+  sealBlob,
+  sealBlobPart,
   sealEvent,
   toBase64,
   type KdfParams,
@@ -64,6 +66,14 @@ export type Peer = {
   devices(): Promise<AccountDevice[]>;
   /** Signs a device of the account out, from this peer. */
   signOut(deviceId: string): Promise<void>;
+  /**
+   * Uploads a file (a book, a cover) as another device's cycle does: sealed
+   * whole under the account's key, or under `sealedWith` (another account's
+   * key, ciphertext this account cannot open).
+   */
+  putBlob(key: string, bytes: Uint8Array, sealedWith?: Uint8Array): Promise<void>;
+  /** Uploads a file in sealed parts, one per `parts` entry, as a large book goes up. */
+  putChunkedBlob(key: string, parts: Uint8Array[]): Promise<void>;
 };
 
 /** One doorbell socket the app opened. */
@@ -151,7 +161,11 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
   const savedSocket = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
+    // The relay answers in-process; nothing is left to abort. The page's own
+    // AbortSignal (jsdom's, where a test installs it) is not one bun's
+    // Request takes, so the signal stays behind: the client's deadlines
+    // still give up on a request that never answers.
+    const request = new Request(input, init && { ...init, signal: undefined });
     const url = new URL(request.url);
     if (url.origin !== RELAY) {
       strays.push(`${request.method} ${request.url}`);
@@ -214,11 +228,15 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
     async peer(email, name = "Reader's iPhone") {
       const signedIn = await login(handle, email, { name, platform: "ios" });
       const call = async (method: string, path: string, body?: unknown) => {
+        const bytes = body instanceof Uint8Array;
         const response = await handle(
           new Request(`${RELAY}${path}`, {
             method,
-            body: body === undefined ? undefined : JSON.stringify(body),
-            headers: { authorization: `Bearer ${signedIn.session}`, "content-type": "application/json" },
+            body: body === undefined ? undefined : bytes ? body : JSON.stringify(body),
+            headers: {
+              authorization: `Bearer ${signedIn.session}`,
+              "content-type": bytes ? "application/octet-stream" : "application/json",
+            },
           }),
         );
         if (!response.ok) throw new Error(`peer ${method} ${path}: ${response.status} ${await response.text()}`);
@@ -248,6 +266,24 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
         },
         async devices() {
           return ((await call("GET", "/v1/devices")) as { devices: AccountDevice[] }).devices;
+        },
+        async putBlob(key, bytes, sealedWith) {
+          const sealer = sealedWith ?? peer.masterKey;
+          if (!sealer) throw new Error("the peer has no master key: publish the keys first");
+          await call("PUT", `/v1/blobs/${encodeURIComponent(key)}`, sealBlob(sealer, key, bytes));
+        },
+        async putChunkedBlob(key, parts) {
+          const sealer = peer.masterKey;
+          if (!sealer) throw new Error("the peer has no master key: publish the keys first");
+          const path = `/v1/blobs/${encodeURIComponent(key)}`;
+          const upload = "peer-upload-0000000001";
+          for (const [index, part] of parts.entries())
+            await call(
+              "PUT",
+              `${path}?part=${index}&parts=${parts.length}&upload=${upload}`,
+              sealBlobPart(sealer, key, index, parts.length, part),
+            );
+          await call("PUT", `${path}?commit=1&parts=${parts.length}&upload=${upload}`);
         },
         async signOut(deviceId) {
           await call("DELETE", `/v1/devices/${encodeURIComponent(deviceId)}`);

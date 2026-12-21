@@ -277,6 +277,10 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
         }) as unknown as SandboxedPlugin,
     );
     const host = await import("./plugin-host");
+    // A running plugin's update runs the candidate; a turned-off one's only replaces its files.
+    await host.setPluginEnabled(id, true);
+    await tick();
+    publications.length = 0;
     const install = host.installPluginFiles(id, []);
     await tick();
     expect(publications).toEqual([]);
@@ -313,6 +317,8 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
         }) as unknown as SandboxedPlugin,
     );
     const host = await import("./plugin-host");
+    // A running plugin's update runs the candidate; a turned-off one's only replaces its files.
+    await host.setPluginEnabled(id, true);
     const before = disk.get(settingsKey);
     failPublication = true;
     await expect(host.installPluginFiles(id, [])).rejects.toMatchObject({ code: "db/locked" });

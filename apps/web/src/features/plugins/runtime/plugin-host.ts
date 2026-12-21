@@ -748,7 +748,11 @@ export async function preparePluginZipInstall(zipPath: string): Promise<Prepared
   return prepareStagedCandidate(stagePluginFromZip(zipPath));
 }
 
-/** Install (or replace) from fetched file contents (the marketplace path). */
+/**
+ * Install (or replace) from fetched file contents (the marketplace path),
+ * under the consented book grant. Replacing a plugin the user turned off
+ * keeps it off: its files are replaced without starting it.
+ */
 export async function installPluginFiles(
   id: string,
   files: PluginFilePayload[],
@@ -756,7 +760,10 @@ export async function installPluginFiles(
   origin: DomainActor = "user",
 ): Promise<InstalledPlugin> {
   origin = causalActor(origin);
-  return applyCandidate(await stagePluginFiles(id, files), grant, origin, "marketplace");
+  const entry = await stagePluginFiles(id, files);
+  const installed = getInstalled().find((plugin) => plugin.manifest.id === id);
+  if (installed && !installed.builtin && !installed.enabled) return replaceDisabledPluginFiles(entry, origin, grant);
+  return applyCandidate(entry, grant, origin, "marketplace");
 }
 
 /**
@@ -783,17 +790,22 @@ export async function updatePluginFiles(
 async function replaceDisabledPluginFiles(
   entry: PluginCandidateDiskEntry,
   origin: DomainActor,
+  requestedGrant?: PluginBookAccess,
 ): Promise<InstalledPlugin> {
   let manifest: PluginManifest;
+  let grant: PluginBookAccess | undefined;
   try {
     manifest = parseCandidate(entry);
     assertBookAccessNotChanging(manifest.id);
     assertManifestCanActivate(manifest);
+    grant = requestedGrant && checkedBookAccess(requestedGrant);
   } catch (error) {
     await discardCandidateAfterFailure(entry.token);
     throw error;
   }
-  const replacement = withPluginDataUpdate(manifest.id, () => commitDisabledReplacement(entry, manifest, origin));
+  const replacement = withPluginDataUpdate(manifest.id, () =>
+    commitDisabledReplacement(entry, manifest, origin, grant),
+  );
   replacingFiles.set(manifest.id, replacement);
   try {
     return await replacement;
@@ -804,36 +816,59 @@ async function replaceDisabledPluginFiles(
   }
 }
 
+/**
+ * Commit a disabled plugin's replacement files. A consented update brings the
+ * grant the user approved; it is saved with the files and restored with them
+ * when the replacement fails.
+ */
 async function commitDisabledReplacement(
   entry: PluginCandidateDiskEntry,
   manifest: PluginManifest,
   origin: DomainActor,
+  grant?: PluginBookAccess,
 ): Promise<InstalledPlugin> {
   const current = getInstalled().find((plugin) => plugin.manifest.id === manifest.id);
   if (!current || current.builtin || current.enabled || active.has(manifest.id) || activating.has(manifest.id)) {
     throw new AppError("plugin/data-busy", "Plugin state changed before its files were replaced");
   }
+  // A malformed saved grant fails closed here, before anything is replaced.
+  const previousAccess = grant ? getPluginBookAccess(manifest.id) : undefined;
   const journal = await beginPluginUpdate(manifest.id, entry.token);
+  let grantPersisted = false;
   try {
     const committed = await commitPluginCandidate(entry.token, journal.updateId);
     if (committed.id !== manifest.id || parseManifestJson(committed.manifest).version !== manifest.version) {
       throw new Error("committed plugin candidate does not match the staged version");
     }
+    if (grant) {
+      await persistPluginBookAccess(manifest.id, grant, origin);
+      grantPersisted = true;
+    }
     // Nothing ran, so the data is the baseline; accepting closes the journal.
     await acceptPluginUpdate(journal);
   } catch (error) {
     await rollbackPluginUpdate(journal);
+    if (grantPersisted && previousAccess) {
+      if (previousAccess.source === "legacy-domain") await forgetPluginBookAccess(manifest.id, origin);
+      else await persistPluginBookAccess(manifest.id, previousAccess.grant, origin);
+    }
     throw error;
   }
   await finishPluginUpdate(journal);
   persistPluginInstallSource(manifest.id, "marketplace", origin);
   // Patch only what the files changed: the user may have enabled the plugin
   // meanwhile (that activation waits for this replacement, then starts it).
-  let updated: InstalledPlugin = { ...current, manifest, installSource: "marketplace", error: undefined };
+  const patch: Partial<InstalledPlugin> = {
+    manifest,
+    installSource: "marketplace",
+    error: undefined,
+    ...(grant ? { bookAccess: grant, bookAccessSource: "user" as const } : {}),
+  };
+  let updated: InstalledPlugin = { ...current, ...patch };
   setInstalledPlugins(
     getInstalled().map((plugin) => {
       if (plugin.manifest.id !== manifest.id) return plugin;
-      updated = { ...plugin, manifest, installSource: "marketplace", error: undefined };
+      updated = { ...plugin, ...patch };
       return updated;
     }),
     origin,

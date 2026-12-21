@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { getDefaultStore } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { describePluginInstallFailure } from "../lib/install-failure";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import { prepareMarketplaceInstall, type MarketplaceEntry } from "../runtime/marketplace";
-import { requestInstallConsent } from "../state/plugin-store";
+import { installedPluginsAtom, requestInstallConsent } from "../state/plugin-store";
 
 const log = createLogger("plugins");
 
@@ -25,9 +26,16 @@ export function useMarketplaceInstall(books: Array<{ id: string; title: string }
       const { manifest, complete } = await prepareMarketplaceInstall(entry);
       const consent = await requestInstallConsent(manifest, undefined, books);
       if (!consent.approved) return;
+      const update = getDefaultStore()
+        .get(installedPluginsAtom)
+        .some((plugin) => plugin.manifest.id === manifest.id);
       const plugin = await complete(consent.grant);
+      const name = pluginDisplayName(plugin.manifest);
       toast({
-        description: t("settings.installedToast", { name: pluginDisplayName(plugin.manifest) }),
+        // An update keeps whether the plugin runs, so only an install says it is enabled.
+        description: update
+          ? t("settings.autoUpdatedToast", { name, version: plugin.manifest.version })
+          : t("settings.installedToast", { name }),
         variant: "success",
       });
     } catch (error) {

@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { localKV } from "@/platform/local-store";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
 import type { InstalledPlugin, PluginManifest } from "../lib/plugin-types";
 import { shutdownPlugins } from "../runtime/plugin-host";
@@ -89,6 +90,47 @@ function marketplace(): Marketplace {
   };
 }
 
+/**
+ * The native plugin file manager, answered as fixtures: a staged candidate
+ * echoes the manifest it was given, a commit installs it, and the update
+ * journal records each step. Device-local settings (enabled, install source,
+ * book grant, data schema) are written as the host changes them.
+ */
+function pluginFiles() {
+  const staged = new Map<string, string>();
+  app.native
+    .answer("plugins_stage_files", ({ id, files }: { id: string; files: Array<{ path: string; content: string }> }) => {
+      const manifest = files.find((file) => file.path === "manifest.json")!.content;
+      const token = `candidate-${id}-${staged.size}`;
+      staged.set(token, manifest);
+      return { id, token, manifest };
+    })
+    .answer("plugin_data_snapshot", ({ pluginId }: { pluginId: string }) => ({
+      pluginId,
+      kv: {},
+      documents: [],
+      schema: null,
+    }))
+    .answer("plugins_update_begin", (args: { pluginId: string; updateId: string; candidateToken: string | null }) => ({
+      ...args,
+      hadPrevious: false,
+      baseline: { pluginId: args.pluginId, kv: {}, documents: [], schema: null },
+      phase: "prepared",
+      accepted: null,
+    }))
+    .answer("plugins_commit_candidate", ({ token }: { token: string }) => ({
+      id: JSON.parse(staged.get(token)!).id,
+      manifest: staged.get(token)!,
+    }))
+    .answer("plugins_update_accept", (args: { updateId: string }) => ({
+      updateId: args.updateId,
+      phase: "accepted",
+      accepted: { kv: {}, documents: [], schema: null },
+    }))
+    .answer("plugins_update_finish", null)
+    .answer("plugins_discard_candidate", null);
+}
+
 async function openMarketplace() {
   await app.render(
     <>
@@ -111,4 +153,28 @@ test("a listing older than the installed plugin is not offered as an update", as
   await app.screen.findByText("Word Count");
   expect(app.screen.queryByRole("button", { name: "Update" })).toBeNull();
   expect(app.screen.getByText("Installed")).toBeDefined();
+});
+
+test("updating a plugin the reader turned off replaces its files without starting it", async () => {
+  pluginFiles();
+  await localKV.setItemAsync("read-aware-plugins-enabled", JSON.stringify({ "word-count": false }));
+  getDefaultStore().set(installedPluginsAtom, [
+    installedRow({ manifest: release("word-count", "1.0.0"), enabled: false, bookAccess: { mode: "all" } }),
+  ]);
+  network.list([release("word-count", "1.1.0")]);
+  network.publish(release("word-count", "1.1.0", { permissions: ["library:read"] }));
+  await openMarketplace();
+
+  await app.user.click(await app.screen.findByRole("button", { name: "Update" }));
+  await app.screen.findByRole("dialog", { name: "Install Word Count?" });
+  await app.user.click(app.screen.getByRole("button", { name: "Install" }));
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Word Count updated to v1.1.0");
+  expect(toast.textContent).not.toContain("enabled");
+  expect(getDefaultStore().get(installedPluginsAtom)).toMatchObject([
+    { manifest: { id: "word-count", version: "1.1.0" }, enabled: false, bookAccess: { mode: "all" } },
+  ]);
+  expect(sandboxes.starts).toEqual([]);
+  expect(JSON.parse(localKV.getItem("read-aware-plugins-enabled") ?? "{}")).toEqual({ "word-count": false });
 });

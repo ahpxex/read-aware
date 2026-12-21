@@ -38,6 +38,7 @@ export * from "./resources";
 export * from "./resource-download";
 export * from "./book-enrichment";
 export * from "./book-merge";
+export * from "./book-restore";
 export * from "./book-inspection";
 export * from "./book-metadata";
 export * from "./library-import";

@@ -10,9 +10,11 @@ const log = createLogger("reader-bookmarks");
 
 /**
  * Bookmark commands with the reader's feedback: a toast for every outcome.
- * `chapterLabel` titles a contents entry, which names a new bookmark.
+ * `chapterLabel` titles a contents entry, which names a new bookmark. While
+ * `paused` (the book was removed and not kept, see useBookRemoval) a new
+ * bookmark waits, and asking for one says why.
  */
-export function useReaderBookmarkActions(chapterLabel?: (href: string) => string | undefined) {
+export function useReaderBookmarkActions(chapterLabel?: (href: string) => string | undefined, paused = false) {
   const { toast } = useToast();
   const { t } = useTranslation("reader");
   const fail = useCallback(
@@ -23,13 +25,17 @@ export function useReaderBookmarkActions(chapterLabel?: (href: string) => string
     [toast],
   );
   const add = useCallback(async () => {
+    if (paused) {
+      toast({ description: t("bookRemoved.marksPaused") });
+      return;
+    }
     try {
       await bookmarkReadingPosition(chapterLabel);
       toast({ description: t("bookmarkAdded") });
     } catch (error) {
       fail("adding a bookmark failed", error);
     }
-  }, [chapterLabel, fail, t, toast]);
+  }, [chapterLabel, fail, paused, t, toast]);
   /** Resolves true once the store has the new name. */
   const rename = useCallback(
     async (bookmark: Bookmark, name: string) => {

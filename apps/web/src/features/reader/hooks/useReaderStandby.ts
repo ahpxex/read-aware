@@ -10,12 +10,17 @@ const STANDBY_IDLE_TIMEOUT_MS = 6000;
  * next one ready in it (see `standbyCandidate` and the reading session's
  * `standbyBook`). The work waits for the main thread to go idle: it is as
  * much as opening the book, and the shelf it runs behind must stay smooth.
+ *
+ * A book the reader holds that the library no longer has is let go
+ * (`release`): one removed on another device and closed without keeping it,
+ * or removed while it stood by.
  */
 export function useReaderStandby({
   enabled,
   holding,
   books,
   standbyBook,
+  release,
 }: {
   /** The library is loaded, the shelf is showing and nothing is being read or changing hands. */
   enabled: boolean;
@@ -23,12 +28,18 @@ export function useReaderStandby({
   holding: string | null;
   books: readonly LibraryBook[];
   standbyBook: (book: LibraryBook) => void;
+  /** Let go of the book the reader holds. */
+  release: (bookId: string) => void;
 }): void {
   const tried = useRef(new Set<string>());
   const latest = useRef({ books, standbyBook });
   useEffect(() => {
     latest.current = { books, standbyBook };
   });
+  const gone = enabled && holding !== null && !books.some((book) => book.id === holding);
+  useEffect(() => {
+    if (gone && holding) release(holding);
+  }, [gone, holding, release]);
   const wanted = enabled && !holding;
   useEffect(() => {
     if (!wanted) return;

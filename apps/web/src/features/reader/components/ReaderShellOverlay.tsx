@@ -51,6 +51,7 @@ import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel"
 import { ReaderSearchPanel } from "./ReaderSearchPanel";
 import { ReaderJumpReturn } from "./ReaderJumpReturn";
 import { ReaderSyncedPosition } from "./ReaderSyncedPosition";
+import { ReaderBookRemoved } from "./ReaderBookRemoved";
 import { useJumpReturn } from "../hooks/useJumpReturn";
 import { ReaderSheet, type ReaderSheetContent } from "./ReaderSheet";
 import { readerToolbarPlacementAtom } from "@/features/menus";
@@ -110,6 +111,17 @@ type ReaderShellOverlayProps = {
     onGo: () => void;
     onDismiss: () => void;
   } | null;
+  /**
+   * The book was removed (on another device, mostly) and is still shown
+   * here (see useBookRemoval): the notice offers to keep it, and new
+   * bookmarks wait until it is kept.
+   */
+  bookRemoval?: {
+    removedElsewhere: boolean;
+    keeping: boolean;
+    failure: string | null;
+    onKeep: () => void;
+  } | null;
 };
 
 const log = createLogger("reader");
@@ -137,6 +149,7 @@ export function ReaderShellOverlay({
   textUnitModeSupported = !fixedLayout,
   docks = NO_DOCK_RESERVATION,
   syncedPosition = null,
+  bookRemoval = null,
 }: ReaderShellOverlayProps) {
   const { t } = useTranslation("reader");
   // A text-unit mode segments running text — there is none to segment in a
@@ -273,7 +286,8 @@ export function ReaderShellOverlay({
     [bookmarksFailed, bookmarksError, retryBookmarks],
   );
   const chapterLabel = useCallback((href: string) => tocLabelForHref(tocEntries, href), [tocEntries]);
-  const bookmarkActions = useReaderBookmarkActions(chapterLabel);
+  const bookmarksPaused = bookRemoval !== null;
+  const bookmarkActions = useReaderBookmarkActions(chapterLabel, bookmarksPaused);
   const bookmarkSection: ReaderBookmarks = {
     bookmarks,
     failed: bookmarksFailed,
@@ -419,10 +433,15 @@ export function ReaderShellOverlay({
   );
   const coreReaderNodes: Record<string, React.ReactNode | null> = {
     "core:bookmark": (
-      <Tooltip content={t("addBookmark")} side="bottom" className="pointer-events-auto">
+      <Tooltip
+        content={bookmarksPaused ? t("bookRemoved.marksPaused") : t("addBookmark")}
+        side="bottom"
+        className="pointer-events-auto"
+      >
         <IconButton
           size="sm"
           label={t("addBookmark")}
+          disabled={bookmarksPaused}
           onClick={() => void bookmarkActions.add()}
           icon={<BookmarkSimple size={18} aria-hidden="true" />}
         />
@@ -549,6 +568,7 @@ export function ReaderShellOverlay({
           <meta.Icon size={16} weight="regular" aria-hidden="true" />
         ),
       run,
+      disabled: id === "core:bookmark" && bookmarksPaused ? true : undefined,
       checked: id === "core:navigator" && textUnitModeAvailable ? textUnitModeActive : undefined,
     };
     return [actionEntry, ...picker];
@@ -639,6 +659,7 @@ export function ReaderShellOverlay({
             key={id}
             size="toolbar"
             label={t("addBookmark")}
+            disabled={bookmarksPaused}
             onClick={() => void bookmarkActions.add()}
             icon={<BookmarkSimple size={20} aria-hidden="true" />}
           />
@@ -1008,7 +1029,15 @@ export function ReaderShellOverlay({
                 : "calc(2.25rem + var(--ra-safe-bottom))",
           }}
         >
-          <div aria-live="polite" className="flex max-w-full justify-center">
+          <div aria-live="polite" className="flex max-w-full flex-col items-center gap-2">
+            {bookRemoval && (
+              <ReaderBookRemoved
+                removedElsewhere={bookRemoval.removedElsewhere}
+                keeping={bookRemoval.keeping}
+                failure={bookRemoval.failure}
+                onKeep={bookRemoval.onKeep}
+              />
+            )}
             {syncedPosition && (
               <ReaderSyncedPosition
                 place={syncedPosition.place}

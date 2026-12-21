@@ -14,6 +14,7 @@ import { useReaderAppearance } from "../hooks/useReaderAppearance";
 import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import { useReadingTimeTracker } from "../hooks/useReadingTimeTracker";
 import { useSyncedPositionOffer } from "../hooks/useSyncedPositionOffer";
+import { useBookRemoval } from "../hooks/useBookRemoval";
 import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
@@ -207,6 +208,21 @@ export function ReaderWorkspace({
     fixedLayout: isFixedLayout,
   });
 
+  // The book removed while it is read here (another device's removal, with a
+  // sync): it stays open, offering to keep it, and nothing new is written
+  // into it meanwhile. A note being written then is held, and leaving the
+  // book shows it instead, until it is saved (the book kept) or discarded.
+  const removal = useBookRemoval(selectedBook.id, !standby);
+  const heldNote = useRef<(() => void) | null>(null);
+  const holdNote = useCallback((show: (() => void) | null) => {
+    heldNote.current = show;
+  }, []);
+  const closeReader = useCallback(() => {
+    const show = heldNote.current;
+    if (show) show();
+    else onCloseReader();
+  }, [onCloseReader]);
+
   // Track active reading time once the book is rendered. Reader relocate/page
   // callbacks bump activity so in-iframe reading isn't mistaken for idle.
   const { recordActivity, readingClock } = useReadingTimeTracker(selectedBook.id, !standby && !!readerSource);
@@ -251,7 +267,7 @@ export function ReaderWorkspace({
             readerSettings={readerSettings}
             shellVisible={overlayVisible}
             stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
-            onCloseReader={onCloseReader}
+            onCloseReader={closeReader}
             onRetryOpen={() => onRetryOpen(selectedBook)}
             onContentClick={onToggleShell}
             onContentScroll={onHideShell}
@@ -282,6 +298,8 @@ export function ReaderWorkspace({
             positionRestoreRequest={syncedPosition.restoreRequest}
             standby={standby}
             onStandbyFailure={onStandbyFailure}
+            marksPaused={removal.removal !== null}
+            onHeldNoteDraft={holdNote}
           />
         ) : null}
 
@@ -326,7 +344,7 @@ export function ReaderWorkspace({
         <ReaderShellOverlay
           visible={headerVisible}
           visibilityOrigin={overlayOrigin}
-          onBack={onCloseReader}
+          onBack={closeReader}
           book={selectedBook}
           progress={readerProgress}
           currentPage={currentPage}
@@ -352,6 +370,14 @@ export function ReaderWorkspace({
           fixedLayout={isFixedLayout}
           textUnitModeSupported={modeSupport === "supported"}
           docks={docks}
+          bookRemoval={
+            removal.removal && {
+              removedElsewhere: removal.removal.removedElsewhere,
+              keeping: removal.keeping,
+              failure: removal.keepFailure,
+              onKeep: () => void removal.keep(),
+            }
+          }
           syncedPosition={
             syncedPosition.prompt && {
               place: syncedPosition.prompt.place,

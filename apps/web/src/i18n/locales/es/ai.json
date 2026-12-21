@@ -262,7 +262,9 @@
     "doneHint": "guarda y cierra",
     "editNote": "Editar nota",
     "deleteNote": "Eliminar nota",
-    "edited": "editada"
+    "edited": "editada",
+    "held": "El libro se eliminó. Consérvalo en este dispositivo para guardar esta nota, o descarta la nota.",
+    "discard": "Descartar nota"
   },
   "annotation": {
     "delete": "Eliminar"

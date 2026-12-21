@@ -266,6 +266,7 @@ function App() {
     holding: reader.readerBook?.id ?? null,
     books: library.books,
     standbyBook: reader.standbyBook,
+    release: reader.dropStandby,
   });
 
   // The Agent page's header actions: its own (New conversation, the thread

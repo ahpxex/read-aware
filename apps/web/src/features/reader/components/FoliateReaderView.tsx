@@ -247,6 +247,18 @@ type FoliateReaderViewProps = {
   standby?: boolean;
   /** The standing engine failed to open; there is no session to report that to. */
   onStandbyFailure?: () => void;
+  /**
+   * The book was removed (on another device, mostly) and the reader has not
+   * kept it (useBookRemoval): new marks, notes and bookmarks wait, their
+   * controls disabled, and a note card open when it happened holds its text.
+   */
+  marksPaused?: boolean;
+  /**
+   * Whether a note card holds text that only keeping the book can save: the
+   * callback to show it (the caret back in its field) while it does, null
+   * once it does not. Leaving the book waits on it (ReaderWorkspace).
+   */
+  onHeldNoteDraft?: (show: (() => void) | null) => void;
 };
 
 const log = createLogger("reader");
@@ -348,6 +360,8 @@ export function FoliateReaderView({
   positionRestoreRequest = null,
   standby = false,
   onStandbyFailure,
+  marksPaused = false,
+  onHeldNoteDraft,
 }: FoliateReaderViewProps) {
   const { t } = useTranslation(["reader", "common"]);
   const { toast } = useToast();
@@ -1040,6 +1054,10 @@ export function FoliateReaderView({
   );
 
   const addBookmarkHere = useCallback(async () => {
+    if (marksPaused) {
+      toast({ description: t("reader:bookRemoved.marksPaused") });
+      return;
+    }
     try {
       await bookmarkReadingPosition((href) => tocLabelForHref(tocEntriesRef.current, href));
       toast({ description: t("reader:bookmarkAdded") });
@@ -1047,7 +1065,7 @@ export function FoliateReaderView({
       log.error("adding a bookmark failed", error);
       toast({ variant: "destructive", description: describeError(error).body });
     }
-  }, [t, toast]);
+  }, [marksPaused, t, toast]);
 
   const goThroughHistory = useCallback(
     async (direction: ReadingHistoryDirection) => {
@@ -1206,7 +1224,16 @@ export function FoliateReaderView({
     clearSelection,
     currentChapterHrefRef,
     onMarkSaved: (highlight) => annotationMarksRef.current?.adopt(highlight),
+    marksPaused,
   });
+  // A note held by the book's removal: leaving the book shows it instead (ReaderWorkspace).
+  const [noteFocusRequest, setNoteFocusRequest] = useState(0);
+  const { holdsDraft: noteHoldsDraft } = noteEditor;
+  useEffect(() => {
+    if (!onHeldNoteDraft) return;
+    onHeldNoteDraft(noteHoldsDraft ? () => setNoteFocusRequest((request) => request + 1) : null);
+    return () => onHeldNoteDraft(null);
+  }, [noteHoldsDraft, onHeldNoteDraft]);
 
   // The note card: any dismissal saves it (an open card is a draft in progress).
   const { isOpen: noteCardOpen, done: noteCardDone } = noteEditor;
@@ -1272,7 +1299,7 @@ export function FoliateReaderView({
     canStep: textUnitNavigator.status === "ready" || textUnitNavigator.status === "empty",
     canReturn: textUnitNavigator.canReturn,
     returnPending: textUnitNavigator.hasReturnPoint,
-    canAnnotate: textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null,
+    canAnnotate: !marksPaused && textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null,
     askAiEnabled,
     readAloud: {
       available: readAloud.available,
@@ -2903,6 +2930,7 @@ export function FoliateReaderView({
         onUnderline={handleUnderline}
         onAddNote={handleAddNote}
         onAskAI={handleAskAI}
+        marksPaused={marksPaused}
         pluginInput={pluginInputForSource("selection")}
         systemText={selection ? systemTextFor("selection") : null}
       />
@@ -2940,6 +2968,7 @@ export function FoliateReaderView({
             handleNavigatorAskAI();
           }}
           allowAnnotations={textUnitNavigator.current.cfiRange != null}
+          marksPaused={marksPaused}
           pluginInput={pluginInputForSource("navigator")}
           systemText={systemTextFor("navigator")}
         />
@@ -2973,7 +3002,9 @@ export function FoliateReaderView({
           onPrev={textUnitNavigator.prev}
           onNext={textUnitNavigator.next}
           onReturnToCurrent={textUnitNavigator.returnToCurrent}
-          canAnnotate={textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null}
+          canAnnotate={
+            !marksPaused && textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null
+          }
           onHighlight={() => {
             textUnitMenu.close();
             void handleNavigatorMark("highlight");
@@ -3085,8 +3116,10 @@ export function FoliateReaderView({
           onDone={closeNoteCard}
           isSaving={noteEditor.isSaving}
           doneShortcut={noteDoneShortcut}
+          held={noteEditor.held ? { onDiscard: noteEditor.discard } : null}
+          focusRequest={noteFocusRequest}
           marks={
-            noteEditor.target?.cfiRange
+            !noteEditor.held && noteEditor.target?.cfiRange
               ? {
                   mark: passageMark,
                   defaultColor: getDefaultMarkColor(),

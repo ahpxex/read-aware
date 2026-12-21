@@ -35,6 +35,15 @@
     "go": "前往",
     "dismiss": "留在這裡"
   },
+  "bookRemoved": {
+    "elsewhere": "已在另一台裝置上移除",
+    "here": "已從書庫中移除",
+    "paused": "保留這本書之後，才能新增螢光標示、筆記和書籤。關閉這本書即不再保留。",
+    "keep": "在此裝置上保留",
+    "kept": "這本書已回到書庫，你的所有裝置上都會恢復。",
+    "keepFailed": "無法保留這本書",
+    "marksPaused": "在此裝置上保留這本書後，才能新增螢光標示、筆記和書籤"
+  },
   "contentsSearch": "在本書中搜尋",
   "contentsSearchLabel": "在本書中搜尋",
   "cancelSearch": "取消",

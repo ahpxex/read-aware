@@ -293,7 +293,9 @@
     "doneHint": "保存并关闭",
     "editNote": "编辑笔记",
     "deleteNote": "删除笔记",
-    "edited": "已编辑"
+    "edited": "已编辑",
+    "held": "这本书已被移除。在此设备上保留它即可保存这条笔记，也可以舍弃这条笔记。",
+    "discard": "舍弃笔记"
   },
   "annotation": {
     "delete": "删除"

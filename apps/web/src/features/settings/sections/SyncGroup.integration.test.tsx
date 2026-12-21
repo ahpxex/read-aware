@@ -252,7 +252,12 @@ const failures: Array<{
   {
     name: "the account's synced reading data is at its limit",
     route: PUSH,
-    fault: { kind: "status", status: 413, code: "relay/record-quota-exceeded", error: "account blob quota for reading data exceeded" },
+    fault: {
+      kind: "status",
+      status: 413,
+      code: "relay/record-quota-exceeded",
+      error: "account blob quota for reading data exceeded",
+    },
     says: "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
     offers: "See plan",
   },

@@ -293,7 +293,9 @@
     "doneHint": "儲存並關閉",
     "editNote": "編輯筆記",
     "deleteNote": "刪除筆記",
-    "edited": "已編輯"
+    "edited": "已編輯",
+    "held": "這本書已被移除。在此裝置上保留它即可儲存這則筆記，也可以捨棄這則筆記。",
+    "discard": "捨棄筆記"
   },
   "annotation": {
     "delete": "刪除"

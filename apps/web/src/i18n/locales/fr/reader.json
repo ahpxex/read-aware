@@ -35,6 +35,15 @@
     "go": "Y aller",
     "dismiss": "Rester ici"
   },
+  "bookRemoved": {
+    "elsewhere": "Supprimé sur un autre appareil",
+    "here": "Supprimé de votre bibliothèque",
+    "paused": "Surlignages, notes et signets attendent que vous gardiez le livre. Le fermer le laisse supprimé.",
+    "keep": "Garder sur cet appareil",
+    "kept": "Le livre est de retour dans votre bibliothèque, sur tous vos appareils.",
+    "keepFailed": "Impossible de garder le livre",
+    "marksPaused": "Gardez ce livre sur cet appareil pour ajouter des surlignages, des notes et des signets"
+  },
   "contentsSearch": "Rechercher dans ce livre",
   "contentsSearchLabel": "Rechercher dans ce livre",
   "cancelSearch": "Annuler",

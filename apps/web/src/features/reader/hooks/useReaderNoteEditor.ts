@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppError } from "@read-aware/core";
 import type { Note } from "@/features/annotations/lib/annotation-types";
 import { createNote } from "@/features/annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
@@ -39,11 +40,17 @@ async function writeDraft(card: Card, draft: Draft): Promise<void> {
  * card open (the reader closing, another book opening) is a dismissal too:
  * the draft is written and the card goes with the book; a failure then is
  * reported, as there is no card left to keep the text in.
+ *
+ * While the book is removed (`held`: another device removed it, and the
+ * reader has not kept it), nothing can be saved: closing the card keeps it
+ * open with its text, until the book is kept (then it saves as ever) or the
+ * reader discards the draft. A card with nothing to save still closes.
  */
 export function useReaderNoteEditor(
   bookId: string | undefined,
   clearSelection: () => void,
   report: (error: unknown, action: "save" | "delete") => void,
+  held = false,
 ) {
   const [card, setCard] = useState<Card | null>(null);
   const [draft, setDraftState] = useState<Draft>(emptyDraft);
@@ -55,6 +62,8 @@ export function useReaderNoteEditor(
   const inFlight = useRef<{ owner: number; done: Promise<boolean> } | null>(null);
   const reportRef = useRef(report);
   reportRef.current = report;
+  const heldRef = useRef(held);
+  heldRef.current = held;
 
   const setDraft = useCallback((next: Draft) => {
     draftRef.current = next;
@@ -73,8 +82,16 @@ export function useReaderNoteEditor(
     const card = cardRef.current,
       draft = draftRef.current;
     const live = card !== null && card.owner === generation.current;
-    if (live && inFlight.current?.owner !== card.owner && pending(draft))
-      writeDraft(card, draft).catch((error: unknown) => reportRef.current(error, "save"));
+    if (live && inFlight.current?.owner !== card.owner && pending(draft)) {
+      // The book went before the draft could be saved: say so rather than
+      // let the text go quietly (a write would only be refused).
+      if (heldRef.current)
+        reportRef.current(
+          new AppError("library/book-not-found", "The note's book was removed before it was saved"),
+          "save",
+        );
+      else writeDraft(card, draft).catch((error: unknown) => reportRef.current(error, "save"));
+    }
     generation.current++;
   }, []);
 
@@ -94,6 +111,8 @@ export function useReaderNoteEditor(
     if (inFlight.current?.owner === current.owner) return inFlight.current.done;
     const snapshot = draftRef.current;
     if (!pending(snapshot)) return Promise.resolve(true);
+    // Held: the card stays, with the text, until the book is kept or the draft discarded.
+    if (heldRef.current) return Promise.resolve(false);
     const owner = current.owner;
     setIsSaving(true);
     const done = (async () => {
@@ -187,6 +206,8 @@ export function useReaderNoteEditor(
     setText,
     /** Commit the draft without closing (used before the card moves on). */
     commit,
+    /** Let the draft go without saving it: the way out of a held card. */
+    discard: close,
     draftKey: current?.owner ?? 0,
     isOpen: !!current,
     isSaving: !!current && isSaving,
@@ -195,5 +216,9 @@ export function useReaderNoteEditor(
     /** The note being edited, as it was when editing began; null for a new note. */
     editing: current ? draft.base : null,
     text: current ? draft.text : "",
+    /** The card is open on a removed book: it says so, and closing it does not save. */
+    held: !!current && held,
+    /** The card holds text that only keeping the book can save. */
+    holdsDraft: !!current && held && pending(draft),
   };
 }

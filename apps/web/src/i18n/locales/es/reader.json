@@ -35,6 +35,15 @@
     "go": "Ir allí",
     "dismiss": "Quedarse aquí"
   },
+  "bookRemoved": {
+    "elsewhere": "Eliminado en otro dispositivo",
+    "here": "Eliminado de tu biblioteca",
+    "paused": "Los resaltados, las notas y los marcadores esperan a que conserves el libro. Si lo cierras, queda eliminado.",
+    "keep": "Conservar en este dispositivo",
+    "kept": "El libro vuelve a estar en tu biblioteca, en todos tus dispositivos.",
+    "keepFailed": "No se pudo conservar el libro",
+    "marksPaused": "Conserva este libro en este dispositivo para añadir resaltados, notas y marcadores"
+  },
   "contentsSearch": "Buscar en este libro",
   "contentsSearchLabel": "Buscar en este libro",
   "cancelSearch": "Cancelar",

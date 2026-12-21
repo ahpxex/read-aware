@@ -59,7 +59,9 @@ beforeEach(async () => {
     // The book's chrome: no marks, no bookmarks, no conversation yet.
     .answer("annotations_list", [])
     .answer("bookmarks_list", [])
-    .answer("ai_chat_load", []);
+    .answer("ai_chat_load", [])
+    // Dune stays in the library.
+    .answer("library_book_removal", null);
 });
 // Whatever a failed test left behind, the page, the relay and the globals go back.
 afterEach(async () => {

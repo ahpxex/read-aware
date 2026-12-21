@@ -107,3 +107,22 @@ export const WithPassage: Story = {
   args: { notes: thread.slice(0, 1), passage },
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };
+
+/**
+ * The book was removed on another device while this note was being written:
+ * the card keeps the text and says it can be saved by keeping the book, or
+ * discarded. Closing it does not save; Discard is the way out.
+ */
+export const HeldByRemoval: Story = {
+  args: { notes: [], text: "Litany against fear", held: { onDiscard: () => {} } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("textbox", { name: "Your note" });
+    await expect(field).toHaveValue("Litany against fear");
+    await expect(field).toHaveAccessibleDescription(
+      "The book was removed. Keep it on this device to save this note, or discard the note.",
+    );
+    await expect(canvas.getByRole("button", { name: "Discard note" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Done" })).toBeNull();
+  },
+};

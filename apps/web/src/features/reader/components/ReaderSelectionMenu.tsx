@@ -42,11 +42,19 @@ type ReaderSelectionMenuProps = {
   onAskAI?: () => void;
   /** When false, legacy core actions other than copy are hidden. */
   allowAnnotations?: boolean;
+  /**
+   * New marks and notes wait (the book was removed and not kept): their
+   * actions stay in place, disabled, and their tooltips say why.
+   */
+  marksPaused?: boolean;
   /** Selection context for plugin-contributed actions (null hides them). */
   pluginInput?: SelectionActionInput | null;
   /** The operating system's text services for this passage (null hides them). */
   systemText?: SystemTextHandlers | null;
 };
+
+/** The actions that write a mark or a note, which wait while marks are paused. */
+const MARK_ACTIONS = new Set(["core:highlight", "core:underline", "core:addNote"]);
 
 /** Hairline divider separating action groups within the bar. */
 function MenuDivider() {
@@ -65,6 +73,7 @@ export function ReaderSelectionMenu({
   onAddNote,
   onAskAI,
   allowAnnotations = true,
+  marksPaused = false,
   pluginInput = null,
   systemText = null,
 }: ReaderSelectionMenuProps) {
@@ -158,10 +167,11 @@ export function ReaderSelectionMenu({
       </Tooltip>
     ),
     "core:highlight": (
-      <Tooltip content={t("menu.highlight")} side="top">
+      <Tooltip content={marksPaused ? t("bookRemoved.marksPaused") : t("menu.highlight")} side="top">
         <IconButton
           label={t("menu.highlight")}
           size="sm"
+          disabled={marksPaused}
           onClick={() => onHighlight?.()}
           className={actionButtonClass}
           icon={<Highlighter size={14} weight="regular" aria-hidden="true" />}
@@ -169,10 +179,11 @@ export function ReaderSelectionMenu({
       </Tooltip>
     ),
     "core:underline": (
-      <Tooltip content={t("menu.underline")} side="top">
+      <Tooltip content={marksPaused ? t("bookRemoved.marksPaused") : t("menu.underline")} side="top">
         <IconButton
           label={t("menu.underline")}
           size="sm"
+          disabled={marksPaused}
           onClick={() => onUnderline?.()}
           className={actionButtonClass}
           icon={<TextUnderline size={14} weight="regular" aria-hidden="true" />}
@@ -180,10 +191,11 @@ export function ReaderSelectionMenu({
       </Tooltip>
     ),
     "core:addNote": (
-      <Tooltip content={t("menu.addNote")} side="top">
+      <Tooltip content={marksPaused ? t("bookRemoved.marksPaused") : t("menu.addNote")} side="top">
         <IconButton
           label={t("menu.addNote")}
           size="sm"
+          disabled={marksPaused}
           onClick={() => onAddNote?.()}
           className={actionButtonClass}
           icon={<NotePencil size={14} weight="regular" aria-hidden="true" />}
@@ -238,6 +250,7 @@ export function ReaderSelectionMenu({
         label: String(tMenus(`menus.items.${meta.labelKey}` as never)),
         icon: <meta.Icon size={15} weight="regular" aria-hidden="true" />,
         run,
+        disabled: marksPaused && MARK_ACTIONS.has(id) ? true : undefined,
       };
     })
     .filter((entry): entry is MenuOverflowEntry => entry !== null);

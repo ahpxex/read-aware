@@ -262,7 +262,9 @@
     "doneHint": "speichert und schließt",
     "editNote": "Notiz bearbeiten",
     "deleteNote": "Notiz löschen",
-    "edited": "bearbeitet"
+    "edited": "bearbeitet",
+    "held": "Das Buch wurde entfernt. Behalte es auf diesem Gerät, um diese Notiz zu speichern, oder verwirf die Notiz.",
+    "discard": "Notiz verwerfen"
   },
   "annotation": {
     "delete": "Löschen"

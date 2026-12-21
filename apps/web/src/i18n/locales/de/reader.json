@@ -35,6 +35,15 @@
     "go": "Dorthin springen",
     "dismiss": "Hier bleiben"
   },
+  "bookRemoved": {
+    "elsewhere": "Auf einem anderen Gerät entfernt",
+    "here": "Aus deiner Bibliothek entfernt",
+    "paused": "Markierungen, Notizen und Lesezeichen warten, bis du das Buch behältst. Schließt du es, bleibt es entfernt.",
+    "keep": "Auf diesem Gerät behalten",
+    "kept": "Das Buch ist wieder in deiner Bibliothek, auf all deinen Geräten.",
+    "keepFailed": "Das Buch konnte nicht behalten werden",
+    "marksPaused": "Behalte dieses Buch auf diesem Gerät, um Markierungen, Notizen und Lesezeichen hinzuzufügen"
+  },
   "contentsSearch": "Dieses Buch durchsuchen",
   "contentsSearchLabel": "Dieses Buch durchsuchen",
   "cancelSearch": "Abbrechen",

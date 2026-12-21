@@ -35,6 +35,15 @@
     "go": "前往",
     "dismiss": "留在这里"
   },
+  "bookRemoved": {
+    "elsewhere": "已在另一台设备上移除",
+    "here": "已从书库中移除",
+    "paused": "保留这本书之后，才能添加高亮、笔记和书签。关闭这本书即不再保留。",
+    "keep": "在此设备上保留",
+    "kept": "这本书已回到书库，你的所有设备上都会恢复。",
+    "keepFailed": "无法保留这本书",
+    "marksPaused": "在此设备上保留这本书后，才能添加高亮、笔记和书签"
+  },
   "contentsSearch": "在本书中搜索",
   "contentsSearchLabel": "在本书中搜索",
   "cancelSearch": "取消",

@@ -66,6 +66,12 @@ type Options = {
   /** Receives the stored row of a mark this reader just saved, so it is drawn
    *  without waiting for the next annotation snapshot. */
   onMarkSaved: (highlight: Highlight) => void;
+  /**
+   * The book was removed and the reader has not kept it (useBookRemoval): no
+   * new marks or notes. The surfaces show their controls disabled; a shortcut
+   * that still asks is told why. An open note card holds its draft.
+   */
+  marksPaused?: boolean;
 };
 
 async function copyText(text: string) {
@@ -85,6 +91,7 @@ export function useReaderTextActions({
   clearSelection,
   currentChapterHrefRef,
   onMarkSaved,
+  marksPaused = false,
 }: Options) {
   const { toast } = useToast();
   const { t: tErrors } = useTranslation(["reader", "common"]);
@@ -117,8 +124,15 @@ export function useReaderTextActions({
     log.error(action === "save" ? "failed to save note" : "failed to delete note", error);
     failToastRef.current(action === "save" ? "annotations.noteSaveFailed" : "annotations.deleteFailed", error);
   }, []);
-  const noteEditor = useReaderNoteEditor(selectedBook?.id, clearSelection, reportNoteFailure);
+  const noteEditor = useReaderNoteEditor(selectedBook?.id, clearSelection, reportNoteFailure, marksPaused);
   const openNoteCard = noteEditor.open;
+  /** Whether a new mark or note must wait; a shortcut that asks anyway is told why. */
+  const pausedRef = useRef<() => boolean>(() => false);
+  pausedRef.current = () => {
+    if (!marksPaused) return false;
+    toast({ description: tErrors("reader:bookRemoved.marksPaused") });
+    return true;
+  };
 
   const copyTargetText = useCallback(async (text: string) => {
     if (!text) return;
@@ -136,6 +150,7 @@ export function useReaderTextActions({
    */
   const openNotesFor = useCallback(
     (target: ActionTarget, anchorRect: SelectionOverlayRect | null) => {
+      if (pausedRef.current()) return;
       // Opening saves an open card first and reports its own failures; nothing to catch here.
       void openNoteCard(target, anchorRect);
     },
@@ -199,7 +214,7 @@ export function useReaderTextActions({
       color: Highlight["color"],
       style: NonNullable<Highlight["style"]>,
     ): Promise<boolean> => {
-      if (!selectedBook) return false;
+      if (!selectedBook || pausedRef.current()) return false;
       let saved: Highlight;
       try {
         saved = await createHighlight(selectedBook.id, target.cfiRange, target.chapterHref, target.text, color, style);

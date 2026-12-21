@@ -35,6 +35,15 @@
     "go": "Go there",
     "dismiss": "Stay here"
   },
+  "bookRemoved": {
+    "elsewhere": "Removed on another device",
+    "here": "Removed from your library",
+    "paused": "Highlights, notes and bookmarks wait until you keep it. Closing the book lets it go.",
+    "keep": "Keep on this device",
+    "kept": "The book is back in your library, on all your devices.",
+    "keepFailed": "Couldn't keep the book",
+    "marksPaused": "Keep this book on this device to add highlights, notes and bookmarks"
+  },
   "contentsSearch": "Search this book",
   "contentsSearchLabel": "Search this book",
   "cancelSearch": "Cancel",

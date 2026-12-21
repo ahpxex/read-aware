@@ -22,6 +22,14 @@ export type NoteCardProps = {
   passage?: string;
   /** Keys of the save-and-close shortcut, e.g. `["⌘", "Enter"]`. */
   doneShortcut: string[];
+  /**
+   * The draft cannot be saved for now (its book was removed while it was
+   * written): the card says so and keeps the text, closing does not save,
+   * and discarding it is the way out.
+   */
+  held?: { onDiscard: () => void } | null;
+  /** Bumped to put the caret back in the field (something tried to leave a held draft). */
+  focusRequest?: number;
   className?: string;
 };
 
@@ -62,6 +70,8 @@ export function NoteCard({
   isSaving = false,
   passage,
   doneShortcut,
+  held = null,
+  focusRequest = 0,
   className,
 }: NoteCardProps) {
   const { t } = useTranslation("ai");
@@ -75,7 +85,7 @@ export function NoteCard({
     if (!field) return;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
-  }, [editingId]);
+  }, [editingId, focusRequest]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // Never act on a key that is still composing (an IME candidate).
@@ -99,6 +109,7 @@ export function NoteCard({
       value={text}
       onChange={(event) => onTextChange(event.target.value)}
       placeholder={notes.length > 0 ? t("note.placeholderMore") : t("note.placeholder")}
+      helperText={held ? t("note.held") : undefined}
     />
   );
 
@@ -162,18 +173,27 @@ export function NoteCard({
           {t("note.addAnother")}
         </Button>
       )}
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
-          {doneShortcut.map((key) => (
-            <Kbd key={key}>{key}</Kbd>
-          ))}
-          <span className="ml-0.5">{t("note.doneHint")}</span>
-        </span>
-        {/* Quiet: closing the card any way saves, so Done is one way among several, not a commit. */}
-        <Button variant="ghost" size="sm" onClick={onDone} disabled={isSaving} aria-busy={isSaving}>
-          {t("note.done")}
-        </Button>
-      </div>
+      {held ? (
+        // Nothing saves until the book is kept: the way out is to let the text go, on purpose.
+        <div className="mt-2 flex items-center justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={held.onDiscard}>
+            {t("note.discard")}
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
+            {doneShortcut.map((key) => (
+              <Kbd key={key}>{key}</Kbd>
+            ))}
+            <span className="ml-0.5">{t("note.doneHint")}</span>
+          </span>
+          {/* Quiet: closing the card any way saves, so Done is one way among several, not a commit. */}
+          <Button variant="ghost" size="sm" onClick={onDone} disabled={isSaving} aria-busy={isSaving}>
+            {t("note.done")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

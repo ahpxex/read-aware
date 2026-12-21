@@ -296,7 +296,9 @@
     "doneHint": "saves and closes",
     "editNote": "Edit note",
     "deleteNote": "Delete note",
-    "edited": "edited"
+    "edited": "edited",
+    "held": "The book was removed. Keep it on this device to save this note, or discard the note.",
+    "discard": "Discard note"
   },
   "annotation": {
     "delete": "Delete"

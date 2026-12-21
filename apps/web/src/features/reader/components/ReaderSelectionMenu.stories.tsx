@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
 import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 
@@ -57,4 +58,24 @@ export const FullMenu: Story = {};
 /** Fixed-layout (PDF) path: annotations disallowed, only copy is offered. */
 export const CopyOnly: Story = {
   args: { allowAnnotations: false },
+};
+
+/**
+ * The book was removed on another device and not kept yet: marks and notes
+ * wait, their actions disabled where they stand, each saying why; copying
+ * and asking about the passage go on.
+ */
+export const MarksPaused: Story = {
+  args: { marksPaused: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const name of ["Highlight", "Underline", "Add a note"]) {
+      const action = canvas.getByRole("button", { name });
+      await expect(action).toBeDisabled();
+      await expect(action).toHaveAccessibleDescription(
+        "Keep this book on this device to add highlights, notes and bookmarks",
+      );
+    }
+    await expect(canvas.getByRole("button", { name: "Copy selection" })).toBeEnabled();
+  },
 };

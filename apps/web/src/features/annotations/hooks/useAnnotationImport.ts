@@ -40,14 +40,17 @@ export type ImportRow = {
   bookId: string | null;
 };
 
+/** One book of the import with what came of it: `key` is its review row's, since titles repeat across files. */
+export type ImportReportEntry = { key: string; title: string; code: string };
+
 export type ImportReport = {
   placed: number;
   unplaced: number;
   duplicates: number;
   /** Books whose text could not be read, so nothing of theirs was placed. */
-  textUnavailable: Array<{ title: string; code: string }>;
+  textUnavailable: ImportReportEntry[];
   /** Books whose import stopped on a failure. */
-  failed: Array<{ title: string; code: string }>;
+  failed: ImportReportEntry[];
 };
 
 export type AnnotationImportState =
@@ -186,13 +189,14 @@ export function useAnnotationImport(
         report.unplaced += outcome.unplaced;
         report.duplicates += outcome.duplicates;
         done += outcome.duplicates;
-        if (outcome.textUnavailable) report.textUnavailable.push({ title: row.title, code: outcome.textUnavailable });
-        if (outcome.failed) report.failed.push({ title: row.title, code: outcome.failed });
+        if (outcome.textUnavailable)
+          report.textUnavailable.push({ key: row.key, title: row.title, code: outcome.textUnavailable });
+        if (outcome.failed) report.failed.push({ key: row.key, title: row.title, code: outcome.failed });
       } catch (error) {
         // Closing the dialog stopped the import; it said so then.
         if (controller.signal.aborted) return;
         log.error("annotation import failed for a book", error);
-        report.failed.push({ title: row.title, code: errorCode(error) ?? "internal" });
+        report.failed.push({ key: row.key, title: row.title, code: errorCode(error) ?? "internal" });
       }
       if (controller.signal.aborted) return;
       show({ step: "importing", done, total });

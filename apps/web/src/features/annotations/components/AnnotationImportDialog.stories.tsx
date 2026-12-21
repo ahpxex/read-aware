@@ -90,7 +90,7 @@ export const Done: Story = {
         placed: 46,
         unplaced: 3,
         duplicates: 12,
-        textUnavailable: [{ title: "Walden", code: "library/content-unavailable" }],
+        textUnavailable: [{ key: "file-1:0", title: "Walden", code: "library/content-unavailable" }],
         failed: [],
       },
     },

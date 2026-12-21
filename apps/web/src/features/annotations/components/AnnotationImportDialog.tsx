@@ -160,12 +160,12 @@ function Outcome({ report }: { report: ImportReport }) {
         </ul>
       )}
       {report.textUnavailable.map((entry) => (
-        <p key={`text:${entry.title}`}>
+        <p key={`text:${entry.key}`}>
           {t("marks.import.textUnavailable", { title: entry.title, reason: reason(entry.code) })}
         </p>
       ))}
       {report.failed.map((entry) => (
-        <p key={`failed:${entry.title}`} className="text-danger">
+        <p key={`failed:${entry.key}`} className="text-danger">
           {t("marks.import.bookFailed", { title: entry.title, reason: reason(entry.code) })}
         </p>
       ))}

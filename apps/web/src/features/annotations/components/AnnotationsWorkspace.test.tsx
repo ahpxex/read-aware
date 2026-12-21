@@ -3,8 +3,9 @@
  * `AnnotationsWorkspace` with its observation of every book's marks
  * (`useAnnotationsWorkspace` over the annotation observer), the selected book's
  * contents read, deleting a mark through `annotations_commit`, and the
- * import's entry. Only the native store answers (`annotations_list`,
- * `annotations_commit`, …).
+ * import from another app's export files. Only the native side answers
+ * (`annotations_list`, `annotations_commit`, the file dialog and the picked
+ * files' `resource_*` reads, …).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
@@ -133,4 +134,58 @@ test("deleting a book's last mark keeps the page on that book, still named as th
   expect(app.screen.getByRole("heading", { name: "Walden" })).toBeDefined();
   const current = app.screen.getAllByRole("button").find((button) => button.getAttribute("aria-current") === "true");
   expect(current?.textContent).toBe("Walden, 0");
+});
+
+/** A Kindle "My Clippings.txt" holding one highlight in `title`. */
+function clippings(title: string, passage: string): ArrayBuffer {
+  const text = [
+    `${title} (Thoreau, Henry David)`,
+    "- Your Highlight on page 12 | Location 180-181 | Added on Tuesday, February 19, 2019 7:32:33 PM",
+    "",
+    passage,
+    "==========",
+    "",
+  ].join("\r\n");
+  return new TextEncoder().encode(text).buffer as ArrayBuffer;
+}
+
+test("two books of the same title that both fail to import are each reported, once", async () => {
+  app.native.answer("annotations_list", []);
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByText(/No highlights or notes yet/);
+  // Two exports (two Kindles), each with a book titled Walden.
+  const files: Record<string, ArrayBuffer> = {
+    "resource-1": clippings("Walden", "Simplify, simplify."),
+    "resource-2": clippings("Walden", "I went to the woods because I wished to live deliberately."),
+  };
+  app.native.answer("plugin:dialog|open", ["/Kindle-1/My Clippings.txt", "/Kindle-2/My Clippings.txt"]);
+  app.native.answer("resource_open_file", ({ path }: { path: string }) => {
+    const id = path.startsWith("/Kindle-1") ? "resource-1" : "resource-2";
+    return { id, size: files[id]!.byteLength };
+  });
+  app.native.answer("resource_read", ({ id, offset, length }: { id: string; offset: number; length: number }) =>
+    files[id]!.slice(offset, offset + length),
+  );
+  app.native.answer("resource_release", null);
+  // Removed from the library while the import was being set up.
+  app.native.answer("library_get_book", null);
+  const errors: unknown[][] = [];
+  const consoleError = console.error;
+  console.error = (...args: unknown[]) => errors.push(args);
+
+  try {
+    await app.user.click(app.screen.getByRole("button", { name: "Import from another app" }));
+    await app.user.click(await app.screen.findByRole("button", { name: "Choose files…" }));
+    // Both are matched to the library's Walden.
+    await waitUntil(() => app.screen.queryAllByRole("button", { name: "Import into Walden" }).length === 2);
+    await app.user.click(app.screen.getByRole("button", { name: "Import" }));
+
+    await waitUntil(() => app.screen.queryAllByText(/“Walden”: the import stopped/).length > 0);
+    const failures = app.screen.getAllByText(/“Walden”: the import stopped/);
+    expect(failures).toHaveLength(2);
+    for (const failure of failures) expect(failure.textContent).toContain("This book is no longer in the library.");
+    expect(errors.filter((args) => String(args[0]).includes("same key"))).toEqual([]);
+  } finally {
+    console.error = consoleError;
+  }
 });

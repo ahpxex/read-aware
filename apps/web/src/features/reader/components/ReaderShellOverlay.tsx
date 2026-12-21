@@ -251,6 +251,11 @@ export function ReaderShellOverlay({
     refresh: refreshAnnotations,
     remove: removeAnnotation,
   } = useBookAnnotations(bookId);
+  // Kept stable for the same reason as the bookmarks' failure below.
+  const marksFailure = useMemo(
+    () => (annotationsLoadFailed ? { cause: { code: annotationsLoadErrorCode }, onRetry: refreshAnnotations } : null),
+    [annotationsLoadFailed, annotationsLoadErrorCode, refreshAnnotations],
+  );
   const { toast } = useToast();
   const activeTocIndex = findTocIndexForHref(tocEntries, currentChapterHref);
   const currentChapterLabel = activeTocIndex >= 0 ? (tocEntries[activeTocIndex]?.label ?? null) : null;
@@ -264,7 +269,7 @@ export function ReaderShellOverlay({
   } = useReaderBookmarks(bookId);
   // Kept stable across the page turns that re-render the overlay, so the search results are not rebuilt.
   const bookmarksFailure = useMemo(
-    () => (bookmarksFailed ? { error: bookmarksError, onRetry: retryBookmarks } : null),
+    () => (bookmarksFailed ? { cause: { error: bookmarksError }, onRetry: retryBookmarks } : null),
     [bookmarksFailed, bookmarksError, retryBookmarks],
   );
   const chapterLabel = useCallback((href: string) => tocLabelForHref(tocEntries, href), [tocEntries]);
@@ -404,6 +409,7 @@ export function ReaderShellOverlay({
       annotations={annotations}
       bookmarks={bookmarks ?? []}
       bookmarksFailure={bookmarksFailure}
+      marksFailure={marksFailure}
       onClose={() => setSearchOpen(false)}
       onChapterSelect={onChapterSelect}
       onAnnotationSelect={onAnnotationSelect}

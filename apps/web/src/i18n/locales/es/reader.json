@@ -60,6 +60,7 @@
   "searchTextPartial": "No se pudo buscar en parte del texto de este libro.",
   "searchTextTruncated": "Se muestran los primeros {{count}} resultados.",
   "searchBookmarksFailed": "No se pudieron buscar tus marcadores. {{reason}}",
+  "searchMarksFailed": "No se pudieron buscar tus resaltados y notas. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Posición de lectura",
   "notes": "Notas",

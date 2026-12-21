@@ -60,6 +60,7 @@
   "searchTextPartial": "这本书有部分文字无法搜索。",
   "searchTextTruncated": "只显示前 {{count}} 个结果。",
   "searchBookmarksFailed": "无法搜索你的书签。{{reason}}",
+  "searchMarksFailed": "无法搜索你的高亮与笔记。{{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "阅读位置",
   "notes": "笔记",

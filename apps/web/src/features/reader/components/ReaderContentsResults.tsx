@@ -11,7 +11,7 @@ import {
   type VirtualRowsHandle,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, formatNumber, useTranslation } from "@/i18n";
+import { describeError, describeErrorCode, formatNumber, useTranslation, type ErrorDescription } from "@/i18n";
 import type { Annotation } from "@/features/annotations";
 import type { ContentsSearchState } from "../hooks/useContentsSearch";
 import { TEXT_HIT_LIMIT } from "../hooks/useContentsSearch";
@@ -24,13 +24,24 @@ export type ContentsMatches = {
   marks: Annotation[];
 };
 
-/** The bookmarks could not be read: the search says so where they would be listed. */
-export type BookmarksFailure = {
-  /** What the read threw, for `describeError`. */
-  error: unknown;
-  /** Read the bookmarks again; offered only when the failure is retryable. */
+/**
+ * A kind of result the search could not read (the bookmarks, or the
+ * highlights and notes): the search says so where they would be listed,
+ * rather than passing an empty group off as no match.
+ */
+export type SearchGroupFailure = {
+  /** Why: what the read threw, or the stable code the store reported. */
+  cause: { error: unknown } | { code: string | undefined };
+  /** Read them again; offered only when the failure is retryable. */
   onRetry?: () => void;
 };
+
+/** Described at render, so the copy follows the interface language. */
+function describeFailure(failure: SearchGroupFailure): ErrorDescription {
+  return "code" in failure.cause
+    ? (describeErrorCode(failure.cause.code) ?? describeError(undefined))
+    : describeError(failure.cause.error);
+}
 
 type Handlers = {
   onChapter: (href: string) => void;
@@ -145,13 +156,16 @@ export function ReaderContentsResults({
   onLocation,
   rowsRef,
   bookmarksFailure = null,
+  marksFailure = null,
 }: {
   query: string;
   entries: TocEntry[];
   matches: ContentsMatches;
   search: ContentsSearchState;
   /** The book's bookmarks could not be read, so `matches.bookmarks` cannot be trusted to be all of them. */
-  bookmarksFailure?: BookmarksFailure | null;
+  bookmarksFailure?: SearchGroupFailure | null;
+  /** The highlights and notes could not be read, so `matches.marks` cannot be trusted to be all of them. */
+  marksFailure?: SearchGroupFailure | null;
   /** The list's handle, to find and return to a row by key. */
   rowsRef?: Ref<VirtualRowsHandle>;
 } & Handlers) {
@@ -188,9 +202,31 @@ export function ReaderContentsResults({
           ),
         });
     }
+    // A failed read lists what an earlier read found, if anything, under the
+    // failure: never a count that passes for all of them.
+    const failureRow = (
+      key: string,
+      failure: SearchGroupFailure,
+      message: "searchBookmarksFailed" | "searchMarksFailed",
+    ) => {
+      const described = describeFailure(failure);
+      out.push({
+        key: `n:${key}-failed`,
+        size: 40,
+        content: (
+          <div className="px-4 py-2">
+            <InlineError
+              compact
+              onRetry={described.retryable ? failure.onRetry : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {t(message, { reason: described.body })}
+            </InlineError>
+          </div>
+        ),
+      });
+    };
     if (matches.bookmarks.length || bookmarksFailure) {
-      // A failed read lists what an earlier read found, if anything, under
-      // the failure: never a count that passes for all of them.
       group("bookmarks", t("bookmarksTab"), bookmarksFailure ? undefined : matches.bookmarks.length);
       for (const bookmark of matches.bookmarks)
         out.push({
@@ -198,27 +234,10 @@ export function ReaderContentsResults({
           size: 36,
           content: <Row onClick={() => onBookmark(bookmark)}>{bookmark.name}</Row>,
         });
-      if (bookmarksFailure) {
-        const failure = describeError(bookmarksFailure.error);
-        out.push({
-          key: "n:bookmarks-failed",
-          size: 40,
-          content: (
-            <div className="px-4 py-2">
-              <InlineError
-                compact
-                onRetry={failure.retryable ? bookmarksFailure.onRetry : undefined}
-                retryLabel={t("common:errorBoundary.retry")}
-              >
-                {t("searchBookmarksFailed", { reason: failure.body })}
-              </InlineError>
-            </div>
-          ),
-        });
-      }
+      if (bookmarksFailure) failureRow("bookmarks", bookmarksFailure, "searchBookmarksFailed");
     }
-    if (matches.marks.length) {
-      group("marks", t("searchMarks"), matches.marks.length);
+    if (matches.marks.length || marksFailure) {
+      group("marks", t("searchMarks"), marksFailure ? undefined : matches.marks.length);
       for (const mark of matches.marks) {
         const note = mark.type === "note" ? mark.content : undefined;
         out.push({
@@ -235,6 +254,7 @@ export function ReaderContentsResults({
           ),
         });
       }
+      if (marksFailure) failureRow("marks", marksFailure, "searchMarksFailed");
     }
     const text = search.text;
     if (text.status !== "idle") {
@@ -288,6 +308,6 @@ export function ReaderContentsResults({
         note("partial", <Caption className="text-fg-muted">{t("searchTextPartial")}</Caption>);
     }
     return out;
-  }, [entries, matches, query, search, bookmarksFailure, t, onChapter, onBookmark, onMark, onLocation]);
+  }, [entries, matches, query, search, bookmarksFailure, marksFailure, t, onChapter, onBookmark, onMark, onLocation]);
   return <VirtualRows ref={rowsRef} rows={rows} />;
 }

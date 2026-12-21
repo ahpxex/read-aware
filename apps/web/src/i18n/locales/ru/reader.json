@@ -60,6 +60,7 @@
   "searchTextPartial": "Часть текста этой книги не удалось найти.",
   "searchTextTruncated": "Показаны первые {{count}} совпадений.",
   "searchBookmarksFailed": "Не удалось выполнить поиск по закладкам. {{reason}}",
+  "searchMarksFailed": "Не удалось выполнить поиск по выделениям и заметкам. {{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "Позиция чтения",
   "notes": "Заметки",

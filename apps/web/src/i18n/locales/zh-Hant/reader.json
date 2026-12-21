@@ -60,6 +60,7 @@
   "searchTextPartial": "這本書有部分文字無法搜尋。",
   "searchTextTruncated": "只顯示前 {{count}} 個結果。",
   "searchBookmarksFailed": "無法搜尋你的書籤。{{reason}}",
+  "searchMarksFailed": "無法搜尋你的螢光標記與筆記。{{reason}}",
   "progress": "{{page}} / {{total}} · {{percent}}",
   "readingPosition": "閱讀位置",
   "notes": "筆記",

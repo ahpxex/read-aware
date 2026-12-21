@@ -227,6 +227,17 @@ export const ManyHits: Story = {
 export const BookmarksUnreadable: Story = {
   args: {
     matches: { chapters: [1, 4, 5], bookmarks: [], marks },
-    bookmarksFailure: { error: new AppError(ERR_DB_LOCKED, "database is locked"), onRetry: () => {} },
+    bookmarksFailure: { cause: { error: new AppError(ERR_DB_LOCKED, "database is locked") }, onRetry: () => {} },
+  },
+};
+
+/**
+ * The highlights and notes could not be read: the same, where they would be
+ * listed, rather than finding none.
+ */
+export const MarksUnreadable: Story = {
+  args: {
+    matches: { chapters: [1, 4, 5], bookmarks, marks: [] },
+    marksFailure: { cause: { code: ERR_DB_LOCKED }, onRetry: () => {} },
   },
 };

@@ -19,6 +19,18 @@ export {
   type AIProvider,
 } from "./lib/ai-config";
 export { isCatalogProvider } from "./lib/model-catalog";
+// The AI settings form edits the connection: it drafts, writes and clears it,
+// and follows the configuration as the store reads it back.
+export {
+  asStoredAIConfig,
+  clearAIConfig,
+  DEFAULT_MODELS,
+  DEFAULT_THINKING_LEVEL,
+  getStoredApiKey,
+  saveAIConfig,
+  type AIConfig,
+  type ThinkingLevel,
+} from "./lib/ai-config";
 
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";

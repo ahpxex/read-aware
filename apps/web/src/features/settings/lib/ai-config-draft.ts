@@ -10,7 +10,7 @@ import {
   type AIConfig,
   type AIProvider,
   type ThinkingLevel,
-} from "@/features/ai/lib/ai-config";
+} from "@/features/ai";
 
 export type AIConfigDraft = {
   provider: AIProvider;

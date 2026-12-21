@@ -13,7 +13,7 @@ import {
   saveAIConfig,
   type AIConfig,
   type AIProvider,
-} from "@/features/ai/lib/ai-config";
+} from "@/features/ai";
 import {
   aiConfigDraft,
   aiConfigDraftProblems,

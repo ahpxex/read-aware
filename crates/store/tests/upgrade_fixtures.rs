@@ -13,7 +13,11 @@
 //!   values, through the store's read APIs (the same queries the desktop IPC
 //!   commands run where the store has no function of its own);
 //! - (c) the projections the upgrade left equal a rebuild from the event log
-//!   through the shared replay rules (`verify_inner`);
+//!   through the shared replay rules (`verify_inner`), and what the chat
+//!   shows — the presentation the release kept on its messages (rendered
+//!   parts, display order, failed-turn stubs) and the thread order — is
+//!   still shown after the replay an upgrade can leave for the first boot
+//!   (stale projections, no checkpoint of this schema) and after a rebuild;
 //! - (d) the upgraded library takes new writes, and opening it again runs no
 //!   migration and changes nothing.
 //!
@@ -35,9 +39,10 @@ use read_aware_store::storage::{
     plugin_docs_list_inner, preferences_load_all_inner, profile_initialize_inner,
     profile_inspect_inner, read_boot_theme, reading_session_flush_inner,
     reading_sessions_pending_inner, reading_time_genesis_inner, reading_time_load_conn,
-    recover_book_removal_cleanup, recover_import_cleanup, reminders_list_inner, row_to_ai_message,
-    row_to_memory, schema_version, set_kv_batch_inner, verify_inner, BookmarkAdoption, Db,
-    EventRow, StoreLock, Wait, SCHEMA_VERSION,
+    rebuild_projections_inner, recover_book_removal_cleanup, recover_import_cleanup,
+    reminders_list_inner, row_to_ai_message, row_to_memory, schema_version, set_kv_batch_inner,
+    set_projections_stale_conn, verify_inner, BookmarkAdoption, Db, EventRow, StoreLock, Wait,
+    SCHEMA_VERSION,
 };
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
@@ -150,6 +155,11 @@ fn upgrade_fixture(tag: &str) {
         );
     }
 
+    // What the release's chat shows, read from its own library.
+    let release_chat = {
+        let conn = Connection::open(dir.join("read-aware.db")).unwrap();
+        chat_presentation(&conn)
+    };
     let fixture = Upgraded {
         tag: tag.to_string(),
         manifest,
@@ -186,6 +196,7 @@ fn upgrade_fixture(tag: &str) {
         check_after_boot(&fixture, &mut conn, &boot);
     }
     check_projections_replay(&fixture, &db);
+    check_chat_presentation_across_replays(&fixture, &db, &release_chat);
     check_new_writes_and_reopen(&fixture, lock, db);
 }
 
@@ -1304,6 +1315,85 @@ fn check_projections_replay(fixture: &Upgraded, db: &Db) {
         "{}: the upgraded projections differ from a replay of the log: {:#?}",
         fixture.tag, report.drift
     );
+}
+
+/// What the chat shows beyond the log's facts, per message: the display
+/// order, the rendered parts and the failure (with its code from v73), and
+/// per thread its activity time. Columns are named so a release's own
+/// schema reads too.
+fn chat_presentation(conn: &Connection) -> Value {
+    let has_code: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('ai_messages') WHERE name = 'error_code')",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let code = if has_code { "error_code" } else { "NULL" };
+    let messages: Map<String, Value> = conn
+        .prepare(&format!(
+            "SELECT id, conversation_id, seq, parts_json, error, {code} FROM ai_messages ORDER BY id"
+        ))
+        .unwrap()
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                json!({
+                    "conversation": row.get::<_, String>(1)?,
+                    "seq": row.get::<_, i64>(2)?,
+                    "parts": row.get::<_, Option<String>>(3)?,
+                    "error": row.get::<_, Option<String>>(4)?,
+                    "errorCode": row.get::<_, Option<String>>(5)?,
+                }),
+            ))
+        })
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let threads: Map<String, Value> = conn
+        .prepare("SELECT id, updated_at FROM ai_conversations ORDER BY id")
+        .unwrap()
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, json!(row.get::<_, String>(1)?)))
+        })
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    json!({ "messages": messages, "threads": threads })
+}
+
+fn check_chat_presentation_across_replays(fixture: &Upgraded, db: &Db, release: &Value) {
+    let tag = &fixture.tag;
+    let messages = release["messages"].as_object().unwrap();
+    assert!(
+        messages.values().any(|m| !m["parts"].is_null())
+            && messages.values().any(|m| !m["error"].is_null()),
+        "{tag}: the fixture's chat has rendered parts and a failed turn"
+    );
+    let shown = |conn: &Connection| chat_presentation(conn);
+    {
+        let conn = db.0.lock().unwrap();
+        assert_eq!(
+            shown(&conn),
+            *release,
+            "{tag}: the upgrade kept the chat's presentation"
+        );
+    }
+    // A migration that changes an apply rule (v53/v54, v65–v67, v77) marks
+    // the projections stale; the first boot's finalize replays them from
+    // empty, since no checkpoint of an older schema can serve as its base.
+    {
+        let mut conn = db.0.lock().unwrap();
+        set_projections_stale_conn(&conn, true).unwrap();
+        let report = finalize_staged_events_inner(&mut conn, &fixture.dir)
+            .unwrap()
+            .unwrap_or_else(|| panic!("{tag}: the stale projections are replayed"));
+        assert_eq!(report.checkpoint, None, "{tag}: from an empty base");
+        assert_eq!(shown(&conn), *release, "{tag}: after the boot's replay");
+        rebuild_projections_inner(&mut conn).unwrap();
+        assert_eq!(shown(&conn), *release, "{tag}: after a rebuild");
+    }
+    check_projections_replay(fixture, db);
 }
 
 // ─── (d) new writes, and a second open ───────────────────────────────────────

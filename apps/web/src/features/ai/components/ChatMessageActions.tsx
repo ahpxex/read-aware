@@ -1,8 +1,10 @@
 /**
- * Per-message affordances. `ChatMessageActions` is the hover-revealed action
- * row (copy, and regenerate on the last message); reveal keys off the message
- * wrapper's NAMED group (`group/message`) — Tooltip owns the unnamed `group`,
- * so a bare group here would pin every tooltip open on message hover.
+ * Per-message affordances. `ChatMessageActions` is the action row: copy on
+ * every message, edit on the last question, regenerate on the last message.
+ * The last message's row stays on screen — it is where the next step is
+ * taken; earlier rows are revealed on hover or focus. Reveal keys off the
+ * message wrapper's NAMED group (`group/message`) — Tooltip owns the unnamed
+ * `group`, so a bare group here would pin every tooltip open on message hover.
  * `ChatMessageError` is the always-visible failure notice on a failed turn:
  * the shared `InlineError` card with localized copy resolved from the turn's
  * stable `errorCode` (`describeErrorCode`) — the raw thrown message is never
@@ -10,7 +12,7 @@
  * diagnostics). A code with a fix surface (no key / bad key) appends an
  * inline "open settings" link.
  */
-import { ArrowsClockwise, Check, Copy } from "@phosphor-icons/react";
+import { ArrowsClockwise, Check, Copy, PencilSimple } from "@phosphor-icons/react";
 import { useSetAtom } from "jotai";
 import { Button, IconButton, InlineError, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -20,18 +22,24 @@ import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 
 export function ChatMessageActions({
   text,
+  onEdit,
   onRetry,
+  persistent = false,
   align = "start",
 }: {
   /** What copy copies (the plain-text projection); omit to hide the copy action. */
   text?: string;
+  /** Open the question in place for editing; only passed on the last question. */
+  onEdit?: () => void;
   /** Regenerate the reply; only passed on the transcript's last message. */
   onRetry?: () => void;
+  /** Keep the row on screen instead of revealing it on hover (the last message). */
+  persistent?: boolean;
   align?: "start" | "end";
 }) {
   const { t } = useTranslation("ai");
   const { copied, copy } = useCopyToClipboard();
-  if (!text && !onRetry) return null;
+  if (!text && !onEdit && !onRetry) return null;
 
   // The tooltip bubble is always laid out (opacity-hidden) and, centered on a
   // panel-edge button, would poke past the transcript and conjure a horizontal
@@ -41,8 +49,8 @@ export function ChatMessageActions({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 opacity-0 transition-opacity",
-        "focus-within:opacity-100 group-hover/message:opacity-100",
+        "flex items-center gap-0.5",
+        !persistent && "opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100",
         align === "end" && "justify-end",
       )}
     >
@@ -54,6 +62,17 @@ export function ChatMessageActions({
             label={t("chat.message.copy")}
             icon={copied ? <Check size={14} /> : <Copy size={14} />}
             onClick={() => void copy(text)}
+          />
+        </Tooltip>
+      )}
+      {onEdit && (
+        <Tooltip content={t("chat.message.edit")} align={tooltipAlign}>
+          <IconButton
+            size="sm"
+            className="h-6 w-6"
+            label={t("chat.message.edit")}
+            icon={<PencilSimple size={14} />}
+            onClick={onEdit}
           />
         </Tooltip>
       )}

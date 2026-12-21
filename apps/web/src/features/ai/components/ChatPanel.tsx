@@ -106,6 +106,7 @@ export function ChatPanel({
           streamingParts={conversation.streamingParts}
           status={conversation.status}
           onRetry={conversation.retry}
+          onEdit={conversation.edit}
         />
       ) : (
         <div className="min-h-0 flex-1" />

@@ -262,6 +262,10 @@
       "copy": "Copy message",
       "copied": "Copied",
       "regenerate": "Regenerate response",
+      "edit": "Edit message",
+      "editLabel": "Edit your message",
+      "cancelEdit": "Cancel",
+      "sendEdit": "Send",
       "retry": "Retry",
       "failed": "Generation failed"
     },

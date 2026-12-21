@@ -228,6 +228,10 @@
       "copy": "Copiar mensaje",
       "copied": "Copiado",
       "regenerate": "Regenerar respuesta",
+      "edit": "Editar mensaje",
+      "editLabel": "Edita tu mensaje",
+      "cancelEdit": "Cancelar",
+      "sendEdit": "Enviar",
       "retry": "Reintentar",
       "failed": "Error al generar"
     },

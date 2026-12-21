@@ -116,8 +116,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A settled turn: collapsed thinking, the tool trace (one failed), rich Markdown. */
-export const Conversation: Story = {};
+/**
+ * A settled turn: collapsed thinking, the tool trace (one failed), rich
+ * Markdown. The reply's actions (copy, regenerate) stay on screen; the
+ * question's (copy, edit) appear on hover, and edit opens it in place.
+ */
+export const Conversation: Story = {
+  args: {
+    onRetry: () => {},
+    onEdit: () => true,
+  },
+};
 
 /** Before the first event of the reply: the transcript-level thinking row. */
 export const WaitingForFirstToken: Story = {

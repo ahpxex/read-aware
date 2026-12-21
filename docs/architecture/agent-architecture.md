@@ -34,6 +34,10 @@ ReadAware 使用一个核心阅读 Agent，配合确定性的检索、存储与�
 失败请求的半截输出会丢弃；成功回答的 Regenerate 仍从头生成。断点仅在当前运行时有效，
 重启、切换模型、上下文失效或开始新一轮后不再复用；无有效断点时按正常流程重建。
 
+成功回答的 Regenerate 和编辑最后一个问题都按重置处理：宿主先把转录截断到该问题之前并落库，
+运行时丢弃线程内存态，从持久转录重建后再答。编辑后的问题是一条新 id 的用户消息（附件保留），
+原问题和它的回答作为删除事件离开转录。转录是线性的，只有最后一个问题可以编辑。
+
 入口：[桌面适配器](../../apps/web/src/features/ai/agent/pi-chat-transport.ts)、
 [宿主运行时装配](../../apps/web/src/features/ai/agent/agent-runtime.ts)、
 [核心运行时](../../packages/agent/src/runtime/runtime.ts)、

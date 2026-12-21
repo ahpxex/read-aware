@@ -260,6 +260,10 @@
       "copy": "复制消息",
       "copied": "已复制",
       "regenerate": "重新生成回答",
+      "edit": "编辑消息",
+      "editLabel": "编辑你的消息",
+      "cancelEdit": "取消",
+      "sendEdit": "发送",
       "retry": "重试",
       "failed": "生成失败"
     },

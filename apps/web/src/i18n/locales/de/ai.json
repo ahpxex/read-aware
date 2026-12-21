@@ -228,6 +228,10 @@
       "copy": "Nachricht kopieren",
       "copied": "Kopiert",
       "regenerate": "Antwort neu generieren",
+      "edit": "Nachricht bearbeiten",
+      "editLabel": "Nachricht bearbeiten",
+      "cancelEdit": "Abbrechen",
+      "sendEdit": "Senden",
       "retry": "Erneut versuchen",
       "failed": "Generierung fehlgeschlagen"
     },

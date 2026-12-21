@@ -17,6 +17,8 @@ type ChatTranscriptProps = {
   status: string | null;
   /** Re-run the last turn; offered only on the transcript's last message. */
   onRetry?: () => void;
+  /** Answer the last question afresh with new text; offered on it only. */
+  onEdit?: (messageId: string, text: string) => boolean;
   /** What an empty conversation shows in place of the default prompt (the
    *  Agent page's welcome). */
   emptyState?: ReactNode;
@@ -53,6 +55,7 @@ export function ChatTranscript({
   streamingParts: turnParts,
   status,
   onRetry,
+  onEdit,
   emptyState,
 }: ChatTranscriptProps) {
   const { t } = useTranslation("ai");
@@ -123,6 +126,21 @@ export function ChatTranscript({
   const lastMessageId = messages[messages.length - 1]?.id;
   const retryFor = (message: ChatMessage) =>
     onRetry && !isStreaming && message.id === lastMessageId ? onRetry : undefined;
+  // Edit targets the last QUESTION, whether or not a reply follows it: the
+  // transcript is linear, so editing an earlier one would discard the
+  // exchanges after it.
+  const lastQuestionId = messages.findLast((message) => message.role === "user")?.id;
+  const editFor = (message: ChatMessage) =>
+    onEdit && !isStreaming && message.id === lastQuestionId ? onEdit : undefined;
+  const itemFor = (message: ChatMessage) => (
+    <ChatMessageItem
+      key={message.id}
+      message={message}
+      latest={!isStreaming && message.id === lastMessageId}
+      onRetry={retryFor(message)}
+      onEdit={editFor(message)}
+    />
+  );
 
   const streamingBlock = isStreaming && (
     <>
@@ -156,9 +174,7 @@ export function ChatTranscript({
           Context page); the ScrollArea stays full-width so the scrollbar sits
           at the surface edge. In the reader panel the cap is a no-op. */}
       <div ref={contentRef} className="ra-chat-selectable mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4">
-        {settledMessages.map((message) => (
-          <ChatMessageItem key={message.id} message={message} onRetry={retryFor(message)} />
-        ))}
+        {settledMessages.map(itemFor)}
 
         {liveTurnIndex >= 0 ? (
           /* The live turn: the pinned question plus the reply streaming under
@@ -169,9 +185,7 @@ export function ChatTranscript({
             className="flex flex-col gap-4"
             style={liveTurnMinHeight ? { minHeight: liveTurnMinHeight } : undefined}
           >
-            {liveMessages.map((message) => (
-              <ChatMessageItem key={message.id} message={message} onRetry={retryFor(message)} />
-            ))}
+            {liveMessages.map(itemFor)}
             {streamingBlock}
           </div>
         ) : (

@@ -228,6 +228,10 @@
       "copy": "メッセージをコピー",
       "copied": "コピーしました",
       "regenerate": "回答を再生成",
+      "edit": "メッセージを編集",
+      "editLabel": "メッセージを編集",
+      "cancelEdit": "キャンセル",
+      "sendEdit": "送信",
       "retry": "再試行",
       "failed": "生成に失敗しました"
     },

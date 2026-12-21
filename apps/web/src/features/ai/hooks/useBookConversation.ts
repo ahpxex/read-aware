@@ -41,6 +41,15 @@ export interface BookConversation {
    * regenerate from scratch. No-op while streaming or on an empty transcript.
    */
   retry: () => boolean;
+  /**
+   * Replace the last user turn with new text and answer it afresh: the turn
+   * and everything after it leave the transcript, and the edited question is
+   * sent as a new turn (its attachments kept) on a reset thread. Only the last
+   * user turn is editable — the transcript is linear, with no branches to keep
+   * an earlier exchange in. No-op while streaming, for any other message, or
+   * when the edit would leave the turn empty.
+   */
+  edit: (messageId: string, text: string) => boolean;
   stop: () => void;
   clear: () => Promise<void>;
 }
@@ -366,6 +375,30 @@ export function useBookConversation(
     return true;
   }, [bookId, isLoading, runTurn]);
 
+  const edit = useCallback(
+    (messageId: string, text: string) => {
+      if (isLoading || liveTurns.running(bookId) || !conversationRuntime.canStart(bookId)) return false;
+      const current = messagesRef.current;
+      const index = current.findLastIndex((message) => message.role === "user");
+      const original = current[index];
+      if (!original || original.id !== messageId) return false;
+      const trimmed = text.trim();
+      if (!trimmed && !original.attachments?.length) return false;
+      // A new id, not the old one with new text: the store persists a
+      // transcript as appends and removals by id, so the edited turn must be
+      // a new message for the original (and its reply) to be removed.
+      const edited: ChatMessage = {
+        ...original,
+        id: crypto.randomUUID(),
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      runTurn(current.slice(0, index), edited, "regenerate");
+      return true;
+    },
+    [bookId, isLoading, runTurn],
+  );
+
   const stop = useCallback(() => {
     liveTurns.running(bookId)?.stop(causalActor("user"));
   }, [bookId]);
@@ -377,5 +410,5 @@ export function useBookConversation(
     if (mountedIdRef.current === bookId && bindingRef.current === owner) setMessages([], source);
   }, [bookId, thread, setMessages]);
 
-  return { messages, isLoading, isStreaming, streamingParts, status, send, retry, stop, clear };
+  return { messages, isLoading, isStreaming, streamingParts, status, send, retry, edit, stop, clear };
 }

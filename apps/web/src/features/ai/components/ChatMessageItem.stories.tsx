@@ -38,6 +38,25 @@ export const UserTurnWithAttachment: Story = {
   },
 };
 
+/**
+ * The last question with no reply after it (the reply was stopped): its
+ * actions stay on screen — copy, edit and regenerate. Edit opens the question
+ * in place.
+ */
+export const LatestQuestion: Story = {
+  args: {
+    message: {
+      id: "u2",
+      role: "user",
+      content: "How does this connect to the two-minute rule?",
+      createdAt: sentAt,
+    },
+    latest: true,
+    onRetry: () => {},
+    onEdit: () => true,
+  },
+};
+
 /** Tools and reasoning share one collapsed activity row, with prose after. */
 export const SettledAssistantTurn: Story = {
   args: {

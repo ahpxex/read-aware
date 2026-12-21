@@ -302,6 +302,53 @@ describe("the agent, with a model connected", () => {
     await expect(card).toHaveCount(0);
   });
 
+  test("regenerates its last answer, and answers the last question afresh once it is edited", async () => {
+    const question = "Which of my books is the oldest?";
+    const edited = "Which of my books is the newest?";
+    const asks = turn(isLibrarian, question);
+    model.respond(asks, { text: "Probably the refactoring one." });
+    model.respond(asks, { text: "That would be Refactoring." }, { times: 1 });
+    model.respond(turn(isLibrarian, edited), { text: "The question book is newer." });
+
+    await goTo(app, "Agent");
+    await startNewConversation(app);
+    const main = app.getByRole("main");
+    await main.getByRole("textbox", { name: "Message" }).fill(question);
+    await main.getByRole("button", { name: "Send" }).click();
+    const first = main.getByRole("paragraph").filter({ hasText: "That would be Refactoring." });
+    await expect(first).toBeVisible();
+
+    // Regenerate replaces the answer: the question is asked again, without the discarded answer.
+    await main.getByRole("button", { name: "Regenerate response" }).click();
+    await expect(main.getByRole("paragraph").filter({ hasText: "Probably the refactoring one." })).toBeVisible();
+    await expect(first).toHaveCount(0);
+    const regenerated = model.requests.filter(asks).at(-1);
+    assert(regenerated?.messages.some((message) => message.text.includes("That would be Refactoring."))).toBe(false);
+
+    // Editing the question replaces it and its answer, and the edited question is answered afresh.
+    await main.getByRole("button", { name: "Edit message" }).click();
+    const editor = main.getByRole("textbox", { name: "Edit your message" });
+    await expect(editor).toHaveValue(question);
+    await editor.fill(edited);
+    await editor.press("Enter");
+    await expect(main.getByRole("paragraph").filter({ hasText: "The question book is newer." })).toBeVisible();
+    await expect(main.getByText(edited)).toBeVisible();
+    await expect(main.getByText(question)).toHaveCount(0);
+    await expect(main.getByRole("paragraph").filter({ hasText: "Probably the refactoring one." })).toHaveCount(0);
+    const answered = model.requests.filter(turn(isLibrarian, edited)).at(-1);
+    assert(
+      answered?.messages.some(
+        (message) => message.text.includes(question) || message.text.includes("Probably the refactoring one."),
+      ),
+    ).toBe(false);
+
+    // The edit is what the conversation keeps: it survives a trip away from the page.
+    await goTo(app, "Library");
+    await goTo(app, "Agent");
+    await expect(main.getByText(edited)).toBeVisible();
+    await expect(main.getByText(question)).toHaveCount(0);
+  });
+
   test("sends the model nothing the tests did not script", () => {
     assert(
       model.unscripted.map((request) => systemText(request).slice(0, 120) || lastUserText(request).slice(0, 120)),

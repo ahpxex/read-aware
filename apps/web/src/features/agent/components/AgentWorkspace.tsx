@@ -50,6 +50,7 @@ export function AgentWorkspace() {
         streamingParts={conversation.streamingParts}
         status={conversation.status}
         onRetry={conversation.retry}
+        onEdit={conversation.edit}
         emptyState={
           <AgentWelcome
             greeting={welcome.greeting}

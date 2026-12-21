@@ -1209,6 +1209,16 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // already there go (their sync state with them, by cascade).
         "DELETE FROM blob_objects WHERE key = '';",
     ),
+    (
+        77,
+        "projection_rules_for_concurrent_book_edits",
+        // Projections built before three apply rules changed (a filing into a
+        // removed collection, a range written for a merged-away book, rows
+        // written for a removed book) are rebuilt at boot where they show the
+        // old outcome; see the hook in `run_migrations_up_to`. The version
+        // itself retires checkpoints that baked those outcomes in.
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1227,7 +1237,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 76;
+pub const SCHEMA_VERSION: i64 = 77;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1360,6 +1370,32 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                     |row| row.get(0),
                 )?;
                 if unapplied {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
+            }
+            if *version == 77 {
+                // The outcomes the earlier rules left: a book filed in a
+                // collection that no longer exists, rows of a book that no
+                // longer exists, a reminder linking one, and an annotation
+                // whose source range names another book. Events those rules
+                // left dormant (a tagging past the limit, a range for a
+                // merged-away book) wake by themselves (`dormant::settle_in`).
+                let outdated: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM books b WHERE b.collection_id IS NOT NULL
+                                AND NOT EXISTS (SELECT 1 FROM collections c WHERE c.id = b.collection_id))
+                         OR EXISTS(SELECT 1 FROM annotations WHERE book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM bookmarks WHERE book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM book_tags WHERE book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM book_metadata WHERE book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM chapter_digests WHERE book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM reminders WHERE book_id IS NOT NULL
+                                AND book_id NOT IN (SELECT id FROM books))
+                         OR EXISTS(SELECT 1 FROM annotations WHERE range_json IS NOT NULL
+                                AND json_extract(range_json, '$.bookId') IS NOT book_id)",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if outdated {
                     super::events::set_projections_stale_conn(&tx, true)?;
                 }
             }

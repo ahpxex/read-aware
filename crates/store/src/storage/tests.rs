@@ -5153,3 +5153,58 @@ fn what_a_device_writes_for_a_book_another_device_removed_does_not_bring_it_back
     }
     assert_eq!(projection_snapshots(&mut a), projection_snapshots(&mut b));
 }
+
+#[test]
+fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
+    use super::events::projections_stale_conn;
+    let staged = || {
+        let mut conn = test_conn();
+        run_migrations_up_to(&mut conn, 76).expect("stage v76");
+        commit_events_inner(
+            &mut conn,
+            &[
+                imported("e1", 1_000, "b1", "Dune"),
+                ev(
+                    "e2",
+                    1_100,
+                    "collection.created",
+                    serde_json::json!({ "collectionId": "c1", "name": "Sci-fi" }),
+                ),
+                ev(
+                    "e3",
+                    1_200,
+                    "book.addedToCollection",
+                    serde_json::json!({ "bookId": "b1", "collectionId": "c1" }),
+                ),
+            ],
+        )
+        .unwrap();
+        conn
+    };
+    // A store the earlier rules left as these rules would: nothing to redo.
+    let mut clean = staged();
+    run_migrations(&mut clean).unwrap();
+    assert!(!projections_stale_conn(&clean).unwrap());
+    // One they left with a book on a removed shelf and a removed book's tag.
+    let mut outdated = staged();
+    outdated
+        .execute_batch(
+            "UPDATE books SET collection_id = 'gone' WHERE id = 'b1';
+             INSERT INTO book_tags (book_id, tag_key, name) VALUES ('removed', 'desert', 'Desert');",
+        )
+        .unwrap();
+    run_migrations(&mut outdated).unwrap();
+    assert!(
+        projections_stale_conn(&outdated).unwrap(),
+        "the upgrade asks for a replay"
+    );
+    events::rebuild_projections_inner(&mut outdated).unwrap();
+    assert_eq!(
+        scalar::<Option<String>>(&outdated, "SELECT collection_id FROM books WHERE id = 'b1'"),
+        Some("c1".into())
+    );
+    assert_eq!(
+        scalar::<i64>(&outdated, "SELECT COUNT(*) FROM book_tags"),
+        0
+    );
+}

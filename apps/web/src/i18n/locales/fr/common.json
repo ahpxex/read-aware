@@ -92,6 +92,7 @@
     "updateNetwork": "Impossible de joindre le serveur de mise à jour. Vérifiez votre connexion et réessayez.",
     "updateInvalidRelease": "La mise à jour n’a pas passé la vérification et n’a pas été installée.",
     "updateInstallFailed": "La mise à jour n’a pas pu être installée. Téléchargez-la plutôt depuis le site de ReadAware.",
+    "updateRestartFailed": "La mise à jour est installée, mais ReadAware n’a pas pu redémarrer. Redémarrez à nouveau, ou quittez puis rouvrez ReadAware pour terminer.",
     "exportTargetInvalid": "L’emplacement d’enregistrement de cette exportation n’est plus valide. Exportez à nouveau et choisissez où enregistrer.",
     "pluginDataBusy": "Une autre modification de ce plugin est encore en cours. Réessayez une fois qu’elle sera terminée.",
     "pluginUninstallIncomplete": "Les fichiers de ce plugin ont été supprimés, mais ses données n’ont pas pu être effacées : il ne peut donc pas fonctionner. Désinstallez-le à nouveau pour terminer.",

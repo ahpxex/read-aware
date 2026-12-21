@@ -3,7 +3,7 @@ import { isDevBundle } from "@/platform/app-identity";
 import { betaManifestUrl } from "@/platform/update-channel";
 import { getUpdateChannel } from "@/platform/update-channel";
 import { invoke } from "@/platform/ipc";
-import { AppError, ERR_UPDATE_NOT_READY, ERR_UPDATE_UNAVAILABLE } from "@read-aware/core";
+import { AppError, ERR_UPDATE_NOT_READY, ERR_UPDATE_RESTART_FAILED, ERR_UPDATE_UNAVAILABLE } from "@read-aware/core";
 
 export type AvailableSoftwareUpdate = {
   currentVersion: string;
@@ -15,7 +15,13 @@ export type DownloadProgress = {
   progress: number | null;
 };
 
-export type InstallSoftwareUpdateResult = "installer-started" | "permission-required";
+/**
+ * How an install ended: Android hands the APK to the system installer
+ * (`installer-started`) or waits for the install permission
+ * (`permission-required`); the desktop updater has replaced the app on disk,
+ * which runs once the app restarts (`restart-required`).
+ */
+export type InstallSoftwareUpdateResult = "installer-started" | "permission-required" | "restart-required";
 
 // The Rust commands bound their own network timeouts (15s manifest / 300s APK),
 // so these only fire if the invoke response itself is lost — a real Android IPC
@@ -120,7 +126,22 @@ export async function installSoftwareUpdate(
   }
 
   desktopUpdateReady = false;
-  const { relaunch } = await import("@tauri-apps/plugin-process");
-  await relaunch();
-  return "installer-started";
+  return "restart-required";
+}
+
+/**
+ * Restarts the app into the update the desktop updater installed. A relaunch
+ * the process plugin refuses rejects `update/restart-failed`: the update stays
+ * installed, so restarting again (or quitting and reopening) finishes it.
+ */
+export async function restartIntoInstalledUpdate(): Promise<void> {
+  try {
+    const { relaunch } = await import("@tauri-apps/plugin-process");
+    await relaunch();
+  } catch (error) {
+    throw new AppError(ERR_UPDATE_RESTART_FAILED, "The app could not restart into the installed update.", {
+      cause: error,
+      retryable: true,
+    });
+  }
 }

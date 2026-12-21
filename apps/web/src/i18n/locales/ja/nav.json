@@ -27,6 +27,8 @@
     "installing": "アップデートをインストール中…",
     "failed": "アップデートに失敗しました。再試行",
     "failedFinal": "アップデートに失敗しました",
+    "restartRequired": "再起動してアップデートを完了",
+    "restartRequiredVersion": "バージョン {{version}} をインストールしました。ReadAware を再起動するとアップデートが完了します。",
     "whatsNewTitle": "ReadAware が v{{version}} になりました",
     "whatsNewBody": "このバージョンの変更点をチェックしてみましょう。",
     "whatsNewChangelog": "更新履歴を見る",

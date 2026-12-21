@@ -92,6 +92,7 @@
     "updateNetwork": "Der Update-Server ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
     "updateInvalidRelease": "Das Update hat die Prüfung nicht bestanden und wurde nicht installiert.",
     "updateInstallFailed": "Das Update konnte nicht installiert werden. Lade es stattdessen von der ReadAware-Website herunter.",
+    "updateRestartFailed": "Das Update ist installiert, aber ReadAware konnte nicht neu starten. Starte erneut neu oder beende ReadAware und öffne es wieder, um das Update abzuschließen.",
     "exportTargetInvalid": "Der Speicherort dieses Exports ist nicht mehr gültig. Exportiere erneut und wähle den Speicherort.",
     "pluginDataBusy": "Eine andere Änderung an diesem Plugin läuft noch. Versuchen Sie es erneut, wenn sie abgeschlossen ist.",
     "pluginUninstallIncomplete": "Die Dateien dieses Plugins wurden entfernt, seine Daten konnten aber nicht gelöscht werden, daher kann es nicht laufen. Deinstallieren Sie es erneut, um den Vorgang abzuschließen.",

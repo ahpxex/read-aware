@@ -28,6 +28,7 @@ beforeEach(async () => {
     progress: null,
     errorStage: null,
     errorCode: null,
+    installedVersion: null,
   });
   store.set(settingsOpenAtom, false);
   store.set(settingsSectionRequestAtom, null);
@@ -55,6 +56,14 @@ async function updateFound() {
   return app.screen.findByRole("button", { name: "Update available" });
 }
 
+const RESTART_FAILED =
+  "The update is installed, but ReadAware couldn't restart. Restart again, or quit and reopen ReadAware to finish.";
+
+/** What Tauri answers a command its capabilities refuse: a bare string, no code. */
+const refusedRestart = () => {
+  throw "plugin:process|restart not allowed by ACL";
+};
+
 test("an install shows the native updater's download, then installs and restarts", async () => {
   const install = Promise.withResolvers<null>();
   app.native.answer("desktop_update_install", () => install.promise);
@@ -69,6 +78,56 @@ test("an install shows the native updater's download, then installs and restarts
   install.resolve(null);
 
   await eventually(() => expect(app.native.callsTo("plugin:process|restart")).toHaveLength(1));
+  // Until the app is gone, the chip says the update is installed and waits for the restart.
+  await app.screen.findByRole("button", {
+    name: "Restart to finish update",
+    description: "Version 0.8.0 is installed. Restart ReadAware to finish the update.",
+  });
+});
+
+test("an installed update whose restart the system refuses waits for a restart and says the restart failed", async () => {
+  app.native.answer("desktop_update_install", null);
+  app.native.answer("plugin:process|restart", refusedRestart);
+  await app.user.click(await updateFound());
+
+  // The install did not fail: the chip offers the restart, and says why it is still needed.
+  const restart = await app.screen.findByRole("button", {
+    name: "Restart to finish update",
+    description: RESTART_FAILED,
+  });
+  expect(app.screen.queryByRole("button", { name: /^Update failed/ })).toBeNull();
+  expect(app.document.body.textContent).not.toContain("ACL");
+
+  // Restarting again tries the restart alone; nothing is downloaded or installed again.
+  app.native.answer("plugin:process|restart", null);
+  await app.user.click(restart);
+  await eventually(() => expect(app.native.callsTo("plugin:process|restart")).toHaveLength(2));
+  await app.screen.findByRole("button", {
+    name: "Restart to finish update",
+    description: "Version 0.8.0 is installed. Restart ReadAware to finish the update.",
+  });
+  expect(app.native.callsTo("desktop_update_install")).toHaveLength(1);
+});
+
+test("a check while an installed update waits for its restart does not download it again", async () => {
+  app.native.answer("desktop_update_install", null);
+  app.native.answer("plugin:process|restart", refusedRestart);
+  await app.user.click(await updateFound());
+  await app.screen.findByRole("button", { name: "Restart to finish update", description: RESTART_FAILED });
+
+  // The feed still offers 0.8.0, which the running 0.7.1 is older than.
+  await app.user.click(app.screen.getByRole("button", { name: "Launch check" }));
+  await eventually(() => expect(app.native.callsTo("desktop_update_check")).toHaveLength(2));
+  const restart = await app.screen.findByRole("button", {
+    name: "Restart to finish update",
+    description: "Version 0.8.0 is installed. Restart ReadAware to finish the update.",
+  });
+  expect(app.screen.queryByRole("button", { name: "Update available" })).toBeNull();
+
+  // Its click restarts; the update is never downloaded twice.
+  await app.user.click(restart);
+  await eventually(() => expect(app.native.callsTo("plugin:process|restart")).toHaveLength(2));
+  expect(app.native.callsTo("desktop_update_install")).toHaveLength(1);
 });
 
 test("an install the connection broke says why and retries by checking again", async () => {

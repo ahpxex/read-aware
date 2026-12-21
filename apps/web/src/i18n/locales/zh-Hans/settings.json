@@ -835,6 +835,7 @@
     "checkUpdates": "检查更新",
     "checkingUpdates": "正在检查…",
     "installUpdate": "安装更新",
+    "restartNow": "立即重启",
     "versionUnknown": "未知",
     "updateStatus": {
       "upToDate": "已是最新版本",
@@ -844,6 +845,7 @@
       "installing": "正在安装…",
       "permissionRequired": "请在 Android 设置中允许安装",
       "installerOpen": "已打开系统安装器",
+      "restartRequired": "版本 {{version}} 已安装，重启后完成更新。",
       "failed": "更新失败"
     },
     "website": {

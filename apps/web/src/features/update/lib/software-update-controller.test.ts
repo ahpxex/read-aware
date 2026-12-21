@@ -12,6 +12,7 @@ function fixture() {
     progress: null,
     errorStage: null,
     errorCode: null,
+    installedVersion: null,
   };
   let channel: "stable" | "beta" = "stable";
   const logs: unknown[] = [];
@@ -29,7 +30,8 @@ function fixture() {
     }),
     install: async (
       _progress: (value: { phase: "downloading" | "installing"; progress: number | null }) => void,
-    ): Promise<"installer-started" | "permission-required"> => "installer-started",
+    ): Promise<"installer-started" | "permission-required" | "restart-required"> => "installer-started",
+    restart: async (): Promise<void> => {},
   };
   const controller = new SoftwareUpdateController(adapter, (_message, error) => logs.push(error));
   return {
@@ -169,4 +171,98 @@ test("a failed check or install keeps why it failed until the next attempt start
     errorStage: "install",
     errorCode: "update/invalid-release",
   });
+});
+
+/** A desktop install that replaced the app with 1.1.0 and whose restart the system refused. */
+async function installedWithRefusedRestart() {
+  const f = fixture();
+  let restarts = 0;
+  f.adapter.install = async () => "restart-required";
+  f.adapter.restart = async () => {
+    restarts++;
+    throw new AppError("update/restart-failed", "relaunch refused");
+  };
+  await f.controller.checkForUpdates();
+  await f.controller.installUpdate();
+  return { ...f, restarts: () => restarts };
+}
+
+test("a desktop install restarts into the update; a refused restart keeps it installed, not failed", async () => {
+  const f = await installedWithRefusedRestart();
+  expect(f.restarts()).toBe(1);
+  expect(f.adapter.read()).toMatchObject({
+    phase: "restart-required",
+    availableVersion: "1.1.0",
+    installedVersion: "1.1.0",
+    errorStage: "restart",
+    errorCode: "update/restart-failed",
+  });
+  expect(f.logs).toHaveLength(1);
+
+  // Restarting again tries the restart alone, clearing the last failure while it runs.
+  const restart = Promise.withResolvers<void>();
+  f.adapter.restart = () => restart.promise;
+  const again = f.controller.restartToFinishUpdate();
+  await Bun.sleep(0);
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", errorStage: null, errorCode: null });
+  expect(f.controller.checkConditions()).toContainEqual(
+    expect.objectContaining({ reason: "update-restart-active", state: "unavailable" }),
+  );
+  restart.resolve();
+  await again;
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", installedVersion: "1.1.0", errorStage: null });
+});
+
+test("a restart failure without a code of its own still reads as a failed restart", async () => {
+  const f = fixture();
+  f.adapter.install = async () => "restart-required";
+  f.adapter.restart = async () => {
+    throw Error("os error 13");
+  };
+  await f.controller.checkForUpdates();
+  await f.controller.installUpdate();
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", errorCode: "update/restart-failed" });
+});
+
+test("a check while an installed update waits for its restart never offers that update again", async () => {
+  const f = await installedWithRefusedRestart();
+  let installs = 0;
+  f.adapter.install = async () => {
+    installs++;
+    return "restart-required";
+  };
+
+  // The feed still offers the installed release, since the running app is older.
+  await f.controller.checkForUpdates();
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", availableVersion: "1.1.0", errorStage: null });
+  await expect(f.controller.installUpdate()).rejects.toMatchObject({ code: "update/not-ready" });
+  expect(installs).toBe(0);
+
+  // A failed check does not undo the install either.
+  f.adapter.check = async () => {
+    throw new AppError("update/network", "dns error");
+  };
+  await expect(f.controller.checkForUpdates()).rejects.toMatchObject({ code: "update/network" });
+  expect(f.adapter.read()).toMatchObject({
+    phase: "restart-required",
+    availableVersion: "1.1.0",
+    errorStage: "check",
+    errorCode: "update/network",
+  });
+
+  // A newer release than the installed one is offered; leaving its channel goes back to the restart.
+  f.adapter.check = async () => ({ currentVersion: "1.0.0", version: "1.2.0" });
+  await f.controller.checkForUpdates();
+  expect(f.adapter.read()).toMatchObject({ phase: "available", availableVersion: "1.2.0", installedVersion: "1.1.0" });
+  f.channel("beta");
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", availableVersion: "1.1.0" });
+  f.channel("stable");
+  expect(f.adapter.read()).toMatchObject({ phase: "restart-required", availableVersion: "1.1.0" });
+});
+
+test("restarting needs an installed update waiting for it", async () => {
+  const f = fixture();
+  await expect(f.controller.restartToFinishUpdate()).rejects.toMatchObject({ code: "update/not-ready" });
+  await f.controller.checkForUpdates();
+  await expect(f.controller.restartToFinishUpdate()).rejects.toMatchObject({ code: "update/not-ready" });
 });

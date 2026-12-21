@@ -10,6 +10,7 @@ import {
   ERR_UPDATE_INVALID_RELEASE,
   ERR_UPDATE_NETWORK,
   ERR_UPDATE_NOT_READY,
+  ERR_UPDATE_RESTART_FAILED,
   ERR_UPDATE_UNAVAILABLE,
 } from "@read-aware/core";
 import { describeError } from "./describe-error";
@@ -26,6 +27,7 @@ test("native plugin, update and export failures have localized copy and honest r
     [ERR_UPDATE_NETWORK, "updateNetwork", true],
     [ERR_UPDATE_INVALID_RELEASE, "updateInvalidRelease", false],
     [ERR_UPDATE_INSTALL_FAILED, "updateInstallFailed", false],
+    [ERR_UPDATE_RESTART_FAILED, "updateRestartFailed", true],
     [ERR_EXPORT_TARGET_INVALID, "exportTargetInvalid", false],
   ] as const;
   for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"] as const) {

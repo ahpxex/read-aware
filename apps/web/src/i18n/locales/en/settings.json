@@ -836,6 +836,7 @@
     "checkUpdates": "Check for updates",
     "checkingUpdates": "Checking...",
     "installUpdate": "Install update",
+    "restartNow": "Restart now",
     "versionUnknown": "Unknown",
     "updateStatus": {
       "upToDate": "Up to date",
@@ -845,6 +846,7 @@
       "installing": "Installing...",
       "permissionRequired": "Allow installation in Android settings",
       "installerOpen": "System installer opened",
+      "restartRequired": "Version {{version}} installed. Restart to finish.",
       "failed": "Update failed"
     },
     "website": {

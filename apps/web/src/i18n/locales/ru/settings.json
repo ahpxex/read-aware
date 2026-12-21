@@ -838,6 +838,7 @@
     "checkUpdates": "Проверить обновления",
     "checkingUpdates": "Проверка...",
     "installUpdate": "Установить обновление",
+    "restartNow": "Перезапустить",
     "versionUnknown": "Неизвестно",
     "updateStatus": {
       "upToDate": "Установлена последняя версия",
@@ -847,6 +848,7 @@
       "installing": "Установка...",
       "permissionRequired": "Разрешите установку в настройках Android",
       "installerOpen": "Системный установщик открыт",
+      "restartRequired": "Версия {{version}} установлена. Перезапустите, чтобы завершить.",
       "failed": "Не удалось обновить"
     },
     "website": {

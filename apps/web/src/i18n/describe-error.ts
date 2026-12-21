@@ -34,6 +34,7 @@ import {
   ERR_UPDATE_NETWORK,
   ERR_UPDATE_INVALID_RELEASE,
   ERR_UPDATE_INSTALL_FAILED,
+  ERR_UPDATE_RESTART_FAILED,
   ERR_EXPORT_TARGET_INVALID,
   ERR_TEXT_SERVICE_UNAVAILABLE,
   ERR_SYNC_FILE_TOO_LARGE,
@@ -226,6 +227,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   [ERR_UPDATE_NETWORK]: { key: "updateNetwork", retryable: true },
   [ERR_UPDATE_INVALID_RELEASE]: { key: "updateInvalidRelease", retryable: false },
   [ERR_UPDATE_INSTALL_FAILED]: { key: "updateInstallFailed", retryable: false },
+  // Installed already: restarting again (or quitting and reopening) finishes it.
+  [ERR_UPDATE_RESTART_FAILED]: { key: "updateRestartFailed", retryable: true },
   [ERR_EXPORT_TARGET_INVALID]: { key: "exportTargetInvalid", retryable: false },
   [ERR_TEXT_SERVICE_UNAVAILABLE]: { key: "textServiceUnavailable", retryable: false },
   "plugin/network-denied": { key: "pluginNetworkDenied", retryable: false },

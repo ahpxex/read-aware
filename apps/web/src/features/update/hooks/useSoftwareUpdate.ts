@@ -22,6 +22,14 @@ const installUpdate = async () => {
   }
 };
 
+const restartToFinishUpdate = async () => {
+  try {
+    await softwareUpdater.restartToFinishUpdate();
+  } catch (error) {
+    log.warn("Restart into the installed update was not dispatched", error);
+  }
+};
+
 export function useSoftwareUpdate() {
   return {
     state: useAtomValue(softwareUpdateAtom),
@@ -29,5 +37,6 @@ export function useSoftwareUpdate() {
     loadCurrentVersion,
     checkForUpdates,
     installUpdate,
+    restartToFinishUpdate,
   };
 }

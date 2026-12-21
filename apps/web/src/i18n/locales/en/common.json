@@ -92,6 +92,7 @@
     "updateNetwork": "Couldn't reach the update server. Check your connection and try again.",
     "updateInvalidRelease": "The update failed verification and wasn't installed.",
     "updateInstallFailed": "The update couldn't be installed. Download it from the ReadAware website instead.",
+    "updateRestartFailed": "The update is installed, but ReadAware couldn't restart. Restart again, or quit and reopen ReadAware to finish.",
     "exportTargetInvalid": "This export's save location is no longer valid. Export again and choose where to save it.",
     "pluginDataBusy": "Another change to this plugin is still in progress. Try again when it finishes.",
     "pluginUninstallIncomplete": "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",

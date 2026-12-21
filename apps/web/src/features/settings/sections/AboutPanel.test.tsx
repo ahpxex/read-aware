@@ -26,6 +26,7 @@ beforeEach(async () => {
     progress: null,
     errorStage: null,
     errorCode: null,
+    installedVersion: null,
   });
   app.native.answer("plugin:app|version", "0.7.1");
 });
@@ -84,4 +85,33 @@ test("switching channels during a check is not reported as a failed update", asy
   expect(await app.screen.findByRole("button", { name: "Check for updates" })).toBeDefined();
   expect(app.screen.queryByText("Update failed")).toBeNull();
   expect(app.screen.queryByText("Up to date")).toBeNull();
+});
+
+test("an installed update whose restart failed offers Restart now, which restarts without installing again", async () => {
+  await renderAbout();
+  app.native.answer("desktop_update_check", { currentVersion: "0.7.1", version: "0.8.0" });
+  app.native.answer("desktop_update_install", null);
+  // What Tauri answers a command its capabilities refuse: a bare string, no code.
+  app.native.answer("plugin:process|restart", () => {
+    throw "plugin:process|restart not allowed by ACL";
+  });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Check for updates" }));
+  await app.screen.findByText("Version 0.8.0 available");
+  await app.user.click(app.screen.getByRole("button", { name: "Install update" }));
+
+  // The install did not fail; the restart did, and the panel says so.
+  expect(
+    await app.screen.findByText(
+      "The update is installed, but ReadAware couldn't restart. Restart again, or quit and reopen ReadAware to finish.",
+    ),
+  ).toBeDefined();
+  expect(app.screen.queryByText("Update failed")).toBeNull();
+  expect(app.document.body.textContent).not.toContain("ACL");
+
+  app.native.answer("plugin:process|restart", null);
+  await app.user.click(app.screen.getByRole("button", { name: "Restart now" }));
+  expect(await app.screen.findByText("Version 0.8.0 installed. Restart to finish.")).toBeDefined();
+  expect(app.native.callsTo("plugin:process|restart")).toHaveLength(2);
+  expect(app.native.callsTo("desktop_update_install")).toHaveLength(1);
 });

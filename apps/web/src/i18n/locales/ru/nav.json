@@ -27,6 +27,8 @@
     "installing": "Установка обновления...",
     "failed": "Не удалось обновить. Повторить",
     "failedFinal": "Не удалось обновить",
+    "restartRequired": "Перезапустите, чтобы завершить обновление",
+    "restartRequiredVersion": "Версия {{version}} установлена. Перезапустите ReadAware, чтобы завершить обновление.",
     "whatsNewTitle": "ReadAware обновлён до v{{version}}",
     "whatsNewBody": "Посмотрите, что изменилось в этой версии.",
     "whatsNewChangelog": "Открыть список изменений",

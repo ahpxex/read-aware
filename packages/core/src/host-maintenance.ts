@@ -7,13 +7,16 @@ export type HostUpdatePhase =
   | "installing"
   | "permission-required"
   | "installer-open"
+  /** Maintenance 1.7: installed; `availableVersion` runs once the app restarts. */
+  | "restart-required"
   | "error";
 export type HostUpdateState = {
   phase: HostUpdatePhase;
   currentVersion: string | null;
   availableVersion: string | null;
   progress: number | null;
-  errorStage: "check" | "install" | null;
+  /** `restart` (Maintenance 1.7): the app could not restart into an installed update, which stays installed. */
+  errorStage: "check" | "install" | "restart" | null;
 };
 export const HOST_MAINTENANCE_SURFACES = [
   "updates",

@@ -836,6 +836,7 @@
     "checkUpdates": "Buscar actualizaciones",
     "checkingUpdates": "Buscando...",
     "installUpdate": "Instalar actualización",
+    "restartNow": "Reiniciar ahora",
     "versionUnknown": "Desconocida",
     "updateStatus": {
       "upToDate": "Al día",
@@ -845,6 +846,7 @@
       "installing": "Instalando...",
       "permissionRequired": "Permite la instalación en los ajustes de Android",
       "installerOpen": "Instalador del sistema abierto",
+      "restartRequired": "Versión {{version}} instalada. Reinicia para terminar.",
       "failed": "Error al actualizar"
     },
     "website": {

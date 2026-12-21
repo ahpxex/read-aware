@@ -6,6 +6,7 @@ import {
   findSoftwareUpdate,
   installSoftwareUpdate,
   readCurrentAppVersion,
+  restartIntoInstalledUpdate,
 } from "./software-update";
 import { SoftwareUpdateController } from "./software-update-controller";
 import { getUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
@@ -21,6 +22,7 @@ export const softwareUpdater = new SoftwareUpdateController(
     version: readCurrentAppVersion,
     check: findSoftwareUpdate,
     install: installSoftwareUpdate,
+    restart: restartIntoInstalledUpdate,
   },
   (message, error) => log.error(message, error),
 );

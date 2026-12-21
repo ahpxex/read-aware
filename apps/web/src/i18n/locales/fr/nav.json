@@ -27,6 +27,8 @@
     "installing": "Installation de la mise à jour...",
     "failed": "Échec de la mise à jour. Réessayer",
     "failedFinal": "Échec de la mise à jour",
+    "restartRequired": "Redémarrer pour terminer la mise à jour",
+    "restartRequiredVersion": "La version {{version}} est installée. Redémarrez ReadAware pour terminer la mise à jour.",
     "whatsNewTitle": "ReadAware est passé en v{{version}}",
     "whatsNewBody": "Découvrez ce qui a changé dans cette version.",
     "whatsNewChangelog": "Voir le journal des modifications",

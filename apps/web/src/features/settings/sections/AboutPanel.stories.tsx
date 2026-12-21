@@ -11,6 +11,7 @@ const base: SoftwareUpdateState = {
   progress: null,
   errorStage: null,
   errorCode: null,
+  installedVersion: null,
 };
 
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
@@ -60,6 +61,24 @@ export const Downloading: Story = {
 /** Installing. */
 export const Installing: Story = {
   decorators: [updateState({ phase: "installing", availableVersion: "0.6.1" })],
+};
+
+/** Installed and waiting for a restart; the control restarts the app into it. */
+export const RestartRequired: Story = {
+  decorators: [updateState({ phase: "restart-required", availableVersion: "0.6.1", installedVersion: "0.6.1" })],
+};
+
+/** The system refused the restart: the update stays installed, the status says why, and Restart now tries again. */
+export const RestartFailed: Story = {
+  decorators: [
+    updateState({
+      phase: "restart-required",
+      availableVersion: "0.6.1",
+      installedVersion: "0.6.1",
+      errorStage: "restart",
+      errorCode: "update/restart-failed",
+    }),
+  ],
 };
 
 /**

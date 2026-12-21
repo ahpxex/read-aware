@@ -92,6 +92,7 @@
     "updateNetwork": "No se pudo conectar con el servidor de actualizaciones. Revisa tu conexión e inténtalo de nuevo.",
     "updateInvalidRelease": "La actualización no superó la verificación y no se instaló.",
     "updateInstallFailed": "No se pudo instalar la actualización. Descárgala desde el sitio web de ReadAware.",
+    "updateRestartFailed": "La actualización está instalada, pero ReadAware no pudo reiniciarse. Vuelve a reiniciar, o cierra y abre de nuevo ReadAware para terminar.",
     "exportTargetInvalid": "La ubicación de guardado de esta exportación ya no es válida. Vuelve a exportar y elige dónde guardarla.",
     "pluginDataBusy": "Todavía hay otro cambio en curso en este complemento. Inténtalo de nuevo cuando termine.",
     "pluginUninstallIncomplete": "Se eliminaron los archivos de este complemento, pero no se pudieron borrar sus datos, así que no puede ejecutarse. Desinstálalo de nuevo para terminar.",

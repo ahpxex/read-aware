@@ -90,6 +90,10 @@ export const ERR_UPDATE_NOT_READY = "update/not-ready";
 export const ERR_UPDATE_NETWORK = "update/network";
 export const ERR_UPDATE_INVALID_RELEASE = "update/invalid-release";
 export const ERR_UPDATE_INSTALL_FAILED = "update/install-failed";
+/** The update is installed, but the app could not restart itself into it
+ *  (the process plugin's relaunch rejected). Nothing needs downloading again:
+ *  restarting again, or quitting and reopening, finishes the update. */
+export const ERR_UPDATE_RESTART_FAILED = "update/restart-failed";
 /** The operation exists only in the desktop app (a phone or tablet, or the browser preview,
  *  will never perform it). Not retryable; distinct from the transient `ui/unavailable`. */
 export const ERR_DESKTOP_ONLY = "platform/desktop-only";

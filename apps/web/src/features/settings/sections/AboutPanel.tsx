@@ -57,8 +57,18 @@ export function AboutPanel() {
     update.state.phase === "available" ||
     update.state.phase === "permission-required" ||
     update.state.phase === "installer-open";
-  const status =
-    update.state.phase === "up-to-date"
+  // Installed and waiting for a restart; a refused restart says why and keeps the update installed.
+  const restartPending = update.state.phase === "restart-required";
+  const restartFailure =
+    restartPending && update.state.errorStage === "restart"
+      ? describeUpdateFailure(update.state.errorCode).reason
+      : null;
+  const status = restartPending
+    ? (restartFailure ??
+      (update.state.availableVersion
+        ? t("about.updateStatus.restartRequired", { version: update.state.availableVersion })
+        : null))
+    : update.state.phase === "up-to-date"
       ? t("about.updateStatus.upToDate")
       : update.state.phase === "available" && update.state.availableVersion
         ? t("about.updateStatus.available", { version: update.state.availableVersion })
@@ -102,16 +112,19 @@ export function AboutPanel() {
                     size="sm"
                     disabled={!update.supported || busy}
                     onClick={() => {
-                      if (updateAvailable) void update.installUpdate();
+                      if (restartPending) void update.restartToFinishUpdate();
+                      else if (updateAvailable) void update.installUpdate();
                       else void update.checkForUpdates();
                     }}
                   >
                     {busy && <Spinner size="sm" />}
-                    {updateAvailable
-                      ? t("about.installUpdate")
-                      : update.state.phase === "checking"
-                        ? t("about.checkingUpdates")
-                        : t("about.checkUpdates")}
+                    {restartPending
+                      ? t("about.restartNow")
+                      : updateAvailable
+                        ? t("about.installUpdate")
+                        : update.state.phase === "checking"
+                          ? t("about.checkingUpdates")
+                          : t("about.checkUpdates")}
                   </Button>
                 </span>
               }

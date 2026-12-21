@@ -6359,6 +6359,14 @@ delivery, not another caller's shared check. Unsupported checks reject
 `update/unavailable` (an installation without an updater: development builds, iOS),
 and installing before a successful check rejects `update/not-ready`; both used
 `ui/unavailable` before Maintenance 1.6.
+Since Maintenance 1.7 the phase can be `restart-required`: the desktop updater
+installed the release named in `availableVersion`, which runs once the app
+restarts. The host restarts straight after installing; when that restart is
+refused, or until the reader restarts, the state stays there for the session with
+`errorStage: "restart"` for a refused restart (the install did not fail). A check
+in that state that finds the same release reports `restart-required` again instead
+of `available`, so it is never downloaded twice; only a newer release is offered.
+Plugins observe the state but cannot restart the app.
 
 `openSettings` accepts updates/diagnostics (About), plugins (Plugins),
 backup-import/backup-export/delete-data (Data & Sync), and since 1.3

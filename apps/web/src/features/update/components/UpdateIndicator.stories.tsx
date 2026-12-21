@@ -11,6 +11,7 @@ const base: SoftwareUpdateState = {
   progress: null,
   errorStage: null,
   errorCode: null,
+  installedVersion: null,
 };
 
 /** Seeds the update state the indicator reads. */
@@ -99,6 +100,30 @@ export const InstallFailedFinal: Story = {
       errorStage: "install",
       errorCode: "update/invalid-release",
       availableVersion: "0.6.0",
+    }),
+  ],
+};
+
+/**
+ * Installed and waiting for the app to restart into it — what the chip shows
+ * when the reader restarts later. Clicking restarts; nothing downloads again.
+ */
+export const RestartRequired: Story = {
+  decorators: [updateState({ phase: "restart-required", availableVersion: "0.6.0", installedVersion: "0.6.0" })],
+};
+
+/**
+ * The system refused the restart. The install did not fail, so the chip still
+ * offers the restart, flags the failure, and says why in its tooltip.
+ */
+export const RestartFailed: Story = {
+  decorators: [
+    updateState({
+      phase: "restart-required",
+      availableVersion: "0.6.0",
+      installedVersion: "0.6.0",
+      errorStage: "restart",
+      errorCode: "update/restart-failed",
     }),
   ],
 };

@@ -92,6 +92,7 @@
     "updateNetwork": "无法连接更新服务器，请检查网络后重试。",
     "updateInvalidRelease": "更新未通过校验，未予安装。",
     "updateInstallFailed": "更新无法安装，请前往 ReadAware 官网下载。",
+    "updateRestartFailed": "更新已安装，但 ReadAware 未能重启。请再次重启，或退出后重新打开 ReadAware 以完成更新。",
     "exportTargetInvalid": "此次导出的保存位置已失效，请重新导出并选择保存位置。",
     "pluginDataBusy": "此插件的另一项更改仍在进行中，请在完成后重试。",
     "pluginUninstallIncomplete": "此插件的文件已移除，但其数据未能清除，因此无法运行。请再次卸载以完成。",

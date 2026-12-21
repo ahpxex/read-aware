@@ -835,6 +835,7 @@
     "checkUpdates": "更新を確認",
     "checkingUpdates": "確認中…",
     "installUpdate": "アップデートをインストール",
+    "restartNow": "今すぐ再起動",
     "versionUnknown": "不明",
     "updateStatus": {
       "upToDate": "最新版です",
@@ -844,6 +845,7 @@
       "installing": "インストール中…",
       "permissionRequired": "Androidの設定でインストールを許可してください",
       "installerOpen": "システムインストーラーを開きました",
+      "restartRequired": "バージョン {{version}} をインストール済み。再起動で完了します。",
       "failed": "アップデートに失敗しました"
     },
     "website": {

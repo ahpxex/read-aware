@@ -27,6 +27,8 @@
     "installing": "正在安裝更新…",
     "failed": "更新失敗，重試",
     "failedFinal": "更新失敗",
+    "restartRequired": "重新啟動以完成更新",
+    "restartRequiredVersion": "版本 {{version}} 已安裝，重新啟動 ReadAware 即可完成更新。",
     "whatsNewTitle": "ReadAware 已更新到 v{{version}}",
     "whatsNewBody": "看看這個版本更新了什麼。",
     "whatsNewChangelog": "檢視更新日誌",

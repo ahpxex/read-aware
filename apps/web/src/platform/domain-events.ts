@@ -19,6 +19,7 @@
  * the browser shell has no event log, and its IndexedDB paths are dev scaffolding.
  */
 import { invoke } from "./ipc";
+import { rememberedRead } from "./remembered-read";
 import {
   ERR_EVENT_HLC_CONFLICT,
   errorCode,
@@ -140,16 +141,14 @@ type LocalDeviceInfo = {
 };
 
 const clock = createHlcClock();
-let devicePromise: Promise<LocalDeviceInfo> | null = null;
-
-function getDeviceInfo(): Promise<LocalDeviceInfo> {
-  devicePromise ??= invoke<LocalDeviceInfo>("local_device_get").then((info) => {
-    // Reseed past every stamp this device already persisted.
+/** This install's device, read once (failures are asked again); the read
+ *  reseeds the clock past every stamp the device already persisted. */
+const getDeviceInfo = rememberedRead(() =>
+  invoke<LocalDeviceInfo>("local_device_get").then((info) => {
     clock.seed(info.lastHlcWallMs, info.lastHlcCounter);
     return info;
-  });
-  return devicePromise;
-}
+  }),
+);
 
 /** This install's device id (also seeds the HLC clock on first ask) — the
  *  identity sync backends key per-device state on. */

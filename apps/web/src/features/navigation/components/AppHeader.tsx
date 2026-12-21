@@ -127,6 +127,7 @@ export function AppHeader({
           id: destination.id,
           label: destination.label,
           icon: destination.icon(16, false),
+          disabled: !destination.enabled,
           run: () => onTopNavChange(destination.topNav),
         }))
     : [];

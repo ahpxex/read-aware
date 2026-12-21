@@ -33,7 +33,12 @@ export type Destination = {
   enabled: boolean;
 };
 
-/** Describes a destination id — a built-in page or a plugin page. */
+/**
+ * Describes a destination id — a built-in page or a plugin page — or null
+ * when there is no such page right now: an unknown id, or a plugin page whose
+ * plugin is gone or hides it. Every surface that offers pages reads them
+ * through here, so a hidden page leaves all of them alike.
+ */
 export function useDestination(): (id: string) => Destination | null {
   const { t } = useTranslation("nav");
   const headerActions = useAtomValue(headerActionsAtom);
@@ -51,7 +56,7 @@ export function useDestination(): (id: string) => Destination | null {
         };
       }
       const action = headerActions.find((entry) => isPluginPage(entry) && pluginMenuId(entry.key) === id);
-      if (!action) return null;
+      if (!action || !actionVisible(action)) return null;
       return {
         id,
         // pluginMenuId(key) and the plugin TopNav share the `plugin:<key>` shape.
@@ -72,13 +77,7 @@ export function useDestinations(): Destination[] {
   const catalog = useMenuCatalog();
   const describe = useDestination();
   return useMemo(
-    () =>
-      catalog.destinations
-        .map(describe)
-        .filter(
-          (destination): destination is Destination =>
-            destination !== null && (!destination.pluginAction || actionVisible(destination.pluginAction)),
-        ),
+    () => catalog.destinations.map(describe).filter((destination) => destination !== null),
     [catalog, describe],
   );
 }

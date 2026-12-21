@@ -3,8 +3,8 @@ import type { PrimaryDestination } from "../hooks/usePrimaryDestinations";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 
 const defaultDestinations: PrimaryDestination[] = [
-  { id: "core:library", topNav: "shelf", label: "Library" },
-  { id: "core:agent", topNav: "agent", label: "Agent" },
+  { id: "core:library", topNav: "shelf", label: "Library", enabled: true },
+  { id: "core:agent", topNav: "agent", label: "Agent", enabled: true },
 ];
 
 const meta = {
@@ -41,7 +41,20 @@ export const Compact: Story = {
 
 export const StatsPromoted: Story = {
   args: {
-    destinations: [...defaultDestinations, { id: "core:stats", topNav: "stats", label: "Reading stats" }],
+    destinations: [
+      ...defaultDestinations,
+      { id: "core:stats", topNav: "stats", label: "Reading stats", enabled: true },
+    ],
     activeTopNav: "stats",
+  },
+};
+
+/** A plugin page its plugin turned off: listed in its place, not available. */
+export const PluginPageOff: Story = {
+  args: {
+    destinations: [
+      ...defaultDestinations,
+      { id: "plugin:rss-reader:feeds", topNav: "plugin:rss-reader:feeds", label: "Feeds", enabled: false },
+    ],
   },
 };

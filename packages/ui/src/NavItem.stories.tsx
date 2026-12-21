@@ -20,3 +20,7 @@ export const Active: Story = {
 export const Inactive: Story = {
   args: { active: false, children: "Context" },
 };
+
+export const Disabled: Story = {
+  args: { disabled: true, children: "Feeds" },
+};

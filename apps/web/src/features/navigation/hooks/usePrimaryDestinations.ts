@@ -7,7 +7,7 @@
 import { useDestination, useMenuLayouts, type Destination } from "@/features/menus";
 
 /** What the switcher itself needs of a destination. */
-export type PrimaryDestination = Pick<Destination, "id" | "topNav" | "label">;
+export type PrimaryDestination = Pick<Destination, "id" | "topNav" | "label" | "enabled">;
 
 export function usePrimaryDestinations(): Destination[] {
   const layouts = useMenuLayouts();

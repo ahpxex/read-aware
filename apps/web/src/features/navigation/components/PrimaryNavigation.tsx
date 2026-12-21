@@ -39,6 +39,7 @@ export function PrimaryNavigation({
           )}
           <NavItem
             active={activeTopNav === destination.topNav}
+            disabled={!destination.enabled}
             onClick={() => onNavigate(destination.topNav)}
             className={itemClass}
           >

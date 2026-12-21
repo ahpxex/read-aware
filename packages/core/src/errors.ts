@@ -180,6 +180,198 @@ export const ERR_FONT_STILL_PRESENT = "font/still-present";
 /** Projections are mid-rebuild; releasing files must wait for recovery. */
 export const ERR_FONT_CLEANUP_STALE = "font/cleanup-stale";
 
+/* Further codes native commands fail with, by domain. Each is made in crates/store or
+ * apps/desktop/src-tauri, which say when; NATIVE_ERROR_CODES below lists every native code. */
+/** Annotation pages, mutations and imports (crates/store `storage/annotation_*`, `kobo_annotations`). */
+export const ERR_ANNOTATIONS_CONFLICT = "annotations/conflict";
+export const ERR_ANNOTATIONS_IMPORT_TOO_LARGE = "annotations/import-too-large";
+export const ERR_ANNOTATIONS_IMPORT_UNRECOGNIZED = "annotations/import-unrecognized";
+export const ERR_ANNOTATIONS_INVALID_CURSOR = "annotations/invalid-cursor";
+export const ERR_ANNOTATIONS_INVALID_INPUT = "annotations/invalid-input";
+export const ERR_ANNOTATIONS_NOT_FOUND = "annotations/not-found";
+export const ERR_ANNOTATIONS_READ_BUDGET_EXCEEDED = "annotations/read-budget-exceeded";
+/** A restore whose backup and library hold different events under the same identity. */
+export const ERR_BACKUP_CONFLICT = "backup/conflict";
+/** A book file the native codec cannot read (`palm_book`, `book_archive`, `book_format`). */
+export const ERR_BOOK_PARSE_FAILED = "book/parse-failed";
+export const ERR_BOOK_UNSUPPORTED_FORMAT = "book/unsupported-format";
+/** An invalid bookmark write (`storage/bookmarks`). */
+export const ERR_BOOKMARKS_INVALID_INPUT = "bookmarks/invalid-input";
+/** The plugin change feed (`storage/capability_changes`): a malformed query or a cursor that no longer applies. */
+export const ERR_CHANGES_CURSOR_EXPIRED = "changes/cursor-expired";
+export const ERR_CHANGES_CURSOR_SCOPE_CHANGED = "changes/cursor-scope-changed";
+export const ERR_CHANGES_INVALID_QUERY = "changes/invalid-query";
+/** A native failure with no more specific cause (validation, invariants, task plumbing): the generic copy covers it. */
+export const ERR_INTERNAL = "internal";
+/** Durable jobs (`storage/durable_jobs`). */
+export const ERR_JOBS_CONFLICT = "jobs/conflict";
+export const ERR_JOBS_INVALID_PLAN = "jobs/invalid-plan";
+export const ERR_JOBS_NOT_FOUND = "jobs/not-found";
+export const ERR_JOBS_QUOTA_EXCEEDED = "jobs/quota-exceeded";
+/** Library reads and writes: books, covers, tags, metadata, file cleanup and exports (`storage/library*`, `book_metadata`, `book_export`). */
+export const ERR_LIBRARY_BOOK_NOT_FOUND = "library/book-not-found";
+export const ERR_LIBRARY_BOOK_REAPPEARED = "library/book-reappeared";
+export const ERR_LIBRARY_CANCELLED = "library/cancelled";
+export const ERR_LIBRARY_CLEANUP_STALE = "library/cleanup-stale";
+export const ERR_LIBRARY_CONTENT_UNAVAILABLE = "library/content-unavailable";
+export const ERR_LIBRARY_INVALID_CLEANUP_QUERY = "library/invalid-cleanup-query";
+export const ERR_LIBRARY_INVALID_COVER = "library/invalid-cover";
+export const ERR_LIBRARY_INVALID_INPUT = "library/invalid-input";
+export const ERR_LIBRARY_INVALID_METADATA = "library/invalid-metadata";
+export const ERR_LIBRARY_INVALID_QUERY = "library/invalid-query";
+export const ERR_LIBRARY_INVALID_TAG = "library/invalid-tag";
+export const ERR_LIBRARY_TOO_MANY_TAGS = "library/too-many-tags";
+/** Memories, digests, classifications and the profile (`storage/memory_*`, `book_digest`, `book_classification`). */
+export const ERR_MEMORY_CONFLICT = "memory/conflict";
+export const ERR_MEMORY_FORGOTTEN_SUPPRESSED = "memory/forgotten-suppressed";
+export const ERR_MEMORY_INPUT_BUDGET_EXCEEDED = "memory/input-budget-exceeded";
+export const ERR_MEMORY_INVALID_INPUT = "memory/invalid-input";
+export const ERR_MEMORY_INVALID_QUERY = "memory/invalid-query";
+export const ERR_MEMORY_NOT_FOUND = "memory/not-found";
+/** Plugin data, notifications and update recovery (`storage/plugin_*`, src-tauri `reminders`). */
+export const ERR_PLUGIN_DATA_BUSY = "plugin/data-busy";
+export const ERR_PLUGIN_NOTIFICATION_INVALID = "plugin/notification-invalid";
+export const ERR_PLUGIN_NOTIFICATION_UNAVAILABLE = "plugin/notification-unavailable";
+export const ERR_PLUGIN_RECOVERY_REQUIRED = "plugin/recovery-required";
+/** The open book: gone from the library, or its derived text replaced under a read (`book_text`, `annotation_range`). */
+export const ERR_READER_BOOK_NOT_FOUND = "reader/book-not-found";
+export const ERR_READER_STALE_LOCATION = "reader/stale-location";
+/** Reading time and statistics (`storage/reading_time`, `reading_snapshot`). */
+export const ERR_READING_INVALID_TIME_QUERY = "reading/invalid-time-query";
+export const ERR_READING_STATS_INVALID = "reading/stats-invalid";
+export const ERR_READING_STATS_STALE = "reading/stats-stale";
+export const ERR_READING_STATS_UNAVAILABLE = "reading/stats-unavailable";
+/** Reminders and their system notifications (src-tauri `reminders`, crates/store `reminder_delivery`). */
+export const ERR_REMINDERS_INVALID_INPUT = "reminders/invalid-input";
+export const ERR_REMINDERS_NOT_FOUND = "reminders/not-found";
+export const ERR_REMINDERS_PERMISSION_UNAVAILABLE = "reminders/permission-unavailable";
+export const ERR_REMINDERS_SCHEDULE_FAILED = "reminders/schedule-failed";
+/** A device setting the OS keeps (startup registration, external opens) that could not be read or written. */
+export const ERR_SETTINGS_UNAVAILABLE = "settings/unavailable";
+/** Atomic commits (`storage/atomic_commit`). */
+export const ERR_TRANSACTION_CONFLICT = "transaction/conflict";
+export const ERR_TRANSACTION_INVALID_OPERATION = "transaction/invalid-operation";
+export const ERR_TRANSACTION_QUOTA_EXCEEDED = "transaction/quota-exceeded";
+/** A native operation the UI asked for that is unavailable here, aimed at something that changed, or superseded by a newer request. */
+export const ERR_UI_INVALID_TARGET = "ui/invalid-target";
+export const ERR_UI_SUPERSEDED = "ui/superseded";
+export const ERR_UI_UNAVAILABLE = "ui/unavailable";
+
+/**
+ * Every code a native (Rust) command can fail with: what the IPC seam can hand the app as an
+ * `IpcError` besides `ipc/unknown`. The desktop crate lists the same set in its IPC contract
+ * (apps/desktop/src-tauri/ipc-contract.json), read from the Rust sources; `bun run lint`
+ * (scripts/check-native-error-codes.ts) fails when the two differ. A new Rust code is declared
+ * here first.
+ */
+export const NATIVE_ERROR_CODES: readonly string[] = [
+  ERR_ANNOTATIONS_CONFLICT,
+  ERR_ANNOTATIONS_IMPORT_TOO_LARGE,
+  ERR_ANNOTATIONS_IMPORT_UNRECOGNIZED,
+  ERR_ANNOTATIONS_INVALID_CURSOR,
+  ERR_ANNOTATIONS_INVALID_INPUT,
+  ERR_ANNOTATIONS_NOT_FOUND,
+  ERR_ANNOTATIONS_READ_BUDGET_EXCEEDED,
+  ERR_BACKUP_BUSY,
+  ERR_BACKUP_CANCELLED,
+  ERR_BACKUP_CHANGED,
+  ERR_BACKUP_CONFLICT,
+  ERR_BACKUP_INCOMPLETE,
+  ERR_BACKUP_INVALID_ARCHIVE,
+  ERR_BACKUP_LEGACY_FORMAT,
+  ERR_BACKUP_NEWER_VERSION,
+  ERR_BACKUP_PASSWORD_POLICY,
+  ERR_BACKUP_RECOVERY_REQUIRED,
+  ERR_BACKUP_UNLOCK_FAILED,
+  ERR_BOOK_PARSE_FAILED,
+  ERR_BOOK_UNSUPPORTED_FORMAT,
+  ERR_BOOKMARKS_INVALID_INPUT,
+  ERR_CHANGES_CURSOR_EXPIRED,
+  ERR_CHANGES_CURSOR_SCOPE_CHANGED,
+  ERR_CHANGES_INVALID_QUERY,
+  ERR_DATA_WIPE_INCOMPLETE,
+  ERR_DB_ERROR,
+  ERR_DB_LOCKED,
+  ERR_EVENT_HLC_CONFLICT,
+  ERR_EXPORT_TARGET_INVALID,
+  ERR_FONT_CLEANUP_STALE,
+  ERR_FONT_INVALID,
+  ERR_FONT_STILL_PRESENT,
+  ERR_FONT_TOO_LARGE,
+  ERR_FS_NO_SPACE,
+  ERR_FS_NOT_FOUND,
+  ERR_FS_PERMISSION,
+  ERR_INTERNAL,
+  ERR_JOBS_CONFLICT,
+  ERR_JOBS_INVALID_PLAN,
+  ERR_JOBS_NOT_FOUND,
+  ERR_JOBS_QUOTA_EXCEEDED,
+  ERR_LIBRARY_BOOK_NOT_FOUND,
+  ERR_LIBRARY_BOOK_REAPPEARED,
+  ERR_LIBRARY_CANCELLED,
+  ERR_LIBRARY_CLEANUP_STALE,
+  ERR_LIBRARY_CONTENT_UNAVAILABLE,
+  ERR_LIBRARY_INVALID_CLEANUP_QUERY,
+  ERR_LIBRARY_INVALID_COVER,
+  ERR_LIBRARY_INVALID_INPUT,
+  ERR_LIBRARY_INVALID_METADATA,
+  ERR_LIBRARY_INVALID_QUERY,
+  ERR_LIBRARY_INVALID_TAG,
+  ERR_LIBRARY_TOO_MANY_TAGS,
+  ERR_LOCAL_API_BIND,
+  ERR_LOCAL_API_FORBIDDEN,
+  ERR_LOCAL_API_INVALID_INPUT,
+  ERR_LOCAL_API_UNAVAILABLE,
+  ERR_MEMORY_CONFLICT,
+  ERR_MEMORY_FORGOTTEN_SUPPRESSED,
+  ERR_MEMORY_INPUT_BUDGET_EXCEEDED,
+  ERR_MEMORY_INVALID_INPUT,
+  ERR_MEMORY_INVALID_QUERY,
+  ERR_MEMORY_NOT_FOUND,
+  ERR_PLUGIN_ASSET_CONFLICT,
+  ERR_PLUGIN_BUILT_IN,
+  ERR_PLUGIN_CANDIDATE_STALE,
+  ERR_PLUGIN_DATA_BUSY,
+  ERR_PLUGIN_INVALID_ARGUMENT,
+  ERR_PLUGIN_INVALID_PACKAGE,
+  ERR_PLUGIN_NO_PREVIOUS_VERSION,
+  ERR_PLUGIN_NOTIFICATION_INVALID,
+  ERR_PLUGIN_NOTIFICATION_UNAVAILABLE,
+  ERR_PLUGIN_QUOTA_EXCEEDED,
+  ERR_PLUGIN_RECOVERY_REQUIRED,
+  ERR_READER_BOOK_NOT_FOUND,
+  ERR_READER_STALE_LOCATION,
+  ERR_READING_INVALID_TIME_QUERY,
+  ERR_READING_STATS_INVALID,
+  ERR_READING_STATS_STALE,
+  ERR_READING_STATS_UNAVAILABLE,
+  ERR_REMINDERS_INVALID_INPUT,
+  ERR_REMINDERS_NOT_FOUND,
+  ERR_REMINDERS_PERMISSION_UNAVAILABLE,
+  ERR_REMINDERS_SCHEDULE_FAILED,
+  ERR_SEARCH_INVALID_INPUT,
+  ERR_SEARCH_TOO_LARGE,
+  ERR_SECRETS_UNAVAILABLE,
+  ERR_SETTINGS_UNAVAILABLE,
+  ERR_STORE_IN_USE,
+  ERR_STORE_SCHEMA_NEWER,
+  ERR_SYNC_CHECKPOINT_MISMATCH,
+  ERR_SYNC_CHECKPOINT_PRECONDITION,
+  ERR_SYNC_LOG_INCOMPLETE,
+  ERR_TEXT_SERVICE_UNAVAILABLE,
+  ERR_TRANSACTION_CONFLICT,
+  ERR_TRANSACTION_INVALID_OPERATION,
+  ERR_TRANSACTION_QUOTA_EXCEEDED,
+  ERR_UI_INVALID_TARGET,
+  ERR_UI_SUPERSEDED,
+  ERR_UI_UNAVAILABLE,
+  ERR_UPDATE_INSTALL_FAILED,
+  ERR_UPDATE_INVALID_RELEASE,
+  ERR_UPDATE_NETWORK,
+  ERR_UPDATE_NOT_READY,
+  ERR_UPDATE_UNAVAILABLE,
+];
+
 export type AppErrorOptions = {
   retryable?: boolean;
   cause?: unknown;

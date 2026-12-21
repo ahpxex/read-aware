@@ -245,6 +245,7 @@ const updateReady = withAtoms(
     availableVersion: "0.6.0",
     progress: null,
     errorStage: null,
+    errorCode: null,
   }),
 );
 

@@ -26,6 +26,7 @@
     "downloadingProgress": "Descargando {{progress}}%",
     "installing": "Instalando actualización...",
     "failed": "Error al actualizar. Reintentar",
+    "failedFinal": "Error al actualizar",
     "whatsNewTitle": "ReadAware ahora está en v{{version}}",
     "whatsNewBody": "Echa un vistazo a lo que cambió en esta versión.",
     "whatsNewChangelog": "Ver el registro de cambios",

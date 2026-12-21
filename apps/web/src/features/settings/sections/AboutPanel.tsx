@@ -13,6 +13,7 @@ import {
 } from "@/platform/site-url";
 import { Trans, useTranslation } from "@/i18n";
 import {
+  describeUpdateFailure,
   getUpdateChannel,
   setUpdateChannel,
   subscribeUpdateChannel,
@@ -78,7 +79,7 @@ export function AboutPanel() {
               : update.state.phase === "installer-open"
                 ? t("about.updateStatus.installerOpen")
                 : update.state.phase === "error"
-                  ? t("about.updateStatus.failed")
+                  ? (describeUpdateFailure(update.state.errorCode).reason ?? t("about.updateStatus.failed"))
                   : null;
 
   return (

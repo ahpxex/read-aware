@@ -25,6 +25,7 @@ beforeEach(async () => {
     availableVersion: null,
     progress: null,
     errorStage: null,
+    errorCode: null,
   });
   app.native.answer("plugin:app|version", "0.7.1");
 });
@@ -53,12 +54,14 @@ test("a channel the store refuses to keep goes back to Stable and says why", asy
   expect(app.screen.getByRole("button", { name: "Stable" }).getAttribute("aria-pressed")).toBe("true");
 });
 
-test("a failed update check says so, and checking again can succeed", async () => {
+test("a failed update check says why, and checking again can succeed", async () => {
   await renderAbout();
-  app.native.fail("desktop_update_check", "network/unavailable", "dns error: failed to lookup github.com");
+  app.native.fail("desktop_update_check", "update/network", "dns error: failed to lookup github.com");
 
   await app.user.click(app.screen.getByRole("button", { name: "Check for updates" }));
-  expect(await app.screen.findByText("Update failed")).toBeDefined();
+  expect(
+    await app.screen.findByText("Couldn't reach the update server. Check your connection and try again."),
+  ).toBeDefined();
   expect(app.document.body.textContent).not.toContain("dns error");
 
   app.native.answer("desktop_update_check", null);

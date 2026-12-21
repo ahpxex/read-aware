@@ -10,6 +10,7 @@ const base: SoftwareUpdateState = {
   availableVersion: null,
   progress: null,
   errorStage: null,
+  errorCode: null,
 };
 
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
@@ -61,8 +62,16 @@ export const Installing: Story = {
   decorators: [updateState({ phase: "installing", availableVersion: "0.6.1" })],
 };
 
-/** A failed check, which surfaces here even though the header stays silent. */
+/**
+ * A failed check, which surfaces here even though the header stays silent,
+ * saying why (here: the update server could not be reached).
+ */
 export const CheckFailed: Story = {
+  decorators: [updateState({ phase: "error", errorStage: "check", errorCode: "update/network" })],
+};
+
+/** A failure with no updater reason to name (a lost answer): only that it failed. */
+export const CheckFailedWithoutReason: Story = {
   decorators: [updateState({ phase: "error", errorStage: "check" })],
 };
 

@@ -10,6 +10,7 @@ const base: SoftwareUpdateState = {
   availableVersion: null,
   progress: null,
   errorStage: null,
+  errorCode: null,
 };
 
 /** Seeds the update state the indicator reads. */
@@ -71,12 +72,32 @@ export const InstallerOpen: Story = {
   decorators: [updateState({ phase: "installer-open", availableVersion: "0.6.0" })],
 };
 
-/** An install that failed. Clicking re-checks rather than blindly retrying. */
+/**
+ * An install the connection broke. The tooltip says why; clicking re-checks,
+ * which parks a fresh update to install, rather than blindly retrying.
+ */
 export const InstallFailed: Story = {
   decorators: [
     updateState({
       phase: "error",
       errorStage: "install",
+      errorCode: "update/network",
+      availableVersion: "0.6.0",
+    }),
+  ],
+};
+
+/**
+ * An install the release itself failed (it did not pass verification).
+ * Trying again cannot help, so the chip offers no retry: it says the update
+ * failed and leads to Settings → About.
+ */
+export const InstallFailedFinal: Story = {
+  decorators: [
+    updateState({
+      phase: "error",
+      errorStage: "install",
+      errorCode: "update/invalid-release",
       availableVersion: "0.6.0",
     }),
   ],

@@ -26,6 +26,7 @@
     "downloadingProgress": "Загрузка {{progress}}%",
     "installing": "Установка обновления...",
     "failed": "Не удалось обновить. Повторить",
+    "failedFinal": "Не удалось обновить",
     "whatsNewTitle": "ReadAware обновлён до v{{version}}",
     "whatsNewBody": "Посмотрите, что изменилось в этой версии.",
     "whatsNewChangelog": "Открыть список изменений",

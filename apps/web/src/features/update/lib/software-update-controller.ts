@@ -11,17 +11,18 @@ import {
   assertOperationConditions,
   ERR_UPDATE_NOT_READY,
   ERR_UPDATE_UNAVAILABLE,
+  errorCode,
   type OperationCondition,
   type HostMaintenanceSnapshot,
-  type HostUpdateState,
 } from "@read-aware/core";
+import type { SoftwareUpdateState } from "../state/software-update";
 import type { AvailableSoftwareUpdate, DownloadProgress, InstallSoftwareUpdateResult } from "./software-update";
 
 type Adapter = {
   supported(): boolean;
   channel(): "stable" | "beta";
-  read(): HostUpdateState;
-  write(state: HostUpdateState): void;
+  read(): SoftwareUpdateState;
+  write(state: SoftwareUpdateState): void;
   version(): Promise<string | null>;
   check(): Promise<AvailableSoftwareUpdate | null>;
   install(progress: (value: DownloadProgress) => void): Promise<InstallSoftwareUpdateResult>;
@@ -91,7 +92,10 @@ export class SoftwareUpdateController {
       // Defer execution until the shared promise has been assigned, including synchronous adapter failures.
       this.checking = Promise.resolve()
         .then(async () => {
-          this.patch({ phase: "checking", availableVersion: null, progress: null, errorStage: null }, origin);
+          this.patch(
+            { phase: "checking", availableVersion: null, progress: null, errorStage: null, errorCode: null },
+            origin,
+          );
           const superseded = () => revision !== this.channelRevision || channel !== this.adapter.channel();
           try {
             const update = await this.adapter.check();
@@ -116,11 +120,17 @@ export class SoftwareUpdateController {
               // is known yet for the one they chose, and nothing failed.
               if (!(error instanceof AppError && error.code === "ui/superseded"))
                 this.report("Update check for a channel left during the check failed", error);
-              this.patch({ phase: "idle", availableVersion: null, progress: null, errorStage: null }, failureOrigin);
+              this.patch(
+                { phase: "idle", availableVersion: null, progress: null, errorStage: null, errorCode: null },
+                failureOrigin,
+              );
               throw new AppError("ui/superseded", "Update channel changed during the check");
             }
             this.report("Update check failed", error);
-            this.patch({ phase: "error", availableVersion: null, errorStage: "check" }, failureOrigin);
+            this.patch(
+              { phase: "error", availableVersion: null, errorStage: "check", errorCode: errorCode(error) ?? null },
+              failureOrigin,
+            );
             throw new AppError(error instanceof AppError ? error.code : "ipc/unknown", "Software update check failed");
           }
         })
@@ -144,7 +154,7 @@ export class SoftwareUpdateController {
     this.installerOrigin = origin;
     this.installing = Promise.resolve()
       .then(async () => {
-        this.patch({ phase: "downloading", progress: null, errorStage: null }, origin);
+        this.patch({ phase: "downloading", progress: null, errorStage: null, errorCode: null }, origin);
         try {
           const result = await this.adapter.install((progress) => this.patch(progress, origin));
           this.patch(
@@ -153,7 +163,7 @@ export class SoftwareUpdateController {
           );
         } catch (error) {
           this.report("Update install failed", error);
-          this.patch({ phase: "error", errorStage: "install" }, origin);
+          this.patch({ phase: "error", errorStage: "install", errorCode: errorCode(error) ?? null }, origin);
         }
       })
       .finally(() => {
@@ -170,12 +180,12 @@ export class SoftwareUpdateController {
     // An accepted installation cannot be cancelled by changing the preference.
     if (this.installing || this.checking || this.checkedChannel === this.adapter.channel()) return;
     this.checkedChannel = null;
-    this.patch({ phase: "idle", availableVersion: null, progress: null, errorStage: null }, origin);
+    this.patch({ phase: "idle", availableVersion: null, progress: null, errorStage: null, errorCode: null }, origin);
   }
   installerOpened(): void {
     this.patch({ phase: "installer-open", progress: null }, this.installerOrigin ?? causalActor("system"));
   }
-  private patch(patch: Partial<HostUpdateState>, origin: DomainActor): void {
+  private patch(patch: Partial<SoftwareUpdateState>, origin: DomainActor): void {
     this.adapter.write(stampEventCause({ ...this.adapter.read(), ...patch }, origin));
   }
 }

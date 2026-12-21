@@ -26,6 +26,7 @@
     "downloadingProgress": "正在下载 {{progress}}%",
     "installing": "正在安装更新…",
     "failed": "更新失败，重试",
+    "failedFinal": "更新失败",
     "whatsNewTitle": "ReadAware 已更新到 v{{version}}",
     "whatsNewBody": "看看这个版本更新了什么。",
     "whatsNewChangelog": "查看更新日志",

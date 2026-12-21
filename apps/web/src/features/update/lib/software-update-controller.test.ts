@@ -1,15 +1,17 @@
 import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import { expect, test } from "bun:test";
-import type { HostUpdateState } from "@read-aware/core";
+import { AppError } from "@read-aware/core";
+import type { SoftwareUpdateState } from "../state/software-update";
 import { SoftwareUpdateController } from "./software-update-controller";
 
 function fixture() {
-  let state: HostUpdateState = {
+  let state: SoftwareUpdateState = {
     phase: "idle",
     currentVersion: null,
     availableVersion: null,
     progress: null,
     errorStage: null,
+    errorCode: null,
   };
   let channel: "stable" | "beta" = "stable";
   const logs: unknown[] = [];
@@ -17,7 +19,7 @@ function fixture() {
     supported: () => true,
     channel: () => channel,
     read: () => state,
-    write: (next: HostUpdateState) => {
+    write: (next: SoftwareUpdateState) => {
       state = next;
     },
     version: async () => "1.0.0",
@@ -144,4 +146,27 @@ test("checks cannot replace the candidate during installation; repeated install 
   await a;
   await b;
   expect(f.controller.snapshot().phase).toBe("installer-open");
+});
+
+test("a failed check or install keeps why it failed until the next attempt starts", async () => {
+  const f = fixture();
+  f.adapter.check = async () => {
+    throw new AppError("update/network", "dns error");
+  };
+  await expect(f.controller.checkForUpdates()).rejects.toThrow();
+  expect(f.adapter.read()).toMatchObject({ phase: "error", errorStage: "check", errorCode: "update/network" });
+
+  f.adapter.check = async () => ({ currentVersion: "1.0.0", version: "1.1.0" });
+  await f.controller.checkForUpdates();
+  expect(f.adapter.read()).toMatchObject({ phase: "available", errorStage: null, errorCode: null });
+
+  f.adapter.install = async () => {
+    throw new AppError("update/invalid-release", "signature mismatch");
+  };
+  await f.controller.installUpdate();
+  expect(f.adapter.read()).toMatchObject({
+    phase: "error",
+    errorStage: "install",
+    errorCode: "update/invalid-release",
+  });
 });

@@ -33,7 +33,11 @@
  * `UNREADABLE_MIN_ATTEMPTS` reads is it given up as a torn write: the device
  * that wrote it never got its ack, so the same events re-enter that device's
  * next batch. The unread record is part of the journal and is saved before
- * the cursor can move past the batch it protects.
+ * the cursor can move past the batch it protects. A record outlives the debt:
+ * once its copy is read it stays, marked read and pinned to the position that
+ * read it, so a cursor handed out while the batch was owed still matches the
+ * journal, and re-serving that position after a crash reads the batch again
+ * (the same batches at the same positions) instead of the whole mailbox.
  *
  * Own-device batches are listed in the journal (positions must be identical
  * on every device-independent rebuild) but skipped when serving — their
@@ -60,6 +64,9 @@ export type TransportFeedUnread = {
   /** Unreadable past the grace period: served as empty from now on. Kept so
    *  a re-served position never starts the wait over. */
   givenUp?: true;
+  /** Read since, at position `at`: nothing is owed. Kept so the cursors that
+   *  relied on the debt keep matching, and so re-serving `at` reads it again. */
+  read?: true;
 };
 
 /** Persisted journal shape. `order` is append-only; `devices` interns ids. */
@@ -147,7 +154,8 @@ function usableJournal(stored: TransportFeedJournal | null, endpointId: string):
         typeof record.since === "number" &&
         isIndex(record.attempts) &&
         (record.at === undefined || (isIndex(record.at) && record.at < order.length)) &&
-        (record.givenUp === undefined || record.givenUp === true),
+        (record.givenUp === undefined || record.givenUp === true) &&
+        (record.read === undefined || (record.read === true && record.at !== undefined)),
     )
   ) {
     return null;
@@ -332,7 +340,7 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
         grew = true;
       }
     }
-    const parked = journal.unread.filter((record) => record.at === undefined && !record.givenUp);
+    const parked = journal.unread.filter((record) => record.at === undefined && !record.givenUp && !record.read);
     const failedThisPull = (record: TransportFeedUnread) => failedNow.has(pairKey(record.device, record.batch));
     let servable = journal.order.length;
     for (const record of [...parked.filter((record) => !failedThisPull(record)), ...parked.filter(failedThisPull)]) {
@@ -360,8 +368,18 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       journal.unread.push({ device, batch, since: time, attempts: 1 });
       return;
     }
-    record.attempts += 1;
     delete record.at;
+    if (record.read) {
+      // A read batch served again (a crash replay) that now fails is owed
+      // again — whether its events were applied before the crash is not known
+      // here — as a fresh debt with a grace period of its own: it was whole
+      // once, so its writer holds no unacknowledged copy to send again.
+      delete record.read;
+      record.since = time;
+      record.attempts = 1;
+      return;
+    }
+    record.attempts += 1;
     if (record.attempts >= UNREADABLE_MIN_ATTEMPTS && time - record.since >= UNREADABLE_GRACE_MS) {
       record.givenUp = true;
       log.warn(
@@ -437,9 +455,9 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
       if (cursorPosition(after) > journal.order.length) await extend();
       let position = resumePosition(after, journal, tagAt);
       // A queued copy behind the resume point would never be read: park it
-      // so the next listing re-queues it.
+      // so the next listing re-queues it. (A read one is not owed.)
       for (const record of journal.unread) {
-        if (record.at !== undefined && record.at < position) {
+        if (!record.read && record.at !== undefined && record.at < position) {
           delete record.at;
           changed = true;
         }
@@ -461,9 +479,12 @@ export function createTransportFeedRelay(options: TransportFeedOptions): SyncRel
               failedNow.add(key);
             } else {
               events.push(...batchEvents);
-              if (record) journal.unread = journal.unread.filter((entry) => entry !== record);
+              if (record && !record.read) {
+                record.read = true;
+                changed = true;
+              }
             }
-            changed ||= batchEvents === null || record !== undefined;
+            changed ||= batchEvents === null;
           }
           position += 1;
         }

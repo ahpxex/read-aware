@@ -87,6 +87,42 @@ describe("histories a random run once broke", () => {
     });
   });
 
+  test("a WebDAV device that dies after reading a batch it owed resumes where it stood", async () => {
+    await runScenario({
+      backend: "webdav",
+      batchSize: 3,
+      tightQuota: false,
+      commands: [
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "write", dev: 0, kind: "bignote", n: 0 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "write", dev: 0, kind: "bignote", n: 0 },
+        { t: "start", dev: 0, op: "sync", n: 0 },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "torn" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "lose" },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "write", dev: 0, kind: "note", n: 0 },
+        { t: "deliver", pick: 0, fate: "lose" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "join" },
+        { t: "deliver", pick: 0, fate: "lose" },
+        { t: "join" },
+        { t: "start", dev: 3, op: "sync", n: 0 },
+        { t: "crash", dev: 3, calls: 2 },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "torn" },
+      ],
+    });
+  });
+
   test("a device that bootstraps over its own unconfirmed font keeps the font's file", async () => {
     const report = await runScenario({
       backend: "relay",

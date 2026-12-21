@@ -363,6 +363,55 @@ describe("transport feed: listed batches that cannot be read", () => {
     expect(remote.calls.getBatch).toBe(reads);
   });
 
+  test("a crash after an owed batch was read, before its cursor was stored, replays that page alone", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.batches.set("dev-c", [[sealedStub("c1", "dev-c")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    expect(device.seen.sort()).toEqual(["b2", "c1"]);
+    remote.unreadable.clear();
+    // The pull that reads the owed batch saves the journal; the app dies
+    // before the engine applies the page and stores its cursor.
+    const stored = device.cursor;
+    const lost = await feedFor(remote, "dev-a", device.store).pullEvents(stored, 100);
+    expect(lost.events.map((event) => event.id)).toEqual(["b1"]);
+    // Restarted on the stored cursor: the same page again — not the whole
+    // mailbox read from the start because the paid debt changed the journal.
+    const reads = remote.calls.getBatch;
+    const replay = await feedFor(remote, "dev-a", device.store).pullEvents(stored, 100);
+    expect(replay.events.map((event) => event.id)).toEqual(["b1"]);
+    expect(replay.next).toBe(lost.next);
+    expect(remote.calls.getBatch - reads).toBe(1);
+    // Once that cursor is stored, the batch is neither served nor read again.
+    device.cursor = replay.next;
+    const after = remote.calls.getBatch;
+    await device.pull();
+    expect(remote.calls.getBatch).toBe(after);
+  });
+
+  test("a read batch that fails when its page is replayed is owed again, not dropped", async () => {
+    const remote = fakeSession();
+    remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);
+    remote.unreadable.add("dev-b/0");
+    const device = reader(remote);
+    await device.pull();
+    remote.unreadable.clear();
+    const stored = device.cursor;
+    await feedFor(remote, "dev-a", device.store).pullEvents(stored, 100);
+    // The crash replay finds the server's read failing again.
+    remote.unreadable.add("dev-b/0");
+    device.clock.now += 10 * UNREADABLE_GRACE_MS;
+    await device.pull();
+    expect(device.seen).toEqual(["b2"]);
+    expect(device.store.journal?.unread).toMatchObject([{ attempts: 1 }]);
+    expect(device.store.journal?.unread?.[0].givenUp).toBeUndefined();
+    remote.unreadable.clear();
+    await device.pull();
+    expect(device.seen).toEqual(["b2", "b1"]);
+  });
+
   test("an unreadable batch holds back no other batch", async () => {
     const remote = fakeSession();
     remote.batches.set("dev-b", [[sealedStub("b1", "dev-b")], [sealedStub("b2", "dev-b")]]);

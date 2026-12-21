@@ -74,7 +74,7 @@ describe("devices that changed the same things while apart", () => {
     await commit(third.app, note(onCopy, copy!, "written on the third device's copy"));
     // It sends what it has, but hears nothing back for now: it never sees the
     // first device's record, so it never merges the two itself.
-    third.lane.inject({ method: "GET", path: /^\/v1\/events\?/ }, { kind: "status", status: 503 });
+    third.lane.inject({ method: "GET", path: /^\/v1\/events\?/ }, { kind: "status", status: 503 }, { times: Infinity });
     await third.connect("existing", { awaitFirstSync: false });
     // The others receive the copy and merge it into the first device's record.
     for (const app of [first.app, second.app])

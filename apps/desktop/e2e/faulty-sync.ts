@@ -201,8 +201,13 @@ export async function expectConverged(
   for (;;) {
     if (options.nudge) for (const device of devices) await options.nudge(device);
     const waiting = await Promise.all(devices.map((device) => outbox(device.app)));
+    // A device that started from the account's checkpoint fetches the log
+    // before it in the background; its replay is checked once that is done.
+    const backfilling = await Promise.all(devices.map((device) => device.app.invoke("sync_backfill_status")));
     states = await Promise.all(devices.map((device) => libraryState(device.app)));
-    const settled = waiting.every((counts) => counts.events === 0 && counts.blobs === 0);
+    const settled =
+      waiting.every((counts) => counts.events === 0 && counts.blobs === 0) &&
+      backfilling.every((status) => status === null);
     const same = states.every((state) => JSON.stringify(state) === JSON.stringify(states[0]));
     if (settled && same) break;
     if (Date.now() > deadline) {

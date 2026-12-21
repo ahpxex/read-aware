@@ -13,7 +13,7 @@ use read_aware_store_fuzz::image_spec::ImageSpec;
 use read_aware_store_fuzz::xml::{attribute, Text};
 use read_aware_store_fuzz::zip_spec::{honest, write_zip, Claim, Entry};
 use read_aware_store_fuzz::{
-    check_deterministic, check_metadata, dump_built, mode, scratch_file, timed, Mode,
+    check_deterministic, check_metadata, dump_built, mode, scratch_file, timed, timed_over, Mode,
 };
 
 #[derive(Arbitrary, Debug)]
@@ -171,7 +171,9 @@ impl Fb2 {
 }
 
 fn check(path: &std::path::Path) {
-    let result = timed("fb2 metadata", || {
+    // Read twice, for determinism; each read goes through the whole file.
+    let size = std::fs::metadata(path).map_or(0, |metadata| metadata.len() as usize);
+    let result = timed_over("fb2 metadata", 2 * size, || {
         check_deterministic(|| extract_fb2_metadata_from_path(path))
     });
     if let Ok(metadata) = result {

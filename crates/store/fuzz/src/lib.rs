@@ -74,12 +74,26 @@ pub fn mode(data: &[u8]) -> Option<Mode<'_>> {
 /// a shelf import would still stall on.
 pub const SLOW: Duration = Duration::from_secs(5);
 
+/// What reading one more mebibyte of a file may add to [`SLOW`]: a reader
+/// that must go through the whole of a large file (an FB2 is one XML
+/// document of up to 96 MiB) is linear in it, which this allows, at the
+/// pace of an instrumented build on a loaded machine; a reader that is
+/// worse than linear still runs past it.
+pub const SLOW_PER_MIB: Duration = Duration::from_millis(250);
+
 /// Run `f`, failing when it takes longer than [`SLOW`].
 pub fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
+    timed_over(what, 0, f)
+}
+
+/// Run `f` over a file of `bytes`, failing when it takes longer than
+/// [`SLOW`] plus [`SLOW_PER_MIB`] for each mebibyte of the file.
+pub fn timed_over<T>(what: &str, bytes: usize, f: impl FnOnce() -> T) -> T {
+    let limit = SLOW + SLOW_PER_MIB * u32::try_from(bytes >> 20).unwrap_or(u32::MAX);
     let started = Instant::now();
     let value = f();
     let took = started.elapsed();
-    assert!(took <= SLOW, "{what} took {took:?}");
+    assert!(took <= limit, "{what} took {took:?} over {bytes} bytes");
     value
 }
 

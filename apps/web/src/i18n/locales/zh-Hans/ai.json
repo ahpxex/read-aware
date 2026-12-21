@@ -247,12 +247,14 @@
       "title": "打开外部链接？",
       "description": "此链接将在默认浏览器中打开。",
       "copy": "复制链接",
+      "copyFailed": "无法复制链接",
       "open": "打开链接",
       "close": "关闭"
     },
     "message": {
       "copy": "复制消息",
       "copied": "已复制",
+      "copyFailed": "无法复制这条消息",
       "regenerate": "重新生成回答",
       "edit": "编辑消息",
       "editLabel": "编辑你的消息",

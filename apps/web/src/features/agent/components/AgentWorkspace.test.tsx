@@ -377,6 +377,29 @@ test("deleting the open thread while its reply streams stops the turn, then clea
   expect(app.native.callsTo("ai_chat_commit")).toHaveLength(1);
 });
 
+test("copying a reply puts its text on the clipboard, and a copy the clipboard refuses says so", async () => {
+  transcripts({
+    "thread-shelf": [
+      row("thread-shelf", 0, "user", "Who wrote Refactoring?"),
+      row("thread-shelf", 1, "assistant", "Martin Fowler."),
+    ],
+  });
+  await openThread("thread-shelf");
+  await app.screen.findByText("Martin Fowler.");
+  const [, copyReply] = app.screen.getAllByRole("button", { name: "Copy message" });
+
+  await app.user.click(copyReply!);
+  expect(await app.window.navigator.clipboard.readText()).toBe("Martin Fowler.");
+
+  app.window.navigator.clipboard.writeText = () =>
+    Promise.reject(new DOMException("Document is not focused", "NotAllowedError"));
+  await app.user.click(copyReply!);
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't copy the message");
+  expect(toast.textContent).not.toContain("not focused");
+});
+
 /** Waits for the page to reach a state no single query names. */
 async function waitUntil(condition: () => boolean) {
   for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise((resolve) => setTimeout(resolve, 10));

@@ -38,7 +38,7 @@ export function ChatMessageActions({
   align?: "start" | "end";
 }) {
   const { t } = useTranslation("ai");
-  const { copied, copy } = useCopyToClipboard();
+  const { copied, copy } = useCopyToClipboard(t("chat.message.copyFailed"));
   if (!text && !onEdit && !onRetry) return null;
 
   // The tooltip bubble is always laid out (opacity-hidden) and, centered on a

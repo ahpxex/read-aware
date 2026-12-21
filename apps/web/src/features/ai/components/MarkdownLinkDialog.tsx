@@ -8,7 +8,7 @@ import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 export function MarkdownLinkDialog({ isOpen, onClose, url }: { isOpen: boolean; onClose: () => void; url: string }) {
   const { t } = useTranslation("ai");
   const openLink = useExternalLink(onClose);
-  const { copied, copy } = useCopyToClipboard();
+  const { copied, copy } = useCopyToClipboard(t("chat.externalLink.copyFailed"));
 
   return (
     <Dialog

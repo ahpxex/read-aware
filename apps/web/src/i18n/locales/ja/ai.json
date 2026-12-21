@@ -221,6 +221,7 @@
     "message": {
       "copy": "メッセージをコピー",
       "copied": "コピーしました",
+      "copyFailed": "メッセージをコピーできませんでした",
       "regenerate": "回答を再生成",
       "edit": "メッセージを編集",
       "editLabel": "メッセージを編集",

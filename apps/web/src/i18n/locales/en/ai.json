@@ -249,12 +249,14 @@
       "title": "Open external link?",
       "description": "This link will open in your default browser.",
       "copy": "Copy link",
+      "copyFailed": "Couldn't copy the link",
       "open": "Open link",
       "close": "Close"
     },
     "message": {
       "copy": "Copy message",
       "copied": "Copied",
+      "copyFailed": "Couldn't copy the message",
       "regenerate": "Regenerate response",
       "edit": "Edit message",
       "editLabel": "Edit your message",

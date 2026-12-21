@@ -221,6 +221,7 @@
     "message": {
       "copy": "Copier le message",
       "copied": "Copié",
+      "copyFailed": "Impossible de copier le message",
       "regenerate": "Régénérer la réponse",
       "edit": "Modifier le message",
       "editLabel": "Modifiez votre message",

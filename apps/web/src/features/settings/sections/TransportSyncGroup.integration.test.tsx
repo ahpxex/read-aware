@@ -71,6 +71,7 @@ const note = (id: string, deviceId: string, wallMs = Date.now()): PlainEvent => 
 
 /** The plugin's page, and its Sync group's connect dialog opened. */
 async function openConnect() {
+  // Rendering the page again keeps the one already shown, as React does.
   await app.render(<PluginSettingsSectionPanel plugin={plugin.installed} />);
   // Before a dialog is open, the Sync group's row holds the page's one Connect.
   await app.user.click(await app.screen.findByRole("button", { name: "Connect" }));
@@ -220,6 +221,22 @@ async function editSetting(field: HTMLElement, value: string) {
   await app.user.type(field, value);
   await app.user.tab();
 }
+
+test("a password the server refuses when connecting: the dialog names it and leads back to the settings, not to a Try again that can't help", async () => {
+  server.changePassword("rotated-app-password");
+  const dialog = await openConnect();
+  await app.within(dialog).findByText(UNAUTHORIZED);
+  expect(app.within(dialog).queryByRole("button", { name: "Try again" })).toBeNull();
+
+  await app.user.click(app.within(dialog).getByRole("button", { name: "Back" }));
+  await eventually(() => expect(app.screen.queryByRole("dialog", { name: "Connect WebDAV" })).toBeNull());
+  await editSetting(app.screen.getByLabelText("Password"), "rotated-app-password");
+
+  const again = await openConnect();
+  await app.within(again).findByText(/holds no synced data yet/);
+  await connectWith("Encryption passphrase", "correct horse battery");
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+}, 15_000);
 
 test("a server out of reach when connecting: the dialog says to try again, and Try again goes on once it answers", async () => {
   server.outage("unreachable");

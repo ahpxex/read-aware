@@ -44,7 +44,9 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
 
   type Step =
     | { name: "probing" }
-    | { name: "unreachable"; message: string }
+    // `retryable`: whether checking again can answer differently. Refused
+    // credentials can't until the plugin's settings change, behind the dialog.
+    | { name: "unreachable"; message: string; retryable: boolean }
     | { name: "passphrase"; hasKeys: boolean }
     | { name: "kit" };
   const [step, setStep] = useState<Step>({ name: "probing" });
@@ -71,14 +73,12 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
     } catch (error) {
       if (attempt !== probeAttempt.current) return;
       if (error instanceof SyncConnectionBusyError) {
-        setStep({ name: "unreachable", message: t("dataSync.transport.checkFailed") });
+        setStep({ name: "unreachable", message: t("dataSync.transport.checkFailed"), retryable: true });
         return;
       }
       log.error("sync transport probe failed", error);
-      setStep({
-        name: "unreachable",
-        message: describeTransportCheckFailure(error, t("dataSync.transport.checkFailed")).body,
-      });
+      const failure = describeTransportCheckFailure(error, t("dataSync.transport.checkFailed"));
+      setStep({ name: "unreachable", message: failure.body, retryable: failure.retryable });
     }
   };
 
@@ -148,15 +148,23 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
           <p className="text-caption leading-relaxed text-danger">{step.message}</p>
           <Caption className="text-fg-muted">{t("dataSync.transport.settingsHint")}</Caption>
           <div className="flex justify-end">
-            <Button
-              size="sm"
-              disabled={sync.busy}
-              onClick={() => {
-                if (ref) void probe(ref);
-              }}
-            >
-              {t("dataSync.transport.retry")}
-            </Button>
+            {step.retryable ? (
+              <Button
+                size="sm"
+                disabled={sync.busy}
+                onClick={() => {
+                  if (ref) void probe(ref);
+                }}
+              >
+                {t("dataSync.transport.retry")}
+              </Button>
+            ) : (
+              // Checking again would be refused the same way: the fix is in
+              // the plugin's settings this dialog opened over.
+              <Button size="sm" onClick={handleClose}>
+                {t("syncConnect.back")}
+              </Button>
+            )}
           </div>
         </div>
       ) : step.name === "passphrase" ? (

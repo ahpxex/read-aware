@@ -134,7 +134,7 @@ cd apps/web && bun test
 
 | 测试 | 证明什么 | 命令 |
 | --- | --- | --- |
-| `crates/store/tests/upgrade_fixtures.rs` | 每个 fixture 经 `init_db` 升到当前 schema 后：schema 与新库一致、`integrity_check` 和 `foreign_key_check` 通过；manifest 里的值经 store 的读接口原样读回；桌面首次启动跑的 store 恢复（插件资源、暂存的同步事件、中断的删除和导入清理、封面清扫）和 webview 迁移（画像、未关闭的阅读时段、Jumper 书签、genesis）之后，书和文件都还在；投影等于从事件日志重放的结果（`verify_inner`）；升级后的库能写入，再打开一次不再迁移 | `cargo test -p read-aware-store --test upgrade_fixtures` |
+| `crates/store/tests/upgrade_fixtures.rs` | 每个 fixture 经 `init_db` 升到当前 schema 后：schema 与新库一致、`integrity_check` 和 `foreign_key_check` 通过；manifest 里的值经 store 的读接口原样读回；桌面首次启动跑的 store 恢复（插件资源、暂存的同步事件、中断的删除和导入清理、封面清扫）和 webview 迁移（画像、未关闭的阅读时段、Jumper 书签、genesis）之后，书和文件都还在；投影等于从事件日志重放的结果（`verify_inner`），且发布版聊天的呈现（渲染片段、显示顺序、失败回合占位、会话的活动时间，从 fixture 库本身读出）在升级、首次启动补做的重放和重建之后原样保留；升级后的库能写入，再打开一次不再迁移 | `cargo test -p read-aware-store --test upgrade_fixtures` |
 | `apps/cli/tests/upgrade.rs` | `ra` 打开每个旧库：列出的书和 manifest 一致，导出的书文件逐字节等于原文件，能导入新书 | `cargo test -p read-aware-cli --test upgrade` |
 | `apps/desktop/src-tauri/src/upgrade_boot_tests.rs` | 桌面壳在 webview 加载前自己跑的恢复（插件更新、用户字体清理）不动旧库里的任何东西，用户字体仍可从自己的文件读出 | `cargo test -p read-aware-desktop --lib the_shell_boots_every_released_library` |
 | `apps/desktop/src-tauri/src/storage/backup_upgrade_tests.rs` | 发布版自己的备份管线写的完整备份（`backup.age`）按恢复界面的审阅页做选择后，能恢复进当前版本的库，恢复后与事件日志一致 | `cargo test -p read-aware-desktop --lib full_backups_from_released_builds` |
@@ -161,7 +161,7 @@ fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：�
 
 - **存储的回合**写在 `scenario.rs` 开头：旧设备推送它的库；新设备导入并拉取旧历史；旧设备离线写入（删除、标签、设置）；新设备写只有新版本才写的内容（系列元数据、评分、剧透保护、提醒、阅读时段、出错的聊天回合和中断的工具调用、菜单与设置、`weightMax` 为空的字体），旧设备拉取，**这一步不许卡住**；新设备再与旧设备的离线写入并发编辑（合并进已删除的书、在被合并掉的副本上划线、两边一起把标签加过上限），旧设备写入后拉取；最后旧设备更新、两边收敛。旧设备一侧（`old_device.rs`）在旧版本的 checkout 里编译；每个存储 API 时代一个入口文件（`old_v0_6.rs`、`old_v0_7_0.rs`、`old_v0_7.rs`），`run.sh` 的 `case` 按 tag 选。新设备一侧是 `crates/store/tests/mixed_version_sync.rs`，它的回合标了 `#[ignore]`，只在 `run.sh` 里跑。插件文档是设备本地的行，不经同步，不在这里。
 - **旧版本自己的规则**：同一个版本的两台设备也会遇到的拉取停顿，写在该时代入口文件的 `ALLOWED_STALLS` 里并说明原因，更新后自然恢复。目前有两条：v0.7.0 应用标签事件时自己检查每本书 64 个标签的上限，两台设备一起加过上限时它的拉取停在 `library/too-many-tags`；v0.6.12 和 v0.7.0 要求划线范围里的书和事件的书一致，在被合并掉的副本上写的划线改到保留的书上之后，它们的拉取停在 `annotations/invalid-input`。v0.7.1 起，应用不了的事件进休眠，拉取不再停住，更新后唤醒。别为了让测试过而往这里加东西：只有旧版本两台设备之间也会发生、并且更新后能恢复的才算。
-- **设计如此的差异**：聊天的呈现（`parts_json`、出错回合的说明和错误码）是设备本地的，不进事件，所以永远不会到另一台设备，也不在重放之后保留（`assert_presentation_stays_home`）；早于 v0.7.1 的客户端不认识 v2 的事件引用记录（超过 64 KiB 的事件），遇到它会明确报错，不合并半个事件，更新后从同一个位置继续（`client-relay.compat.ts` 的最后一个测试）。
+- **设计如此的差异**：聊天的呈现（`parts_json`、出错回合的说明和错误码）是设备本地的，不进事件，所以永远不会到另一台设备（`assert_presentation_stays_home`）；在本机它跨过每次重放保留（[本地数据与持久化](../architecture/data-model.md#写入重建和故障)）；早于 v0.7.1 的客户端不认识 v2 的事件引用记录（超过 64 KiB 的事件），遇到它会明确报错，不合并半个事件，更新后从同一个位置继续（`client-relay.compat.ts` 的最后一个测试）。
 - **客户端组**按导出的函数判断一个版本有什么（`listDevices`、`latestSnapshot`、`openEventEnvelope`），所以同一个文件跑所有版本。v0.5.0 还没有 `sync-test-kit.ts`（v0.5.1 才有），`run.sh` 给它放 v0.5.1 的那份（本地存储接口相同）。不带环境变量直接跑 `bun test ./compat/client-relay.compat.ts`（在 `apps/relay`）就是当前客户端连当前中继。
 - **已部署的中继**：中继是手动部署的（`cd apps/relay && bun run deploy`），不打 tag。`compat` workflow 里 `client: current` 那一行的 `relay` 是最后一次部署的 `apps/relay` 所在的发布版，每次部署中继后改成新的那个（部署的是 main 上未发布的提交时，写那个提交）。
 
@@ -216,9 +216,10 @@ CI 的 `fuzz` workflow（`.github/workflows/fuzz.yml`）每晚在 main 上让每
 书签、书架、标签、元数据、删除、合并、同步设置、聊天和记忆），再由模拟的中继和
 一条不保序的传输按随机日程投递：部分推送、丢失确认、崩溃、重复与乱序、长时间离线、
 时钟偏差、重建、检查点引导和从完整备份恢复。判定依据是[同步引擎](../architecture/sync-engine.md)
-写明的语义：每一步后投影等于本机日志的重放；全部事件到齐后各设备一致，任何顺序和
-分批得到同样的投影，重复投递不改变任何东西，不丢失也不复活事件。比较范围和按保留
-规则排除的设备本地状态写在该文件开头。
+写明的语义：每一步后投影等于本机日志的重放，且本机的本地层（自己保存的渲染片段、
+只属于自己的失败回合占位）经得住替换投影的任何路径；全部事件到齐后各设备一致，任何
+顺序和分批得到同样的投影，重复投递不改变任何东西，不丢失也不复活事件。比较范围和按
+保留规则排除的设备本地状态写在该文件开头。
 
 它随 `cargo test -p read-aware-store` 运行，默认 24 个场景。跑得更久：
 

@@ -3,8 +3,9 @@
  * relay or the fake WebDAV server). Each device gets its own lane: a port of
  * its own that forwards to the server, so a test can break one device's
  * network without touching the others'. A device is pointed at its lane by
- * `launchReadAware({ relay: lane.origin })` (or, for WebDAV, the lane's URL
- * in the plugin's settings).
+ * `launchReadAware({ relay: lane.origin })`. WebDAV devices share one lane
+ * (its URL in the plugin's settings): those settings roam with the library,
+ * so every device must know the server by the same address.
  *
  * It speaks HTTP/1.1 on raw sockets rather than through `Bun.serve`, because
  * the faults that matter happen below a response: a connection cut before

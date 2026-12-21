@@ -1,6 +1,6 @@
 import { ERR_PLUGIN_UPDATE_REQUIRED, errorCode } from "@read-aware/core";
 import type { InstalledPlugin } from "../lib/plugin-types";
-import { versionNewer } from "../runtime/plugin-updates";
+import { versionNewer } from "../lib/plugin-version";
 import { useMarketplaceInstall } from "./useMarketplaceInstall";
 import { useMarketplaceRegistry } from "./useMarketplaceRegistry";
 

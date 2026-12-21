@@ -162,6 +162,29 @@ describe("the agent, with a model connected", () => {
     assert(request?.messages.some((message) => message.text.includes(statement))).toBe(false);
   });
 
+  test("keeps each conversation's unsent message for when the reader comes back to it", async () => {
+    const message = app.getByRole("textbox", { name: "Message" });
+    /** Open the conversation the Threads palette finds for `search`, as the reader does. */
+    const openThread = async (search: string, shows: string) => {
+      await app.getByRole("button", { name: "Threads" }).click();
+      await app.getByRole("combobox", { name: "Search conversations" }).fill(search);
+      await app.keyboard.press("Enter");
+      await expect(app.getByRole("paragraph").filter({ hasText: shows })).toBeVisible();
+    };
+    // The previous test left tonight's conversation open.
+    await expect(app.getByRole("paragraph").filter({ hasText: "Something with short chapters." })).toBeVisible();
+    await message.fill("And for a long weekend?");
+
+    await openThread("Fowler", `That is “${BOOKS.refactoring.title}”.`);
+    await expect(message).toHaveValue("");
+    await message.fill("Which of his books came first?");
+
+    await openThread("tonight", "Something with short chapters.");
+    await expect(message).toHaveValue("And for a long weekend?");
+    await openThread("Fowler", `That is “${BOOKS.refactoring.title}”.`);
+    await expect(message).toHaveValue("Which of his books came first?");
+  });
+
   test("answers about a selected passage from the book's text", async () => {
     await goTo(app, "Library");
     await openBook(app, BOOKS.refactoring.title);

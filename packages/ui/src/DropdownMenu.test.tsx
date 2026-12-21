@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { createRef } from "react";
 import { installDom, placeAt, type TestDom } from "../tests/helpers/dom";
 import { DropdownMenu } from "./DropdownMenu";
 import { Select } from "./Select";
@@ -151,4 +152,38 @@ test("the keyboard opens the menu, moves a roving focus over its enabled items, 
   expect(chosen).toEqual(["Remove"]);
   expect(menu()).toBeNull();
   expect(dom.document.activeElement).toBe(trigger);
+});
+
+test("an item's trigger can carry a tooltip, a drag source and a ref, and keeps owning its menu state", async () => {
+  // An arrangeable item in Settings → Customize: an icon button whose menu
+  // holds its moves, which can also be dragged, and which gets focus back
+  // after a move re-renders it elsewhere.
+  const dragged: string[] = [];
+  const triggerRef = createRef<HTMLButtonElement>();
+  await dom.render(
+    <DropdownMenu
+      trigger={<span aria-hidden="true">S</span>}
+      triggerLabel="Search"
+      triggerTooltip="Search · Built in"
+      triggerClassName="w-full"
+      triggerRef={triggerRef}
+      triggerProps={{ draggable: true, onDragStart: () => dragged.push("Search") }}
+      items={[{ label: "Move right", onClick: noop }]}
+    />,
+  );
+  const trigger = dom.screen.getByRole("button", { name: "Search" });
+  expect<HTMLElement | null>(triggerRef.current).toBe(trigger);
+  expect(trigger.classList.contains("w-full")).toBe(true);
+  // The visible tooltip replaces the native title, and describes the button.
+  expect(trigger.getAttribute("title")).toBeNull();
+  expect(dom.screen.getByRole("tooltip", { hidden: true }).textContent).toBe("Search · Built in");
+  expect(trigger.getAttribute("aria-describedby")).toBe(dom.screen.getByRole("tooltip", { hidden: true }).id);
+
+  expect(trigger.getAttribute("draggable")).toBe("true");
+  trigger.dispatchEvent(new dom.window.Event("dragstart", { bubbles: true }));
+  expect(dragged).toEqual(["Search"]);
+
+  await dom.user.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(menuItem("Move right")).toBeDefined();
 });

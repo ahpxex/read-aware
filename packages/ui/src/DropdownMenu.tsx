@@ -1,10 +1,20 @@
-import { useRef, useEffect, useId, useCallback, type ReactNode, useState } from "react";
+import {
+  useRef,
+  useEffect,
+  useId,
+  useCallback,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useState,
+} from "react";
 import { Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
 import { isPressInside } from "./lib/outside-press";
 import { useHorizontalViewportCollision } from "./lib/useHorizontalViewportCollision";
 import { useVerticalPlacement } from "./lib/useVerticalPlacement";
+import { Tooltip } from "./Tooltip";
 
 type DropdownItem = {
   label: string;
@@ -24,8 +34,31 @@ type DropdownMenuProps = {
    * run fully controlled (e.g. a long-press-opened menu).
    */
   trigger?: ReactNode;
-  /** Accessible name for an icon-only trigger. */
+  /** Accessible name for an icon-only trigger. Shown as the button's native
+   *  title unless `triggerTooltip` gives it a visible tooltip instead. */
   triggerLabel?: string;
+  /** Visible hover/focus tooltip for the trigger, matching the icon buttons
+   *  beside it (Popover's rule). Wraps only the button, so the open menu
+   *  doesn't trip it, and becomes the button's description. */
+  triggerTooltip?: string;
+  /** Which side the trigger tooltip appears on (default "top"). */
+  triggerTooltipSide?: "top" | "bottom" | "left" | "right";
+  /** Classes for the trigger button itself, merged over its bare inline-flex
+   *  (e.g. a full-width row, a focus ring). */
+  triggerClassName?: string;
+  /** The trigger button, for a caller that moves focus back to it itself
+   *  (a trigger that re-renders elsewhere after one of its items runs). */
+  triggerRef?: Ref<HTMLButtonElement>;
+  /**
+   * More for the trigger button: a drag source (an arrangeable item whose
+   * button opens the item's own actions and can also be dragged) and a
+   * description (`triggerTooltip`, when given, is the description instead).
+   * The menu owns the button's other attributes: focus, keys, `aria-*` state.
+   */
+  triggerProps?: Pick<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    "draggable" | "onDragStart" | "onDragEnd" | "aria-describedby"
+  >;
   items: DropdownItem[];
   align?: "left" | "right";
   /**
@@ -46,6 +79,11 @@ type DropdownMenuProps = {
 export function DropdownMenu({
   trigger,
   triggerLabel,
+  triggerTooltip,
+  triggerTooltipSide = "top",
+  triggerClassName,
+  triggerRef: externalTriggerRef,
+  triggerProps,
   items,
   align = "left",
   side = "auto",
@@ -156,34 +194,53 @@ export function DropdownMenu({
     }
   }
 
+  const setTriggerRef = useCallback(
+    (element: HTMLButtonElement | null) => {
+      triggerRef.current = element;
+      if (typeof externalTriggerRef === "function") externalTriggerRef(element);
+      else if (externalTriggerRef) externalTriggerRef.current = element;
+    },
+    [externalTriggerRef],
+  );
+
+  const triggerButton = (
+    <button
+      {...triggerProps}
+      ref={setTriggerRef}
+      type="button"
+      aria-expanded={open}
+      aria-haspopup="menu"
+      aria-label={triggerLabel}
+      title={triggerTooltip ? undefined : triggerLabel}
+      aria-controls={open ? menuId : undefined}
+      disabled={disabled}
+      onClick={() => {
+        if (open) {
+          close();
+        } else {
+          setOpen(true);
+          setActiveIndex(findNextEnabled(-1, 1));
+        }
+      }}
+      onKeyDown={handleTriggerKeyDown}
+      // The trigger content is a span, so it cannot see this button's
+      // disabled state; the dimming Button gives a disabled button lives here.
+      className={cn("inline-flex disabled:pointer-events-none disabled:opacity-40", triggerClassName)}
+    >
+      {trigger}
+    </button>
+  );
+
   return (
     <div ref={containerRef} className={cn("relative inline-block", className)}>
-      {trigger != null && (
-        <button
-          ref={triggerRef}
-          type="button"
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={triggerLabel}
-          title={triggerLabel}
-          aria-controls={open ? menuId : undefined}
-          disabled={disabled}
-          onClick={() => {
-            if (open) {
-              close();
-            } else {
-              setOpen(true);
-              setActiveIndex(findNextEnabled(-1, 1));
-            }
-          }}
-          onKeyDown={handleTriggerKeyDown}
-          // The trigger content is a span, so it cannot see this button's
-          // disabled state; the dimming Button gives a disabled button lives here.
-          className="inline-flex disabled:pointer-events-none disabled:opacity-40"
-        >
-          {trigger}
-        </button>
-      )}
+      {trigger != null &&
+        (triggerTooltip ? (
+          <Tooltip content={triggerTooltip} side={triggerTooltipSide}>
+            {triggerButton}
+          </Tooltip>
+        ) : (
+          triggerButton
+        ))}
       {open && (
         // The wrapper takes the measured space (see useVerticalPlacement); the
         // menu inside scrolls when its items need more.

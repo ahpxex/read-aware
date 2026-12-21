@@ -269,7 +269,8 @@
     "unauthenticated": "Reconnectez-vous à votre compte de synchronisation pour télécharger le fichier de ce livre.",
     "unreachable": "Le fichier de ce livre est absent de cet appareil et le service de synchronisation est inaccessible. Vérifiez la connexion et réessayez, ou importez le fichier original depuis la bibliothèque.",
     "misdirected": "Le fichier de ce livre est absent de cet appareil, et un autre service a répondu à la place du service de synchronisation, généralement un proxy ou un pare-feu de ce réseau. Importez le fichier original, ou ouvrez le livre sur un réseau qui atteint le service de synchronisation.",
-    "undecodable": "Le fichier téléchargé n'a pas pu être déchiffré avec la phrase secrète de synchronisation de cet appareil.",
+    "undecodable": "Le fichier de ce livre sur le service de synchronisation est chiffré avec une autre clé, d’un autre compte ou d’une autre phrase secrète : cet appareil ne peut pas l’ouvrir, et réessayer n’y changera rien. Importez le fichier original pour le lire ici.",
+    "openAccount": "Ouvrir Compte",
     "reimport": "Importer le fichier"
   },
   "annotations": {

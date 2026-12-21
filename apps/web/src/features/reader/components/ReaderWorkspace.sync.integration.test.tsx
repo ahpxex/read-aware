@@ -17,6 +17,8 @@ import { installRelay, PEER_KDF, type Peer, type TestRelay } from "@tests/helper
 import { libraryBooksAtom, type LibraryBook } from "@/features/library";
 import { SyncIndicator } from "@/features/sync";
 import { deriveMasterKey } from "@/platform/sync-envelope";
+import { useWorkspaceShell } from "@/hooks/useWorkspaceShell";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useReaderSession } from "../hooks/useReaderSession";
 import { ReaderWorkspace } from "./ReaderWorkspace";
 
@@ -70,6 +72,8 @@ afterEach(async () => {
       if (savedAbortController) Object.defineProperty(globalThis, "AbortController", savedAbortController);
       relay.restore();
       getDefaultStore().set(libraryBooksAtom, []);
+      getDefaultStore().set(settingsOpenAtom, false);
+      getDefaultStore().set(settingsSectionRequestAtom, null);
     }
   }
 });
@@ -81,6 +85,8 @@ function Reader({ book }: { book: LibraryBook }) {
     replaceBookInState: () => undefined,
     reportError: () => undefined,
   });
+  // The workspace App.tsx binds, through which the reader's actions open settings.
+  useWorkspaceShell(true, [book], [], true);
   // Opened once, as a shelf click does.
   const open = useEffectEvent(() => reader.openReader(book));
   useEffect(() => open(), []);
@@ -105,7 +111,7 @@ function Reader({ book }: { book: LibraryBook }) {
       onCloseReader={() => undefined}
       onRetryOpen={(next) => reader.openReader(next)}
       onReimportBook={() => undefined}
-      onOpenSyncSettings={reader.openSyncSettings}
+      onOpenSyncAccount={reader.openSyncAccount}
       onToggleShell={reader.toggleShell}
       onHideShell={reader.hideShell}
       onReaderPageChange={reader.handleReaderPageChange}
@@ -190,11 +196,15 @@ test("a device signed out from another one is sent to sign in again, not to retr
 
   const failure = await openFails();
   expect(failure.textContent).toContain("Sign in to your sync account again");
-  expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
+
+  // Signing in again happens on the Account page, which the action opens.
+  await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
+  expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
+  expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("account");
 }, 15_000);
 
-test("a file sealed under another key is said to be undecryptable, not unreachable", async () => {
+test("a file sealed under another key is said to be locked with another key, and the file asked for, not a retry", async () => {
   await device.boot();
   // Another account's key: this device's passphrase cannot open these bytes.
   const foreign = deriveMasterKey("a different passphrase", "b3RoZXItc2FsdC1vdGhlci1zYWx0", PEER_KDF);
@@ -202,9 +212,11 @@ test("a file sealed under another key is said to be undecryptable, not unreachab
   await app.render(<Reader book={book} />);
 
   const failure = await openFails();
-  expect(failure.textContent).toContain("couldn't be decrypted with this device's sync passphrase");
-  expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
+  expect(failure.textContent).toContain("is locked with a different key, from another account or another passphrase");
+  expect(failure.textContent).not.toContain("could not be reached");
+  expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(app.screen.queryByRole("button", { name: "Open settings" })).toBeNull();
 }, 15_000);
 
 test("with sync off the reader asks for the file and never asks the relay", async () => {

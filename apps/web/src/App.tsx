@@ -462,7 +462,7 @@ function App() {
                 onCloseReader={() => void closeBook()}
                 onRetryOpen={handleOpenBook}
                 onReimportBook={library.openImportPicker}
-                onOpenSyncSettings={reader.openSyncSettings}
+                onOpenSyncAccount={reader.openSyncAccount}
                 onToggleShell={reader.toggleShell}
                 onHideShell={reader.hideShell}
                 onReaderPageChange={reader.handleReaderPageChange}

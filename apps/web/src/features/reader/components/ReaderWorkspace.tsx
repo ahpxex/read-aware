@@ -60,7 +60,8 @@ type ReaderWorkspaceProps = {
   /** Open the import picker — re-importing the same file heals a book whose
    *  bytes never reached this device (sha-keyed dedup binds them back). */
   onReimportBook: () => void;
-  onOpenSyncSettings: () => void;
+  /** Opens the Account page, where a device whose sync session died signs in again. */
+  onOpenSyncAccount: () => void;
   onToggleShell: () => void;
   onHideShell: (origin?: DomainActor) => void;
   onReaderPageChange: (current: number, total: number) => void;
@@ -102,7 +103,7 @@ export function ReaderWorkspace({
   onCloseReader,
   onRetryOpen,
   onReimportBook,
-  onOpenSyncSettings,
+  onOpenSyncAccount,
   onToggleShell,
   onHideShell,
   onReaderPageChange,
@@ -147,8 +148,8 @@ export function ReaderWorkspace({
       ? { label: t("tryAgain"), onClick: () => onRetryOpen(selectedBook) }
       : recovery === "import"
         ? { label: t("fileMissing.reimport"), onClick: onReimportBook }
-        : recovery === "settings"
-          ? { label: t("common:actions.openSettings"), onClick: onOpenSyncSettings }
+        : recovery === "account"
+          ? { label: t("fileMissing.openAccount"), onClick: onOpenSyncAccount }
           : undefined;
   // Only surface the source loader once opening is genuinely slow, so fast opens
   // show nothing (themed background) instead of a flashed line of text.

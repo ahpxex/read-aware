@@ -269,7 +269,8 @@
     "unauthenticated": "Vuelve a iniciar sesión en tu cuenta de sincronización para descargar el archivo de este libro.",
     "unreachable": "El archivo de este libro no está en este dispositivo y no se pudo conectar con el servicio de sincronización. Comprueba la conexión e inténtalo de nuevo, o importa el archivo original desde la biblioteca.",
     "misdirected": "El archivo de este libro no está en este dispositivo, y respondió otro servicio en lugar del servicio de sincronización, normalmente un proxy o un cortafuegos de esta red. Importa el archivo original o abre el libro en una red que llegue al servicio de sincronización.",
-    "undecodable": "El archivo descargado no se pudo descifrar con la frase de sincronización de este dispositivo.",
+    "undecodable": "El archivo de este libro en el servicio de sincronización está cifrado con otra clave, de otra cuenta o de otra frase de sincronización, así que este dispositivo no puede abrirlo y reintentarlo no lo cambiará. Importa el archivo original para leerlo aquí.",
+    "openAccount": "Abrir Cuenta",
     "reimport": "Importar el archivo"
   },
   "annotations": {

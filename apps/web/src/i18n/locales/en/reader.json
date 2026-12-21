@@ -269,7 +269,8 @@
     "unauthenticated": "Sign in to your sync account again to download this book's file.",
     "unreachable": "This book’s file is missing from this device, and the sync service could not be reached. Check your connection and try again, or import the original file from the library.",
     "misdirected": "This book’s file is missing from this device, and another service answered in place of the sync service, usually a proxy or firewall on this network. Import the original file, or open the book on a network that reaches the sync service.",
-    "undecodable": "The downloaded file couldn't be decrypted with this device's sync passphrase.",
+    "undecodable": "This book’s file on the sync service is locked with a different key, from another account or another passphrase, so this device can’t open it, and trying again won’t change that. Import the original file to read it here.",
+    "openAccount": "Open Account",
     "reimport": "Import the file"
   },
   "annotations": {

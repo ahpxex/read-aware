@@ -63,7 +63,7 @@ const meta = {
     onCloseReader: () => {},
     onRetryOpen: () => {},
     onReimportBook: () => {},
-    onOpenSyncSettings: () => {},
+    onOpenSyncAccount: () => {},
     onToggleShell: () => {},
     onHideShell: () => {},
     onReaderPageChange: () => {},
@@ -118,11 +118,16 @@ export const FileMissingNotOnRelay: Story = {
   },
 };
 
-/** A dead session: go to settings to sign in, rather than retrying unchanged. */
+/** A dead session: go to the Account page to sign in, rather than retrying unchanged. */
 export const FileMissingUnauthenticated: Story = {
   args: {
     isReaderLoading: false,
     readerLoadError: { kind: "file-missing", reason: "unauthenticated" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "Open Account" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
   },
 };
 
@@ -151,11 +156,19 @@ export const FileMissingMisdirected: Story = {
   },
 };
 
-/** The bytes arrived but could not be decrypted. */
+/**
+ * The bytes arrived sealed under another account's key or passphrase: nothing
+ * here opens them, so the offer is the original file, not a retry.
+ */
 export const FileMissingUndecodable: Story = {
   args: {
     isReaderLoading: false,
     readerLoadError: { kind: "file-missing", reason: "undecodable" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "Import the file" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
   },
 };
 

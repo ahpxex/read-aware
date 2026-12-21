@@ -19,7 +19,7 @@ import type { LoadedBook, TocEntry } from "../lib/reader-types";
 import { getVirtualBookBinding } from "@/features/plugins/lib/virtual-books";
 import { AppError } from "@read-aware/core";
 import { readingRuntime } from "@/domain/reading-runtime";
-import { hostSync } from "@/services/sync";
+import { workspace } from "@/services/workspace";
 import { useReaderControls } from "./useReaderControls";
 
 type ReaderSource = { format: BookFormat; data: LoadedBook } | null;
@@ -394,8 +394,11 @@ export function useReaderSession({
     setShellVisible((visible) => !visible);
   }, [setShellVisible]);
 
-  const openSyncSettings = useCallback(() => {
-    void hostSync.openSettings(undefined, "user").catch(reportError);
+  /** The sync session died: signing in again happens on the Account page. */
+  const openSyncAccount = useCallback(() => {
+    void workspace
+      .navigate({ surface: "settings", section: "account" }, undefined, undefined, false, undefined, "user")
+      .catch(reportError);
   }, [reportError]);
 
   const hideShell = useCallback(
@@ -499,7 +502,7 @@ export function useReaderSession({
     totalPages: readerPage.total,
     openReader,
     closeReader,
-    openSyncSettings,
+    openSyncAccount,
     toggleShell,
     hideShell,
     handleReaderPageChange,

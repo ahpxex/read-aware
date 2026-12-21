@@ -15,6 +15,7 @@
     "send": "傳送",
     "stopGenerating": "停止生成",
     "loadingConversation": "正在載入對話",
+    "loadFailed": "無法開啟這段對話",
     "thinking": "思考中…",
     "thought": "思考過程",
     "tools": {

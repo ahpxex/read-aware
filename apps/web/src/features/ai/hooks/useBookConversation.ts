@@ -10,7 +10,7 @@ import { readingRuntime } from "@/domain/reading-runtime";
 import { activeGlobalThreadSourceAtom } from "../state/global-thread";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { errorCode } from "@read-aware/core";
-import { useTranslation } from "@/i18n";
+import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { onAppEvent } from "@/platform/app-events";
 import { createLogger } from "@/platform/logger";
 import { conversationCommands, conversationRuntime } from "@/domain/conversation-control";
@@ -28,8 +28,15 @@ function useConversationValue<T>(initial: T, id: string) {
 
 export interface BookConversation {
   messages: ChatMessage[];
-  /** Initial load of the persisted conversation. */
+  /**
+   * The persisted conversation is not on screen yet: its read is in flight or
+   * failed (`loadFailure`). Nothing can be sent meanwhile.
+   */
   isLoading: boolean;
+  /** The persisted conversation could not be read: an error, never an empty chat. */
+  loadFailure: ErrorDescription | null;
+  /** Read the persisted conversation again after `loadFailure`. */
+  retryLoad: () => void;
   isStreaming: boolean;
   /** The assistant turn assembled so far — prose, thinking and tool steps in order. */
   streamingParts: ChatAssistantPart[];
@@ -86,6 +93,10 @@ export function useBookConversation(
   const { t } = useTranslation("ai");
   const [messages, setMessages, messagesSource] = useConversationValue<ChatMessage[]>([], bookId);
   const [isLoading, setIsLoading, loadingSource] = useConversationValue(true, bookId);
+  // Keyed by the conversation, so a failure never shows on the next one.
+  const [loadFailure, setLoadFailure] = useState<{ id: string; error: ErrorDescription } | null>(null);
+  const [loadRequest, setLoadRequest] = useState(0);
+  const retryLoad = useCallback(() => setLoadRequest((request) => request + 1), []);
   // The conversation's running turn lives outside this view (see LiveTurns):
   // the view may unmount mid-turn — the agent opening a book replaces the
   // Agent page — and a view mounted later shows the same turn.
@@ -148,8 +159,10 @@ export function useBookConversation(
     published.current = { messages: messagesSource, loading: loadingSource, streaming: streamingSource };
   }, [bookId, thread, isLoading, isStreaming, messages.length, messagesSource, loadingSource, streamingSource]);
 
-  // (Re)load the persisted conversation when the book changes. A turn still
-  // running in the previous conversation goes on and commits there.
+  // (Re)load the persisted conversation when the book changes, or when the
+  // reader retries a read that failed. A turn still running in the previous
+  // conversation goes on and commits there. A failed read stays loading (the
+  // conversation is not on screen, so nothing is sent into it) and says so.
   useEffect(() => {
     let alive = true;
     const source = openingSource.current;
@@ -157,6 +170,7 @@ export function useBookConversation(
     pendingReloadRef.current = null;
     setMessages([], source);
     setIsLoading(true, source);
+    setLoadFailure(null);
     void loadConversation(bookId)
       .then((loaded) => {
         if (!alive) return;
@@ -164,12 +178,14 @@ export function useBookConversation(
         setIsLoading(false, source);
       })
       .catch((error) => {
-        if (alive) log.warn("Conversation load failed", error);
+        if (!alive) return;
+        log.warn("Conversation load failed", error);
+        setLoadFailure({ id: bookId, error: describeError(error) });
       });
     return () => {
       alive = false;
     };
-  }, [bookId, thread, setMessages, setIsLoading]);
+  }, [bookId, thread, loadRequest, setMessages, setIsLoading]);
 
   /**
    * Re-read the persisted transcript (a sync pull may have merged peer
@@ -410,5 +426,18 @@ export function useBookConversation(
     if (mountedIdRef.current === bookId && bindingRef.current === owner) setMessages([], source);
   }, [bookId, thread, setMessages]);
 
-  return { messages, isLoading, isStreaming, streamingParts, status, send, retry, edit, stop, clear };
+  return {
+    messages,
+    isLoading,
+    loadFailure: loadFailure?.id === bookId ? loadFailure.error : null,
+    retryLoad,
+    isStreaming,
+    streamingParts,
+    status,
+    send,
+    retry,
+    edit,
+    stop,
+    clear,
+  };
 }

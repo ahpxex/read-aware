@@ -15,6 +15,7 @@
     "send": "Отправить",
     "stopGenerating": "Остановить генерацию",
     "loadingConversation": "Загрузка беседы",
+    "loadFailed": "Не удалось открыть эту беседу",
     "thinking": "Думаю…",
     "thought": "Ход размышлений",
     "tools": {

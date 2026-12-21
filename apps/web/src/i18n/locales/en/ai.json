@@ -15,6 +15,7 @@
     "send": "Send",
     "stopGenerating": "Stop generating",
     "loadingConversation": "Loading conversation",
+    "loadFailed": "Couldn't open this conversation",
     "thinking": "Thinking…",
     "thought": "Thought process",
     "tools": {

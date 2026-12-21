@@ -15,6 +15,7 @@
     "send": "Enviar",
     "stopGenerating": "Detener la generación",
     "loadingConversation": "Cargando la conversación",
+    "loadFailed": "No se pudo abrir esta conversación",
     "thinking": "Pensando…",
     "thought": "Razonamiento",
     "tools": {

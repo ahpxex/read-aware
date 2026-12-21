@@ -46,6 +46,8 @@ export function AgentWorkspace() {
         scope="global"
         messages={conversation.messages}
         isLoading={conversation.isLoading}
+        loadFailure={conversation.loadFailure}
+        onRetryLoad={conversation.retryLoad}
         isStreaming={conversation.isStreaming}
         streamingParts={conversation.streamingParts}
         status={conversation.status}

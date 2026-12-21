@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
-import { EmptyState, ScrollArea, Spinner } from "@read-aware/ui";
-import { useTranslation } from "@/i18n";
+import { EmptyState, InlineError, ScrollArea, Spinner } from "@read-aware/ui";
+import { useTranslation, type ErrorDescription } from "@/i18n";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
@@ -12,6 +12,10 @@ type ChatTranscriptProps = {
   scope?: "book" | "global";
   messages: ChatMessage[];
   isLoading: boolean;
+  /** The conversation could not be read; shown in place of the transcript. */
+  loadFailure?: ErrorDescription | null;
+  /** Read the conversation again; offered when `loadFailure` is retryable. */
+  onRetryLoad?: () => void;
   isStreaming: boolean;
   streamingParts: ChatAssistantPart[];
   status: string | null;
@@ -51,6 +55,8 @@ export function ChatTranscript({
   scope = "book",
   messages: conversation,
   isLoading,
+  loadFailure = null,
+  onRetryLoad,
   isStreaming: turnStreaming,
   streamingParts: turnParts,
   status,
@@ -58,7 +64,7 @@ export function ChatTranscript({
   onEdit,
   emptyState,
 }: ChatTranscriptProps) {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   // Everything below renders the paced reply: prose revealed evenly rather
   // than in the bursts it arrives in, the turn kept live until it has landed.
   const { messages, isStreaming, streamingParts } = useReplyPacing({
@@ -73,6 +79,20 @@ export function ChatTranscript({
     isStreaming,
     isLoading,
   });
+
+  if (loadFailure) {
+    return (
+      <div className="flex flex-1 items-center justify-center px-6 py-10">
+        <InlineError
+          title={t("ai:chat.loadFailed")}
+          onRetry={loadFailure.retryable ? onRetryLoad : undefined}
+          retryLabel={t("common:errorBoundary.retry")}
+        >
+          {loadFailure.body}
+        </InlineError>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

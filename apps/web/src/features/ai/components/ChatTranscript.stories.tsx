@@ -222,6 +222,17 @@ export const FailedBeforeFirstToken: Story = {
   },
 };
 
+/** The conversation could not be read: an error in its place, with a retry
+ *  when trying again may help — never an empty conversation or a spinner. */
+export const LoadFailed: Story = {
+  args: {
+    messages: [],
+    isLoading: true,
+    loadFailure: { body: "The local database is busy. Try again in a moment.", retryable: true },
+    onRetryLoad: () => {},
+  },
+};
+
 /** Legacy message shape (content only, no parts) still renders as plain Markdown. */
 export const LegacyContentOnly: Story = {
   args: {

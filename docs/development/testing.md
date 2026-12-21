@@ -174,6 +174,34 @@ cargo fuzz run epub_metadata corpus/epub_metadata seeds/epub_metadata -- \
 
 CI 的 `fuzz` workflow（`.github/workflows/fuzz.yml`）每晚在 main 上让每个目标从种子跑一分钟，发现的输入作为 artifact 保留；改到 `crates/store` 的 pull request 只构建这些目标。回归测试已经在 `ci` workflow 的原生测试里跑，所以修过的问题复发时，失败在引入它的 pull request 上。
 
+## 存储的同步模型测试：随机设备与投递顺序
+
+`crates/store/src/storage/sync_model_tests.rs` 用 proptest 随机生成 2 到 4 台设备，
+每台有自己的存储，经应用使用的原生入口执行随机的领域命令（导入、阅读进度、批注、
+书签、书架、标签、元数据、删除、合并、同步设置、聊天和记忆），再由模拟的中继和
+一条不保序的传输按随机日程投递：部分推送、丢失确认、崩溃、重复与乱序、长时间离线、
+时钟偏差、重建、检查点引导和从完整备份恢复。判定依据是[同步引擎](../architecture/sync-engine.md)
+写明的语义：每一步后投影等于本机日志的重放；全部事件到齐后各设备一致，任何顺序和
+分批得到同样的投影，重复投递不改变任何东西，不丢失也不复活事件。比较范围和按保留
+规则排除的设备本地状态写在该文件开头。
+
+它随 `cargo test -p read-aware-store` 运行，默认 24 个场景。跑得更久：
+
+```sh
+PROPTEST_CASES=2000 cargo test -p read-aware-store --lib sync_model
+PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read-aware-store --lib sync_model
+```
+
+`PROPTEST_RNG_SEED` 固定种子，换种子就是换一批场景；`SYNC_MODEL_MAX_OPS`（默认 70）
+加长每个场景。每个场景单线程运行，多个种子可以并行：先
+`cargo test -p read-aware-store --lib --no-run` 编译一次，再用不同的种子同时运行它打印的
+测试程序，参数为 `sync_model`。
+
+失败时输出原因和收缩后的最小场景，用同一个种子可以复现。修复时把最小场景改写成
+`storage/tests.rs` 末尾“Found by the model-based sync tests”一节里的固定测试（两台设备
+各自操作，再互相交换日志），确认它在修复前失败，在根因处修复；属于设计如此的差异
+写进该文件开头的排除说明，而不是放宽判定。
+
 ## 选哪一层
 
 - 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。

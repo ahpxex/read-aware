@@ -30,8 +30,10 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
+    // axe's findings fail the story tests (`bun run test:stories`, both
+    // themes): a story that needs an exception says why in its own parameters.
     a11y: {
-      test: "todo",
+      test: "error",
     },
   },
   globalTypes: {

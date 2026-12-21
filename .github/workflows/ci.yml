@@ -57,7 +57,7 @@ jobs:
         run: bun run test:runtime
 
   stories:
-    name: every story rendered and played in Chromium
+    name: every story rendered and played in Chromium, in both themes
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -68,7 +68,7 @@ jobs:
       - name: Install the Chromium the story tests run in
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
-      - name: Render each story, run its play function and its a11y checks
+      - name: Render each story, run its play function and its a11y checks (failing on any finding)
         working-directory: apps/web
         run: bun run test:stories
 

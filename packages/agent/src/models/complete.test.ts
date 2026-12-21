@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  createAssistantMessageEventStream,
   getAttributionHeaders,
   PI_ATTRIBUTION,
   type Api,
-  type AssistantMessageEventStream,
   type Context,
   type Model,
   type SimpleStreamOptions,
@@ -32,7 +32,7 @@ function stubStreamRegistry(onOptions: (options: unknown) => void): ProviderRegi
   return {
     streamSimple: (_model: unknown, _context: unknown, options: unknown) => {
       onOptions(options);
-      return {} as AssistantMessageEventStream;
+      return createAssistantMessageEventStream();
     },
   } as unknown as ProviderRegistry;
 }

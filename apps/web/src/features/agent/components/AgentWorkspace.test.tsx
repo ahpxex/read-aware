@@ -3,7 +3,9 @@
  * transcript and composer, `useBookConversation`, the live-turn store, the
  * conversation store's event diff and its commit, with only the native store
  * answered (`ai_chat_load`, `ai_chat_commit`, `commit_events`) and the model
- * standing in at the chat transport seam (`setChatTransport`).
+ * standing in at the chat transport seam (`setChatTransport`). One test runs
+ * the real agent runtime and provider client instead, with the provider's
+ * HTTP answered natively (`plugin:http|…`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
@@ -13,7 +15,12 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom } from "@/features/ai";
 import { emitAppEvent, onAppEvent } from "@/platform/app-events";
+import { localKV } from "@/platform/local-store";
+import { hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
+import { createPiChatTransport } from "@/features/ai/agent/pi-chat-transport";
+import { AI_CONFIG_KEY, saveAIConfig } from "@/features/ai/lib/ai-config";
 import { getChatTransport, setChatTransport } from "@/features/ai/lib/chat-transport";
+import { eventually } from "@tests/helpers/eventually";
 import type { ChatStreamChunk, ChatTurnRequest } from "@/features/ai/lib/chat-types";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
 import { AgentWorkspace } from "./AgentWorkspace";
@@ -489,6 +496,85 @@ test("opening a thread the store cannot remember goes back to the open one and r
   expect(app.screen.queryByText("Sort the novels by genre")).toBeNull();
   expect(failures).toHaveLength(1);
   off();
+});
+
+/**
+ * The provider's HTTP as the native client answers it (`plugin:http|…`):
+ * every request gets `status` and the JSON `body`.
+ */
+function providerAnswers(status: number, body: unknown) {
+  const bytes = [...new TextEncoder().encode(JSON.stringify(body))];
+  const unread = new Map<number, boolean>();
+  let rid = 0;
+  app.native
+    .answer("plugin:http|fetch", () => ++rid)
+    .answer("plugin:http|fetch_send", ({ rid: request }: { rid: number }) => {
+      unread.set(request + 1000, true);
+      return { status, statusText: "", url: "https://api.openai.com/v1/responses", headers: [], rid: request + 1000 };
+    })
+    // A chunk ends with 0; a lone 1 ends the body.
+    .answer("plugin:http|fetch_read_body", ({ rid: response }: { rid: number }) => {
+      if (!unread.get(response)) return [1];
+      unread.set(response, false);
+      return [...bytes, 0];
+    })
+    .answer("plugin:http|fetch_cancel_body", null);
+}
+
+test("a key the provider echoes in its refusal reaches neither the log nor the stored failure", async () => {
+  const key = "sk-proj-Zq7vXr3LmN9pK2wB8tY4uH6jE1cA5dF0gS";
+  // The device's credentials and AI configuration, as Settings saves them.
+  app.native
+    .answer("secret_keys", [])
+    .answer("secret_set", null)
+    .answer("secret_delete", null)
+    .answer("set_kv", null)
+    .answer("delete_kv", null);
+  await hydrateSecrets();
+  saveAIConfig({ provider: "openai", apiKey: key, model: "gpt-4o-mini" });
+  setChatTransport(createPiChatTransport());
+  // What the agent reads before it asks the model: an empty profile, library and memory.
+  app.native
+    .answer("profile_initialize", { migrated: false, snapshot: { summary: null, revision: "profile" } })
+    .answer("profile_context", { profile: { summary: null, revision: "profile" }, derived: null, sourceConditions: [] })
+    .answer("library_load", [])
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("memories_page", { items: [], offset: 0, nextOffset: null, total: 0, revision: "memories" });
+  // OpenAI refuses the key and quotes it back, with the header it was sent.
+  providerAnswers(401, {
+    error: {
+      message: `Incorrect API key provided: ${key}. Authorization: Bearer ${key}`,
+      type: "invalid_request_error",
+      code: "invalid_api_key",
+    },
+  });
+  transcripts({});
+  app.native.answer("ai_chat_commit", accept);
+  try {
+    await openThread("thread-echo");
+
+    await send("Who wrote Refactoring?");
+
+    const notice = await app.screen.findByRole("alert");
+    expect(notice.textContent).toContain("The AI provider rejected the API key. Check it in Settings.");
+    const [stub] = (app.native.callsTo("ai_chat_commit").at(-1) as { errorStubs: Array<{ error: string }> }).errorStubs;
+    // The stored failure keeps the provider's reason, not the key.
+    expect(stub!.error).toContain("Incorrect API key provided");
+    const failure = await eventually(() => {
+      const line = app.native.logs.find((log) => log.message.includes("chat turn failed"));
+      if (!line) throw new Error("the failure is not logged yet");
+      return line;
+    });
+    expect(failure.message).toContain("Incorrect API key provided");
+    for (const text of [stub!.error, ...app.native.logs.map((log) => log.message)]) {
+      expect(text).not.toContain(key.slice(0, 8));
+      expect(text).not.toContain(key.slice(-12));
+    }
+  } finally {
+    // Module state outlives the test: take the credential and configuration away again.
+    await setSecretAsync("ai-api-key.openai", "");
+    await localKV.removeItemAsync(AI_CONFIG_KEY);
+  }
 });
 
 /** Waits for the page to reach a state no single query names. */

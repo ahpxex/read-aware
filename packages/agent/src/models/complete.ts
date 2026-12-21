@@ -1,5 +1,6 @@
 /** 单次非流式补全的 seam：后台管道（提炼等）用，测试可注入假实现。 */
 import {
+  createAssistantMessageEventStream,
   mergeClientIdentity,
   type Api,
   type AssistantMessage,
@@ -9,7 +10,8 @@ import {
   type SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import type { AssistantMessageEventStream } from "@earendil-works/pi-ai";
-import { isCustomOpenAIAccount, type LlmAccount } from "./accounts";
+import { accountCredential, isCustomOpenAIAccount, type LlmAccount } from "./accounts";
+import { redactCredentials } from "./credential-redaction";
 import { sanitizeCustomOpenAIPayload } from "./custom-openai";
 import { READAWARE_IDENTITY } from "./identity";
 import type { ProviderRegistry } from "./registry";
@@ -67,6 +69,25 @@ function requestOptions(
   };
 }
 
+/**
+ * A response's failure text without the account's credential. Providers echo
+ * the key or the `Authorization` header they were sent, and this text becomes
+ * the failure every caller logs, shows by code and stores with a failed turn,
+ * so it is cleaned here, where every request of the account passes, before
+ * any caller sees it. The message is the response's own, cleaned in place.
+ */
+function redactFailure(message: AssistantMessage, account: LlmAccount): AssistantMessage {
+  const secrets = [accountCredential(account)];
+  if (message.errorMessage !== undefined) message.errorMessage = redactCredentials(message.errorMessage, secrets);
+  for (const diagnostic of message.diagnostics ?? []) {
+    if (!diagnostic.error) continue;
+    diagnostic.error.message = redactCredentials(diagnostic.error.message, secrets);
+    if (diagnostic.error.stack !== undefined)
+      diagnostic.error.stack = redactCredentials(diagnostic.error.stack, secrets);
+  }
+  return message;
+}
+
 export function createCompleteFn(
   registry: ProviderRegistry,
   account: LlmAccount,
@@ -82,7 +103,7 @@ export function createCompleteFn(
       requestOptions(account, thinking, providerFetch, providerOptions),
     );
     trackSource?.(result);
-    return result;
+    return redactFailure(await result, account);
   };
 }
 
@@ -108,6 +129,29 @@ export function createStreamFn(
       requestOptions(account, thinking, providerFetch ?? options?.fetch, providerOptions),
     );
     trackSource?.(source.result());
-    return source;
+    return redactedStream(source, account);
   };
+}
+
+/**
+ * The response's events as the provider sends them, its final message's
+ * failure text without the credential (`redactFailure`). A response that ends
+ * with a result instead of a final event ends the same way here.
+ */
+function redactedStream(source: AssistantMessageEventStream, account: LlmAccount): AssistantMessageEventStream {
+  const forwarded = createAssistantMessageEventStream();
+  // Neither an event stream's iteration nor its result rejects: a failed
+  // response is a final `error` event, so nothing is dropped here.
+  void (async () => {
+    let finished = false;
+    for await (const event of source) {
+      if (event.type === "error") redactFailure(event.error, account);
+      else if (event.type === "done") redactFailure(event.message, account);
+      finished ||= event.type === "error" || event.type === "done";
+      forwarded.push(event);
+    }
+    forwarded.end();
+    if (!finished) forwarded.end(redactFailure(await source.result(), account));
+  })();
+  return forwarded;
 }

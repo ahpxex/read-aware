@@ -2,7 +2,7 @@ import { useCallback, useRef } from "react";
 import { useAtom, useStore } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n";
-import { IpcError } from "@/platform/ipc";
+import { isReportedLocalWriteFailure } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { actorFromEvent, causalActor, stampEventCause } from "@/platform/domain-actor";
 import {
@@ -44,8 +44,8 @@ export function useReaderPanelSizes() {
     void updateReaderPanelWidth(panel, sizes[panel], undefined, origin).catch((error) => {
       if (store.get(readerPanelSizesAtom) === sizes) store.set(readerPanelSizesAtom, readReaderPanelSizes(origin));
       log.warn("Panel width save failed", error);
-      // Native KV failures already have a global localized write-failure toast.
-      if (!(error instanceof IpcError && error.command === "set_kv"))
+      // The device-local store reports its own refusals (LocalWriteFailureToasts).
+      if (!isReportedLocalWriteFailure(error))
         toast({ variant: "destructive", description: describeError(error).body });
     });
   }, [store, toast]);

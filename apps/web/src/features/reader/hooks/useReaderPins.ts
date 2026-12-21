@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n";
-import { IpcError } from "@/platform/ipc";
+import { isReportedLocalWriteFailure } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { causalActor } from "@/platform/domain-actor";
 import { readingRuntime } from "@/domain/reading-runtime";
@@ -46,8 +46,8 @@ export function useReaderPins(bookId: string, controlsVisible: boolean) {
         .then(() => setReaderPinned(target, pinned, origin))
         .catch((error: unknown) => {
           log.warn("Pin save failed", error);
-          // Native KV failures already have a global localized write-failure toast.
-          if (!(error instanceof IpcError && error.command === "set_kv"))
+          // The device-local store reports its own refusals (LocalWriteFailureToasts).
+          if (!isReportedLocalWriteFailure(error))
             toast({ variant: "destructive", description: describeError(error).body });
         });
     },

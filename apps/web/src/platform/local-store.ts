@@ -158,6 +158,21 @@ async function persistLocalEntries(
   broadcastDomainEventDrafts(drafts);
 }
 
+/**
+ * Failures this store has already reported to the user (`local-write-failed`
+ * with the store as owner). A caller that toasts its own failures asks here
+ * first, so a refused change is reported once.
+ */
+const reportedFailures = new WeakSet<object>();
+function reportFailure(error: unknown, code: string | undefined, owner: KVFailureOwner): void {
+  if (owner !== "caller" && error !== null && typeof error === "object") reportedFailures.add(error);
+  emitAppEvent("local-write-failed", { kind: "kv", code, owner });
+}
+/** Whether the store reported `error` itself: its caller must not report it again. */
+export function isReportedLocalWriteFailure(error: unknown): boolean {
+  return error !== null && typeof error === "object" && reportedFailures.has(error);
+}
+
 const writes = new KVWriteQueue({
   read: (key) => snapshot?.get(key) ?? null,
   mirror: (key, value, origin) => {
@@ -175,7 +190,7 @@ const writes = new KVWriteQueue({
   settled: notifyCommit,
   failed: (key, error, owner) => {
     log.error(`KV write failed for "${key}"`, error);
-    emitAppEvent("local-write-failed", { kind: "kv", code: errorCode(error), owner });
+    reportFailure(error, errorCode(error), owner);
   },
 });
 
@@ -193,7 +208,7 @@ function writeLocal<T>(
       // even though no queue mutation was admitted. Re-publish current values.
       for (const key of keys) notifyChange(key, snapshot?.get(key) ?? null);
       log.warn("KV write admission failed", error);
-      emitAppEvent("local-write-failed", { kind: "kv", code: errorCode(error), owner });
+      reportFailure(error, errorCode(error), owner);
     },
     run,
   );

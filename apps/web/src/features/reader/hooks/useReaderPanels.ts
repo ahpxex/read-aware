@@ -3,7 +3,7 @@ import { useAtomValue, useStore } from "jotai";
 import { AppError, errorCode, type ReaderPanel, type ReaderPanelsView } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n";
-import { IpcError } from "@/platform/ipc";
+import { isReportedLocalWriteFailure } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { actorFromEvent, causalActor, copyEventCause, eventCause, type DomainActor } from "@/platform/domain-actor";
 import { readingRuntime } from "@/domain/reading-runtime";
@@ -238,8 +238,8 @@ export function useReaderPanels(
     (error: unknown) => {
       if (errorCode(error) === "reader/superseded") return; // A newer user intent or retired reader owns the surface.
       log.warn("Reader panel change failed", error);
-      // Native KV failures already have one global localized write-failure toast.
-      if (!(error instanceof IpcError && error.command === "set_kv"))
+      // The device-local store reports its own refusals (LocalWriteFailureToasts).
+      if (!isReportedLocalWriteFailure(error))
         toast({ variant: "destructive", description: describeError(error).body });
     },
     [toast],

@@ -168,3 +168,18 @@ test("a refused rating goes back even when reading the book again fails too", as
   // Never five stars the store does not have.
   expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("3");
 });
+
+test("book information the store cannot read is an error with a retry, and the retry shows it", async () => {
+  storeBook(metadata("Ticknor and Fields"));
+  app.native.fail("library_get_book_metadata", "db/locked", "database is locked");
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+
+  const alert = await app.screen.findByRole("alert");
+  expect(alert.textContent).toContain("Couldn't read the book information");
+  expect(alert.textContent).not.toContain("database is locked");
+
+  storeBook(metadata("Ticknor and Fields"));
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+  await app.screen.findByText(/Ticknor and Fields/);
+  expect(app.screen.queryByRole("alert")).toBeNull();
+});

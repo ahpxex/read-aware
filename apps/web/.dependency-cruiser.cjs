@@ -74,6 +74,14 @@ module.exports = {
       from: { path: "^src/(domain|platform)/" },
       to: { path: npm("jotai/") },
     },
+    {
+      name: "relay-only-in-tests",
+      severity: "error",
+      comment:
+        "The relay (apps/relay) is deployed on its own and the app reaches it only over HTTP, through platform/sync/relay-client.ts. Its in-process harness is a devDependency for the sync suites (tests/helpers/sync-relay.ts), never app code.",
+      from: {},
+      to: { path: ["^\\.\\./relay/", ...npm("@read-aware/relay/")] },
+    },
   ],
   options: {
     exclude: { path: ["\\.(test|stories)\\.tsx?$", "(^|/)story-support/"] },

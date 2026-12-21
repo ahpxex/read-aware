@@ -13,11 +13,12 @@ import { encodeRecoveryKey, parseRecoveryKey } from "./recovery-key";
 import { RelayError } from "./relay-client";
 import { createSyncEngine, nextSyncDelayMs, type SyncCycleProgress, type SyncRelayApi } from "./sync-engine";
 
-import { engineFor, fakeDevice, fakeRelay, plain, TEST_KDF, testMasterKey as key } from "./sync-test-kit";
+import { anotherDevice, type RealRelay, realRelay } from "@tests/helpers/sync-relay";
+import { engineFor, fakeDevice, plain, TEST_KDF, testMasterKey as key } from "./sync-test-kit";
 
 describe("push", () => {
   test("drains the outbox in batches and acknowledges assigned seqs", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     for (let i = 1; i <= 5; i += 1) device.commitLocal(plain(`e${i}`, 1_000 + i, "device-a", "…"));
 
@@ -28,13 +29,13 @@ describe("push", () => {
   });
 
   test("a relay failure marks the batch failed and surfaces the error", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     device.commitLocal(plain("e1", 1_001, "device-a", "…"));
-    relay.failNextPush = true;
+    relay.network.inject("POST /v1/events", { kind: "status", status: 503 });
 
     await expect(engineFor(device, relay).pushOnce()).rejects.toThrow("relay 503");
-    expect(device.failed.get("e1")).toBe("relay 503");
+    expect(device.failed.get("e1")).toStartWith("relay 503");
     // The outbox still owns the event; the next pass retries it.
     expect(device.outbox.length).toBe(1);
     await engineFor(device, relay).pushOnce();
@@ -46,7 +47,7 @@ describe("push", () => {
     device.commitLocal(plain("e1", 1_001, "device-a", "…"));
     const engine = createSyncEngine({
       store: device.store,
-      relay: fakeRelay(),
+      relay: await realRelay(),
       masterKey: () => null,
       observe: () => {},
     });
@@ -57,7 +58,7 @@ describe("push", () => {
 
 describe("pull", () => {
   test("pages through the feed, observes clocks BEFORE applying, advances the cursor", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const producer = fakeDevice();
     for (let i = 1; i <= 5; i += 1) {
       producer.commitLocal(plain(`e${i}`, 2_000 + i, "device-b", `第${i}条`));
@@ -82,7 +83,7 @@ describe("pull", () => {
   });
 
   test("a backlog behind the frontier stages later pages and replays once at the end", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const producer = fakeDevice();
     // 7 events at batchSize 2 = 4 pages (2+2+2+1).
     for (let i = 1; i <= 7; i += 1) {
@@ -107,7 +108,7 @@ describe("pull", () => {
   });
 
   test("a replayed FINAL page never enters staging mode", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const producer = fakeDevice();
     producer.commitLocal(plain("e1", 2_001, "device-b", "唯一一条"));
     await engineFor(producer, relay).pushOnce();
@@ -123,7 +124,7 @@ describe("pull", () => {
   });
 
   test("the wrong key fails loudly instead of merging garbage", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const producer = fakeDevice();
     producer.commitLocal(plain("e1", 2_001, "device-b", "秘密"));
     await engineFor(producer, relay).pushOnce();
@@ -137,7 +138,7 @@ describe("pull", () => {
 
 describe("two devices through one relay", () => {
   test("converge on the same applied set regardless of who syncs first", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     a.commitLocal(plain("a1", 1_000, "device-a", "A 的高亮"));
@@ -158,7 +159,7 @@ describe("two devices through one relay", () => {
   });
 
   test("blobs ride the same relay: push from A, lazy fetch on B", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const bytes = new TextEncoder().encode("epub 字节内容");
@@ -177,7 +178,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a blob over one chunk uploads as sealed parts and downloads back whole", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     // 3 chunks at the test chunk size: 16 + 16 + 9 bytes of plaintext.
@@ -209,7 +210,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a corrupted part aborts the staged write and leaves no local blob", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const plain = new Uint8Array(40).fill(5);
@@ -237,7 +238,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a download that fails part-way resumes at the first part it lacks", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const file = new Uint8Array(64).map((_, i) => i);
@@ -269,7 +270,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a corrupted part is refetched on the next attempt, after the parts already verified", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const file = new Uint8Array(40).fill(7);
@@ -297,7 +298,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a download racing a re-upload gets the whole new file, never a mix", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const before = new Uint8Array(64).fill(1);
@@ -334,7 +335,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a download cut off under one version never resumes into the next", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     const before = new Uint8Array(64).fill(1);
@@ -366,7 +367,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a part lost under the version still committed fails the download instead of looping", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(3));
     await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce();
@@ -378,7 +379,7 @@ describe("two devices through one relay", () => {
   });
 
   test("an upload reads the file one part at a time", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     a.putLocalBlob("bookfile:big", new Uint8Array(41).fill(3));
     expect(await engineFor(a, relay, key, { blobChunkBytes: 16 }).syncBlobsOnce()).toBe(1);
@@ -408,7 +409,7 @@ describe("two devices through one relay", () => {
   }
 
   test("an upload cut off part-way resumes at the first part the relay lacks", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const file = new Uint8Array(64).map((_, i) => i);
     a.putLocalBlob("bookfile:big", file);
@@ -441,7 +442,7 @@ describe("two devices through one relay", () => {
   });
 
   test("parts that all landed before a lost commit are not sent again", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     let lose = true;
     const losing: SyncRelayApi = {
       ...relay,
@@ -464,7 +465,7 @@ describe("two devices through one relay", () => {
   });
 
   test("content replaced under the same key between attempts uploads again from part 0", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     a.putLocalBlob("bookfile:big", new Uint8Array(64).fill(1));
     const { flaky, sent } = droppingPart(relay, 2);
@@ -483,13 +484,21 @@ describe("two devices through one relay", () => {
   });
 
   test("a relay that cannot report staged parts gets the whole upload again", async () => {
-    const withoutStatus = () => {
-      const { stagedBlobParts: _staged, ...old } = fakeRelay();
+    const withoutStatus = async () => {
+      const { stagedBlobParts: _staged, ...old } = await realRelay();
       return old;
     };
     // An older relay answers the status query as a plain HEAD: no count.
-    const answeringPlainHead = () => ({ ...fakeRelay(), stagedBlobParts: async () => null });
-    for (const relay of [withoutStatus(), answeringPlainHead()]) {
+    const answeringPlainHead = async () => {
+      const relay = await realRelay();
+      relay.network.inject(
+        (route) => route.method === "HEAD" && route.url.searchParams.has("upload"),
+        { kind: "status", status: 200 },
+        Number.POSITIVE_INFINITY,
+      );
+      return relay;
+    };
+    for (const relay of [await withoutStatus(), await answeringPlainHead()]) {
       const a = fakeDevice();
       const file = new Uint8Array(64).map((_, i) => 255 - i);
       a.putLocalBlob("bookfile:big", file);
@@ -505,7 +514,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a file replaced while its parts upload is not committed; its new content goes next", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     a.putLocalBlob("bookfile:big", new Uint8Array(40).fill(1));
     let swapped = false;
@@ -531,24 +540,12 @@ describe("two devices through one relay", () => {
   });
 
   test("a quota refusal is retried once the account has room, covers first", async () => {
-    const relay = fakeRelay();
-    // A relay with a 100-byte cap that meters what it holds, like the real one.
-    let capBytes = 100;
-    const used = () => [...relay.shelf.values()].reduce((sum, b) => sum + b.length, 0);
-    const metered: SyncRelayApi = {
-      ...relay,
-      async putBlob(key, bytes) {
-        if (used() + bytes.length > capBytes) throw new RelayError(413, "account blob quota exceeded");
-        return relay.putBlob(key, bytes);
-      },
-      async blobQuota() {
-        return { usedBytes: used(), maxBytes: capBytes };
-      },
-    };
+    // A free plan with room for 100 sealed bytes.
+    const relay = await realRelay({ config: { maxAccountBlobBytes: 100 } });
     const a = fakeDevice();
     a.putLocalBlob("bookfile:b1", new Uint8Array(40)); // seals to 81
     a.putLocalBlob("cover:b1", new Uint8Array(10)); // seals to 51
-    const engine = engineFor(a, metered);
+    const engine = engineFor(a, relay);
     // Only the first fits; the rest are refused for room and leave the outbox.
     expect(await engine.syncOnce()).toMatchObject({ blobs: 1, uploadErrorCode: "sync/quota" });
     expect(a.blobStates.get("bookfile:b1")).toBe("synced");
@@ -557,7 +554,7 @@ describe("two devices through one relay", () => {
     expect(await engine.syncOnce()).toMatchObject({ blobs: 0, uploadErrorCode: "sync/quota" });
     expect(a.blobStates.get("cover:b1")).toBe("rejected: sync/quota");
     // The account grows (a tier bought): the cover goes back in and lands.
-    capBytes = 200;
+    await relay.setTier("sync");
     const restored = await engine.syncOnce();
     expect(restored.blobs).toBe(1);
     expect(restored.uploadErrorCode).toBeUndefined();
@@ -566,7 +563,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a refused part holds the import until commit, while another book reaches the peer", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     let full = true;
@@ -598,7 +595,7 @@ describe("two devices through one relay", () => {
     const receiver = engineFor(b, relay, key, { blobChunkBytes: 3 });
     expect(await sender.syncOnce()).toMatchObject({ pushed: 1, blobs: 1, uploadErrorCode: "sync/quota" });
     expect(await sender.syncOnce()).toMatchObject({ pushed: 0, uploadErrorCode: "sync/quota" });
-    expect(relay.snapshots.size).toBe(0);
+    expect(await relay.latestSnapshot(1)).toBeNull();
     expect(await receiver.pullOnce()).toBe(1);
     expect(b.applied.map((e) => e.id)).toEqual(["small"]);
     full = false;
@@ -611,7 +608,7 @@ describe("two devices through one relay", () => {
   });
 
   test("re-queueing is greedy against the headroom, covers before book files", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const quota: SyncRelayApi = {
       ...relay,
       async blobQuota() {
@@ -631,7 +628,7 @@ describe("two devices through one relay", () => {
   });
 
   test("only a refusal of the blob itself is terminal; 408 and 5xx stay queued, and none dams the queue", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const refusing: SyncRelayApi = {
       ...relay,
       async putBlob(key, bytes) {
@@ -662,7 +659,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a rate-limited blob upload stays queued and the cycle fails with the relay's Retry-After", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     let limited = true;
     const throttled: SyncRelayApi = {
       ...relay,
@@ -692,7 +689,7 @@ describe("two devices through one relay", () => {
   });
 
   test("an expired session during a blob upload keeps the blob queued and surfaces the 401", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const signedOut: SyncRelayApi = {
       ...relay,
       async putBlobPart() {
@@ -710,7 +707,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a commit that finds staged parts gone uploads the file again instead of rejecting it", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     let swept = true;
     const sweeping: SyncRelayApi = {
       ...relay,
@@ -732,7 +729,7 @@ describe("two devices through one relay", () => {
   });
 
   test("a relay's stable 413 code decides quota versus size, whatever the wording", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const refusing: SyncRelayApi = {
       ...relay,
       async putBlob(key) {
@@ -926,7 +923,7 @@ describe("retry pacing", () => {
 
 describe("verification (the `unverified` bookkeeping) — never re-upload to find out", () => {
   test("a pull settles push bookkeeping from the seqs it carries", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     const event = plain("e1", 2_001, "device-a", "一条");
     device.commitLocal(event);
@@ -942,7 +939,7 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
   });
 
   test("an account adoption verifies by id and HEAD; only what is truly absent is pushed", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     for (let i = 1; i <= 5; i += 1) device.commitLocal(plain(`e${i}`, 2_000 + i, "device-a", `第${i}条`));
     device.putLocalBlob("bookfile:b1", new Uint8Array(100));
@@ -954,16 +951,18 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
     // Something the relay never got, and a blob whose remote copy is torn.
     device.commitLocal(plain("e6", 2_006, "device-a", "第6条"));
     device.putLocalBlob("bookfile:b3", new Uint8Array(10));
-    relay.shelf.set("bookfile:b1", new Uint8Array(7));
+    relay.shelf.corrupt("bookfile:b1", new Uint8Array(7));
 
     device.adoptOtherAccount();
     expect(device.unverified.size).toBe(6);
     expect(device.unverifiedBlobs.size).toBe(3);
 
+    const before = relay.network.log.length;
     const settled = await engine.verifyOnce();
     expect(settled).toBe(9);
-    expect(relay.calls.have).toBe(1);
-    expect(relay.calls.head).toBe(3);
+    const asked = relay.network.log.slice(before);
+    expect(asked.filter((x) => x.method === "POST" && x.path === "/v1/events/have")).toHaveLength(1);
+    expect(asked.filter((x) => x.method === "HEAD")).toHaveLength(3);
     expect(device.unverified.size).toBe(0);
     expect(device.unverifiedBlobs.size).toBe(0);
     // Exactly e6 owes a push; b1 (size mismatch) and b3 (absent) owe an
@@ -978,7 +977,7 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
   });
 
   test("a backend without have/HEAD settles pessimistically: everything unverified is pushed", async () => {
-    const full = fakeRelay();
+    const full = await realRelay();
     const { haveEvents: _h, headBlob: _b, ...relay } = full;
     const device = fakeDevice();
     device.commitLocal(plain("e1", 2_001, "device-a", "一条"));
@@ -987,14 +986,15 @@ describe("verification (the `unverified` bookkeeping) — never re-upload to fin
     await engine.pushOnce();
     await engine.syncBlobsOnce();
     device.adoptOtherAccount();
+    const before = full.network.log.length;
     await engine.verifyOnce();
     expect(device.outbox.map((e) => e.id)).toEqual(["e1"]);
     expect([...device.blobOutbox]).toEqual(["bookfile:b1"]);
-    expect(full.calls.have + full.calls.head).toBe(0);
+    expect(full.network.log.slice(before)).toEqual([]);
   });
 
   test("the cycle verifies before anything else moves", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     device.commitLocal(plain("e1", 2_001, "device-a", "一条"));
     const engine = engineFor(device, relay);
@@ -1040,7 +1040,7 @@ describe("events larger than one relay record", () => {
   }
 
   test("sync whole, and never hold back the events after them", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = fakeDevice();
     const b = fakeDevice();
     a.commitLocal(plain("a1", 1_001, "device-a", "前"));
@@ -1058,7 +1058,7 @@ describe("events larger than one relay record", () => {
   });
 
   test("one event the relay keeps refusing stays queued while every other one leaves", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const picky: SyncRelayApi = {
       ...relay,
       async pushEvents(events) {
@@ -1085,7 +1085,7 @@ describe("events larger than one relay record", () => {
   });
 
   test("a large event the account has no room for waits for room, without holding back the rest", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     let room = false;
     const full: SyncRelayApi = {
       ...relay,
@@ -1110,7 +1110,7 @@ describe("events larger than one relay record", () => {
   });
 
   test("a large event refused by the reading-data ceiling reports that ceiling, not the file storage", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const full: SyncRelayApi = {
       ...relay,
       async putBlob(key, bytes) {
@@ -1129,7 +1129,7 @@ describe("events larger than one relay record", () => {
   });
 
   test("an event whose body passes the protocol's cap stays queued without uploading a byte", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const uploads: string[] = [];
     const watched: SyncRelayApi = {
       ...relay,
@@ -1163,7 +1163,7 @@ describe("events larger than one relay record", () => {
   });
 
   test("a backfilled page resolves its large events too", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const p = fakeDevice();
     p.commitLocal(bigReply("big", 2_001));
     for (let i = 2; i <= 3; i += 1) p.commitLocal(plain(`e${i}`, 2_000 + i, "device-p", "…"));
@@ -1181,7 +1181,7 @@ describe("events larger than one relay record", () => {
 describe("a cycle after a long gap", () => {
   /** B's backlog on the relay, then A's own edits waiting to leave. */
   async function longGap(pages: number) {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const b = fakeDevice();
     for (let i = 1; i <= pages * 2; i += 1) b.commitLocal(plain(`b${i}`, 1_000 + i, "device-b", `B 的第${i}条`));
     await engineFor(b, relay).pushOnce();
@@ -1235,12 +1235,12 @@ describe("a cycle after a long gap", () => {
       },
     };
     await expect(engineFor(a, signedOut).syncOnce()).rejects.toMatchObject({ status: 401 });
-    expect(relay.calls.pull).toBe(0);
+    expect(relay.network.exchanges("GET /v1/events?")).toHaveLength(0);
   });
 });
 
 describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
-  async function publisher(relay: ReturnType<typeof fakeRelay>, n = 7) {
+  async function publisher(relay: RealRelay, n = 7) {
     const device = fakeDevice();
     for (let i = 1; i <= n; i += 1) device.commitLocal(plain(`e${i}`, 2_000 + i, "device-p", `第${i}条`));
     const engine = engineFor(device, relay, undefined, {
@@ -1254,11 +1254,11 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   }
 
   test("publishing requires a mailbox-exact log and lands the blob + metadata", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device, cut } = await publisher(relay);
     expect(cut.published).toBe(true);
-    const meta = relay.snapshots.get(1);
-    expect(meta).toMatchObject({ frontierSeq: 7, schemaVersion: 1, deviceId: "device-fake" });
+    const meta = await relay.latestSnapshot(1);
+    expect(meta).toMatchObject({ frontierSeq: 7, schemaVersion: 1 });
     expect(relay.shelf.has(meta!.blobKey)).toBe(true);
     expect(device.checkpoints.find((c) => c.origin === "publish")?.published).toBe(true);
 
@@ -1274,11 +1274,11 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
       checkpointPublish: { minEvents: 1, everyEvents: 1, retryMs: 0 },
     }).checkpointOnce();
     expect(refused.published).toBe(false);
-    expect(relay.snapshots.get(1)?.frontierSeq).toBe(7);
+    expect((await relay.latestSnapshot(1))?.frontierSeq).toBe(7);
   });
 
   test("a fresh device restores the snapshot, syncs the tail, and backfills the log", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device: p, engine: pEngine } = await publisher(relay);
     // The tail: one more event after the snapshot was cut.
     p.commitLocal(plain("e8", 2_008, "device-p", "第8条"));
@@ -1286,7 +1286,8 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
 
     const fresh = fakeDevice();
     const engine = engineFor(fresh, relay);
-    const pullsBefore = relay.calls.pull;
+    const pulls = () => relay.network.exchanges("GET /v1/events?").length;
+    const pullsBefore = pulls();
     const outcome = await engine.syncOnce();
     expect(outcome.bootstrapped).toBe(true);
     // The shelf was complete after the restore; the tail came through the
@@ -1301,11 +1302,11 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
     for (let i = 1; i <= 8; i += 1) expect(fresh.remoteIds.get(`e${i}`)).toBe(i);
     // The tail pull from the frontier + backfill pages: never the whole
     // mailbox through the merge path.
-    expect(relay.calls.pull - pullsBefore).toBeLessThanOrEqual(6);
+    expect(pulls() - pullsBefore).toBeLessThanOrEqual(6);
   });
 
   test("backfill is sliced per cycle and resumes from its cursor", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     await publisher(relay, 9);
     const fresh = fakeDevice();
     const engine = engineFor(fresh, relay);
@@ -1321,7 +1322,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   });
 
   test("unconfirmed local writes ride on top of the snapshot; confirmed history skips it", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     await publisher(relay);
     // A fresh device that already changed a preference before connecting.
     const fresh = fakeDevice();
@@ -1346,7 +1347,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   });
 
   test("a checkpoint upload the relay refuses for room does not fail the cycle", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const full: SyncRelayApi = {
       ...relay,
       async putBlob(key, bytes) {
@@ -1365,7 +1366,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
     // shelf's covers and events must not die on an optional upload.
     const cut = await engine.checkpointOnce();
     expect(cut.published).toBe(false);
-    expect(relay.snapshots.size).toBe(0);
+    expect(await relay.latestSnapshot(1)).toBeNull();
     expect(device.checkpoints.find((c) => c.origin === "publish")?.published).toBe(false);
     // A whole cycle over the same relay completes too.
     const outcome = await engine.syncOnce();
@@ -1385,52 +1386,49 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   });
 
   test("a publish that loses the race to a fresher snapshot deletes its redundant upload", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device } = await publisher(relay);
     device.commitLocal(plain("e8", 2_008, "device-p", "第8条"));
-    // The race: our "is it due?" read sees a stale snapshot, but by the time
-    // the PUT lands another device has published further ahead.
-    relay.snapshots.set(1, {
-      blobKey: "snapshot:v1:device-other:99",
-      frontierSeq: 99,
-      schemaVersion: 1,
-      byteSize: 1,
-      deviceId: "device-other",
-      createdAt: "x",
-    });
-    const racy = {
-      ...relay,
-      latestSnapshot: async () => ({ ...relay.snapshots.get(1)!, frontierSeq: 0 }),
-    };
-    const e = engineFor(device, racy, undefined, {
+    const e = engineFor(device, relay, undefined, {
       checkpointPublish: { minEvents: 1, everyEvents: 1, retryMs: 0 },
     });
     await e.pushOnce();
     await e.pullOnce();
-    const attempt = await e.checkpointOnce();
+    // The race: our "is it due?" read sees the old snapshot, but by the time
+    // the PUT lands another device has published further ahead.
+    const other = fakeDevice();
+    other.commitLocal(plain("e9", 2_009, "device-o", "第9条"));
+    const otherEngine = engineFor(other, await anotherDevice(relay), undefined, {
+      checkpointPublish: { minEvents: 1, everyEvents: 1, retryMs: 0 },
+    });
+    await otherEngine.pushOnce();
+    await otherEngine.pullOnce();
+    expect((await otherEngine.checkpointOnce()).published).toBe(true);
+    const theirs = await relay.latestSnapshot(1);
+    expect(theirs?.frontierSeq).toBe(9);
+    const racy = { ...relay, latestSnapshot: async () => ({ ...theirs!, frontierSeq: 0 }) };
+    const attempt = await engineFor(device, racy, undefined, {
+      checkpointPublish: { minEvents: 1, everyEvents: 1, retryMs: 0 },
+    }).checkpointOnce();
     expect(attempt.published).toBe(false);
     const ours = device.checkpoints.filter((c) => c.origin === "publish").pop()!;
     expect(ours.published).toBe(false);
+    expect(ours.blobKey).not.toBe(theirs?.blobKey);
     expect(relay.shelf.has(ours.blobKey)).toBe(false);
-    expect(relay.snapshots.get(1)?.frontierSeq).toBe(99);
+    expect(await relay.latestSnapshot(1)).toEqual(theirs);
   });
 });
 
 describe("a relay that predates the verification/snapshot endpoints", () => {
   test("404/405 answers degrade to the pessimistic path instead of failing the cycle", async () => {
-    const full = fakeRelay();
-    const older: SyncRelayApi = {
-      ...full,
-      async haveEvents() {
-        throw Object.assign(new Error("relay 404: no such route"), { status: 404 });
-      },
-      async headBlob() {
-        throw Object.assign(new Error("relay 405: method not allowed"), { status: 405 });
-      },
-      async latestSnapshot() {
-        throw Object.assign(new Error("relay 404: no such route"), { status: 404 });
-      },
-    };
+    const older = await realRelay();
+    // What a relay without the routes answers them with.
+    const always = Number.POSITIVE_INFINITY;
+    older.network
+      .inject("POST /v1/events/have", { kind: "status", status: 404 }, always)
+      .inject("HEAD /v1/blobs/", { kind: "status", status: 405 }, always)
+      .inject("GET /v1/snapshots", { kind: "status", status: 404 }, always)
+      .inject("PUT /v1/snapshots", { kind: "status", status: 404 }, always);
     const device = fakeDevice();
     device.commitLocal(plain("e1", 2_001, "device-a", "一条"));
     device.putLocalBlob("bookfile:b1", new Uint8Array(4));
@@ -1444,24 +1442,24 @@ describe("a relay that predates the verification/snapshot endpoints", () => {
     expect(outcome.verified).toBe(2);
     expect(outcome.bootstrapped).toBe(false);
     expect(device.unverified.size + device.unverifiedBlobs.size).toBe(0);
-    expect(full.count()).toBe(1);
-    expect(full.snapshots.size).toBe(0);
+    expect(older.count()).toBe(1);
+    expect(older.network.exchanges("PUT /v1/snapshots")).toEqual([]);
   });
 });
 
 describe("checkpoint publish pacing", () => {
   test("a cycle that pushed does not publish; the next pull-only cycle does", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     for (let i = 1; i <= 3; i += 1) device.commitLocal(plain(`e${i}`, 2_000 + i, "device-a", `第${i}条`));
     const engine = engineFor(device, relay, undefined, { checkpointPublish: { minEvents: 1, retryMs: 60_000 } });
     const first = await engine.syncOnce();
     expect(first.pushed).toBe(3);
-    expect(relay.snapshots.size).toBe(0);
+    expect(await relay.latestSnapshot(1)).toBeNull();
     // Nothing to push now: the pull settles the cursor and the publish lands,
     // even though the retry window has not elapsed (no attempt was made).
     const second = await engine.syncOnce();
     expect(second.pushed).toBe(0);
-    expect(relay.snapshots.get(1)?.frontierSeq).toBe(3);
+    expect((await relay.latestSnapshot(1))?.frontierSeq).toBe(3);
   });
 });

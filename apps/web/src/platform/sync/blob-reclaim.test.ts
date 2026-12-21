@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { RelayError } from "./relay-client";
 import type { SyncRelayApi } from "./sync-engine";
-import { engineFor, fakeDevice, fakeRelay, plain, testMasterKey } from "./sync-test-kit";
+import { type RealRelay, realRelay } from "@tests/helpers/sync-relay";
+import { engineFor, fakeDevice, plain, testMasterKey } from "./sync-test-kit";
 import { sealEvent } from "../sync-envelope";
 
 /** A device that imported `key`, uploaded it, and confirmed its events. */
-async function deviceHolding(relay: ReturnType<typeof fakeRelay>, key: string, deviceId: string) {
+/** The keys the relay's deletion feed announces, in feed order. */
+async function announced(relay: RealRelay): Promise<string[]> {
+  return (await relay.blobDeletionsAfter(0, 500)).keys;
+}
+
+async function deviceHolding(relay: RealRelay, key: string, deviceId: string) {
   const device = fakeDevice();
   device.controls.deviceId = deviceId;
   device.putLocalBlob(key, new Uint8Array(40));
@@ -18,7 +24,7 @@ async function deviceHolding(relay: ReturnType<typeof fakeRelay>, key: string, d
 
 describe("relay space is reclaimed once nothing references a blob", () => {
   test("a book removed on this device has its file deleted from the relay", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device, engine } = await deviceHolding(relay, "bookfile:b1", "device-a");
     expect(relay.shelf.has("bookfile:b1")).toBe(true);
 
@@ -33,29 +39,16 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     await engine.syncOnce();
     expect(relay.shelf.has("bookfile:b1")).toBe(false);
     expect(device.releasedKeys.size).toBe(0);
-    expect(relay.deletions.map((d) => d.key)).toEqual(["bookfile:b1"]);
+    expect(await announced(relay)).toEqual(["bookfile:b1"]);
   });
 
   test("freed room lets a quota-refused upload through on a later cycle", async () => {
-    const relay = fakeRelay();
-    const capBytes = 100;
-    const used = () => [...relay.shelf.values()].reduce((sum, b) => sum + b.length, 0);
-    const metered: SyncRelayApi = {
-      ...relay,
-      async putBlob(key, bytes) {
-        if (used() + bytes.length > capBytes) {
-          throw new RelayError(413, "account blob quota exceeded", "relay/blob-quota-exceeded");
-        }
-        return relay.putBlob(key, bytes);
-      },
-      async blobQuota() {
-        return { usedBytes: used(), maxBytes: capBytes };
-      },
-    };
+    // Room for one sealed 40-byte file (81 bytes), not two.
+    const relay = await realRelay({ config: { maxAccountBlobBytes: 100 } });
     const device = fakeDevice();
-    device.putLocalBlob("bookfile:old", new Uint8Array(40)); // seals to 81
+    device.putLocalBlob("bookfile:old", new Uint8Array(40));
     device.reference("bookfile:old");
-    const engine = engineFor(device, metered);
+    const engine = engineFor(device, relay);
     await engine.syncOnce();
     device.putLocalBlob("bookfile:new", new Uint8Array(40));
     device.reference("bookfile:new");
@@ -72,7 +65,7 @@ describe("relay space is reclaimed once nothing references a blob", () => {
   });
 
   test("a key the projections name again is never deleted, and leaves the queue", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device, engine } = await deviceHolding(relay, "userfont:abc", "device-a");
     device.releaseBlob("userfont:abc");
     // A pulled re-import names the same content-addressed key again.
@@ -80,11 +73,11 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     await engine.syncOnce();
     expect(relay.shelf.has("userfont:abc")).toBe(true);
     expect(device.releasedKeys.size).toBe(0);
-    expect(relay.deletions).toEqual([]);
+    expect(await announced(relay)).toEqual([]);
   });
 
   test("an event another device pushed after our pull stops the delete until we have seen it", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device } = await deviceHolding(relay, "userfont:abc", "device-a");
     device.releaseBlob("userfont:abc");
     let raced = false;
@@ -113,7 +106,7 @@ describe("relay space is reclaimed once nothing references a blob", () => {
   });
 
   test("a device that still uses a deleted key uploads it again", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = await deviceHolding(relay, "userfont:abc", "device-a");
     // Device B holds the same font, confirmed on the relay, and keeps using it
     // (it re-imported the font before A's removal reached it).
@@ -136,11 +129,11 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     await bEngine.syncOnce();
     expect(b.blobStates.get("userfont:abc")).toBe("synced");
     expect(relay.shelf.has("userfont:abc")).toBe(true);
-    expect(b.blobDeletionsCursorValue()).toBe(1);
+    expect(b.blobDeletionsCursorValue()).toBe((await relay.blobDeletionsAfter(0, 500)).next);
   });
 
   test("a device that no longer uses a deleted key forgets the relay copy without uploading", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const a = await deviceHolding(relay, "bookfile:b1", "device-a");
     const b = fakeDevice();
     b.controls.deviceId = "device-b";
@@ -159,7 +152,9 @@ describe("relay space is reclaimed once nothing references a blob", () => {
   });
 
   test("a device the capped feed pruned past asks again about every blob it believes held", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
+    // A feed that keeps one row: the next deletion prunes the one before.
+    relay.harness.capBlobDeletions(1);
     const a = await deviceHolding(relay, "userfont:abc", "device-a");
     const b = fakeDevice();
     b.controls.deviceId = "device-b";
@@ -169,17 +164,25 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     await bEngine.syncOnce();
     a.device.releaseBlob("userfont:abc");
     await a.engine.syncOnce();
-    // The deletion's row is gone from the feed before B reads it.
-    relay.pruneDeletions(1);
+    // The deletion's row is gone from the feed before B reads it: A removes
+    // another file, and the capped feed drops the older row.
+    a.device.putLocalBlob("bookfile:other", new Uint8Array(40));
+    a.device.reference("bookfile:other");
+    await a.engine.syncOnce();
+    a.device.releaseBlob("bookfile:other");
+    await a.engine.syncOnce();
+    const feed = await relay.blobDeletionsAfter(0, 500);
+    expect(feed.keys).toEqual(["bookfile:other"]);
+    expect(feed.prunedThrough).toBeGreaterThan(0);
     await bEngine.syncOnce();
     expect(b.unverifiedBlobs.has("userfont:abc")).toBe(true);
-    expect(b.blobDeletionsCursorValue()).toBe(1);
+    expect(b.blobDeletionsCursorValue()).toBe(feed.next);
     await bEngine.syncOnce();
     expect(relay.shelf.has("userfont:abc")).toBe(true);
   });
 
   test("nothing is deleted while this device has events to push or a log to backfill", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device, engine } = await deviceHolding(relay, "bookfile:b1", "device-a");
     device.releaseBlob("bookfile:b1");
     // An event the relay refuses stays in the outbox: the removal is not out yet.
@@ -199,7 +202,7 @@ describe("relay space is reclaimed once nothing references a blob", () => {
   });
 
   test("a relay without the deletion feed is never asked to delete", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device } = await deviceHolding(relay, "bookfile:b1", "device-a");
     device.releaseBlob("bookfile:b1");
     const older: SyncRelayApi = {
@@ -215,7 +218,7 @@ describe("relay space is reclaimed once nothing references a blob", () => {
   });
 
   test("a failed delete leaves the intent queued and does not fail the cycle", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const { device } = await deviceHolding(relay, "bookfile:b1", "device-a");
     device.releaseBlob("bookfile:b1");
     const flaky: SyncRelayApi = {

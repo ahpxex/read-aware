@@ -20,8 +20,9 @@
  * they publish key material, push sealed events and sign devices out through
  * the relay's HTTP API, as another ReadAware install would.
  */
-import type { AccountDevice, SyncKeyMaterial } from "@read-aware/core";
-import { login, makeRelay } from "../../../relay/test/harness";
+import type { AccountDevice, RelayErrorCode, SyncKeyMaterial, SyncTier } from "@read-aware/core";
+import { login, makeRelay } from "@read-aware/relay/test-harness";
+import { createRelayClient, RelayTimeoutError, type RelayTimeouts } from "@/platform/sync/relay-client";
 import { DEFAULT_RELAY_URL } from "@/platform/sync/relay-url";
 import {
   deriveMasterKey,
@@ -332,3 +333,263 @@ export function installRelay(config: Parameters<typeof makeRelay>[0] = {}): Test
 
 /** The base64 the app keeps a master key as (`sync.master-key`). */
 export const masterKeyBase64 = toBase64;
+
+// ── One device's relay client, for the engine suites ──────────────────────────
+
+/**
+ * The first-party relay, in process, for the web sync suites: its real router,
+ * mailbox SQL and account store (apps/relay/test/harness.ts, the same harness
+ * the relay's own suite runs on), behind a `fetch` the app's own relay client
+ * (`platform/sync/relay-client.ts`) talks to. A suite that syncs through it
+ * exercises the protocol as deployed — status codes, error codes, headers,
+ * idempotency, versioned blob parts, quotas, the deletion feed — instead of a
+ * stand-in written from the same assumptions as the engine.
+ *
+ * Between the client and the relay sits a `FaultyNetwork`: what a real
+ * network and a real server do to an exchange that the relay's code cannot be
+ * asked to do (a response lost after the server committed, a request that
+ * never arrives, a deadline that passes, a truncated body, a 5xx burst, an
+ * old response replayed). Faults are injected per route, so a test names
+ * exactly which exchange goes wrong.
+ *
+ * Only R2 is a Map inside the harness; `relay.shelf` reaches it, for a test
+ * that inspects what is stored or injects a storage fault (an object lost or
+ * corrupted at rest).
+ */
+
+export const RELAY_URL = "https://relay.test";
+/** The operator secret the in-process relay accepts on its admin routes. */
+const ADMIN_TOKEN = "relay-suite-admin-token";
+
+export type RelayHarness = ReturnType<typeof makeRelay>;
+export type RelayHarnessConfig = Parameters<typeof makeRelay>[0];
+
+/** `fetch` onto the relay's handler, as the Worker runtime would call it. */
+export function relayFetch(harness: RelayHarness): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) =>
+    harness.handle(new Request(input, init))) as typeof fetch;
+}
+
+/** A device signed in to `email`'s account (the magic-link round trip, echoed). */
+export async function signIn(
+  harness: RelayHarness,
+  email: string,
+  device?: { name: string | null; platform: string },
+): Promise<{ session: string; accountId: string; sessionId: string }> {
+  const signed = await login(harness.handle, email, device);
+  // The device list names each session by its public id; a test that signs a
+  // device out needs it.
+  const listed = await harness.handle(
+    new Request(`${RELAY_URL}/v1/devices`, { headers: { authorization: `Bearer ${signed.session}` } }),
+  );
+  const { devices } = (await listed.json()) as { devices: Array<{ id: string; current: boolean }> };
+  const current = devices.find((entry) => entry.current);
+  if (!current) throw new Error("the relay listed no current device for a fresh session");
+  return { session: signed.session, accountId: signed.accountId, sessionId: current.id };
+}
+
+// ── Faults between the client and the relay ──────────────────────────────────
+
+export type NetworkFault =
+  /** The request never reaches the relay; the client sees a dropped connection. */
+  | { kind: "drop" }
+  /** The relay handles the request (and commits it); the response is lost. */
+  | { kind: "lose-response" }
+  /** The relay handles it; the client's own deadline passes before any answer. */
+  | { kind: "timeout" }
+  /** A server or proxy answers instead of the relay (5xx, 429), uncommitted. */
+  | { kind: "status"; status: number; code?: RelayErrorCode; retryAfterSeconds?: number }
+  /** The relay handles it; the body arrives cut off halfway. */
+  | { kind: "truncate" }
+  /** The last response to the same URL is delivered again instead (a GET answered twice). */
+  | { kind: "replay" };
+
+type Route = { method: string; path: string; url: URL };
+type FaultRule = { matches: (route: Route) => boolean; fault: NetworkFault; remaining: number };
+
+export type ExchangeRecord = {
+  method: string;
+  path: string;
+  /** What happened: the relay's status, or the fault that intervened. */
+  outcome: number | NetworkFault["kind"];
+};
+
+const ROUTE_ERROR_BODY = (status: number, code?: RelayErrorCode) =>
+  JSON.stringify({ error: `injected ${status}`, ...(code ? { code } : {}) });
+
+/** A copy of a response whose body can be read again (the original is consumed). */
+async function snapshotResponse(response: Response): Promise<{ status: number; headers: Headers; body: Uint8Array }> {
+  return {
+    status: response.status,
+    headers: new Headers(response.headers),
+    body: new Uint8Array(await response.arrayBuffer()),
+  };
+}
+
+const rebuild = (copy: { status: number; headers: Headers; body: Uint8Array }, body = copy.body) =>
+  new Response(copy.status === 204 || copy.status === 304 ? null : body.slice(), {
+    status: copy.status,
+    headers: copy.headers,
+  });
+
+/**
+ * The wire between one client and the relay. Without injected faults it is a
+ * plain in-process call. `inject(match, fault, times)` makes the next `times`
+ * exchanges whose method and path match go wrong in the given way; `log`
+ * records every exchange and how it ended.
+ */
+export class FaultyNetwork {
+  readonly log: ExchangeRecord[] = [];
+  private readonly rules: FaultRule[] = [];
+  private readonly lastResponses = new Map<string, { status: number; headers: Headers; body: Uint8Array }>();
+
+  constructor(private readonly upstream: typeof fetch) {}
+
+  /** `match` is "METHOD /path-prefix" ("POST /v1/events"), or a predicate. */
+  inject(match: string | ((route: Route) => boolean), fault: NetworkFault, times = 1): this {
+    const matches =
+      typeof match === "function"
+        ? match
+        : (() => {
+            const [method, prefix] = match.split(" ");
+            return (route: Route) => route.method === method && route.path.startsWith(prefix);
+          })();
+    this.rules.push({ matches, fault, remaining: times });
+    return this;
+  }
+
+  /** Drop every rule not yet spent. */
+  heal(): void {
+    this.rules.length = 0;
+  }
+
+  /** Exchanges whose method and path match, in order. */
+  exchanges(match: string): ExchangeRecord[] {
+    const [method, prefix] = match.split(" ");
+    return this.log.filter((entry) => entry.method === method && entry.path.startsWith(prefix));
+  }
+
+  readonly fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const route: Route = { method: request.method, path: url.pathname, url };
+    const rule = this.rules.find((candidate) => candidate.remaining > 0 && candidate.matches(route));
+    if (rule) rule.remaining -= 1;
+    const fault = rule?.fault;
+    const record = (outcome: ExchangeRecord["outcome"]) =>
+      this.log.push({ method: request.method, path: url.pathname + url.search, outcome });
+    const urlKey = `${request.method} ${url.pathname}${url.search}`;
+
+    if (fault?.kind === "drop") {
+      record("drop");
+      throw new TypeError("network connection lost before the request was sent");
+    }
+    if (fault?.kind === "status") {
+      record("status");
+      const headers: Record<string, string> = { "content-type": "application/json" };
+      if (fault.retryAfterSeconds !== undefined) headers["retry-after"] = String(fault.retryAfterSeconds);
+      return new Response(ROUTE_ERROR_BODY(fault.status, fault.code), { status: fault.status, headers });
+    }
+    if (fault?.kind === "replay") {
+      const previous = this.lastResponses.get(urlKey);
+      if (previous) {
+        record("replay");
+        return rebuild(previous);
+      }
+    }
+
+    const response = await this.upstream(request);
+    const copy = await snapshotResponse(response);
+    if (request.method === "GET" && copy.status >= 200 && copy.status < 300) this.lastResponses.set(urlKey, copy);
+
+    if (fault?.kind === "lose-response") {
+      record("lose-response");
+      throw new TypeError("network connection lost before the response arrived");
+    }
+    if (fault?.kind === "timeout") {
+      record("timeout");
+      // What the relay client throws when its own deadline passes: the same
+      // error, so the caller cannot tell the two apart (relay-client.ts).
+      throw new RelayTimeoutError(request.method, url.pathname, "response", 30_000);
+    }
+    if (fault?.kind === "truncate") {
+      record("truncate");
+      return rebuild(copy, copy.body.slice(0, Math.floor(copy.body.length / 2)));
+    }
+    record(copy.status);
+    return rebuild(copy);
+  }) as typeof fetch;
+}
+
+// ── One account on an in-process relay, as the engine's relay port ───────────
+
+export type RealRelayOptions = {
+  config?: RelayHarnessConfig;
+  /** Reuse a relay (another device of the same or another account). */
+  harness?: RelayHarness;
+  email?: string;
+  timeouts?: Partial<RelayTimeouts>;
+};
+
+/**
+ * A signed-in device's relay client against an in-process relay, with the
+ * network between them and the account's state to inspect. It IS the
+ * engine's relay port: the client the scheduler builds (`syncRelayClient`).
+ */
+export async function realRelay(options: RealRelayOptions = {}) {
+  const harness = options.harness ?? makeRelay({ adminToken: ADMIN_TOKEN, ...options.config });
+  const email = options.email ?? "reader@example.com";
+  const signed = await signIn(harness, email);
+  let session: string | null = signed.session;
+  const network = new FaultyNetwork(relayFetch(harness));
+  const client = createRelayClient({
+    baseUrl: RELAY_URL,
+    session: () => session,
+    fetchFn: network.fetch,
+    timeouts: options.timeouts,
+  });
+  return Object.assign(client, {
+    harness,
+    network,
+    email,
+    accountId: signed.accountId,
+    sessionId: signed.sessionId,
+    /** Events the account's mailbox holds. */
+    count: () => harness.mailboxCount(signed.accountId),
+    /** The account's stored objects (see RelayHarness.shelf). */
+    shelf: harness.shelf(signed.accountId),
+    /** Sign this device's session out on the relay: its next request answers 401. */
+    async signOut() {
+      const response = await harness.handle(
+        new Request(`${RELAY_URL}/v1/auth/logout`, {
+          method: "POST",
+          body: "{}",
+          headers: { authorization: `Bearer ${session}` },
+        }),
+      );
+      if (!response.ok) throw new Error(`sign-out answered ${response.status}`);
+    },
+    /** Move the account to another plan (`POST /v1/admin/tier`, as billing does). */
+    async setTier(tier: SyncTier) {
+      const response = await harness.handle(
+        new Request(`${RELAY_URL}/v1/admin/tier`, {
+          method: "POST",
+          body: JSON.stringify({ email, tier }),
+          headers: { authorization: `Bearer ${ADMIN_TOKEN}`, "content-type": "application/json" },
+        }),
+      );
+      if (!response.ok) throw new Error(`the tier change answered ${response.status}`);
+    },
+    /** Sign in again (the user reconnects): a fresh session for the same account. */
+    async signInAgain() {
+      session = (await signIn(harness, email)).session;
+    },
+  });
+}
+
+export type RealRelay = Awaited<ReturnType<typeof realRelay>>;
+
+/** Another device of the same account on the same relay. */
+export function anotherDevice(relay: RealRelay, options: Omit<RealRelayOptions, "harness" | "email"> = {}) {
+  return realRelay({ ...options, harness: relay.harness, email: relay.email });
+}

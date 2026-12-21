@@ -9,7 +9,7 @@ export { readBookImage } from "./lib/book-images";
 // The reader leases a book's prepared content like every other consumer.
 export { acquireBookContent, BookSourceMissingError } from "./lib/book-content-source";
 export type { BookContent, BookContentLease } from "./lib/book-content-source";
-export type { BookMetadataPatch, LibraryBook, LibraryBookRow, ReaderProgress } from "./lib/library-types";
+export type { BookMetadataPatch, Collection, LibraryBook, LibraryBookRow, ReaderProgress } from "./lib/library-types";
 // An open reader reads its book's stored position again to tell a newer place
 // synced from another device from its own, ordering places as the shelf does.
 export { getBookRecord } from "./lib/library-db";

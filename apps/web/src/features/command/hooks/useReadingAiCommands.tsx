@@ -9,7 +9,8 @@ export function useReadingAiCommands(active: boolean): CommandItem[] {
     { t } = useTranslation("settings");
   return useMemo(
     () =>
-      controls.actions.map((action) => {
+      // Like the reading history's, these act on the open book: without one they are not offered.
+      (controls.ready ? controls.actions : []).map((action) => {
         const Icon = READING_AI_ICONS[action];
         return {
           id: `reading-ai:${action}`,

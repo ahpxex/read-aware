@@ -16,6 +16,8 @@ export function useReadingAiControls(active: boolean, selectionId?: string | nul
   useEffect(() => (active ? readingRuntime.observe(setSession) : undefined), [active]);
   return useMemo(
     () => ({
+      /** A book is open and ready to be asked about. */
+      ready: session.status === "ready",
       actions: READING_AI_ACTIONS.filter((action) => preferences.features[action] === true),
       disabled: (action: ReadingAiAction) =>
         session.status !== "ready" ||

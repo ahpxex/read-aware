@@ -121,6 +121,11 @@ const PUBLISH_MIN_EVENTS = 200;
 /** Attempts are throttled per process: preconditions (unconfirmed events)
  *  can persist for a while and must not spam a cut per cycle. */
 const PUBLISH_RETRY_MS = 30 * 60_000;
+/** How often a backend that cannot report the account's room (a plugin
+ *  transport: WebDAV answers 507 when its disk is full) is asked again, with
+ *  one quota-refused file, whether it has room now. Per process: a restart
+ *  asks at once. */
+const QUOTA_PROBE_MS = 30 * 60_000;
 
 const log = createLogger("sync");
 
@@ -435,6 +440,8 @@ export type SyncEngineOptions = {
   blobChunkBytes?: number;
   /** When to publish a checkpoint (tests shrink these; see the constants). */
   checkpointPublish?: { minEvents?: number; everyEvents?: number; retryMs?: number };
+  /** The clock the per-process throttles read (tests simulate time). */
+  now?: () => number;
 };
 
 export type SyncCycleOutcome = {
@@ -505,6 +512,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const publishMinEvents = options.checkpointPublish?.minEvents ?? PUBLISH_MIN_EVENTS;
   const publishEveryEvents = options.checkpointPublish?.everyEvents ?? PUBLISH_EVERY_EVENTS;
   const publishRetryMs = options.checkpointPublish?.retryMs ?? PUBLISH_RETRY_MS;
+  const clock = options.now ?? Date.now;
 
   function requireKey(): Uint8Array {
     const key = options.masterKey();
@@ -544,6 +552,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     report({ uploadErrorCode: code });
   }
   let lastPublishAttemptAt = 0;
+  /** The last time a quota-refused file was sent to ask a backend without a
+   *  quota reading for room, and that file while its answer is pending. */
+  let lastQuotaProbeAt: number | null = null;
+  let quotaProbeKey: string | null = null;
 
   /**
    * Seal one event for the mailbox. One that would outweigh a relay record
@@ -916,7 +928,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       pushedThisCycle === 0 &&
       relay.latestSnapshot &&
       relay.publishSnapshot &&
-      Date.now() - lastPublishAttemptAt >= publishRetryMs
+      clock() - lastPublishAttemptAt >= publishRetryMs
     ) {
       published = await publishIfDue();
     }
@@ -942,7 +954,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       existing = await relay.latestSnapshot(schema);
     } catch (error) {
       if (!isUnsupportedByRelay(error, 404)) throw error;
-      lastPublishAttemptAt = Date.now();
+      lastPublishAttemptAt = clock();
       return false;
     }
     const due = existing ? cursor - existing.frontierSeq >= publishEveryEvents : cursor >= publishMinEvents;
@@ -960,7 +972,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     }
     // A file was cut and is about to be uploaded: this is the attempt the
     // throttle paces.
-    lastPublishAttemptAt = Date.now();
+    lastPublishAttemptAt = clock();
     if (info.remoteSeq === null) return false;
     try {
       if (!(await uploadLocalBlob(key, info.blobKey))) {
@@ -1088,9 +1100,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
    * Costs nothing while nothing is quota-rejected; one account read otherwise.
    */
   async function requeueQuotaRejected(): Promise<number> {
-    if (!relay.blobQuota) return 0;
     const rejected = await store.quotaRejectedBlobs();
     if (rejected.length === 0) return 0;
+    if (!relay.blobQuota) return probeQuotaRejected(rejected);
     const quota = await relay.blobQuota();
     let headroom = quota.maxBytes === null ? Number.POSITIVE_INFINITY : quota.maxBytes - quota.usedBytes;
     const fits: string[] = [];
@@ -1111,6 +1123,41 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     return fits.length;
   }
 
+  /**
+   * A backend that cannot report its room (no `blobQuota`) still frees it: a
+   * WebDAV user clears space, a plan grows. Without a reading, the only way
+   * to know is to try — so at most every QUOTA_PROBE_MS the smallest refused
+   * file goes back into the outbox as a probe. When it lands, the backend
+   * evidently has room and every other refused file follows it; when it is
+   * refused again, it waits for the next probe like the rest.
+   */
+  async function probeQuotaRejected(rejected: Array<{ key: string; byteSize: number | null }>): Promise<number> {
+    if (lastQuotaProbeAt !== null && clock() - lastQuotaProbeAt < QUOTA_PROBE_MS) {
+      reportUploadLimit(ERR_SYNC_QUOTA);
+      return 0;
+    }
+    lastQuotaProbeAt = clock();
+    const [probe] = [...rejected].sort(
+      (a, b) => (a.byteSize ?? Number.POSITIVE_INFINITY) - (b.byteSize ?? Number.POSITIVE_INFINITY),
+    );
+    quotaProbeKey = probe.key;
+    await store.requeueBlobs([probe.key]);
+    log.info(`asking the backend for room again with ${probe.key}`);
+    if (rejected.length > 1) reportUploadLimit(ERR_SYNC_QUOTA);
+    return 1;
+  }
+
+  /** The probe landed: the backend has room, so the other refused files go too. */
+  async function quotaProbeLanded(key: string): Promise<void> {
+    if (key !== quotaProbeKey) return;
+    quotaProbeKey = null;
+    lastQuotaProbeAt = null;
+    const rest = (await store.quotaRejectedBlobs()).map((blob) => blob.key);
+    if (rest.length === 0) return;
+    await store.requeueBlobs(rest);
+    log.info(`the backend has room again; re-queued ${rest.length} refused blob(s)`);
+  }
+
   async function syncBlobsOnce(): Promise<number> {
     const key = requireKey();
     await requeueQuotaRejected();
@@ -1127,6 +1174,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         }
         await store.markBlobsPushed([task.key]);
         uploaded += 1;
+        await quotaProbeLanded(task.key);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (isAccountRefusal(error)) {

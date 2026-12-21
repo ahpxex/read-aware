@@ -13,6 +13,8 @@ import { versionCodename } from "../lib/version-codename";
  * fetched on the fly from the landing site (lib/changelog-feed) and fills in
  * when it lands (stable releases), or gives way to the one-line fallback
  * when it doesn't (pre-releases are deliberately not curated on the site).
+ * A changelog that lands after the reader closed the dialog does not open it
+ * again.
  * A bounded timeout caps the wait, so the skeleton can never hang; closing
  * the dialog — any button, Escape, the backdrop — dismisses the notice for
  * good. When the user turned the dialog off in Settings the notice is
@@ -48,7 +50,10 @@ export function useWhatsNewDialog(): {
         setState({ version: notice.version, entry: null, loading: true });
         const entry = await fetchWhatsNewEntry(notice.version, locale);
         if (cancelled) return;
-        setState({ version: notice.version, entry, loading: false });
+        // Fills the dialog still showing this notice; one closed meanwhile stays closed.
+        setState((current) =>
+          current?.version === notice.version ? { version: notice.version, entry, loading: false } : current,
+        );
       })
       .catch(() => {
         // A failed version read means no Tauri (browser dev) — nothing to do.

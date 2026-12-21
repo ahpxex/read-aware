@@ -75,6 +75,9 @@ export const ERR_PLUGIN_NO_PREVIOUS_VERSION = "plugin/no-previous-version";
  *  contracts (the plugin needs an update) or newer ones (the app does). */
 export const ERR_PLUGIN_UPDATE_REQUIRED = "plugin/update-required";
 export const ERR_PLUGIN_APP_UPDATE_REQUIRED = "plugin/app-update-required";
+/** An uninstall removed the plugin's files but could not clear its data: it
+ *  cannot run, and uninstalling it again finishes the job. */
+export const ERR_PLUGIN_UNINSTALL_INCOMPLETE = "plugin/uninstall-incomplete";
 /** Native software update checks and installs (desktop and Android). */
 export const ERR_UPDATE_UNAVAILABLE = "update/unavailable";
 export const ERR_UPDATE_NOT_READY = "update/not-ready";

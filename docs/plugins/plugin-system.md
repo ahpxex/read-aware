@@ -7127,6 +7127,10 @@ collections, and removes enablement state. KV settings, secret slots, and
 committed schema metadata are retained so reinstall can recover and migrate
 user configuration.
 
+If its files are removed but its documents cannot be cleared, the plugin stays
+listed as not running with `plugin/uninstall-incomplete`, so uninstalling it
+again finishes the job; until then it cannot be turned on or given book access.
+
 ## 13. First-Party Coverage
 
 The ten source plugins use the registry-backed contract (four capability-matrix

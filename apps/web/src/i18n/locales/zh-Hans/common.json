@@ -94,6 +94,7 @@
     "updateInstallFailed": "更新无法安装，请前往 ReadAware 官网下载。",
     "exportTargetInvalid": "此次导出的保存位置已失效，请重新导出并选择保存位置。",
     "pluginDataBusy": "插件正在更新，请在更新完成后重试保存。",
+    "pluginUninstallIncomplete": "此插件的文件已移除，但其数据未能清除，因此无法运行。请再次卸载以完成。",
     "pluginObjectAccessDenied": "这本书不在插件的授权范围内。请在插件设置中查看书籍访问权限。",
     "pluginSettingsStale": "插件已发生变化，请关闭并重新打开设置后再保存。",
     "settingsUnavailable": "无法读取设置，请重试。",

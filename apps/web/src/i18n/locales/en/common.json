@@ -94,6 +94,7 @@
     "updateInstallFailed": "The update couldn't be installed. Download it from the ReadAware website instead.",
     "exportTargetInvalid": "This export's save location is no longer valid. Export again and choose where to save it.",
     "pluginDataBusy": "This plugin is being updated. Try saving again when the update finishes.",
+    "pluginUninstallIncomplete": "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
     "pluginObjectAccessDenied": "This book is outside the plugin’s access. Review its book access in plugin settings.",
     "pluginSettingsStale": "This plugin has changed. Close and reopen its settings before saving.",
     "settingsUnavailable": "Settings could not be read. Try again.",

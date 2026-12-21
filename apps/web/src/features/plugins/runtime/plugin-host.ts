@@ -9,7 +9,7 @@
  * module only decides what may start and holds the handle for tearing it down.
  */
 import { causalActor, type DomainActor } from "@/platform/domain-actor";
-import { AppError, toError } from "@read-aware/core";
+import { AppError, ERR_PLUGIN_UNINSTALL_INCOMPLETE, errorCode, toError } from "@read-aware/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getDefaultStore } from "jotai";
 import { withContributionActivation } from "../state/contribution-activation";
@@ -99,6 +99,17 @@ const changingBookAccess = new Set<string>();
 
 function assertBookAccessNotChanging(id: string): void {
   if (changingBookAccess.has(id)) throw new AppError("plugin/data-busy", "Plugin book access is being changed");
+}
+
+/**
+ * A plugin whose uninstall removed its files but not its data stays listed so
+ * that uninstalling it again can finish; it has nothing left to run, so it
+ * cannot be turned on or given other access meanwhile.
+ */
+function assertNotPartlyUninstalled(id: string): void {
+  const plugin = getInstalled().find((entry) => entry.manifest.id === id);
+  if (errorCode(plugin?.error) === ERR_PLUGIN_UNINSTALL_INCOMPLETE)
+    throw new AppError(ERR_PLUGIN_UNINSTALL_INCOMPLETE, `"${id}" is partly uninstalled; uninstall it again to finish`);
 }
 
 function checkedBookAccess(grant: PluginBookAccess): PluginBookAccess {
@@ -455,6 +466,7 @@ async function stopPluginInstance(entry: ActivePlugin, origin: DomainActor): Pro
 export async function setPluginEnabled(id: string, enabled: boolean, origin: DomainActor = "user"): Promise<void> {
   origin = causalActor(origin);
   assertBookAccessNotChanging(id);
+  assertNotPartlyUninstalled(id);
   persistPluginEnabled(id, enabled, origin);
   updateInstalledPlugin(id, { enabled, error: undefined }, origin);
   if (enabled) {
@@ -474,6 +486,7 @@ export async function updatePluginBookAccess(
   origin = causalActor(origin);
   const grant = checkedBookAccess(input);
   assertBookAccessNotChanging(id);
+  assertNotPartlyUninstalled(id);
   const plugin = getInstalled().find((entry) => entry.manifest.id === id);
   if (!plugin) throw new AppError("plugin/invalid-input", "Plugin is not installed");
   changingBookAccess.add(id);
@@ -909,8 +922,24 @@ export async function uninstallPlugin(id: string, origin: DomainActor = "user"):
     });
   } catch (error) {
     const current = getInstalled().find((entry) => entry.manifest.id === id);
-    // After the data update the removal held, so the restart can take its own.
-    if (!filesRemoved && current?.enabled) await activatePlugin(current.manifest, origin);
+    if (!filesRemoved) {
+      // After the data update the removal held, so the restart can take its own.
+      if (current?.enabled) await activatePlugin(current.manifest, origin);
+    } else if (current) {
+      // Its files are gone, so it is stopped for good; only its data is left.
+      // It stays listed, as not running and why, so uninstalling it again
+      // finishes the job; it is never shown as installed and running.
+      updateInstalledPlugin(
+        id,
+        {
+          enabled: false,
+          error: new AppError(ERR_PLUGIN_UNINSTALL_INCOMPLETE, `"${id}" lost its files but kept its data`, {
+            cause: error,
+          }),
+        },
+        origin,
+      );
+    }
     throw error;
   }
 }

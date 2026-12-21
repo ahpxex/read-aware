@@ -183,6 +183,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "library/invalid-cover": { key: "coverInvalid", retryable: false },
   "plugin/recovery-required": { key: "pluginRecoveryRequired", retryable: false },
   "plugin/data-busy": { key: "pluginDataBusy", retryable: true },
+  "plugin/uninstall-incomplete": { key: "pluginUninstallIncomplete", retryable: false },
   "transaction/conflict": { key: "transactionConflict", retryable: false },
   "changes/cursor-expired": { key: "changesExpired", retryable: false },
   "changes/cursor-scope-changed": { key: "changesScopeChanged", retryable: false },

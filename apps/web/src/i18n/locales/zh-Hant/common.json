@@ -94,6 +94,7 @@
     "updateInstallFailed": "更新無法安裝，請前往 ReadAware 官網下載。",
     "exportTargetInvalid": "此次匯出的儲存位置已失效，請重新匯出並選擇儲存位置。",
     "pluginDataBusy": "外掛正在更新，請在更新完成後重試儲存。",
+    "pluginUninstallIncomplete": "此外掛的檔案已移除，但其資料未能清除，因此無法執行。請再次解除安裝以完成。",
     "pluginObjectAccessDenied": "這本書不在外掛的授權範圍內。請在外掛設定中查看書籍存取權限。",
     "pluginSettingsStale": "外掛已發生變更，請關閉並重新開啟設定後再儲存。",
     "settingsUnavailable": "無法讀取設定，請重試。",

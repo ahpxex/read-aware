@@ -9,7 +9,9 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { getDefaultStore, useAtomValue } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
+import { describeError } from "@/i18n";
 import { localKV } from "@/platform/local-store";
 import { installedPluginsAtom, type InstalledPlugin } from "@/features/plugins";
 import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
@@ -106,4 +108,36 @@ test("an uninstall the disk refuses keeps the plugin installed and running, and 
   expect(sandboxes.running("word-count")).toBe(true);
   expect(app.native.callsTo("plugin_docs_clear")).toEqual([]);
   expect(JSON.parse(localKV.getItem(PINS)!)).toEqual(["word-count"]);
+});
+
+test("an uninstall whose data the store will not clear leaves the plugin stopped, not running, and uninstalling again finishes it", async () => {
+  await running();
+  app.native.answer("plugins_uninstall", null).fail("plugin_docs_clear", "db/locked", "database is locked");
+
+  await confirmUninstall();
+
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't uninstall Word Count");
+  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  // Its files are gone: it is stopped for good and shown as such, never as on and running.
+  expect(sandboxes.running("word-count")).toBe(false);
+  const [plugin] = getDefaultStore().get(installedPluginsAtom);
+  expect(plugin).toMatchObject({ manifest: { id: "word-count" }, enabled: false });
+  expect(plugin!.error).toMatchObject({ code: "plugin/uninstall-incomplete" });
+  // Its page and the Plugins list say why it is not running, and what finishes it.
+  expect(describeError(plugin!.error).body).toBe(
+    "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
+  );
+  // Turning it back on cannot run it; it says what finishes the job instead.
+  await expect(setPluginEnabled("word-count", true)).rejects.toMatchObject({ code: "plugin/uninstall-incomplete" });
+  expect(sandboxes.running("word-count")).toBe(false);
+
+  app.native.answer("plugin_docs_clear", null);
+  await eventually(() => expect(app.screen.queryByRole("dialog")).toBeNull());
+  await confirmUninstall();
+
+  await app.screen.findByText("Back on Plugins");
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }, { pluginId: "word-count" }]);
+  expect(JSON.parse(localKV.getItem(ENABLED)!)).toEqual({});
+  expect(JSON.parse(localKV.getItem(PINS)!)).toEqual([]);
 });

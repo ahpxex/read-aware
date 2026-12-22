@@ -1754,6 +1754,7 @@ export function FoliateReaderView({
     if (event.key === "Escape") {
       if (noteEditor.isOpen) finishNoteCard();
       else if (selectionRef.current) clearSelection();
+      else if (activeAnnotation) setActiveAnnotation(null);
       else if (textUnitModeEngineActive) onExitTextUnitMode?.();
     }
     // Vertical keys map to forward/back directly, a zoomed fixed-layout page

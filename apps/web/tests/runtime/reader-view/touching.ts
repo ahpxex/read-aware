@@ -396,11 +396,14 @@ export const markTests: TestCase[] = [
     },
   },
   {
-    name: "a click on the page, a page turn and closing the book each put the mark's menu away",
+    name: "Escape, a click on the page, a page turn and closing the book each put the mark's menu away",
     async run(native) {
       storeKeepsMarks(native, [mark({ id: "h1", type: "highlight" })]);
       const reader = await openNovel();
       const start = reader.place();
+      await clickMark(reader);
+      await keys.press("Escape");
+      await gone(() => markMenu(reader), "mark menu after Escape");
       await clickMark(reader);
       await mouse.click(reader.inPage("one-p1"));
       await gone(() => markMenu(reader), "mark menu after a click");

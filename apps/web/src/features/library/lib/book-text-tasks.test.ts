@@ -608,3 +608,27 @@ test("expiry notifications cannot admit a new scoped task after the consumer cha
     owner.dispose();
   }
 });
+
+test("a finished request lets go of the scope it ran in: the scope's signal no longer reaches it", async () => {
+  const work = Promise.withResolvers<BookTextSnapshot>();
+  const scope = new AbortController();
+  const listeners = new Set<unknown>();
+  const { signal } = scope;
+  const add = signal.addEventListener.bind(signal),
+    remove = signal.removeEventListener.bind(signal);
+  signal.addEventListener = ((type: string, listener: EventListener, options?: AddEventListenerOptions) => {
+    listeners.add(listener);
+    add(type, listener, options);
+  }) as typeof signal.addEventListener;
+  signal.removeEventListener = ((type: string, listener: EventListener) => {
+    listeners.delete(listener);
+    remove(type, listener);
+  }) as typeof signal.removeEventListener;
+  const owner = new BookTextTaskOwner({ snapshot: async () => state(), prepare: () => work.promise }, () => {});
+  await owner.start("book", {}, "plugin:scoped", { signal, isAllowed: () => true, dispose: () => {} });
+  expect(listeners.size).toBe(1);
+  work.resolve(state("book", "ready"));
+  await settle();
+  expect(listeners.size).toBe(0);
+  owner.dispose();
+});

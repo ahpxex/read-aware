@@ -112,3 +112,56 @@ test("bounded history keeps live requests, pages retained metadata and rejects d
   f.seed(JSON.stringify(stored));
   await expect(history.list("book", {}, () => false)).rejects.toMatchObject({ code: "db/error" });
 });
+
+test("a history read waits for a write another owner of the same key has under way, and reports its failure", async () => {
+  for (const outcome of ["saved", "refused"] as const) {
+    const key = crypto.randomUUID(),
+      entered = Promise.withResolvers<void>(),
+      disk = Promise.withResolvers<void>();
+    let raw: string | null = null;
+    const storage: TextHistoryStorage = {
+      read: async () => raw,
+      write: async (value) => {
+        entered.resolve();
+        await disk.promise;
+        raw = value;
+      },
+      run: (operation) => operation(),
+    };
+    const write = new BookTextTaskHistory(key, storage).record({ ...snapshot(), status: "completed" });
+    // A refused write is asserted through the page that waits for it.
+    write.catch(() => {});
+    await entered.promise;
+
+    const page = new BookTextTaskHistory(key, storage).list("book", {}, () => false);
+    if (outcome === "saved") {
+      disk.resolve();
+      expect((await page).items.map((entry) => entry.snapshot.taskId)).toEqual(["task"]);
+    } else {
+      disk.reject(Error("disk unavailable"));
+      await expect(page).rejects.toThrow("disk unavailable");
+    }
+  }
+});
+
+test("a history page takes from one to twenty records and says where the next one starts", async () => {
+  const history = fixture().create();
+  for (let n = 0; n < 21; n++) await history.record({ ...snapshot(`task-${n}`, n), status: "completed" });
+  const page = (query: object) => history.list("book", query, () => false);
+  expect(await page({})).toMatchObject({ total: 21, nextOffset: 20, retainedLimit: 64 });
+  // Newest first; the last page ends exactly at the last record.
+  expect((await page({ limit: 1 })).items[0]!.snapshot.taskId).toBe("task-20");
+  expect((await page({ offset: 1, limit: 20 })).nextOffset).toBeNull();
+  expect((await page({ offset: 20 })).items.map((entry) => entry.snapshot.taskId)).toEqual(["task-0"]);
+  expect((await page({ offset: 64 })).items).toEqual([]);
+  for (const query of [{ limit: 0 }, { limit: 21 }, { offset: -1 }, { offset: 65 }, { limit: 1.5 }, { page: 1 }])
+    await expect(page(query)).rejects.toMatchObject({ code: "library/invalid-input" });
+});
+
+test("the history keeps the newest sixty-four records", async () => {
+  const history = fixture().create();
+  for (let n = 0; n < 65; n++) await history.record({ ...snapshot(`task-${n}`, n), status: "completed" });
+  const last = await history.list("book", { offset: 60 }, () => false);
+  expect(last.total).toBe(64);
+  expect(last.items.at(-1)!.snapshot.taskId).toBe("task-1");
+});

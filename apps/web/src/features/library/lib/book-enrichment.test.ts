@@ -1,6 +1,7 @@
 import { withDomainBackup } from "@/platform/domain-write-gate";
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
+import { JSDOM } from "jsdom";
 import { AppError } from "@read-aware/core";
 import * as library from "./library-db";
 import * as events from "@/platform/domain-events";
@@ -207,4 +208,75 @@ test("metadata waits on the engine by recorded status, and by the file-name heur
   expect(metadataPending({ ...book, metadataStatus: "deferred", title: "Real title" })).toBe(true);
   expect(metadataPending({ ...book, metadataStatus: null })).toBe(true);
   expect(metadataPending({ ...book, metadataStatus: null, title: "Real title" })).toBe(false);
+});
+
+/**
+ * Opening sections that each show one image `width` × `height` (null for a
+ * section without one), with the browser's decoder standing in: it reads the
+ * size back from the image's own bytes and counts the bitmaps still open.
+ */
+function illustrated(images: Array<{ width: number; height: number; linear?: "no" } | null>) {
+  const decoder = Object.getOwnPropertyDescriptor(globalThis, "createImageBitmap");
+  const open = { count: 0, decoded: 0 };
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: async (blob: Blob) => {
+      const size = JSON.parse(await blob.text()) as { width: number; height: number };
+      open.count++;
+      open.decoded++;
+      return { ...size, close: () => open.count-- };
+    },
+  });
+  restore.push(() => {
+    if (decoder) Object.defineProperty(globalThis, "createImageBitmap", decoder);
+    else Reflect.deleteProperty(globalThis, "createImageBitmap");
+  });
+  const sections = images.map((image) => {
+    const body = image
+      ? `<img src="${URL.createObjectURL(new Blob([JSON.stringify(image)], { type: "image/png" }))}">`
+      : "<p>Words</p>";
+    return { linear: image?.linear, createDocument: async () => new JSDOM(body).window.document };
+  });
+  return { open, parsed: { metadata: {}, sections, getCover: async () => null } as unknown as FoliateBook };
+}
+
+/** The size of the image stored as the book's cover, or null when none was. */
+async function coverFrom(images: Parameters<typeof illustrated>[0]) {
+  const f = fixture();
+  f.book.title = "Custom title";
+  const { open, parsed } = illustrated(images);
+  const covers: Array<{ width: number; height: number }> = [];
+  native.answer("library_put_cover", (bytes: Uint8Array) => {
+    covers.push(JSON.parse(new TextDecoder().decode(bytes)));
+    return { coverBlobKey: `cover:${f.book.id}`, sha256: "hash" };
+  });
+  await enrichFromOpenBook(f.book, parsed);
+  expect(open.count).toBe(0); // every image decoded to be measured is let go
+  const cover = covers[0];
+  expect(f.commit.mock.calls.at(-1)?.[0]).toMatchObject({ payload: { status: cover ? "ready" : "none" } });
+  return { cover: cover ? [cover.width, cover.height] : null, decoded: open.decoded };
+}
+
+test("a book without a cover shows its first image at least 120 px on its short side", async () => {
+  expect(await coverFrom([null, { width: 119, height: 900 }, { width: 400, height: 119 }])).toEqual({
+    cover: null,
+    decoded: 2,
+  });
+  expect(
+    await coverFrom([
+      { width: 90, height: 90 },
+      { width: 120, height: 400 },
+      { width: 800, height: 800 },
+    ]),
+  ).toEqual({ cover: [120, 400], decoded: 2 });
+  expect((await coverFrom([{ width: 300, height: 120 }])).cover).toEqual([300, 120]);
+});
+
+test("the search for a cover image opens six sections of the reading order, not the whole book", async () => {
+  const art = { width: 600, height: 800 };
+  const words = (count: number) => Array.from({ length: count }, () => null);
+  expect((await coverFrom([...words(5), art])).cover).toEqual([600, 800]);
+  expect((await coverFrom([...words(6), art])).cover).toBeNull();
+  // Sections outside the reading order are neither searched nor counted.
+  expect((await coverFrom([{ ...art, width: 700, linear: "no" }, ...words(5), art])).cover).toEqual([600, 800]);
 });

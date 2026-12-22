@@ -778,4 +778,103 @@ mod tests {
         let error = durable_job_create_with_source_inner(&mut conn, "o", "large", large, None);
         assert_eq!(error.unwrap_err().code, "jobs/quota-exceeded");
     }
+
+    #[test]
+    fn a_plan_a_source_and_a_checkpoint_may_be_exactly_their_limit() {
+        const MIB: usize = 1024 * 1024;
+        // Pads `value`'s "note" until it is `bytes` long as JSON.
+        let padded = |mut value: Value, bytes: usize| {
+            value["note"] = "".into();
+            value["note"] = "x".repeat(bytes - value.to_string().len()).into();
+            value
+        };
+        let mut conn = db();
+        let mut create =
+            |id: &str, plan| durable_job_create_with_source_inner(&mut conn, "o", id, plan, None);
+        assert_eq!(
+            create("over", padded(plan(), MIB + 1)).unwrap_err().code,
+            "jobs/invalid-plan"
+        );
+        let job = create("whole", padded(plan(), MIB)).unwrap();
+        let mut checkpoint = |revision: &str, bytes| {
+            let state = padded(state("running", Value::Null, &[]), bytes);
+            durable_job_checkpoint_inner(&mut conn, "o", "whole", revision, state)
+        };
+        assert_eq!(
+            checkpoint(&job.revision, 4 * MIB + 1).unwrap_err().code,
+            "jobs/invalid-plan"
+        );
+        checkpoint(&job.revision, 4 * MIB).unwrap();
+
+        // Within its other limits a source is only this long when its text is
+        // escaped: a quotation mark is two bytes of JSON.
+        let source = |plain: usize| {
+            let paths: Vec<Value> = (0..32)
+                .map(|branch| {
+                    let steps: Vec<String> = (0..32)
+                        .map(|step| {
+                            let before = (branch * 32 + step) * 512;
+                            let plain = plain.saturating_sub(before).min(512);
+                            "x".repeat(plain) + &"\"".repeat(512 - plain)
+                        })
+                        .collect();
+                    serde_json::json!({"root":branch.to_string(),"steps":steps})
+                })
+                .collect();
+            serde_json::json!({"version":1,"root":"root","paths":paths})
+        };
+        let excess = source(0).to_string().len() - MIB;
+        assert_eq!(source(excess).to_string().len(), MIB);
+        validate_source(&source(excess)).unwrap();
+        assert_eq!(
+            validate_source(&source(excess - 1)).unwrap_err().code,
+            "jobs/invalid-plan"
+        );
+    }
+
+    #[test]
+    fn an_owners_space_is_counted_to_the_byte() {
+        const SPACE: usize = 64 * 1024 * 1024;
+        let mut conn = db();
+        let queued = durable_job_create_with_source_inner(&mut conn, "o", "a", plan(), None)
+            .unwrap()
+            .state;
+        durable_job_create_with_source_inner(&mut conn, "o", "rest", plan(), None).unwrap();
+        let plan_bytes = plan().to_string().len();
+        let job_bytes = plan_bytes + queued.to_string().len();
+        // Leaves `free` bytes beside the job "a".
+        let leave = |conn: &Connection, free: usize| {
+            let rest = "x".repeat(SPACE - free - job_bytes - plan_bytes);
+            conn.execute(
+                "UPDATE durable_jobs SET state_json=?1 WHERE owner='o' AND id='rest'",
+                [rest],
+            )
+            .unwrap();
+        };
+
+        leave(&conn, job_bytes - 1);
+        let refused = durable_job_create_with_source_inner(&mut conn, "o", "b", plan(), None);
+        assert_eq!(refused.unwrap_err().code, "jobs/quota-exceeded");
+        leave(&conn, job_bytes);
+        durable_job_create_with_source_inner(&mut conn, "o", "b", plan(), None).unwrap();
+        conn.execute("DELETE FROM durable_jobs WHERE id='b'", [])
+            .unwrap();
+
+        // A checkpoint may grow the job by what is left, and no further.
+        leave(&conn, 100);
+        let grown = |by: usize| {
+            let mut state = queued.clone();
+            state["note"] = "".into();
+            let bytes = queued.to_string().len() + by;
+            state["note"] = "x".repeat(bytes - state.to_string().len()).into();
+            state
+        };
+        let revision = durable_job_get_inner(&conn, "o", "a")
+            .unwrap()
+            .unwrap()
+            .revision;
+        let refused = durable_job_checkpoint_inner(&mut conn, "o", "a", &revision, grown(101));
+        assert_eq!(refused.unwrap_err().code, "jobs/quota-exceeded");
+        durable_job_checkpoint_inner(&mut conn, "o", "a", &revision, grown(100)).unwrap();
+    }
 }

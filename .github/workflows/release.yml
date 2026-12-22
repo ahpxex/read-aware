@@ -66,6 +66,10 @@ on:
     tags:
       - "v*"
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -84,20 +88,40 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      # What every later job checks out: the commit examined here, not the tag
+      # looked up again after it, which may have moved meanwhile.
+      commit: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', inputs.tag) }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Resolve the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Wait for ci on the tagged commit
         if: github.event_name == 'push'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bun scripts/require-green-ci.ts "$(git rev-parse HEAD)"
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: bun scripts/require-green-ci.ts "$COMMIT"
+      # Only a release that already went out (published, with the update
+      # manifest the android job attaches) can be repaired, so a dispatch is
+      # no way around the check above.
+      - name: Require the release a repair is for
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq 'if .isDraft or ([.assets[].name] | index("latest-android.json") | not) then error("not a published release") else "Repairing a published release" end'
 
   marketplace-contract:
     needs: tested
     outputs:
+      commit: ${{ needs.tested.outputs.commit }}
       desktop-matrix: ${{ steps.targets.outputs.matrix }}
     runs-on: ubuntu-latest
     permissions:
@@ -106,7 +130,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ needs.tested.outputs.commit }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
@@ -148,6 +172,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.marketplace-contract.outputs.commit }}
 
       - name: Require signing secrets
         run: |
@@ -268,6 +294,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.marketplace-contract.outputs.commit }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
@@ -358,6 +386,7 @@ jobs:
     uses: ./.github/workflows/testflight.yml
     with:
       tag: ${{ github.ref_name }}
+      commit: ${{ needs.marketplace-contract.outputs.commit }}
     secrets:
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -372,7 +401,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ needs.marketplace-contract.outputs.commit }}
 
       - name: Install Linux system dependencies
         if: matrix.os == 'ubuntu-latest'
@@ -559,14 +588,14 @@ jobs:
   # release its contract names, so every tag carries one. After the desktop
   # job, which creates the release; a Windows repair dispatch leaves it alone.
   test-runtime:
-    needs: desktop
+    needs: [marketplace-contract, desktop]
     if: github.event_name == 'push'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ needs.marketplace-contract.outputs.commit }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
@@ -597,7 +626,7 @@ jobs:
   # per-job approach would have. Mirrors the platform-key shape tauri-action
   # produced, with darwin split per chip now that universal is gone.
   updater-manifest:
-    needs: desktop
+    needs: [marketplace-contract, desktop]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -605,6 +634,8 @@ jobs:
       # The job only composes the manifest from release assets, but the beta
       # pointer step below runs scripts/publish-beta-manifest.sh from the repo.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.marketplace-contract.outputs.commit }}
       - name: Compose and upload latest.json
         run: |
           TAG="${RELEASE_TAG}"

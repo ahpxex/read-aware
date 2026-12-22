@@ -59,4 +59,29 @@ describe("system text handlers", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls).toEqual(["fail:textServices.lookUpFailed"]);
   });
+
+  test("another app is given the passage, and one that can't take it is named in the failure", async () => {
+    const calls: string[] = [];
+    const reader = { package: "com.dict", activity: "Main", label: "Dictionary", icon: null };
+    const passage = { text: "word", cfiRange: null, anchorRect: null };
+    bindSystemTextHandlers(passage, ports(calls)).openApp(reader);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toEqual(["open:com.dict:word"]);
+
+    const failed: unknown[] = [];
+    const refused = new Error("not installed");
+    const failing: SystemTextPorts = {
+      ...ports(calls),
+      openTextApp: () => Promise.reject(refused),
+      shareText: () => Promise.reject(refused),
+      fail: (...args) => failed.push(args),
+    };
+    bindSystemTextHandlers(passage, failing).openApp(reader);
+    bindSystemTextHandlers(passage, failing).share();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(failed).toEqual([
+      ["textServices.openFailed", refused, "Dictionary"],
+      ["textServices.shareFailed", refused],
+    ]);
+  });
 });

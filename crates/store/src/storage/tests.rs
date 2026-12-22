@@ -868,6 +868,113 @@ fn rust_and_sqlite_agree_on_event_timestamps() {
 }
 
 #[test]
+fn event_timestamps_follow_the_calendar_before_and_after_1970() {
+    const DAY: i64 = 86_400_000;
+    for (ms, iso) in [
+        (-1, "1969-12-31T23:59:59.999Z"),
+        (-DAY, "1969-12-31T00:00:00.000Z"),
+        (DAY - 1, "1970-01-01T23:59:59.999Z"),
+        (951_782_400_000, "2000-02-29T00:00:00.000Z"),
+        (951_868_800_000, "2000-03-01T00:00:00.000Z"),
+        (1_709_164_800_000, "2024-02-29T00:00:00.000Z"),
+        (1_735_689_599_999, "2024-12-31T23:59:59.999Z"),
+        (4_107_456_000_000, "2100-02-28T00:00:00.000Z"),
+        (4_107_542_400_000, "2100-03-01T00:00:00.000Z"),
+        (-2_203_977_600_000, "1900-02-28T00:00:00.000Z"),
+        (-2_203_891_200_000, "1900-03-01T00:00:00.000Z"),
+        (-62_162_121_600_000, "0000-02-29T00:00:00.000Z"),
+        (-62_162_035_200_000, "0000-03-01T00:00:00.000Z"),
+    ] {
+        assert_eq!(apply::iso_from_millis(ms), iso, "{ms}");
+    }
+    // Month by month across every century rule, both ways from the epoch: the
+    // first and last day of each month are where a wrong carry shows.
+    let days_in = |year: i64, month: i64| match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    let check = |day: i64, (y, m, d): (i64, i64, i64)| {
+        assert_eq!(
+            apply::iso_from_millis(day * DAY),
+            format!("{y:04}-{m:02}-{d:02}T00:00:00.000Z"),
+            "day {day}"
+        );
+    };
+    let mut day = 0;
+    for year in 1970..2801 {
+        for month in 1..=12 {
+            check(day, (year, month, 1));
+            day += days_in(year, month);
+            check(day - 1, (year, month, days_in(year, month)));
+        }
+    }
+    let mut day = 0;
+    for year in (0..1970).rev() {
+        for month in (1..=12).rev() {
+            check(day - 1, (year, month, days_in(year, month)));
+            day -= days_in(year, month);
+            check(day, (year, month, 1));
+        }
+    }
+}
+
+#[test]
+fn the_boot_theme_is_the_choice_the_reader_saved_or_the_systems() {
+    let conn = migrated_conn();
+    let set = |key: &str, value: &str| {
+        conn.execute(
+            "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, 'now')
+             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+            params![key, value],
+        )
+        .unwrap();
+    };
+    assert_eq!(read_boot_theme(&conn), None, "a fresh library");
+    for (settings, theme) in [
+        (r#"{"theme":"light"}"#, Some("light")),
+        (r#"{"theme":"dark"}"#, Some("dark")),
+        (r#"{"theme":"system"}"#, None),
+        (r#"{"theme":"sepia"}"#, None),
+        (r#"{"theme":7}"#, None),
+        (r#"{}"#, None),
+        ("not json", None),
+    ] {
+        set("read-aware-app-settings", settings);
+        assert_eq!(read_boot_theme(&conn), theme, "{settings}");
+    }
+    // A plugin's skin is as light or dark as the snapshot of that very skin.
+    set(
+        "read-aware-app-settings",
+        r#"{"theme":"plugin:paper:night"}"#,
+    );
+    assert_eq!(read_boot_theme(&conn), None, "a skin never applied here");
+    for (skin, theme) in [
+        (
+            r#"{"ref":"plugin:paper:night","polarity":"dark"}"#,
+            Some("dark"),
+        ),
+        (
+            r#"{"ref":"plugin:paper:night","polarity":"light"}"#,
+            Some("light"),
+        ),
+        (r#"{"ref":"plugin:paper:night","polarity":"dim"}"#, None),
+        (r#"{"ref":"plugin:paper:night"}"#, None),
+        (r#"{"ref":"plugin:paper:day","polarity":"light"}"#, None),
+        (r#"{"polarity":"dark"}"#, None),
+        ("not json", None),
+    ] {
+        set("read-aware-app-skin", skin);
+        assert_eq!(read_boot_theme(&conn), theme, "{skin}");
+    }
+    // The snapshot of an earlier skin says nothing about a plain choice.
+    set("read-aware-app-skin", r#"{"ref":"dark","polarity":"dark"}"#);
+    set("read-aware-app-settings", r#"{"theme":"light"}"#);
+    assert_eq!(read_boot_theme(&conn), Some("light"));
+}
+
+#[test]
 fn collection_opened_keeps_the_latest_opening_whatever_order_it_arrives_in() {
     let mut conn = migrated_conn();
     let opened = |id: &str, wall: i64| {
@@ -1653,12 +1760,14 @@ fn reading_time_genesis_keeps_the_days_when_the_hours_say_less() {
 
 #[test]
 fn reading_time_genesis_keeps_when_a_book_was_first_and_last_read() {
-    let one_sitting: (&[(&str, i64)], &[(i64, i64)]) = (&[("2026-07-01", 60_000)], &[(9, 60_000)]);
-    let two_days: (&[(&str, i64)], &[(i64, i64)]) = (
+    /// (time by day, time by hour)
+    type Grid = (&'static [(&'static str, i64)], &'static [(i64, i64)]);
+    let one_sitting: Grid = (&[("2026-07-01", 60_000)], &[(9, 60_000)]);
+    let two_days: Grid = (
         &[("2026-07-01", 60_000), ("2026-07-02", 60_000)],
         &[(9, 120_000)],
     );
-    let three_days: (&[(&str, i64)], &[(i64, i64)]) = (
+    let three_days: Grid = (
         &[
             ("2026-07-01", 60_000),
             ("2026-07-02", 60_000),

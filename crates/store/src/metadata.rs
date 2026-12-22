@@ -488,6 +488,38 @@ mod tests {
         );
         assert_eq!(published_date("0101-01-01").as_deref(), None);
         assert_eq!(published_date("unknown"), None);
+        // Every form a date comes in, and a part that is no month or day left
+        // out instead of kept.
+        for (value, date) in [
+            ("2001-05", Some("2001-05")),
+            ("2001-05-06 12:00", Some("2001-05-06")),
+            ("2001-05-6", Some("2001-05")),
+            ("2001-05-32", Some("2001-05")),
+            ("2001-05-00", Some("2001-05")),
+            ("2001-05-31", Some("2001-05-31")),
+            ("2001-12-01", Some("2001-12-01")),
+            ("2001-00-06", Some("2001")),
+            ("2001-13-06", Some("2001")),
+            ("2001-5-06", Some("2001")),
+            ("2001-May", Some("2001")),
+            ("20010506", Some("2001-05-06")),
+            ("D:200105", Some("2001-05")),
+            ("D:20010532", Some("2001-05")),
+            ("D:20010500", Some("2001-05")),
+            ("D:2001050", Some("2001-05")),
+            ("D:20011306", Some("2001")),
+            ("D:20010006", Some("2001")),
+            ("D:2001", Some("2001")),
+            ("D:20015", Some("2001")),
+            ("2001/05/06", Some("2001")),
+            ("  2001 ", Some("2001")),
+            ("0000-05-06", None),
+            ("200", None),
+            ("200a-05", None),
+            ("", None),
+        ] {
+            assert_eq!(published_date(value).as_deref(), date, "{value:?}");
+        }
         assert_eq!(
             plain_text("<p>One &amp; <b>two</b></p><p>Three</p>").as_deref(),
             Some("One & two\n\nThree")

@@ -373,3 +373,341 @@ fn a_merge_commits_on_its_own_two_rows_in_a_store_past_the_old_read_budget() {
     assert_eq!(receipt[0].memory.evidence_count, 2);
     assert_eq!(snapshots_inner(&mut conn).unwrap().len(), 1501);
 }
+
+/// The plan rules, one change to a plan that commits at a time.
+#[test]
+fn a_plan_commits_only_the_steps_maintenance_may_take() {
+    let mut conn = db();
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                "seed-book",
+                "book-fact",
+                "memory.promoted",
+                json!({"memoryId":"book-fact","content":"In this book","kind":"fact","scope":"book:dune","importance":0.5}),
+                2,
+            ),
+            event(
+                "proof",
+                "book-fact",
+                "memory.revised",
+                json!({"memoryId":"book-fact","evidenceCount":3}),
+                3,
+            ),
+        ],
+    )
+    .unwrap();
+    let step = |id: &str, kind: &str, payload: serde_json::Value| {
+        let memory = payload["memoryId"].as_str().unwrap_or("a").to_string();
+        event(id, &memory, kind, payload, 20)
+    };
+    let decay = json!({"memoryId":"a","reason":"decay"});
+    let accepted = [
+        step("s", "memory.forgotten", decay.clone()),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.4}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.0}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.6,"evidenceCount":2}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.65,"evidenceCount":2}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"book-fact","scope":"user"}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"book-fact","scope":"global"}),
+        ),
+    ];
+    let mut refused = vec![
+        step(
+            "s",
+            "memory.forgotten",
+            json!({"memoryId":"a","reason":"user"}),
+        ),
+        step("s", "memory.forgotten", json!({"memoryId":"a"})),
+        step(
+            "s",
+            "memory.forgotten",
+            json!({"memoryId":"a","reason":"decay","note":1}),
+        ),
+        step("s", "memory.promoted", decay.clone()),
+        step(
+            "s",
+            "memory.feedback",
+            json!({"memoryId":"a","signal":"pin"}),
+        ),
+        // Never up without evidence, never past the scale, never something else.
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.5}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.6}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":-0.1}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":"0.4"}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.4,"content":"x"}),
+        ),
+        step("s", "memory.revised", json!({"memoryId":"a"})),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.7,"evidenceCount":2}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.6,"evidenceCount":3}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.6,"evidenceCount":1}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":1.1,"evidenceCount":2}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.6,"evidenceCount":2,"content":"x"}),
+        ),
+        // Out of a book only, to where every book reads it, on its evidence.
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"a","scope":"global"}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"book-fact","scope":"book:other"}),
+        ),
+        step(
+            "s",
+            "memory.revised",
+            json!({"memoryId":"book-fact","scope":"user","importance":0.4}),
+        ),
+        step(
+            "s",
+            "memory.superseded",
+            json!({"memoryId":"b","bySupersedingId":"a"}),
+        ),
+        step(
+            "s",
+            "memory.superseded",
+            json!({"memoryId":"a","bySupersedingId":"a"}),
+        ),
+        step(
+            "s",
+            "memory.superseded",
+            json!({"memoryId":"a","bySupersedingId":"nobody"}),
+        ),
+        step("s", "memory.superseded", json!({"memoryId":"a"})),
+        step(
+            "s",
+            "memory.forgotten",
+            json!({"memoryId":"nobody","reason":"decay"}),
+        ),
+        step(
+            "s",
+            "memory.forgotten",
+            json!({"reason":"decay","memoryId":1}),
+        ),
+        step("", "memory.forgotten", decay.clone()),
+        step("seed-a", "memory.forgotten", decay.clone()),
+    ];
+    let forge = |change: fn(&mut EventRow)| {
+        let mut event = step("s", "memory.forgotten", decay.clone());
+        change(&mut event);
+        event
+    };
+    refused.extend([
+        forge(|e| e.origin = Some("user".into())),
+        forge(|e| e.origin = None),
+        forge(|e| e.aggregate_type = Some("book".into())),
+        forge(|e| e.aggregate_id = Some("b".into())),
+        forge(|e| e.payload = json!("a")),
+    ]);
+
+    let expected = conditions(&mut conn);
+    let before = count(&conn, "domain_events");
+    for event in &refused {
+        let error = commit_inner(&mut conn, &expected, std::slice::from_ref(event)).unwrap_err();
+        assert_eq!(error.code, "memory/invalid-input", "{event:?}");
+    }
+    assert_eq!(count(&conn, "domain_events"), before);
+    for event in &accepted {
+        let mut copy = copy_of(&conn);
+        commit_inner(&mut copy, &expected, std::slice::from_ref(event))
+            .unwrap_or_else(|error| panic!("{event:?}: {error:?}"));
+    }
+
+    // Two of evidence are not enough to leave the book.
+    let mut copy = db();
+    commit_events_inner(
+        &mut copy,
+        &[
+            event("seed-book", "book-fact", "memory.promoted", json!({"memoryId":"book-fact","content":"In this book","kind":"fact","scope":"book:dune","importance":0.95}), 2),
+            event("proof", "book-fact", "memory.revised", json!({"memoryId":"book-fact","evidenceCount":2}), 3),
+        ],
+    )
+    .unwrap();
+    let expected = conditions(&mut copy);
+    let promote = step(
+        "s",
+        "memory.revised",
+        json!({"memoryId":"book-fact","scope":"user"}),
+    );
+    assert_eq!(
+        commit_inner(&mut copy, &expected, &[promote])
+            .unwrap_err()
+            .code,
+        "memory/invalid-input"
+    );
+    // Credit stops at the top of the scale.
+    let credit = step(
+        "s",
+        "memory.revised",
+        json!({"memoryId":"book-fact","importance":1.0,"evidenceCount":3}),
+    );
+    let receipt = commit_inner(&mut copy, &expected, &[credit]).unwrap();
+    let credited = receipt.iter().find(|s| s.memory.id == "book-fact").unwrap();
+    assert_eq!(
+        (credited.memory.importance, credited.memory.evidence_count),
+        (1.0, 3)
+    );
+}
+
+#[test]
+fn a_merge_credits_the_winner_right_after_it_and_a_pinned_memory_stays() {
+    let mut conn = db();
+    let expected = conditions(&mut conn);
+    let refuse = |conn: &mut Connection, conditions: &[MemoryCondition], events: &[EventRow]| {
+        let error = commit_inner(conn, conditions, events).unwrap_err();
+        assert_eq!(error.code, "memory/invalid-input", "{events:?}");
+    };
+    let credit = |change: fn(&mut EventRow)| {
+        let mut events = merge();
+        change(&mut events[1]);
+        events
+    };
+    refuse(&mut conn, &expected, &merge()[..1]);
+    refuse(
+        &mut conn,
+        &expected,
+        &credit(|e| e.event_type = "memory.forgotten".into()),
+    );
+    refuse(
+        &mut conn,
+        &expected,
+        &credit(|e| e.payload["memoryId"] = json!("b")),
+    );
+    refuse(
+        &mut conn,
+        &expected,
+        &credit(|e| e.payload = json!({"memoryId":"a","importance":0.4})),
+    );
+    refuse(&mut conn, &expected, &credit(|e| e.id = "drop".into()));
+    // Empty plans, repeated conditions, and more steps than its rows allow.
+    refuse(&mut conn, &[], &merge());
+    refuse(&mut conn, &expected, &[]);
+    let twice = [expected[0].clone(), expected[0].clone()];
+    refuse(&mut conn, &twice, &merge());
+    let lower = |n: i64| {
+        event(
+            &format!("step-{n}"),
+            "a",
+            "memory.revised",
+            json!({"memoryId":"a","importance":0.5 - n as f64 / 100.0}),
+            20 + n,
+        )
+    };
+    let many: Vec<EventRow> = (1..=5).map(lower).collect();
+    refuse(&mut conn, &expected[..1], &many);
+    let mut copy = copy_of(&conn);
+    commit_inner(&mut copy, &expected[..1], &many[..4]).unwrap();
+
+    commit_events_inner(
+        &mut conn,
+        &[event(
+            "pin",
+            "a",
+            "memory.feedback",
+            json!({"memoryId":"a","signal":"pin"}),
+            5,
+        )],
+    )
+    .unwrap();
+    let pinned = conditions(&mut conn);
+    refuse(&mut conn, &pinned, &[lower(1)]);
+    refuse(
+        &mut conn,
+        &pinned,
+        &[event(
+            "forget",
+            "a",
+            "memory.forgotten",
+            json!({"memoryId":"a","reason":"decay"}),
+            20,
+        )],
+    );
+    // It may still win a merge.
+    let mut credit = merge();
+    let pinned_importance = {
+        let rows = snapshots_inner(&mut conn).unwrap();
+        rows.iter()
+            .find(|s| s.memory.id == "a")
+            .unwrap()
+            .memory
+            .importance
+    };
+    credit[1].payload["importance"] = json!((pinned_importance + 0.15).min(1.0));
+    commit_inner(&mut conn, &pinned, &credit).unwrap();
+}
+
+/// The same store, so one plan's effect does not reach the next.
+fn copy_of(conn: &Connection) -> Connection {
+    let mut copy = Connection::open_in_memory().unwrap();
+    rusqlite::backup::Backup::new(conn, &mut copy)
+        .unwrap()
+        .run_to_completion(1000, std::time::Duration::ZERO, None)
+        .unwrap();
+    apply_connection_pragmas(&copy).unwrap();
+    register_sql_functions(&copy).unwrap();
+    copy
+}

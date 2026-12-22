@@ -388,4 +388,394 @@ mod tests {
         )
         .is_err());
     }
+
+    fn db() -> Connection {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_connection_pragmas(&conn).unwrap();
+        register_sql_functions(&conn).unwrap();
+        run_migrations(&mut conn).unwrap();
+        conn
+    }
+    fn plan() -> Value {
+        serde_json::json!({"title":"Prepare","steps":[{"id":"one"},{"id":"two"}]})
+    }
+    fn state(status: &str, attempt: Value, receipts: &[&str]) -> Value {
+        let results: Vec<Value> = receipts
+            .iter()
+            .map(|id| serde_json::json!({"stepId":id,"receipt":{"of":id}}))
+            .collect();
+        serde_json::json!({
+            "status":status,"nextStep":results.len(),"attempt":attempt,"results":results,"errorCode":null,
+        })
+    }
+    fn attempt(step: usize, phase: &str) -> Value {
+        serde_json::json!({"stepIndex":step,"dispatchId":"request","phase":phase})
+    }
+
+    /// Walks a two-step job to `path`'s last state, then tries `next`.
+    fn after(path: &[Value], next: &Value) -> Result<DurableJobRecord, CommandError> {
+        let mut conn = db();
+        let mut record =
+            durable_job_create_with_source_inner(&mut conn, "o", "j", plan(), None).unwrap();
+        for state in path {
+            record =
+                durable_job_checkpoint_inner(&mut conn, "o", "j", &record.revision, state.clone())
+                    .unwrap_or_else(|error| panic!("{state}: {error:?}"));
+        }
+        let result =
+            durable_job_checkpoint_inner(&mut conn, "o", "j", &record.revision, next.clone());
+        let stored = durable_job_get_inner(&conn, "o", "j").unwrap().unwrap();
+        match &result {
+            Ok(written) => assert_eq!((&written.state, &stored.state), (next, next)),
+            Err(_) => assert_eq!(
+                (&stored.state, &stored.revision),
+                (&record.state, &record.revision)
+            ),
+        }
+        result
+    }
+
+    #[test]
+    fn a_job_moves_one_dispatched_step_at_a_time() {
+        let null = || Value::Null;
+        let running = state("running", attempt(0, "dispatching"), &[]);
+        let one_done = state("running", null(), &["one"]);
+        let second = state("running", attempt(1, "settled"), &["one"]);
+        let done = state("completed", null(), &["one", "two"]);
+
+        for status in [
+            "queued",
+            "running",
+            "paused",
+            "needs-attention",
+            "failed",
+            "cancelled",
+        ] {
+            after(&[], &state(status, null(), &[])).unwrap();
+        }
+        for phase in ["prepared", "dispatching", "unknown", "settled"] {
+            after(&[], &state("running", attempt(0, phase), &[])).unwrap();
+        }
+        after(std::slice::from_ref(&running), &one_done).unwrap();
+        after(&[running.clone(), one_done.clone(), second.clone()], &done).unwrap();
+        // A failed job can run again; a cancelled or completed one is over.
+        after(&[state("failed", null(), &[])], &running).unwrap();
+        for end in [
+            vec![
+                running.clone(),
+                one_done.clone(),
+                second.clone(),
+                done.clone(),
+            ],
+            vec![state("cancelled", null(), &[])],
+        ] {
+            let last = end.last().unwrap().clone();
+            assert_eq!(after(&end, &last).unwrap_err().code, "jobs/invalid-plan");
+        }
+
+        let without = |key: &str| {
+            let mut state = running.clone();
+            state.as_object_mut().unwrap().remove(key);
+            state
+        };
+        let with = |key: &str, value: Value| {
+            let mut state = running.clone();
+            state[key] = value;
+            state
+        };
+        let attempted = |key: &str, value: Value| {
+            let mut state = running.clone();
+            state["attempt"][key] = value;
+            state
+        };
+        let refused_from_new = [
+            without("nextStep"),
+            without("results"),
+            without("status"),
+            without("attempt"),
+            with("status", "done".into()),
+            with("status", "completed".into()),
+            with("nextStep", 1.into()),
+            with("nextStep", (-1).into()),
+            with("results", serde_json::json!([{"stepId":"one","receipt":1}])),
+            with("source", serde_json::json!({"version":1})),
+            with("requestedAction", "stop".into()),
+            with("requestedAction", 1.into()),
+            // Nothing was dispatched, so nothing is finished.
+            one_done.clone(),
+            attempted("stepIndex", 1.into()),
+            attempted("stepIndex", Value::Null),
+            attempted("dispatchId", "".into()),
+            attempted("dispatchId", "x".repeat(129).into()),
+            attempted("dispatchId", Value::Null),
+            attempted("phase", "sent".into()),
+            attempted("phase", Value::Null),
+            state("cancelled", attempt(0, "dispatching"), &[]),
+            state("cancelled", attempt(0, "unknown"), &[]),
+        ];
+        for next in &refused_from_new {
+            assert_eq!(
+                after(&[], next).unwrap_err().code,
+                "jobs/invalid-plan",
+                "{next}"
+            );
+        }
+        after(&[], &attempted("dispatchId", "x".repeat(128).into())).unwrap();
+        after(&[], &state("cancelled", attempt(0, "prepared"), &[])).unwrap();
+        after(&[], &state("cancelled", attempt(0, "settled"), &[])).unwrap();
+
+        // Finishing the first step.
+        let prepared = state("running", attempt(0, "prepared"), &[]);
+        let mut unnamed = one_done.clone();
+        unnamed["results"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("receipt");
+        for (from, next) in [
+            (&prepared, &one_done),
+            (
+                &running,
+                &state("running", attempt(1, "prepared"), &["one"]),
+            ),
+            (&running, &state("running", null(), &["two"])),
+            (&running, &state("running", null(), &["one", "two"])),
+            (&running, &unnamed),
+        ] {
+            let error = after(std::slice::from_ref(from), next).unwrap_err();
+            assert_eq!(error.code, "jobs/invalid-plan", "{next}");
+        }
+        // A receipt once written stays, and no step comes after the last.
+        let path = [running.clone(), one_done.clone(), second.clone()];
+        let mut rewritten = done.clone();
+        rewritten["results"][0]["receipt"] = "another".into();
+        let mut past_the_end = state("running", attempt(2, "prepared"), &["one", "two"]);
+        for next in [&rewritten, &running, &past_the_end] {
+            assert_eq!(
+                after(&path, next).unwrap_err().code,
+                "jobs/invalid-plan",
+                "{next}"
+            );
+        }
+        past_the_end["attempt"] = Value::Null;
+        let finished = [path.to_vec(), vec![past_the_end]].concat();
+        let beyond = state("running", attempt(2, "prepared"), &["one", "two"]);
+        assert_eq!(
+            after(&finished, &beyond).unwrap_err().code,
+            "jobs/invalid-plan"
+        );
+    }
+
+    #[test]
+    fn a_requested_cancellation_stays_and_a_requested_pause_can_be_taken_back() {
+        let asking = |action: Value| {
+            let mut state = state("running", attempt(0, "dispatching"), &[]);
+            state["requestedAction"] = action;
+            state
+        };
+        let [none, pause, cancel] = [Value::Null, "pause".into(), "cancel".into()].map(asking);
+        after(std::slice::from_ref(&pause), &none).unwrap();
+        after(std::slice::from_ref(&pause), &cancel).unwrap();
+        after(std::slice::from_ref(&cancel), &cancel).unwrap();
+        for next in [&none, &pause] {
+            let error = after(std::slice::from_ref(&cancel), next).unwrap_err();
+            assert_eq!(error.code, "jobs/invalid-plan", "{next}");
+        }
+    }
+
+    #[test]
+    fn plans_sources_identities_and_pages_have_limits() {
+        let mut conn = db();
+        let steps = |n: usize| -> Vec<Value> {
+            (0..n)
+                .map(|i| serde_json::json!({"id":i.to_string()}))
+                .collect()
+        };
+        let mut create = |owner: &str, id: &str, plan: Value, source: Option<Value>| {
+            durable_job_create_with_source_inner(&mut conn, owner, id, plan, source)
+        };
+        let titled = |title: Value| serde_json::json!({"title":title,"steps":steps(1)});
+        for (owner, id, plan) in [
+            ("", "j", plan()),
+            ("o", "", plan()),
+            (&*"o".repeat(513), "j", plan()),
+            ("o", &*"j".repeat(129), plan()),
+            ("o", "j", serde_json::json!({"title":"t"})),
+            ("o", "j", serde_json::json!({"title":"t","steps":[]})),
+            ("o", "j", serde_json::json!({"title":"t","steps":steps(33)})),
+            ("o", "j", serde_json::json!({"steps":steps(1)})),
+            ("o", "j", titled("".into())),
+            ("o", "j", titled(1.into())),
+            ("o", "j", titled("t".repeat(641).into())),
+            (
+                "o",
+                "j",
+                serde_json::json!({"title":"t","steps":[{"id":"x".repeat(1024 * 1024)}]}),
+            ),
+        ] {
+            assert_eq!(
+                create(owner, id, plan, None).unwrap_err().code,
+                "jobs/invalid-plan"
+            );
+        }
+        create(
+            &"o".repeat(512),
+            &"j".repeat(128),
+            titled("t".repeat(640).into()),
+            None,
+        )
+        .unwrap();
+        create(
+            "o",
+            "most",
+            serde_json::json!({"title":"t","steps":steps(32)}),
+            None,
+        )
+        .unwrap();
+
+        let path = |root: &str, steps: Value| serde_json::json!({"root":root,"steps":steps});
+        let source = |paths: Value| serde_json::json!({"version":1,"root":"root","paths":paths});
+        let whole = source(serde_json::json!([
+            path("a", serde_json::json!(["s"])),
+            path("b", serde_json::json!([]))
+        ]));
+        create("o", "sourced", plan(), Some(whole.clone())).unwrap();
+        // The same identity is the same job, or an error: never a second plan.
+        create("o", "sourced", plan(), Some(whole.clone())).unwrap();
+        assert!(create("o", "sourced", plan(), None).is_err());
+        assert!(create("o", "sourced", titled("t".into()), Some(whole.clone())).is_err());
+        let branches = |n: usize| -> Value {
+            (0..n)
+                .map(|i| path(&i.to_string(), serde_json::json!([])))
+                .collect::<Vec<_>>()
+                .into()
+        };
+        let many_steps = |n: usize| source(serde_json::json!([path("a", vec!["s"; n].into())]));
+        validate_source(&source(branches(32))).unwrap();
+        validate_source(&many_steps(32)).unwrap();
+        validate_source(&source(serde_json::json!([path(
+            &"r".repeat(128),
+            serde_json::json!(["s".repeat(512)])
+        )])))
+        .unwrap();
+        let mut versioned = whole.clone();
+        versioned["version"] = 2.into();
+        let mut extended = whole.clone();
+        extended["note"] = "x".into();
+        let mut unrooted = whole.clone();
+        unrooted["root"] = "".into();
+        let mut branch_extended = whole.clone();
+        branch_extended["paths"][0]["note"] = "x".into();
+        for bad in [
+            serde_json::json!("source"),
+            serde_json::json!({"version":1,"root":"root"}),
+            versioned,
+            extended,
+            unrooted,
+            branch_extended,
+            source(serde_json::json!([])),
+            source(branches(33)),
+            many_steps(33),
+            source(serde_json::json!(["a"])),
+            source(serde_json::json!([{"root":"a"}])),
+            source(serde_json::json!([path("", serde_json::json!([]))])),
+            source(serde_json::json!([
+                path("a", serde_json::json!([])),
+                path("a", serde_json::json!([]))
+            ])),
+            source(serde_json::json!([path(
+                &"r".repeat(129),
+                serde_json::json!([])
+            )])),
+            source(serde_json::json!([path("a\n", serde_json::json!([]))])),
+            source(serde_json::json!([path("a", serde_json::json!([1]))])),
+            source(serde_json::json!([path(
+                "a",
+                serde_json::json!(["s".repeat(513)])
+            )])),
+        ] {
+            assert_eq!(
+                validate_source(&bad).unwrap_err().code,
+                "jobs/invalid-plan",
+                "{bad}"
+            );
+        }
+
+        for id in ["p1", "p2", "p3"] {
+            create("pages", id, plan(), None).unwrap();
+        }
+        let ids = |conn: &mut Connection, offset, limit| -> Vec<String> {
+            durable_job_list_inner(conn, "pages", offset, limit)
+                .unwrap()
+                .into_iter()
+                .map(|job| job.id)
+                .collect()
+        };
+        let all = ids(&mut conn, 0, 50);
+        assert_eq!(all.len(), 3);
+        assert_eq!(ids(&mut conn, 1, 1), all[1..2]);
+        assert!(ids(&mut conn, 256, 50).is_empty());
+        for (offset, limit) in [(0, 0), (0, 51), (257, 1)] {
+            let error = durable_job_list_inner(&mut conn, "pages", offset, limit).unwrap_err();
+            assert_eq!(error.code, "jobs/invalid-plan");
+        }
+        assert_eq!(
+            durable_job_checkpoint_inner(&mut conn, "o", "none", "r", plan())
+                .unwrap_err()
+                .code,
+            "jobs/not-found"
+        );
+    }
+
+    #[test]
+    fn an_owner_holds_256_jobs_and_64_mebibytes() {
+        let mut conn = db();
+        for n in 0..256 {
+            durable_job_create_with_source_inner(&mut conn, "o", &n.to_string(), plan(), None)
+                .unwrap();
+        }
+        let full = durable_job_create_with_source_inner(&mut conn, "o", "more", plan(), None);
+        assert_eq!(full.unwrap_err().code, "jobs/quota-exceeded");
+        durable_job_create_with_source_inner(&mut conn, "other", "one", plan(), None).unwrap();
+
+        // Sixteen checkpoints of just under 4 MiB fill the space; one owner's
+        // jobs never count against another's.
+        let heavy = |bytes: usize| {
+            let mut state = state("running", Value::Null, &[]);
+            state["note"] = "x".repeat(bytes).into();
+            state
+        };
+        let checkpoint = |conn: &mut Connection, owner: &str, id: &str, bytes: usize| {
+            let revision = durable_job_get_inner(conn, owner, id)
+                .unwrap()
+                .unwrap()
+                .revision;
+            durable_job_checkpoint_inner(conn, owner, id, &revision, heavy(bytes))
+        };
+        const MIB: usize = 1024 * 1024;
+        assert_eq!(
+            checkpoint(&mut conn, "o", "0", 4 * MIB).unwrap_err().code,
+            "jobs/invalid-plan"
+        );
+        for n in 0..16 {
+            checkpoint(&mut conn, "o", &n.to_string(), 4 * MIB - 8 * 1024).unwrap();
+        }
+        assert_eq!(
+            checkpoint(&mut conn, "o", "16", 4 * MIB - 8 * 1024)
+                .unwrap_err()
+                .code,
+            "jobs/quota-exceeded"
+        );
+        // Rewriting one of them is not growth.
+        checkpoint(&mut conn, "o", "3", 4 * MIB - 8 * 1024).unwrap();
+        checkpoint(&mut conn, "other", "one", 4 * MIB - 8 * 1024).unwrap();
+        conn.execute(
+            "DELETE FROM durable_jobs WHERE owner='o' AND CAST(id AS INTEGER)>100",
+            [],
+        )
+        .unwrap();
+        let mut large = plan();
+        large["note"] = "x".repeat(MIB - 1024).into();
+        let error = durable_job_create_with_source_inner(&mut conn, "o", "large", large, None);
+        assert_eq!(error.unwrap_err().code, "jobs/quota-exceeded");
+    }
 }

@@ -2,3 +2,8 @@
 # would change the DDL SQLite stores and so the schema a library is checked
 # against (backup restore compares it object for object).
 *.sql text eol=lf
+
+# The libraries of released versions, and the books in them, are what those
+# versions wrote: a test holds each file to its recorded hash.
+crates/store/tests/upgrade/books/** -text
+crates/store/tests/upgrade/fixtures/** -text

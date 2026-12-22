@@ -52,20 +52,21 @@ export function ChatPanel({
   useReadingAiSurface(bookId, conversation);
   const askAiRequest = useAtomValue(askAiRequestAtom);
   const store = useStore();
-  const adoptedHereRef = useRef<string | null>(null);
   const updateDraft = useSetAtom(updateComposerDraftAtom);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const turnRequests = useConversationTurnRequests({ kind: "book", id: bookId }, conversation, composerRef);
   const [transcriptShown, setTranscriptShown] = useState(revealed);
   if (revealed && !transcriptShown) setTranscriptShown(true);
 
-  // Focus the composer when the host reports the panel was just opened (a frame
-  // later, after the slide-in has started so focus lands cleanly).
+  // The caret the last opening asked for, until the panel shows: a hidden
+  // (`visibility: hidden`, inert) composer cannot take focus, and an opening
+  // that also brings back the reader's dismissed chrome — a note card's
+  // follow-up, an Agent or plugin request — reveals the panel only after it.
+  const pendingFocus = useRef<DomainActor | null>(null);
+
+  // Focus the composer when the host reports the panel was just opened.
   useEffect(() => {
-    if (!focusRequestId) return;
-    const origin = causalActor(focusOrigin ?? "user");
-    const frame = requestAnimationFrame(() => composerRef.current?.focus(origin));
-    return () => cancelAnimationFrame(frame);
+    if (focusRequestId) pendingFocus.current = causalActor(focusOrigin ?? "user");
   }, [focusRequestId, focusOrigin]);
 
   // Adopt a dispatch from the reader. A passage goes into the composer for the
@@ -81,19 +82,27 @@ export function ChatPanel({
         return;
       }
       store.set(askAiAdoptedIdAtom, askAiRequest.id);
-      adoptedHereRef.current = askAiRequest.id;
       const passage = askAiRequest.attachment ?? null;
       updateDraft({ kind: "book", id: bookId }, (draft) => withComposerPassage(draft, passage));
+      // The panel that takes the passage up asks for the caret, once: this
+      // effect also reruns as the conversation changes.
+      pendingFocus.current = actorFromEvent(askAiRequest);
     }
-    // Only the panel that took the passage up focuses for it (again when a
-    // development double run of this effect cancelled the first frame).
-    if (askAiRequest.prompt || adoptedHereRef.current !== askAiRequest.id) return;
-    // Defer focus a frame: the shell switches to this tab off the same dispatch,
-    // so the composer may still be in a hidden (display:none) tab panel right now.
-    const origin = actorFromEvent(askAiRequest);
-    const frame = requestAnimationFrame(() => composerRef.current?.focus(origin));
-    return () => cancelAnimationFrame(frame);
   }, [askAiRequest, bookId, conversation, store, updateDraft]);
+
+  // Hand the caret over once the panel shows, a frame after the slide-in has
+  // started so focus lands cleanly (and after the shell has switched to this
+  // panel off the same dispatch). Declared after the requests above, so a
+  // request and the reveal in one commit focus at once.
+  useEffect(() => {
+    const origin = pendingFocus.current;
+    if (!revealed || !origin) return;
+    const frame = requestAnimationFrame(() => {
+      pendingFocus.current = null;
+      composerRef.current?.focus(origin);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [revealed, focusRequestId, focusOrigin, askAiRequest]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">

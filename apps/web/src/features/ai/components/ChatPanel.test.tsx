@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { act } from "react";
+import { act, useState } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { getChatTransport, setChatTransport } from "../lib/chat-transport";
@@ -180,3 +180,44 @@ test("sending from a book's chat clears that book's draft only, and keeps its pa
   await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
   expect((await composer()).value).toBe("What is the spice");
 });
+
+test("a passage asked about while the panel is still hidden puts the caret in the composer once it shows, and only then", async () => {
+  app.native.answer("ai_chat_load", []);
+  // The host reveals the panel after the dispatch, as when the reader's chrome comes back with it.
+  let show!: (shown: boolean) => void;
+  function Host() {
+    const [revealed, setRevealed] = useState(false);
+    show = setRevealed;
+    return <ChatPanel bookId="walden" bookTitle="Walden" revealed={revealed} />;
+  }
+  getDefaultStore().set(askAiRequestAtom, {
+    id: "ask-passage",
+    bookId: "walden",
+    attachment: {
+      kind: "selection",
+      text: "I went to the woods.",
+      cfiRange: "epubcfi(/6/4!/4/2,/1:0,/1:20)",
+      chapterHref: null,
+    },
+  });
+  await app.render(<Host />);
+  const message = await app.screen.findByRole("textbox", { name: "Message" });
+  await frames(3);
+  expect(app.document.activeElement).not.toBe(message);
+
+  await act(async () => show(true));
+  await eventually(() => expect(app.document.activeElement).toBe(message));
+
+  // Shown again later (the chrome coming back), it leaves the caret where it is.
+  message.blur();
+  await act(async () => show(false));
+  await act(async () => show(true));
+  await frames(3);
+  expect(app.document.activeElement).not.toBe(message);
+});
+
+/** Lets the window run `count` animation frames. */
+async function frames(count: number) {
+  for (let index = 0; index < count; index++)
+    await act(() => new Promise<void>((resolve) => app.window.requestAnimationFrame(() => resolve())));
+}

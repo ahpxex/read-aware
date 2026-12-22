@@ -1085,6 +1085,22 @@ fn every_kind_of_value_comes_back_exactly() {
 }
 
 #[test]
+fn one_row_may_span_hundreds_of_chunks() {
+    let name = "page ".repeat(600 * 1024);
+    let events = Restore::default()
+        .with("collections", false, collection_row("c1", &name))
+        .with("collections", false, collection_row("c2", "After it"))
+        .events(RESTORE, "device-a", 2_000);
+    assert!(events.len() > 200, "{} events", events.len());
+    let conn = store_of(&events);
+    assert!(scalar::<String>(&conn, "SELECT name FROM collections WHERE id = 'c1'") == name);
+    assert_eq!(
+        scalar::<String>(&conn, "SELECT name FROM collections WHERE id = 'c2'"),
+        "After it"
+    );
+}
+
+#[test]
 fn a_restored_conversation_keeps_what_only_this_device_shows() {
     let at = |ms: i64| apply::iso_from_millis(ms);
     let said = |id: &str, wall: i64, role: &str, seq: i64, content: &str| {

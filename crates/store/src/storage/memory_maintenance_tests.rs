@@ -643,6 +643,30 @@ fn a_merge_credits_the_winner_right_after_it_and_a_pinned_memory_stays() {
         &credit(|e| e.payload = json!({"memoryId":"a","importance":0.4})),
     );
     refuse(&mut conn, &expected, &credit(|e| e.id = "drop".into()));
+    // A memory cannot win over itself, nor pass the credit to a third one.
+    let mut own = merge();
+    own[0].payload["bySupersedingId"] = json!("b");
+    own[1].payload["memoryId"] = json!("b");
+    own[1].aggregate_id = Some("b".into());
+    refuse(&mut conn, &expected, &own);
+    let mut copy = copy_of(&conn);
+    commit_events_inner(
+        &mut copy,
+        &[event(
+            "seed-c",
+            "c",
+            "memory.promoted",
+            json!({"memoryId":"c","content":"c","kind":"fact","scope":"user","importance":0.5}),
+            6,
+        )],
+    )
+    .unwrap();
+    let three = conditions(&mut copy);
+    let mut elsewhere = merge();
+    elsewhere[1].payload["memoryId"] = json!("c");
+    elsewhere[1].aggregate_id = Some("c".into());
+    refuse(&mut copy, &three, &elsewhere);
+    commit_inner(&mut copy, &three, &merge()).unwrap();
     // Empty plans, repeated conditions, and more steps than its rows allow.
     refuse(&mut conn, &[], &merge());
     refuse(&mut conn, &expected, &[]);

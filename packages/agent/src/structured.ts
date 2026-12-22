@@ -45,15 +45,17 @@ export function schemaViolations(value: unknown, schema: Record<string, unknown>
   }
 
   if (value && typeof value === "object" && !Array.isArray(value)) {
-    const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+    // Own names only: "constructor" is on every object, but no schema declared it and no answer holds it.
+    const properties = new Map(Object.entries((schema.properties ?? {}) as Record<string, Record<string, unknown>>));
+    const present = new Set(Object.keys(value));
     const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
     for (const key of required) {
-      if (!(key in (value as Record<string, unknown>))) {
+      if (!present.has(key)) {
         problems.push(`${path}.${key}: required property is missing`);
       }
     }
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      const propSchema = properties[key];
+      const propSchema = properties.get(key);
       if (propSchema) {
         problems.push(...schemaViolations(entry, propSchema, `${path}.${key}`));
       } else if (schema.additionalProperties === false) {

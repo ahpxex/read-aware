@@ -111,12 +111,20 @@ fn keys_inner<R: tauri::Runtime>(
 ) -> Result<Vec<String>, CommandError> {
     let db = app.state::<Db>();
     let conn = db.0.lock()?;
-    let mut stmt = conn.prepare("SELECT key FROM app_kv WHERE key LIKE ?1 ORDER BY key")?;
-    let like = format!("{KV_PREFIX}{prefix}%");
+    // Compared as text: LIKE would read `_` and `%` in a key as wildcards.
+    let mut stmt =
+        conn.prepare("SELECT key FROM app_kv WHERE substr(key, 1, length(?1)) = ?1 ORDER BY key")?;
+    // A row that cannot be read fails the listing: the caller retries it,
+    // where a shorter list would pass for credentials that do not exist.
     let keys = stmt
-        .query_map(params![like], |row| row.get::<_, String>(0))?
-        .filter_map(|row| row.ok())
-        .filter_map(|key| key.strip_prefix(KV_PREFIX).map(str::to_string))
-        .collect();
+        .query_map(params![format!("{KV_PREFIX}{prefix}")], |row| {
+            let key: String = row.get(0)?;
+            Ok(key[KV_PREFIX.len()..].to_owned())
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(keys)
 }
+
+#[cfg(test)]
+#[path = "secrets_tests.rs"]
+mod tests;

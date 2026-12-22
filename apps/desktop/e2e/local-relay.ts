@@ -181,8 +181,25 @@ export class LocalRelay {
   /** Stops the Worker and removes its state. */
   async stop(): Promise<void> {
     await this.halt();
-    // Windows lets go of a killed process's files a moment after it exits.
-    rmSync(this.root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    await removeReleased(this.root);
+  }
+}
+
+/**
+ * Removes a directory a process that just ended kept files open in. Windows
+ * lets go of them a moment after the exit, and refuses the removal until then.
+ */
+async function removeReleased(path: string): Promise<void> {
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    try {
+      rmSync(path, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (!["EBUSY", "EPERM", "ENOTEMPTY"].includes(code) || Date.now() > deadline) throw error;
+      await Bun.sleep(100);
+    }
   }
 }
 

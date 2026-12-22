@@ -1555,6 +1555,134 @@ fn reading_time_genesis_tops_up_around_events_already_in_the_log() {
     );
 }
 
+/// The three reading-time tables, as `(book, …)` rows in key order.
+type ReadingTimeRows = (
+    Vec<(String, i64, Option<i64>, Option<i64>)>,
+    Vec<(String, String, i64)>,
+    Vec<(String, i64, i64)>,
+);
+
+fn reading_time_rows(conn: &Connection) -> ReadingTimeRows {
+    let wire = reading_time_load_conn(conn, None).unwrap();
+    let totals = wire.totals.into_iter();
+    let daily = wire.daily.into_iter();
+    let hourly = wire.hourly.into_iter();
+    (
+        totals
+            .map(|t| (t.book_id, t.total_ms, t.first_started_at, t.last_read_at))
+            .collect(),
+        daily.map(|d| (d.book_id, d.local_day, d.ms)).collect(),
+        hourly.map(|h| (h.book_id, h.local_hour, h.ms)).collect(),
+    )
+}
+
+/// A library whose reading time predates the log: `days` and `hours` of one
+/// book, read between `bounds`.
+fn read_before_the_log(
+    days: &[(&str, i64)],
+    hours: &[(i64, i64)],
+    bounds: (Option<i64>, Option<i64>),
+) -> Connection {
+    let mut conn = migrated_conn();
+    commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();
+    let wire = ReadingTimeWire {
+        totals: vec![ReadingTimeTotalRow {
+            book_id: "b1".into(),
+            total_ms: days.iter().map(|(_, ms)| ms).sum(),
+            first_started_at: bounds.0,
+            last_read_at: bounds.1,
+        }],
+        daily: days
+            .iter()
+            .map(|(day, ms)| ReadingTimeDailyRow {
+                book_id: "b1".into(),
+                local_day: (*day).into(),
+                ms: *ms,
+            })
+            .collect(),
+        hourly: hours
+            .iter()
+            .map(|(hour, ms)| ReadingTimeHourlyRow {
+                book_id: "b1".into(),
+                local_hour: *hour,
+                ms: *ms,
+            })
+            .collect(),
+    };
+    reading_time_import_inner(&mut conn, &wire).unwrap();
+    conn
+}
+
+#[test]
+fn reading_time_genesis_keeps_every_margin_of_any_grid() {
+    // Prime sizes, so no share of the split is whole.
+    let days = [
+        ("2026-07-01", 7_919),
+        ("2026-07-02", 13),
+        ("2026-07-03", 104_729),
+    ];
+    let grids: [&[(i64, i64)]; 3] = [
+        &[(0, 112_661)],
+        &[(8, 1), (9, 56_330), (23, 56_330)],
+        &[(1, 11), (2, 101), (3, 1_009), (4, 10_007), (5, 101_533)],
+    ];
+    for hours in grids {
+        let mut conn = read_before_the_log(&days, hours, (Some(1_000), Some(9_000)));
+        let before = reading_time_rows(&conn);
+        assert_eq!(before.2.iter().map(|(_, _, ms)| ms).sum::<i64>(), 112_661);
+        assert!(reading_time_genesis_inner(&mut conn).unwrap() >= 3);
+        rebuild_projections_inner(&mut conn).unwrap();
+        assert_eq!(reading_time_rows(&conn), before, "{hours:?}");
+    }
+}
+
+#[test]
+fn reading_time_genesis_keeps_the_days_when_the_hours_say_less() {
+    // 11 ms by day, 4 by hour: the hours are scaled up to the days, and what
+    // rounding leaves over goes to the hour read most.
+    let days = [("2026-07-01", 7), ("2026-07-02", 4)];
+    let mut conn = read_before_the_log(&days, &[(9, 1), (22, 2), (23, 1)], (Some(1), Some(9)));
+    let before = reading_time_rows(&conn);
+    reading_time_genesis_inner(&mut conn).unwrap();
+    rebuild_projections_inner(&mut conn).unwrap();
+    let after = reading_time_rows(&conn);
+    assert_eq!((after.0, after.1), (before.0, before.1));
+    let hours: Vec<(i64, i64)> = after.2.into_iter().map(|(_, h, ms)| (h, ms)).collect();
+    assert_eq!(hours, [(9, 2), (22, 7), (23, 2)]);
+}
+
+#[test]
+fn reading_time_genesis_keeps_when_a_book_was_first_and_last_read() {
+    let one_sitting: (&[(&str, i64)], &[(i64, i64)]) = (&[("2026-07-01", 60_000)], &[(9, 60_000)]);
+    let two_days: (&[(&str, i64)], &[(i64, i64)]) = (
+        &[("2026-07-01", 60_000), ("2026-07-02", 60_000)],
+        &[(9, 120_000)],
+    );
+    let three_days: (&[(&str, i64)], &[(i64, i64)]) = (
+        &[
+            ("2026-07-01", 60_000),
+            ("2026-07-02", 60_000),
+            ("2026-07-03", 5),
+        ],
+        &[(9, 120_005)],
+    );
+    for (days, hours) in [one_sitting, two_days, three_days] {
+        let mut conn = read_before_the_log(days, hours, (Some(5_000), Some(8_000)));
+        let before = reading_time_rows(&conn);
+        reading_time_genesis_inner(&mut conn).unwrap();
+        rebuild_projections_inner(&mut conn).unwrap();
+        assert_eq!(reading_time_rows(&conn), before, "{days:?}");
+    }
+    // Only one of the two known: the other is as good a guess, not 1970.
+    for bounds in [(Some(5_000), None), (None, Some(5_000))] {
+        let mut conn = read_before_the_log(two_days.0, two_days.1, bounds);
+        reading_time_genesis_inner(&mut conn).unwrap();
+        rebuild_projections_inner(&mut conn).unwrap();
+        let (_, total, first, last) = reading_time_rows(&conn).0.remove(0);
+        assert_eq!((total, first, last), (120_000, Some(5_000), Some(5_000)));
+    }
+}
+
 // ─── Secret storage ──────────────────────────────────────────────────────────
 
 #[test]
@@ -4200,7 +4328,7 @@ fn reading_time_genesis_runs_once_per_device_until_an_import_reopens_it() {
     let mut conn = migrated_conn();
     commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();
     conn.execute("INSERT INTO reading_time_daily (book_id, local_day, ms) VALUES ('b1', '2026-07-01', 60000)", []).unwrap();
-    conn.execute("INSERT INTO reading_time_totals (book_id, total_ms, first_started_at, last_read_at) VALUES ('b1', 60000, 1, 2)", []).unwrap();
+    conn.execute("INSERT INTO reading_time_totals (book_id, total_ms, first_started_at, last_read_at) VALUES ('b1', 60000, 2, 2)", []).unwrap();
     assert_eq!(reading_time_genesis_inner(&mut conn).unwrap(), 1);
     // Direct table edits are no longer a supported write path; even so, the
     // stamped pass does not re-measure at every boot.
@@ -4214,7 +4342,7 @@ fn reading_time_genesis_runs_once_per_device_until_an_import_reopens_it() {
             totals: vec![ReadingTimeTotalRow {
                 book_id: "b1".into(),
                 total_ms: 180_000,
-                first_started_at: Some(1),
+                first_started_at: Some(2),
                 last_read_at: Some(2),
             }],
             daily: vec![ReadingTimeDailyRow {

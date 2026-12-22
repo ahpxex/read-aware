@@ -303,20 +303,26 @@ fn reading_time_genesis_pass(
         // `atEpochMs` only feeds first_started_at / last_read_at, so pin the
         // ends to the recorded bounds and interpolate the middle.
         let (first, last) = bounds.get(book_id).copied().unwrap_or((None, None));
+        let (first, last) = (first.or(last), last.or(first));
+        // One event has one time, and a book read in a single hour of a single
+        // day still has two bounds: its last millisecond says when it ended.
+        if let [(day, hour, ms)] = cells.as_mut_slice() {
+            if first < last && *ms > 1 {
+                *ms -= 1;
+                let end = (day.clone(), *hour, 1);
+                cells.push(end);
+            }
+        }
         let count = cells.len();
         for (index, (day, hour, ms)) in cells.into_iter().enumerate() {
             let at_epoch = if index == 0 {
                 first.unwrap_or(0)
             } else if index + 1 == count {
-                last.or(first).unwrap_or(0)
+                last.unwrap_or(0)
             } else {
                 // Midpoint of the recorded span; ordering within it is lost
                 // anyway, and only MIN/MAX are read back.
-                match (first, last) {
-                    (Some(a), Some(b)) => a + (b - a) / 2,
-                    (Some(a), None) => a,
-                    _ => 0,
-                }
+                first.zip(last).map_or(0, |(a, b)| a + (b - a) / 2)
             };
             wall += 1;
             events.push(EventRow {

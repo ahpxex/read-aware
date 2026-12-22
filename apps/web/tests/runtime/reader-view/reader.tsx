@@ -15,6 +15,9 @@ import { retainBook } from "@/features/reader/lib/book-lifetime";
 import { parseBookFile } from "@/features/reader/lib/parse-book";
 import type { LoadedBook, ReadingCursor, TocEntry } from "@/features/reader/lib/reader-types";
 import { FoliateReaderView } from "@/features/reader/components/FoliateReaderView";
+import { useReadingModeControl } from "@/features/reader/hooks/useReadingModeControl";
+import { writeTextUnitModeState } from "@/features/reader/lib/text-unit-mode-state";
+import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "@/features/settings/lib/reader-settings";
 import type { LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
@@ -49,6 +52,8 @@ export type Reader = {
   shell: { readonly visible: boolean; show(visible: boolean): Promise<void> };
   /** Give the reader new props, as the workspace does. */
   set(props: Partial<ViewProps>): Promise<void>;
+  /** Turn the book's reading mode on or off, as the workspace's button does. */
+  setMode(active: boolean): Promise<void>;
   /** Starts the reading session, for a reader opened on standby. */
   startReading(): Promise<void>;
   endReading(): Promise<void>;
@@ -73,6 +78,8 @@ export type OpenOptions = {
   /** Open the book at its start, whatever the saved place. */
   startOver?: boolean;
   settings?: Partial<ReaderSettings>;
+  /** The reading mode the book was last read in. */
+  mode?: RegisteredReaderMode;
   props?: Partial<ViewProps>;
   /** Do not wait for the reading session to be ready. */
   opening?: boolean;
@@ -86,6 +93,7 @@ export function answerReader(native: NativeShell): void {
     .answer("local_device_get", { deviceId: "device-test", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("set_kv_batch", null)
     .answer("set_kv", null)
+    .answer("delete_kv", null)
     .answer("text_services_list", { lookUp: false, share: false, apps: [] })
     .answer("annotations_list", [])
     .answer("ai_chat_book_threads", { messages: [], marks: [] });
@@ -161,7 +169,6 @@ export async function openReader(options: OpenOptions = {}): Promise<Reader> {
       told.unitSteps++;
       change(() => (shellVisible = false));
     },
-    onExitTextUnitMode: () => told.modeExits++,
     onStandbyFailure: () => told.standbyFailures++,
     ...options.props,
   };
@@ -174,6 +181,7 @@ export async function openReader(options: OpenOptions = {}): Promise<Reader> {
     revision++;
     for (const listener of listeners) listener();
   }
+  let setModeActive: (active: boolean) => void;
   function Workspace() {
     useSyncExternalStore(
       (listener) => {
@@ -182,12 +190,36 @@ export async function openReader(options: OpenOptions = {}): Promise<Reader> {
       },
       () => revision,
     );
-    return <FoliateReaderView {...props} shellVisible={shellVisible} />;
+    const mode = useReadingModeControl(bookId, props.textUnitModeSupport !== "unsupported", !props.standby);
+    setModeActive = mode.setActive;
+    return (
+      <FoliateReaderView
+        textUnitMode={props.standby ? null : mode.mode}
+        textUnitModeActive={mode.request.active}
+        modeController={mode.controller}
+        modeRequest={mode.request}
+        onModeUnitChange={mode.setUnit}
+        onExitTextUnitMode={() => {
+          told.modeExits++;
+          mode.setActive(false);
+        }}
+        {...props}
+        shellVisible={shellVisible}
+      />
+    );
   }
 
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;inset:0;overflow:hidden";
   document.body.append(host);
+  if (options.mode)
+    await writeTextUnitModeState(bookId, {
+      active: true,
+      modeKey: options.mode.key,
+      unitId: options.mode.defaultUnitId,
+      resting: null,
+      contentVersion: null,
+    });
   if (!props.standby) readingRuntime.begin(bookId, undefined, "user");
   const root = createRoot(host);
   root.render(
@@ -211,6 +243,10 @@ export async function openReader(options: OpenOptions = {}): Promise<Reader> {
     },
     async set(next) {
       change(() => (props = { ...props, ...next }));
+      await quiet(0);
+    },
+    async setMode(active) {
+      setModeActive(active);
       await quiet(0);
     },
     async startReading() {

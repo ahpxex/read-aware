@@ -42,6 +42,7 @@ import { normalizeMemoryMutation, validateMemoryId } from "./memory-management";
 import { normalizeMemoryPageQuery } from "./memory-page";
 import { normalizeMemoryQuery } from "./memory-query";
 import { normalizeOnboardingChange, prepareOnboardingAnswers } from "./onboarding";
+import { PLUGIN_ASSET_MAX_BYTES, PLUGIN_ASSET_MAX_COUNT, PLUGIN_ASSET_TOTAL_BYTES } from "./plugin-assets";
 import { normalizeDeferredRequest, normalizeScheduleControl } from "./plugin-schedules";
 import {
   normalizePluginServiceCall,
@@ -1084,4 +1085,12 @@ describe("plugin services", () => {
     refuses(normalizePluginServiceCall, { service });
     expect(normalizePluginServiceCall(call({}))).toEqual({ service, input: null });
   });
+});
+
+test("a plugin's asset budgets are the ones native storage holds it to (plugin_assets.rs)", () => {
+  expect([PLUGIN_ASSET_MAX_BYTES, PLUGIN_ASSET_TOTAL_BYTES, PLUGIN_ASSET_MAX_COUNT]).toEqual([
+    64 * 1024 * 1024,
+    512 * 1024 * 1024,
+    256,
+  ]);
 });

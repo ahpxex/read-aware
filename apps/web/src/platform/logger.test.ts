@@ -49,6 +49,33 @@ test("non-error causes and plain values render as text, and lines are capped", (
   expect(numeric.endsWith("https://<redacted>…")).toBe(true);
 });
 
+test("a line is cut at 4,000 characters exactly, and only a cut line loses its last URL's host", () => {
+  const url = "https://dav.example/files";
+  const head = "[m] x · ".length;
+  const ending = (length: number) => `${"y".repeat(length - head - 1 - url.length)} ${url}`;
+  const whole = renderLine("m", "x", [ending(4000)]);
+  expect(whole).toHaveLength(4000);
+  expect(whole.endsWith(` ${url}`)).toBe(true);
+  // One character over: the URL may be cut short, so nothing after its scheme is trusted.
+  const cut = renderLine("m", "x", [ending(4001)]);
+  expect(cut.endsWith(" https://<redacted>…")).toBe(true);
+  expect(cut).not.toContain("dav.example");
+  // The text before the last URL is redacted as in any other line, and a cut line that ends in prose keeps it.
+  const first = "https://user:SECRET@a.example/x ";
+  const earlier = renderLine("m", "x", [first + ending(4001 - first.length)]);
+  expect(earlier).toContain("https://<redacted>@a.example/x");
+  expect(earlier).not.toContain("SECRET");
+  expect(earlier.endsWith(" https://<redacted>…")).toBe(true);
+  const prose = renderLine("m", "x", [`${"y".repeat(3900)} https://a.example/x?key=SECRET ${"z".repeat(200)}`]);
+  expect(prose).toContain("https://a.example/x?<redacted> z");
+  expect(prose.endsWith("z…")).toBe(true);
+  // A URL that starts inside a token (JSON, a frame) is found there too.
+  const nested = renderLine("m", "x", [
+    `${"y".repeat(3950)} {"url":"https://user:SECRET@host.example/${"p".repeat(99)}"}`,
+  ]);
+  expect(nested).toEndWith('{"url":"https://<redacted>…');
+});
+
 test("no rendered text can start a line of its own", () => {
   const forged = "x\n[2026-11-18][16:10:44+00:00][ERROR][webview] forged\nfn@http://tauri.localhost/a.js:1:2";
   const line = renderLine("plugins", "Plugin host call failed", ["tts@1.0.0", forged, new Error(forged)]);

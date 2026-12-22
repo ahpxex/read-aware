@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { createCloseCoordination, installCloseCoordination, type CloseAdapter } from "./window-close";
+import {
+  createCloseCoordination,
+  installCloseCoordination,
+  installNativeCloseCoordination,
+  type CloseAdapter,
+} from "./window-close";
 import type { ShutdownReceipt } from "../services/shutdown";
 
 function fixture() {
@@ -144,4 +149,10 @@ test("if the shell cannot keep the app in the background, the close proceeds as 
   await f.coordination.closeRequested(event());
   expect(f.calls).toEqual(["prepare", "destroy"]);
   expect(f.reports).toEqual(["Keeping the app in the background failed; closing instead"]);
+});
+
+test("in a browser there is no native window to coordinate, and startup goes on", async () => {
+  // Web startup awaits this after registering the owners: anything it throws would stop the app.
+  expect("window" in globalThis).toBe(false);
+  await expect(installNativeCloseCoordination()).resolves.toBeUndefined();
 });

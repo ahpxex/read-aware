@@ -3,9 +3,13 @@ import { localKV } from "@/platform/local-store";
 export const SHELF_VIEW_KEY = "read-aware-shelf-view";
 const STORAGE_KEY = SHELF_VIEW_KEY;
 
-export type ShelfLayout = "grid" | "list";
-export type ShelfGroup = "none" | "status" | "author" | "format";
-export type ShelfSort = "recent" | "added" | "title" | "author" | "progress";
+const LAYOUTS = ["grid", "list"] as const;
+const GROUPS = ["none", "status", "author", "format"] as const;
+const SORTS = ["recent", "added", "title", "author", "progress"] as const;
+
+export type ShelfLayout = (typeof LAYOUTS)[number];
+export type ShelfGroup = (typeof GROUPS)[number];
+export type ShelfSort = (typeof SORTS)[number];
 
 /** How the shelf is laid out, grouped, and ordered. Persisted, device-local. */
 export type ShelfView = {
@@ -21,15 +25,19 @@ export const DEFAULT_SHELF_VIEW: ShelfView = {
   sort: "recent",
 };
 
+function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
 export function getShelfView(): ShelfView {
   try {
     const raw = localKV.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SHELF_VIEW;
-    const parsed = JSON.parse(raw) as Partial<ShelfView>;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof ShelfView, unknown>>;
     return {
-      layout: parsed.layout ?? DEFAULT_SHELF_VIEW.layout,
-      group: parsed.group ?? DEFAULT_SHELF_VIEW.group,
-      sort: parsed.sort ?? DEFAULT_SHELF_VIEW.sort,
+      layout: pick(LAYOUTS, parsed.layout, DEFAULT_SHELF_VIEW.layout),
+      group: pick(GROUPS, parsed.group, DEFAULT_SHELF_VIEW.group),
+      sort: pick(SORTS, parsed.sort, DEFAULT_SHELF_VIEW.sort),
     };
   } catch {
     return DEFAULT_SHELF_VIEW;

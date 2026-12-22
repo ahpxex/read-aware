@@ -338,6 +338,17 @@ test("a digest saved but not written when the app exited is written as it was, w
     expect(forOne[1]).toMatchObject({ payload: { summary: "About 1" } });
   }));
 
+test("a run that can no longer save its progress stops asking the model", () =>
+  withDom(async () => {
+    await book("taken-over");
+    const { jobs } = grapher();
+    exitAt((data) => !!data.graph?.completed.length);
+    const { id } = await jobs.start(graph("taken-over"));
+    expect(await rested(jobs, id)).toMatchObject({ status: "needs-attention", errorCode: "jobs/conflict" });
+    // Two chapters were under way; the third was not begun.
+    expect(model.asked.sort()).toEqual([0, 1]);
+  }));
+
 test("a book whose content changed while the app was away is left to the reader, its old plan not applied", () =>
   withDom(async () => {
     const id = await restartedAt("changed", (data) => !!data.graph?.completed.length);
@@ -349,6 +360,37 @@ test("a book whose content changed while the app was away is left to the reader,
     await jobs.control(id, "resume");
     expect(await rested(jobs, id)).toMatchObject({ status: "needs-attention", errorCode: "memory/conflict" });
     expect(digests.sent()).toHaveLength(before);
+  }));
+
+test("content that changes as a restarted plan is taken up again stops it before anything is asked", () =>
+  withDom(async () => {
+    const id = await restartedAt("changing", (data) => !!data.graph?.completed.length);
+    const asked = model.asked.length;
+    const provider = feed();
+    saved.controls.checkpointing = async (state) => {
+      if (state.attempt?.phase !== "prepared") return;
+      saved.controls.checkpointing = undefined;
+      edition = "second";
+      await provider.context.domains.library!.commands!.books.invalidateVirtualBook({
+        providerId: "feed",
+        key: "changing",
+      });
+    };
+    const { jobs } = grapher();
+    expect(await rested(jobs, id)).toMatchObject({ status: "needs-attention", errorCode: "memory/unavailable" });
+    expect(model.asked).toHaveLength(asked);
+  }));
+
+test("an interrupted rebuild goes on with the chapters it had not reached", () =>
+  withDom(async () => {
+    const id = await restartedAt("rebuilt", (data) => data.graph?.completed.length === 2, "rebuild");
+    const kept = checkpoint(id).graph!.completed;
+    expect(kept).toHaveLength(1);
+    feed();
+    const { jobs } = grapher();
+    expect(await rested(jobs, id)).toMatchObject({ status: "completed" });
+    expect(count(model.asked, kept[0]!)).toBe(1);
+    expect(new Set(digests.chapters()).size).toBe(3);
   }));
 
 test("a run that left no plan behind is an unknown outcome until the reader resumes a finished one", () =>
@@ -415,8 +457,15 @@ test("a pass that stops at its chapter limit waits for the reader, who continues
     expect(await rested(later.jobs, id)).toMatchObject({ errorCode: "jobs/step-incomplete" });
     expect(model.asked.sort()).toEqual([0, 1]);
 
+    // Once resumed it is under way again, so an exit does not ask the reader twice.
+    exitAt((data) => !!data.graph && !data.terminal && data.graph.completed.length === 3);
     await later.jobs.control(id, "resume");
-    expect(await rested(later.jobs, id)).toMatchObject({ status: "completed" });
+    await rested(later.jobs, id);
+    await later.stop();
+    saved.controls.checkpointing = undefined;
+    expect(saved.job(id).state.status).toBe("running");
+    const last = grapher();
+    expect(await rested(last.jobs, id)).toMatchObject({ status: "completed" });
     expect(model.asked.sort()).toEqual([0, 1, 2]);
     expect(digests.chapters().sort()).toEqual([0, 1, 2]);
   }));

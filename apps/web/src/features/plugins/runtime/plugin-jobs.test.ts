@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { AtomicOperation, DurableJobPlan, DurableJobSnapshot, DurableJobStep } from "@read-aware/core";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { bindVirtualBook, unbindVirtualBook } from "@/features/plugins/lib/virtual-books";
+import { readingRuntime } from "@/domain/reading-runtime";
 import type { DurableJobRecord } from "@/platform/durable-jobs";
 import { answerAtomicStore, answerDurableJobs, type AtomicStore } from "@tests/helpers/atomic-ipc";
 import { BOOK_TEXT_COMMANDS, createBookTextIpc, type BookTextIpc } from "@tests/helpers/book-text-ipc";
@@ -275,6 +276,31 @@ test("a write refused because its book changed can be cancelled, or resumed agai
   expect(store.receiptIds()).toHaveLength(1);
 });
 
+test("resuming a write that may be on its way sends the saved one again, not a new one", async () => {
+  const { jobs } = plugin();
+  store.controls.arriving = () => {
+    store.controls.arriving = undefined;
+    throw { code: "db/locked", message: "database is locked" };
+  };
+  const { id } = await jobs.start(plan(write("only", retitle("New"))));
+  expect(await rested(jobs, id)).toMatchObject({ status: "needs-attention", errorCode: "db/locked" });
+  await jobs.control(id, "resume");
+  expect(await rested(jobs, id)).toMatchObject({ status: "completed" });
+  expect(store.commits).toHaveLength(2);
+  expect(store.commits[1]).toEqual(store.commits[0]!);
+});
+
+test("a cancelled job whose write turns out to have landed counts it, and goes no further", async () => {
+  const { jobs } = plugin();
+  store.controls.loseReply = true;
+  const { id } = await jobs.start(plan(write("first", retitle("One")), write("second", retitle("Two"))));
+  await rested(jobs, id);
+  expect((await jobs.control(id, "cancel")).status).toBe("needs-attention");
+  await jobs.control(id, "resume");
+  expect(await rested(jobs, id)).toMatchObject({ status: "cancelled", completedSteps: 1 });
+  expect(store.commits).toHaveLength(1);
+});
+
 test("a cancelled write whose outcome is unknown is never reported cancelled", async () => {
   const { jobs } = plugin();
   native.fail("atomic_receipt_get", "db/locked", "busy");
@@ -387,6 +413,7 @@ test("a plan is refused whole when any step is outside the plugin's grants, and 
   expect(await start({ permissions: ["memory:write"] }, graph)).toBe("plugin/permission-denied");
   expect(await start({ permissions: ["service:llm"] }, graph)).toBe("plugin/permission-denied");
   expect(await start({ permissions: ["memory:read", "service:llm"] }, graph)).toBe("plugin/permission-denied");
+  expect(await start({ permissions: ["library:write", "service:llm"] }, graph)).toBe("plugin/permission-denied");
   const one: PluginBookAccess = { mode: "book", bookId: "book" };
   expect(await start({ books: one }, prepare("other"))).toBe("plugin/object-access-denied");
   expect(await start({ books: one }, allowed, write("theirs", retitle("No", "other")))).toBe(
@@ -491,6 +518,33 @@ test("cancelling while the text is being extracted ends the extraction and the j
     expect(store.commits).toEqual([]);
   }));
 
+test("text prepared for the open book stops when the reader leaves that book", () =>
+  withDom(async () => {
+    let release!: (text: string) => void;
+    let loading = 0;
+    await virtualBook("feed-6", () => {
+      loading += 1;
+      return new Promise((resolve) => (release = resolve));
+    });
+    readingRuntime.begin("feed-6");
+    stops.push(async () => readingRuntime.closed());
+    const { jobs } = plugin({ books: { mode: "current" } });
+    const { id } = await jobs.start(plan(prepare("feed-6")));
+    while (!loading) await new Promise((resolve) => setTimeout(resolve, 1));
+    readingRuntime.begin("book");
+    release(words);
+    while (saved.job(id).state.status === "running") await new Promise((resolve) => setTimeout(resolve, 1));
+    expect(saved.job(id).state).toMatchObject({ status: "needs-attention", nextStep: 0 });
+    expect(await refusal(() => jobs.get(id))).toMatchObject({ code: "plugin/object-access-denied" });
+
+    // Back at the book, the reader can have it finished.
+    readingRuntime.begin("feed-6");
+    await jobs.control(id, "resume");
+    while (loading < 2) await new Promise((resolve) => setTimeout(resolve, 1));
+    release(words);
+    expect(await rested(jobs, id)).toMatchObject({ status: "completed" });
+  }));
+
 /** What a run that the app's exit cut short left behind. */
 const interruptedText = (id: string, bookId: string, data: Record<string, unknown> = {}, options = {}) =>
   saved.leave("plugin:editor", id, plan(prepare(bookId, options)), {
@@ -547,6 +601,41 @@ test("after a restart, unprepared text is prepared, and an interrupted rebuild i
     });
     expect(await rested(jobs, "prepare")).toMatchObject({ status: "completed" });
     expect(loads).toBeGreaterThan(0);
+  }));
+
+test("a pause, or a book closed, while a restarted step looks for its outcome does not count as finished", () =>
+  withDom(async () => {
+    await virtualBook("feed-7");
+    readingRuntime.begin("feed-7");
+    stops.push(async () => readingRuntime.closed());
+    const first = plugin();
+    const done = await first.jobs.start(plan(prepare("feed-7")));
+    await rested(first.jobs, done.id);
+    await first.stop();
+
+    /** Runs `work` while the step reads whether the text is there. */
+    const whileLooking = (work: () => void | Promise<void>) =>
+      native.answer("book_text_state", async (args: Record<string, unknown>) => {
+        native.answer("book_text_state", (again: Record<string, unknown>) => text("book_text_state", again));
+        await work();
+        return text("book_text_state", args);
+      });
+    interruptedText("paused", "feed-7");
+    const second = plugin();
+    let pausing: Promise<DurableJobSnapshot> | undefined;
+    whileLooking(async () => {
+      pausing = second.jobs.control("paused", "pause");
+      while (!saved.job("paused").state.requestedAction) await new Promise((resolve) => setTimeout(resolve, 1));
+    });
+    expect(await rested(second.jobs, "paused")).toMatchObject({ status: "needs-attention", completedSteps: 0 });
+    await pausing;
+    await second.stop();
+
+    interruptedText("closed", "feed-7");
+    whileLooking(() => void readingRuntime.begin("book"));
+    plugin({ books: { mode: "current" } });
+    while (saved.job("closed").state.status === "running") await new Promise((resolve) => setTimeout(resolve, 1));
+    expect(saved.job("closed").state).toMatchObject({ status: "needs-attention", nextStep: 0 });
   }));
 
 test("a text checkpoint for another book or step is refused", async () => {

@@ -475,6 +475,12 @@ export type DomainEvent =
         seq: number;
         content: string;
         model?: string;
+        /**
+         * Where the reader was when asking (a book conversation's user turns;
+         * Conversations 1.8): the chapter a question without a passage
+         * belongs to, as the reader's chapter href.
+         */
+        chapterHref?: string;
         attachments?: Array<
           | {
               attachmentId: Id;
@@ -493,6 +499,28 @@ export type DomainEvent =
    */
   | DomainEventEnvelope<"aiMessage.removed", { messageId: Id; conversationId: Id }>
   | DomainEventEnvelope<"aiConversation.cleared", { conversationId: Id }>
+  /**
+   * The reader marked words of a message (Conversations 1.8) — the reader's
+   * own emphasis inside the conversation, never one of the book's marks.
+   * `quote` is the marked text, `prefix` and `suffix` the text either side
+   * (at most 64 characters each), and `start` where the quote began in the
+   * message's text, a hint when the same words occur more than once. The
+   * mark goes with its message (`aiMessage.removed`) or a clear.
+   */
+  | DomainEventEnvelope<
+      "aiMessage.marked",
+      {
+        markId: Id;
+        conversationId: Id;
+        messageId: Id;
+        quote: string;
+        prefix: string;
+        suffix: string;
+        start: number;
+        color: HighlightColor;
+      }
+    >
+  | DomainEventEnvelope<"aiMessage.unmarked", { markId: Id; conversationId: Id; messageId: Id }>
   /**
    * A global thread's short title, written by the agent after its first
    * exchange. It names the history beginning with `messageId` (the first user

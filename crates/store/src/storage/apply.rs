@@ -135,6 +135,31 @@ fn message_attachments_json(p: &Value) -> Option<String> {
     })
 }
 
+/// The longest passage of an answer one `aiMessage.marked` may mark, in
+/// characters (a reader marks sentences; this only bounds a bad writer).
+pub const MAX_ANSWER_MARK_CHARS: usize = 20_000;
+/// The context kept either side of a marked quote, in characters.
+pub const ANSWER_MARK_CONTEXT_CHARS: usize = 64;
+/// The mark colors a reader picks from (`HighlightColor` in core).
+const HIGHLIGHT_COLORS: &[&str] = &["yellow", "green", "blue", "pink"];
+
+/// A marked quote's context on one side, bounded: a longer one is cut to the
+/// characters nearest the quote.
+fn bounded_context(p: &Value, key: &str) -> String {
+    let text = str_of(p, key).unwrap_or_default();
+    let count = text.chars().count();
+    if count <= ANSWER_MARK_CONTEXT_CHARS {
+        return text;
+    }
+    if key == "prefix" {
+        text.chars()
+            .skip(count - ANSWER_MARK_CONTEXT_CHARS)
+            .collect()
+    } else {
+        text.chars().take(ANSWER_MARK_CONTEXT_CHARS).collect()
+    }
+}
+
 /// The longest conversation title `aiConversation.titled` may carry, in
 /// characters (the agent writes a few words; this only bounds a bad writer).
 pub const MAX_CONVERSATION_TITLE_CHARS: usize = 120;
@@ -945,13 +970,19 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 params![conversation_id, at],
             )?;
             let attachments = message_attachments_json(p);
+            // Where the reader was when asking (a book conversation's user
+            // turns, since v80): the chapter a question without a passage
+            // belongs to.
+            let chapter_href = str_of(p, "chapterHref").filter(|href| !href.is_empty());
             tx.execute(
                 "INSERT INTO ai_messages
-                    (id, conversation_id, role, seq, content, created_at, attachments_json)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7)
+                    (id, conversation_id, role, seq, content, created_at, attachments_json,
+                     chapter_href)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
                  ON CONFLICT(id) DO UPDATE SET
                     role=excluded.role, seq=excluded.seq, content=excluded.content,
-                    attachments_json=excluded.attachments_json",
+                    attachments_json=excluded.attachments_json,
+                    chapter_href=excluded.chapter_href",
                 params![
                     require(p, "messageId", t)?,
                     conversation_id,
@@ -960,6 +991,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                     str_of(p, "content").unwrap_or_default(),
                     at,
                     attachments,
+                    chapter_href,
                 ],
             )?;
             // A message after a clear reactivates the conversation: the
@@ -972,15 +1004,22 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             )?;
         }
         "aiMessage.removed" => {
+            let message_id = require(p, "messageId", t)?;
+            tx.execute("DELETE FROM ai_messages WHERE id = ?1", params![message_id])?;
+            // The reader's marks on a message are on its text: they go with it.
             tx.execute(
-                "DELETE FROM ai_messages WHERE id = ?1",
-                params![require(p, "messageId", t)?],
+                "DELETE FROM ai_message_marks WHERE message_id = ?1",
+                params![message_id],
             )?;
         }
         "aiConversation.cleared" => {
             let id = require(p, "conversationId", t)?;
             tx.execute(
                 "DELETE FROM ai_messages WHERE conversation_id = ?1",
+                params![id],
+            )?;
+            tx.execute(
+                "DELETE FROM ai_message_marks WHERE conversation_id = ?1",
                 params![id],
             )?;
             // Tombstone, not a row delete — the sync semantics in
@@ -990,6 +1029,56 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             tx.execute(
                 "UPDATE ai_conversations SET cleared_at = ?2, updated_at = ?2, title = NULL WHERE id = ?1",
                 params![id, at],
+            )?;
+        }
+        "aiMessage.marked" => {
+            let message_id = require(p, "messageId", t)?;
+            let conversation_id = require(p, "conversationId", t)?;
+            let quote = require(p, "quote", t)?;
+            if quote.trim().is_empty() || quote.chars().count() > MAX_ANSWER_MARK_CHARS {
+                return Err(CommandError::internal(format!(
+                    "event {t}: quote must be 1–{MAX_ANSWER_MARK_CHARS} characters"
+                )));
+            }
+            let start = i64_of(p, "start")
+                .filter(|start| *start >= 0)
+                .ok_or_else(|| {
+                    CommandError::internal(format!(
+                        "event {t}: start must be a non-negative integer"
+                    ))
+                })?;
+            let color = require(p, "color", t)?;
+            if !HIGHLIGHT_COLORS.contains(&color.as_str()) {
+                return Err(CommandError::internal(format!(
+                    "event {t}: unknown mark color"
+                )));
+            }
+            // A mark lands only on a message still in its conversation: one
+            // made on a message a peer removed, or cleared away, marks nothing.
+            tx.execute(
+                "INSERT INTO ai_message_marks
+                    (id, conversation_id, message_id, quote, prefix, suffix, start, color, created_at)
+                 SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9
+                  WHERE EXISTS (SELECT 1 FROM ai_messages
+                                 WHERE id = ?3 AND conversation_id = ?2 AND error IS NULL)
+                 ON CONFLICT(id) DO NOTHING",
+                params![
+                    require(p, "markId", t)?,
+                    conversation_id,
+                    message_id,
+                    quote,
+                    bounded_context(p, "prefix"),
+                    bounded_context(p, "suffix"),
+                    start,
+                    color,
+                    at,
+                ],
+            )?;
+        }
+        "aiMessage.unmarked" => {
+            tx.execute(
+                "DELETE FROM ai_message_marks WHERE id = ?1",
+                params![require(p, "markId", t)?],
             )?;
         }
         "aiConversation.titled" => {
@@ -1805,6 +1894,7 @@ pub const DERIVED_TABLES: &[&str] = &[
     "book_covers",
     "books",
     "collections",
+    "ai_message_marks",
     "ai_messages",
     "ai_conversations",
     "memories",
@@ -1858,6 +1948,7 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
                         AND m.error IS NULL AND m.created_at <= kept.created_at)",
         ),
     },
+    DiffSpec::derived("ai_message_marks"),
     DiffSpec {
         table: "ai_conversations",
         // Bumped by this device's saves (`ai_chat_commit`), which order the

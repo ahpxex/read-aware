@@ -10,6 +10,12 @@
               "null"
             ]
           },
+          "chapterHref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "content": {
             "type": "string"
           },
@@ -2327,6 +2333,29 @@
       }
     },
     "results": {
+      "AiBookThreads": {
+        "properties": {
+          "marks": {
+            "items": {
+              "$ref": "#/$defs/results/AiMessageMark",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/$defs/results/AiMessage",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages",
+          "marks"
+        ],
+        "type": "object"
+      },
       "AiChatSummary": {
         "properties": {
           "id": {
@@ -2363,6 +2392,12 @@
       "AiMessage": {
         "properties": {
           "attachmentsJson": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chapterHref": {
             "type": [
               "string",
               "null"
@@ -2412,6 +2447,50 @@
           "role",
           "seq",
           "content",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AiMessageMark": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "start": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "suffix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "messageId",
+          "quote",
+          "prefix",
+          "suffix",
+          "start",
+          "color",
           "createdAt"
         ],
         "type": "object"
@@ -7578,6 +7657,26 @@
     }
   },
   "commands": {
+    "ai_chat_book_threads": {
+      "arguments": {
+        "properties": {
+          "bookId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/AiBookThreads",
+        "unevaluatedProperties": false
+      }
+    },
     "ai_chat_commit": {
       "arguments": {
         "properties": {
@@ -7670,6 +7769,28 @@
       "result": {
         "items": {
           "$ref": "#/$defs/results/AiMessage",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
+      }
+    },
+    "ai_chat_marks": {
+      "arguments": {
+        "properties": {
+          "conversationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/AiMessageMark",
           "unevaluatedProperties": false
         },
         "type": "array"

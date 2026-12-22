@@ -55,6 +55,8 @@ export const CONVERSATION_EVENTS = [
   "aiMessage.removed",
   "aiConversation.cleared",
   "aiConversation.titled",
+  "aiMessage.marked",
+  "aiMessage.unmarked",
 ] as const;
 
 /** The imported-font registry (bytes are blobs, not events). */

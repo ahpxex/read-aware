@@ -1673,7 +1673,10 @@ export type ConversationDomainEventType =
   | "aiMessage.removed"
   | "aiConversation.cleared"
   /** Conversations 1.7: a global thread was given its generated title. */
-  | "aiConversation.titled";
+  | "aiConversation.titled"
+  /** Conversations 1.8: the reader marked, or unmarked, words of a message. */
+  | "aiMessage.marked"
+  | "aiMessage.unmarked";
 
 // ─── Read models (projections as plugins see them) ───────────────────────────
 //

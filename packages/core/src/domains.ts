@@ -3,7 +3,7 @@ export const DOMAIN_CATALOG = {
   library: { version: "1.38.0", pluginAccess: ["read", "write"] },
   reading: { version: "2.24.0", pluginAccess: ["read", "write"] },
   annotations: { version: "2.2.0", pluginAccess: ["read", "write"] },
-  conversations: { version: "1.7.0", pluginAccess: ["read", "write"] },
+  conversations: { version: "1.8.0", pluginAccess: ["read", "write"] },
   settings: { version: "1.12.0", pluginAccess: [] },
   memory: { version: "2.8.0", pluginAccess: ["read", "write"] },
   reminders: { version: "1.1.0", pluginAccess: ["read", "write"] },

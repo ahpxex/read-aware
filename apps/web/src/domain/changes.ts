@@ -79,6 +79,8 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "aiConversation.titled": CONVERSATIONS,
   "aiMessage.appended": CONVERSATIONS,
   "aiMessage.removed": CONVERSATIONS,
+  "aiMessage.marked": CONVERSATIONS,
+  "aiMessage.unmarked": CONVERSATIONS,
   "book.chapterDigested": MEMORY,
   "book.narrativityClassified": MEMORY,
   "book.spoilerProtectionSet": MEMORY,

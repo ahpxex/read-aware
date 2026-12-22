@@ -1254,6 +1254,35 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // that baked the removal in.
         "SELECT 1;",
     ),
+    (
+        80,
+        "book_questions_as_notes",
+        // A book conversation reads as notes on the book: each question
+        // belongs to the passage it carries or, without one, to the chapter
+        // the reader was in (`aiMessage.appended.chapterHref`, logged since
+        // this version; NULL on messages from before it). The reader's marks
+        // on an answer's text (`aiMessage.marked` / `aiMessage.unmarked`) are
+        // the conversation's, not the book's: they never join `annotations`,
+        // and go with their message or a clear of the conversation.
+        // `quote` with its `prefix` and `suffix` anchors the mark in the
+        // answer's text, `start` is where the quote began there (a hint when
+        // the same words occur more than once).
+        // The column itself is added by `chat::add_question_chapters` (the
+        // hook below), which also gives it the chapters already logged.
+        "CREATE TABLE IF NOT EXISTS ai_message_marks (
+            id              TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            message_id      TEXT NOT NULL,
+            quote           TEXT NOT NULL,
+            prefix          TEXT NOT NULL,
+            suffix          TEXT NOT NULL,
+            start           INTEGER NOT NULL,
+            color           TEXT NOT NULL,
+            created_at      TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS ix_ai_message_marks_conversation
+            ON ai_message_marks (conversation_id, message_id);",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1272,7 +1301,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 79;
+pub const SCHEMA_VERSION: i64 = 80;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1341,6 +1370,9 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             }
             if *version == 74 {
                 super::apply::recover_logged_chat_rows(&tx)?;
+            }
+            if *version == 80 {
+                super::chat::add_question_chapters(&tx)?;
             }
             if *version == 36 {
                 super::context_bundle_publication::install_source_clock(&tx)?;

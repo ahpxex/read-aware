@@ -101,3 +101,33 @@ pub async fn ai_chat_list(app: tauri::AppHandle) -> Result<Vec<AiChatSummary>, C
     })
     .await
 }
+
+/// The reader's marks on one conversation's answers.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn ai_chat_marks(
+    conversation_id: String,
+    app: tauri::AppHandle,
+) -> Result<Vec<AiMessageMark>, CommandError> {
+    crate::storage::blocking("ai_chat_marks", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        ai_chat_marks_inner(&conn, &conversation_id)
+    })
+    .await
+}
+
+/// Book conversations read as notes: one book's (`book_id`) or the library's.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn ai_chat_book_threads(
+    book_id: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<AiBookThreads, CommandError> {
+    crate::storage::blocking("ai_chat_book_threads", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        ai_chat_book_threads_inner(&conn, book_id.as_deref())
+    })
+    .await
+}

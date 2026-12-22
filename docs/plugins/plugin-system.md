@@ -386,7 +386,7 @@ The current public roster is:
 | Library | books, source files, metadata, TOC, collections, import and removal | `library:read`, `library:write` |
 | Reading | active session, navigation, location, progress, reading time | `reading:read`, `reading:write` |
 | Annotations 2.0 | highlights, notes, passive question traces, conditional edits and query observations | `annotations:read`, `annotations:write` |
-| Conversations 1.7 | threads and their titles, rolling summaries, live state, projection invalidation, thread management and host-confirmed turn requests | `conversations:read`, `conversations:write` |
+| Conversations 1.8 | threads and their titles, rolling summaries, live state, projection invalidation, thread management, host-confirmed turn requests and the reader's marks on messages | `conversations:read`, `conversations:write` |
 | Settings | catalog, resolved values, targets, validation, change events | exact path grants |
 | Memory | active memory search, chapter graphs and conditional feedback | `memory:read`, `memory:write` (1.1) |
 | Reminders 1.1 | the reader's reminders and alarms (synced library data) | `reminders:read`, `reminders:write`; built-in `reminders:manage` |
@@ -585,6 +585,21 @@ before. A title lands only while its message is in the thread, a clear resets
 it, and naming a thread does not change its `updatedAt`. Plugins observe the
 event through `events.subscribe("aiConversation.titled", …)` under the usual
 grant check; there is no title-write API.
+
+### Question Places and Message Marks (Conversations 1.8)
+
+[代码] A book conversation reads as notes on its book: a question belongs to the
+passage it carries or, asked without one, to the chapter the reader was in,
+which `aiMessage.appended` now records as `chapterHref` on a book thread's user
+turns (absent on earlier ones and on global threads). The reader may mark words
+of a message: `aiMessage.marked` `{markId, conversationId, messageId, quote,
+prefix, suffix, start, color}` anchors the marked `quote` by the text either side
+(at most 64 characters each) and `start`, its offset in the message's text, never
+by the reply's markup; `aiMessage.unmarked` `{markId, conversationId, messageId}`
+takes one back. These are the reader's emphasis inside the conversation, not the
+book's marks: they never appear among annotations, and a mark goes with its
+message (`aiMessage.removed`) or a clear. Plugins observe both events through
+`events.subscribe` under the usual grant check; there is no mark-write API.
 
 ### Stored Conversation Summaries (Conversations 1.4)
 

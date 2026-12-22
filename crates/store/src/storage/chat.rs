@@ -33,6 +33,10 @@ pub struct AiMessage {
     /// The failure's stable code (`ChatMessage.errorCode`), on error stubs only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error_code: Option<String>,
+    /// The chapter the reader was in when asking (a book conversation's user
+    /// turns, logged since v80): where a question without a passage belongs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chapter_href: Option<String>,
 }
 
 pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
@@ -47,6 +51,7 @@ pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
         parts_json: row.get("parts_json")?,
         error: row.get("error")?,
         error_code: row.get("error_code")?,
+        chapter_href: row.get("chapter_href")?,
     })
 }
 
@@ -98,14 +103,14 @@ pub fn ai_chat_replace_inner(
         tx.execute(
             "INSERT INTO ai_messages
                 (id, conversation_id, role, seq, content, created_at,
-                 attachments_json, parts_json, error, error_code)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+                 attachments_json, parts_json, error, error_code, chapter_href)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
              ON CONFLICT(id) DO UPDATE SET
                 role=excluded.role, seq=excluded.seq, content=excluded.content,
                 created_at=excluded.created_at,
                 attachments_json=excluded.attachments_json,
                 parts_json=excluded.parts_json, error=excluded.error,
-                error_code=excluded.error_code",
+                error_code=excluded.error_code, chapter_href=excluded.chapter_href",
             params![
                 message.id,
                 conversation_id,
@@ -117,6 +122,7 @@ pub fn ai_chat_replace_inner(
                 message.parts_json,
                 message.error,
                 message.error_code,
+                message.chapter_href,
             ],
         )?;
     }
@@ -270,4 +276,117 @@ pub fn ai_chat_list_inner(conn: &Connection) -> Result<Vec<AiChatSummary>, Comma
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// v80: `ai_messages.chapter_href`, with the chapters the log already holds.
+/// A build before v80 that received a newer device's questions applied them
+/// without their `chapterHref`; the rule `apply_event` uses (a message keeps
+/// its last logged append's value) gives them theirs, so a replay agrees with
+/// the upgraded rows. Adding the column only when it is missing keeps the
+/// step safe to run again.
+pub fn add_question_chapters(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    let present: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('ai_messages') WHERE name = 'chapter_href')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !present {
+        tx.execute_batch("ALTER TABLE ai_messages ADD COLUMN chapter_href TEXT;")?;
+    }
+    tx.execute(
+        "UPDATE ai_messages SET chapter_href = (
+            SELECT NULLIF(json_extract(e.payload_json, '$.chapterHref'), '')
+              FROM domain_events e
+             WHERE e.type = 'aiMessage.appended'
+               AND json_extract(e.payload_json, '$.messageId') = ai_messages.id
+             ORDER BY e.hlc_wall_ms DESC, e.hlc_counter DESC, e.hlc_device DESC
+             LIMIT 1)
+          WHERE error IS NULL",
+        [],
+    )?;
+    Ok(())
+}
+
+/// The reader's mark on an answer's text (`aiMessage.marked`): the marked
+/// words, anchored by the text around them, never by the answer's markup.
+#[derive(Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AiMessageMark {
+    pub id: String,
+    pub conversation_id: String,
+    pub message_id: String,
+    pub quote: String,
+    pub prefix: String,
+    pub suffix: String,
+    pub start: i64,
+    pub color: String,
+    pub created_at: String,
+}
+
+fn row_to_ai_message_mark(row: &rusqlite::Row) -> rusqlite::Result<AiMessageMark> {
+    Ok(AiMessageMark {
+        id: row.get("id")?,
+        conversation_id: row.get("conversation_id")?,
+        message_id: row.get("message_id")?,
+        quote: row.get("quote")?,
+        prefix: row.get("prefix")?,
+        suffix: row.get("suffix")?,
+        start: row.get("start")?,
+        color: row.get("color")?,
+        created_at: row.get("created_at")?,
+    })
+}
+
+/// One conversation's answer marks, oldest first.
+pub fn ai_chat_marks_inner(
+    conn: &Connection,
+    conversation_id: &str,
+) -> Result<Vec<AiMessageMark>, CommandError> {
+    let mut stmt = conn.prepare(
+        "SELECT * FROM ai_message_marks WHERE conversation_id = ?1 ORDER BY created_at, id",
+    )?;
+    let rows = stmt.query_map(params![conversation_id], row_to_ai_message_mark)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// Book conversations as the notes read them: every saved message of one
+/// book's conversation (`book_id`) or of every book in the library (none),
+/// with the reader's marks on their answers, from one read. A note shows the
+/// question and the answer's prose, so the rendered structure (`parts_json`)
+/// stays behind, as do failed-turn stubs, which are no answer. A removed
+/// book's conversation is not among the library's notes.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AiBookThreads {
+    pub messages: Vec<AiMessage>,
+    pub marks: Vec<AiMessageMark>,
+}
+
+pub fn ai_chat_book_threads_inner(
+    conn: &Connection,
+    book_id: Option<&str>,
+) -> Result<AiBookThreads, CommandError> {
+    let tx = conn.unchecked_transaction()?;
+    let scope = "conversation_id IN (SELECT id FROM books WHERE ?1 IS NULL OR id = ?1)";
+    let messages = {
+        let mut stmt = tx.prepare(&format!(
+            "SELECT * FROM ai_messages WHERE {scope} AND error IS NULL
+              ORDER BY conversation_id, seq, created_at, id"
+        ))?;
+        let rows = stmt.query_map(params![book_id], |row| {
+            let mut message = row_to_ai_message(row)?;
+            message.parts_json = None;
+            Ok(message)
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    let marks = {
+        let mut stmt = tx.prepare(&format!(
+            "SELECT * FROM ai_message_marks WHERE {scope} ORDER BY created_at, id"
+        ))?;
+        let rows = stmt.query_map(params![book_id], row_to_ai_message_mark)?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    tx.commit()?;
+    Ok(AiBookThreads { messages, marks })
 }

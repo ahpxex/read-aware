@@ -86,6 +86,7 @@ fn failed(conversation: &str, id: &str, seq: i64, offset: i64) -> AiMessage {
         parts_json: None,
         error: Some("The model provider timed out.".into()),
         error_code: Some("ai/timeout".into()),
+        chapter_href: None,
     }
 }
 

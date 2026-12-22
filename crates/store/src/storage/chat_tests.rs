@@ -45,6 +45,7 @@ fn stub(id: &str, seq: i64, error: &str) -> AiMessage {
         parts_json: None,
         error: Some(error.into()),
         error_code: None,
+        chapter_href: None,
     }
 }
 
@@ -365,6 +366,7 @@ fn an_error_stub_keeps_its_failure_code_for_the_chat_to_read_back() {
         &[shown("u1", 0, None)],
         &[AiMessage {
             error_code: Some("ai/auth".into()),
+            chapter_href: None,
             ..stub("m-err", 1, "401 invalid x-api-key")
         }],
     )
@@ -607,5 +609,276 @@ fn chat_rows_an_old_build_wrote_outside_the_log_settle_on_their_events_at_upgrad
         Some(r#"[{"kind":"local"}]"#),
         "a device-local error stub is not the log's to settle"
     );
+    assert_replay_matches_live(&mut conn);
+}
+
+// ─── A book conversation read as notes ───────────────────────────────────────
+
+fn asked_in(id: &str, wall: i64, message: &str, seq: i64, chapter: &str) -> EventRow {
+    ev(
+        id,
+        wall,
+        "aiMessage.appended",
+        json!({ "messageId": message, "conversationId": CONVERSATION, "role": "user", "seq": seq,
+                "content": "what happens here?", "chapterHref": chapter }),
+    )
+}
+
+fn marked(id: &str, wall: i64, mark: &str, message: &str, quote: &str) -> EventRow {
+    ev(
+        id,
+        wall,
+        "aiMessage.marked",
+        json!({ "markId": mark, "conversationId": CONVERSATION, "messageId": message, "quote": quote,
+                "prefix": "before ", "suffix": " after", "start": 7, "color": "yellow" }),
+    )
+}
+
+fn mark_ids(conn: &Connection) -> Vec<String> {
+    chat::ai_chat_marks_inner(conn, CONVERSATION)
+        .unwrap()
+        .into_iter()
+        .map(|mark| mark.id)
+        .collect()
+}
+
+fn book(id: &str, wall: i64) -> EventRow {
+    imported(&format!("book-{id}"), wall, id, "A Book")
+}
+
+#[test]
+fn a_question_keeps_the_chapter_it_was_asked_in_and_replays() {
+    let mut conn = migrated_conn();
+    ai_chat_commit_inner(
+        &mut conn,
+        CONVERSATION,
+        &[
+            started("e1", 1_000),
+            asked_in("e2", 1_001, "u1", 0, "ch2.xhtml"),
+        ],
+        &[shown("u1", 0, None)],
+        &[],
+    )
+    .unwrap();
+    let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
+    assert_eq!(loaded[0].chapter_href.as_deref(), Some("ch2.xhtml"));
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn a_mark_on_an_answer_goes_with_its_message_and_with_a_clear() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    commit_events_inner(
+        &mut conn,
+        &[
+            marked("m1", 2_000, "k1", "a1", "the answer"),
+            marked("m2", 2_001, "k2", "a1", "another"),
+        ],
+    )
+    .unwrap();
+    assert_eq!(mark_ids(&conn), vec!["k1", "k2"]);
+    let mark = chat::ai_chat_marks_inner(&conn, CONVERSATION)
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        (
+            mark.quote.as_str(),
+            mark.prefix.as_str(),
+            mark.suffix.as_str(),
+            mark.start
+        ),
+        ("the answer", "before ", " after", 7)
+    );
+    assert_replay_matches_live(&mut conn);
+
+    // Unmarking takes one mark; removing the message takes the rest.
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "m3",
+            2_002,
+            "aiMessage.unmarked",
+            json!({ "markId": "k1", "conversationId": CONVERSATION, "messageId": "a1" }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(mark_ids(&conn), vec!["k2"]);
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "m4",
+            2_003,
+            "aiMessage.removed",
+            json!({ "messageId": "a1", "conversationId": CONVERSATION }),
+        )],
+    )
+    .unwrap();
+    assert!(mark_ids(&conn).is_empty());
+    assert_replay_matches_live(&mut conn);
+
+    // A clear takes every mark of the conversation.
+    commit_events_inner(&mut conn, &[marked("m5", 2_004, "k3", "u1", "question")]).unwrap();
+    assert_eq!(mark_ids(&conn), vec!["k3"]);
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "m6",
+            2_005,
+            "aiConversation.cleared",
+            json!({ "conversationId": CONVERSATION }),
+        )],
+    )
+    .unwrap();
+    assert!(mark_ids(&conn).is_empty());
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn a_mark_on_a_message_that_is_gone_marks_nothing_live_or_replayed() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    // A peer removed the answer; this device's mark on it arrives after.
+    commit_events_inner(
+        &mut conn,
+        &[
+            ev(
+                "r1",
+                2_000,
+                "aiMessage.removed",
+                json!({ "messageId": "a1", "conversationId": CONVERSATION }),
+            ),
+            marked("m1", 2_001, "k1", "a1", "the answer"),
+            marked("m2", 2_002, "k2", "nowhere", "the answer"),
+        ],
+    )
+    .unwrap();
+    assert!(mark_ids(&conn).is_empty());
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn a_malformed_mark_is_rejected() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let base = json!({ "markId": "k1", "conversationId": CONVERSATION, "messageId": "a1",
+                       "quote": "answer", "prefix": "", "suffix": "", "start": 0, "color": "yellow" });
+    for (key, value) in [
+        ("quote", json!("   ")),
+        ("start", json!(-1)),
+        ("color", json!("purple")),
+    ] {
+        let mut payload = base.clone();
+        payload[key] = value;
+        assert!(
+            commit_events_inner(&mut conn, &[ev("bad", 2_000, "aiMessage.marked", payload)])
+                .is_err(),
+            "{key} accepted"
+        );
+    }
+    assert!(mark_ids(&conn).is_empty());
+}
+
+#[test]
+fn a_marks_context_is_kept_to_the_characters_nearest_the_quote() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let long: String = "一二三四五六七八".repeat(20);
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "m1",
+            2_000,
+            "aiMessage.marked",
+            json!({ "markId": "k1", "conversationId": CONVERSATION, "messageId": "a1", "quote": "answer",
+                    "prefix": format!("{long}前"), "suffix": format!("后{long}"), "start": 0, "color": "blue" }),
+        )],
+    )
+    .unwrap();
+    let mark = chat::ai_chat_marks_inner(&conn, CONVERSATION)
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        mark.prefix.chars().count(),
+        apply::ANSWER_MARK_CONTEXT_CHARS
+    );
+    assert!(mark.prefix.ends_with('前'));
+    assert_eq!(
+        mark.suffix.chars().count(),
+        apply::ANSWER_MARK_CONTEXT_CHARS
+    );
+    assert!(mark.suffix.starts_with('后'));
+}
+
+#[test]
+fn the_notes_read_a_library_books_conversation_without_its_rendering_or_failed_turns() {
+    let mut conn = migrated_conn();
+    commit_events_inner(&mut conn, &[book(CONVERSATION, 900), book("b2", 901)]).unwrap();
+    first_exchange(&mut conn);
+    ai_chat_commit_inner(
+        &mut conn,
+        CONVERSATION,
+        &[asked_in("e4", 1_003, "u2", 2, "ch1.xhtml")],
+        &[
+            shown("u1", 0, None),
+            shown("a1", 1, Some(r#"[{"type":"text","text":"answer"}]"#)),
+            shown("u2", 2, None),
+        ],
+        &[stub("x1", 3, "provider down")],
+    )
+    .unwrap();
+    commit_events_inner(&mut conn, &[marked("m1", 2_000, "k1", "a1", "answer")]).unwrap();
+    // A global thread is no book's note.
+    ai_chat_commit_inner(
+        &mut conn,
+        "thread-1",
+        &[ev(
+            "g1",
+            3_000,
+            "aiMessage.appended",
+            json!({ "messageId": "g-u1", "conversationId": "thread-1", "role": "user", "seq": 0, "content": "hi" }),
+        )],
+        &[shown("g-u1", 0, None)],
+        &[],
+    )
+    .unwrap();
+
+    let all = chat::ai_chat_book_threads_inner(&conn, None).unwrap();
+    let ids: Vec<&str> = all.messages.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, vec!["u1", "a1", "u2"]);
+    assert!(all.messages.iter().all(|m| m.parts_json.is_none()));
+    assert_eq!(all.marks.len(), 1);
+    assert!(chat::ai_chat_book_threads_inner(&conn, Some("b2"))
+        .unwrap()
+        .messages
+        .is_empty());
+
+    // A removed book's conversation stays in the store, but is no note.
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "rm",
+            4_000,
+            "book.removed",
+            json!({ "bookId": CONVERSATION }),
+        )],
+    )
+    .unwrap();
+    let after = chat::ai_chat_book_threads_inner(&conn, None).unwrap();
+    assert!(after.messages.is_empty() && after.marks.is_empty());
+}
+
+#[test]
+fn an_upgrade_gives_questions_the_chapters_their_logged_appends_carry() {
+    let mut conn = migrated_conn();
+    // An old build applied a newer device's question without its chapter.
+    commit_events_inner(&mut conn, &[asked_in("e1", 1_000, "u1", 0, "ch3.xhtml")]).unwrap();
+    conn.execute_batch("UPDATE ai_messages SET chapter_href = NULL;")
+        .unwrap();
+    conn.execute("DELETE FROM schema_migrations WHERE version >= 80", [])
+        .unwrap();
+    run_migrations(&mut conn).unwrap();
+    let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
+    assert_eq!(loaded[0].chapter_href.as_deref(), Some("ch3.xhtml"));
     assert_replay_matches_live(&mut conn);
 }

@@ -19,7 +19,7 @@ export async function crash(app: LaunchedApp): Promise<void> {
     throw new Error(`pid ${pid} is not the isolated instance of ${app.profile.root}; refusing to kill it`);
   }
   const command = await processCommand(pid);
-  if (!command.startsWith(realpathSync(APP_BINARY))) {
+  if (!command.startsWith(realpathSync.native(APP_BINARY))) {
     throw new Error(`pid ${pid} runs ${command}, not the e2e app; refusing to kill it`);
   }
   process.kill(pid, "SIGKILL");
@@ -36,8 +36,13 @@ export async function crashAndRelaunch(app: LaunchedApp): Promise<LaunchedApp> {
   return app.restart();
 }
 
+/** The command line `pid` runs, or on Windows, where `ps` has no equal, its executable. */
 async function processCommand(pid: number): Promise<string> {
-  const child = Bun.spawn(["ps", "-o", "command=", "-p", String(pid)], { stdout: "pipe", stderr: "pipe" });
+  const command =
+    process.platform === "win32"
+      ? ["powershell", "-NoProfile", "-Command", `(Get-Process -Id ${pid}).Path`]
+      : ["ps", "-o", "command=", "-p", String(pid)];
+  const child = Bun.spawn(command, { stdout: "pipe", stderr: "pipe" });
   const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
   return stdout.trim();
 }

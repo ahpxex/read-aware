@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { FaultProxy, type ProxyLane } from "./fault-proxy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import {
@@ -48,18 +49,24 @@ const connectAccount = (app: App, account: "new" | "existing", options?: Connect
 
 describe("two devices syncing through a ReadAware account", () => {
   let relay: LocalRelay;
+  /** The first device's way to the relay, which a test can hold up. */
+  let network: ProxyLane;
+  let proxy: FaultProxy;
   let first: LaunchedApp;
   let second: LaunchedApp;
 
   beforeAll(async () => {
     relay = await LocalRelay.start();
+    proxy = FaultProxy.start(relay.origin);
+    network = proxy.lane("first");
     [first, second] = await Promise.all([
-      launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] }),
+      launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file], relay: network.origin }),
       launchReadAware(),
     ]);
   });
   afterAll(async () => {
     await Promise.all([first?.close(), second?.close()]);
+    proxy?.stop();
     await relay?.stop();
   });
 
@@ -183,9 +190,10 @@ describe("two devices syncing through a ReadAware account", () => {
     await closeSettings(first);
     await expect(syncIndicator(first)).toHaveCount(0);
 
-    // The relay stops answering, so the sync started now keeps running.
+    // The relay stops answering, so the sync started now keeps running. Held
+    // well under the app's 30-second request deadline.
     settings = await dataAndSync(first);
-    await relay.stall();
+    network.inject({}, { kind: "hold", at: "request" }, { times: Number.POSITIVE_INFINITY });
     const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
     try {
       await settings.getByRole("button", { name: "Sync now" }).click();
@@ -194,7 +202,7 @@ describe("two devices syncing through a ReadAware account", () => {
       await syncIndicator(first).click();
       await expect(detail).toBeVisible();
     } finally {
-      relay.unstall();
+      network.clear();
     }
 
     // The detail the reader opened stays through the end of the sync, and

@@ -41,6 +41,26 @@ export const DEV_IDENTIFIER = "com.readaware.app.dev";
 /** The identity of the e2e build. */
 export const E2E_IDENTIFIER = (JSON.parse(readFileSync(E2E_CONFIG, "utf8")) as { identifier: string }).identifier;
 
+/** The command a workspace's dependency installs, as Bun links it on each system. */
+export function packageBin(workspace: string, name: string): string {
+  return join(workspace, "node_modules/.bin", `${name}${EXE}`);
+}
+
+/**
+ * Stops a command this harness started, with what it started in turn. On
+ * Windows a linked command is a launcher whose child does the work, and
+ * killing the launcher alone would leave that child holding its port.
+ */
+export async function stopTree(child: Bun.Subprocess): Promise<void> {
+  if (child.exitCode !== null) return;
+  if (process.platform === "win32") {
+    await Bun.spawn(["taskkill", "/T", "/F", "/PID", String(child.pid)], { stdout: "ignore", stderr: "ignore" }).exited;
+  } else {
+    child.kill();
+  }
+  await child.exited;
+}
+
 /** Builds the plugins, the reader engine and both binaries, and serves a warmed-up frontend. */
 export async function prepare(log: (line: string) => void = () => {}): Promise<Prepared> {
   log("Building the bundled plugins and the reader engine…");
@@ -211,8 +231,7 @@ async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
   await awaitForeignFrontend(origin, log);
   if (await frontendOn(origin)) return {};
   log(`Serving the frontend on ${origin}…`);
-  const vite = join(WEB, "node_modules/.bin/vite");
-  const child = Bun.spawn([vite, "dev", "--port", new URL(origin).port, "--strictPort"], {
+  const child = Bun.spawn([packageBin(WEB, "vite"), "dev", "--port", new URL(origin).port, "--strictPort"], {
     cwd: WEB,
     // The relay takes precedence over apps/web/.env.development, which points
     // at the relay of `bun run dev`.
@@ -231,12 +250,12 @@ async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
       throw new Error(`The frontend server exited (${child.exitCode}):\n${await stderr}`);
     }
     if (Date.now() > deadline) {
-      child.kill();
+      await stopTree(child);
       throw new Error(`The frontend did not start on ${origin}:\n${await stderr}`);
     }
     await Bun.sleep(100);
   }
-  return { stop: () => child.kill() };
+  return { stop: () => stopTree(child) };
 }
 
 /** Passes over the module graph before `warmFrontend` gives up on it settling. */

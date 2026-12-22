@@ -286,3 +286,138 @@ fn export_copies_originals_without_replacing_anything() {
         Some(2)
     );
 }
+
+/// `ra` with its stdout (or stderr) connected to a pipe nobody reads any more,
+/// as in `ra books list | head -1`.
+fn ra_into_a_closed_pipe(dir: &Path, args: &[&str], stderr: bool) -> Output {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ra"));
+    command
+        .arg("--data-dir")
+        .arg(dir)
+        .args(args)
+        .env_remove("READAWARE_DATA_DIR");
+    if stderr {
+        command.stderr(writer).stdout(std::process::Stdio::piped());
+    } else {
+        command.stdout(writer).stderr(std::process::Stdio::piped());
+    }
+    command.spawn().unwrap().wait_with_output().unwrap()
+}
+
+#[test]
+fn a_reader_that_closed_the_pipe_ends_no_command_early() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let files: Vec<_> = ["one.txt", "two.txt"]
+        .iter()
+        .map(|name| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, format!("{name}: {PROSE}")).unwrap();
+            path.to_str().unwrap().to_owned()
+        })
+        .collect();
+    // Every file is still imported, and the exit code is the import's own.
+    let imported = ra_into_a_closed_pipe(&library, &["import", &files[0], &files[1]], false);
+    assert_eq!(
+        (imported.status.code(), stderr(&imported).as_str()),
+        (Some(0), "")
+    );
+    for args in [&["books", "list"][..], &["--json", "books", "list"][..]] {
+        let listed = ra_into_a_closed_pipe(&library, args, false);
+        assert_eq!(
+            (listed.status.code(), stderr(&listed).as_str()),
+            (Some(0), "")
+        );
+    }
+    let listed = ra(&library, &["--json", "books", "list"]);
+    assert_eq!(json(&listed)["books"].as_array().unwrap().len(), 2);
+    // A failure keeps its exit code when nobody reads why.
+    let missing = ra_into_a_closed_pipe(&library, &["books", "show", "zzzz"], true);
+    assert_eq!(missing.status.code(), Some(1));
+    let missing = ra_into_a_closed_pipe(&library, &["--json", "books", "show", "zzzz"], false);
+    assert_eq!(missing.status.code(), Some(1));
+}
+
+/// Output that is lost any other way is a failure: a script that redirects to
+/// a full disk must not take an empty file for an empty library.
+#[cfg(target_os = "linux")]
+#[test]
+fn output_that_cannot_be_written_fails_the_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let full = std::fs::File::create("/dev/full").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ra"))
+        .arg("--data-dir")
+        .arg(&library)
+        .args(["books", "list"])
+        .stdout(full)
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap()
+        .wait_with_output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("cannot write the output"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+/// Unix file names are bytes, JSON is Unicode: such a name is reported with a
+/// replacement character, in both formats, and the rest of the batch goes on.
+#[cfg(unix)]
+#[test]
+fn a_file_name_that_is_not_text_is_reported_like_any_other() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let good = dir.path().join("good.txt");
+    std::fs::write(&good, PROSE).unwrap();
+    let run = |json: bool| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ra"));
+        command.arg("--data-dir").arg(&library);
+        if json {
+            command.arg("--json");
+        }
+        command
+            .arg("import")
+            .arg(std::ffi::OsStr::from_bytes(b"nowhere\xff.epub"))
+            .arg(&good)
+            .output()
+            .unwrap()
+    };
+    let output = run(true);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(report["results"][0]["file"], "nowhere\u{fffd}.epub");
+    assert_eq!(report["results"][0]["status"], "failed");
+    assert_eq!(report["results"][1]["status"], "imported");
+    let output = run(false);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("nowhere\u{fffd}.epub"));
+    assert!(stdout(&output).starts_with("duplicate"));
+
+    // The folder an export writes to; macOS refuses to create such a name.
+    #[cfg(target_os = "linux")]
+    {
+        let out = dir.path().join(std::ffi::OsStr::from_bytes(b"out\xff"));
+        let output = Command::new(env!("CARGO_BIN_EXE_ra"))
+            .arg("--data-dir")
+            .arg(&library)
+            .args(["--json", "books", "export", "--all", "--to"])
+            .arg(&out)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        let report = json(&output);
+        assert!(report["dir"].as_str().unwrap().ends_with("out\u{fffd}"));
+        assert_eq!(report["results"][0]["status"], "exported");
+        assert!(out.join("Good.txt").is_file());
+    }
+}

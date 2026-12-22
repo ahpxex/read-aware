@@ -167,6 +167,8 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 
 - 默认输出给人看；`--json` 输出稳定结构，错误带 `CommandError` 的 `code`，便于脚本使用。
 - 退出码：0 成功；1 运行错误；2 用法错误。`import` 部分失败时返回 1，并逐项报告每个文件的结果。`books export` 同样逐本报告，有任何一本失败或文件不在本机时返回 1；`--all` 只导出文件在本机的书。
+- 输出管道被读方提前关闭（`ra books list | head -1`）时，命令照常做完并返回自己的退出码；因其他原因写不出输出（如磁盘已满）时返回 1。
+  JSON 里的路径遇到非 Unicode 的文件名时，用 U+FFFD 代替写不出的部分。
 - 导出与桌面端共用 `crates/store/src/book_export.rs`：同一套命名、同一份字节。
 - 用 `clap` 解析参数。日志走 `log` 门面输出到 stderr，`-v` 打开。不向用户打印 Rust 的 panic 或调试信息。
 

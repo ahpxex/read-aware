@@ -1,6 +1,9 @@
 //! What the CLI prints: text for people on stdout, diagnostics on stderr, or
 //! one JSON document on stdout with `--json`.
 use read_aware_store::error::CommandError;
+use std::cell::RefCell;
+use std::io::{ErrorKind, Write};
+use std::path::Path;
 use std::process::ExitCode;
 
 /// Text safe to print to a terminal. Book titles, authors and file names come
@@ -20,18 +23,55 @@ pub fn plain(value: impl std::fmt::Display) -> String {
         .collect()
 }
 
+/// A path as JSON text. File names need not be Unicode (Linux allows any
+/// bytes, Windows unpaired surrogates) while JSON is: what cannot be written
+/// shows as U+FFFD, and the rest of the report still arrives.
+pub fn json_path(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+/// Everything the CLI prints goes through here, never `println!`: that panics
+/// when the reader of the output is gone (`ra books list | head -1`).
 pub struct Output {
-    pub json: bool,
+    json: bool,
+    /// The first write to stdout that failed; nothing is written after it.
+    broken: RefCell<Option<std::io::Error>>,
 }
 
 impl Output {
+    pub fn new(json: bool) -> Self {
+        Self {
+            json,
+            broken: RefCell::new(None),
+        }
+    }
+
+    pub fn json(&self) -> bool {
+        self.json
+    }
+
+    /// One line on stdout.
+    pub fn line(&self, line: impl std::fmt::Display) {
+        let mut broken = self.broken.borrow_mut();
+        if broken.is_none() {
+            *broken = writeln!(std::io::stdout().lock(), "{line}").err();
+        }
+    }
+
+    /// One line on stderr: a failure of one item of a batch.
+    pub fn problem(&self, line: impl std::fmt::Display) {
+        write_stderr(line);
+    }
+
+    /// One JSON document on stdout.
+    pub fn document(&self, value: &serde_json::Value) {
+        self.line(serde_json::to_string_pretty(value).expect("JSON values always serialize"));
+    }
+
     /// Print `value` as JSON (with `--json`) or run `text` to print it for people.
     pub fn emit(&self, value: &serde_json::Value, text: impl FnOnce()) {
         if self.json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(value).expect("JSON values always serialize")
-            );
+            self.document(value);
         } else {
             text();
         }
@@ -40,15 +80,33 @@ impl Output {
     /// Report a failure (its stable code and message) and exit with 1.
     pub fn fail(&self, error: &CommandError) -> ExitCode {
         if self.json {
-            println!(
-                "{}",
-                serde_json::json!({ "error": { "code": error.code, "message": error.message } })
+            self.line(
+                serde_json::json!({ "error": { "code": error.code, "message": error.message } }),
             );
         } else {
-            eprintln!("ra: {}", plain(&error.message));
+            self.problem(format_args!("ra: {}", plain(&error.message)));
         }
         ExitCode::FAILURE
     }
+
+    /// The exit code once everything is written. A reader that closed the pipe
+    /// had what it wanted, so the command's own result stands; output lost any
+    /// other way (a full disk) is a failure.
+    pub fn finish(self, code: ExitCode) -> ExitCode {
+        let flushed = std::io::stdout().flush().err();
+        match self.broken.into_inner().or(flushed) {
+            Some(error) if error.kind() != ErrorKind::BrokenPipe => {
+                write_stderr(format_args!("ra: cannot write the output: {error}"));
+                ExitCode::FAILURE
+            }
+            _ => code,
+        }
+    }
+}
+
+fn write_stderr(line: impl std::fmt::Display) {
+    // Nowhere is left to report that stderr itself is closed or full.
+    let _ = writeln!(std::io::stderr().lock(), "{line}");
 }
 
 struct StderrLogger {
@@ -61,7 +119,11 @@ impl log::Log for StderrLogger {
     }
     fn log(&self, record: &log::Record) {
         if self.enabled(record.metadata()) {
-            eprintln!("[{}] {}", record.level(), plain(record.args()));
+            write_stderr(format_args!(
+                "[{}] {}",
+                record.level(),
+                plain(record.args())
+            ));
         }
     }
     fn flush(&self) {}

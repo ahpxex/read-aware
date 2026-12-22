@@ -80,10 +80,13 @@ enum BooksCommand {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     output::init_logging(cli.verbose);
-    let out = output::Output { json: cli.json };
+    let out = output::Output::new(cli.json);
     let dir = match library::resolve_dir(cli.data_dir.as_deref(), cli.dev) {
         Ok(dir) => dir,
-        Err(error) => return out.fail(&error),
+        Err(error) => {
+            let code = out.fail(&error);
+            return out.finish(code);
+        }
     };
     let result = match cli.command {
         Command::Books(BooksCommand::List) => commands::books_list(&dir, &out),
@@ -94,8 +97,9 @@ fn main() -> ExitCode {
         Command::Import { files } => commands::import(&dir, &files, &out),
         Command::Init => commands::init(&dir, &out),
     };
-    match result {
+    let code = match result {
         Ok(code) => code,
         Err(error) => out.fail(&error),
-    }
+    };
+    out.finish(code)
 }

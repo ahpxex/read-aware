@@ -287,6 +287,18 @@ pub fn export_into_dir(original: &BookOriginal, dir: &Path) -> Result<PathBuf, C
     }
 }
 
+/// A folder's name need not be Unicode (Linux allows any bytes), and serde
+/// refuses such a path: the whole report would be lost. What cannot be written
+/// shows as U+FFFD.
+fn path_as_text<S: serde::Serializer>(
+    path: &Option<PathBuf>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    path.as_ref()
+        .map(|path| path.to_string_lossy())
+        .serialize(serializer)
+}
+
 /// What happened to one book of a bulk export.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "camelCase")]
@@ -297,7 +309,10 @@ pub enum BookExport {
         book_id: String,
         file_name: String,
         /// Where it landed, when that is a path (not a document provider's).
-        #[serde(skip_serializing_if = "Option::is_none")]
+        #[serde(
+            skip_serializing_if = "Option::is_none",
+            serialize_with = "path_as_text"
+        )]
         path: Option<PathBuf>,
     },
     /// The book's file is not on this device.

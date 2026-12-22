@@ -222,3 +222,22 @@ fn staging_links_the_blob_under_unique_names() {
     drop(stage);
     assert_eq!(std::fs::read(&original.path).unwrap(), bytes);
 }
+
+/// Unix file names are bytes; a folder whose name is not Unicode must not cost
+/// the report of what was exported into it.
+#[cfg(unix)]
+#[test]
+fn a_folder_name_that_is_not_text_still_reports_the_export() {
+    use std::os::unix::ffi::OsStrExt;
+    let path = Path::new(std::ffi::OsStr::from_bytes(b"/out\xff/Emma.txt")).to_path_buf();
+    let exported = |path| {
+        serde_json::to_value(BookExport::Exported {
+            book_id: "b1".into(),
+            file_name: "Emma.txt".into(),
+            path,
+        })
+        .unwrap()
+    };
+    assert_eq!(exported(Some(path))["path"], "/out\u{fffd}/Emma.txt");
+    assert!(exported(None).get("path").is_none());
+}

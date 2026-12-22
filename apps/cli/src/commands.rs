@@ -1,6 +1,6 @@
 //! The `ra` commands.
 use crate::library;
-use crate::output::{plain, Output};
+use crate::output::{json_path, plain, Output};
 use read_aware_store::book_export::{export_books_to_dir, BookExport};
 use read_aware_store::error::CommandError;
 use read_aware_store::import::{
@@ -26,13 +26,13 @@ pub fn books_list(dir: &Path, out: &Output) -> Result<ExitCode, CommandError> {
     });
     out.emit(&json!({ "books": books }), || {
         for book in &books {
-            println!("{}  {}", short_id(&book.id), summary(book));
+            out.line(format_args!("{}  {}", short_id(&book.id), summary(book)));
         }
-        println!(
+        out.line(format_args!(
             "{} book{}",
             books.len(),
             if books.len() == 1 { "" } else { "s" }
-        );
+        ));
     });
     Ok(ExitCode::SUCCESS)
 }
@@ -50,40 +50,43 @@ pub fn books_show(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, Comman
         (book, metadata)
     };
     out.emit(&json!({ "book": book, "metadata": metadata }), || {
-        println!("{}", plain(&book.title));
-        println!("  author      {}", plain(&book.author));
-        println!("  id          {}", plain(&book.id));
-        println!("  format      {}", plain(&book.format));
-        println!(
+        out.line(plain(&book.title));
+        out.line(format_args!("  author      {}", plain(&book.author)));
+        out.line(format_args!("  id          {}", plain(&book.id)));
+        out.line(format_args!("  format      {}", plain(&book.format)));
+        out.line(format_args!(
             "  file        {} ({} bytes)",
             plain(&book.file_name),
             book.file_size
-        );
+        ));
         if let Some(source_path) = &book.source_path {
-            println!("  folder      {}", plain(source_path));
+            out.line(format_args!("  folder      {}", plain(source_path)));
         }
-        println!(
+        out.line(format_args!(
             "  status      {}, {:.0}% read",
             plain(&book.reading_status),
             book.progress_percent
-        );
-        println!("  cover       {}", plain(&book.cover_status));
+        ));
+        out.line(format_args!("  cover       {}", plain(&book.cover_status)));
         if book.metadata_status.as_deref() == Some("deferred") {
-            println!("  metadata    waiting for the ReadAware app to read it");
+            out.line("  metadata    waiting for the ReadAware app to read it");
         }
-        println!("  added       {}", plain(&book.created_at));
+        out.line(format_args!("  added       {}", plain(&book.created_at)));
         if let Some(opened) = &book.last_opened_at {
-            println!("  opened      {}", plain(opened));
+            out.line(format_args!("  opened      {}", plain(opened)));
         }
         if let Some(rating) = book.rating {
-            println!("  rating      {rating} / 5");
+            out.line(format_args!("  rating      {rating} / 5"));
         }
         if !book.tags.is_empty() {
-            println!("  tags        {}", plain(book.tags.join(", ")));
+            out.line(format_args!(
+                "  tags        {}",
+                plain(book.tags.join(", "))
+            ));
         }
         for field in metadata.iter().flat_map(|record| &record.fields) {
             if let Some(line) = field_line(field) {
-                println!("  {line}");
+                out.line(format_args!("  {line}"));
             }
         }
     });
@@ -131,12 +134,8 @@ pub fn books_export(
     let failed = results
         .iter()
         .any(|result| !matches!(result, BookExport::Exported { .. }));
-    if out.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({ "dir": to, "results": results }))
-                .expect("JSON values always serialize")
-        );
+    if out.json() {
+        out.document(&json!({ "dir": json_path(to), "results": results }));
     } else {
         let mut exported = 0;
         for (book, result) in books.iter().zip(&results) {
@@ -144,32 +143,32 @@ pub fn books_export(
                 BookExport::Exported { path, .. } => {
                     exported += 1;
                     let shown = path.as_deref().unwrap_or(to);
-                    println!(
+                    out.line(format_args!(
                         "exported   {}  {}  → {}",
                         short_id(&book.id),
                         summary(book),
                         plain(shown.display())
-                    );
+                    ));
                 }
-                BookExport::Unavailable { .. } => eprintln!(
+                BookExport::Unavailable { .. } => out.problem(format_args!(
                     "skipped    {}  {}: its file is not on this device",
                     short_id(&book.id),
                     plain(&book.title)
-                ),
-                BookExport::Failed { message, .. } => eprintln!(
+                )),
+                BookExport::Failed { message, .. } => out.problem(format_args!(
                     "failed     {}  {}: {}",
                     short_id(&book.id),
                     plain(&book.title),
                     plain(message)
-                ),
+                )),
             }
         }
-        println!(
+        out.line(format_args!(
             "{exported} of {} book{} exported to {}",
             books.len(),
             if books.len() == 1 { "" } else { "s" },
             plain(to.display())
-        );
+        ));
     }
     Ok(if failed {
         ExitCode::FAILURE
@@ -204,7 +203,7 @@ pub fn import(dir: &Path, files: &[PathBuf], out: &Output) -> Result<ExitCode, C
     let mut failed = false;
     for path in files {
         let result = import_one(&library, path);
-        if !out.json {
+        if !out.json() {
             match &result {
                 Ok(ImportBookOutcome::Imported {
                     book,
@@ -216,25 +215,25 @@ pub fn import(dir: &Path, files: &[PathBuf], out: &Output) -> Result<ExitCode, C
                     } else {
                         ""
                     };
-                    println!(
+                    out.line(format_args!(
                         "imported   {}  {}{pending}",
                         short_id(&book.id),
                         summary(book)
-                    );
+                    ));
                 }
                 Ok(ImportBookOutcome::Duplicate { book }) => {
-                    println!(
+                    out.line(format_args!(
                         "duplicate  {}  {}  ← {}",
                         short_id(&book.id),
                         summary(book),
                         plain(path.display())
-                    );
+                    ));
                 }
-                Err(error) => eprintln!(
+                Err(error) => out.problem(format_args!(
                     "failed     {}: {}",
                     plain(path.display()),
                     plain(&error.message)
-                ),
+                )),
             }
         }
         failed |= result.is_err();
@@ -245,30 +244,26 @@ pub fn import(dir: &Path, files: &[PathBuf], out: &Output) -> Result<ExitCode, C
                 metadata_deferred,
                 ..
             }) => json!({
-                "file": path,
+                "file": json_path(path),
                 "status": "imported",
                 "book": book,
                 "cover": cover,
                 "metadataDeferred": metadata_deferred,
             }),
             Ok(ImportBookOutcome::Duplicate { book }) => json!({
-                "file": path,
+                "file": json_path(path),
                 "status": "duplicate",
                 "book": book,
             }),
             Err(error) => json!({
-                "file": path,
+                "file": json_path(path),
                 "status": "failed",
                 "error": { "code": error.code, "message": error.message },
             }),
         });
     }
-    if out.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({ "results": results }))
-                .expect("JSON values always serialize")
-        );
+    if out.json() {
+        out.document(&json!({ "results": results }));
     }
     Ok(if failed {
         ExitCode::FAILURE
@@ -324,18 +319,18 @@ pub fn init(dir: &Path, out: &Output) -> Result<ExitCode, CommandError> {
         list_books_inner(&conn)?.len()
     };
     out.emit(
-        &json!({ "dir": dir, "created": !existed, "books": books }),
+        &json!({ "dir": json_path(dir), "created": !existed, "books": books }),
         || {
             if existed {
-                println!(
+                out.line(format_args!(
                     "A ReadAware library already exists at {} ({books} books).",
                     plain(dir.display())
-                );
+                ));
             } else {
-                println!(
+                out.line(format_args!(
                     "Created an empty ReadAware library at {}.",
                     plain(dir.display())
-                );
+                ));
             }
         },
     );

@@ -167,16 +167,26 @@ const touchEvent = (type: string, points: Point[], waitMs?: number): InputComman
   waitMs,
 });
 
+/** Whether a finger was left on the page (`hold`), for the next test's sake. */
+let held = false;
+
 export const finger = {
   async tap(target: Point | Element): Promise<void> {
     await send([touchEvent("touchStart", [pointOf(target)]), touchEvent("touchEnd", [])]);
   },
-  /** Held in place for `ms`, then moved over `then` (each point in turn) and lifted. */
-  async hold(target: Point | Element, ms: number, then: Array<Point | Element> = []): Promise<void> {
+  /** Put down and held in place for `ms`; it stays down until `lift`. */
+  async hold(target: Point | Element, ms: number): Promise<void> {
+    held = true;
     await send([touchEvent("touchStart", [pointOf(target)], ms)]);
-    for (const next of then) await send([touchEvent("touchMove", [pointOf(next)], 30)]);
   },
-  lift: () => send([touchEvent("touchEnd", [])]),
+  /** The held finger moved over each point in turn. */
+  slide: (over: Array<Point | Element>) => send(over.map((point) => touchEvent("touchMove", [pointOf(point)], 30))),
+  /** Take the held finger off, if one is. */
+  async lift(): Promise<void> {
+    if (!held) return;
+    held = false;
+    await send([touchEvent("touchEnd", [])]);
+  },
   async swipe(from: Point, to: Point, { steps = 6, stepMs = 12 } = {}): Promise<void> {
     await send([
       touchEvent("touchStart", [from]),

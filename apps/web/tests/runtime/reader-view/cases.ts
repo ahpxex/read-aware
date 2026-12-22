@@ -3,6 +3,7 @@ import { completionTests } from "./completion";
 import { openingTests } from "./opening";
 import { pageTests } from "./pages";
 import { clickTests, markTests, selectionTests } from "./touching";
+import { iosTests, touchTests } from "./fingers";
 import { turningTests } from "./turning";
 import { unitTests } from "./units";
 
@@ -20,4 +21,6 @@ export const CASES: Record<string, TestCase[]> = {
     ...unitTests,
     ...pageTests,
   ],
+  touch: touchTests,
+  ios: iosTests,
 };

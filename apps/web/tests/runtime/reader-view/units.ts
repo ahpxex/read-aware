@@ -52,16 +52,16 @@ export async function readBySentence(settings: ModeSettings = {}, options: OpenO
   return { reader, mode };
 }
 
-const chip = (reader: Reader) => reader.screen.queryByLabelText(/^Position in chapter: /);
+export const chip = (reader: Reader) => reader.screen.queryByLabelText(/^Position in chapter: /);
 const bar = (reader: Reader) => reader.screen.queryByRole("toolbar", { name: "Read by sentence or paragraph" });
 
 /** Which unit of the chapter the reader rests on, from 1, as the readout says. */
-function unit(reader: Reader): number {
+export function unit(reader: Reader): number {
   const readout = chip(reader);
   assert(readout, "The place in the chapter is not shown");
   return Number(readout.textContent!.split("/")[0]);
 }
-const restsOn = (reader: Reader, expected: number, what: string) =>
+export const restsOn = (reader: Reader, expected: number, what: string) =>
   until(() => equal(unit(reader), expected, `sentence after ${what}`));
 
 /** The reader at rest on the chapter's `at`th sentence. */

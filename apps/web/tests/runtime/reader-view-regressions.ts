@@ -10,7 +10,11 @@ import type { FrameReport } from "./reader-view/frame";
 type Result = { name: string; passed: boolean; details?: string };
 type FrameWindow = Window & { __readerView?: FrameReport };
 
-const DEVICES = [{ device: "desktop", width: 1000, height: 700 }];
+const DEVICES = [
+  { device: "desktop", width: 1000, height: 700 },
+  { device: "touch", width: 400, height: 760 },
+  { device: "ios", width: 400, height: 760 },
+];
 /** The page and the whole app module graph behind it. */
 const START_TIMEOUT_MS = 60_000;
 const TEST_TIMEOUT_MS = 60_000;

@@ -46,6 +46,7 @@ async function run(): Promise<void> {
   // Motion off unless a test is about it: pages turn at once.
   document.documentElement.dataset.motion = "reduced";
   const { CASES } = await import("./cases");
+  const { finger } = await import("./input");
   boot.restore();
 
   for (const { name, run: test } of CASES[device] ?? ([] as TestCase[])) {
@@ -59,6 +60,7 @@ async function run(): Promise<void> {
       failure = error;
     }
     try {
+      await finger.lift();
       await closeReader();
       native.restore();
     } catch (error) {

@@ -212,6 +212,38 @@ fn an_update_undone_brings_back_the_version_it_replaced() {
 }
 
 #[test]
+fn a_plugin_whose_files_are_gone_is_listed_for_the_data_it_left() {
+    let shell = Shell::new();
+    install(&shell, "proof", "1.0.0");
+    shell.db(|conn| {
+        for id in ["a-gone", "proof"] {
+            conn.execute(
+                "INSERT INTO plugin_documents (plugin_id, collection, id, json, updated_at)
+                 VALUES (?1, 'items', 'one', '{}', 'now')",
+                [id],
+            )
+            .unwrap();
+        }
+    });
+    let entries = shell.call("plugins_list", json!({})).unwrap();
+    let ids: Vec<&str> = entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap())
+        .collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(ids, sorted, "one list by id, whatever became of the files");
+    assert_eq!(
+        listed(&shell, "a-gone"),
+        Some(json!({ "id": "a-gone", "filesRemoved": true }))
+    );
+    assert_eq!(installed_version(&shell, "proof").unwrap(), "1.0.0");
+}
+
+#[test]
 fn an_uninstall_names_one_installed_plugin_and_nothing_else() {
     let shell = Shell::new();
     let outside = shell.data_dir().join("kept.txt");

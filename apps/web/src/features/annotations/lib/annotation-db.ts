@@ -241,4 +241,3 @@ export async function listNotes(bookId?: string): Promise<Note[]> {
   const annotations = await listAnnotations({ bookId, type: "note" });
   return annotations as Note[];
 }
-

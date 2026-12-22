@@ -249,6 +249,32 @@ test("a step that cannot be prepared fails with its reason, and later steps do n
   expect(await rested(jobs, id)).toMatchObject({ status: "completed", completedSteps: 2, errorCode: null });
 });
 
+test("a write refused because its book changed can be cancelled, or resumed against the book as it is now", async () => {
+  const { jobs } = plugin();
+  const refuseOnce = () => {
+    store.controls.arriving = () => {
+      store.controls.arriving = undefined;
+      store.touchBook("book");
+    };
+  };
+  refuseOnce();
+  const dropped = await jobs.start(plan(write("only", retitle("Dropped"))));
+  expect(await rested(jobs, dropped.id)).toMatchObject({
+    status: "needs-attention",
+    errorCode: "transaction/conflict",
+  });
+  // The store said no: nothing was written, so there is nothing left to find out.
+  expect((await jobs.control(dropped.id, "cancel")).status).toBe("cancelled");
+
+  refuseOnce();
+  const retried = await jobs.start(plan(write("only", retitle("Retried"))));
+  expect(await rested(jobs, retried.id)).toMatchObject({ status: "needs-attention" });
+  await jobs.control(retried.id, "resume");
+  expect(await rested(jobs, retried.id)).toMatchObject({ status: "completed", errorCode: null });
+  expect(store.books.get("book")!.title).toBe("Retried");
+  expect(store.receiptIds()).toHaveLength(1);
+});
+
 test("a cancelled write whose outcome is unknown is never reported cancelled", async () => {
   const { jobs } = plugin();
   native.fail("atomic_receipt_get", "db/locked", "busy");

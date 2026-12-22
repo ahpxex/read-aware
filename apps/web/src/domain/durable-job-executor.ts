@@ -33,7 +33,7 @@ export function createDurableJobExecutor(options: {
         : books.execute(step, attempt, signal, checkpoint),
     reconcile: (step, attempt, signal, explicitResume) =>
       step.kind === "transaction"
-        ? transactions.reconcile(step, attempt, signal)
+        ? transactions.reconcile(step, attempt, signal, explicitResume)
         : books.reconcile(step, attempt, signal, explicitResume),
   };
 }

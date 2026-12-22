@@ -1,4 +1,4 @@
-import { AppError, type DurableJobStep } from "@read-aware/core";
+import { AppError, ERR_TRANSACTION_CONFLICT, errorCode, type DurableJobStep } from "@read-aware/core";
 import type { FrozenAtomicHostPlan } from "../platform/atomic-commit";
 import type { DurableJobAttempt } from "../platform/durable-jobs";
 import type { TransactionSession } from "./transactions";
@@ -17,20 +17,33 @@ export function durableTransactionStep(session: TransactionSession) {
     }
     return data.frozen;
   };
+  const prepare = async (step: DurableJobStep, dispatchId: string, signal: AbortSignal) => ({
+    kind: "transaction",
+    frozen: await session.prepareDurable(operations(step), dispatchId, signal),
+  });
   return {
-    async prepare(step: DurableJobStep, dispatchId: string, signal: AbortSignal) {
-      return { kind: "transaction", frozen: await session.prepareDurable(operations(step), dispatchId, signal) };
-    },
+    prepare,
     async execute(step: DurableJobStep, attempt: DurableJobAttempt, signal: AbortSignal) {
       operations(step);
-      const receipt = await session.commitDurable(frozen(attempt), signal);
-      return { status: "complete" as const, receipt };
+      try {
+        const receipt = await session.commitDurable(frozen(attempt), signal);
+        return { status: "complete" as const, receipt };
+      } catch (error) {
+        // The store compared the plan with what it holds and wrote nothing: a
+        // known outcome, unlike a lost reply, so the job can still be cancelled.
+        if (errorCode(error) !== ERR_TRANSACTION_CONFLICT) throw error;
+        return { status: "needs-attention" as const, code: ERR_TRANSACTION_CONFLICT, settled: true };
+      }
     },
-    async reconcile(step: DurableJobStep, attempt: DurableJobAttempt, signal: AbortSignal) {
+    async reconcile(step: DurableJobStep, attempt: DurableJobAttempt, signal: AbortSignal, explicitResume: boolean) {
       operations(step);
       frozen(attempt);
       const receipt = await session.receipt(attempt.dispatchId, signal);
       if (receipt) return { status: "complete" as const, receipt };
+      // The same request would be refused again. Asked to continue, the step
+      // prepares its operations against what is there now.
+      if (attempt.phase === "settled" && explicitResume)
+        return { status: "ready" as const, data: await prepare(step, attempt.dispatchId, signal) };
       // A missing receipt alone does not prove no write is in flight. Reusing
       // the frozen native request is safe because its identity is idempotent.
       // The runner must still retain unknown status when cancel was requested.

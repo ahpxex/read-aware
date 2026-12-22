@@ -105,7 +105,18 @@ export const DEVICE_NAME_MAX_LENGTH = 64;
 
 // Control and invisible formatting code points would let a name look blank or
 // reorder the text around it in another device's list.
-const DEVICE_NAME_HIDDEN = /[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
+const DEVICE_NAME_HIDDEN = /(?![\p{Join_Control}\p{Variation_Selector}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
+// Joiners and variation selectors shape the characters around them: a family
+// emoji, a red heart, a Persian compound. They stay where they do, after a
+// visible character (and, for a joiner, before one), and are hidden elsewhere.
+const DEVICE_NAME_SHAPING =
+  /([^\s\p{Join_Control}\p{Variation_Selector}])?([\p{Join_Control}\p{Variation_Selector}]+)(?=(\S)?)/gu;
+function keepShaping(_: string, before: string | undefined, run: string, after: string | undefined): string {
+  if (before === undefined) return "";
+  const variation = /\p{Variation_Selector}/u.exec(run)?.[0] ?? "";
+  const joiner = after === undefined ? "" : (/\p{Join_Control}/u.exec(run)?.[0] ?? "");
+  return before + variation + joiner;
+}
 
 // Intl.Segmenter is in every runtime the protocol runs in (Workers, the
 // webviews, Bun) but not in this package's TypeScript lib — the same
@@ -129,7 +140,12 @@ function graphemeSegmenter(): GraphemeSegmenter {
  */
 export function normalizeDeviceName(raw: string): string | null {
   // Line breaks and tabs are spacing, not hidden: they become spaces first.
-  const visible = raw.replace(/\s+/gu, " ").replace(DEVICE_NAME_HIDDEN, "").replace(/ +/g, " ").trim();
+  const visible = raw
+    .replace(/\s+/gu, " ")
+    .replace(DEVICE_NAME_HIDDEN, "")
+    .replace(DEVICE_NAME_SHAPING, keepShaping)
+    .replace(/ +/g, " ")
+    .trim();
   if (!visible) return null;
   // Clamped by user-perceived characters, so an emoji or a letter with its
   // accents is never cut in half.

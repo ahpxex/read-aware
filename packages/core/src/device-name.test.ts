@@ -7,6 +7,14 @@ import {
   normalizeDeviceName,
 } from "./sync";
 
+test("a device name keeps the joiners that shape its characters, and only those", () => {
+  const shaped = ["👨‍👩‍👧's iPad", "葛\u{e0100}城", "❤️‍🔥 laptop", "می‌خواهم", "❤️"];
+  for (const name of shaped) expect(normalizeDeviceName(name)).toBe(name);
+  expect(normalizeDeviceName("\u200dMac\u200d \u200cmini\u200c")).toBe("Mac mini");
+  expect(normalizeDeviceName("Mac\u200d\u200d\u200dmini")).toBe("Mac\u200dmini");
+  for (const nothing of ["\u200d", "\u200c\ufe0f", " \u200d \ufe0f "]) expect(normalizeDeviceName(nothing)).toBeNull();
+});
+
 test("a device name is what a reader can see of it", () => {
   expect(normalizeDeviceName("  Ann's\tMac\n mini ")).toBe("Ann's Mac mini");
   expect(normalizeDeviceName("Tab\u200blet\u202e")).toBe("Tablet");

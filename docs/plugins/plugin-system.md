@@ -604,7 +604,10 @@ message (`aiMessage.removed`) or a clear. Plugins observe both events through
 [代码] With a question's place in its conversation, the app no longer records an
 `ask.recorded` trace at the end of a book turn. Asks recorded earlier stay in the
 Annotations domain: listed, observed and removable as before, and `ask.recorded`
-remains a valid event for replay and sync from older versions.
+remains a valid event for replay and sync from older versions. The app's own
+notes lists (the reader's notes view, the highlights & notes page and a book's
+details) now show a book's questions as threads read from its conversation, one
+per place asked about, and no longer list those older asks.
 
 ### Stored Conversation Summaries (Conversations 1.4)
 

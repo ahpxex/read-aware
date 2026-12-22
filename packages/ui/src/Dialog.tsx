@@ -98,7 +98,11 @@ export function Dialog({
 
   useEffect(() => {
     if (!isVisible) return;
-    panelRef.current?.focus();
+    // The panel is usable from its first commit, a frame before this runs. A
+    // reader (or the body, for its own first field) who has already put the
+    // focus inside keeps it: taking it back would lose the next key press.
+    const panel = panelRef.current;
+    if (panel && !panel.contains(panel.ownerDocument.activeElement)) panel.focus();
   }, [isVisible]);
 
   // Render on the same commit that `open` flips true. Waiting for the presence

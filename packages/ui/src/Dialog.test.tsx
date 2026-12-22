@@ -60,6 +60,21 @@ test("the Dialog animates in, takes focus, and after closing animates out and un
   expect(dialogs()).toEqual([]);
 });
 
+test("a control focused before the Dialog has animated in keeps the focus", async () => {
+  // The panel took the focus back a frame after it opened, so a key pressed on
+  // a control reached in that frame went nowhere.
+  await dom.render(
+    <Dialog open onClose={noop} title="Rate book">
+      <button type="button">Four stars</button>
+    </Dialog>,
+  );
+  const control = dom.screen.getByRole("button", { name: "Four stars" });
+  control.focus();
+  await wait(60);
+  expect(dom.screen.getByRole("dialog", { name: "Rate book" }).classList.contains("opacity-100")).toBe(true);
+  expect(dom.document.activeElement).toBe(control);
+});
+
 test("the page behind an open Dialog does not scroll, and gets its own overflow back after", async () => {
   dom.document.body.style.overflow = "scroll";
   const render = (first: boolean, second: boolean) =>

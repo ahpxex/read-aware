@@ -1,7 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
 import * as events from "@/platform/domain-events";
 import { installNativeShell } from "@tests/helpers/native-shell";
-import { saveConversation } from "./conversation-store";
+import {
+  ANSWER_MARK_CONTEXT_CHARS,
+  markAnswer,
+  removeConversationMessages,
+  saveConversation,
+  unmarkAnswer,
+} from "./conversation-store";
 import type { ChatMessage } from "./chat-types";
 
 const cleanups: (() => void)[] = [];
@@ -125,4 +131,90 @@ test("a presentation-only save still commits through the same native transaction
   ]);
   expect(last.errorStubs).toEqual([]);
   expect(h.observed).toEqual([]);
+});
+
+test("a book question saves the chapter it was asked in, and reads it back", async () => {
+  const h = host();
+  await saveConversation("book-chapters", [{ ...user, attachments: undefined, chapterHref: "ch3.xhtml#s2" }]);
+  const [{ args }] = h.commits();
+  expect(args.events[1].payload).toMatchObject({ messageId: "u1", chapterHref: "ch3.xhtml#s2" });
+});
+
+test("messages removed beside the chat leave as events, and a stale view's save does not bring them back", async () => {
+  const saved = (id: string, role: "user" | "assistant", seq: number) => ({
+    id,
+    conversationId: "book-remove",
+    role,
+    seq,
+    content: id,
+    createdAt: `2026-09-27T00:00:0${seq}Z`,
+  });
+  const h = host();
+  h.native.answer("ai_chat_load", [saved("u1", "user", 0), saved("a1", "assistant", 1), saved("u2", "user", 2)]);
+  await removeConversationMessages("book-remove", ["u1", "a1"]);
+  const [{ args }] = h.commits();
+  expect(args.events.map((event: any) => [event.type, event.payload.messageId])).toEqual([
+    ["aiMessage.removed", "u1"],
+    ["aiMessage.removed", "a1"],
+  ]);
+  expect(args.presentation).toEqual([{ id: "u2", seq: 0 }]);
+
+  // The chat still showed the removed exchange when it saved its next turn.
+  const shown = (id: string, role: "user" | "assistant", seq: number): ChatMessage => ({
+    id,
+    role,
+    content: id,
+    createdAt: `2026-09-27T00:00:0${seq}Z`,
+  });
+  await saveConversation("book-remove", [
+    shown("u1", "user", 0),
+    shown("a1", "assistant", 1),
+    shown("u2", "user", 2),
+    shown("a2", "assistant", 3),
+  ]);
+  const next = h.commits()[1]!.args;
+  expect(next.events.map((event: any) => [event.type, event.payload.messageId])).toEqual([
+    ["aiMessage.appended", "a2"],
+  ]);
+  expect(next.presentation.map((row: any) => row.id)).toEqual(["u2", "a2"]);
+});
+
+test("a mark on an answer is its own event, its context bounded to what the store keeps", async () => {
+  const h = host();
+  h.native.answer("commit_events", async (args: any) => ({ appended: args.events.length, applied: args.events.length }));
+  const mark = await markAnswer({
+    conversationId: "book-marks",
+    messageId: "a1",
+    quote: "the threshold",
+    prefix: "x".repeat(70) + "marks ",
+    suffix: " of the woods" + "y".repeat(70),
+    start: 76,
+    color: "green",
+  });
+  const [commit] = h.native.callsTo("commit_events") as any[];
+  expect(commit.events).toHaveLength(1);
+  expect(commit.events[0].type).toBe("aiMessage.marked");
+  expect(commit.events[0].payload).toEqual({
+    markId: mark.id,
+    conversationId: "book-marks",
+    messageId: "a1",
+    quote: "the threshold",
+    prefix: mark.prefix,
+    suffix: mark.suffix,
+    start: 76,
+    color: "green",
+  });
+  expect([...mark.prefix]).toHaveLength(ANSWER_MARK_CONTEXT_CHARS);
+  expect(mark.prefix.endsWith("marks ")).toBe(true);
+  expect(mark.suffix.startsWith(" of the woods")).toBe(true);
+
+  await unmarkAnswer(mark);
+  const [, removal] = h.native.callsTo("commit_events") as any[];
+  expect(removal.events[0]).toMatchObject({
+    type: "aiMessage.unmarked",
+    payload: { markId: mark.id, conversationId: "book-marks", messageId: "a1" },
+  });
+  await expect(
+    markAnswer({ conversationId: "book-marks", messageId: "a1", quote: "  ", prefix: "", suffix: "", start: 0, color: "yellow" }),
+  ).rejects.toMatchObject({ code: "ui/invalid-target" });
 });

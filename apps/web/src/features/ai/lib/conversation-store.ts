@@ -1,5 +1,6 @@
 import { actorFromEvent, actorOrigin, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
-import { AppError, GLOBAL_CONVERSATION_ID, isGlobalConversationId } from "@read-aware/core";
+import { AppError, GLOBAL_CONVERSATION_ID, isGlobalConversationId, type HighlightColor } from "@read-aware/core";
+import { emitAppEvent } from "@/platform/app-events";
 import { runDomainWrite } from "@/platform/domain-write-gate";
 import { invoke } from "@/platform/ipc";
 import { isTauri } from "@/platform/environment";
@@ -70,6 +71,8 @@ interface AiMessageRow {
   error?: string;
   /** The failure's stable code, on error stubs (store v73; absent on older ones). */
   errorCode?: string;
+  /** Where a book question was asked (store v80; absent on older ones). */
+  chapterHref?: string;
 }
 
 function rowToMessage(row: AiMessageRow): ChatMessage {
@@ -83,6 +86,7 @@ function rowToMessage(row: AiMessageRow): ChatMessage {
     parts: row.partsJson ? (JSON.parse(row.partsJson) as ChatAssistantPart[]).map(settlePart) : undefined,
     error: row.error || undefined,
     errorCode: (row.error && row.errorCode) || undefined,
+    ...(row.chapterHref ? { chapterHref: row.chapterHref } : {}),
   };
 }
 
@@ -98,6 +102,7 @@ function messageToRow(conversationId: string, message: ChatMessage, seq: number)
     partsJson: message.parts ? JSON.stringify(message.parts) : undefined,
     error: message.error,
     errorCode: message.error ? message.errorCode : undefined,
+    chapterHref: message.chapterHref,
   };
 }
 
@@ -139,6 +144,18 @@ function wrote(conversationId: string, ids: Set<string>): void {
 
 const eventable = (messages: ChatMessage[]): ChatMessage[] => messages.filter((message) => !message.error);
 
+/**
+ * Messages removed from a conversation by a write its own chat did not make
+ * (a note's exchange deleted beside the page). A chat view still showing them
+ * saves what it shows; without this, that save would append them again. Ids
+ * are never reused, so the set only grows for the session.
+ */
+const retiredIds = new Map<string, Set<string>>();
+const withoutRetired = (conversationId: string, messages: ChatMessage[]): ChatMessage[] => {
+  const retired = retiredIds.get(conversationId);
+  return retired ? messages.filter((message) => !retired.has(message.id)) : messages;
+};
+
 function toAppendedDraft(conversationId: string, message: ChatMessage, seq: number): DomainEventDraft {
   return {
     type: "aiMessage.appended",
@@ -148,6 +165,7 @@ function toAppendedDraft(conversationId: string, message: ChatMessage, seq: numb
       role: message.role,
       seq,
       content: message.content,
+      chapterHref: message.chapterHref || undefined,
       attachments: message.attachments?.map((attachment) =>
         attachment.kind === "image"
           ? {
@@ -235,10 +253,10 @@ export async function saveConversation(
 ): Promise<void> {
   const source = origin === undefined ? undefined : stampEventCause({}, causalActor(origin));
   if (!isTauri()) {
-    memoryStore.set(conversationId, messages);
+    memoryStore.set(conversationId, withoutRetired(conversationId, messages));
     return;
   }
-  const captured = structuredClone(messages);
+  const captured = structuredClone(withoutRetired(conversationId, messages));
   return runDomainWrite(async () => {
     try {
       // The events carry the conversation facts (role/seq/content/attachments);
@@ -259,6 +277,46 @@ export async function saveConversation(
       log.error("persist failed", err);
       throw err;
     }
+  });
+}
+
+/**
+ * Remove messages from a conversation, as their own events, keeping the rest
+ * as saved: a note's exchanges deleted from beside the page. The caller keeps
+ * the conversation's turns out meanwhile (`conversationCommands.removeExchanges`).
+ * Reads the transcript afresh, so what a sync merged in stays.
+ */
+export async function removeConversationMessages(
+  conversationId: string,
+  messageIds: readonly string[],
+  origin: DomainActor = "user",
+): Promise<void> {
+  const removed = new Set(messageIds);
+  if (removed.size === 0) return;
+  const retired = retiredIds.get(conversationId) ?? new Set<string>();
+  if (!isTauri()) {
+    for (const id of removed) retired.add(id);
+    retiredIds.set(conversationId, retired);
+    const kept = (memoryStore.get(conversationId) ?? []).filter((message) => !removed.has(message.id));
+    memoryStore.set(conversationId, kept);
+    const marks = memoryMarks.get(conversationId);
+    if (marks) memoryMarks.set(conversationId, marks.filter((mark) => !removed.has(mark.messageId)));
+    return;
+  }
+  return runDomainWrite(async () => {
+    const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
+    const current = rows.map(rowToMessage);
+    knownEventIds.set(conversationId, new Set(eventable(current).map((message) => message.id)));
+    const kept = current.filter((message) => !removed.has(message.id));
+    if (kept.length === current.length) return;
+    const drafts = (await conversationEventDrafts(conversationId, kept)).map((draft) => ({ ...draft, origin }));
+    const { presentation, errorStubs } = presentationRows(conversationId, kept);
+    await commitDomainEventBatch(drafts, {
+      dispatch: (events) => invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
+    });
+    wrote(conversationId, new Set(eventable(kept).map((message) => message.id)));
+    for (const id of removed) retired.add(id);
+    retiredIds.set(conversationId, retired);
   });
 }
 
@@ -337,4 +395,132 @@ export async function listGlobalThreads(): Promise<ConversationSummary[]> {
   }
   const all = await invoke<ConversationSummary[]>("ai_chat_list");
   return all.filter((summary) => isGlobalThreadId(summary.id));
+}
+
+// ─── The reader's marks on answers ───────────────────────────────────────────
+
+/** The longest passage one mark may cover (mirrors the store's bound). */
+export const MAX_ANSWER_MARK_CHARS = 20_000;
+/** The context kept either side of a marked quote (mirrors the store). */
+export const ANSWER_MARK_CONTEXT_CHARS = 64;
+
+/**
+ * The reader's mark on words of a message (`aiMessage.marked`): emphasis
+ * inside the conversation, never one of the book's marks. The marked text is
+ * found again by its words and the text either side, not by the reply's
+ * markup, which differs between the device that streamed the reply (its
+ * rendered parts) and every other one (the reply's text).
+ */
+export interface AnswerMark {
+  id: string;
+  conversationId: string;
+  messageId: string;
+  quote: string;
+  prefix: string;
+  suffix: string;
+  /** Where the quote began in the message's text (a hint among repeats). */
+  start: number;
+  color: HighlightColor;
+  createdAt: string;
+}
+
+/** What marking needs: the words and where they are, in a message of a conversation. */
+export type AnswerMarkInput = Pick<
+  AnswerMark,
+  "conversationId" | "messageId" | "quote" | "prefix" | "suffix" | "start" | "color"
+>;
+
+const memoryMarks = new Map<string, AnswerMark[]>();
+
+/** Code points, as the store counts them (Rust `chars()`). */
+// oxlint-disable-next-line no-misused-spread
+const codePoints = (text: string) => [...text];
+
+export async function loadAnswerMarks(conversationId: string): Promise<AnswerMark[]> {
+  if (!isTauri()) return memoryMarks.get(conversationId) ?? [];
+  return invoke<AnswerMark[]>("ai_chat_marks", { conversationId });
+}
+
+export async function markAnswer(input: AnswerMarkInput, origin: DomainActor = "user"): Promise<AnswerMark> {
+  const quote = input.quote;
+  const length = codePoints(quote).length;
+  if (!quote.trim() || length > MAX_ANSWER_MARK_CHARS || !input.messageId || !input.conversationId)
+    throw new AppError("ui/invalid-target", "A mark covers 1–20000 characters of one message");
+  if (!Number.isSafeInteger(input.start) || input.start < 0)
+    throw new AppError("ui/invalid-target", "A mark starts inside its message");
+  const mark: AnswerMark = {
+    ...input,
+    id: crypto.randomUUID(),
+    prefix: codePoints(input.prefix).slice(-ANSWER_MARK_CONTEXT_CHARS).join(""),
+    suffix: codePoints(input.suffix).slice(0, ANSWER_MARK_CONTEXT_CHARS).join(""),
+    createdAt: new Date().toISOString(),
+  };
+  if (!isTauri()) {
+    memoryMarks.set(mark.conversationId, [...(memoryMarks.get(mark.conversationId) ?? []), mark]);
+    emitAppEvent("conversations-changed", {}, origin);
+    return mark;
+  }
+  const { id, createdAt: _createdAt, ...fields } = mark;
+  await commitDomainEventBatch([
+    { type: "aiMessage.marked", payload: { markId: id, ...fields }, createdAt: mark.createdAt, origin },
+  ]);
+  return mark;
+}
+
+export async function unmarkAnswer(
+  mark: Pick<AnswerMark, "id" | "conversationId" | "messageId">,
+  origin: DomainActor = "user",
+): Promise<void> {
+  if (!isTauri()) {
+    const kept = (memoryMarks.get(mark.conversationId) ?? []).filter((item) => item.id !== mark.id);
+    memoryMarks.set(mark.conversationId, kept);
+    emitAppEvent("conversations-changed", {}, origin);
+    return;
+  }
+  await commitDomainEventBatch([
+    {
+      type: "aiMessage.unmarked",
+      payload: { markId: mark.id, conversationId: mark.conversationId, messageId: mark.messageId },
+      origin,
+    },
+  ]);
+}
+
+// ─── Book conversations read as notes ────────────────────────────────────────
+
+/** Book conversations as their notes read them: each book's saved messages, and the marks on them. */
+export interface BookConversations {
+  /** By book id (a book conversation's id), in transcript order. */
+  messages: ReadonlyMap<string, ChatMessage[]>;
+  marks: AnswerMark[];
+}
+
+/**
+ * One book's conversation (`bookId`), or every library book's, as the notes
+ * read it: saved messages without their rendered structure or failed turns,
+ * and the reader's marks on them, from one read.
+ */
+export async function loadBookConversations(bookId?: string): Promise<BookConversations> {
+  if (!isTauri()) {
+    const messages = new Map<string, ChatMessage[]>();
+    for (const [id, list] of memoryStore) {
+      if (isGlobalThreadId(id) || (bookId !== undefined && id !== bookId)) continue;
+      const saved = list.filter((message) => !message.error).map(({ parts: _parts, ...message }) => message);
+      if (saved.length) messages.set(id, saved);
+    }
+    const marks = [...memoryMarks.entries()]
+      .filter(([id]) => messages.has(id))
+      .flatMap(([, list]) => list);
+    return { messages, marks };
+  }
+  const read = await invoke<{ messages: AiMessageRow[]; marks: AnswerMark[] }>("ai_chat_book_threads", {
+    bookId: bookId ?? null,
+  });
+  const messages = new Map<string, ChatMessage[]>();
+  for (const row of read.messages) {
+    const list = messages.get(row.conversationId);
+    if (list) list.push(rowToMessage(row));
+    else messages.set(row.conversationId, [rowToMessage(row)]);
+  }
+  return { messages, marks: read.marks };
 }

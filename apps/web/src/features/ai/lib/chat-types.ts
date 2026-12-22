@@ -204,6 +204,12 @@ export interface ChatMessage {
   /** Passages or local image references attached to a user turn. */
   attachments?: ChatAttachment[];
   /**
+   * Where the reader was when asking (a book conversation's user turns): the
+   * chapter href a question without a passage belongs to as a note.
+   * Absent on global threads and on questions saved before it was recorded.
+   */
+  chapterHref?: string;
+  /**
    * The assistant turn as an ordered timeline (prose, thinking, tool calls).
    * `content` stays the plain-text reply — the projection older messages,
    * persistence consumers and the agent's own history read. Absent on user

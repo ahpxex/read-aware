@@ -96,6 +96,12 @@ export async function resolveAgentRuntime(): Promise<AgentRuntime | null> {
 }
 
 /** Clear hidden pi state when the corresponding persisted conversation is removed. */
+/** The thread's saved transcript changed beside the chat: its next turn starts from what is saved. */
+export function resetAgentThread(kind: "book" | "global", id: string): void {
+  const scope: ThreadScope = kind === "book" ? { kind: "book", bookId: id as Id } : { kind: "global", threadId: id };
+  cached?.runtime.resetThread(scope);
+}
+
 export async function discardAgentThread(
   kind: "book" | "global",
   id: string,

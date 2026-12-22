@@ -424,16 +424,20 @@ export function useBookConversation(
       const trimmed = text.trim();
       const hasAttachment = !!attachments && attachments.length > 0;
       if (!trimmed && !hasAttachment) return false;
+      // A book question belongs, as a note, to its passage, or else to the
+      // chapter the reader is in now.
+      const chapterHref = thread === "book" ? readingCursorRef.current?.chapter : undefined;
       const userMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",
         content: trimmed,
         createdAt: new Date().toISOString(),
         attachments: hasAttachment ? attachments : undefined,
+        ...(chapterHref ? { chapterHref } : {}),
       };
       return startTurn((current) => () => runTurn(current, userMessage));
     },
-    [startTurn, runTurn],
+    [startTurn, runTurn, thread],
   );
 
   const retry = useCallback(

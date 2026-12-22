@@ -147,6 +147,17 @@ export class AgentRuntime {
     for (const thread of this.threads.values()) thread.invalidateAgent();
   }
 
+  /**
+   * Drop one thread's live session, keeping its rolling summary: its saved
+   * transcript changed under it (exchanges removed from beside the chat), and
+   * the next turn starts again from what is saved.
+   */
+  resetThread(scope: ThreadScope): void {
+    const key = threadScopeKey(scope);
+    this.threads.get(key)?.dispose();
+    this.threads.delete(key);
+  }
+
   /** Drop one thread and its hidden rolling summary after the transcript is cleared. */
   async discardThread(scope: ThreadScope, clearInsights?: (threadKey: string) => Promise<void>): Promise<void> {
     const key = threadScopeKey(scope);

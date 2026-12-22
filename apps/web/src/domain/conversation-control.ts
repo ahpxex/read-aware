@@ -12,7 +12,12 @@ import {
   activeGlobalThreadAtom,
   selectGlobalThread,
 } from "../features/ai/state/global-thread";
-import { clearConversation, listGlobalThreads, newGlobalThreadId } from "../features/ai/lib/conversation-store";
+import {
+  clearConversation,
+  listGlobalThreads,
+  newGlobalThreadId,
+  removeConversationMessages,
+} from "../features/ai/lib/conversation-store";
 import { getBookRecord } from "../features/library/lib/library-db";
 import { emitAppEvent } from "../platform/app-events";
 import { createLogger } from "../platform/logger";
@@ -111,6 +116,30 @@ export function conversationCommands(origin: DomainActor) {
       const target = await validate(input, signal);
       conversationTurnRequests.cancelTarget(target.id, source);
       await conversationRuntime.quiesce(target.id, async () => {}, signal, source);
+      return { status: "completed" as const, target };
+    },
+    /**
+     * Remove messages from a conversation — a note's exchanges, deleted from
+     * beside the page. A turn already running finishes first; it is not
+     * stopped for this. The chat then shows the conversation without them,
+     * and the agent's next turn starts from what is saved.
+     */
+    removeMessages: async (input: ConversationTarget, messageIds: readonly string[], signal?: AbortSignal) => {
+      const source = causalActor(origin);
+      const target = await validate(input, signal);
+      await conversationRuntime.settled(target.id);
+      signal?.throwIfAborted();
+      await conversationRuntime.quiesce(
+        target.id,
+        async () => {
+          await removeConversationMessages(target.id, messageIds, source);
+          const { resetAgentThread } = await import("../features/ai/agent/agent-runtime");
+          resetAgentThread(target.kind, target.id);
+          emitAppEvent("conversations-changed", {}, source);
+        },
+        signal,
+        source,
+      );
       return { status: "completed" as const, target };
     },
     clear: async (input: ConversationTarget, signal?: AbortSignal) => {

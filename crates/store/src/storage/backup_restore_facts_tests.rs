@@ -552,6 +552,30 @@ fn two_restores_whose_chunks_interleave_each_read_only_their_own() {
 }
 
 #[test]
+fn a_restore_waits_for_its_last_chunk_whatever_else_is_waiting() {
+    let backup = |title: &str| {
+        let desired = store_of(&[imported("s1", 100, "dune", title)]);
+        Restore::reconciling(&migrated_conn(), &desired)
+    };
+    let lost = backup("Never whole").events(RESTORE, "device-a", 2_000);
+    let late = backup("Whole in the end").events(OTHER_RESTORE, "device-b", 3_000);
+    let mut conn = store_of(&[lost.last().unwrap().clone(), late.last().unwrap().clone()]);
+    let dormant = |conn: &Connection| scalar::<i64>(conn, "SELECT COUNT(*) FROM dormant_events");
+    assert_eq!(dormant(&conn), 2);
+    // Nothing to do yet: asking again does not replay.
+    assert!(finalize_staged_events_inner(&mut conn).unwrap().is_none());
+
+    apply_remote_events_inner(&mut conn, &late[..late.len() - 1]).unwrap();
+    let replay = finalize_staged_events_inner(&mut conn).unwrap().unwrap();
+    assert_eq!(replay.events_dormant, 1);
+    assert_eq!(titles(&conn)["dune"], "Whole in the end");
+    assert_eq!(
+        scalar::<String>(&conn, "SELECT event_id FROM dormant_events"),
+        lost.last().unwrap().id
+    );
+}
+
+#[test]
 fn redelivered_restore_events_change_nothing() {
     let log = history_around_a_restore();
     let mut conn = store_of(&log);

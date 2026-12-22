@@ -277,7 +277,8 @@ fn applies_now(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandError
 ///
 ///   - a dormant `ahead` event whose time has come;
 ///   - a dormant `unsupported` event this build can apply (one probe per
-///     distinct failure, so a thousand events of one new variant cost one try);
+///     distinct failure, so a thousand events of one new variant cost one try;
+///     a restored backup waits for its own chunks, so each one is tried);
 ///   - an event in effect that is now too far ahead — the device that wrote
 ///     it while its clock was set years ahead has had its clock put right, and
 ///     its own writes must wait like everyone else's.
@@ -319,7 +320,9 @@ fn earliest_to_settle(
     let probes: Vec<(String, i64)> = {
         let mut stmt = tx.prepare(
             "SELECT event_id, MIN(hlc_wall_ms) FROM dormant_events
-              WHERE reason = 'unsupported' GROUP BY event_type, detail",
+              WHERE reason = 'unsupported'
+              GROUP BY event_type, detail,
+                       CASE event_type WHEN 'backup.restored' THEN event_id END",
         )?;
         let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?

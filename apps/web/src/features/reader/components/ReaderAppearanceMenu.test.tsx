@@ -1,0 +1,64 @@
+/** The desktop reader's appearance controls, over the settings they change: every book's, or this one's own. */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { getDefaultStore } from "jotai";
+import { act } from "react";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
+import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
+
+let app: AppDom;
+const store = getDefaultStore();
+// A font of the system: the default's sample would be downloaded.
+const PREFERENCES: ReaderSettingsPreferences = { ...DEFAULT_READER_PREFERENCES, fontFamily: "system:Georgia" };
+function reset() {
+  store.set(readerPreferencesAtom, PREFERENCES);
+  store.set(readerOverridesAtom, {});
+}
+beforeEach(async () => {
+  app = await installAppDom();
+  app.native.answer("set_kv", null).answer("list_system_fonts", []);
+  reset();
+});
+afterEach(async () => {
+  await act(async () => reset());
+  await app.cleanup();
+});
+
+const every = () => store.get(readerPreferencesAtom);
+const own = () => store.get(readerOverridesAtom).dune;
+const group = (name: string) => app.within(app.screen.getByRole("group", { name }));
+const choose = (name: string, option: string) => app.user.click(group(name).getByRole("button", { name: option }));
+const chosen = (name: string) => group(name).getByRole("button", { pressed: true }).textContent;
+async function open(fixedLayout = false) {
+  await app.render(<ReaderAppearanceMenu bookId="dune" fixedLayout={fixedLayout} />);
+  await app.user.click(app.screen.getByRole("button", { name: "Reading appearance" }));
+}
+
+test("a change goes to every book until it is said to be for this one, and going back keeps this one's aside", async () => {
+  await open();
+  expect(chosen("Apply to")).toBe("All books");
+  await choose("Reading Mode", "Scroll");
+  expect(every().readingMode).toBe("scroll");
+  await choose("Apply to", "This book");
+  // This book starts from what it was reading with.
+  expect(chosen("Reading Mode")).toBe("Scroll");
+  await choose("Reading Mode", "Two Pages");
+  expect(own()).toMatchObject({ scope: "book", settings: { readingMode: "paginated-double" } });
+  expect(every().readingMode).toBe("scroll");
+  await choose("Apply to", "All books");
+  expect(chosen("Reading Mode")).toBe("Scroll");
+  await choose("Apply to", "This book");
+  expect(chosen("Reading Mode")).toBe("Two Pages");
+});
+
+test("a comic has its own reading mode and page rendering, and no typography to set", async () => {
+  await open(true);
+  const before = every().readingMode;
+  await choose("Reading Mode", "Scroll");
+  expect(every()).toMatchObject({ fixedLayoutReadingMode: "scroll", readingMode: before });
+  await app.user.click(group("Page Rendering").getAllByRole("button", { pressed: false })[0]!);
+  expect(every().fixedLayoutColor).not.toBe(DEFAULT_READER_PREFERENCES.fixedLayoutColor);
+  expect(app.document.body.textContent).toContain("font and spacing cannot be changed here");
+  expect(app.screen.queryAllByRole("group", { name: "Font Size" })).toHaveLength(0);
+});

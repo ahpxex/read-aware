@@ -8,7 +8,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 组件 | 一个控件或视图渲染出的语义、键盘和指针交互 | `bun test` + 每个测试自己的 jsdom 窗口 + Testing Library | `bun run test` | 与组件同目录 `*.test.tsx` |
 | Story | 每个 story 能渲染、play 函数通过、axe 无障碍检查零问题，浅色深色各一遍 | Vitest 浏览器模式 + 无头 Chromium | `bun run --cwd apps/web test:stories` | `*.stories.tsx` |
 | 集成 | 一条功能流：真实的组件、hook、domain、存储代码和 IPC 层，只有原生端是替身 | `bun test` + jsdom + `installAppDom` | `bun run test` | 与容器组件或 hook 同目录 `*.test.tsx` |
-| 阅读器运行时 | foliate 引擎在真实浏览器里的分页、选区和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
+| 阅读器运行时 | foliate 引擎和整个阅读界面在真实浏览器里的分页、选区、点按和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
 | 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
 
@@ -134,6 +134,24 @@ cd apps/web && bun test
 WebDAV 后端的界面同理：`tests/helpers/webdav-server.ts` 的 `installWebdavServer(app.native, account)` 回答 HTTP 插件的 IPC 命令，背后是插件自带的内存 WebDAV 服务器加上账户的 Basic 认证；`changePassword`、`outage` 和 `peer` 分别是改密码、服务器不可达或报错、同一文件夹里的另一台设备。
 
 测试结束时先 `relay.network.releaseHolds()`，再 `device.stop()`，最后 `relay.restore()`：一个没放行的请求会让设备停不下来。例子见 `apps/web/src/features/settings/sections/AccountPanel.integration.test.tsx` 和 `SyncGroup.integration.test.tsx`。
+
+## 阅读界面：真实的引擎、真实的书、浏览器自己的输入
+
+`FoliateReaderView` 的行为大多要有布局才看得到：点在哪一句上、选区的菜单、翻页、缩放、标注的绘制。这些在运行时层的 `reader-view` 套件里测（`apps/web/tests/runtime/reader-view/`），不在 jsdom 里替引擎写替身。套件照工作区的方式挂载 `FoliateReaderView`，引擎、书文件、hook 和 domain 代码都是真的，只有原生端由 `installNativeShell()` 回答。
+
+- 每种设备是一个 iframe（`reader-view.html?device=`）：`desktop`、`touch`（安卓手机）和 `ios`。阅读器启动时读一次指针类型和平台，所以一项测试属于哪种设备由 `cases.ts` 里它所在的列表决定。
+- `openReader(…)`（`reader.tsx`）打开一本书，返回 `reader`：`inPage(id)` 是书页里的元素，`told` 是阅读器告诉工作区的一切（位置、章节、是否结束），`set(props)` 像工作区那样改属性。书在 `books.ts` 里现造，`marks.ts` 的 `storeKeepsMarks` 是保存标注的存储。
+- 输入用 `input.ts` 的 `mouse`（含滚轮）、`finger` 和 `keys`：运行脚本经 DevTools 协议（`scripts/chrome-input.ts`）让 Chrome 自己发出，因此选中文字、双击、长按和 iframe 之间的焦点都和真实操作一样。不要在这里派发合成的鼠标或触摸事件。
+- 等某件事发生用 `until(check)`；证明某件事**没有**发生才用 `quiet()`，它比阅读器自己的延时（双击保护 250 毫秒）长。
+
+只跑一部分（在 `apps/web` 里）：
+
+```bash
+bun run test:runtime reader-view                 # 只跑这个套件
+bun run test:runtime reader-view --only=highlight  # 名称里含这个词的测试
+```
+
+页面上方的控件（目录、外观、更多、注释卡、图片查看器）不依赖引擎的布局，用组件或集成测试；例子见 `ReaderShellOverlay.controls.integration.test.tsx`。
 
 ## 升级测试：发布过的版本写的库
 
@@ -301,6 +319,7 @@ SYNC_MODEL_CASES=3000 SYNC_MODEL_SEED=7 SYNC_MODEL_MAX_COMMANDS=200 bun test src
 - 控件的语义、键盘、焦点：组件测试，并让它的 story 覆盖各个状态。
 - 视觉状态、主题、对比度、布局：story（Story 测试会检查它）。
 - 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
+- 阅读界面里要有书页布局才看得到的行为（翻页、选区、点按、标注、缩放）：阅读器运行时的 `reader-view` 套件。
 - 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。
 - 迁移、投影规则或存储格式的改动：升级测试（每个发布版写的库都要升上来）。
 - 事件格式、同步协议或中继的改动：混合版本测试（发布过的存储和同步客户端要能和它一起工作）。

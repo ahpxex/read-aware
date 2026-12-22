@@ -14,7 +14,7 @@ import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom, newGlobalThreadId } from "@/features/ai";
-import { updateComposerDraftAtom } from "@/features/ai/state/composer-drafts";
+import { composerDraftsAtom, updateComposerDraftAtom } from "@/features/ai/state/composer-drafts";
 import { installedPluginsAtom } from "@/features/plugins";
 import { conversationCommands } from "@/domain/conversation-control";
 import { emitAppEvent, onAppEvent } from "@/platform/app-events";
@@ -32,6 +32,8 @@ const original = getChatTransport();
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
+  // Drafts last for the session: what an earlier test left unsent is not this one's.
+  getDefaultStore().set(composerDraftsAtom, new Map());
   // The reader's marks on replies are read with every conversation shown; none here.
   app.native.answer("ai_chat_marks", []);
   // jsdom lays nothing out and has no element scrolling; the transcript's
@@ -736,10 +738,7 @@ test("a saved key the store could not read at launch is a passing failure with a
 });
 
 /** Waits for the page to reach a state no single query names. */
-async function waitUntil(condition: () => boolean) {
-  for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise((resolve) => setTimeout(resolve, 10));
-  expect(condition()).toBe(true);
-}
+const waitUntil = (condition: () => boolean) => eventually(() => expect(condition()).toBe(true));
 
 test("a proposed message still offered after the conversation is read again unchanged is sent when accepted", async () => {
   const requests = model(() => "In 1999.");

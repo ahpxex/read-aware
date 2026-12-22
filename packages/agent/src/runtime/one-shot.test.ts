@@ -1,11 +1,17 @@
 import { expect, test } from "bun:test";
 import { createAssistantMessageEventStream, type Api, type Model } from "@earendil-works/pi-ai";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
+import { fauxAssistantMessage as sharedUsageMessage } from "@earendil-works/pi-ai/providers/faux";
 import type { CompleteFn, StreamFn } from "../models/complete";
 import { contextPolicyState } from "../testing/reading-context-policy";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { askOneShot, askOneShotDetailed } from "./one-shot";
 import { createAgentRuntime } from "./runtime";
+
+/** A faux reply with a usage record of its own: the library hands every message the same one, and tests here edit it. */
+function fauxAssistantMessage(...args: Parameters<typeof sharedUsageMessage>): ReturnType<typeof sharedUsageMessage> {
+  const message = sharedUsageMessage(...args);
+  return { ...message, usage: structuredClone(message.usage) };
+}
 
 const model = { id: "probe", provider: "openai", api: "openai-completions" } as Model<Api>;
 const readingContext = { selection: "SELECTION_947", surrounding: "PASSAGE_628" };

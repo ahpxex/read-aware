@@ -161,7 +161,9 @@ describe("the agent, with a model connected", () => {
     const answered = model.requests.filter(asks).at(-1);
     assert(answered && toolResult(answered, "get_book_overview")).toContain("no-such-book");
 
-    await main.getByRole("button", { name: "1 tool call · 1 failed" }).click();
+    // A finished answer replaces the one being written and starts folded: open its steps once it is there.
+    await expect(main.getByRole("button", { name: "Regenerate response" })).toBeVisible();
+    await main.getByRole("button", { name: "1 tool call · 1 failed", exact: true }).click();
     await main.getByRole("button", { name: "Looking up the book · Failed" }).click();
     await expect(main.getByText("This step could not be completed.")).toBeVisible();
     await expect(main.getByText(/unknown book/)).toHaveCount(0);

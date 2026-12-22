@@ -5,20 +5,25 @@
  */
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Api, AssistantMessage, Model, Usage } from "@earendil-works/pi-ai";
-import type { TurnAttachment, TurnRecord } from "../ports";
+import type { TurnAttachment, TurnQuote, TurnRecord } from "../ports";
 
-export function formatUserTurn(content: string, attachments?: TurnAttachment[]): string {
-  if (!attachments?.length) return content;
-  const quoted = attachments
-    .map((attachment) => {
-      const body = attachment.text
-        .split("\n")
-        .map((line) => `> ${line}`)
-        .join("\n");
-      return attachment.chapter ? `${body}\n> — ${attachment.chapter}` : body;
-    })
-    .join("\n\n");
-  return [quoted, content].filter(Boolean).join("\n\n");
+const quoteLines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+
+/** A reader's turn as the model reads it: the passages it asks about, the words of earlier replies it quotes, then its text. */
+export function formatUserTurn(content: string, attachments?: TurnAttachment[], quotes?: TurnQuote[]): string {
+  const passages = (attachments ?? []).map((attachment) => {
+    const body = quoteLines(attachment.text);
+    return attachment.chapter ? `${body}\n> — ${attachment.chapter}` : body;
+  });
+  // Said apart from book passages: the model must not take its own words for the book's.
+  const replies = (quotes ?? []).map(
+    (quote) => `[The reader is replying to these words of your earlier answer:]\n${quoteLines(quote.text)}`,
+  );
+  return [...passages, ...replies, content].filter(Boolean).join("\n\n");
 }
 
 function emptyUsage(): Usage {
@@ -38,7 +43,7 @@ export function turnRecordsToMessages(records: TurnRecord[], model: Model<Api>):
     if (record.role === "user") {
       return {
         role: "user",
-        content: formatUserTurn(record.content, record.attachments),
+        content: formatUserTurn(record.content, record.attachments, record.quotes),
         timestamp,
       };
     }

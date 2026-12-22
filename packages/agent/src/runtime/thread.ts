@@ -33,7 +33,7 @@ import type { CompleteFn, StreamFn } from "../models/complete";
 import { classifyModelFailure } from "../models/failure";
 import { READAWARE_IDENTITY } from "../models/identity";
 import type { ResolveModel } from "../models/roles";
-import type { BookOverview, RuntimeDeps, TurnAttachment, TurnImage } from "../ports";
+import type { BookOverview, RuntimeDeps, TurnAttachment, TurnImage, TurnQuote } from "../ports";
 import { prepareImageInputs } from "./image-input";
 import { findChapterByHref } from "../text/chapter-lookup";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
@@ -69,6 +69,8 @@ export type SelectionAttachment = TurnAttachment & { position?: ChapterRange };
 export interface SendTurnInput {
   text: string;
   attachments?: SelectionAttachment[];
+  /** Words of earlier replies the reader quotes. */
+  quotes?: TurnQuote[];
   images?: TurnImage[];
   /** Recent conversation images for visual follow-ups; current attachments win. */
   contextImages?: TurnImage[];
@@ -101,7 +103,15 @@ interface RetryCheckpoint {
 }
 
 const retryInputKey = (input: SendTurnInput) =>
-  JSON.stringify([input.turnId, input.text, input.attachments, input.images, input.contextImages, input.readingCursor]);
+  JSON.stringify([
+    input.turnId,
+    input.text,
+    input.attachments,
+    input.quotes,
+    input.images,
+    input.contextImages,
+    input.readingCursor,
+  ]);
 
 export interface AgentThreadOptions {
   scope: ThreadScope;
@@ -652,8 +662,8 @@ export class AgentThread {
       // Build before attaching the abort listener, so a failed discovery cannot leak it.
       agent.state.tools = this.modelTools();
 
-      const userText = formatUserTurn(input.text, input.attachments);
-      const basePromptText = formatPromptTurn(input.text, input.attachments, cursor, position);
+      const userText = formatUserTurn(input.text, input.attachments, input.quotes);
+      const basePromptText = formatPromptTurn(input.text, input.attachments, cursor, position, input.quotes);
       const withheldNote =
         localInput.attachments?.length && !call.permissions.selection
           ? "[host note: The selected passage is withheld by the reader's privacy settings. Do not guess its wording or automatically reconstruct that selection with tools. Ask for a self-contained question when the request depends on the missing passage.]"

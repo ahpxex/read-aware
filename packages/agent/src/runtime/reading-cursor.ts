@@ -1,4 +1,4 @@
-import type { TurnAttachment } from "../ports";
+import type { TurnAttachment, TurnQuote } from "../ports";
 import { formatUserTurn } from "./history";
 import type { BookAddress, ChapterLayout } from "@read-aware/core";
 
@@ -203,8 +203,9 @@ export function formatPromptTurn(
   attachments?: TurnAttachment[],
   cursor?: ReadingCursor,
   position?: TurnReadingPosition,
+  quotes?: TurnQuote[],
 ): string {
-  const authoredTurn = formatUserTurn(content, attachments);
+  const authoredTurn = formatUserTurn(content, attachments, quotes);
   const anchor = replyLanguageNote(content);
   // A located selection is a position even when the host sampled no cursor.
   const located = position?.viewport || position?.selections.some((selection) => selection !== undefined);

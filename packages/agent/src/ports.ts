@@ -107,6 +107,11 @@ export interface TurnAttachment {
   chapter?: string;
 }
 
+/** Words of an earlier reply the reader quoted in a turn. They are the assistant's own, never book text. */
+export interface TurnQuote {
+  text: string;
+}
+
 /** References only: pixel payloads never enter persisted turns or sync events. */
 export type TurnImage =
   | { kind: "local"; cacheKey: string; name: string }
@@ -124,6 +129,8 @@ export interface TurnRecord {
   createdAt: string;
   /** User-turn context preserved separately from authored message text. */
   attachments?: TurnAttachment[];
+  /** Words of earlier replies this user turn quotes. */
+  quotes?: TurnQuote[];
 }
 
 export interface LibraryPort {

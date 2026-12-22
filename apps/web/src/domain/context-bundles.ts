@@ -3,6 +3,7 @@ import { runDomainWrite } from "../platform/domain-write-gate";
 import {
   AppError,
   conversationContextBundle,
+  errorCode,
   normalizeConversationTarget,
   normalizeReadingIntentScope,
   profileContextBundle,
@@ -40,21 +41,17 @@ type Host = {
   warn(message: string): void;
 };
 
+/** How many times a capture reads its sources before giving up on them holding still. */
+const CAPTURE_ATTEMPTS = 4;
+
 /** Internal producer. Actor authorization and file export are separate consumers. */
 export function createContextBundleService(host: Host) {
-  const capture = async (
+  /** One consistent read of the sources, published only if none of them changed since. */
+  const assembleAndPublish = async (
     origin: DomainActor,
     assemble: () => Promise<ContextBundle>,
     signal?: AbortSignal,
-    prepare?: () => Promise<void>,
   ) => {
-    signal?.throwIfAborted();
-    await host.initialize();
-    signal?.throwIfAborted();
-    if (prepare) {
-      await prepare();
-      signal?.throwIfAborted();
-    }
     const expectedReadRevision = await host.invoke<string>("context_bundle_source_revision");
     signal?.throwIfAborted();
     const bundle = await assemble();
@@ -78,6 +75,31 @@ export function createContextBundleService(host: Host) {
         return { bundle, receipt };
       }),
     );
+  };
+  const capture = async (
+    origin: DomainActor,
+    assemble: () => Promise<ContextBundle>,
+    signal?: AbortSignal,
+    prepare?: () => Promise<void>,
+  ) => {
+    signal?.throwIfAborted();
+    await host.initialize();
+    signal?.throwIfAborted();
+    if (prepare) {
+      await prepare();
+      signal?.throwIfAborted();
+    }
+    // The sources are read in several steps while the app keeps writing (a sync
+    // applying events, a reading position). The store refuses a bundle whose
+    // sources moved meanwhile; what it holds now is read again, a few times.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await assembleAndPublish(origin, assemble, signal);
+      } catch (error) {
+        if (errorCode(error) !== "memory/conflict" || attempt === CAPTURE_ATTEMPTS) throw error;
+        signal?.throwIfAborted();
+      }
+    }
   };
   return {
     async captureBook(bookId: string, origin: DomainActor, signal?: AbortSignal) {

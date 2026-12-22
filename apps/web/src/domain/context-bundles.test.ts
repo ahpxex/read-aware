@@ -197,6 +197,33 @@ test("book capture fences durable reads and disposes its reader observation on e
   expect(failure.bookObservers()).toBe(0);
 });
 
+test("a bundle whose sources changed while it was read is assembled again from what they hold now", async () => {
+  const host = fixture();
+  let refusals = 0;
+  host.controls.before = async (step) => {
+    if (step !== "context_bundle_publish" || refusals === 2) return;
+    refusals++;
+    host.snapshot.profile.summary = `Reader, edited ${refusals}`;
+    throw new AppError("memory/conflict", "Context sources changed during assembly");
+  };
+  const { bundle } = await host.service.captureProfile("user");
+  expect(JSON.stringify(bundle)).toContain("Reader, edited 2");
+  expect(host.publication()!.event.payload).toEqual(bundle);
+  expect(host.broadcasts).toHaveLength(1);
+  // Each round takes the revision before it reads.
+  expect(host.calls.filter((step) => step === "context_bundle_source_revision")).toHaveLength(3);
+  expect(host.calls.filter((step) => step === "initialize")).toHaveLength(1);
+
+  const moving = fixture();
+  const conflict = new AppError("memory/conflict", "Context sources changed during assembly");
+  moving.controls.before = async (step) => {
+    if (step === "context_bundle_publish") throw conflict;
+  };
+  await expect(moving.service.captureProfile("user")).rejects.toBe(conflict);
+  expect(moving.calls.filter((step) => step === "context_bundle_publish")).toHaveLength(4);
+  expect(moving.broadcasts).toHaveLength(0);
+});
+
 test("each read, initialization, mint or publication failure propagates without retry or success broadcast", async () => {
   for (const fail of [
     "initialize",
@@ -206,7 +233,7 @@ test("each read, initialization, mint or publication failure propagates without 
     "context_bundle_publish",
   ]) {
     const host = fixture();
-    const error = new AppError(fail === "context_bundle_publish" ? "memory/conflict" : "db/locked", "injected");
+    const error = new AppError("db/locked", "injected");
     host.controls.before = async (step) => {
       if (step === fail) throw error;
     };

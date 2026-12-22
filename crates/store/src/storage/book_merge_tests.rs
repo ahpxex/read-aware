@@ -346,6 +346,7 @@ fn duplicates_are_listed_by_the_page_until_there_are_no_more() {
     assert_eq!(page(0, 3), ("a d-0000 e-0000".into(), Some(3), 4));
     assert_eq!(page(3, 3), ("f-0000".into(), None, 4));
     assert_eq!(page(2, 2), ("e-0000 f-0000".into(), None, 4));
+    assert_eq!(page(3, 1), ("f-0000".into(), None, 4));
     assert_eq!(page(1_000_000, 50), (String::new(), None, 4));
     for (offset, limit) in [(0, 0), (0, 51), (1_000_001, 1)] {
         let refused = duplicate_page(&conn, offset, limit).err().unwrap();

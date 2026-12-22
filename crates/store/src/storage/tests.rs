@@ -1723,6 +1723,9 @@ fn reading_time_genesis_keeps_every_margin_of_any_grid() {
         let before = reading_time_rows(&conn);
         assert_eq!(before.2.iter().map(|(_, _, ms)| ms).sum::<i64>(), 112_661);
         assert!(reading_time_genesis_inner(&mut conn).unwrap() >= 3);
+        let empty = "SELECT COUNT(*) FROM domain_events
+                      WHERE type='book.timeRecorded' AND json_extract(payload_json, '$.ms') <= 0";
+        assert_eq!(scalar::<i64>(&conn, empty), 0, "{hours:?}");
         rebuild_projections_inner(&mut conn).unwrap();
         assert_eq!(reading_time_rows(&conn), before, "{hours:?}");
     }

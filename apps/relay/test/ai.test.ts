@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { AccountResponse } from "@read-aware/core";
-import { deepseekModels, type AiModel } from "../src/ai-proxy";
+import { costMicroUsd, creditsFromMicroUsd, deepseekModels, usageFromOpenAI, type AiModel } from "../src/ai-proxy";
 import { get, login, makeRelay, post } from "./harness";
 
 const ADMIN = "admin-secret-token";
@@ -196,6 +196,60 @@ describe("the meter", () => {
     await settleBackground();
     // 0.5M miss ($0.22) + 0.25M out ($0.33) ⇒ 550 credits.
     expect((await accountOf(handle, session)).aiCreditsUsed).toBe(550);
+  });
+});
+
+describe("reading an upstream's usage", () => {
+  test("a generic OpenAI-compatible cache split bills its cached tokens at the cache-hit rate", async () => {
+    // 1M prompt, 750k of them cached: 0.25M miss ($0.11) + 0.75M hit ($0.0105) ⇒ 121 credits, rounded up.
+    const { fetchFn } = jsonUpstream({
+      prompt_tokens: 1_000_000,
+      completion_tokens: 0,
+      prompt_tokens_details: { cached_tokens: 750_000 },
+    });
+    const { handle } = makeRelay({ adminToken: ADMIN }, {}, { models: MODELS, fetch: fetchFn });
+    const session = await proAccount(handle);
+    await completions(handle, session, { model: "deepseek-v4-flash", messages: [] });
+    expect((await accountOf(handle, session)).aiCreditsUsed).toBe(121);
+  });
+
+  test("splits prompt tokens by whichever cache report the upstream sent", () => {
+    const base = { prompt_tokens: 100, completion_tokens: 7 };
+    const split = (extra: object) => usageFromOpenAI({ ...base, ...extra });
+    const usage = (cacheMissTokens: number, cacheHitTokens: number) => ({
+      cacheMissTokens,
+      cacheHitTokens,
+      completionTokens: 7,
+    });
+    expect(split({ prompt_cache_hit_tokens: 60, prompt_cache_miss_tokens: 40 })).toEqual(usage(40, 60));
+    // Only the hits are named: the rest of the prompt missed.
+    expect(split({ prompt_cache_hit_tokens: 60 })).toEqual(usage(40, 60));
+    expect(split({ prompt_tokens_details: { cached_tokens: 30 } })).toEqual(usage(70, 30));
+    // DeepSeek's own split wins over the generic one.
+    expect(split({ prompt_cache_hit_tokens: 60, prompt_tokens_details: { cached_tokens: 30 } })).toEqual(usage(40, 60));
+    // No report at all bills every prompt token at the full rate.
+    expect(split({})).toEqual(usage(100, 0));
+    expect(split({ prompt_tokens_details: null })).toEqual(usage(100, 0));
+    // An upstream that claims more hits than prompt never makes a negative charge.
+    expect(split({ prompt_tokens_details: { cached_tokens: 130 } })).toEqual(usage(0, 130));
+    expect(split({ prompt_tokens_details: { cached_tokens: -5 } })).toEqual(usage(100, 0));
+  });
+
+  test("numbers that are not token counts are no usage at all", () => {
+    for (const value of [null, "usage", {}, { prompt_tokens: 1 }, { completion_tokens: 1 }])
+      expect(usageFromOpenAI(value)).toBeNull();
+    expect(usageFromOpenAI({ prompt_tokens: -1, completion_tokens: 1 })).toBeNull();
+    expect(usageFromOpenAI({ prompt_tokens: Number.NaN, completion_tokens: 1 })).toBeNull();
+    expect(usageFromOpenAI({ prompt_tokens: 0, completion_tokens: 0 })).not.toBeNull();
+  });
+
+  test("a fraction of a micro-dollar or of a credit is charged whole", () => {
+    const flash = MODELS[0]!;
+    const cost = (cacheMissTokens: number) =>
+      costMicroUsd(flash, { cacheMissTokens, cacheHitTokens: 0, completionTokens: 0 });
+    // $0.44 per million: 25 tokens are exactly 11 micro-USD.
+    expect([cost(0), cost(1), cost(25), cost(26)]).toEqual([0, 1, 11, 12]);
+    expect([0, 1, 1_000, 1_001].map(creditsFromMicroUsd)).toEqual([0, 1, 1, 2]);
   });
 });
 

@@ -335,10 +335,8 @@ pub async fn resource_append<R: tauri::Runtime>(
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse::<u64>().ok())
         .ok_or_else(|| invalid("Missing resource offset"))?;
-    let bytes = match request.body() {
-        tauri::ipc::InvokeBody::Raw(bytes) if bytes.len() <= MAX_CHUNK => bytes.clone(),
-        _ => return Err(invalid("Resource append requires a binary body")),
-    };
+    let bytes = crate::ipc::body_bytes(&request)
+        .map_err(|error| invalid(&format!("Resource append requires a binary body: {error}")))?;
     crate::storage::blocking("resource_append", move || {
         let resources = app.state::<ResourceFiles>();
         let mut entries = resources.0.lock()?;
@@ -437,6 +435,9 @@ pub async fn resource_release<R: tauri::Runtime>(
     .await
 }
 
+#[cfg(test)]
+#[path = "resources_ipc_tests.rs"]
+mod ipc_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

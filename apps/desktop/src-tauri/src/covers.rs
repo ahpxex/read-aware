@@ -186,11 +186,8 @@ pub async fn library_provide_cover<R: tauri::Runtime>(
     };
     let book_id = header("x-book-id")?;
     let provider_id = header("x-provider-id")?;
-    let bytes: Vec<u8> = match request.body() {
-        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
-        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|e| format!("library_provide_cover: unsupported JSON body: {e}"))?,
-    };
+    let bytes = crate::ipc::body_bytes(&request)
+        .map_err(|error| format!("library_provide_cover: {error}"))?;
     if bytes.len() as u64 > MAX_PROVIDED_COVER_BYTES {
         return Err(CommandError::new(
             crate::error::CODE_LIBRARY_INVALID_COVER,
@@ -263,11 +260,8 @@ pub async fn library_put_cover<R: tauri::Runtime>(
         .and_then(|value| value.to_str().ok())
         .unwrap_or("application/octet-stream")
         .to_string();
-    let bytes: Vec<u8> = match request.body() {
-        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
-        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|e| format!("library_put_cover: unsupported JSON body: {e}"))?,
-    };
+    let bytes =
+        crate::ipc::body_bytes(&request).map_err(|error| format!("library_put_cover: {error}"))?;
     crate::storage::blocking("library_put_cover", move || {
         let Some(normalized) = normalize_cover(&CoverImage { bytes, mime }) else {
             return Ok(None);

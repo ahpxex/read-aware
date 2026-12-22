@@ -20,15 +20,7 @@ pub async fn put_blob<R: tauri::Runtime>(
         .get(BLOB_MIME_HEADER)
         .and_then(|value| value.to_str().ok())
         .map(|value| value.to_string());
-    // Desktop delivers the payload as a true raw body. Android cannot: the
-    // WebView's request interception never exposes POST bodies, so Tauri falls
-    // back to JSON there and the bytes arrive as a JSON number array (the
-    // official fs plugin's write_file accepts both for the same reason).
-    let data: Vec<u8> = match request.body() {
-        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
-        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|e| format!("put_blob: unsupported JSON body: {e}"))?,
-    };
+    let data = crate::ipc::body_bytes(&request).map_err(|error| format!("put_blob: {error}"))?;
     crate::storage::blocking("put_blob", move || {
         let db = app.state::<Db>();
         let data_dir = app.state::<DataDir>();
@@ -228,11 +220,8 @@ pub async fn blob_write_chunk_raw<R: tauri::Runtime>(
         .and_then(|value| value.to_str().ok())
         .ok_or_else(|| format!("blob_write_chunk_raw: missing {BLOB_KEY_HEADER} header"))?
         .to_string();
-    let chunk: Vec<u8> = match request.body() {
-        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
-        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|e| format!("blob_write_chunk_raw: unsupported JSON body: {e}"))?,
-    };
+    let chunk = crate::ipc::body_bytes(&request)
+        .map_err(|error| format!("blob_write_chunk_raw: {error}"))?;
     crate::storage::blocking("blob_write_chunk_raw", move || {
         let sessions = app.state::<BlobWriteSessions>();
         let mut map = sessions.0.lock()?;
@@ -347,11 +336,8 @@ pub async fn blob_download_append_raw<R: tauri::Runtime>(
     };
     let key = header(BLOB_KEY_HEADER)?;
     let token = header(BLOB_DOWNLOAD_TOKEN_HEADER)?;
-    let chunk: Vec<u8> = match request.body() {
-        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
-        tauri::ipc::InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|e| format!("blob_download_append_raw: unsupported JSON body: {e}"))?,
-    };
+    let chunk = crate::ipc::body_bytes(&request)
+        .map_err(|error| format!("blob_download_append_raw: {error}"))?;
     crate::storage::blocking("blob_download_append_raw", move || {
         let downloads = app.state::<BlobDownloads>();
         let data_dir = app.state::<DataDir>();
@@ -410,3 +396,7 @@ pub async fn blob_download_discard<R: tauri::Runtime>(
     })
     .await
 }
+
+#[cfg(test)]
+#[path = "blobs_tests.rs"]
+mod tests;

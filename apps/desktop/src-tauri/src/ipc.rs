@@ -21,6 +21,24 @@
 //! ```
 pub(crate) use read_aware_desktop_macros::contract;
 
+use serde::Deserialize;
+use tauri::ipc::{InvokeBody, Request};
+
+/// The bytes of a command whose body is binary (`invoke(name, bytes, …)`).
+///
+/// The desktop delivers them as they are. Android cannot: its WebView never
+/// shows a request's body to the app, so Tauri sends JSON there and the bytes
+/// arrive as an array of numbers. Every command with a binary body reads it
+/// here, so that none works on the desktop alone.
+pub(crate) fn body_bytes(request: &Request<'_>) -> Result<Vec<u8>, String> {
+    match request.body() {
+        InvokeBody::Raw(bytes) => Ok(bytes.clone()),
+        InvokeBody::Json(value) => {
+            Vec::deserialize(value).map_err(|error| format!("unsupported JSON body: {error}"))
+        }
+    }
+}
+
 #[cfg(test)]
 pub(crate) use builder::Contract;
 

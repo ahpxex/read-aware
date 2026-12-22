@@ -153,15 +153,8 @@ pub async fn web_image_cache_put<R: tauri::Runtime>(
     };
     let key = header("x-image-key")?;
     let mime = header("x-image-mime")?;
-    let bytes = match request.body() {
-        tauri::ipc::InvokeBody::Raw(bytes) if bytes.len() as u64 <= MAX_IMAGE => bytes.clone(),
-        _ => {
-            return Err(CommandError::new(
-                "search/too-large",
-                "Invalid image cache body",
-            ))
-        }
-    };
+    let bytes = crate::ipc::body_bytes(&request)
+        .map_err(|error| CommandError::new("search/invalid-input", error))?;
     crate::storage::blocking("web_image_cache_put", move || {
         let _guard = LOCK.lock()?;
         put(
@@ -218,5 +211,36 @@ mod tests {
         )
         .unwrap();
         assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+    #[test]
+    fn a_picture_is_cached_and_found_again_on_every_platform() {
+        use crate::test_shell::{Shell, CARRIERS};
+        use serde_json::json;
+        for carrier in CARRIERS {
+            let shell = Shell::new();
+            let key = "0f".repeat(32);
+            let get = |key: &str| {
+                shell
+                    .bytes("web_image_cache_get", json!({ "key": key }))
+                    .map_err(|failure| failure.code)
+            };
+            let put = |headers: &[(&str, &str)], bytes: &[u8]| {
+                shell
+                    .send(carrier, "web_image_cache_put", headers, bytes)
+                    .map_err(|failure| failure.code)
+            };
+            assert_eq!(get(&key).unwrap(), b"");
+            let png = [("x-image-key", key.as_str()), ("x-image-mime", "image/png")];
+            put(&png, b"pixels").unwrap();
+            assert_eq!(get(&key).unwrap(), b"\x01pixels", "{carrier:?}");
+            assert!(shell.cache_dir().join("web-images").is_dir());
+
+            assert_eq!(put(&png[..1], b"a").unwrap_err(), "search/invalid-input");
+            assert_eq!(put(&png[1..], b"a").unwrap_err(), "search/invalid-input");
+            assert_eq!(put(&png, b"").unwrap_err(), "search/too-large");
+            for bad in ["", "../outside", &"0F".repeat(32), &"0".repeat(63)] {
+                assert_eq!(get(bad).unwrap_err(), "search/invalid-input", "{bad}");
+            }
+        }
     }
 }

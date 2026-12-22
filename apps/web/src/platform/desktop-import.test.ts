@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import {
+  dropImportedAIKeyCopy,
   importDesktopDataIntoSqlite,
   importKvConversationsIntoSqlite,
   importWebviewMemoriesIntoSqlite,
@@ -180,6 +181,18 @@ test("the saved AI key goes to the secret store, and no copy of it stays readabl
   ]);
   const left = Array.from({ length: localStorage.length }, (_, n) => localStorage.getItem(localStorage.key(n)!));
   expect(left.filter((value) => value!.includes(key))).toEqual([]);
+});
+
+test("a copy of the key that an earlier import left behind goes, and the settings beside it stay", () => {
+  window.localStorage.setItem(AI_CONFIG, JSON.stringify({ provider: "openai", apiKey: "sk-left-behind" }));
+  dropImportedAIKeyCopy();
+  expect(JSON.parse(window.localStorage.getItem(AI_CONFIG)!)).toEqual({ provider: "openai" });
+
+  for (const untouched of ['{"provider":"openai"}', "not json", "null"]) {
+    window.localStorage.setItem(AI_CONFIG, untouched);
+    dropImportedAIKeyCopy();
+    expect(window.localStorage.getItem(AI_CONFIG)).toBe(untouched);
+  }
 });
 
 test("a key kept on its own is never written to the settings table; the secret store takes it at launch", async () => {

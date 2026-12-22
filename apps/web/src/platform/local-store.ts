@@ -38,6 +38,7 @@ import { invoke } from "./ipc";
 import { emitAppEvent } from "./app-events";
 import { isTauri } from "./environment";
 import {
+  dropImportedAIKeyCopy,
   importDesktopDataIntoSqlite,
   importKvConversationsIntoSqlite,
   importWebviewMemoriesIntoSqlite,
@@ -463,6 +464,8 @@ export async function hydrateLocalStore(): Promise<void> {
     } catch (err) {
       log.error("one-time import failed; will retry next launch", err);
     }
+  } else if (snapshot) {
+    dropImportedAIKeyCopy();
   }
 
   // Second wave: agent memories moved from webview IndexedDB into the SQLite

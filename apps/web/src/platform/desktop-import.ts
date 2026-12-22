@@ -160,6 +160,28 @@ export async function importDesktopDataIntoSqlite(): Promise<void> {
   });
 }
 
+/**
+ * Removes the readable copy of the AI key that the import left in the webview
+ * until v0.7.1: it moved the key to the secret store and kept the settings it
+ * had read it from. Only for a library whose import is marked done, which
+ * says the secret store took the key.
+ */
+export function dropImportedAIKeyCopy(): void {
+  if (typeof localStorage === "undefined") return;
+  const value = localStorage.getItem(AI_CONFIG_KEY);
+  if (value === null) return;
+  let config: unknown;
+  try {
+    config = JSON.parse(value);
+  } catch {
+    // The import never took a key out of settings it could not read.
+    return;
+  }
+  if (!config || typeof config !== "object" || !("apiKey" in config)) return;
+  const { apiKey: _moved, ...nonSecret } = config;
+  localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(nonSecret));
+}
+
 const MEMORIES_DB = "read-aware-memories";
 
 /**

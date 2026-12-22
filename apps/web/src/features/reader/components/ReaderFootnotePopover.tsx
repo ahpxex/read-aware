@@ -31,11 +31,13 @@ export function ReaderFootnotePopover({
   const { t } = useTranslation("reader");
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
 
+  // The note takes the keyboard while it is open. A click on a reference
+  // leaves the focus in the book's own iframe, whose keys never reach this
+  // window, so Escape would not close the note it just opened.
   useEffect(() => {
-    if (!foreground) return;
     const previous = document.activeElement;
     const menu = menuRef.current;
-    menu?.focus();
+    menu?.focus({ preventScroll: true });
     return () => {
       if (
         previous instanceof HTMLElement &&
@@ -44,7 +46,7 @@ export function ReaderFootnotePopover({
       )
         previous.focus();
     };
-  }, [foreground, menuRef]);
+  }, [menuRef]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -73,9 +75,9 @@ export function ReaderFootnotePopover({
       <div
         ref={menuRef}
         role="dialog"
-        tabIndex={foreground ? -1 : undefined}
+        tabIndex={-1}
         aria-label={label}
-        className="absolute flex max-h-[min(45vh,22rem)] w-[min(24rem,calc(100%-2rem))] flex-col overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] shadow-[0_8px_28px_-8px_rgba(28,25,23,0.32)]"
+        className="absolute flex outline-none max-h-[min(45vh,22rem)] w-[min(24rem,calc(100%-2rem))] flex-col overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] shadow-[0_8px_28px_-8px_rgba(28,25,23,0.32)]"
         style={position}
       >
         <ScrollArea className="min-h-0 py-3 pl-3.5 pr-9">

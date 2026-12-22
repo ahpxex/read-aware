@@ -443,3 +443,65 @@ fn native_stamps_follow_a_frontier_from_the_future() {
         .collect();
     assert_eq!(stamps, [(future, 5), (future, 6), (future, 7)]);
 }
+
+#[test]
+fn a_book_already_in_the_library_is_extracted_again_from_its_own_file() {
+    let lib = library();
+    let bytes = epub_with_a_cover(&lib);
+    let extract = |book_id: &str| extract_file_metadata(&lib.db, lib.dir.path(), book_id).unwrap();
+    let add = |name: &str, bytes: &[u8]| {
+        let req = request(name);
+        import(&lib, &req, &source(&lib, name, bytes)).unwrap();
+        req.book_id
+    };
+    let events = || count(&lib, "SELECT COUNT(*) FROM domain_events");
+
+    let epub = add("left-hand.epub", &bytes);
+    let text = add("two-cities.txt", PROSE);
+    let comic = add("comic.cbr", b"Rar!\x1a\x07\x00 not really a rar archive");
+    // The import refuses a file that is not what its name says, so these two
+    // come by their format afterwards.
+    let relabelled = |name: &str, format: &str| {
+        let id = add(name, name.as_bytes());
+        let conn = lib.db.0.lock().unwrap();
+        conn.execute("UPDATE books SET format = ?2 WHERE id = ?1", [&id, format])
+            .unwrap();
+        id
+    };
+    let pdf = relabelled("report.txt", "pdf");
+    let broken = relabelled("broken.txt", "epub");
+    let before = events();
+
+    let FileMetadataOutcome::Native { fields, version } = extract(&epub) else {
+        panic!("the native extractor reads an EPUB");
+    };
+    assert_eq!(fields["authors"], serde_json::json!(["Ursula K. Le Guin"]));
+    assert_eq!(
+        version,
+        crate::storage::book_metadata::METADATA_EXTRACTOR_VERSION
+    );
+    // A format that carries no metadata is settled, with nothing found.
+    assert_eq!(
+        extract(&text),
+        FileMetadataOutcome::Native {
+            fields: serde_json::Map::new(),
+            version,
+        }
+    );
+    for engine in [&comic, &broken, &pdf] {
+        assert_eq!(extract(engine), FileMetadataOutcome::Engine);
+    }
+    assert_eq!(extract("no-such-book"), FileMetadataOutcome::Unavailable);
+    // A book known here whose file another device still holds.
+    lib.db
+        .0
+        .lock()
+        .unwrap()
+        .execute(
+            "DELETE FROM blob_objects WHERE key = 'bookfile:' || ?1",
+            [&epub],
+        )
+        .unwrap();
+    assert_eq!(extract(&epub), FileMetadataOutcome::Unavailable);
+    assert_eq!(events(), before, "extracting records nothing by itself");
+}

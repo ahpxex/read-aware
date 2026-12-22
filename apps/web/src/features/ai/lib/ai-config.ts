@@ -8,6 +8,7 @@ import {
   DEFAULT_READAWARE_MODEL,
   LEGACY_CUSTOM_OPENAI_API,
   READAWARE_MODEL_IDS,
+  THINKING_LEVELS,
   isCustomOpenAIApi,
   normalizeCustomOpenAIBaseUrl,
   type CustomOpenAIApi,
@@ -191,6 +192,11 @@ function positiveInteger(value: unknown): number | undefined {
   return Math.floor(value);
 }
 
+/** A stored effort this build knows; settings roam, so a newer build's level can arrive here. */
+function storedThinkingLevel(value: unknown): ThinkingLevel | undefined {
+  return THINKING_LEVELS.includes(value as ThinkingLevel) ? (value as ThinkingLevel) : undefined;
+}
+
 function readStored(strict = false): StoredAIConfig | null {
   try {
     const raw = localKV.getItem(CONFIG_KEY);
@@ -223,7 +229,8 @@ function resolveProviderSettings(stored: StoredAIConfig | null, provider: AIProv
   // default. A provider the user has never configured gets the new Medium
   // default instead, so existing users do not silently incur extra usage.
   const thinkingDefault = entry || legacy ? "off" : DEFAULT_THINKING_LEVEL;
-  const thinkingLevel = entry?.thinkingLevel ?? legacy?.thinkingLevel ?? thinkingDefault;
+  const thinkingLevel =
+    storedThinkingLevel(entry?.thinkingLevel) ?? storedThinkingLevel(legacy?.thinkingLevel) ?? thinkingDefault;
   const storedCustomApi = entry?.customApi ?? legacy?.customApi;
   // Existing Custom configurations used Responses implicitly. Preserve that
   // behavior; only a never-configured Custom provider starts on the more
@@ -239,7 +246,9 @@ function resolveProviderSettings(stored: StoredAIConfig | null, provider: AIProv
     fastModel: hasSeparateFastModel ? (explicitFastModel ?? model) : model,
     thinkingLevel,
     fastThinkingLevel: hasSeparateFastModel
-      ? (entry?.fastThinkingLevel ?? legacy?.fastThinkingLevel ?? thinkingDefault)
+      ? (storedThinkingLevel(entry?.fastThinkingLevel) ??
+        storedThinkingLevel(legacy?.fastThinkingLevel) ??
+        thinkingDefault)
       : thinkingLevel,
     customBaseUrl: entry?.customBaseUrl ?? legacy?.customBaseUrl ?? "",
     customApi,
@@ -465,7 +474,7 @@ export const DEFAULT_MODELS: Record<AIProvider, string> = {
 
 export type { ThinkingLevel };
 
-export { THINKING_LEVELS } from "@read-aware/agent";
+export { THINKING_LEVELS };
 
 // A first-party service contract, not a BYO discovery list.
 export const SUBSCRIPTION_MODELS = READAWARE_MODEL_IDS.map((id) => ({

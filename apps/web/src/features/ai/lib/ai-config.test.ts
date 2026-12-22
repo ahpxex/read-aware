@@ -7,7 +7,12 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });
 
-import { DEFAULT_CUSTOM_OPENAI_API, LEGACY_CUSTOM_OPENAI_API, READAWARE_MODEL_IDS } from "@read-aware/agent";
+import {
+  DEFAULT_CUSTOM_OPENAI_API,
+  LEGACY_CUSTOM_OPENAI_API,
+  READAWARE_MODEL_IDS,
+  THINKING_LEVELS,
+} from "@read-aware/agent";
 import {
   asStoredAIConfig,
   DEFAULT_MODELS,
@@ -373,4 +378,72 @@ test("asStoredAIConfig is what reading a saved configuration gives back", () => 
     saveAIConfig(config);
     expect(asStoredAIConfig(config)).toEqual(getAIConfig({ migrateLegacy: false })!);
   }
+});
+
+describe("a stored connection this build cannot take as it is", () => {
+  const stored = (provider: string, settings: object) => {
+    storage.set("read-aware-ai-config", JSON.stringify({ provider, models: { [provider]: settings } }));
+    return getStoredProviderSettings(provider as "openai");
+  };
+
+  test("an effort is one of the levels this build knows, else thinking stays off for a configured provider", () => {
+    for (const thinkingLevel of THINKING_LEVELS) {
+      const settings = stored("openai", {
+        model: "m",
+        fastModel: "f",
+        thinkingLevel,
+        fastThinkingLevel: thinkingLevel,
+      });
+      expect(settings).toMatchObject({ thinkingLevel, fastThinkingLevel: thinkingLevel });
+    }
+    for (const junk of ["extreme", "", null, 3, {}])
+      expect(
+        stored("openai", { model: "m", fastModel: "f", thinkingLevel: junk, fastThinkingLevel: junk }),
+      ).toMatchObject({ model: "m", fastModel: "f", thinkingLevel: "off", fastThinkingLevel: "off" });
+  });
+
+  test("an output limit is a positive whole number, else the endpoint decides", () => {
+    const limit = (customMaxOutputTokens: unknown) =>
+      stored("custom", { model: "m", customMaxOutputTokens }).customMaxOutputTokens;
+    expect(limit(1)).toBe(1);
+    expect(limit(4096.9)).toBe(4096);
+    for (const junk of [0, -1, "4096", null]) expect(limit(junk)).toBeUndefined();
+  });
+
+  test("a routing preference keeps a known order of sorting and up to eight upstreams", () => {
+    const routing = (openRouterRouting: unknown) =>
+      stored("openrouter", { model: "m", openRouterRouting }).openRouterRouting;
+    for (const sort of ["price", "throughput", "latency"] as const)
+      expect(routing({ sort })).toEqual({ sort, allowFallbacks: true });
+    expect(routing({ sort: "fastest" })).toBeUndefined();
+    const upstreams = Array.from({ length: 9 }, (_, index) => `up${index}`);
+    expect(routing({ order: upstreams })).toEqual({ order: upstreams.slice(0, 8), allowFallbacks: true });
+    for (const allowFallbacks of [undefined, true, "no"])
+      expect(routing({ sort: "price", allowFallbacks })!.allowFallbacks).toBe(true);
+    expect(routing({ sort: "price", allowFallbacks: false })!.allowFallbacks).toBe(false);
+    for (const junk of ["price", 3, null, [], { order: "up0" }, { order: [" "] }])
+      expect(routing(junk)).toBeUndefined();
+  });
+
+  test("a plugin's pick is a model id of at most 256 characters", () => {
+    const pick = (modelId: unknown) => {
+      stored("openai", { model: "m", pluginModels: { dictionary: { lookup: modelId } } });
+      return getPluginModel("openai", "dictionary", "lookup");
+    };
+    expect(pick("m".repeat(256))).toBe("m".repeat(256));
+    for (const junk of ["m".repeat(257), " ", 3, null]) expect(pick(junk)).toBeUndefined();
+    savePluginModel("openai", "dictionary", "lookup", "m".repeat(300));
+    expect(getPluginModel("openai", "dictionary", "lookup")).toBe("m".repeat(256));
+  });
+
+  test("no record, or one that is not a record, is no configuration", () => {
+    for (const raw of ["{", "null", "[]", "3", "{}"]) {
+      storage.set("read-aware-ai-config", raw);
+      expect(getAIConfig()).toBeNull();
+    }
+    for (const raw of ["{", "null", "[]", "3"]) {
+      storage.set("read-aware-ai-config", raw);
+      expect(() => getAIConfig({ strict: true })).toThrow();
+    }
+  });
 });

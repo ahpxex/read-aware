@@ -1376,6 +1376,53 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
     expect(await engine.backfillOnce()).toEqual({ appended: 0, remaining: 0 });
   });
 
+  test("backfill reports the frontier it runs to and its position after every page", async () => {
+    const relay = fakeRelay();
+    await publisher(relay, 5);
+    const fresh = fakeDevice();
+    const seen: Array<{ phase: string; backfilled: number; frontier: number; cursor: number }> = [];
+    const engine = engineFor(fresh, relay, undefined, {
+      onProgress: (progress) =>
+        void seen.push({
+          phase: progress.phase,
+          backfilled: progress.backfilled,
+          frontier: progress.backfillFrontier,
+          cursor: progress.backfillCursor,
+        }),
+    });
+    await engine.bootstrapOnce();
+    seen.length = 0;
+    await engine.backfillOnce(2);
+    expect(seen).toEqual([
+      { phase: "backfill", backfilled: 0, frontier: 5, cursor: 0 },
+      { phase: "backfill", backfilled: 2, frontier: 5, cursor: 2 },
+      { phase: "backfill", backfilled: 4, frontier: 5, cursor: 4 },
+    ]);
+    // The next cycle counts its own events and picks up at the stored cursor.
+    seen.length = 0;
+    await engine.backfillOnce(2);
+    expect(seen).toEqual([
+      { phase: "backfill", backfilled: 0, frontier: 5, cursor: 4 },
+      { phase: "backfill", backfilled: 1, frontier: 5, cursor: 5 },
+    ]);
+  });
+
+  test("a checkpoint is due at exactly the first size and the interval, not one event before", async () => {
+    const relay = fakeRelay();
+    const device = fakeDevice();
+    const engine = engineFor(device, relay, undefined, {
+      checkpointPublish: { minEvents: 3, everyEvents: 2, retryMs: 0 },
+    });
+    const published: number[] = [];
+    for (let i = 1; i <= 6; i += 1) {
+      device.commitLocal(plain(`e${i}`, 2_000 + i, "device-p", `第${i}条`));
+      await engine.pushOnce();
+      await engine.pullOnce();
+      if ((await engine.checkpointOnce()).published) published.push(i);
+    }
+    expect(published).toEqual([3, 5]);
+  });
+
   test("unconfirmed local writes ride on top of the snapshot; confirmed history skips it", async () => {
     const relay = await realRelay();
     await publisher(relay);

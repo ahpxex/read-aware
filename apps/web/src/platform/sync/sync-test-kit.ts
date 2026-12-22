@@ -20,6 +20,7 @@ import {
   type BackfillStatus,
   type CheckpointInfo,
   type MergeReport,
+  type SyncCycleProgress,
   type SyncLocalStore,
   type SyncRelayApi,
 } from "./sync-engine";
@@ -706,6 +707,7 @@ export function engineFor(
     blobBatchSize?: number;
     blobChunkBytes?: number;
     checkpointPublish?: { minEvents?: number; everyEvents?: number; retryMs?: number };
+    onProgress?: (progress: SyncCycleProgress) => void;
   } = {},
 ) {
   return createSyncEngine({
@@ -719,5 +721,6 @@ export function engineFor(
     // Publishing is off by default in the harness (thresholds nobody reaches),
     // so the pre-existing suites see the cycle they always did.
     checkpointPublish: options.checkpointPublish ?? { minEvents: 1_000_000 },
+    onProgress: options.onProgress,
   });
 }

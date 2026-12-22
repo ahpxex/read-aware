@@ -142,7 +142,8 @@ test("exit parks running jobs, starts none, and the next start finds them as the
   while (!arrived) await new Promise((resolve) => setTimeout(resolve, 1));
   const stopping = stopAgentJobs();
   // While the app is leaving, no conversation starts more work.
-  await expect((async () => jobs.start(plan(retitle("Late"))))()).rejects.toMatchObject({ code: "jobs/unavailable" });
+  for (const late of [jobs, agentJobs(book)])
+    await expect((async () => late.start(plan(retitle("Late"))))()).rejects.toMatchObject({ code: "jobs/unavailable" });
   release();
   await stopping;
   // The write under way was waited for and is kept; the next was not begun.
@@ -177,10 +178,20 @@ test("past 256 conversations an idle one makes room, while a busy one is kept", 
   const jobs = agentJobs(shelf);
   const { id } = await jobs.start(plan(retitle("One"), retitle("Two")));
   while (!store.commits.length) await new Promise((resolve) => setTimeout(resolve, 1));
-  for (let n = 0; n < 256; n++) await agentJobs({ kind: "global", threadId: `t${n}` }).list();
+  /** Uses a conversation's jobs, and says how often its runner has been started. */
+  const use = async (n: number) => {
+    await agentJobs({ kind: "global", threadId: `t${n}` }).list();
+    const calls = native.callsTo("durable_job_list") as Array<{ owner: string; limit: number }>;
+    return calls.filter((call) => call.owner === `agent:global:t${n}` && call.limit === 50).length;
+  };
+  // With the busy one, 256: every runner is kept.
+  for (let n = 0; n < 255; n++) await use(n);
+  expect(await use(0)).toBe(1);
+  // One more: the idle one used longest ago is let go, and starts again when it is used.
+  await use(255);
+  expect(await use(1)).toBe(2);
+  expect(await use(0)).toBe(1);
   release();
   // It was the one used longest ago, but it was at work: it finishes both steps.
   expect(await rested(id)).toBe("completed");
-  // The conversation that made room comes back when it is used again.
-  expect((await agentJobs({ kind: "global", threadId: "t0" }).list()).jobs).toEqual([]);
 });

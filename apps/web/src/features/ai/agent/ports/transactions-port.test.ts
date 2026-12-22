@@ -24,6 +24,13 @@ const retitle = (bookId: string, title = "New"): AtomicOperation => ({
   patch: { title },
 });
 type Target = Extract<AtomicOperation, { kind: "settings" }>["changes"][number]["target"];
+const inBook = (bookId: string): AtomicOperation => ({
+  kind: "settings",
+  changes: [
+    { path: "reading.fontSize", value: "large", target: { kind: "book", bookId: "book" } },
+    { path: "reading.lineSpacing", value: "relaxed", target: { kind: "book", bookId } },
+  ],
+});
 const fontSize = (target?: Target): AtomicOperation => ({
   kind: "settings",
   changes: [{ path: "reading.fontSize", value: "large", ...(target ? { target } : {}) }],
@@ -76,6 +83,7 @@ test("a book's conversation changes that book and its own settings, and nothing 
     [fontSize({ kind: "global" })],
     [fontSize({ kind: "all-books" })],
     [fontSize({ kind: "book", bookId: "other" })],
+    [inBook("other")],
   ])
     await expect(session.preview(operations)).rejects.toMatchObject(outside);
   expect(store.commits).toEqual([]);
@@ -133,13 +141,15 @@ test("sixty-four conversations keep their previews; one more retires the one use
   const previews = new Map<number, string>();
   for (let n = 0; n < 64; n++)
     previews.set(n, (await transactions(globalThread(`t${n}`)).preview([retitle("book", String(n))])).id);
+  const oldest = transactions(globalThread("t1"));
+  for (let n = 2; n < 64; n++) transactions(globalThread(`t${n}`));
   // Using the first conversation again keeps it over the second.
   expect(await transactions(globalThread("t0")).inspectPreview(previews.get(0)!)).not.toBeNull();
   transactions(globalThread("t64"));
   expect(await transactions(globalThread("t0")).inspectPreview(previews.get(0)!)).not.toBeNull();
   expect(await transactions(globalThread("t2")).inspectPreview(previews.get(2)!)).not.toBeNull();
-  await expect(transactions(globalThread("t1")).commit(previews.get(1)!)).rejects.toMatchObject({
-    code: "transaction/preview-expired",
-  });
+  // Whoever still holds the retired one cannot write with it either.
+  for (const session of [oldest, transactions(globalThread("t1"))])
+    await expect(session.commit(previews.get(1)!)).rejects.toMatchObject({ code: "transaction/preview-expired" });
   expect(store.commits).toEqual([]);
 });

@@ -1,7 +1,7 @@
 /** Books laid out page by page: a comic, and a PDF with text. */
 import { onAppEvent } from "@/platform/app-events";
 import { getFixedLayoutViews, saveFixedLayoutZoom } from "@/domain/reading-zoom";
-import { makePDFFixture } from "../../fixtures/foliate-pdf";
+import { makePDFFixture } from "@tests/fixtures/foliate-pdf";
 import { comicFile, novelFile } from "./books";
 import type { TestCase } from "./cases";
 import { assert, equal, quiet, until } from "./checks";

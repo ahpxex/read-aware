@@ -205,6 +205,19 @@ export const touchTests: TestCase[] = [
     },
   },
   {
+    name: "a finger that moves off before it has rested opens no menu",
+    async run() {
+      const { reader } = await readBySentence();
+      const { x, y } = middleOf(reader.inPage("one-p1"));
+      await finger.hold({ x, y }, 50);
+      await finger.slide([{ x, y: y + 40 }]);
+      // Longer than a hold takes, the finger still down.
+      await quiet(700);
+      assert(!holdMenu(reader), "The menu opened under a moving finger");
+      await finger.lift();
+    },
+  },
+  {
     name: "sliding from the held finger onto an action and lifting runs it; lifting elsewhere runs nothing",
     async run(native) {
       const store = storeKeepsMarks(native);

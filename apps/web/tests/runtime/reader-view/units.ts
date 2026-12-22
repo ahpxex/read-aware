@@ -102,9 +102,13 @@ export const unitTests: TestCase[] = [
         .then(() => parseBookFile(novelFile()))
         .then((book) => ({ book, contentVersion: "slow", provider: null }));
       const { reader } = await readBySentence({}, { content, opening: true });
-      await quiet();
-      assert(!bar(reader), "The bar stands over a book that is not open");
-      deliver();
+      try {
+        await quiet();
+        assert(!bar(reader), "The bar stands over a book that is not open");
+      } finally {
+        // The reader cannot be put away while its book is still on its way.
+        deliver();
+      }
       await until(() => assert(bar(reader), "The bar is missing from the open book"));
     },
   },

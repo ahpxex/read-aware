@@ -416,7 +416,7 @@ export const markTests: TestCase[] = [
     },
   },
   {
-    name: "a click on a noted passage opens its note, not the mark's menu",
+    name: "a click on a noted passage opens its note, not the mark's menu; Escape closes it, wherever the keyboard was left",
     async run(native) {
       storeKeepsMarks(native, [
         mark({ id: "h1", type: "highlight" }),
@@ -428,6 +428,10 @@ export const markTests: TestCase[] = [
       assert(!markMenu(reader), "The mark's menu opened too");
       await quiet();
       equal(reader.shell.visible, false, "controls shown");
+      // A press on the note's words takes the keyboard out of the card's field.
+      await mouse.click(reader.screen.getByText("The name he goes by"));
+      await keys.press("Escape");
+      await gone(() => reader.screen.queryByText("The name he goes by"), "the note after Escape");
     },
   },
   {

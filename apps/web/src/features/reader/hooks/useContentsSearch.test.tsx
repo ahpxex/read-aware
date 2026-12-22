@@ -8,10 +8,10 @@
  * the app finds them once the engine has loaded (there is no renderer here).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { EngineAPI } from "@foliate/engine-api";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
+import { installReadingEngine } from "@tests/helpers/reading-engine";
 import { flushLocalKV, localKV } from "@/platform/local-store";
 import { bindVirtualBook } from "@/features/plugins/lib/virtual-books";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
@@ -24,28 +24,23 @@ let app: AppDom;
 let savedRegistry: string | null;
 let restoreEngine: () => void;
 
-/** The engine's content queries and the DOM they parse with, as the loaded engine has them. */
+/** The reading engine and the DOM it parses with. */
 async function installContentEngine(window: AppDom["window"]): Promise<() => void> {
-  const navigation = await import("@foliate/content-navigation");
-  const scope = globalThis as { __readawareFoliate?: EngineAPI };
   const globals: Record<string, unknown> = {
     DOMParser: window.DOMParser,
     NodeFilter: window.NodeFilter,
     Range: window.Range,
     XMLSerializer: window.XMLSerializer,
-    __readawareFoliate: {
-      contentCFI: navigation.contentCFI,
-      searchContentSection: navigation.searchContentSection,
-      resolveTextQuote: navigation.resolveTextQuote,
-    } as Partial<EngineAPI>,
   };
-  const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(scope, key)] as const);
+  const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
   for (const [key, value] of Object.entries(globals))
-    Object.defineProperty(scope, key, { configurable: true, writable: true, value });
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  const removeEngine = await installReadingEngine();
   return () => {
+    removeEngine();
     for (const [key, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(scope, key, descriptor);
-      else Reflect.deleteProperty(scope, key);
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
     }
   };
 }

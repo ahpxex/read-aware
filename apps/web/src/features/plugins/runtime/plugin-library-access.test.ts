@@ -7,9 +7,6 @@
  */
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
-import { contentCFI, searchContentSection } from "@foliate/content-navigation";
-import { readContentRange } from "@foliate/content-range";
-import type { EngineAPI } from "@foliate/engine-api";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { bindVirtualBook, findVirtualBookId, unbindVirtualBook } from "@/features/plugins/lib/virtual-books";
 import { flushLocalKV } from "@/platform/local-store";
@@ -19,6 +16,7 @@ import { BOOK_TEXT_COMMANDS, createBookTextIpc } from "@tests/helpers/book-text-
 import { withDom } from "@tests/helpers/foliate-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
+import { installReadingEngine } from "@tests/helpers/reading-engine";
 import { buildPluginContext } from "./plugin-context";
 
 const MINE = "mine";
@@ -28,6 +26,7 @@ const outside = { code: "plugin/object-access-denied" };
 let native: NativeShell;
 let store: AtomicStore;
 let events: EventRowWire[];
+let removeEngine: () => void;
 let stops: Array<() => Promise<unknown>>;
 let silent: Array<{ mockRestore(): void }>;
 
@@ -62,9 +61,7 @@ beforeEach(async () => {
     }))
     .answer("library_release_book_files", null);
   store = answerAtomicStore(native);
-  // The engine's content queries, as the loaded engine has them.
-  const scope = globalThis as { __readawareFoliate?: Partial<EngineAPI> };
-  scope.__readawareFoliate = { contentCFI, searchContentSection, readContentRange };
+  removeEngine = await installReadingEngine();
   const text = createBookTextIpc();
   for (const command of BOOK_TEXT_COMMANDS)
     native.answer(command, (args: Record<string, unknown>) => text(command, args));
@@ -74,7 +71,7 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const stop of stops.reverse()) await stop();
   readingRuntime.closed();
-  Reflect.deleteProperty(globalThis, "__readawareFoliate");
+  removeEngine();
   for (const spy of silent) spy.mockRestore();
   native.restore();
 });

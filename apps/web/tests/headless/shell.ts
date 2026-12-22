@@ -24,8 +24,8 @@
 import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
-import type { EngineAPI } from "@foliate/engine-api";
 import { createBookTextIpc } from "../helpers/book-text-ipc";
+import { installReadingEngine } from "../helpers/reading-engine";
 
 export type HeadlessBook = {
   id: string;
@@ -73,7 +73,6 @@ let active: HeadlessShell | null = null;
 export async function installHeadlessShell(): Promise<HeadlessShell> {
   if (active) throw new Error("A headless shell is already installed in this process");
   const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "http://localhost/" });
-  const scope = globalThis as unknown as Record<string, unknown>;
   const windowValues = dom.window as unknown as Record<string, unknown>;
   const previous = DOM_GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
   for (const name of DOM_GLOBALS)
@@ -175,22 +174,7 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
     },
   });
 
-  // The engine as the app finds it once loaded: its parsing and content queries. There is no
-  // renderer here, so nothing that draws a page (the view, overlays, footnotes) is offered.
-  const [{ makeBook }, navigation, ranges] = await Promise.all([
-    import("@foliate/book-loader"),
-    import("@foliate/content-navigation"),
-    import("@foliate/content-range"),
-  ]);
-  const hadEngine = "__readawareFoliate" in scope;
-  scope.__readawareFoliate = {
-    makeBook,
-    contentCFI: navigation.contentCFI,
-    searchContentSection: navigation.searchContentSection,
-    resolveTextQuote: navigation.resolveTextQuote,
-    readContentRange: ranges.readContentRange,
-    locateContentRange: ranges.locateContentRange,
-  } as Partial<EngineAPI>;
+  const removeEngine = await installReadingEngine();
 
   active = {
     calls,
@@ -205,7 +189,7 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
         if (descriptor) Object.defineProperty(globalThis, name, descriptor);
         else Reflect.deleteProperty(globalThis, name);
       }
-      if (!hadEngine) Reflect.deleteProperty(scope, "__readawareFoliate");
+      removeEngine();
       dom.window.close();
       active = null;
     },

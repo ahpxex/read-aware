@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import {
+  BatteryCharging,
+  BatteryEmpty,
+  BatteryFull,
+  BatteryHigh,
+  BatteryLow,
+  BatteryMedium,
+  BatteryWarning,
+  type Icon,
+} from "@phosphor-icons/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
+import type { HeaderFooterLayout } from "../lib/header-footer-layout";
+import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+});
+afterEach(() => app.cleanup());
+
+const layout: HeaderFooterLayout = {
+  header: { left: ["bookTitle"], center: [], right: ["chapter"] },
+  footer: { left: ["progress"], center: [], right: ["pages", "battery"] },
+};
+const strips = (props: Partial<Parameters<typeof ReaderHeaderFooter>[0]> = {}) => (
+  <ReaderHeaderFooter
+    layout={layout}
+    palette={BUILTIN_READER_PALETTES.light}
+    dimmed={false}
+    bookTitle="Moby-Dick"
+    chapterTitle="Loomings"
+    progress={0.256}
+    currentPage={12}
+    totalPages={400}
+    {...props}
+  />
+);
+const header = () => app.screen.getByLabelText("Header");
+const footer = () => app.screen.getByLabelText("Footer");
+
+test("each strip shows what is placed in it", async () => {
+  await app.render(strips());
+  expect(header().textContent).toBe("Moby-DickLoomings");
+  expect(footer().textContent).toBe("26%12 / 400");
+});
+
+test("a strip without items is not there, and an item with nothing to say leaves no trace", async () => {
+  await app.render(strips({ layout: { header: null, footer: layout.footer }, progress: undefined, totalPages: 0 }));
+  expect(app.screen.queryByLabelText("Header")).toBeNull();
+  expect(footer().textContent).toBe("");
+});
+
+test("under the controls the strips fade and keep their place", async () => {
+  await app.render(strips({ dimmed: true }));
+  expect([header().style.opacity, footer().style.opacity]).toEqual(["0", "0"]);
+  await app.render(strips());
+  expect([header().style.opacity, footer().style.opacity]).toEqual(["1", "1"]);
+});
+
+const BATTERY: Array<[level: number, charging: boolean, icon: Icon, text: string]> = [
+  [1, false, BatteryFull, "100%"],
+  [0.95, false, BatteryFull, "95%"],
+  [0.94, false, BatteryHigh, "94%"],
+  [0.6, false, BatteryHigh, "60%"],
+  [0.59, false, BatteryMedium, "59%"],
+  [0.35, false, BatteryMedium, "35%"],
+  [0.34, false, BatteryLow, "34%"],
+  [0.15, false, BatteryLow, "15%"],
+  [0.14, false, BatteryWarning, "14%"],
+  [0, false, BatteryEmpty, "0%"],
+  [0.14, true, BatteryCharging, "14%"],
+];
+
+test("on a phone the battery is drawn as full as it is, or charging, beside its level", async () => {
+  Object.defineProperty(app.window.navigator, "userAgent", {
+    configurable: true,
+    value: "Mozilla/5.0 (Linux; Android 15; Pixel 9)",
+  });
+  // The drawing says no more than the level beside it, so it has no name: told apart by its shape.
+  const shape = (markup: Element | string) => {
+    const box = app.document.createElement("div");
+    box.innerHTML = typeof markup === "string" ? markup : markup.outerHTML;
+    return box.querySelector("path")!.getAttribute("d");
+  };
+  const batteryOnly = { header: null, footer: { left: [], center: [], right: ["battery" as const] } };
+  for (const [level, charging, Expected, text] of BATTERY) {
+    app.native.answer("battery_status", { level, charging });
+    await app.render(<div key={`${level}-${charging}`}>{strips({ layout: batteryOnly })}</div>);
+    await eventually(() => expect(footer().textContent).toBe(text));
+    expect([level, shape(footer().querySelector("svg")!)]).toEqual([level, shape(renderToStaticMarkup(<Expected />))]);
+  }
+});
+
+test("no battery to read shows none", async () => {
+  await app.render(strips());
+  expect(footer().querySelector("svg")).toBeNull();
+  expect(app.native.callsTo("battery_status")).toEqual([]);
+});

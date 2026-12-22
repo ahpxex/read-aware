@@ -147,6 +147,35 @@ if (process.env.SYNC_TRANSPORT_FLOW_HOOK_CASE === "1") {
       expect(await request).toEqual({ action: "disconnect", status: "completed" });
       expect(disconnects).toBe(1);
 
+      // While a disconnect is under way neither dialog can be opened or closed over it.
+      const slow = Promise.withResolvers<void>();
+      sync.disconnect = (async () => {
+        disconnects++;
+        await slow.promise;
+      }) as typeof sync.disconnect;
+      await act(async () => {
+        request = hostSyncFlows.request({ action: "disconnect" });
+        await tick();
+      });
+      let leaving!: Promise<unknown>;
+      await act(async () => {
+        leaving = flows.disconnect();
+        await tick();
+      });
+      expect(flows.working).toBe(true);
+      await act(async () => {
+        flows.setConnectRef(webdav.ref);
+        flows.setDisconnectOpen(false);
+      });
+      expect(flows.connectRef).toBeNull();
+      expect(flows.disconnectOpen).toBe(true);
+      await act(async () => {
+        slow.resolve();
+        await leaving;
+      });
+      expect(await request).toEqual({ action: "disconnect", status: "completed" });
+      expect([flows.working, flows.disconnectOpen]).toEqual([false, false]);
+
       // Billing and account deletion never reach a plugin page.
       await act(async () => {
         refused = await hostSyncFlows.request({ action: "delete-account" }).catch((error) => error);

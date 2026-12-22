@@ -16,7 +16,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 
 文件内的测试也不能依赖顺序：每个测试自己设好它依赖的模块状态（默认 Jotai store、会话内的缓存）。`test-order` workflow 每晚用随机顺序把全部测试跑几遍；本机用 `bun run test -- --randomize`，失败时照输出的种子加 `--seed=<n>` 重现。一个模块在一次会话里只初始化一次、测试又需要它「第一次」的状态时，给这个测试单独一个文件（例如 `curated-font-loader.refused-open.test.ts`）。
 
-CI 的 `ci` workflow 跑除混合版本以外的全部这些层（端到端在 macOS）；混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
+CI 的 `ci` workflow 跑除混合版本以外的全部这些层（端到端在 macOS 和 Linux）；混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
 
 ## 组件测试：按角色和名称找，用真实的事件操作
 

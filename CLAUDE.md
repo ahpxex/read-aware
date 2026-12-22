@@ -235,7 +235,7 @@ the plugins first, and a bare `cargo` build or test of `read-aware-desktop` need
 `.github/workflows/ci.yml` gates PRs and `main` on typecheck, lint, formatting, tests, `lint:deps`,
 docs, the runtime suites, rustfmt/clippy, the native Rust tests on macOS, Linux and
 Windows, a compile check of the desktop crate for iOS and Android, and the desktop e2e
-suites on macOS. `.github/workflows/compat.yml` runs released builds against this one
+suites on macOS and Linux. `.github/workflows/compat.yml` runs released builds against this one
 (their store syncing with this store, their sync client against this relay) nightly and
 on PRs that touch sync. `lint:deps` only accepts a shrinking
 `.dependency-cruiser-known-violations.json`; after fixing violations, run

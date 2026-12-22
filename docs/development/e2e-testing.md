@@ -23,10 +23,11 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 对应平台的 debug 包（带 `understudy` feature，前端打进包里，不需要 dev server），不要同时跑：两边的构建
 写同一份前端产物。
 
-CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR 和 `main` 跑全部桌面套件，
-命令与本机相同，只是一次跑一个文件（`--parallel=1`）：runner 只有 3 个 vCPU，四个文件同时启动时应用挂载要
-7 s，插件超过 10 s 的激活时限。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
-各实例的 `app.log` 作为 artifact `e2e-app-logs` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
+CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS 和 Linux runner 上对每个 PR 和 `main` 跑全部桌面套件，
+命令与本机相同。macOS 上一次跑一个文件（`--parallel=1`）：runner 只有 3 个 vCPU，四个文件同时启动时应用挂载要
+7 s，插件超过 10 s 的激活时限。Linux 上没有桌面会话，套件跑在虚拟显示和一条临时会话总线里
+（`dbus-run-session -- xvfb-run … bun run test:e2e`），在自己的 Linux 机器上也可以这样跑。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
+各实例的 `app.log` 作为 artifact `e2e-app-logs-<runner>` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
 `understudy-*` 下。
 
 ## ReadAware 的接入
@@ -44,6 +45,8 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS runner 上对每个 PR
   - 在 `localhost:5186` 提供前端，并在启动任何实例之前预热：按页面会发出的请求把整个模块图（包括懒加载的
     部分）请求一遍，直到某一轮发现的预打包依赖和上一轮相同。否则冷的 Vite 会在头几个实例同时启动时才编译模块、
     预打包依赖并刷新已打开的页面；CI 第一次运行时，这让插件激活超时、设置页超过用例的等待时间；
+    端口编译在二进制里，两个检出不能同时跑：前端在响应头 `x-readaware-checkout` 里报出自己的检出目录，端口被别的
+    检出（或虚拟机转发过来的）占着时，这次运行等它结束，等不到就带着对方的路径失败，不会拿别人的代码来测；
   - 用 `ra init`、`ra import` 把书导入隔离 profile；
   - 判断应用是否就绪：`#root` 已挂载，启动闪屏已消失。
   `apps/desktop/understudy.config.ts` 把这些交给 Understudy 的测试运行器和命令行。
@@ -377,7 +380,7 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
   `createHlcClock()` 建好时钟，拿的是原来的 `Date.now`；原生侧暂缓超前过多的事件时用的是系统时钟。这样写出的
   用例证明不了它想证明的事。时钟回拨、超前和校正由 `hlc.test.ts` 和 `crates/store` 的同步模型测试
   （`sync_model_tests.rs`，每台设备有自己的时钟偏移，可以中途改）覆盖。
-- 真机、Windows 和 Linux 上的运行：CI 只在 macOS 上跑桌面套件，手机套件和三端同步套件只在本机跑。iPhone 的
+- 真机和 Windows 上的运行：CI 在 macOS 和 Linux 上跑桌面套件，手机套件和三端同步套件只在本机跑。iPhone 的
   锁屏没有覆盖（模拟器不能锁屏，用切到后台代替），真机上系统挂起应用的时机也和模拟器不同。
 
 ## 符合设计、用例绕开的行为

@@ -389,3 +389,7 @@ pub async fn book_text_remove<R: tauri::Runtime>(
     })
     .await
 }
+
+#[cfg(test)]
+#[path = "book_text_tests.rs"]
+mod tests;

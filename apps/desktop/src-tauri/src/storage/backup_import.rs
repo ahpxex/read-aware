@@ -412,6 +412,9 @@ pub async fn backup_import_review<R: tauri::Runtime>(
 }
 
 #[cfg(test)]
+#[path = "backup_ipc_tests.rs"]
+mod ipc_tests;
+#[cfg(test)]
 #[path = "backup_import_tests.rs"]
 mod tests;
 #[cfg(test)]

@@ -543,6 +543,10 @@ pub async fn export_folder_pick_poll<R: tauri::Runtime>(
 }
 
 #[cfg(test)]
+#[path = "library_export_ipc_tests.rs"]
+mod ipc_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

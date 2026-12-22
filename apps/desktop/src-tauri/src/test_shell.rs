@@ -66,6 +66,7 @@ impl Shell {
                 book_text::book_text_finalize,
                 book_text::book_text_search,
                 book_text::book_text_cancel_search,
+                book_text::book_text_remove,
                 book_text::book_text_state,
                 crate::covers::library_choose_cover,
                 crate::covers::library_choose_cover_resource,

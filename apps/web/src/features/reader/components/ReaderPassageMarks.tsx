@@ -3,11 +3,9 @@ import { Eraser, Highlighter, TextUnderline } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import type { Highlight } from "@/features/annotations";
-import { HIGHLIGHT_COLORS } from "../lib/highlight-renderer";
+import { HIGHLIGHT_COLORS, MARK_COLORS, type Highlight } from "@/features/annotations";
 
 type MarkStyle = NonNullable<Highlight["style"]>;
-const COLORS: Highlight["color"][] = ["yellow", "green", "blue", "pink"];
 
 type ReaderPassageMarksProps = {
   /** The passage's mark, if it has one. */
@@ -44,7 +42,7 @@ export function ReaderPassageMarks({ mark, defaultColor, onMark, onRemove, class
       {styleButton("highlight", t("menu.highlight"), <Highlighter size={15} aria-hidden="true" />)}
       {styleButton("underline", t("menu.underline"), <TextUnderline size={15} aria-hidden="true" />)}
       <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-      {COLORS.map((value) => (
+      {MARK_COLORS.map((value) => (
         <Tooltip key={value} content={t(`colors.${value}`)} side="top">
           {/* oxlint-disable-next-line react/forbid-elements -- a color swatch in the note card's mark row, as in the mark menu */}
           <button

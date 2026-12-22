@@ -131,6 +131,8 @@
     "askAi": "これについてAIに質問",
     "remove": "削除",
     "removeMark": "マークを削除",
+    "selectionActions": "選択範囲の操作",
+    "markActions": "マークの操作",
     "lookUp": "システム辞書",
     "share": "共有"
   },

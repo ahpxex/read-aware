@@ -131,6 +131,8 @@
     "askAi": "就此询问 AI",
     "remove": "移除",
     "removeMark": "移除标注",
+    "selectionActions": "所选文字的操作",
+    "markActions": "标注的操作",
     "lookUp": "系统词典",
     "share": "分享"
   },

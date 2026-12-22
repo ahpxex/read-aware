@@ -1,5 +1,5 @@
 /**
- * The system text actions bound to one passage (see hooks/useSystemTextActions).
+ * The system text actions bound to one passage (see hooks/useSystemTextMenuItems).
  *
  * The passage is pinned when the handlers are made, not read when one runs:
  * a handler can run long after its menu went away. The Look up entry's dialog
@@ -9,11 +9,11 @@
  * page can have moved in between.
  */
 import type { LookUpRequest, TextApp } from "@/platform/text-services";
-import type { LookUpPlacement } from "./text-service-placement";
-import type { SelectionOverlayRect } from "./selection-overlay";
+import type { LookUpPlacement } from "./text-placement";
+import type { SelectionOverlayRect } from "./selection-text";
 
-/** A passage a menu acts on: its text, its CFI when it has one, and the
- *  rect (reader-root coordinates) its menu is anchored to. */
+/** A passage a menu acts on: its text, its CFI when it is the book's, and
+ *  the rect (its overlay's coordinates) its menu is anchored to. */
 export type SystemTextPassage = {
   text: string;
   cfiRange: string | null;

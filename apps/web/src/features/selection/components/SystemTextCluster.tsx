@@ -1,5 +1,5 @@
 /**
- * The operating system's text services inside the annotation menu, which has
+ * The operating system's text services inside the mark menu, which has
  * no general overflow of its own: the items the user keeps visible in the
  * selection menu render inline, the rest behind one quiet trigger — the same
  * arrangement as PluginSelectionCluster beside it. Renders nothing when the
@@ -10,11 +10,8 @@ import { useAtomValue } from "jotai";
 import { DropdownMenu, IconButton, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { CORE_OVERFLOW_DEFAULTS, menuConfigAtom, resolveSurfaceLayout } from "@/features/menus";
-import {
-  useSystemTextMenuItems,
-  type SystemTextHandlers,
-  type SystemTextMenuItem,
-} from "../hooks/useSystemTextActions";
+import { useSystemTextMenuItems, type SystemTextMenuItem } from "../hooks/useSystemTextMenuItems";
+import type { SystemTextHandlers } from "../lib/system-text-handlers";
 
 /** Matches the quiet ghost-button styling of the hosting menus. */
 const actionButtonClass = "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg";

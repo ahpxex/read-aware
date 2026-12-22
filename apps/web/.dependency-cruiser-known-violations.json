@@ -446,23 +446,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/annotations/components/AnnotationRow.tsx",
-    "to": "src/features/reader/lib/highlight-renderer.ts",
-    "unresolvedTo": "@/features/reader/lib/highlight-renderer",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/annotations/hooks/useSwipeReveal.ts",
     "to": "src/features/reader/lib/panel-swipe.ts",
     "unresolvedTo": "@/features/reader/lib/panel-swipe",
@@ -1810,59 +1793,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
-    "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "@/features/annotations/lib/annotation-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
-    "to": "src/features/plugins/components/PluginSelectionCluster.tsx",
-    "unresolvedTo": "@/features/plugins/components/PluginSelectionCluster",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
-    "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "@/features/plugins/lib/plugin-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/components/ReaderAppearanceCompact.tsx",
     "to": "src/features/plugins/state/plugin-store.ts",
     "unresolvedTo": "@/features/plugins/state/plugin-store",
@@ -2227,126 +2157,6 @@
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/ai/lib/reading-ai-icons.ts",
     "unresolvedTo": "@/features/ai/lib/reading-ai-icons",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/menus/components/MenuOverflow.tsx",
-    "unresolvedTo": "@/features/menus/components/MenuOverflow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/menus/lib/menu-registry.tsx",
-    "unresolvedTo": "@/features/menus/lib/menu-registry",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "@/features/menus/state/menu-config",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/plugins/lib/plugin-icons.tsx",
-    "unresolvedTo": "@/features/plugins/lib/plugin-icons",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "@/features/plugins/lib/plugin-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "@/features/plugins/lib/run-result",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3435,24 +3245,6 @@
     "from": "src/features/reader/lib/fixed-layout-colors.ts",
     "to": "src/features/settings/lib/reader-theme.ts",
     "unresolvedTo": "@/features/settings/lib/reader-theme",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/lib/highlight-renderer.ts",
-    "to": "src/features/annotations/lib/annotation-types.ts",
-    "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

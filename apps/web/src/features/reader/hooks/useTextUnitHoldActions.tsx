@@ -25,7 +25,7 @@ import { runPluginContribution } from "@/features/plugins/lib/run-result";
 import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
-import { useSystemTextMenuItems, type SystemTextHandlers } from "./useSystemTextActions";
+import { useSystemTextMenuItems, type SystemTextHandlers } from "@/features/selection";
 
 /**
  * The touch reader's hold menu content in text-unit mode. The first tier is

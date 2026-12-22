@@ -4,8 +4,8 @@ import { useTranslation } from "@/i18n";
 import { NoteCard, type Highlight, type NoteCardExchange, type NoteCardProps } from "@/features/annotations";
 import { NoteExchange } from "@/features/ai";
 import type { PassageQuestions } from "../hooks/usePassageQuestions";
-import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import { useAnchoredMenuPosition } from "@/features/selection";
+import type { SelectionOverlayRect } from "@/features/selection";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
 import { ReaderSheet } from "./ReaderSheet";
 

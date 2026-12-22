@@ -1,4 +1,4 @@
-import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
+import { UNDERLINE_STROKE, type Highlight, type Note } from "@/features/annotations";
 import type { FoliateAnnotation, FoliateDrawAnnotationDetail, FoliateView } from "./foliate-engine";
 import { loadDrawFns } from "./foliate-engine";
 import { type Box, disjointUnion } from "./box-union";
@@ -29,14 +29,6 @@ const NOTE_STROKE = "#78716c";
  *  so it can't be mistaken for a saved highlight. */
 const NAVIGATOR_FILL = "#a8a29e";
 
-/** Swatch colors shown in the annotation menus (translucent, look right as dots). */
-export const HIGHLIGHT_COLORS: Record<Highlight["color"], string> = {
-  yellow: "rgba(250, 204, 21, 0.35)",
-  green: "rgba(74, 222, 128, 0.30)",
-  blue: "rgba(96, 165, 250, 0.30)",
-  pink: "rgba(251, 113, 133, 0.30)",
-};
-
 /**
  * Solid fills handed to foliate's overlayer for highlights. The overlayer applies
  * its own ~0.3 opacity, so a solid color reads as a soft highlight (passing the
@@ -47,17 +39,6 @@ const HIGHLIGHT_FILL: Record<Highlight["color"], string> = {
   green: "#4ade80",
   blue: "#60a5fa",
   pink: "#fb7185",
-};
-
-/**
- * Saturated strokes for thin marks — underlines, and the rule beside a
- * highlight in an annotation list. A thin line needs more weight than a fill.
- */
-export const UNDERLINE_STROKE: Record<Highlight["color"], string> = {
-  yellow: "#eab308",
-  green: "#22c55e",
-  blue: "#3b82f6",
-  pink: "#ec4899",
 };
 
 /**

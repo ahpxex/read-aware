@@ -79,3 +79,18 @@ test("a PDF text layer is only trimmed and word-completed", () => {
   expect(snapSelectionRange(rangeIn(doc, ["这件事", 1], ["重要", 2]), visible)).toBeNull();
   expect(snapSelectionRange(rangeIn(doc, ["Hello", 1], ["world", 3]), visible)?.toString()).toBe("Hello world");
 });
+
+test("a root keeps the edges inside one element of a document that holds more than text", () => {
+  const doc = documentWith("<div>按钮</div><div id='reply'>这件事其实非常重要。</div><div>复制</div>");
+  const root = doc.querySelector("#reply")!;
+  const snapped = snapSelectionRange(rangeIn(doc, ["这件事", 1], ["重要", 2]), { root });
+  expect(snapped?.toString()).toBe("这件事其实非常重要。");
+  // Words outside the root are not its reading text.
+  expect(snapSelectionRange(rangeIn(doc, ["这件事", 1], ["复制", 1]), { root })).toBeNull();
+});
+
+test("the words mode completes words only", () => {
+  const doc = documentWith("<pre><code>const total = items.length;</code></pre>");
+  const range = rangeIn(doc, ["const", 1], ["total", 3]);
+  expect(snapSelectionRange(range, { mode: "words" })?.toString()).toBe("const total");
+});

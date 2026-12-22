@@ -133,6 +133,8 @@
     "askAi": "Interroger l’IA à ce sujet",
     "remove": "Supprimer",
     "removeMark": "Retirer la marque",
+    "selectionActions": "Actions sur la sélection",
+    "markActions": "Actions sur la marque",
     "lookUp": "Dictionnaire du système",
     "share": "Partager"
   },

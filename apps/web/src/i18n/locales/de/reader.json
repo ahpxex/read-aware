@@ -132,6 +132,8 @@
     "askAi": "KI dazu fragen",
     "remove": "Entfernen",
     "removeMark": "Markierung entfernen",
+    "selectionActions": "Aktionen für die Auswahl",
+    "markActions": "Aktionen für die Markierung",
     "lookUp": "Systemwörterbuch",
     "share": "Teilen"
   },

@@ -1,6 +1,6 @@
 import type { DomainActor } from "@/platform/domain-actor";
 import { readingSelectionFeedback } from "./reading-document-input";
-import { getNormalizedSelectionText } from "./selection-overlay";
+import { getNormalizedSelectionText } from "@/features/selection";
 
 /**
  * Touch-made selections in a section document.

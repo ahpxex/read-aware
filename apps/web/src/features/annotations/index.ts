@@ -17,5 +17,7 @@ export { type Mark as NotesListMark } from "./lib/marks-by-book";
 // The reader shows a passage's notes in this card.
 export { NoteCard, type NoteCardExchange, type NoteCardProps } from "./components/NoteCard";
 
-// A passage's mark, set from its note card, starts in the reader's remembered color.
-export { getDefaultMarkColor } from "./lib/annotation-prefs";
+// A new mark, in a book or on a reply, starts in the reader's remembered color, and recoloring one moves it.
+export { getDefaultMarkColor, MARK_COLORS, setDefaultMarkColor } from "./lib/annotation-prefs";
+// What the mark colors look like, as a swatch or a wash and as a thin rule.
+export { HIGHLIGHT_COLORS, UNDERLINE_STROKE } from "./lib/mark-colors";

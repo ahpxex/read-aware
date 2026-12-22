@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { IconButton, ScrollArea } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import { useAnchoredMenuPosition } from "@/features/selection";
+import type { SelectionOverlayRect } from "@/features/selection";
 
 type ReaderFootnotePopoverProps = {
   anchorRect: SelectionOverlayRect | null;

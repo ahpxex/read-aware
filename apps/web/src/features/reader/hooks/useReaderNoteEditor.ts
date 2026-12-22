@@ -4,7 +4,7 @@ import type { Note } from "@/features/annotations/lib/annotation-types";
 import { createNote } from "@/features/annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
 import type { ActionTarget } from "../lib/reader-types";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SelectionOverlayRect } from "@/features/selection";
 
 /**
  * One draft at a time on the open passage: a new note (`base` null) or an edit

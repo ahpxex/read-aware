@@ -1,6 +1,6 @@
 /**
  * Smart selection on a document: `selection-snap.ts`'s rules applied to a DOM
- * Range in a section document.
+ * Range in a section document, or in one element of a document (a chat reply).
  *
  * The text the rules see is every text node from the start of the block the
  * selection starts in to the end of the block it ends in (bounded by a margin
@@ -20,6 +20,14 @@ export type SelectionSnapRangeOptions = {
    * onto the next page. A continuous scroll has no page edge to stop a drag.
    */
   isOnPage?: (range: Range) => boolean;
+  /**
+   * The element the reading text lies in, the document's body by default. In a
+   * document that holds more than text (the app's own, with a chat in it), it
+   * keeps the edges, and the context they are judged by, inside it.
+   */
+  root?: Element;
+  /** `words` only trims the edges and completes words, for text that is not sentences (code). */
+  mode?: "text" | "words";
 };
 
 /** Characters of context gathered beyond each edge of the selection. */
@@ -180,11 +188,14 @@ function collectWindow(walker: TreeWalker, blockOf: (node: Node) => Node, first:
  * The selection with its edges snapped, or null when they stay where they
  * are. `range` itself is not modified.
  */
-export function snapSelectionRange(range: Range, { isOnPage }: SelectionSnapRangeOptions = {}): Range | null {
+export function snapSelectionRange(
+  range: Range,
+  { isOnPage, root: within, mode = "text" }: SelectionSnapRangeOptions = {},
+): Range | null {
   const doc = range.startContainer.ownerDocument;
   if (!doc || range.collapsed) return null;
   const textLayer = doc.querySelector(".textLayer");
-  const root = textLayer ?? doc.body ?? doc.documentElement;
+  const root = within ?? textLayer ?? doc.body ?? doc.documentElement;
   if (!root?.contains(range.commonAncestorContainer)) return null;
 
   const working = range.cloneRange();
@@ -233,7 +244,7 @@ export function snapSelectionRange(range: Range, { isOnPage }: SelectionSnapRang
     start: from,
     end: to,
     locale: languageOf(start.node),
-    mode: textLayer ? "words" : "text",
+    mode: textLayer ? "words" : mode,
     continuesAfter: next < index.text.length && offPage(next),
     continuesBefore: previous > 0 && offPage(previous - 1),
   });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fontFamilies, rootRectToViewport } from "./text-service-placement";
+import { fontFamilies, rootRectToViewport } from "./text-placement";
 
 describe("look-up placement", () => {
   test("lists every family in order, unquoted, generics included", () => {

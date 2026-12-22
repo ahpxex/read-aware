@@ -132,6 +132,8 @@
     "askAi": "Ask AI about this",
     "remove": "Remove",
     "removeMark": "Remove mark",
+    "selectionActions": "Actions for the selection",
+    "markActions": "Actions for the mark",
     "lookUp": "System dictionary",
     "share": "Share"
   },

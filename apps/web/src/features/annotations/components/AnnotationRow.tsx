@@ -3,7 +3,7 @@ import { NotePencil, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatDate, useTranslation } from "@/i18n";
-import { UNDERLINE_STROKE } from "@/features/reader/lib/highlight-renderer";
+import { UNDERLINE_STROKE } from "../lib/mark-colors";
 import { useSwipeReveal } from "../hooks/useSwipeReveal";
 import type { Highlight, Note } from "../lib/annotation-types";
 

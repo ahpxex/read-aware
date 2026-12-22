@@ -18,9 +18,10 @@ import {
   getNormalizedSelectionText,
   getSelectionContext,
   getSelectionOverlayRects,
-  type ReaderSelectionState,
+  snapSelectionRange,
   type SelectionOverlayRect,
-} from "../lib/selection-overlay";
+} from "@/features/selection";
+import type { ReaderSelectionState } from "../lib/selection-overlay";
 import { flattenToc, findTocIndexForHref, adjacentTocEntry, tocLabelForHref } from "../lib/epub-utils";
 import { stepReadingHistory, type ReadingHistoryDirection } from "../lib/reading-history";
 import { bookmarkReadingPosition } from "../lib/reader-bookmarks";
@@ -123,7 +124,6 @@ import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-
 import { readingRenderActor, readingRenderContext } from "../lib/reading-render-context";
 import { acknowledgeReadingSelection, readingInputContext, readingNativeInput } from "../lib/reading-document-input";
 import { captureReadingSelection, type SelectionContentIdentity } from "../lib/selection-range";
-import { snapSelectionRange } from "../lib/selection-snap-range";
 import { useSelectionRender } from "../hooks/useSelectionRender";
 import { useReaderViewportResize } from "../hooks/useReaderViewportResize";
 import { createReadingSelectionAdapter } from "../lib/reading-selection-adapter";
@@ -3096,6 +3096,7 @@ export function FoliateReaderView({
         />
       )}
       <ReaderAnnotationMenu
+        markId={activeAnnotation?.highlight.id}
         anchorRect={activeAnnotation?.anchorRect ?? null}
         activeColor={activeAnnotation?.highlight.color ?? "yellow"}
         onRecolor={(color) => {

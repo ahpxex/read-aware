@@ -3,7 +3,7 @@ import { AppError } from "@read-aware/core";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { readerReferencePreview } from "@/services/reader-reference-preview";
 import { PendingIntentSlot } from "@/platform/pending-intent";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SelectionOverlayRect } from "@/features/selection";
 
 type Footnote = { anchorRect: SelectionOverlayRect | null; label: string; text: string; previewId?: string };
 type Commit = { id: string; opening: boolean };

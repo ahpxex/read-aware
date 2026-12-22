@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SelectionOverlayRect } from "../lib/selection-text";
 
 const EDGE_PADDING = 10;
 const MENU_OFFSET = 12;

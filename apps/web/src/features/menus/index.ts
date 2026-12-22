@@ -25,6 +25,8 @@ export { useMenuCatalog, useMenuLayouts } from "./hooks/useMenuLayouts";
 export { useDestination, useDestinations, type Destination } from "./hooks/useDestinations";
 export { isPluginPage } from "./lib/menu-catalog";
 export { CORE_DESTINATIONS, coreDestination, type CoreDestinationMeta } from "./lib/menu-registry";
+// The bar over selected words shows and names the built-in selection actions.
+export { CORE_MENU_ITEMS, coreMenuMeta } from "./lib/menu-registry";
 export { pluginMenuId } from "./state/menu-config";
 // The reader's selection menus place the system text actions (Look up, Share,
 // installed text apps) by the same user-owned layout as every other item.

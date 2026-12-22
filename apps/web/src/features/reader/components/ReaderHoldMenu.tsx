@@ -2,7 +2,7 @@ import { DotsThree } from "@phosphor-icons/react";
 import { useEffect, useMemo, type ReactNode, type RefObject } from "react";
 import { DropdownMenu, IconButton, isPressInside } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
+import { useAnchoredMenuPosition } from "@/features/selection";
 import type { HoldMenuState } from "../hooks/useReaderHoldMenu";
 
 export type HoldMenuAction = {

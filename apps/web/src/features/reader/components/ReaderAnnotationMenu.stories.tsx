@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SelectionOverlayRect } from "@/features/selection";
 import { ReaderAnnotationMenu } from "./ReaderAnnotationMenu";
 
 // Anchor coordinates are container-space: useAnchoredMenuPosition measures the

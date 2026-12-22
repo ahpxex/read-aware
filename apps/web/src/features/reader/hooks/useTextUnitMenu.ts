@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SelectionOverlayRect } from "../lib/selection-overlay";
+import type { SelectionOverlayRect } from "@/features/selection";
 
 /**
  * The text-unit mode's sentence menu on pointer devices: a tap on the resting

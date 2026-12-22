@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { searchChapters, searchChaptersAsync, type ChapterLike } from "./text-search";
+import { searchChapters, searchChaptersAsync, searchTurnRecords, type ChapterLike } from "./text-search";
 import vectors from "./text-search-vectors.json";
 
 test("cooperative chapter search preserves ranking, dedupe, fallback, snippets and limits", async () => {
@@ -74,6 +74,46 @@ test("pre-cancelled chapter search never inspects input", async () => {
   ];
   await expect(searchChaptersAsync(chapters, ["needle"], 16, AbortSignal.abort())).rejects.toMatchObject({
     name: "AbortError",
+  });
+});
+
+describe("a search of past conversation turns", () => {
+  const turns = [
+    { id: "ivan", content: "Ivan rejects the harmony of the world" },
+    { id: "alyosha", content: "Alyosha listens in silence" },
+    { id: "quote", content: "What about this?", attachments: [{ text: "the harmony of the monastery" }] },
+  ];
+  const found = (queries: string[], limit?: number) =>
+    searchTurnRecords(turns, queries, limit).map((turn) => `${turn.id}:${turn.match}`);
+
+  test("finds the words as written, in the turn or in what was attached to it", () => {
+    expect(found(["harmony of the"])).toEqual(["ivan:exact", "quote:exact"]);
+    expect(found(["  silence "])).toEqual(["alyosha:exact"]);
+    expect(found(["Dmitri"])).toEqual([]);
+    expect(found(["", "  "])).toEqual([]);
+  });
+
+  test("falls back to every word of a short question, wherever each one stands", () => {
+    expect(found(["harmony, Ivan"])).toEqual(["ivan:partial"]);
+    expect(found(["Ivan, silence"])).toEqual([]);
+    expect(found(["Ivan world Dmitri"])).toEqual([]);
+    // One word has nothing to fall back to.
+    expect(found(["Harmony"])).toEqual([]);
+  });
+
+  test("a question of four words or more needs half of them", () => {
+    expect(found(["harmony Ivan Dmitri Grushenka"])).toEqual(["ivan:partial"]);
+    expect(found(["harmony Zosima Dmitri Grushenka"])).toEqual([]);
+    expect(found(["harmony Ivan Dmitri Grushenka Zosima"])).toEqual([]);
+    expect(found(["harmony Ivan world Grushenka Zosima"])).toEqual(["ivan:partial"]);
+  });
+
+  test("lists a turn once, exact matches first, up to the limit", () => {
+    expect(found(["harmony, Ivan", "silence", "listens"])).toEqual(["alyosha:exact", "ivan:partial"]);
+    expect(found(["harmony", "Ivan"])).toEqual(["ivan:exact", "quote:exact"]);
+    expect(found(["harmony", "silence"], 2)).toEqual(["ivan:exact", "quote:exact"]);
+    const many = Array.from({ length: 11 }, (_, index) => ({ content: `note ${index}` }));
+    expect(searchTurnRecords(many, ["note"])).toHaveLength(10);
   });
 });
 

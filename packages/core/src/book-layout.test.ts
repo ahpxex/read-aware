@@ -112,3 +112,29 @@ test("block starts are normalised and a mismatched layout is rejected", () => {
   expect(parseChapterLayout({ ...layout, headings: [{ paragraph: 9, level: 1 }] }, text.length)).toBeNull();
   expect(parseChapterLayout({ ...layout, unit: "line" }, text.length)).toBeNull();
 });
+
+test("a cut lands before a surrogate pair it would split, at both ends of the pair range", () => {
+  for (const pair of ["\u{10000}", "😀", "\u{10ffff}"]) {
+    // One character in front puts every even offset between two halves.
+    const text = "x" + pair.repeat(MAX_SENTENCE_CHARS);
+    expect(buildChapterLayout(text, [0]).sentences).toEqual([0, MAX_SENTENCE_CHARS - 1, MAX_SENTENCE_CHARS * 2 - 1]);
+  }
+  // A half on its own is not a pair: nothing to keep together.
+  for (const cut of [
+    "\ud83d数",
+    "数\ude00",
+    "\ud7ff\ude00",
+    "\ud83d\udbff",
+    "\ud83d\ue000",
+    "\udc00\ude00",
+    "数\ude00😀",
+  ]) {
+    const text = "数".repeat(MAX_SENTENCE_CHARS - 1) + cut + "数".repeat(10);
+    expect(buildChapterLayout(text, [0]).sentences).toEqual([0, MAX_SENTENCE_CHARS]);
+  }
+});
+
+test("a block starts at any offset inside the text, in whatever order the starts came", () => {
+  expect(buildChapterLayout("abcdef", [5, 1, 3]).paragraphs).toEqual([0, 1, 3, 5]);
+  expect(buildChapterLayout("abcdef", [6, 7, -1, 2.5]).paragraphs).toEqual([0]);
+});

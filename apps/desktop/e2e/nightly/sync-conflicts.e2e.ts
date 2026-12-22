@@ -15,6 +15,7 @@ import {
   expectConverged,
   FaultyRelay,
   type LibraryState,
+  libraryState,
 } from "../faulty-sync";
 import { BOOKS, coverOf, goTo } from "../ui";
 
@@ -77,10 +78,15 @@ describe("devices that changed the same things while apart", () => {
     third.lane.inject({ method: "GET", path: /^\/v1\/events\?/ }, { kind: "status", status: 503 }, { times: Infinity });
     await third.connect("existing", { awaitFirstSync: false });
     // The others receive the copy and merge it into the first device's record.
+    // One record is what they show before the copy arrives as well, so it is
+    // the copy's note, moved to the kept book, that says the merge is done:
+    // removed before it, the copy would take its note with it.
     for (const app of [first.app, second.app])
-      await expect(async () => assert(await bookIds(app, BOOKS.refactoring.title)).toEqual([refactoring])).toPass({
-        timeout: 60_000,
-      });
+      await expect(async () => {
+        const state = await libraryState(app);
+        assert(state.annotations.find((row) => row.id === onCopy)?.bookId).toBe(refactoring);
+        assert(await bookIds(app, BOOKS.refactoring.title)).toEqual([refactoring]);
+      }).toPass({ timeout: 60_000 });
     // The reader, on the third device, removes the copy from the shelf.
     await third.app.getByRole("button", { name: new RegExp(`^Remove ${BOOKS.refactoring.title}`) }).click();
     await third.app

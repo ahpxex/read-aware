@@ -25,7 +25,12 @@ describe("the Sentence Reader plugin", () => {
     await expect(bar).toBeVisible();
 
     // The chapter's heading is the first sentence; the byline is the next.
+    // The shortcuts act on the unit the page shows in focus, and a step lands
+    // after its click: the readout says when it has.
+    const position = app.getByText(/^\d+ \/ \d+$/);
+    await expect(position).toHaveText(/^1 \/ /);
     await bar.getByRole("button", { name: "Next sentence" }).click();
+    await expect(position).toHaveText(/^2 \/ /);
     await app.keyboard.press("h");
     // While the mode runs, its toolbar is the reader's: its Notes opens the panel.
     const notes = app.getByRole("region", { name: "Notes" });
@@ -35,7 +40,9 @@ describe("the Sentence Reader plugin", () => {
 
     await bar.getByRole("button", { name: "Paragraph mode" }).click();
     await expect(bar.getByRole("button", { name: "Next sentence" })).toHaveCount(0);
+    await expect(position).toHaveText(/^2 \/ /);
     await bar.getByRole("button", { name: "Next paragraph" }).click();
+    await expect(position).toHaveText(/^3 \/ /);
     await app.keyboard.press("h");
     await bar.getByRole("button", { name: "Notes", exact: true }).click();
     await expect(

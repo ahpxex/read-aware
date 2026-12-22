@@ -859,7 +859,8 @@ fn zip_manifest(path: &Path) -> Result<(String, String), CommandError> {
 }
 
 /// Extract a zip into an inert candidate. Plain files only: hidden entries,
-/// __MACOSX, symlinks, and path-traversing names are skipped. `zip_path` is
+/// __MACOSX, symlinks, and names that leave the folder (`..`, a Windows drive)
+/// are skipped. `zip_path` is
 /// what the file dialog returned: a plain path on desktop, a `content://`
 /// URI on Android, which is staged into the app cache before it is read.
 #[crate::ipc::contract]
@@ -892,9 +893,15 @@ pub async fn plugins_stage_zip<R: tauri::Runtime>(
                     continue;
                 };
                 if relative.is_empty()
-                    || relative
-                        .split('/')
-                        .any(|part| part.is_empty() || part.starts_with('.') || part == "__MACOSX")
+                    || relative.split('/').any(|part| {
+                        // `enclosed_name` judged the whole name: under the top
+                        // folder, `C:x` is a plain file, and with that folder
+                        // stripped Windows reads it as drive C.
+                        part.is_empty()
+                            || part.starts_with('.')
+                            || part.contains(':')
+                            || part == "__MACOSX"
+                    })
                 {
                     continue;
                 }
@@ -905,7 +912,10 @@ pub async fn plugins_stage_zip<R: tauri::Runtime>(
                 let mut out = fs::File::create(&target)?;
                 std::io::copy(&mut entry, &mut out).map_err(|e| match e.kind() {
                     // A corrupt stream is the package; a full disk is not.
-                    std::io::ErrorKind::InvalidData | std::io::ErrorKind::UnexpectedEof => {
+                    // Deflate data that does not parse is `InvalidInput`.
+                    std::io::ErrorKind::InvalidData
+                    | std::io::ErrorKind::InvalidInput
+                    | std::io::ErrorKind::UnexpectedEof => {
                         invalid_package(format!("zip entry could not be extracted: {e}"))
                     }
                     _ => CommandError::context("zip entry could not be extracted", e),
@@ -921,6 +931,10 @@ pub async fn plugins_stage_zip<R: tauri::Runtime>(
     })
     .await
 }
+
+#[cfg(test)]
+#[path = "plugins_ipc_tests.rs"]
+mod ipc_tests;
 
 #[cfg(test)]
 mod tests {

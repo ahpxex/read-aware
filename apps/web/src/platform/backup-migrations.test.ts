@@ -17,6 +17,9 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
       },
       key: (i: number) => [...legacy.keys()][i] ?? null,
       getItem: (key: string) => legacy.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        legacy.set(key, value);
+      },
       removeItem: (key: string) => {
         legacy.delete(key);
       },

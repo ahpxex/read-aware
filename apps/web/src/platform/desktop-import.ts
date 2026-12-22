@@ -77,8 +77,8 @@ async function importLocalStorage(): Promise<void> {
 
     if (key === AI_CONFIG_KEY) {
       // Split the legacy combined blob: non-secret connection fields go to
-      // SQLite as-is, the API key to encrypted storage. The localStorage copy
-      // is dropped only after that write lands, so a failure retries on the
+      // SQLite as-is, the API key to encrypted storage. The localStorage copies
+      // are dropped only after that write lands, so a failure retries on the
       // next launch instead of losing the user's key.
       let cfg: { apiKey?: unknown } & Record<string, unknown>;
       try {
@@ -95,6 +95,7 @@ async function importLocalStorage(): Promise<void> {
       if (typeof apiKey === "string" && apiKey) {
         await invoke("secret_set", { key: "ai-api-key", value: apiKey });
         localStorage.removeItem(AI_KEY_KEY);
+        localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(nonSecret));
       }
       continue;
     }

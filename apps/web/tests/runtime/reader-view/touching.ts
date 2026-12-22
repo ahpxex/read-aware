@@ -157,11 +157,17 @@ export const clickTests: TestCase[] = [
         const reader = await openNovel();
         const start = reader.place();
         const { y } = middleOf(reader.inPage("one-p1"));
-        await mouse.click({ x: 760, y });
-        await until(() => assert(reader.place() > start, "A click on the right did not turn the page"));
-        await mouse.click({ x: 240, y });
-        await until(() => equal(reader.place(), start, "place after a click on the left"));
-        equal(reader.shell.visible, false, "controls shown");
+        // In the text, and in the margin beside it: the zones are the reader's sides.
+        for (const [right, left] of [
+          [760, 240],
+          [930, 70],
+        ] as const) {
+          await mouse.click({ x: right, y });
+          await until(() => assert(reader.place() > start, `A click at ${right} did not turn the page`));
+          await mouse.click({ x: left, y });
+          await until(() => equal(reader.place(), start, `place after a click at ${left}`));
+          equal(reader.shell.visible, false, "controls shown");
+        }
         await mouse.click({ x: 500, y });
         await until(() => assert(reader.shell.visible, "A click in the middle did not show the controls"));
         // While the controls show, the first click only puts them away.

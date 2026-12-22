@@ -1419,21 +1419,26 @@ export function FoliateReaderView({
 
   const pageTurnSettings = useAtomValue(pageTurnSettingsAtom);
 
-  /** The page turn a content click at this section point asks for under the
+  /** The page turn a click `x` into a reader `width` wide asks for under the
    *  tap-zone preference, or null (zones off, or the center band). Zones are
-   *  measured across the whole reader, so a spread's two pages share them. */
+   *  measured across the whole reader, so a spread's two pages share them and
+   *  the margins beside the text belong to them. */
+  const pageTurnTapAcross = useEffectEvent((x: number, width: number): PageTurnTap | null =>
+    resolvePageTurnTap({
+      x,
+      width,
+      zones: pageTurnSettings.tapZones,
+      zoneWidth: pageTurnSettings.tapZoneWidth,
+      rtl: viewRef.current?.book?.dir === "rtl",
+    }),
+  );
+  /** The same for a click in a section document. */
   const pageTurnTapAt = useEffectEvent((doc: Document, event: MouseEvent): PageTurnTap | null => {
     if (pageTurnSettings.tapZones === "off") return null;
     const mapping = measureSectionToRoot(doc, readerRootRef.current);
     if (!mapping) return null;
     const point = framePointToRoot({ x: event.clientX, y: event.clientY }, mapping);
-    return resolvePageTurnTap({
-      x: point.x,
-      width: mapping.rootRect.width,
-      zones: pageTurnSettings.tapZones,
-      zoneWidth: pageTurnSettings.tapZoneWidth,
-      rtl: viewRef.current?.book?.dir === "rtl",
-    });
+    return pageTurnTapAcross(point.x, mapping.rootRect.width);
   });
 
   /** Turn as the arrow keys do: a zoomed fixed-layout page pans a screenful
@@ -2138,6 +2143,16 @@ export function FoliateReaderView({
         }
         stepTextUnit(1);
         return;
+      }
+      // The tap zones reach over the page's margins. As inside the text, an
+      // open shell closes first.
+      if (!shellVisibleRef.current) {
+        const { left, width } = root.getBoundingClientRect();
+        const pageTurnTap = pageTurnTapAcross(event.clientX - left, width);
+        if (pageTurnTap) {
+          turnPageByTap(pageTurnTap);
+          return;
+        }
       }
       emitContentClick();
     };

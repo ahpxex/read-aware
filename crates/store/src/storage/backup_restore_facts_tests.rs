@@ -1084,6 +1084,64 @@ fn every_kind_of_value_comes_back_exactly() {
     assert_eq!(recorded(&copy), recorded(&conn));
 }
 
+#[test]
+fn a_restored_conversation_keeps_what_only_this_device_shows() {
+    let at = |ms: i64| apply::iso_from_millis(ms);
+    let said = |id: &str, wall: i64, role: &str, seq: i64, content: &str| {
+        let payload = json!({
+            "messageId": id, "conversationId": "book:dune", "role": role,
+            "seq": seq, "content": content, "createdAt": at(wall),
+        });
+        ev_on("device-a", id, wall, "aiMessage.appended", payload)
+    };
+    let log = [
+        imported("a1", 1_000, "dune", "Dune"),
+        said("q1", 1_100, "user", 4, "Why sand?"),
+        said("r1", 1_200, "assistant", 5, "Because of the worms."),
+    ];
+    let mut here = store_of(&log);
+    here.execute_batch(
+        "UPDATE ai_messages SET parts_json = '[{\"type\":\"tool\"}]' WHERE id = 'r1';
+         INSERT INTO ai_messages (id, conversation_id, role, seq, content, created_at, error)
+              VALUES ('stub', 'book:dune', 'assistant', 6, '', '2099-01-01T00:00:00.000Z', 'ai/network');
+         UPDATE ai_conversations SET updated_at = '2099-01-01T00:00:00.000Z';",
+    )
+    .unwrap();
+    // Another device, still on an old release, restores a backup of the same.
+    let library = store_of(&log);
+    let events = Restore::reconciling(&library, &library).events(RESTORE, "device-b", 2_000);
+
+    let shown =
+        "SELECT group_concat(id || ':' || seq || ':' || COALESCE(parts_json, error, ''), ' ')
+                   FROM (SELECT * FROM ai_messages ORDER BY seq)";
+    let before: String = scalar(&here, shown);
+    assert!(
+        before.contains("tool") && before.contains("stub"),
+        "{before}"
+    );
+    apply_remote_events_inner(&mut here, &events).unwrap();
+    assert_eq!(scalar::<String>(&here, shown), before);
+    assert_eq!(
+        scalar::<String>(&here, "SELECT updated_at FROM ai_conversations"),
+        "2099-01-01T00:00:00.000Z"
+    );
+    assert_eq!(
+        scalar::<i64>(&here, "SELECT COUNT(*) FROM projection_local_layer"),
+        0
+    );
+    rebuild_projections_inner(&mut here).unwrap();
+    assert_eq!(scalar::<String>(&here, shown), before);
+
+    // A device that had no such chat gets it with plain defaults.
+    let mut fresh = migrated_conn();
+    apply_remote_events_inner(&mut fresh, &events).unwrap();
+    assert_eq!(scalar::<String>(&fresh, shown), "q1:0: r1:0:");
+    assert_eq!(
+        scalar::<String>(&fresh, "SELECT updated_at FROM ai_conversations"),
+        scalar::<String>(&fresh, "SELECT created_at FROM ai_conversations")
+    );
+}
+
 // ─── The schemas that wrote them ─────────────────────────────────────────────
 
 #[test]

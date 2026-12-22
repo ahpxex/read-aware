@@ -363,12 +363,26 @@ pub fn apply_remote_events_inner(
         };
     if extends_frontier {
         let now = super::dormant::wall_now();
-        for ev in fresh {
-            match super::dormant::apply_logged(&tx, ev, now)? {
-                super::dormant::Outcome::Changed => report.applied += 1,
-                super::dormant::Outcome::Unchanged => {}
-                super::dormant::Outcome::Dormant => report.dormant += 1,
+        let mut apply_fresh = |tx: &Transaction<'_>| -> Result<(), CommandError> {
+            for ev in &fresh {
+                match super::dormant::apply_logged(tx, ev, now)? {
+                    super::dormant::Outcome::Changed => report.applied += 1,
+                    super::dormant::Outcome::Unchanged => {}
+                    super::dormant::Outcome::Dormant => report.dormant += 1,
+                }
             }
+            Ok(())
+        };
+        // A backup restored by an older release deletes and rewrites the rows
+        // it knows. Like a replay, that must not cost this device the state of
+        // its own on them (the chat's rendered answers and failed turns).
+        if fresh.iter().any(|ev| ev.event_type == "backup.restored") {
+            super::local_layer::replacing_projections(&tx, |tx| {
+                apply_fresh(tx)?;
+                Ok(((), !projections_stale(tx)?))
+            })?;
+        } else {
+            apply_fresh(&tx)?;
         }
     } else if let Some(replay) = replay_projections(&tx, data_dir)? {
         report.replayed = true;

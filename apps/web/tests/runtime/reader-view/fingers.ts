@@ -3,6 +3,7 @@ import { getDefaultStore } from "jotai";
 import { readerPanelIntentAtom } from "@/features/reader/state/panel-intent";
 import { getFixedLayoutViews } from "@/domain/reading-zoom";
 import { localKV } from "@/platform/local-store";
+import { VOLUME_STEP_EVENT } from "@/platform/volume-keys";
 import { MARKED_SENTENCE, NOVEL_CHAPTERS, novelFile } from "./books";
 import type { TestCase } from "./cases";
 import { assert, equal, quiet, until } from "./checks";
@@ -10,6 +11,7 @@ import { finger, middleOf, pointsOf, rangeOf } from "./input";
 import { mark, storeKeepsMarks } from "./marks";
 import { openComic, sheet } from "./pages";
 import { openReader, type Reader } from "./reader";
+import { tapZones } from "./touching";
 import { readBySentence, restsOn, unit } from "./units";
 
 const openNovel = () => openReader({ file: novelFile() });
@@ -129,6 +131,36 @@ export const touchTests: TestCase[] = [
       await swipe(-120);
       await quiet();
       equal(reader.place(), start, "place after a swipe over the zoomed page");
+    },
+  },
+  {
+    name: "the volume keys turn the page where the reader gave them to it, and step while reading by sentence",
+    async run() {
+      // The shell hands a captured press to the page as this event.
+      const press = (detail: "next" | "prev") => window.dispatchEvent(new CustomEvent(VOLUME_STEP_EVENT, { detail }));
+      const reader = await openNovel();
+      const start = reader.place();
+      press("next");
+      await quiet();
+      equal(reader.place(), start, "place with the keys left to the volume");
+      await tapZones({ volumeKeys: true }, async () => {
+        await quiet();
+        press("next");
+        await until(() => assert(reader.place() > start, "Volume down did not turn the page"));
+        await quiet();
+        press("prev");
+        await until(() => equal(reader.place(), start, "place"));
+        await reader.unmount();
+        const { reader: stepping } = await readBySentence();
+        await restsOn(stepping, 1, "opening");
+        const place = stepping.place();
+        press("next");
+        await restsOn(stepping, 2, "volume down");
+        press("prev");
+        await restsOn(stepping, 1, "volume up");
+        await quiet();
+        equal(stepping.place(), place, "place after stepping");
+      });
     },
   },
   {

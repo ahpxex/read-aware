@@ -176,6 +176,17 @@ export function answerAtomicStore(native: NativeShell) {
       ({ pluginId, collection, id }: { pluginId: string; collection: string; id: string }) =>
         documents.get(docKey(pluginId, collection, id)) ?? null,
     )
+    // What the host itself keeps for a plugin, such as its text task history.
+    .answer(
+      "plugin_docs_put",
+      (args: { pluginId: string; collection: string; id: string; json: string; bookId?: string; anchor?: string }) => {
+        store.putDocument(args.pluginId, args.collection, args.id, JSON.parse(args.json), {
+          bookId: args.bookId ?? null,
+          anchor: args.anchor ?? null,
+        });
+        return null;
+      },
+    )
     .answer("atomic_commit", apply)
     .answer(
       "atomic_receipt_get",

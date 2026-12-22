@@ -322,6 +322,15 @@ test("a chapter chosen on a phone closes the sheet over the page it opens", asyn
   await eventually(() => expect(dialogOpen("Table of contents")).toBe(false));
 });
 
+test("a phone's bookmark waits in More, and says when it is added", async () => {
+  await installWindow(390);
+  app.native.answer("commit_events", { appended: 1, applied: 1 });
+  await openReader();
+  await press("More");
+  await press("Bookmark this page");
+  expect(await app.screen.findByText("Bookmark added")).toBeDefined();
+});
+
 const units = [{ id: "sentence", label: "By sentence" }];
 const text = (value: string) => ({ default: value });
 const sentenceMode: RegisteredReaderMode = {

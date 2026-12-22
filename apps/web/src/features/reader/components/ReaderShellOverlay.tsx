@@ -28,6 +28,7 @@ import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/component
 import { coreMenuMeta } from "@/features/menus/lib/menu-registry";
 import {
   CORE_MENU_DEFAULTS,
+  CORE_OVERFLOW_DEFAULTS,
   menuConfigAtom,
   pluginMenuId,
   resolveSurfaceLayout,
@@ -321,12 +322,16 @@ export function ReaderShellOverlay({
   ]);
   // Phones arrange their own bottom toolbar (Settings → Menus), contents and
   // notes included; back and the overflow menu stay fixed in the top bar.
-  const toolbarLayout = resolveSurfaceLayout(menuConfig.readerToolbar, [
-    ...CORE_MENU_DEFAULTS.readerToolbar.filter(
-      (id) => id !== "core:navigator" || textUnitMode !== null || canSelectMode,
-    ),
-    ...readerPluginActions.map((action) => pluginMenuId(action.key)),
-  ]);
+  const toolbarLayout = resolveSurfaceLayout(
+    menuConfig.readerToolbar,
+    [
+      ...[...CORE_MENU_DEFAULTS.readerToolbar, ...CORE_OVERFLOW_DEFAULTS.readerToolbar].filter(
+        (id) => id !== "core:navigator" || textUnitMode !== null || canSelectMode,
+      ),
+      ...readerPluginActions.map((action) => pluginMenuId(action.key)),
+    ],
+    { defaultOverflowIds: CORE_OVERFLOW_DEFAULTS.readerToolbar },
+  );
 
   // An overflowed header search button has no anchor for its popup.
   const searchDialog = !isPhone && !readerLayout.visible.includes("core:find");

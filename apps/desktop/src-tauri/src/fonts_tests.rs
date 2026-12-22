@@ -351,3 +351,123 @@ fn rejects_non_fonts_and_truncated_containers() {
     woff.truncate(50);
     assert!(parse_font_metadata(&woff).is_err());
 }
+
+mod commands {
+    use super::*;
+    use crate::test_shell::{file_count, Shell};
+    use serde_json::{json, Value};
+
+    fn stage(shell: &Shell, args: Value) -> Result<Value, String> {
+        shell
+            .call("font_import_stage", args)
+            .map_err(|failure| failure.code)
+    }
+
+    /// What the page commits once a font is staged, already projected.
+    fn register(shell: &Shell, staged: &Value) {
+        shell.db(|conn| {
+            conn.execute(
+                "INSERT INTO user_fonts (id, name, format, file_name, mime_type, byte_size, sha256,
+                                         blob_key, weight, italic, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?1, ?7, ?8, 0, '2026-01-01T00:00:00.000Z')",
+                params![
+                    staged["sha256"].as_str(),
+                    staged["name"].as_str(),
+                    staged["format"].as_str(),
+                    staged["fileName"].as_str(),
+                    staged["mimeType"].as_str(),
+                    staged["byteSize"].as_i64(),
+                    staged["blobKey"].as_str(),
+                    staged["weight"].as_i64(),
+                ],
+            )
+            .unwrap()
+        });
+    }
+
+    #[test]
+    fn a_font_is_stored_served_and_released_only_once_it_was_removed() {
+        let shell = Shell::new();
+        let bytes = face_bytes("Test Face", 600, false);
+        let path = shell.user_file("picked.ttf", &bytes);
+        let staged = stage(&shell, json!({ "path": path, "fileName": null })).unwrap();
+        assert_eq!(staged["name"], "Test Face");
+        assert_eq!(staged["fileName"], "picked.ttf");
+        assert_eq!(staged["weight"], 600);
+        assert_eq!(staged["alreadyPresent"], false);
+        assert!(path.is_file(), "the user's file is copied, not moved");
+        // Staging stores bytes; the registry belongs to the event.
+        let list = || shell.call("user_fonts_list", json!({})).unwrap();
+        assert_eq!(list(), json!([]));
+        let id = staged["fontId"].as_str().unwrap();
+        let served = shell.get(&format!("font/{id}"));
+        assert_eq!(served.status(), 200);
+        assert_eq!(served.body(), &bytes);
+
+        register(&shell, &staged);
+        assert_eq!(list()[0]["bytesLocal"], true);
+        let again = stage(&shell, json!({ "path": path, "fileName": null })).unwrap();
+        assert_eq!(again["alreadyPresent"], true);
+        let release = |ids: Value| {
+            shell
+                .call("user_fonts_release_files", json!({ "ids": ids }))
+                .map_err(|failure| failure.code)
+        };
+        let gone = "0".repeat(64);
+        assert_eq!(
+            release(json!([gone, id])).unwrap_err(),
+            "font/still-present"
+        );
+        assert_eq!(shell.get(&format!("font/{id}")).status(), 200);
+
+        shell.db(|conn| conn.execute("DELETE FROM user_fonts", []).unwrap());
+        release(json!([gone, id])).unwrap();
+        assert_eq!(shell.get(&format!("font/{id}")).status(), 404);
+        assert_eq!(file_count(&shell.data_dir().join("blobs")), 0);
+        assert!(path.is_file());
+    }
+
+    #[test]
+    fn a_font_without_a_name_is_called_after_its_file() {
+        let shell = Shell::new();
+        let unnamed = assemble_sfnt(
+            0x0001_0000,
+            &[
+                (TAG_HEAD, head_table(false)),
+                (TAG_HHEA, hhea_table()),
+                (TAG_MAXP, maxp_table()),
+                (TAG_OS2, os2_table(400, false)),
+            ],
+        );
+        let path = shell.user_file("on disk.v2.ttf", &unnamed);
+        for (file_name, name) in [
+            (Value::Null, "on disk.v2"),
+            (json!("  "), "on disk.v2"),
+            (json!("Picked.otf"), "Picked"),
+            (json!(".otf"), "Imported font"),
+            (json!("no extension"), "Imported font"),
+        ] {
+            let staged = stage(&shell, json!({ "path": path, "fileName": file_name })).unwrap();
+            assert_eq!(staged["name"], name, "{file_name}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_is_no_font_or_too_large_for_one_is_not_stored() {
+        let shell = Shell::new();
+        let refused =
+            |path: &Path| stage(&shell, json!({ "path": path, "fileName": null })).unwrap_err();
+        assert_eq!(
+            refused(&shell.user_file("notes.ttf", b"plain text")),
+            "font/invalid"
+        );
+        // Sparse: the length is all it has.
+        let large = shell.user_file("large.ttf", b"");
+        let file = std::fs::File::options().write(true).open(&large).unwrap();
+        file.set_len(MAX_FONT_BYTES + 1).unwrap();
+        assert_eq!(refused(&large), "font/too-large");
+        file.set_len(MAX_FONT_BYTES).unwrap();
+        assert_eq!(refused(&large), "font/invalid");
+        assert_eq!(file_count(&shell.data_dir().join("blobs")), 0);
+    }
+}

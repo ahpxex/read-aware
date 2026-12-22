@@ -33,7 +33,7 @@ use crate::storage::{delete_blob_inner, get_blob_record_inner, put_blob_inner, D
 
 /// Fonts are a few hundred KB to a few dozen MB; 128 MB bounds the metadata
 /// parse without rejecting any real font file.
-const MAX_FONT_BYTES: i64 = 128 * 1024 * 1024;
+const MAX_FONT_BYTES: u64 = 128 * 1024 * 1024;
 
 /// Blob key the font's bytes live under (`userfont:<sha256>`).
 pub(crate) fn user_font_blob_key(font_id: &str) -> String {
@@ -435,16 +435,15 @@ pub async fn font_import_stage<R: tauri::Runtime>(
                     .map(|name| name.to_string_lossy().to_string())
             })
             .unwrap_or_default();
-        let picked = std::fs::read(&source.path)?;
-        if picked.len() as i64 > MAX_FONT_BYTES {
+        // Judged by its length first: whatever was picked is read whole.
+        let size = std::fs::metadata(&source.path)?.len();
+        if size > MAX_FONT_BYTES {
             return Err(CommandError::new(
                 crate::error::CODE_FONT_TOO_LARGE,
-                format!(
-                    "Font file is {} bytes; the limit is {MAX_FONT_BYTES}",
-                    picked.len()
-                ),
+                format!("Font file is {size} bytes; the limit is {MAX_FONT_BYTES}"),
             ));
         }
+        let picked = std::fs::read(&source.path)?;
         let meta = parse_font_metadata(&picked)?;
         // A font with no usable name record still imports; the file stem is
         // the honest fallback label, never silently empty.

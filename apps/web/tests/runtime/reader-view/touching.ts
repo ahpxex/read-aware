@@ -435,6 +435,27 @@ export const markTests: TestCase[] = [
     },
   },
   {
+    name: "a drag over marked words selects them; only a click on them opens the mark's menu",
+    async run(native) {
+      storeKeepsMarks(native, [mark({ id: "h1", type: "highlight" })]);
+      const reader = await openNovel();
+      await clickMark(reader);
+      await mouse.click(reader.inPage("one-p1"));
+      await gone(() => markMenu(reader), "the mark's menu");
+      await selectSentence(reader);
+      await quiet();
+      assert(selectionMenu(reader), "The selection's menu left");
+      assert(!markMenu(reader), "The mark's menu opened over the selection");
+      equal(selectedInPage(reader), MARKED_SENTENCE, "selected text");
+      // A click on them now lets the selection go, as it would anywhere; the next is the mark's.
+      await mouse.click(markedMiddle(reader));
+      await gone(() => selectionMenu(reader), "the selection's menu");
+      await quiet();
+      assert(!markMenu(reader), "The mark's menu opened with the click that let the selection go");
+      await clickMark(reader);
+    },
+  },
+  {
     name: "a mark further on is drawn when its chapter opens",
     async run(native) {
       storeKeepsMarks(native, [mark({ id: "h1", type: "highlight" })]);

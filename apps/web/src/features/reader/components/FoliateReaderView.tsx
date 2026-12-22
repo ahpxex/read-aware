@@ -1799,6 +1799,13 @@ export function FoliateReaderView({
       .find((content) => content.index === index)
       ?.overlayer?.hitTest({ x: event.clientX, y: event.clientY });
     if (hit && hit[0]) {
+      // The click a drag over marked words ends with, or the one that lets a
+      // selection go, is the selection's. The engine reports the same click as
+      // `show-annotation` next, which takes the suppression with it.
+      if (suppressContentClickRef.current) {
+        cancelPendingShellOpen();
+        return;
+      }
       // hitTest 回的是绘制的 value（CFI），不是 overlayKey —— 与静息句的
       // cfiRange 相等即命中导航 wash：在点击处开合句级动作菜单（用户标注的
       // 命中仍走 show-annotation 的重着色菜单，互不相扰）。触屏点按即前进时
@@ -2190,6 +2197,10 @@ export function FoliateReaderView({
   // Tapping a mark anchors the recolor/remove menu over it; tapping a note
   // marker opens that note for reading/editing.
   const showAnnotation = useEffectEvent((detail: FoliateShowAnnotationDetail) => {
+    if (suppressContentClickRef.current) {
+      suppressContentClickRef.current = false;
+      return;
+    }
     const range = detail.range;
     const mapping = measureSectionToRoot(range?.startContainer?.ownerDocument, readerRootRef.current);
     const rects =

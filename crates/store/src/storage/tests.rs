@@ -1620,46 +1620,25 @@ fn reading_time_genesis_tops_up_around_events_already_in_the_log() {
         ],
     )
     .unwrap();
-    // ...while the projection accumulated far more that never got logged.
-    conn.execute(
-        "UPDATE reading_time_daily SET ms = 3600000 WHERE book_id='b1'",
-        [],
+    // ...while the projection accumulated far more that never got logged, half
+    // of it in another hour.
+    conn.execute_batch(
+        "UPDATE reading_time_daily SET ms = 3600000 WHERE book_id='b1';
+         UPDATE reading_time_totals SET total_ms = 3600000 WHERE book_id='b1';
+         UPDATE reading_time_hourly SET ms = 1800000 WHERE book_id='b1';
+         INSERT INTO reading_time_hourly (book_id, local_hour, ms) VALUES ('b1', 21, 1800000);",
     )
     .unwrap();
-    conn.execute(
-        "UPDATE reading_time_hourly SET ms = 3600000 WHERE book_id='b1'",
-        [],
-    )
-    .unwrap();
-    conn.execute(
-        "UPDATE reading_time_totals SET total_ms = 3600000 WHERE book_id='b1'",
-        [],
-    )
-    .unwrap();
+    let before = reading_time_rows(&conn);
 
     let synthesized = reading_time_genesis_inner(&mut conn).unwrap();
     assert!(synthesized > 0);
 
-    // Replaying everything must land on the projection's value — not on
-    // 3_600_000 + 600_000, which is what synthesizing the full amount on top of
-    // the already-logged tick would produce.
-    let tx = conn.transaction().unwrap();
-    replay_into(&tx).unwrap();
-    tx.commit().unwrap();
-    assert_eq!(
-        scalar::<i64>(
-            &conn,
-            "SELECT ms FROM reading_time_daily WHERE book_id='b1'"
-        ),
-        3_600_000
-    );
-    assert_eq!(
-        scalar::<i64>(
-            &conn,
-            "SELECT total_ms FROM reading_time_totals WHERE book_id='b1'"
-        ),
-        3_600_000
-    );
+    // Replaying everything must land on the projection's values, hour by hour,
+    // not on 3_600_000 + 600_000, which is what synthesizing the full amount on
+    // top of the already-logged tick would produce.
+    rebuild_projections_inner(&mut conn).unwrap();
+    assert_eq!(reading_time_rows(&conn), before);
 }
 
 /// The three reading-time tables, as `(book, …)` rows in key order.

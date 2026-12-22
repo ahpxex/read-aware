@@ -22,6 +22,13 @@ function fixture(deadline = 1000) {
   return { controller, feedback };
 }
 
+test("a mode nobody turned on starts off, in books with a mode and without one", () => {
+  const controller = new ReadingModeController();
+  expect(controller.snapshot()).toMatchObject({ status: "unavailable", requestedActive: false });
+  controller.environment(descriptor, true);
+  expect(controller.snapshot()).toMatchObject({ requestedActive: false, availableModes: [{ key: descriptor.key }] });
+});
+
 test("only the latest durable preference can change mode after configuration writes settle", async () => {
   const { controller } = fixture();
   controller.requireDurability();

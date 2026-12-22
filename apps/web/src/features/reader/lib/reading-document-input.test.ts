@@ -123,6 +123,23 @@ test("exact focus events and their changed selection keep the caller; nested foc
   }
 });
 
+test("a program's focus is its own once: focusing the same element again by hand is the reader's", () => {
+  const f = fixture(),
+    origin = actor();
+  const focused: object[] = [];
+  f.doc.addEventListener("focusin", (event) => focused.push(readingInputContext(event)), true);
+  try {
+    focusWithReadingSource(f.a, origin);
+    f.a.blur();
+    f.a.focus();
+    expect(
+      focused.map((context) => actorCause(readingRenderActor(context))?.root === actorCause(origin)?.root),
+    ).toEqual([true, false]);
+  } finally {
+    f.dom.window.close();
+  }
+});
+
 test("focus-caused scroll feedback matches the actual offset and is invalidated by independent input", () => {
   const f = fixture(),
     origin = actor();

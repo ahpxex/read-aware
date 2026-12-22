@@ -292,7 +292,13 @@ export const MarkedReplies: Story = {
           "Goals set the direction, but **systems** decide the outcome: the daily processes you repeat are what you actually fall back on under pressure.",
         createdAt: askedAt,
       },
-      { id: "u2", role: "user", content: "Is that true for teams too?", attachments: [markedPassage], createdAt: askedAt },
+      {
+        id: "u2",
+        role: "user",
+        content: "Is that true for teams too?",
+        attachments: [markedPassage],
+        createdAt: askedAt,
+      },
       {
         id: "a2",
         role: "assistant",

@@ -44,8 +44,14 @@ export function Markdown({
     () => (marks?.length ? [...replyRehypePlugins, [rehypeAnswerMarks, { marks }]] : replyRehypePlugins),
     [marks],
   );
+  // Streamdown keeps each block (a paragraph, a list item) for as long as its
+  // place in the source stays put, whatever plugins change around it: a mark
+  // added to words already shown would never be drawn. The marks are part of
+  // the rendering's identity, so a change to them renders the text anew.
+  const marking = marks?.map((mark) => `${mark.id}:${mark.color}`).join(",") ?? "";
   return (
     <Streamdown
+      key={marking}
       mode={settled ? "static" : "streaming"}
       controls={false}
       lineNumbers={false}

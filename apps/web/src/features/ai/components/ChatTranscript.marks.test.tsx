@@ -98,3 +98,33 @@ test("words of a reply can be marked, a mark can be removed, and a follow-up doe
     },
   ]);
 });
+
+test("a mark that arrives after the reply is shown is drawn, and one removed goes", async () => {
+  const props = {
+    messages: transcript,
+    isLoading: false,
+    isStreaming: false,
+    streamingParts: [],
+    status: null,
+    onMark: () => {},
+    onUnmark: () => {},
+  };
+  await dom.render(
+    <ToastProvider>
+      <ChatTranscript {...props} marks={new Map()} />
+    </ToastProvider>,
+  );
+  expect((await dom.screen.findByText(/Walden Pond was near Concord/)).tagName).not.toBe("MARK");
+  await dom.render(
+    <ToastProvider>
+      <ChatTranscript {...props} marks={new Map([["a2", [markOnPond]]])} />
+    </ToastProvider>,
+  );
+  expect((await dom.screen.findByText("Walden Pond")).tagName).toBe("MARK");
+  await dom.render(
+    <ToastProvider>
+      <ChatTranscript {...props} marks={new Map()} />
+    </ToastProvider>,
+  );
+  expect(dom.screen.queryByText("Walden Pond")).toBeNull();
+});

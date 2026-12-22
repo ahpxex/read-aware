@@ -303,6 +303,60 @@ describe("the agent, with a model connected", () => {
     await expect(chat.getByText("Kent Beck's grandmother.")).toHaveCount(0);
   });
 
+  test("answers to words of a reply in the thread of the passage that reply was about", async () => {
+    const passage = "“If it stinks, change it.”";
+    const question = "Which grandmother?";
+    const asks = turn(isCompanion, question);
+    model.respond(asks, { text: "Kent Beck's own." });
+    const chat = app.getByRole("region", { name: "AI chat" });
+    const message = chat.getByRole("textbox", { name: "Message" });
+    const reply = chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." });
+
+    // A loose drag takes the whole words, as it does in the book. The words go
+    // into the composer with the passage their reply was about, ready to type.
+    await reply.selectText({ text: "randma Bec" });
+    await chat.getByRole("button", { name: "Reply to this" }).click();
+    await expect(chat.getByRole("button", { name: "Remove quote" })).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Remove passage" })).toBeVisible();
+    await expect(message).toBeFocused();
+    await message.fill(question);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat.getByRole("paragraph").filter({ hasText: "Kent Beck's own." })).toBeVisible();
+    const asked = lastUserText(model.requests.filter(asks).at(-1) as ChatRequest);
+    assert(asked).toContain(passage);
+    assert(asked).toContain("> Grandma Beck\n");
+    // The quote went with the message, which shows it; the passage stays.
+    await expect(chat.getByRole("button", { name: "Remove quote" })).toHaveCount(0);
+    await expect(chat.getByRole("button", { name: "Grandma Beck", exact: true })).toBeVisible();
+    await chat.getByRole("button", { name: "Remove passage" }).click();
+
+    // Marked words can be underlined instead, and take another color.
+    const mark = chat.locator("mark").filter({ hasText: "child-rearing" });
+    await reply.selectText({ text: "child-rearing" });
+    await chat.getByRole("button", { name: "Underline" }).click();
+    await expect(chat.locator('mark[data-style="underline"]').filter({ hasText: "child-rearing" })).toBeVisible();
+    await mark.click();
+    await chat.getByRole("button", { name: "Recolor green" }).click();
+    await expect(chat.locator('mark[data-style="underline"][data-color="green"]')).toHaveCount(1);
+    await expect(chat.locator("mark")).toHaveCount(1);
+
+    // It joined the passage's note, under the words it answers to.
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    await bookPage(app)
+      .getByText(/^“If it stinks, change it\.”/)
+      .selectText({ text: passage });
+    const card = app.getByRole("group", { name: "Notes on this passage" });
+    await expect(card.getByText(question)).toBeVisible();
+    await expect(card.getByText("Grandma Beck", { exact: true })).toBeVisible();
+    await card.getByRole("button", { name: "Delete question" }).nth(1).click();
+    await expect(card.getByText(question)).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(chat.getByText("Who said this?")).toBeVisible();
+  });
+
   test("keeps the book's conversation with the book", async () => {
     const chat = app.getByRole("region", { name: "AI chat" });
     await chat.getByRole("button", { name: "Close chat" }).click();
@@ -424,7 +478,7 @@ describe("the agent, with a model connected", () => {
 
     // Pressing a mark on an answer offers to take it back.
     await chat.locator("mark").filter({ hasText: "child-rearing" }).click();
-    await chat.getByRole("button", { name: "Remove highlight" }).click();
+    await chat.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(chat.locator("mark")).toHaveCount(0);
   });
 

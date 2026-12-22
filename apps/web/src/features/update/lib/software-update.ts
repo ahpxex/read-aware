@@ -1,5 +1,5 @@
 import { isAndroid, isMobileOS, isTauri } from "@/platform/environment";
-import { isDevBundle } from "@/platform/app-identity";
+import { isInternalBundle } from "@/platform/app-identity";
 import { betaManifestUrl } from "@/platform/update-channel";
 import { getUpdateChannel } from "@/platform/update-channel";
 import { invoke } from "@/platform/ipc";
@@ -56,7 +56,7 @@ export async function invokeWithTimeout<T>(
 let desktopUpdateReady = false;
 
 export function canUseSoftwareUpdater(): boolean {
-  return !import.meta.env.DEV && !isDevBundle() && isTauri() && (isAndroid() || !isMobileOS());
+  return !import.meta.env.DEV && !isInternalBundle() && isTauri() && (isAndroid() || !isMobileOS());
 }
 
 export async function readCurrentAppVersion(): Promise<string | null> {

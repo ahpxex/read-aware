@@ -129,6 +129,15 @@ test("without env overrides only a dev-identified bundle falls back to the local
   });
 });
 
+test("an end-to-end build follows its own relay and never the production one", async () => {
+  const relay = "http://127.0.0.1:8796";
+  const api = await runtime(await bundle({ relay }), "tauri://localhost", "ReadAware E2E");
+  expect(api.defaultRelayUrl()).toBe(relay);
+  expect(api.resolveRelayUrl(JSON.stringify(productionRelay))).toBe(relay);
+  const bare = await runtime(await bundle(), "tauri://localhost", "ReadAware E2E");
+  expect(bare.defaultRelayUrl()).toBe(localRelay);
+});
+
 test("dev server keeps local defaults and follows a LAN host without using Tauri's synthetic host", async () => {
   const code = await bundle({ development: true, relay: localRelay, site: localSite });
   for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173", "http://tauri.localhost"]) {
@@ -197,6 +206,8 @@ test("the standard desktop dev entry selects a separate identity and protocol", 
   // The end-to-end build is a third identity that never updates itself.
   const e2e = json("../desktop/src-tauri/tauri.e2e.conf.json");
   expect(e2e.identifier).toBe("com.readaware.app.e2e");
+  // What isE2EProductName recognizes at runtime.
+  expect(e2e.productName).toBe("ReadAware E2E");
   expect([prod.identifier, dev.identifier]).not.toContain(e2e.identifier);
   expect(e2e.plugins["deep-link"].desktop.schemes).toEqual(["readaware-e2e"]);
   expect(e2e.plugins.updater.endpoints).toEqual([]);

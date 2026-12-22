@@ -1,4 +1,4 @@
-import { isDevBundle } from "../app-identity";
+import { isInternalBundle } from "../app-identity";
 
 // Separate URL selection from scheduler startup so it can be checked against
 // real Vite output without starting sync or loading device data.
@@ -24,13 +24,13 @@ function developmentRelay(value: string): string {
  * baked by the dev server. The KV override is DATA, so "Delete all data"
  * rightly wipes it — which used to silently re-point a dev install at
  * production mid-test. Env-var fallback survives any wipe, but is only used
- * by the dev server or a runtime-identified ReadAware Dev bundle.
+ * by the dev server or a bundle identified at runtime as ReadAware Dev or E2E.
  */
 export function defaultRelayUrl(): string {
   // Bun can preload .env.development before Vite selects production mode,
   // especially through the Windows build scripts. The absence of an explicit
   // CI override does not mean this variable is absent from a release bundle.
-  if (!import.meta.env.DEV && !isDevBundle()) return DEFAULT_RELAY_URL;
+  if (!import.meta.env.DEV && !isInternalBundle()) return DEFAULT_RELAY_URL;
 
   const configured = import.meta.env.VITE_READAWARE_RELAY_URL as string | undefined;
   const dev = configured && !isProductionRelay(configured) ? configured : DEV_BUNDLE_RELAY_URL;
@@ -59,7 +59,7 @@ export function defaultRelayUrl(): string {
   return dev;
 }
 
-/** Retain local/LAN overrides, but a dev install must never select production. */
+/** Retain local/LAN overrides, but a dev or e2e install must never select production. */
 export function resolveRelayUrl(rawOverride: string | null): string {
   let selected = defaultRelayUrl();
   if (rawOverride) {
@@ -70,7 +70,7 @@ export function resolveRelayUrl(rawOverride: string | null): string {
       selected = rawOverride;
     }
   }
-  if ((import.meta.env.DEV || isDevBundle()) && isProductionRelay(selected)) {
+  if ((import.meta.env.DEV || isInternalBundle()) && isProductionRelay(selected)) {
     return defaultRelayUrl();
   }
   return selected;

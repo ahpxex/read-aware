@@ -13,6 +13,15 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+/**
+ * True on a page Understudy runs as an isolated instance (the desktop e2e
+ * tests), where it defines `window.__understudyStandIns`. Only the seams those
+ * tests need may depend on it; release builds never contain Understudy.
+ */
+export function isIsolatedInstance(): boolean {
+  return Boolean((globalThis as { __understudyStandIns?: unknown }).__understudyStandIns);
+}
+
 /** True when the host OS is Android. */
 export function isAndroid(): boolean {
   if (typeof navigator === "undefined") return false;

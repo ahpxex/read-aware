@@ -181,7 +181,8 @@ export class LocalRelay {
   /** Stops the Worker and removes its state. */
   async stop(): Promise<void> {
     await this.halt();
-    rmSync(this.root, { recursive: true, force: true });
+    // Windows lets go of a killed process's files a moment after it exits.
+    rmSync(this.root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   }
 }
 

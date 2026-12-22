@@ -3,9 +3,11 @@
  * now there (WebDAV syncs only when asked), and connecting a device to a
  * server, directly or through a lane of the fault proxy.
  */
-import { type App, expect, type Locator } from "@ahpx/understudy";
+import { join } from "node:path";
+import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { REPO_ROOT } from "./readaware";
 import { PASSPHRASE, SYNCED, syncNow as syncThrough, syncStatus } from "./sync";
-import { closeSettings, openSettings } from "./ui";
+import { closeSettings, installPluginFolder, openSettings } from "./ui";
 
 export const USERNAME = "reader";
 export const PASSWORD = "app-password";
@@ -18,6 +20,15 @@ export async function openWebdavSettings(app: App): Promise<Locator> {
   await settings.getByRole("button", { name: /^WebDAV Sync/ }).click();
   await expect(settings.getByRole("heading", { name: "WebDAV Sync", level: 1 })).toBeVisible();
   return settings;
+}
+
+/** The plugin as `prepare` builds it. The marketplace distributes it; the app does not embed it. */
+const WEBDAV_SYNC = join(REPO_ROOT, "plugins/webdav-sync/dist");
+
+/** Installs the WebDAV Sync plugin on a device that does not have it. */
+export async function installWebdav(app: LaunchedApp): Promise<void> {
+  await installPluginFolder(app, WEBDAV_SYNC, "WebDAV Sync");
+  await closeSettings(app);
 }
 
 /** Syncs through WebDAV until nothing waits to send; it syncs only when asked to. */

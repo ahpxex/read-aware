@@ -1,7 +1,7 @@
 // First import, always: fills ES2023/ES2024 built-ins that older WebViews lack
 // before any module — ours or a dependency's — can evaluate against them.
 import { installedPolyfills } from "./platform/polyfills";
-import { applyPlatformAttributes, disableNativeContextMenu } from "./platform/environment";
+import { applyPlatformAttributes, disableNativeContextMenu, isIsolatedInstance } from "./platform/environment";
 import { syncAndroidSafeArea } from "./platform/safe-area";
 import { recoverPluginUpdates } from "./platform/plugin-update-recovery";
 import { hydrateLocalStore } from "./platform/local-store";
@@ -88,6 +88,9 @@ void (async () => {
   // is already translated.
   await initI18n(detectInitialLocale(getGeneralSettings().language));
   log.info("i18n ready");
+
+  // The desktop e2e tests' own way in, before the app reports itself ready.
+  if (isIsolatedInstance()) (await import("./platform/test-seams")).publishTestSeams();
 
   const { mountApp } = await import("./app-mount");
   mountApp();

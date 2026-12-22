@@ -11,12 +11,12 @@ import {
   bookIds,
   commit,
   type Device,
-  type DomainDraft,
   expectConverged,
   FaultyRelay,
   type LibraryState,
   libraryState,
 } from "../faulty-sync";
+import type { DomainDraft } from "../seams";
 import { BOOKS, coverOf, goTo } from "../ui";
 
 /** Takes the devices off the network while `act` runs, then lets each sync once. */

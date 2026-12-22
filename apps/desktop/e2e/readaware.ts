@@ -1,6 +1,6 @@
 /**
- * ReadAware's harness for Understudy: how to build the e2e app, serve its
- * frontend, seed a profile with books and tell when the app is ready.
+ * ReadAware's harness for Understudy: how to build the e2e app with its
+ * frontend inside, seed a profile with books and tell when the app is ready.
  * `understudy.config.ts` hands these to the runner and the CLI; test files
  * launch through `launchReadAware`.
  *
@@ -32,7 +32,7 @@ const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
 
 /**
  * Where the e2e frontend finds the first-party sync relay: `LocalRelay`
- * (local-relay.ts) listens here, beside the frontend's own fixed port.
+ * (local-relay.ts) listens here.
  */
 export const E2E_RELAY_ORIGIN = "http://127.0.0.1:8796";
 
@@ -61,11 +61,33 @@ export async function stopTree(child: Bun.Subprocess): Promise<void> {
   await child.exited;
 }
 
-/** Builds the plugins, the reader engine and both binaries, and serves a warmed-up frontend. */
-export async function prepare(log: (line: string) => void = () => {}): Promise<Prepared> {
-  log("Building the bundled plugins and the reader engine…");
+/** Where tauri.e2e.conf.json takes the frontend from: apart from apps/web/dist, which release builds embed. */
+const FRONTEND_DIST = join(REPO_ROOT, "target/e2e-frontend/dist");
+
+/**
+ * Builds the plugins, the reader engine and the frontend as a release bundles
+ * them, for the e2e identity to embed, with its relay at `E2E_RELAY_ORIGIN`.
+ */
+export async function buildFrontend(): Promise<void> {
   await run([process.execPath, "run", "--filter", "@read-aware/desktop", "prepare:plugins"], REPO_ROOT);
   await run([process.execPath, "scripts/build-foliate.ts"], WEB);
+  // The relay takes precedence over apps/web/.env.development, which Bun may
+  // load and which points at the relay of `bun run dev`.
+  await run([packageBin(WEB, "vite"), "build", `--outDir=${FRONTEND_DIST}`, "--emptyOutDir"], WEB, {
+    VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN,
+  });
+}
+
+/**
+ * Builds the app the tests drive and `ra`. The frontend and the built-in
+ * plugins are inside the binary (`tauri/custom-protocol`), as in a release:
+ * the tests run the bundled code under the shipped Content-Security-Policy,
+ * an instance loads it at once instead of module by module from a dev server,
+ * and runs in two checkouts never meet on a port.
+ */
+export async function prepare(log: (line: string) => void = () => {}): Promise<Prepared> {
+  log("Building the bundled plugins, the reader engine and the frontend…");
+  await buildFrontend();
   log(`Building the desktop app and \`ra\` (cargo profile ${PROFILE})…`);
   await run(
     [
@@ -78,7 +100,7 @@ export async function prepare(log: (line: string) => void = () => {}): Promise<P
       "-p",
       "read-aware-cli",
       "--features",
-      "read-aware-desktop/understudy",
+      "read-aware-desktop/understudy,tauri/custom-protocol",
     ],
     REPO_ROOT,
     {
@@ -87,14 +109,7 @@ export async function prepare(log: (line: string) => void = () => {}): Promise<P
       TAURI_CONFIG: readFileSync(E2E_CONFIG, "utf8"),
     },
   );
-  const served = await serveFrontend(log);
-  try {
-    await warmFrontend(frontendOrigin(), log);
-  } catch (error) {
-    await served.stop?.();
-    throw error;
-  }
-  return served;
+  return {};
 }
 
 let preparing: Promise<Prepared> | undefined;
@@ -177,183 +192,6 @@ export const frontendMounted: ReadyCheck = async (app, timeout) => {
     { timeout, interval: 25 },
   );
 };
-
-function frontendOrigin(): string {
-  const config = JSON.parse(readFileSync(E2E_CONFIG, "utf8")) as { build: { devUrl: string } };
-  return new URL(config.build.devUrl).origin;
-}
-
-/** The response header in which an e2e frontend names its checkout (apps/web/vite.config.ts). */
-const CHECKOUT_HEADER = "x-readaware-checkout";
-
-/** How long a run waits for another checkout's run to free the fixed frontend port. */
-const FOREIGN_FRONTEND_PATIENCE_MS = 10 * 60_000;
-
-/** Whose frontend answers on `origin`: this checkout's, another one's, or nobody's. */
-async function frontendOn(origin: string): Promise<{ checkout: string | null; ours: boolean } | null> {
-  try {
-    const response = await fetch(origin, { signal: AbortSignal.timeout(2_000) });
-    if (!response.ok || !(await response.text()).includes("ra-splash")) return null;
-    const header = response.headers.get(CHECKOUT_HEADER);
-    const checkout = header === null ? null : decodeURI(header);
-    return { checkout, ours: checkout === REPO_ROOT };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Waits until no other checkout serves its frontend on the port the e2e app
- * loads. The port is compiled into the app, so two checkouts cannot be tested
- * at once, and using the server that is there would test the other one's code
- * under this one's name.
- */
-async function awaitForeignFrontend(origin: string, log: (line: string) => void): Promise<void> {
-  const deadline = Date.now() + FOREIGN_FRONTEND_PATIENCE_MS;
-  for (let announced = false; ; announced = true) {
-    const served = await frontendOn(origin);
-    if (!served || served.ours) return;
-    const owner = served.checkout ?? "an unknown checkout";
-    if (Date.now() > deadline) {
-      throw new Error(`${origin} still serves the frontend of ${owner}; stop that run and try again.`);
-    }
-    if (!announced) log(`Waiting for the end-to-end run of ${owner} to free ${origin}…`);
-    await Bun.sleep(1_000);
-  }
-}
-
-/**
- * Serves apps/web on the e2e dev URL unless this checkout already does. The
- * result stops the server only if this process started it.
- */
-async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
-  const origin = frontendOrigin();
-  await awaitForeignFrontend(origin, log);
-  if (await frontendOn(origin)) return {};
-  log(`Serving the frontend on ${origin}…`);
-  const child = Bun.spawn([packageBin(WEB, "vite"), "dev", "--port", new URL(origin).port, "--strictPort"], {
-    cwd: WEB,
-    // The relay takes precedence over apps/web/.env.development, which points
-    // at the relay of `bun run dev`.
-    env: { ...process.env, VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN, READAWARE_E2E_CHECKOUT: REPO_ROOT },
-    stdout: "ignore",
-    stderr: "pipe",
-  });
-  const stderr = new Response(child.stderr).text();
-  process.once("exit", () => child.kill());
-  const deadline = Date.now() + 60_000;
-  while (!(await frontendOn(origin))?.ours) {
-    if (child.exitCode !== null) {
-      // Another run took the port first: wait for its turn to end, or use it
-      // when it serves this checkout too.
-      if (await frontendOn(origin)) return serveFrontend(log);
-      throw new Error(`The frontend server exited (${child.exitCode}):\n${await stderr}`);
-    }
-    if (Date.now() > deadline) {
-      await stopTree(child);
-      throw new Error(`The frontend did not start on ${origin}:\n${await stderr}`);
-    }
-    await Bun.sleep(100);
-  }
-  return { stop: () => stopTree(child) };
-}
-
-/** Passes over the module graph before `warmFrontend` gives up on it settling. */
-const WARM_UP_PASSES = 5;
-
-/**
- * Has the dev server compile the app's whole module graph (the entry, every
- * static and dynamic import, lazily loaded sections included) before any
- * instance opens it, and repeats until a pass finds the same pre-bundled
- * dependencies as the one before.
- *
- * Vite compiles a module when it is first requested and pre-bundles a
- * dependency when it first sees it imported, reloading the open pages when
- * that changes the bundle. Left to the instances, a cold server (a fresh CI
- * runner) does that work while the first few apps start at once: on CI their
- * plugins' activation timed out and Settings took longer than a test waits.
- * Done here, no page is open yet, and every instance gets a ready frontend.
- */
-async function warmFrontend(origin: string, log: (line: string) => void): Promise<void> {
-  log("Warming up the frontend…");
-  let previous: string | undefined;
-  for (let pass = 0; pass < WARM_UP_PASSES; pass++) {
-    const urls = await crawlModules(origin);
-    const dependencies = [...urls]
-      .filter((url) => url.startsWith("/node_modules/.vite/"))
-      .sort()
-      .join("\n");
-    if (dependencies === previous) {
-      log(`Warmed up ${urls.size} modules in ${pass + 1} passes.`);
-      return;
-    }
-    previous = dependencies;
-  }
-  throw new Error(`The frontend's pre-bundled dependencies still changed after ${WARM_UP_PASSES} passes.`);
-}
-
-/**
- * What a page or module served by the dev server loads: imports and
- * re-exports, dynamic imports, module workers and other files it addresses
- * relative to itself (`new URL("…", import.meta.url)`), and page scripts.
- */
-const REFERENCES = [
-  /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
-  /\bimport\s*["']([^"']+)["']/g,
-  /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
-  /\bnew\s+URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g,
-  /<script\b[^>]*\bsrc="([^"]+)"/g,
-];
-
-/** Requests the page and every module it reaches; returns the paths requested. */
-async function crawlModules(origin: string): Promise<Set<string>> {
-  const seen = new Set<string>(["/"]);
-  const queue = ["/"];
-  const visit = async (path: string) => {
-    const url = new URL(path, origin);
-    const response = await fetch(url);
-    // A failed module fails the app the same way when it loads it; the
-    // crawl only warms what loads.
-    if (!response.ok) return;
-    const type = response.headers.get("content-type") ?? "";
-    if (!/javascript|html/.test(type)) return;
-    const text = await response.text();
-    for (const pattern of REFERENCES) {
-      for (const [, specifier] of text.matchAll(pattern)) {
-        if (!specifier) continue;
-        // Bare specifiers never reach the browser; the dev server rewrites them.
-        if (!/^(?:\.{0,2}\/)/.test(specifier) || specifier.startsWith("//")) continue;
-        const target = new URL(specifier, url);
-        const reached = target.pathname + target.search;
-        if (target.origin !== url.origin || seen.has(reached)) continue;
-        seen.add(reached);
-        queue.push(reached);
-      }
-    }
-  };
-  // A few requests at a time, as a page loading its modules makes them. A
-  // worker stops once nothing is queued and no request that could queue more
-  // is still running.
-  let running = 0;
-  const workers = Array.from({ length: 8 }, async () => {
-    for (;;) {
-      const path = queue.shift();
-      if (path === undefined) {
-        if (running === 0) return;
-        await Bun.sleep(10);
-        continue;
-      }
-      running++;
-      try {
-        await visit(path);
-      } finally {
-        running--;
-      }
-    }
-  });
-  await Promise.all(workers);
-  return seen;
-}
 
 export async function run(command: string[], cwd: string, env: Record<string, string> = {}): Promise<void> {
   const child = Bun.spawn(command, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });

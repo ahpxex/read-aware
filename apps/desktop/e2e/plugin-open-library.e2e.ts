@@ -8,7 +8,7 @@ import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { FakeWeb } from "./fake-web";
 import { png } from "./images";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeDetails, coverOf, openDetails } from "./ui";
+import { BOOKS, closeDetails, coverOf, openDetails, STORED_COVER } from "./ui";
 
 describe("the Open Library plugin", () => {
   let app: LaunchedApp;
@@ -78,7 +78,7 @@ describe("the Open Library plugin", () => {
     await closeDetails(app);
 
     // A book without a cover of its own shows the catalogue's at once.
-    await expect(shelfCover).toHaveAttribute("src", /^rablob:\/\/localhost\/cover\//);
+    await expect(shelfCover).toHaveAttribute("src", STORED_COVER);
     const width = await shelfCover.evaluate(async (image) => {
       await (image as HTMLImageElement).decode();
       return (image as HTMLImageElement).naturalWidth;

@@ -61,11 +61,10 @@ pub(super) enum BundledRoot {
     Extracted(PathBuf),
     /// Dev checkout: `<plugins>/<id>/dist/…`, served live so a rebuilt
     /// plugin is picked up on the next request without restarting the app.
-    /// Only a development build serving its frontend (Tauri's `dev`, which
-    /// the e2e build is too) reads the checkout. The test runtime is a debug
-    /// build with an embedded frontend that plugin authors run elsewhere, and
-    /// like a release it ships exactly the embedded set, even on the machine
-    /// that built it.
+    /// Only a development build serving its frontend (Tauri's `dev`) reads
+    /// the checkout. The e2e build and the test runtime plugin authors run are
+    /// debug builds with an embedded frontend, and like a release they ship
+    /// exactly the embedded set, even on the machine that built them.
     #[cfg(all(debug_assertions, dev))]
     RepoDist(PathBuf),
 }

@@ -6,9 +6,9 @@
  *
  * It is the shipping app with Understudy compiled in (`understudy` feature),
  * so it needs debug assertions (Understudy refuses to compile without them);
- * the `test-runtime` cargo profile keeps them on an optimized build. Unlike the
- * repository's own e2e build it serves no dev frontend: the frontend and the
- * built-in plugins are embedded (`tauri/custom-protocol`), as in a release.
+ * the `test-runtime` cargo profile keeps them on an optimized build. Like the
+ * repository's own e2e build it embeds the frontend and the built-in plugins
+ * (`tauri/custom-protocol`), as a release does.
  * It runs under the e2e identity (tauri.e2e.conf.json), the only identity that
  * accepts isolated launches, and its sync relay points at the local origin the
  * e2e relay listens on, so a test never reaches the production relay.
@@ -21,7 +21,7 @@
  */
 import { mkdirSync, readFileSync, rmSync, copyFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { E2E_RELAY_ORIGIN, run } from "../e2e/readaware";
+import { buildFrontend, E2E_RELAY_ORIGIN, run } from "../e2e/readaware";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
@@ -59,8 +59,7 @@ async function main(): Promise<void> {
   const name = `ReadAware-test-runtime-${appVersion}-${platform}`;
 
   log("Building the bundled plugins, the reader engine and the frontend…");
-  // The relay URL takes precedence over any .env file Vite would read.
-  await run([process.execPath, "run", "build:frontend"], DESKTOP, { VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN });
+  await buildFrontend();
 
   log(`Building the app (cargo profile ${PROFILE}, Understudy, embedded frontend)…`);
   const identity = { READAWARE_ACCEPTANCE_IDENTITY: identifier, TAURI_CONFIG: e2eConfig };

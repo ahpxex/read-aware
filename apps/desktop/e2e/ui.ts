@@ -3,10 +3,17 @@
  * Names are the English UI's; `launchReadAware` starts the app in English.
  */
 import { join } from "node:path";
-import { type App, expect, Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, Locator } from "@ahpx/understudy";
 import { REPO_ROOT } from "./readaware";
+import { commitDrafts } from "./seams";
 
 const FIXTURES = join(REPO_ROOT, "packages/agent/fixtures");
+
+/**
+ * The address of a cover the app stores: its own scheme, which WebView2 on
+ * Windows serves as an `http` host.
+ */
+export const STORED_COVER = /^(?:rablob:\/\/|http:\/\/rablob\.)localhost\/cover\//;
 
 /** EPUB fixtures and how the shelf names them. */
 export const BOOKS = {
@@ -311,6 +318,21 @@ export async function highlight(app: App, passage: RegExp, text: string, note?: 
 }
 
 /**
+ * Installs the plugin built in `directory` through Settings, answering the
+ * folder panel, and leaves its Plugins page open.
+ */
+export async function installPluginFolder(app: LaunchedApp, directory: string, name: string): Promise<Locator> {
+  await app.standIns.queue("dialog.open", [directory]);
+  const settings = await openSettings(app, "Plugins");
+  await settings.getByRole("button", { name: "Install plugin" }).click();
+  await app.getByRole("menuitem", { name: "From folder…" }).click();
+  const consent = app.getByRole("dialog", { name: `Install ${name}?` });
+  await consent.getByRole("button", { name: "Install", exact: true }).click();
+  await expect(app.getByRole("status").filter({ hasText: `${name} installed and enabled` })).toBeVisible();
+  return settings;
+}
+
+/**
  * Stars and unstars Refactoring `count` times through the domain command, as a
  * long reading session's worth of changes (an odd count leaves it starred).
  */
@@ -318,18 +340,11 @@ export async function starRepeatedly(app: App, count: number): Promise<void> {
   const books = await app.invoke<Array<{ id: string; title: string }>>("library_load");
   const book = books.find(({ title }) => title === BOOKS.refactoring.title);
   if (!book) throw new Error("Refactoring is not on the shelf");
-  await app.evaluate(
-    async ({ module, bookId, count }) => {
-      type Events = {
-        commitDomainEvents(draft: { type: string; payload: Record<string, unknown> }): Promise<unknown>;
-      };
-      const { commitDomainEvents } = (await import(module)) as Events;
-      for (let index = 0; index < count; index++)
-        await commitDomainEvents({ type: "book.starred", payload: { bookId, starred: index % 2 === 0 } });
-    },
-    { module: "/src/platform/domain-events.ts", bookId: book.id, count },
-    { timeout: 180_000 },
-  );
+  const drafts = Array.from({ length: count }, (_, index) => ({
+    type: "book.starred",
+    payload: { bookId: book.id, starred: index % 2 === 0 },
+  }));
+  await commitDrafts(app, drafts, { timeout: 180_000 });
 }
 
 /** Whether Refactoring is starred in the app's store. */

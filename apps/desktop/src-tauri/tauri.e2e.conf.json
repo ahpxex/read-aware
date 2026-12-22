@@ -3,7 +3,7 @@
   "identifier": "com.readaware.app.e2e",
   "productName": "ReadAware E2E",
   "build": {
-    "devUrl": "http://localhost:5186"
+    "frontendDist": "../../../target/e2e-frontend/dist"
   },
   "plugins": {
     "deep-link": {

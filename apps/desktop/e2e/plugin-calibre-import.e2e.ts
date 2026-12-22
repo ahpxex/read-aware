@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { writePng } from "./images";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { BOOKS, closeDetails, closeSettings, coverOf, openDetails, openPluginPage } from "./ui";
+import { BOOKS, closeDetails, closeSettings, coverOf, openDetails, openPluginPage, STORED_COVER } from "./ui";
 
 /** The schema of a library Calibre 9.19 created; the plugin's own tests read it too. */
 const SCHEMA = join(REPO_ROOT, "plugins/calibre-import/tests/fixtures/calibre-9.19-schema.sql");
@@ -82,7 +82,7 @@ describe("the Calibre Import plugin", () => {
 
     // Calibre's title and cover, not the file's.
     const cover = coverOf(app, CALIBRE.title);
-    await expect(cover.locator("img[src]")).toHaveAttribute("src", /^rablob:\/\/localhost\/cover\//);
+    await expect(cover.locator("img[src]")).toHaveAttribute("src", STORED_COVER);
     await expect(coverOf(app, BOOKS.berger.title)).toHaveCount(0);
 
     const details = await openDetails(app, CALIBRE.title);

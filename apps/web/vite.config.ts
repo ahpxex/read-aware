@@ -78,11 +78,6 @@ export function readAwareViteConfig({ storybook: isStorybook }: { storybook: boo
       // using loopback); HMR still advertises the address devices can reach.
       host: tauriDevHost ? "0.0.0.0" : false,
       hmr: tauriDevHost ? { protocol: "ws", host: tauriDevHost, port: 5174 } : undefined,
-      // Names the checkout an end-to-end run serves, so a run in another one
-      // never tests this code by mistake (apps/desktop/e2e/readaware.ts).
-      headers: process.env.READAWARE_E2E_CHECKOUT
-        ? { "x-readaware-checkout": encodeURI(process.env.READAWARE_E2E_CHECKOUT) }
-        : undefined,
     },
   };
 }

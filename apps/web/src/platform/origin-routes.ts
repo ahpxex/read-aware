@@ -16,12 +16,13 @@
  */
 import type { fetch as nativeFetch } from "@tauri-apps/plugin-http";
 
+import { isIsolatedInstance } from "./environment";
+
 type Routes = Readonly<Record<string, string>>;
 
 function routes(): Routes | undefined {
-  const page = globalThis as { __understudyStandIns?: unknown; __readawareOriginRoutes?: unknown };
-  if (!page.__understudyStandIns) return undefined;
-  const map = page.__readawareOriginRoutes;
+  if (!isIsolatedInstance()) return undefined;
+  const map = (globalThis as { __readawareOriginRoutes?: unknown }).__readawareOriginRoutes;
   return map && typeof map === "object" ? (map as Routes) : undefined;
 }
 

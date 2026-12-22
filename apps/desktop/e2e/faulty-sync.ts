@@ -16,6 +16,7 @@ import { crashAndRelaunch } from "./crash";
 import { FaultProxy, type ProxyLane } from "./fault-proxy";
 import { freeOrigin, LocalRelay } from "./local-relay";
 import { launchReadAware, type ReadAwareLaunchOptions } from "./readaware";
+import { commitDrafts, type DomainDraft } from "./seams";
 import { type ConnectRelayOptions, connectRelayAccount, SYNCED, syncNow, syncStatus } from "./sync";
 import { closeSettings, openSettings } from "./ui";
 
@@ -228,27 +229,9 @@ export async function expectConverged(
   return states[0]!;
 }
 
-/** A change as the app's domain commits it: an event type and its payload. */
-export interface DomainDraft {
-  type: string;
-  payload: Record<string, unknown>;
-}
-
-/**
- * Commits changes on a device through the app's own domain seam, one by one,
- * as its commands do: the native side validates each as a local write, stamps
- * it and queues it for sync. A refused change throws.
- */
+/** Commits changes on a device, as its commands do (`commitDrafts`). */
 export async function commit(app: App, ...drafts: DomainDraft[]): Promise<void> {
-  await app.evaluate(
-    async ({ module, drafts }) => {
-      type Events = { commitDomainEvents(draft: { type: string; payload: Record<string, unknown> }): Promise<unknown> };
-      const { commitDomainEvents } = (await import(module)) as Events;
-      for (const draft of drafts) await commitDomainEvents(draft);
-    },
-    { module: "/src/platform/domain-events.ts", drafts },
-    { timeout: 60_000 },
-  );
+  await commitDrafts(app, drafts, { timeout: 60_000 });
 }
 
 /** The ids of the books on `app`'s shelf with this title. */

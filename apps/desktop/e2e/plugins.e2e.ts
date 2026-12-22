@@ -17,11 +17,11 @@ describe("the built-in plugins", () => {
   test("are all installed and on", async () => {
     const settings = await openSettings(app, "Plugins");
     const installed = settings.getByRole("tabpanel", { name: "Installed" });
-    // A desktop development build serves every plugin in the repository, so
-    // the marketplace's WebDAV Sync is installed here too.
-    for (const name of [...BUILT_IN_PLUGINS, "WebDAV Sync"]) {
+    for (const name of BUILT_IN_PLUGINS) {
       await expect(installed.getByRole("switch", { name: `Enable ${name}`, exact: true })).toBeChecked();
     }
+    // Nothing else comes with the app: the repository's other plugins are the marketplace's.
+    await expect(installed.getByRole("switch", { name: /^Enable / })).toHaveCount(BUILT_IN_PLUGINS.length);
     await closeSettings(app);
   });
 

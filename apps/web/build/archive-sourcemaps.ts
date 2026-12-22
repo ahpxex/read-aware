@@ -23,7 +23,7 @@ export function archiveSourcemaps(commit: string): Plugin {
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
       assetsDir = join(outDir, config.build.assetsDir);
-      archiveDir = resolve(config.root, "sourcemaps");
+      archiveDir = join(dirname(outDir), "sourcemaps");
     },
     async closeBundle() {
       await rm(archiveDir, { recursive: true, force: true });

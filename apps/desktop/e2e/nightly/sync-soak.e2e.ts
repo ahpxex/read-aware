@@ -16,15 +16,8 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { expect } from "@ahpx/understudy";
 import { type Fault, seededRandom } from "../fault-proxy";
-import {
-  bookIds,
-  commit,
-  type Device,
-  type DomainDraft,
-  expectConverged,
-  FaultyRelay,
-  libraryState,
-} from "../faulty-sync";
+import { bookIds, commit, type Device, expectConverged, FaultyRelay, libraryState } from "../faulty-sync";
+import type { DomainDraft } from "../seams";
 import { BOOKS, coverOf, escapeRegExp } from "../ui";
 
 /** The books the soak changes, as the shelf names them, in the order of their ids below. */

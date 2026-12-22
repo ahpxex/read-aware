@@ -131,14 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # One file at a time on macOS: the runner has 3 vCPUs, and with four
-          # files (up to six apps) starting at once an app took 7 s to mount
-          # and its plugins missed their 10 s activation limit.
-          - os: macos-latest
-            parallel: 1
-          - os: ubuntu-24.04
-            parallel: 2
+        os: [macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -161,9 +154,11 @@ jobs:
           key: ci-e2e
           cache-on-failure: true
       - run: bun install --frozen-lockfile
-      # Builds the plugins, the reader engine and the e2e binaries, serves the
-      # frontend, then runs every desktop suite. Each instance's profile stays
-      # behind in a known TMPDIR, so a failed run can upload its app.log.
+      # Builds the plugins, the reader engine, the frontend and the e2e
+      # binaries that embed them, then runs every desktop suite, two files at a
+      # time: a file starts up to three apps and a runner has 3 or 4 vCPUs.
+      # Each instance's profile stays behind in a known TMPDIR, so a failed run
+      # can upload its app.log.
       - name: Run the desktop end-to-end suites
         env:
           READAWARE_E2E_KEEP_PROFILES: "1"
@@ -174,7 +169,7 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             display=(dbus-run-session -- xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24")
           fi
-          "${display[@]}" bun run test:e2e --parallel=${{ matrix.parallel }}
+          "${display[@]}" bun run test:e2e --parallel=2
       - name: Keep the instances' app logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

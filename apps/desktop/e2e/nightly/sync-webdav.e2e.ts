@@ -22,7 +22,15 @@ import { bookIds, commit, Device, expectConverged } from "../faulty-sync";
 import { launchReadAware } from "../readaware";
 import { syncStatus } from "../sync";
 import { BOOKS, closeSettings, leaveReader, openBook } from "../ui";
-import { connectWebdav, NEW_PASSWORD, openWebdavSettings, PASSWORD, syncWebdav, USERNAME } from "../webdav";
+import {
+  connectWebdav,
+  installWebdav,
+  NEW_PASSWORD,
+  openWebdavSettings,
+  PASSWORD,
+  syncWebdav,
+  USERNAME,
+} from "../webdav";
 
 /** Batches of events a device writes, `events/<device>/<n>.json`. */
 const BATCH_PUT = { method: "PUT", path: /\/ReadAware\/events\/[^/]+\/\d+\.json$/ };
@@ -48,6 +56,7 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
     first = new Device("first", one!, lane);
     second = new Device("second", two!, lane);
     devices = [first, second];
+    await Promise.all([installWebdav(first.app), installWebdav(second.app)]);
     await connectWebdav(first.app, server, "fresh");
     await connectWebdav(second.app, server, "existing");
     [refactoring] = await bookIds(first.app, BOOKS.refactoring.title);

@@ -4,7 +4,15 @@ import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understu
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware } from "./readaware";
 import { storedInTheClear, SYNCED, syncIndicator, syncStatus } from "./sync";
-import { connectWebdav, NEW_PASSWORD, openWebdavSettings, PASSWORD, syncWebdav, USERNAME } from "./webdav";
+import {
+  connectWebdav,
+  installWebdav,
+  NEW_PASSWORD,
+  openWebdavSettings,
+  PASSWORD,
+  syncWebdav,
+  USERNAME,
+} from "./webdav";
 import {
   BOOKS,
   backToShelf,
@@ -49,6 +57,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
 
   beforeAll(async () => {
     [first, second] = await Promise.all([launchReadAware({ library: [BOOKS.refactoring.file] }), launchReadAware()]);
+    await Promise.all([installWebdav(first), installWebdav(second)]);
   });
   afterAll(async () => {
     await Promise.all([first?.close(), second?.close()]);

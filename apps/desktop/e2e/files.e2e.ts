@@ -10,7 +10,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { BOOKS, closeDetails, closeSettings, coverOf, openDetails, openSettings } from "./ui";
+import { writeSettingInBackground } from "./seams";
+import {
+  BOOKS,
+  closeDetails,
+  closeSettings,
+  coverOf,
+  installPluginFolder,
+  openDetails,
+  openSettings,
+  STORED_COVER,
+} from "./ui";
 
 /** An image the reader can pick as a cover. */
 const COVER_IMAGE = join(REPO_ROOT, "apps/desktop/app-icon.png");
@@ -68,7 +78,7 @@ describe("books in and out through the system's panels", () => {
     await app.standIns.queue("dialog.open", [COVER_IMAGE]);
     await details.getByRole("button", { name: "Change cover" }).click();
     await app.getByRole("menuitem", { name: "Choose an image…" }).click();
-    await expect(cover).toHaveAttribute("src", /^rablob:\/\/localhost\/cover\//);
+    await expect(cover).toHaveAttribute("src", STORED_COVER);
     const { request } = await app.standIns.waitForRequest("dialog.open");
     assert(request).toMatchObject({ multiple: false, directory: false });
     assert(request.filters?.[0]?.extensions).toContain("png");
@@ -232,14 +242,7 @@ describe("data saved and loaded through the system's panels", () => {
       }),
     );
     writeFileSync(join(plugin, "main.js"), "export default { async activate() {} };\n");
-    await app.standIns.queue("dialog.open", [plugin]);
-    const settings = await openSettings(app, "Plugins");
-    await settings.getByRole("button", { name: "Install plugin" }).click();
-    await app.getByRole("menuitem", { name: "From folder…" }).click();
-    const consent = app.getByRole("dialog", { name: "Install From Disk?" });
-    await consent.getByRole("button", { name: "Install", exact: true }).click();
-
-    await expect(app.getByRole("status").filter({ hasText: "From Disk installed and enabled" })).toBeVisible();
+    const settings = await installPluginFolder(app, plugin, "From Disk");
     await expect(settings.getByRole("switch", { name: "Enable From Disk", exact: true })).toBeChecked();
     assert((await app.standIns.waitForRequest("dialog.open")).request).toMatchObject({ directory: true });
     await closeSettings(app);
@@ -286,15 +289,7 @@ describe("a backup restored into another library", () => {
     // applies to the data it planned against, so the write waits the review
     // out instead of making the plan stale, and the reader is not told that a
     // change of theirs failed to save.
-    const background = await target.evaluate(async (module) => {
-      type Store = {
-        localKV: { setItemAfterBackup(key: string, value: string): void; getItem(key: string): string | null };
-      };
-      const { localKV } = (await import(module)) as Store;
-      localKV.setItemAfterBackup("read-aware-e2e-background", "during review");
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      return localKV.getItem("read-aware-e2e-background");
-    }, "/src/platform/local-store.ts");
+    const background = await writeSettingInBackground(target, "read-aware-e2e-background", "during review");
     assert(background).toBeNull();
     await expect(target.getByText("Change not saved")).toHaveCount(0);
 

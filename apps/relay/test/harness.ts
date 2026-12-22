@@ -346,10 +346,6 @@ export function makeRelay(
     async endSession(token: string) {
       db.query(`DELETE FROM sessions WHERE token_hash = ?1`).run(await tokenHash(token));
     },
-    /** Events an account's mailbox holds. */
-    mailboxCount(accountId: string): number {
-      return mailboxCores.get(accountId)?.count() ?? 0;
-    },
     /** Make blob puts whose key matches reject (null restores the shelf). */
     failBlobPuts(matches: ((key: string) => boolean) | null) {
       blobFaults.failPut = matches;

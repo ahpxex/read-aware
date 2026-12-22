@@ -1377,7 +1377,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   });
 
   test("backfill reports the frontier it runs to and its position after every page", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     await publisher(relay, 5);
     const fresh = fakeDevice();
     const seen: Array<{ phase: string; backfilled: number; frontier: number; cursor: number }> = [];
@@ -1408,7 +1408,7 @@ describe("checkpoints: bootstrap from a snapshot, then backfill", () => {
   });
 
   test("a checkpoint is due at exactly the first size and the interval, not one event before", async () => {
-    const relay = fakeRelay();
+    const relay = await realRelay();
     const device = fakeDevice();
     const engine = engineFor(device, relay, undefined, {
       checkpointPublish: { minEvents: 3, everyEvents: 2, retryMs: 0 },

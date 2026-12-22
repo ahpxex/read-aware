@@ -551,7 +551,7 @@ export async function realRelay(options: RealRelayOptions = {}) {
     email,
     accountId: signed.accountId,
     /** Events the account's mailbox holds. */
-    count: () => server.mailboxCount(signed.accountId),
+    count: () => server.mailboxEventRows(signed.accountId),
     /** The account's stored objects (see the harness's `shelf`). */
     shelf: server.shelf(signed.accountId),
     /** The relay ends this device's session (it expired, or another device

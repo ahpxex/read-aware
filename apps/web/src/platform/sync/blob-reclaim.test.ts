@@ -153,8 +153,6 @@ describe("relay space is reclaimed once nothing references a blob", () => {
 
   test("a device the capped feed pruned past asks again about every blob it believes held", async () => {
     const relay = await realRelay();
-    // A feed that keeps one row: the next deletion prunes the one before.
-    relay.server.capBlobDeletions(1);
     const a = await deviceHolding(relay, "userfont:abc", "device-a");
     const b = fakeDevice();
     b.controls.deviceId = "device-b";
@@ -164,8 +162,9 @@ describe("relay space is reclaimed once nothing references a blob", () => {
     await bEngine.syncOnce();
     a.device.releaseBlob("userfont:abc");
     await a.engine.syncOnce();
-    // The deletion's row is gone from the feed before B reads it: A removes
-    // another file, and the capped feed drops the older row.
+    // The deletion's row is gone from the feed before B reads it: the feed
+    // reaches its cap, A removes another file, and the older row is dropped.
+    relay.server.fillBlobDeletionFeed(relay.accountId);
     a.device.putLocalBlob("bookfile:other", new Uint8Array(40));
     a.device.reference("bookfile:other");
     await a.engine.syncOnce();

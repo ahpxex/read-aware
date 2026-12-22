@@ -400,6 +400,69 @@ test("malformed text quotes cannot move the engine before validation", async () 
   expect(moved).toBe(false);
 });
 
+test("a target that is no target, or past a field's limit, is refused; the limits themselves are accepted", async () => {
+  const f = fixture();
+  const moved: unknown[] = [];
+  f.engine.navigate = async (target) => {
+    moved.push(target);
+    return at("next");
+  };
+  const version = "sha256:fixture";
+  // What a plugin or the agent can send where a target belongs, and each field just past its bound.
+  const refused: unknown[] = [
+    null,
+    undefined,
+    "epubcfi(/6/2)",
+    7,
+    true,
+    { cfi: "" },
+    { cfi: 7 },
+    { cfi: "x".repeat(8193) },
+    { href: "" },
+    { href: "x".repeat(8193) },
+    { bookId: "" },
+    { bookId: "x".repeat(8193) },
+    { cfi: "page", contentVersion: "" },
+    { cfi: "page", contentVersion: "x".repeat(257) },
+    { sectionIndex: -1, contentVersion: version },
+    { sectionIndex: 1.5, contentVersion: version },
+    { sectionIndex: 1 },
+    { sectionIndex: 1, contentVersion: version, cfi: "page" },
+    { sectionIndex: 1, contentVersion: version, href: "a.xhtml" },
+    { sectionIndex: 1, contentVersion: version, fraction: 0.5 },
+    { sectionIndex: 1, contentVersion: version, textQuote: { exact: "needle" } },
+    { cfi: "page", contentVersion: version, textQuote: null },
+    { cfi: "page", contentVersion: version, textQuote: { exact: "x".repeat(12001) } },
+    { cfi: "page", contentVersion: version, textQuote: { exact: "needle", suffix: "x".repeat(8193) } },
+    { cfi: "page", contentVersion: version, textQuote: { exact: "needle", suffix: 7 } },
+    { fraction: -0.001 },
+    { fraction: 1.001 },
+    { fraction: Number.NaN },
+  ];
+  for (const target of refused)
+    await expect(f.runtime.navigate(target as never)).rejects.toMatchObject({ code: "reader/invalid-target" });
+  expect(moved).toEqual([]);
+
+  const accepted = [
+    { cfi: "x".repeat(8192) },
+    { href: "x".repeat(8192) },
+    { sectionIndex: 0, contentVersion: version },
+    {
+      cfi: "page",
+      contentVersion: version,
+      textQuote: { exact: "x".repeat(12000), prefix: "p".repeat(8192), suffix: "s".repeat(8192) },
+    },
+    { fraction: 0 },
+    { fraction: 1 },
+  ];
+  for (const target of accepted) await f.runtime.navigate(target);
+  expect(moved).toHaveLength(accepted.length);
+  // A version at its 256-character bound is a well-formed version of another file, not a malformed target.
+  await expect(f.runtime.navigate({ cfi: "page", contentVersion: "x".repeat(256) })).rejects.toMatchObject({
+    code: "reader/stale-location",
+  });
+});
+
 test("closing and a newer user open invalidate late results and stale engine cleanup", async () => {
   const f = fixture();
   let finish!: (location: ReadingLocation) => void;

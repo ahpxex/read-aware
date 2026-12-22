@@ -483,9 +483,21 @@ const LEGACY_PX_FONT_SIZE: Record<string, ReaderFontSize> = {
 export function normalizeFontSize(value: unknown): ReaderFontSize {
   if (typeof value === "string") {
     if ((FONT_SIZES as string[]).includes(value)) return value as ReaderFontSize;
-    if (value in LEGACY_PX_FONT_SIZE) return LEGACY_PX_FONT_SIZE[value];
+    if (Object.hasOwn(LEGACY_PX_FONT_SIZE, value)) return LEGACY_PX_FONT_SIZE[value]!;
   }
   return DEFAULT_READER_SETTINGS.fontSize;
+}
+
+/** Coerce a persisted line-spacing preset to a valid value. */
+export function normalizeLineSpacing(value: unknown): ReaderLineSpacing {
+  if (value === "compact" || value === "comfortable" || value === "relaxed") return value;
+  return DEFAULT_READER_SETTINGS.lineSpacing;
+}
+
+/** Coerce a persisted paragraph-spacing preset to a valid value. */
+export function normalizeParagraphSpacing(value: unknown): ReaderParagraphSpacing {
+  if (value === "tight" || value === "normal" || value === "loose") return value;
+  return DEFAULT_READER_SETTINGS.paragraphSpacing;
 }
 
 /** Coerce a persisted page-margin preset to a valid value. */
@@ -520,37 +532,47 @@ export function normalizeFontWeight(value: unknown): ReaderFontWeight {
   return DEFAULT_READER_SETTINGS.fontWeight;
 }
 
+/**
+ * Stored settings as the app may use them: every field a value the reader
+ * stylesheet and the controls know, whatever an older or newer build (settings
+ * roam between devices) or a damaged record left in the store. The global
+ * preferences and each book's own settings are read through this one rule.
+ */
+export function normalizeReaderPreferences(
+  stored: Partial<Record<keyof ReaderSettingsPreferences, unknown>>,
+): ReaderSettingsPreferences {
+  const languageFonts = normalizeLanguageFonts(stored.languageFonts);
+  const customTypography = normalizeCustomTypography(stored.customTypography);
+  return {
+    ...(languageFonts ? { languageFonts } : {}),
+    theme: normalizeReaderTheme(stored.theme),
+    fontFamily: normalizeFontFamily(stored.fontFamily),
+    fontSize: normalizeFontSize(stored.fontSize),
+    fontWeight: normalizeFontWeight(stored.fontWeight),
+    lineSpacing: normalizeLineSpacing(stored.lineSpacing),
+    paragraphSpacing: normalizeParagraphSpacing(stored.paragraphSpacing),
+    pageMargins: normalizePageMargins(stored.pageMargins),
+    textAlign: normalizeTextAlign(stored.textAlign),
+    textIndent: normalizeTextIndent(stored.textIndent),
+    typographyMode: normalizeTypographyMode(stored.typographyMode),
+    // Optional until custom mode is first used; junk drops the object, not
+    // the surrounding preferences.
+    ...(customTypography ? { customTypography } : {}),
+    readingMode: normalizeReadingMode(stored.readingMode) ?? DEFAULT_READER_PREFERENCES.readingMode,
+    // Absent in every store written before the split — which is exactly the
+    // migration: existing installs' PDFs adopt continuous scroll, and only
+    // an explicit later choice writes anything else.
+    fixedLayoutReadingMode:
+      normalizeReadingMode(stored.fixedLayoutReadingMode) ?? DEFAULT_READER_PREFERENCES.fixedLayoutReadingMode,
+    fixedLayoutColor: stored.fixedLayoutColor === "original" ? "original" : DEFAULT_READER_PREFERENCES.fixedLayoutColor,
+  };
+}
+
 export function getReaderPreferences(): ReaderSettingsPreferences {
   try {
     const raw = localKV.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_READER_PREFERENCES;
-    const parsed = JSON.parse(raw) as Partial<ReaderSettingsPreferences>;
-    const languageFonts = normalizeLanguageFonts(parsed.languageFonts);
-    const customTypography = normalizeCustomTypography(parsed.customTypography);
-    return {
-      ...(languageFonts ? { languageFonts } : {}),
-      theme: normalizeReaderTheme(parsed.theme),
-      fontFamily: normalizeFontFamily(parsed.fontFamily),
-      fontSize: normalizeFontSize(parsed.fontSize),
-      fontWeight: normalizeFontWeight(parsed.fontWeight),
-      lineSpacing: parsed.lineSpacing ?? DEFAULT_READER_PREFERENCES.lineSpacing,
-      paragraphSpacing: parsed.paragraphSpacing ?? DEFAULT_READER_PREFERENCES.paragraphSpacing,
-      pageMargins: normalizePageMargins(parsed.pageMargins),
-      textAlign: normalizeTextAlign(parsed.textAlign),
-      textIndent: normalizeTextIndent(parsed.textIndent),
-      typographyMode: normalizeTypographyMode(parsed.typographyMode),
-      // Optional until custom mode is first used; junk drops the object, not
-      // the surrounding preferences.
-      ...(customTypography ? { customTypography } : {}),
-      readingMode: normalizeReadingMode(parsed.readingMode) ?? DEFAULT_READER_PREFERENCES.readingMode,
-      // Absent in every store written before the split — which is exactly the
-      // migration: existing installs' PDFs adopt continuous scroll, and only
-      // an explicit later choice writes anything else.
-      fixedLayoutReadingMode:
-        normalizeReadingMode(parsed.fixedLayoutReadingMode) ?? DEFAULT_READER_PREFERENCES.fixedLayoutReadingMode,
-      fixedLayoutColor:
-        parsed.fixedLayoutColor === "original" ? "original" : DEFAULT_READER_PREFERENCES.fixedLayoutColor,
-    };
+    return normalizeReaderPreferences(JSON.parse(raw) as Partial<ReaderSettingsPreferences>);
   } catch {
     return DEFAULT_READER_PREFERENCES;
   }

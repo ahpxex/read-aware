@@ -56,14 +56,22 @@ export function getAIPreferences(): AIPreferences {
   }
 }
 
-/** Keep only supported fields when reading or saving older preferences. */
-export function normalizeAIPreferences(parsed: Partial<AIPreferences>): AIPreferences {
+/**
+ * Keep only supported fields, each a switch that is on or off, when reading or
+ * saving preferences. Two of them are the reader's privacy: anything that is
+ * not a stored switch reads as the default, never as "on" for being truthy.
+ */
+export function normalizeAIPreferences(stored: Partial<AIPreferences>): AIPreferences {
+  const toggle = (value: unknown, fallback: boolean): boolean => (typeof value === "boolean" ? value : fallback);
+  const features: Partial<Record<AIFeatureKey, unknown>> = stored.features ?? {};
   return {
-    features: { ...DEFAULT_AI_PREFERENCES.features, ...parsed.features },
-    buildMemory: parsed.buildMemory ?? DEFAULT_AI_PREFERENCES.buildMemory,
-    sendHighlightedText: parsed.sendHighlightedText ?? DEFAULT_AI_PREFERENCES.sendHighlightedText,
-    sendSurroundingContext: parsed.sendSurroundingContext ?? DEFAULT_AI_PREFERENCES.sendSurroundingContext,
-    followStreaming: parsed.followStreaming ?? DEFAULT_AI_PREFERENCES.followStreaming,
+    features: Object.fromEntries(
+      AI_FEATURE_KEYS.map((key) => [key, toggle(features[key], DEFAULT_AI_PREFERENCES.features[key])]),
+    ) as Record<AIFeatureKey, boolean>,
+    buildMemory: toggle(stored.buildMemory, DEFAULT_AI_PREFERENCES.buildMemory),
+    sendHighlightedText: toggle(stored.sendHighlightedText, DEFAULT_AI_PREFERENCES.sendHighlightedText),
+    sendSurroundingContext: toggle(stored.sendSurroundingContext, DEFAULT_AI_PREFERENCES.sendSurroundingContext),
+    followStreaming: toggle(stored.followStreaming, DEFAULT_AI_PREFERENCES.followStreaming),
   };
 }
 

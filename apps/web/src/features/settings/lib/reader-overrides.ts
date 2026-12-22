@@ -1,14 +1,4 @@
-import {
-  DEFAULT_READER_PREFERENCES,
-  normalizeCustomTypography,
-  normalizeFontFamily,
-  normalizeFontSize,
-  normalizeFontWeight,
-  normalizeReaderTheme,
-  normalizeTextIndent,
-  normalizeTypographyMode,
-  type ReaderSettingsPreferences,
-} from "./reader-settings";
+import { normalizeReaderPreferences, type ReaderSettingsPreferences } from "./reader-settings";
 
 import { localKV } from "@/platform/local-store";
 import type { DomainActor } from "@/platform/domain-actor";
@@ -36,20 +26,12 @@ export type BookReaderOverride = {
 /** Per-book overrides keyed by library book id. */
 export type ReaderOverrides = Record<string, BookReaderOverride>;
 
-function normalizeSettings(value: Partial<ReaderSettingsPreferences> | undefined): ReaderSettingsPreferences {
-  const merged = { ...DEFAULT_READER_PREFERENCES, ...value };
-  // Coerce the fields whose representation has changed so legacy overrides
-  // (named font sizes, sans/serif presets) keep resolving.
-  return {
-    ...merged,
-    theme: normalizeReaderTheme(merged.theme),
-    fontFamily: normalizeFontFamily(merged.fontFamily),
-    fontSize: normalizeFontSize(merged.fontSize),
-    fontWeight: normalizeFontWeight(merged.fontWeight),
-    textIndent: normalizeTextIndent(merged.textIndent),
-    typographyMode: normalizeTypographyMode(merged.typographyMode),
-    customTypography: normalizeCustomTypography(merged.customTypography),
-  };
+/** A book keeps a flat snapshot: the per-language font table stays global. */
+function normalizeSettings(value: unknown): ReaderSettingsPreferences {
+  const { languageFonts: _global, ...settings } = normalizeReaderPreferences(
+    value && typeof value === "object" ? (value as Partial<ReaderSettingsPreferences>) : {},
+  );
+  return settings;
 }
 
 export function getReaderOverrides(): ReaderOverrides {

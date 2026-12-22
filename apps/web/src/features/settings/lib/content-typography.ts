@@ -123,7 +123,8 @@ export function getContentTypography(): ContentTypographySettings {
     if (!raw) return DEFAULT_CONTENT_TYPOGRAPHY;
     const parsed = JSON.parse(raw) as Partial<ContentTypographySettings>;
     return {
-      followReader: parsed.followReader ?? DEFAULT_CONTENT_TYPOGRAPHY.followReader,
+      followReader:
+        typeof parsed.followReader === "boolean" ? parsed.followReader : DEFAULT_CONTENT_TYPOGRAPHY.followReader,
       fontFamily: normalizeFontFamily(parsed.fontFamily),
       fontSize: normalizeFontSize(parsed.fontSize),
       lineSpacing: normalizeLineSpacing(parsed.lineSpacing),

@@ -1,5 +1,5 @@
 import { localKV } from "@/platform/local-store";
-import type { AppLocale } from "@/i18n/config";
+import { isAppLocale, type AppLocale } from "@/i18n/config";
 import { isTimeOfDay } from "@read-aware/core";
 
 export const GENERAL_SETTINGS_KEY = "read-aware-general-settings";
@@ -62,25 +62,41 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   readingNotificationTime: "21:00",
 };
 
+type ToggleSetting = {
+  [Key in keyof GeneralSettings]: GeneralSettings[Key] extends boolean ? Key : never;
+}[keyof GeneralSettings];
+
 export function getGeneralSettings(): GeneralSettings {
   try {
     const raw = localKV.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_GENERAL_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<GeneralSettings>;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof GeneralSettings, unknown>>;
+    // A switch is only what was stored as one: the native shell reads this
+    // record too, and takes anything else as the default.
+    const toggle = (key: ToggleSetting): boolean => {
+      const value = parsed[key];
+      return typeof value === "boolean" ? value : DEFAULT_GENERAL_SETTINGS[key];
+    };
     return {
-      startView: parsed.startView ?? DEFAULT_GENERAL_SETTINGS.startView,
-      language: parsed.language ?? DEFAULT_GENERAL_SETTINGS.language,
-      crashPrompt: parsed.crashPrompt ?? DEFAULT_GENERAL_SETTINGS.crashPrompt,
-      launchAtStartup: parsed.launchAtStartup ?? DEFAULT_GENERAL_SETTINGS.launchAtStartup,
-      fileAssociations: parsed.fileAssociations ?? DEFAULT_GENERAL_SETTINGS.fileAssociations,
-      autoUpdate: parsed.autoUpdate ?? DEFAULT_GENERAL_SETTINGS.autoUpdate,
-      whatsNewDialog: parsed.whatsNewDialog ?? DEFAULT_GENERAL_SETTINGS.whatsNewDialog,
-      receiveReminders: parsed.receiveReminders ?? DEFAULT_GENERAL_SETTINGS.receiveReminders,
-      keepRunningInBackground: parsed.keepRunningInBackground ?? DEFAULT_GENERAL_SETTINGS.keepRunningInBackground,
-      readingNotifications: parsed.readingNotifications ?? DEFAULT_GENERAL_SETTINGS.readingNotifications,
-      readingDailySummary: parsed.readingDailySummary ?? DEFAULT_GENERAL_SETTINGS.readingDailySummary,
-      readingWeeklyReview: parsed.readingWeeklyReview ?? DEFAULT_GENERAL_SETTINGS.readingWeeklyReview,
-      readingIdleNudge: parsed.readingIdleNudge ?? DEFAULT_GENERAL_SETTINGS.readingIdleNudge,
+      startView:
+        parsed.startView === "shelf" || parsed.startView === "resume"
+          ? parsed.startView
+          : DEFAULT_GENERAL_SETTINGS.startView,
+      language:
+        typeof parsed.language === "string" && isAppLocale(parsed.language)
+          ? parsed.language
+          : DEFAULT_GENERAL_SETTINGS.language,
+      crashPrompt: toggle("crashPrompt"),
+      launchAtStartup: toggle("launchAtStartup"),
+      fileAssociations: toggle("fileAssociations"),
+      autoUpdate: toggle("autoUpdate"),
+      whatsNewDialog: toggle("whatsNewDialog"),
+      receiveReminders: toggle("receiveReminders"),
+      keepRunningInBackground: toggle("keepRunningInBackground"),
+      readingNotifications: toggle("readingNotifications"),
+      readingDailySummary: toggle("readingDailySummary"),
+      readingWeeklyReview: toggle("readingWeeklyReview"),
+      readingIdleNudge: toggle("readingIdleNudge"),
       readingNotificationTime: isTimeOfDay(parsed.readingNotificationTime)
         ? parsed.readingNotificationTime
         : DEFAULT_GENERAL_SETTINGS.readingNotificationTime,

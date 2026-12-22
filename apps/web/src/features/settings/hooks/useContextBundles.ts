@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import {
+  AppError,
   errorCode,
   type ContextBundleHistoryPage,
   type ContextBundleHistoryQuery,
   type ContextBundleKind,
+  type ContextBundleReadQuery,
   type ContextBundleSelector,
 } from "@read-aware/core";
 import { useTranslation } from "@/i18n";
@@ -13,8 +15,8 @@ import { createLogger } from "@/platform/logger";
 import { isMobileOS, isTauri } from "@/platform/environment";
 import { userDomain } from "@/domain";
 import { listLibraryBooks } from "@/features/library/lib/library-db";
-import { createResourceOwner } from "@/services/resources";
-import type { ResourceOwner } from "@/services/resource-owner";
+import { contextBundleFile } from "@/domain/context-bundle-export";
+import { exportTextFile } from "@/platform/export-file";
 import {
   contextBundleRecipeListsScopes,
   contextBundleScopeChoices,
@@ -41,9 +43,8 @@ export const contextBundleSettingsHost = {
     userDomain.memory.commands.context.capture(selector, signal),
   history: (query: ContextBundleHistoryQuery, signal: AbortSignal) =>
     userDomain.memory.queries.context.history(query, signal),
-  export: (query: ContextBundleSelector & { version: string }, owner: ResourceOwner, signal: AbortSignal) =>
-    userDomain.memory.queries.context.export(query, owner, signal),
-  createOwner: (): ResourceOwner => createResourceOwner(),
+  read: (query: ContextBundleReadQuery, signal: AbortSignal) => userDomain.memory.queries.context.read(query, signal),
+  saveFile: exportTextFile,
 };
 
 type ContextBundleScopeSourcesState =
@@ -79,7 +80,6 @@ export function useContextBundles() {
   const [busy, setBusy] = useState<"capture" | `save:${string}` | null>(null);
   const [revision, setRevision] = useState(0);
   const lifetime = useRef<AbortController | null>(null);
-  const owner = useRef<ResourceOwner | null>(null);
   const active = useRef(false);
   /** The current selector's history reads; replaced (and aborted) when the selector changes. */
   const historyRead = useRef<AbortController | null>(null);
@@ -89,9 +89,6 @@ export function useContextBundles() {
     lifetime.current = controller;
     return () => {
       controller.abort();
-      const retired = owner.current;
-      owner.current = null;
-      if (retired) void retired.dispose().catch((error) => log.warn("Context bundle resource cleanup failed", error));
     };
   }, [supported]);
 
@@ -243,20 +240,22 @@ export function useContextBundles() {
     run(
       `save:${version}`,
       async (signal) => {
-        const resources = owner.current ?? (owner.current = contextBundleSettingsHost.createOwner());
-        const ref = await contextBundleSettingsHost.export({ ...selector!, version }, resources, signal);
-        try {
-          const { saved } = await resources.save(ref.id, undefined, signal);
-          if (saved && !signal.aborted)
-            toast({
-              variant: "success",
-              title: t("dataSync.noticeDone"),
-              description: t("dataSync.contextBundles.saved", { name: ref.name }),
-            });
-        } finally {
-          // The sealed handle is single-use here; the saved file, if any, is already the user's copy.
-          await resources.release(ref.id).catch((error) => log.warn("Context bundle handle release failed", error));
-        }
+        // The reader's own copy of a published version, which never changes. It
+        // is read before the save panel opens, so what the app writes while the
+        // panel is up does not matter, as it does for a plugin's lease on it.
+        const bundle = await contextBundleSettingsHost.read({ ...selector!, version }, signal);
+        if (!bundle) throw new AppError("fs/not-found", "Context bundle version is not retained");
+        const { name, text } = contextBundleFile(bundle);
+        const saved = await contextBundleSettingsHost.saveFile(
+          { filename: name, content: text, mimeType: "application/json" },
+          signal,
+        );
+        if (saved && !signal.aborted)
+          toast({
+            variant: "success",
+            title: t("dataSync.noticeDone"),
+            description: t("dataSync.contextBundles.saved", { name }),
+          });
       },
       t("dataSync.contextBundles.saveFailed"),
     );

@@ -3,6 +3,7 @@ import {
   AppError,
   assertContextBundleGrants,
   contextBundleSelector,
+  errorCode,
   normalizeContextBundleHistoryQuery,
   normalizeContextBundleReadQuery,
   type ContextBundle,
@@ -46,6 +47,9 @@ export type ContextBundleAccess = {
     objectAccess?: ResourceAccess,
   ): Promise<ResourceRef>;
 };
+
+/** How many times an export proves its sources unchanged before it gives up on them holding still. */
+const SEAL_ATTEMPTS = 4;
 
 /** The public actor gate: recipe/scope selection, domain grants, current spoiler authority and a revocable export lease. */
 export function createContextBundleAccess(host: Host, actor: ContextBundleActor): ContextBundleAccess {
@@ -100,14 +104,8 @@ export function createContextBundleAccess(host: Host, actor: ContextBundleActor)
       return readable(query, combine(caller));
     },
     async export(input, owner, caller, objectAccess) {
-      let released = false;
-      let cleanup = () => objectAccess?.dispose();
-      const release = () => {
-        if (!released) {
-          released = true;
-          cleanup();
-        }
-      };
+      let delivered = false,
+        disposed = false;
       try {
         const query = normalizeContextBundleReadQuery(input);
         assertContextBundleGrants(actor.grants, query, "read");
@@ -116,40 +114,63 @@ export function createContextBundleAccess(host: Host, actor: ContextBundleActor)
           throw new AppError("plugin/object-access-denied", "Context scope is no longer authorized");
         await host.initialize();
         signal.throwIfAborted();
-        // The proof is captured before the archive read; native sealing rejects any source commit in between.
-        const sourceRevision = await host.invoke<string>("context_bundle_source_revision");
-        signal.throwIfAborted();
-        const bundle = await readable(query, signal);
-        if (bundle === null) throw new AppError("fs/not-found", "Context bundle version is not retained");
-        const revoke = new AbortController(),
-          lifetime = actor.lifetime;
-        const retire = () => revoke.abort(lifetime?.reason ?? new AppError("ui/superseded", "Actor retired"));
-        const stopObserving =
-          bundle.content.scope.kind === "book" && bundle.content.kind === "book_memory_context"
-            ? host.books.observePosition(bundle.content.scope.id, (error) => revoke.abort(error))
-            : () => {};
-        lifetime?.addEventListener("abort", retire, { once: true });
-        if (lifetime?.aborted) retire();
-        cleanup = () => {
-          lifetime?.removeEventListener("abort", retire);
-          stopObserving();
-          objectAccess?.dispose();
-        };
-        const access: ContextResourceAccess = {
-          sourceRevision,
-          signal: objectAccess ? AbortSignal.any([revoke.signal, objectAccess.signal]) : revoke.signal,
-          isAllowed: () => !revoke.signal.aborted && (!objectAccess || objectAccess.isAllowed()),
-          dispose: release,
-        };
-        const ref = await host.exportBundle(owner, bundle, access, signal);
-        if (signal.aborted) {
-          // The consumer is gone; a handle nobody holds must not wait for its expiry.
-          await owner.release(ref.id).catch(host.report);
-          throw signal.reason;
+        for (let attempt = 1; ; attempt++) {
+          // The proof is captured before the archive read; native sealing rejects any source commit in between.
+          const sourceRevision = await host.invoke<string>("context_bundle_source_revision");
+          signal.throwIfAborted();
+          const bundle = await readable(query, signal);
+          if (bundle === null) throw new AppError("fs/not-found", "Context bundle version is not retained");
+          const revoke = new AbortController(),
+            lifetime = actor.lifetime;
+          const retire = () => revoke.abort(lifetime?.reason ?? new AppError("ui/superseded", "Actor retired"));
+          const stopObserving =
+            bundle.content.scope.kind === "book" && bundle.content.kind === "book_memory_context"
+              ? host.books.observePosition(bundle.content.scope.id, (error) => revoke.abort(error))
+              : () => {};
+          lifetime?.addEventListener("abort", retire, { once: true });
+          if (lifetime?.aborted) retire();
+          let detached = false;
+          const detach = () => {
+            if (detached) return;
+            detached = true;
+            lifetime?.removeEventListener("abort", retire);
+            stopObserving();
+          };
+          const access: ContextResourceAccess = {
+            sourceRevision,
+            signal: objectAccess ? AbortSignal.any([revoke.signal, objectAccess.signal]) : revoke.signal,
+            isAllowed: () => !revoke.signal.aborted && (!objectAccess || objectAccess.isAllowed()),
+            dispose: () => {
+              detach();
+              // Before delivery the book authority is still this export's, which may seal again.
+              if (delivered && !disposed) objectAccess?.dispose();
+              disposed ||= delivered;
+            },
+          };
+          let ref: ResourceRef;
+          try {
+            ref = await host.exportBundle(owner, bundle, access, signal);
+          } catch (error) {
+            detach();
+            // A write that landed between the proof and the seal, not a revoked lease: prove it again.
+            const stale = errorCode(error) === "memory/conflict" && access.isAllowed() && !signal.aborted;
+            if (stale && attempt < SEAL_ATTEMPTS) continue;
+            throw error;
+          }
+          delivered = true;
+          // Released while it was being delivered: nobody is left to release the authority.
+          if (detached) access.dispose();
+          if (signal.aborted) {
+            // The consumer is gone; a handle nobody holds must not wait for its expiry.
+            await owner.release(ref.id).catch(host.report);
+            access.dispose();
+            throw signal.reason;
+          }
+          return ref;
         }
-        return ref;
       } catch (error) {
-        release();
+        if (!disposed) objectAccess?.dispose();
+        disposed = true;
         throw error;
       }
     },

@@ -7,7 +7,6 @@ import { AppError, createContextBundle, type ContextBundle, type ContextBundleSe
 import { initI18n } from "@/i18n";
 import { contextBundleSettingsHost, useContextBundles } from "@/features/settings/hooks/useContextBundles";
 import { ContextBundlesGroup } from "@/features/settings/sections/ContextBundlesGroup";
-import type { ResourceOwner } from "@/services/resource-owner";
 
 if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
   function environment() {
@@ -32,25 +31,8 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
       saveFailure: null as Error | null,
       historyGate: null as Promise<void> | null,
       saveGate: null as Promise<void> | null,
-      disposed: 0,
-      released: [] as string[],
     };
     const key = (selector: ContextBundleSelector) => JSON.stringify([selector.kind, selector.scope]);
-    const owner = {
-      save: async (id: string, _name: string | undefined, signal?: AbortSignal) => {
-        calls.push({ op: "save", args: id });
-        if (controls.saveGate) await controls.saveGate;
-        signal?.throwIfAborted();
-        if (controls.saveFailure) throw controls.saveFailure;
-        return { saved: controls.saveResult };
-      },
-      release: async (id: string) => {
-        controls.released.push(id);
-      },
-      dispose: async () => {
-        controls.disposed++;
-      },
-    } as unknown as ResourceOwner;
     const spies = [
       spyOn(contextBundleSettingsHost, "supported").mockImplementation(() => controls.supported),
       spyOn(contextBundleSettingsHost, "books").mockImplementation(async () => {
@@ -111,23 +93,18 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
           revision,
         };
       }),
-      spyOn(contextBundleSettingsHost, "export").mockImplementation(async (query, target, signal) => {
-        calls.push({ op: "export", args: structuredClone(query) });
-        expect(target).toBe(owner);
+      spyOn(contextBundleSettingsHost, "read").mockImplementation(async (query, signal) => {
+        calls.push({ op: "read", args: structuredClone(query) });
         signal.throwIfAborted();
-        const row = (archive.get(key(query)) ?? []).find((row) => row.version === query.version);
-        if (!row) throw new AppError("fs/not-found", "PRIVATE MISSING VERSION");
-        return {
-          id: `ref-${query.version.slice(4, 8)}`,
-          name: `${query.kind}-${query.version.slice(4)}.json`,
-          mimeType: "application/json",
-          size: 1,
-          state: "ready",
-          source: "context",
-          expiresAt: 1,
-        };
+        return (archive.get(key(query)) ?? []).find((row) => row.version === query.version) ?? null;
       }),
-      spyOn(contextBundleSettingsHost, "createOwner").mockImplementation(() => owner),
+      spyOn(contextBundleSettingsHost, "saveFile").mockImplementation(async (file, signal) => {
+        calls.push({ op: "save", args: file });
+        if (controls.saveGate) await controls.saveGate;
+        signal?.throwIfAborted();
+        if (controls.saveFailure) throw controls.saveFailure;
+        return controls.saveResult;
+      }),
     ];
     return {
       dom,
@@ -264,13 +241,12 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         gate.resolve();
         await tick();
       });
-      expect(f.controls.disposed).toBe(0);
     } finally {
       f.close();
     }
   });
 
-  test("saving exports the pinned version into one host-owned handle, releases it on every outcome and never leaks raw errors", async () => {
+  test("saving writes the pinned version as its file and never leaks raw errors", async () => {
     const f = environment();
     let flow!: ReturnType<typeof useContextBundles>;
     function Harness() {
@@ -298,13 +274,19 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.save(version);
         await tick();
       });
-      expect(f.calls.filter((call) => call.op === "export").at(-1)!.args).toEqual({
+      expect(f.calls.filter((call) => call.op === "read").at(-1)!.args).toEqual({
         kind: "user_profile_context",
         scope: { kind: "user" },
         version,
       });
-      expect(f.calls.filter((call) => call.op === "save")).toHaveLength(1);
-      expect(f.controls.released).toEqual([`ref-${version.slice(4, 8)}`]);
+      const stored = [...f.archive.values()].flat().find((row) => row.version === version);
+      expect(f.calls.filter((call) => call.op === "save").map((call) => call.args)).toEqual([
+        {
+          filename: `user_profile_context-${version.slice(4)}.json`,
+          content: `${JSON.stringify(stored)}\n`,
+          mimeType: "application/json",
+        },
+      ]);
       expect(body()).toContain(`Saved user_profile_context-${version.slice(4)}.json.`);
 
       f.controls.saveResult = false;
@@ -312,7 +294,6 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.save(version);
         await tick();
       });
-      expect(f.controls.released).toHaveLength(2);
       expect(body().match(/Saved user_profile_context/g)).toHaveLength(1);
 
       f.controls.saveFailure = new AppError("fs/permission", "PRIVATE WRITE ERROR");
@@ -320,7 +301,6 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.save(version);
         await tick();
       });
-      expect(f.controls.released).toHaveLength(3);
       expect(body()).not.toContain("PRIVATE WRITE ERROR");
       expect(body()).toContain("permission");
       f.controls.saveFailure = null;
@@ -329,7 +309,6 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.save(version);
         await tick();
       });
-      expect(f.controls.released).toHaveLength(4);
       expect(body()).not.toContain("PRIVATE UNKNOWN ERROR");
       expect(body()).toContain("Could not save the context bundle.");
       f.controls.saveFailure = null;
@@ -338,8 +317,8 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.save(`cb1:${"0".repeat(64)}`);
         await tick();
       });
-      expect(f.controls.released).toHaveLength(4);
-      expect(body()).not.toContain("PRIVATE MISSING VERSION");
+      expect(f.calls.filter((call) => call.op === "save")).toHaveLength(4);
+      expect(body()).not.toContain("not retained");
 
       const gate = Promise.withResolvers<void>();
       f.controls.saveGate = gate.promise;
@@ -357,8 +336,6 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         gate.resolve();
         await tick();
       });
-      expect(f.controls.released).toHaveLength(5);
-      expect(f.controls.disposed).toBe(1);
     } finally {
       f.close();
     }

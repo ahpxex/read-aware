@@ -1,6 +1,11 @@
-import { validateContextBundle, type ResourceRef } from "@read-aware/core";
+import { validateContextBundle, type ContextBundle, type ResourceRef } from "@read-aware/core";
 import type { ContextResourceAccess } from "../services/resource-access";
 import type { ResourceOwner } from "../services/resource-owner";
+
+/** A bundle as the file it leaves the app in, whoever asked for it. */
+export function contextBundleFile(bundle: ContextBundle): { name: string; text: string } {
+  return { name: `${bundle.content.kind}-${bundle.version.slice(4)}.json`, text: `${JSON.stringify(bundle)}\n` };
+}
 
 /** Internal transport only. The host must prove disclosure authority for this exact artifact. */
 export function exportContextBundle(
@@ -17,11 +22,8 @@ export function exportContextBundle(
   });
   return owner.importContext(
     async () => {
-      const bundle = await validated;
-      return {
-        name: `${bundle.content.kind}-${bundle.version.slice(4)}.json`,
-        bytes: new TextEncoder().encode(`${JSON.stringify(bundle)}\n`),
-      };
+      const { name, text } = contextBundleFile(await validated);
+      return { name, bytes: new TextEncoder().encode(text) };
     },
     access,
     signal,

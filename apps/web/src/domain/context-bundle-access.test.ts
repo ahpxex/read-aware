@@ -279,6 +279,40 @@ test("export captures the source proof before the archive read, binds a revocabl
   expect(f.released).toEqual([]);
 });
 
+test("an export whose proof went stale before the seal proves its sources again and keeps its book authority", async () => {
+  const f = fixture(),
+    book = await artifact("book_memory_context");
+  f.archive(book);
+  let disposed = 0,
+    refusals = 0;
+  const objectAccess = {
+    signal: new AbortController().signal,
+    isAllowed: () => true,
+    dispose: () => {
+      disposed++;
+    },
+  };
+  const query = {
+    kind: "book_memory_context" as const,
+    scope: { kind: "book" as const, id: "book-one" },
+    version: book.version,
+  };
+  const stale = new AppError("memory/conflict", "Context source proof is no longer current");
+  f.controls.before = async (step) => {
+    if (step.startsWith("export:") && refusals++ < 2) throw stale;
+  };
+  expect((await f.access.export(query, f.owner, undefined, objectAccess)).id).toBe("ref-1");
+  expect(f.calls.filter((step) => step === "context_bundle_source_revision")).toHaveLength(3);
+  expect([f.observing(), disposed]).toEqual([1, 0]);
+  f.lease()!.dispose();
+  expect([f.observing(), disposed]).toEqual([0, 1]);
+
+  // Sources that never hold still are a failure in the end, and release everything.
+  refusals = -100;
+  await expect(f.access.export(query, f.owner, undefined, objectAccess)).rejects.toBe(stale);
+  expect([f.observing(), disposed]).toEqual([0, 2]);
+});
+
 test("a caller cancelled after the seal releases the sealed handle instead of leaking it until expiry", async () => {
   const version = `cb1:${"c".repeat(64)}`,
     selector = { kind: "user_profile_context" as const, scope: { kind: "user" as const }, version };

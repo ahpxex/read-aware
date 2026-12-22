@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { prepareImageInputs } from "./image-input";
+import { MODEL_IMAGES_MAX_BYTES } from "@read-aware/core";
+import { prepareImageInputs, reserveModelImages } from "./image-input";
 import { createAgentTurnState } from "../tools/turn-state";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildWebTools } from "../tools/web-tools";
@@ -118,4 +119,20 @@ test("user and previous-answer pixels reach a vision model, are not persisted, a
     await thread.flushBackgroundWork();
     faux.unregister();
   }
+});
+
+test("a turn's images share one byte budget, counted across every request to its last byte", () => {
+  const sized = (bytes: number) => ({ mimeType: "image/png" as const, data: Buffer.alloc(bytes).toString("base64") });
+  const quarter = MODEL_IMAGES_MAX_BYTES / 4;
+  const state = createAgentTurnState();
+  // Neither length is a whole number of base64 groups: padding is not counted as image bytes.
+  reserveModelImages([sized(quarter - 1), sized(quarter - 2)], state);
+  expect(state.modelImageBytes).toBe(2 * quarter - 3);
+  reserveModelImages([sized(quarter * 2 + 3 - 7)], state);
+  expect([state.modelImageCount, state.modelImageBytes]).toEqual([3, MODEL_IMAGES_MAX_BYTES - 7]);
+  expect(() => reserveModelImages([sized(8)], state)).toThrow("image input limit");
+  // Refused, it took nothing: what fits still fits, and it is the turn's fourth and last.
+  reserveModelImages([sized(7)], state);
+  expect([state.modelImageCount, state.modelImageBytes]).toEqual([4, MODEL_IMAGES_MAX_BYTES]);
+  expect(() => reserveModelImages([sized(1)], state)).toThrow("image input limit");
 });

@@ -214,4 +214,24 @@ test("a generated new ID cannot overwrite an existing identity omitted by the se
   await expect(checkNewIdentityIds(plan, data, deps.entityRegistry)).rejects.toMatchObject({
     code: "memory/invalid-input",
   });
+  // An ID is new only when the registry read at the plan's revision has neither the ID nor a member under it.
+  const free = {
+    kind: "members" as const,
+    revision: plan.entitiesRevision,
+    canonicalId: null,
+    items: [],
+    nextCursor: null,
+    total: 0,
+  };
+  type Page = Awaited<ReturnType<typeof deps.entityRegistry.query>>;
+  const check = (page: object) =>
+    checkNewIdentityIds(plan, data, { ...deps.entityRegistry, query: async () => page as Page });
+  await check(free);
+  for (const taken of [
+    { ...free, kind: "entities" },
+    { ...free, revision: `${plan.entitiesRevision}-later` },
+    { ...free, canonicalId: "someone-else" },
+    { ...free, items: [{ id: decision.entityId }] },
+  ])
+    await expect(check(taken)).rejects.toMatchObject({ code: "memory/invalid-input" });
 });

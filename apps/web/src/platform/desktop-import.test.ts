@@ -28,7 +28,7 @@ let opened: string[];
 let closed: string[];
 let saved: Array<[string, PropertyDescriptor | undefined]>;
 
-const later = (request: { onsuccess?: () => void }) => void queueMicrotask(() => request.onsuccess?.());
+const later = (request: { onsuccess?: () => void }) => queueMicrotask(() => request.onsuccess?.());
 /** Just enough of IndexedDB to read whole stores back, as the import does. */
 const webviewDatabases = () => ({
   databases: async () => Object.keys(databases).map((name) => ({ name, version: 1 })),

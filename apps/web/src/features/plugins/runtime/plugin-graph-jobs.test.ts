@@ -269,7 +269,7 @@ test("a plan prepares the text and digests every chapter once", () =>
     const { jobs } = grapher();
     const { id } = await jobs.start(graph("whole"));
     expect(await rested(jobs, id)).toMatchObject({ status: "completed", completedSteps: 2, errorCode: null });
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
     expect(saved.job(id).state.results[1]).toMatchObject({
       stepId: "graph",
       receipt: { bookId: "whole", status: "completed" },
@@ -300,6 +300,7 @@ async function restartedAt(bookId: string, when: (data: Checkpoint) => boolean, 
   saved.controls.checkpointing = undefined;
   return id;
 }
+const inOrder = (chapters: number[]) => chapters.toSorted((a, b) => a - b);
 const count = (chapters: number[], chapter: number) => chapters.filter((one) => one === chapter).length;
 
 test("a digest written just before the app exited is found by its receipt, not asked for or written again", () =>
@@ -312,7 +313,7 @@ test("a digest written just before the app exited is found by its receipt, not a
     expect(await rested(jobs, id)).toMatchObject({ status: "completed", errorCode: null });
     expect(count(digests.sent(), 0)).toBe(1);
     expect(count(model.asked, 0)).toBe(1);
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
   }));
 
 test("a digest saved but not written when the app exited is written as it was, without asking the model again", () =>
@@ -322,15 +323,15 @@ test("a digest saved but not written when the app exited is written as it was, w
     };
     const id = await restartedAt("unsent", (data) => !!data.graph && !!data.terminal);
     const kept = checkpoint(id).graph!;
-    expect(kept.completed.sort()).toEqual([0, 2]);
+    expect(inOrder(kept.completed)).toEqual([0, 2]);
     expect(Object.keys(kept.writes)).toEqual(["1"]);
     digests.controls.arriving = undefined;
     model.controls.reply = () => ({ summary: "A different answer", concepts: [], relations: [] });
     feed();
     const { jobs } = grapher();
     expect(await rested(jobs, id)).toMatchObject({ status: "completed" });
-    expect(model.asked.sort()).toEqual([0, 1, 2]);
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(model.asked)).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
     const sent = native.callsTo("book_digest_commit") as Array<{ event: { payload: { chapterIndex: number } } }>;
     const forOne = sent.map(({ event }) => event).filter((event) => event.payload.chapterIndex === 1);
     expect(forOne).toHaveLength(2);
@@ -346,7 +347,7 @@ test("a run that can no longer save its progress stops asking the model", () =>
     const { id } = await jobs.start(graph("taken-over"));
     expect(await rested(jobs, id)).toMatchObject({ status: "needs-attention", errorCode: "jobs/conflict" });
     // Two chapters were under way; the third was not begun.
-    expect(model.asked.sort()).toEqual([0, 1]);
+    expect(inOrder(model.asked)).toEqual([0, 1]);
   }));
 
 test("a book whose content changed while the app was away is left to the reader, its old plan not applied", () =>
@@ -435,7 +436,7 @@ test("a run that left no plan behind is an unknown outcome until the reader resu
     expect(model.asked).toEqual([]);
     await jobs.control("ended", "resume");
     expect(await rested(jobs, "ended")).toMatchObject({ status: "completed" });
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
   }));
 
 test("a pass that stops at its chapter limit waits for the reader, who continues with the chapters left", () =>
@@ -449,13 +450,13 @@ test("a pass that stops at its chapter limit waits for the reader, who continues
       errorCode: "jobs/step-incomplete",
     });
     expect(saved.job(id).state.attempt!.phase).toBe("settled");
-    expect(digests.chapters().sort()).toEqual([0, 1]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1]);
     // A restart alone does not spend the reader's model on the rest.
     await stop();
     saved.jobs.set(id, { ...saved.job(id), state: { ...saved.job(id).state, status: "running" } });
     const later = grapher();
     expect(await rested(later.jobs, id)).toMatchObject({ errorCode: "jobs/step-incomplete" });
-    expect(model.asked.sort()).toEqual([0, 1]);
+    expect(inOrder(model.asked)).toEqual([0, 1]);
 
     // Once resumed it is under way again, so an exit does not ask the reader twice.
     exitAt((data) => !!data.graph && !data.terminal && data.graph.completed.length === 3);
@@ -466,8 +467,8 @@ test("a pass that stops at its chapter limit waits for the reader, who continues
     expect(saved.job(id).state.status).toBe("running");
     const last = grapher();
     expect(await rested(last.jobs, id)).toMatchObject({ status: "completed" });
-    expect(model.asked.sort()).toEqual([0, 1, 2]);
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(model.asked)).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
   }));
 
 test("a digest whose reply was lost counts once; one the store refuses leaves its chapter pending", () =>
@@ -477,7 +478,7 @@ test("a digest whose reply was lost counts once; one the store refuses leaves it
     digests.controls.loseReply = true;
     const { id } = await jobs.start(graph("replies"));
     expect(await rested(jobs, id)).toMatchObject({ status: "completed" });
-    expect(digests.chapters().sort()).toEqual([0, 1, 2]);
+    expect(inOrder(digests.chapters())).toEqual([0, 1, 2]);
     expect(digests.sent()).toHaveLength(3);
 
     await book("raced");
@@ -521,7 +522,7 @@ test("cancelling while the model is asked ends the pass and keeps the digests al
     await cancelling;
     expect(checkpoint(id).terminal).toMatchObject({ status: "cancelled" });
     expect(digests.chapters()).not.toContain(2);
-    expect(checkpoint(id).graph!.completed.sort()).toEqual(digests.chapters().sort());
+    expect(inOrder(checkpoint(id).graph!.completed)).toEqual(inOrder(digests.chapters()));
   }));
 
 test("without a model there is nothing to run, and the plan says why", () =>

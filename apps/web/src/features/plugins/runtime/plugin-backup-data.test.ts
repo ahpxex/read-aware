@@ -107,10 +107,16 @@ if (process.env.PLUGIN_BACKUP_DATA_PROOF === "1") {
     hold = false;
     const runtime = create("backup-migration");
     runtime.lifecycle.beginMigration();
+    const overlap = new AbortController();
     await withPluginDataUpdate("backup-migration", async () => {
       await runtime.context.services.storage.set("schema-data", { migrated: true });
       await runtime.context.services.storage.collection("notes").put("migrated", true);
-      await expect(withPluginDataBackup("export", async () => {})).rejects.toMatchObject({ code: "plugin/data-busy" });
+      let captured = false;
+      const backup = withPluginDataBackup("export", async () => void (captured = true), overlap.signal);
+      await Bun.sleep(0);
+      expect(captured).toBe(false);
+      overlap.abort();
+      await expect(backup).rejects.toMatchObject({ name: "AbortError" });
       await expect(runtime.context.services.secrets.set("token", "forbidden")).rejects.toThrow();
     });
     runtime.lifecycle.finishMigration();

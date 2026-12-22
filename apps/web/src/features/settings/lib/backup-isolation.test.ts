@@ -82,14 +82,23 @@ if (process.env.BACKUP_ISOLATION_PROOF === "1") {
   const gate = () => Promise.withResolvers<void>();
   // A restore's apply runs inside the reservation its preparation took, so
   // preparation is the import's only admission point.
-  const entries = () => [() => exportFullBackup(password), () => prepareFullBackupImport(password)];
+  const entries = (signal?: AbortSignal) => [
+    () => exportFullBackup(password, signal),
+    () => prepareFullBackupImport(password, signal),
+  ];
   const physical = ["backup_export_capture", "backup_import_plan", "backup_import_apply"];
 
-  test("production backup entries reject migration and quarantined namespaces before any captured data access", async () => {
+  test("production backup entries wait out a migration and reject quarantined namespaces before any captured data access", async () => {
     const migrating = gate();
     const update = withPluginDataUpdate("backup-proof", () => migrating.promise);
     try {
-      for (const run of entries()) await expect(run()).rejects.toMatchObject({ code: "plugin/data-busy" });
+      for (const kind of [0, 1]) {
+        const caller = new AbortController();
+        const waiting = entries(caller.signal)[kind]!().catch((error) => error);
+        await Bun.sleep(5);
+        caller.abort();
+        expect(await waiting).toMatchObject({ name: "AbortError" });
+      }
       expect(commands().filter((command) => physical.includes(command))).toEqual([]);
     } finally {
       migrating.resolve();

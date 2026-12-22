@@ -156,9 +156,33 @@ export async function withPluginDataUpdate<T>(
   }
 }
 
+/** How long a backup waits for plugin updates under way before it gives up. */
+export const PLUGIN_UPDATE_WAIT_MS = 15_000;
+
+/** Every plugin update under way has ended. A plugin's activation is one, so a
+ * backup asked for while the app is still starting its plugins finds several.
+ * One that does not end in time fails the backup before any read or write. */
+async function pluginUpdatesEnd(signal?: AbortSignal): Promise<void> {
+  const under = () => [...states.values()].flatMap((owner) => owner.update?.done ?? []);
+  const given = Promise.withResolvers<never>();
+  const timer = setTimeout(
+    () => given.reject(new AppError("plugin/data-busy", "A plugin update is still under way")),
+    PLUGIN_UPDATE_WAIT_MS,
+  );
+  const cancel = () => given.reject(signal?.reason);
+  signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    while (under().length) await Promise.race([Promise.all(under()), given.promise]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
 /** Host-only exclusion between whole-store backup IO and plugin migrations.
- * Reserve synchronously, including owners first encountered after reservation.
- * Busy updates fail before any backup read/write; callers may explicitly retry.
+ * Waits for the updates under way, then reserves synchronously, including
+ * owners first encountered after reservation. With none under way it reserves
+ * before returning. Another backup fails it at once.
  * Runtime data commands share exclusion without stopping the initiating Worker.
  * This is not a cross-domain transaction or a pause of autonomous pipelines. */
 export async function withPluginDataBackup<T>(
@@ -168,8 +192,13 @@ export async function withPluginDataBackup<T>(
   prepare?: () => Promise<void>,
 ): Promise<T> {
   signal?.throwIfAborted();
-  if (backup || [...states.values()].some((owner) => owner.update)) {
-    throw new AppError("plugin/data-busy", "Plugin update or backup operation is already active");
+  const assertNoBackup = () => {
+    if (backup) throw new AppError("plugin/data-busy", "Another backup operation is already active");
+  };
+  assertNoBackup();
+  if ([...states.values()].some((owner) => owner.update)) {
+    await pluginUpdatesEnd(signal);
+    assertNoBackup(); // Another backup may have waited for the same update.
   }
   PluginPreferencePublication.assertBackupAvailable();
   let finish!: () => void;

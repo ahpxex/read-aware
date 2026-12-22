@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import {
   isPluginDataUpdating,
+  PLUGIN_UPDATE_WAIT_MS,
   pluginDataRevision,
   subscribePluginDataRevision,
   waitForPluginDataUpdates,
@@ -179,18 +180,44 @@ test("backup reservation excludes all update owners and drains admitted saves be
   await withPluginDataUpdate("never-seen-before", async () => {});
 });
 
-test("backup cannot enter a live migration and failed import invalidates both generations of forms", async () => {
+test("a backup waits for a live migration, and gives up on one that does not end", async () => {
   const migration = gate();
-  let calls = 0;
-  const update = withPluginDataUpdate("backup-migration", () => migration.promise);
-  await expect(
-    withPluginDataBackup("export", async () => {
-      calls++;
-    }),
-  ).rejects.toMatchObject({ code: "plugin/data-busy" });
+  const events: string[] = [];
+  const update = withPluginDataUpdate("backup-migration", async () => {
+    await migration.promise;
+    events.push("migrated");
+  });
+  const run = async () => void events.push("captured");
+  const waiting = withPluginDataBackup("export", run);
+  const second = withPluginDataBackup("export", run).catch((error) => error);
+  await tick();
+  expect(events).toEqual([]);
   migration.release();
-  await update;
-  expect(calls).toBe(0);
+  await Promise.all([update, waiting]);
+  expect(events).toEqual(["migrated", "captured"]);
+  // Two backups that waited for the same update still exclude each other.
+  expect(await second).toMatchObject({ code: "plugin/data-busy" });
+
+  const stuck = gate();
+  jest.useFakeTimers();
+  try {
+    const endless = withPluginDataUpdate("backup-stuck", () => stuck.promise);
+    const refused = withPluginDataBackup("export", run).catch((error) => error);
+    const controller = new AbortController();
+    const cancelled = withPluginDataBackup("export", run, controller.signal).catch((error) => error);
+    controller.abort();
+    expect(await cancelled).toMatchObject({ name: "AbortError" });
+    jest.advanceTimersByTime(PLUGIN_UPDATE_WAIT_MS);
+    expect(await refused).toMatchObject({ code: "plugin/data-busy" });
+    expect(events).toEqual(["migrated", "captured"]);
+    stuck.release();
+    await endless;
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("a failed import invalidates both generations of forms", async () => {
   const before = new Map([["backup-form", pluginDataRevision("backup-form")]]);
   let during!: Map<string, object>;
   await expect(

@@ -16,7 +16,12 @@ import { useReaderFocusTarget } from "@/features/reader/hooks/useReaderFocusTarg
 import type { DomainActor } from "@/platform/domain-actor";
 import { focusWithReadingSource } from "@/features/reader/lib/reading-document-input";
 
-export type ChatComposerHandle = { focus: (origin?: DomainActor) => void; adoptDraft: (text: string) => boolean };
+export type ChatComposerHandle = {
+  focus: (origin?: DomainActor) => void;
+  /** Whether it is drawn: a composer in a panel still hidden (`visibility: hidden`) refuses the caret. */
+  shown: () => boolean;
+  adoptDraft: (text: string) => boolean;
+};
 
 type ChatComposerProps = {
   /** The conversation the composer writes into; its draft is the one shown. */
@@ -62,6 +67,10 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     () => ({
       focus: (origin) => {
         if (textareaRef.current) focusWithReadingSource(textareaRef.current, origin);
+      },
+      shown: () => {
+        const field = textareaRef.current;
+        return !!field && field.ownerDocument.defaultView?.getComputedStyle(field).visibility === "visible";
       },
       adoptDraft: (text) => {
         if (!adopt(text)) return false;

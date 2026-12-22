@@ -92,12 +92,18 @@ export function ChatPanel({
 
   // Hand the caret over once the panel shows, a frame after the slide-in has
   // started so focus lands cleanly (and after the shell has switched to this
-  // panel off the same dispatch). Declared after the requests above, so a
-  // request and the reveal in one commit focus at once.
+  // panel off the same dispatch). The slide-in carries `visibility` with it, and
+  // its first frame may still be a hidden one: the caret waits for the composer
+  // to be drawn, or the request would be spent on nothing. Declared after the
+  // requests above, so a request and the reveal in one commit focus at once.
   useEffect(() => {
     const origin = pendingFocus.current;
     if (!revealed || !origin) return;
-    const frame = requestAnimationFrame(() => {
+    let frame = requestAnimationFrame(function handOver() {
+      if (composerRef.current && !composerRef.current.shown()) {
+        frame = requestAnimationFrame(handOver);
+        return;
+      }
       pendingFocus.current = null;
       composerRef.current?.focus(origin);
     });

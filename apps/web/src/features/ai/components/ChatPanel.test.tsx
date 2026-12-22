@@ -216,6 +216,28 @@ test("a passage asked about while the panel is still hidden puts the caret in th
   expect(app.document.activeElement).not.toBe(message);
 });
 
+test("the caret waits for a panel whose first frames are still hidden", async () => {
+  app.native.answer("ai_chat_load", []);
+  // The slide-in animates `visibility`: revealed, the panel may not be drawn yet.
+  let draw!: (drawn: boolean) => void;
+  function Host() {
+    const [drawn, setDrawn] = useState(false);
+    draw = setDrawn;
+    return (
+      <div style={{ visibility: drawn ? "visible" : "hidden" }}>
+        <ChatPanel bookId="walden" bookTitle="Walden" focusRequestId={1} />
+      </div>
+    );
+  }
+  await app.render(<Host />);
+  // Hidden, it has no accessible name to find it by; it is the panel's only field.
+  const message = await app.screen.findByRole("textbox", { hidden: true });
+  await frames(3);
+  expect(app.document.activeElement).not.toBe(message);
+  await act(async () => draw(true));
+  await eventually(() => expect(app.document.activeElement).toBe(message));
+});
+
 /** Lets the window run `count` animation frames. */
 async function frames(count: number) {
   for (let index = 0; index < count; index++)

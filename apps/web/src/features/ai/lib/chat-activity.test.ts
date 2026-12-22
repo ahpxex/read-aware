@@ -89,6 +89,11 @@ test("turns without work keep their prose, and blank reasoning shows nothing", (
   const blankThought: ChatAssistantPart = { type: "thinking", text: "  " };
   expect(groupChatActivity([prose])).toEqual([prose]);
   expect(groupChatActivity([blankThought])).toEqual([]);
+  // One character of reasoning is something to show; the blank run before it is not.
+  expect(groupChatActivity([blankThought, prose, { type: "thinking", text: " 想" }])).toMatchObject([
+    prose,
+    { type: "activity", tools: [], precedesProse: false },
+  ]);
   expect(groupChatActivity([])).toEqual([]);
 });
 

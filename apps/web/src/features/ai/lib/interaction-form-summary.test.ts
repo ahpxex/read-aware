@@ -35,3 +35,9 @@ test("an option value the form no longer lists, or an absent answer, still reads
     "Pace: retired\nRemind me: -",
   );
 });
+
+test("a saved answer of another kind than its field reads as it was saved", () => {
+  expect(formatInteractionFormSummary(fields.slice(1), { remind: "later", spoilers: null, note: true }, checkbox)).toBe(
+    "Remind me: later\nSpoilers: -\nMinutes: -\nNote: true",
+  );
+});

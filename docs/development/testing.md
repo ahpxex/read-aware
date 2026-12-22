@@ -166,6 +166,8 @@ bun run test:runtime reader-view --only=highlight  # 名称里含这个词的测
 
 fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：它把 tag 检出到临时 worktree，在临时数据目录里跑那个版本的存储代码（v0.6.12 起还有它的 `ra init` / `ra import`），然后替换 `fixtures/<tag>/`；`--backup`（v0.6.5 起）再用那个版本的备份管线写出 `backup.age`。每个时代一个生成器（`generators/`）：存储代码还在桌面 crate 里的版本用 `desktop_v0_*.rs`，作为那个版本桌面 crate 的单元测试运行；`crates/store` 时代用 `store_v0_*.rs` 加共用的 `generators/store/`，作为那个版本 store crate 的集成测试运行。生成器不在本仓库编译，只在对应 tag 的检出里编译。
 
+`fixtures/v0.6.5/restored/` 是另一种起点：v0.6.5 用自己的恢复代码把 `backup.age` 恢复进改动过的同一个库之后的数据库。v0.6.3–v0.6.10 把一次恢复记成 `backup.restoreChunk` / `backup.restored` 事件，这些事件至今会重放、会经同步到达。它由 `generate.sh v0.6.5 --restored` 生成（重新生成整个 fixture 会删掉它，要再跑一次），由 `crates/store/src/storage/backup_restore_facts_tests.rs` 使用：升级、重放、任意到达顺序、残缺或损坏的恢复都在那里测。
+
 **每个正式版发布后加它的 fixture**（发版流水线里有这一步）：
 
 1. `crates/store/tests/upgrade/generate.sh vX.Y.Z`。`generate.sh` 的 `case` 没有映射这个 tag 时，先加一行；那个版本的 store API 变了、最新的生成器编译不过时，复制一份最新的生成器按新 API 改，旧版本继续用旧的那份。

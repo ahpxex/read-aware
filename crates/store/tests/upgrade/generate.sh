@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate one upgrade fixture from a release tag's own code.
 #
-#   crates/store/tests/upgrade/generate.sh v0.7.1 [--backup]
+#   crates/store/tests/upgrade/generate.sh v0.7.1 [--backup | --restored]
 #
 # Checks the tag out in a temporary worktree, runs that release's storage code
 # (and, from v0.6.12 on, its `ra` CLI) against a fresh library in a temporary
@@ -16,18 +16,29 @@
 # and encrypts it as backup.age, which the desktop crate's
 # `full_backups_from_released_builds_restore_into_this_build` restores.
 #
+# With --restored (v0.6.5-v0.6.9, which recorded a restore as
+# `backup.restoreChunk` / `backup.restored` events), nothing above runs: the
+# release restores the committed fixture's backup.age into a copy of its
+# library, and only fixtures/<tag>/restored/ is replaced. The other modes
+# replace fixtures/<tag>/ whole, so run this one again after them.
+# `crates/store/src/storage/backup_restore_facts_tests.rs` replays and syncs it.
+#
 # Nothing here touches the app's real data directory: every library lives
 # under the temporary directory and is passed explicitly.
 set -euo pipefail
 
-tag="${1:?usage: generate.sh <release tag> [--backup]}"
+tag="${1:?usage: generate.sh <release tag> [--backup | --restored]}"
 backup=no
-if [ "${2:-}" = "--backup" ]; then
-	backup=yes
-elif [ -n "${2:-}" ]; then
+restored=no
+case "${2:-}" in
+"") ;;
+--backup) backup=yes ;;
+--restored) restored=yes ;;
+*)
 	echo "generate.sh: unknown option ${2}" >&2
 	exit 2
-fi
+	;;
+esac
 repo="$(git rev-parse --show-toplevel)"
 here="$repo/crates/store/tests/upgrade"
 
@@ -50,6 +61,19 @@ esac
 if [ "$backup" = yes ] && [ "${has_backup:-no}" != yes ]; then
 	echo "generate.sh: $tag predates the full-backup pipeline (v0.6.5)" >&2
 	exit 2
+fi
+if [ "$restored" = yes ]; then
+	case "$tag" in
+	v0.6.[5-9]) ;;
+	*)
+		echo "generate.sh: $tag did not record a restore as events in the desktop crate's store" >&2
+		exit 2
+		;;
+	esac
+	if [ ! -f "$here/fixtures/$tag/backup.age" ]; then
+		echo "generate.sh: fixtures/$tag has no backup.age; run generate.sh $tag --backup first" >&2
+		exit 2
+	fi
 fi
 
 commit="$(git -C "$repo" rev-parse "$tag^{commit}")"
@@ -80,6 +104,22 @@ prepare_desktop_crate() {
 		mkdir -p "$checkout/$dist"
 	done
 }
+
+if [ "$restored" = yes ]; then
+	prepare_desktop_crate
+	cp "$here/generators/desktop_restore.rs" "$crate/src/storage/upgrade_fixture_restore.rs"
+	printf '\n#[cfg(test)]\n#[path = "upgrade_fixture_restore.rs"]\nmod upgrade_fixture_restore;\n' \
+		>>"$crate/src/storage/backup_import.rs"
+	(cd "$crate" && RA_UPGRADE_FIXTURE="$here/fixtures/$tag" \
+		cargo test --lib upgrade_fixture_restore -- --ignored --nocapture)
+	rm -rf "$here/fixtures/$tag/restored"
+	mkdir -p "$here/fixtures/$tag/restored"
+	# The database alone: its files are the ones beside it in library/.
+	cp "$out/library/read-aware.db" "$here/fixtures/$tag/restored/read-aware.db"
+	cp "$out/manifest.json" "$here/fixtures/$tag/restored/manifest.json"
+	echo "fixtures/$tag/restored regenerated from $commit"
+	exit 0
+fi
 
 case "$era" in
 desktop)

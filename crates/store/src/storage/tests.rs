@@ -1,6 +1,8 @@
 //! storage 的单元测试（`mod tests` 的独立文件形态 —— 仍是单元测试作用域，
 //! 可访问父模块私有项；集成测试才放 crate 根的 tests/ 目录）。
 use super::*;
+#[path = "backup_restore_facts_tests.rs"]
+mod backup_restore_facts_tests;
 #[path = "book_context_tests.rs"]
 mod book_context_tests;
 #[path = "chat_replay_tests.rs"]

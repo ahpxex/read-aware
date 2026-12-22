@@ -1,0 +1,1196 @@
+{
+  "books": [
+    "6f1d2a4e-0000-4000-8000-00000000a001",
+    "6f1d2a4e-0000-4000-8000-00000000a002",
+    "6f1d2a4e-0000-4000-8000-00000000a003",
+    "6f1d2a4e-0000-4000-8000-00000000a004",
+    "6f1d2a4e-0000-4000-8000-00000000a006"
+  ],
+  "chunks": 3,
+  "commit": "daaf69543b9198f989ac7250f98f87056d471b3f",
+  "eventCount": 106,
+  "projections": {
+    "ai_conversations": [
+      {
+        "cleared_at": "2026-12-21T15:07:44.591Z",
+        "created_at": "2026-12-21T15:07:44.590Z",
+        "id": "thread-7a7a0000-0000-4000-8000-000000000002"
+      },
+      {
+        "cleared_at": null,
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a001"
+      },
+      {
+        "cleared_at": null,
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "thread-7a7a0000-0000-4000-8000-000000000001"
+      }
+    ],
+    "ai_messages": [
+      {
+        "attachments_json": "[{\"cfiRange\":\"epubcfi(/6/4!/4/2,/1:80,/1:108)\",\"chapterHref\":\"chapter1.xhtml\",\"kind\":\"selection\",\"text\":\"the gate opened onto a path\"}]",
+        "content": "What does the gate stand for?",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0001",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "And the lavender?",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0003",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "It marks the threshold between the noisy world and the garden's patience.",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0002",
+        "role": "assistant"
+      },
+      {
+        "attachments_json": null,
+        "content": "Recommend something calm to read tonight.",
+        "conversation_id": "thread-7a7a0000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "msg-0101",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "The Quiet Garden suits a slow evening.",
+        "conversation_id": "thread-7a7a0000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "msg-0102",
+        "role": "assistant"
+      }
+    ],
+    "annotations": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "chapter_href": "chapter1.xhtml",
+        "color": "green",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0001",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/4!/4/2,/1:4,/1:40)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": null,
+        "text": "gardener kept the lavender beds in perfect",
+        "type": "highlight",
+        "updated_at": "2026-12-22T17:46:57.982Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "chapter_href": "chapter1.xhtml",
+        "color": null,
+        "content": "Silence as a gardening tool — compare with chapter two.",
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "nt-0001",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/4!/4/2,/1:4,/1:40)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": null,
+        "text": "gardener kept the lavender beds in perfect",
+        "type": "note",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/6!/4/2,/1:0,/1:6)",
+        "chapter_href": "chapter2.xhtml",
+        "color": "green",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0002",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/6!/4/2,/1:0,/1:6)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": "underline",
+        "text": "养成好习惯",
+        "type": "highlight",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "cfi_range": "page:1",
+        "chapter_href": null,
+        "color": null,
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "ask-0001",
+        "range_json": null,
+        "style": null,
+        "text": "Field notes on migrating birds.",
+        "type": "ask",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": "txt:1:4",
+        "chapter_href": null,
+        "color": "pink",
+        "content": null,
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "id": "hl-0100",
+        "range_json": null,
+        "style": null,
+        "text": "made after the backup",
+        "type": "highlight",
+        "updated_at": "2026-12-22T17:46:56.243Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": "txt:3:4",
+        "chapter_href": null,
+        "color": "yellow",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0005",
+        "range_json": null,
+        "style": null,
+        "text": "clockmaker",
+        "type": "highlight",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": null,
+        "chapter_href": null,
+        "color": null,
+        "content": "A note with no quote.",
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "nt-0002",
+        "range_json": null,
+        "style": null,
+        "text": "",
+        "type": "note",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      }
+    ],
+    "book_aliases": [
+      {
+        "keep_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "merged_id": "6f1d2a4e-0000-4000-8000-00000000a007"
+      }
+    ],
+    "books": [
+      {
+        "author": "",
+        "collection_id": null,
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.541Z",
+        "file_name": "",
+        "file_size": 0,
+        "format": "virtual",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a006",
+        "last_opened_at": null,
+        "mime_type": "",
+        "narrativity": null,
+        "progress_json": null,
+        "progress_observed_at": null,
+        "progress_percent": 0.0,
+        "reading_status": "unread",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Feed: Morning Digest",
+        "updated_at": "2026-12-21T15:07:44.541Z"
+      },
+      {
+        "author": "Ada Marlowe",
+        "collection_id": "c0110000-0000-4000-8000-000000000001",
+        "cover_blob_key": "cover:6f1d2a4e-0000-4000-8000-00000000a001",
+        "cover_status": "ready",
+        "created_at": "2026-12-21T15:07:44.427Z",
+        "file_name": "garden.epub",
+        "file_size": 3279,
+        "format": "epub",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "last_opened_at": "2026-12-21T15:07:44.550Z",
+        "mime_type": "application/epub+zip",
+        "narrativity": "narrative",
+        "progress_json": "{\"cfi\":\"epubcfi(/6/6!/4/2/1:12)\",\"currentLocation\":7,\"href\":\"chapter2.xhtml\",\"progressPercent\":0.58,\"totalLocations\":12}",
+        "progress_observed_at": 1797649664550,
+        "progress_percent": 0.58,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 1,
+        "title": "The Quiet Garden",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "author": "Anonymous",
+        "collection_id": null,
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.527Z",
+        "file_name": "tales.txt",
+        "file_size": 126,
+        "format": "txt",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "last_opened_at": "2026-12-20T07:07:44.550Z",
+        "mime_type": "text/plain",
+        "narrativity": null,
+        "progress_json": "{\"cfi\":\"txt:3:4\",\"currentLocation\":3,\"href\":null,\"progressPercent\":0.75,\"totalLocations\":4}",
+        "progress_observed_at": 1797750464550,
+        "progress_percent": 0.75,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Plain Tales",
+        "updated_at": "2026-12-21T15:07:44.543Z"
+      },
+      {
+        "author": "Jonah Reed",
+        "collection_id": null,
+        "cover_blob_key": "cover:6f1d2a4e-0000-4000-8000-00000000a002",
+        "cover_status": "ready",
+        "created_at": "2026-12-21T15:07:44.515Z",
+        "file_name": "notes.pdf",
+        "file_size": 701,
+        "format": "pdf",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "last_opened_at": "2026-12-21T15:07:44.552Z",
+        "mime_type": "application/pdf",
+        "narrativity": "expository",
+        "progress_json": "{\"cfi\":\"page:1\",\"currentLocation\":1,\"href\":null,\"progressPercent\":1,\"totalLocations\":1}",
+        "progress_observed_at": 1797732464550,
+        "progress_percent": 1.0,
+        "reading_status": "finished",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Field Notes",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "author": "Mira Volkova",
+        "collection_id": "c0110000-0000-4000-8000-000000000002",
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.533Z",
+        "file_name": "river.fb2",
+        "file_size": 426,
+        "format": "fb2",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "last_opened_at": "2026-12-21T15:07:44.559Z",
+        "mime_type": "application/x-fictionbook+xml",
+        "narrativity": null,
+        "progress_json": "{\"cfi\":\"epubcfi(/6/2!/4/4/1:0)\",\"currentLocation\":2,\"href\":null,\"progressPercent\":0.5,\"totalLocations\":4}",
+        "progress_observed_at": 1797865064563,
+        "progress_percent": 0.5,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 1,
+        "title": "River Songs",
+        "updated_at": "2026-12-21T15:07:44.561Z"
+      }
+    ],
+    "chapter_digests": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "chapter_href": "chapter1.xhtml",
+        "chapter_index": 0,
+        "characters_json": "[{\"name\":\"The gardener\",\"role\":\"protagonist\"}]",
+        "content_version": null,
+        "digest_version": 2,
+        "flavor": "narrative",
+        "relations_json": "[]",
+        "summary": "The gardener opens the gate each morning; patience is her method.",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "chapter_href": "chapter2.xhtml",
+        "chapter_index": 1,
+        "characters_json": "[]",
+        "content_version": null,
+        "digest_version": 2,
+        "flavor": "narrative",
+        "relations_json": "[]",
+        "summary": "庭园里的树安静生长。",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      }
+    ],
+    "collections": [
+      {
+        "created_at": "2026-12-21T15:07:44.543Z",
+        "id": "c0110000-0000-4000-8000-000000000001",
+        "name": "Favorites"
+      },
+      {
+        "created_at": "2026-12-21T15:07:44.543Z",
+        "id": "c0110000-0000-4000-8000-000000000002",
+        "name": "To Read"
+      },
+      {
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "id": "c0110000-0000-4000-8000-000000000100",
+        "name": "Made after the backup"
+      }
+    ],
+    "context_bundle_items": [],
+    "context_bundles": [],
+    "entities": [
+      {
+        "canonical_name": "Garden keeper",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "id": "ent-keeper",
+        "kind": "character",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0082"
+      },
+      {
+        "canonical_name": "The gardener",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "id": "ent-gardener",
+        "kind": "character",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0081"
+      }
+    ],
+    "entity_aliases": [
+      {
+        "alias": "Garden keeper",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-keeper"
+      },
+      {
+        "alias": "The gardener",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-gardener"
+      },
+      {
+        "alias": "she",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-gardener"
+      }
+    ],
+    "entity_redirects": [
+      {
+        "keep_id": "ent-gardener",
+        "merged_id": "ent-keeper",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0083"
+      }
+    ],
+    "memories": [
+      {
+        "content": "Learned after the backup.",
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "evidence_count": 1,
+        "id": "mem-0100",
+        "importance": 0.4,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-22T17:46:56.243Z"
+      },
+      {
+        "content": "Likes short explanations.",
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "evidence_count": 1,
+        "id": "onboarding:1e9cd34604201e4406723b37a102ff8c185461e253a30fe23d821e1f94545235",
+        "importance": 0.7,
+        "kind": "preference",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.599Z"
+      },
+      {
+        "content": "Owns a paper copy of River Songs.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0004",
+        "importance": 0.4,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "global",
+        "status": "superseded",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Prefers quiet, contemplative fiction in the evening.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0001",
+        "importance": 0.7,
+        "kind": "preference",
+        "pinned": 1,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Reader reads the gate as a threshold between noise and patience.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 3,
+        "id": "mem-0002",
+        "importance": 0.5,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "book:6f1d2a4e-0000-4000-8000-00000000a001",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Reads on the train.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0003",
+        "importance": 0.3,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "forgotten",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Studies botany.",
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "evidence_count": 1,
+        "id": "onboarding:a17f515176b73e532ea5e7e979cac146d5b566819372b21250dad67cd7090c35",
+        "importance": 0.7,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.599Z"
+      }
+    ],
+    "onboarding_receipts": [
+      {
+        "memory_ids_json": "[\"onboarding:1e9cd34604201e4406723b37a102ff8c185461e253a30fe23d821e1f94545235\",\"onboarding:a17f515176b73e532ea5e7e979cac146d5b566819372b21250dad67cd7090c35\"]",
+        "owner": "user",
+        "request_hash": "c79003006fde55da65da0a50982347d7b9f2ccfd13afc8a0b07811a41fe671b3",
+        "revision": "profile2:91e01a6786c6bacc2d441e935d196bbc092f5d96307fd8f58fcc35c4d7b1de7f",
+        "submission_id": "onboarding-1"
+      }
+    ],
+    "reading_time_daily": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_day": "2026-12-18",
+        "ms": 300000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_day": "2026-12-19",
+        "ms": 420000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "local_day": "2026-12-20",
+        "ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_day": "2026-12-20",
+        "ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_day": "2026-12-22",
+        "ms": 60000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_day": "2026-12-20",
+        "ms": 90000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_day": "2026-12-21",
+        "ms": 120000
+      }
+    ],
+    "reading_time_hourly": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 13,
+        "ms": 240000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 15,
+        "ms": 300000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 3,
+        "ms": 180000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "local_hour": 2,
+        "ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_hour": 17,
+        "ms": 60000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_hour": 7,
+        "ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_hour": 14,
+        "ms": 120000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_hour": 18,
+        "ms": 90000
+      }
+    ],
+    "reading_time_totals": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "first_started_at": 1797606464550,
+        "last_read_at": 1797685664550,
+        "total_ms": 720000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "first_started_at": 1797732464550,
+        "last_read_at": 1797732464550,
+        "total_ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "first_started_at": 1797750464550,
+        "last_read_at": 1797750464550,
+        "total_ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "first_started_at": 1797790064550,
+        "last_read_at": 1797865064563,
+        "total_ms": 210000
+      }
+    ],
+    "synced_preferences": [
+      {
+        "key": "read-aware-ai-config",
+        "updated_at": "2026-12-21T15:07:44.602Z",
+        "value_json": "{\"model\":\"gpt-4.1-mini\",\"provider\":\"openai\"}"
+      },
+      {
+        "key": "read-aware-app-settings",
+        "updated_at": "2026-12-21T15:07:44.603Z",
+        "value_json": "{\"language\":\"en\",\"theme\":\"light\"}"
+      }
+    ],
+    "user_profile": [
+      {
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "display_name": null,
+        "id": "local",
+        "summary": "Reads literary fiction slowly; prefers short, concrete explanations.",
+        "traits_json": "{}",
+        "updated_at": "2026-12-21T15:07:44.600Z",
+        "updated_event_id": "fixture-v0-6-event-0086"
+      }
+    ]
+  },
+  "projectionsAtRestore": {
+    "ai_conversations": [
+      {
+        "cleared_at": "2026-12-21T15:07:44.591Z",
+        "created_at": "2026-12-21T15:07:44.590Z",
+        "id": "thread-7a7a0000-0000-4000-8000-000000000002"
+      },
+      {
+        "cleared_at": null,
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a001"
+      },
+      {
+        "cleared_at": null,
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "thread-7a7a0000-0000-4000-8000-000000000001"
+      }
+    ],
+    "ai_messages": [
+      {
+        "attachments_json": "[{\"cfiRange\":\"epubcfi(/6/4!/4/2,/1:80,/1:108)\",\"chapterHref\":\"chapter1.xhtml\",\"kind\":\"selection\",\"text\":\"the gate opened onto a path\"}]",
+        "content": "What does the gate stand for?",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0001",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "And the lavender?",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0003",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "It marks the threshold between the noisy world and the garden's patience.",
+        "conversation_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "created_at": "2026-12-21T15:07:44.579Z",
+        "id": "msg-0002",
+        "role": "assistant"
+      },
+      {
+        "attachments_json": null,
+        "content": "Recommend something calm to read tonight.",
+        "conversation_id": "thread-7a7a0000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "msg-0101",
+        "role": "user"
+      },
+      {
+        "attachments_json": null,
+        "content": "The Quiet Garden suits a slow evening.",
+        "conversation_id": "thread-7a7a0000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-21T15:07:44.583Z",
+        "id": "msg-0102",
+        "role": "assistant"
+      }
+    ],
+    "annotations": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "chapter_href": "chapter1.xhtml",
+        "color": "blue",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0001",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/4!/4/2,/1:4,/1:40)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": null,
+        "text": "gardener kept the lavender beds in perfect",
+        "type": "highlight",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/4!/4/2,/1:4,/1:40)",
+        "chapter_href": "chapter1.xhtml",
+        "color": null,
+        "content": "Silence as a gardening tool — compare with chapter two.",
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "nt-0001",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/4!/4/2,/1:4,/1:40)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": null,
+        "text": "gardener kept the lavender beds in perfect",
+        "type": "note",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "cfi_range": "epubcfi(/6/6!/4/2,/1:0,/1:6)",
+        "chapter_href": "chapter2.xhtml",
+        "color": "green",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0002",
+        "range_json": "{\"bookId\":\"6f1d2a4e-0000-4000-8000-00000000a001\",\"cfi\":\"epubcfi(/6/6!/4/2,/1:0,/1:6)\",\"contentVersion\":\"sha256:7b365736dc0ee8b7ad8e761714561f09c8c626c024ea8f9d7199d15238d558a6\"}",
+        "style": "underline",
+        "text": "养成好习惯",
+        "type": "highlight",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "cfi_range": "page:1",
+        "chapter_href": null,
+        "color": null,
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "ask-0001",
+        "range_json": null,
+        "style": null,
+        "text": "Field notes on migrating birds.",
+        "type": "ask",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": "txt:1:4",
+        "chapter_href": null,
+        "color": "pink",
+        "content": null,
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "id": "hl-0100",
+        "range_json": null,
+        "style": null,
+        "text": "made after the backup",
+        "type": "highlight",
+        "updated_at": "2026-12-22T17:46:56.243Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": "txt:3:4",
+        "chapter_href": null,
+        "color": "yellow",
+        "content": null,
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "hl-0005",
+        "range_json": null,
+        "style": null,
+        "text": "clockmaker",
+        "type": "highlight",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "cfi_range": null,
+        "chapter_href": null,
+        "color": null,
+        "content": "A note with no quote.",
+        "created_at": "2026-12-21T15:07:44.563Z",
+        "id": "nt-0002",
+        "range_json": null,
+        "style": null,
+        "text": "",
+        "type": "note",
+        "updated_at": "2026-12-21T15:07:44.563Z"
+      }
+    ],
+    "book_aliases": [
+      {
+        "keep_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "merged_id": "6f1d2a4e-0000-4000-8000-00000000a007"
+      }
+    ],
+    "books": [
+      {
+        "author": "",
+        "collection_id": null,
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.541Z",
+        "file_name": "",
+        "file_size": 0,
+        "format": "virtual",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a006",
+        "last_opened_at": null,
+        "mime_type": "",
+        "narrativity": null,
+        "progress_json": null,
+        "progress_observed_at": null,
+        "progress_percent": 0.0,
+        "reading_status": "unread",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Feed: Morning Digest",
+        "updated_at": "2026-12-21T15:07:44.541Z"
+      },
+      {
+        "author": "Ada Marlowe",
+        "collection_id": "c0110000-0000-4000-8000-000000000001",
+        "cover_blob_key": "cover:6f1d2a4e-0000-4000-8000-00000000a001",
+        "cover_status": "ready",
+        "created_at": "2026-12-21T15:07:44.427Z",
+        "file_name": "garden.epub",
+        "file_size": 3279,
+        "format": "epub",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "last_opened_at": "2026-12-21T15:07:44.550Z",
+        "mime_type": "application/epub+zip",
+        "narrativity": "narrative",
+        "progress_json": "{\"cfi\":\"epubcfi(/6/6!/4/2/1:12)\",\"currentLocation\":7,\"href\":\"chapter2.xhtml\",\"progressPercent\":0.58,\"totalLocations\":12}",
+        "progress_observed_at": 1797649664550,
+        "progress_percent": 0.58,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 1,
+        "title": "The Quiet Garden",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "author": "Anonymous",
+        "collection_id": null,
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.527Z",
+        "file_name": "tales.txt",
+        "file_size": 126,
+        "format": "txt",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "last_opened_at": "2026-12-20T07:07:44.550Z",
+        "mime_type": "text/plain",
+        "narrativity": null,
+        "progress_json": "{\"cfi\":\"txt:3:4\",\"currentLocation\":3,\"href\":null,\"progressPercent\":0.75,\"totalLocations\":4}",
+        "progress_observed_at": 1797750464550,
+        "progress_percent": 0.75,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Plain Tales",
+        "updated_at": "2026-12-21T15:07:44.543Z"
+      },
+      {
+        "author": "Jonah Reed",
+        "collection_id": null,
+        "cover_blob_key": "cover:6f1d2a4e-0000-4000-8000-00000000a002",
+        "cover_status": "ready",
+        "created_at": "2026-12-21T15:07:44.515Z",
+        "file_name": "notes.pdf",
+        "file_size": 701,
+        "format": "pdf",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "last_opened_at": "2026-12-21T15:07:44.552Z",
+        "mime_type": "application/pdf",
+        "narrativity": "expository",
+        "progress_json": "{\"cfi\":\"page:1\",\"currentLocation\":1,\"href\":null,\"progressPercent\":1,\"totalLocations\":1}",
+        "progress_observed_at": 1797732464550,
+        "progress_percent": 1.0,
+        "reading_status": "finished",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "Field Notes",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "author": "Mira Volkova",
+        "collection_id": "c0110000-0000-4000-8000-000000000002",
+        "cover_blob_key": null,
+        "cover_status": "none",
+        "created_at": "2026-12-21T15:07:44.533Z",
+        "file_name": "river.fb2",
+        "file_size": 426,
+        "format": "fb2",
+        "id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "last_opened_at": "2026-12-21T15:07:44.559Z",
+        "mime_type": "application/x-fictionbook+xml",
+        "narrativity": null,
+        "progress_json": "{\"cfi\":\"epubcfi(/6/2!/4/4/1:0)\",\"currentLocation\":2,\"href\":null,\"progressPercent\":0.5,\"totalLocations\":4}",
+        "progress_observed_at": 1797865064563,
+        "progress_percent": 0.5,
+        "reading_status": "reading",
+        "spoiler_sensitive": null,
+        "starred": 0,
+        "title": "River Songs",
+        "updated_at": "2026-12-21T15:07:44.561Z"
+      }
+    ],
+    "chapter_digests": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "chapter_href": "chapter1.xhtml",
+        "chapter_index": 0,
+        "characters_json": "[{\"name\":\"The gardener\",\"role\":\"protagonist\"}]",
+        "content_version": null,
+        "digest_version": 2,
+        "flavor": "narrative",
+        "relations_json": "[]",
+        "summary": "The gardener opens the gate each morning; patience is her method.",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "chapter_href": "chapter2.xhtml",
+        "chapter_index": 1,
+        "characters_json": "[]",
+        "content_version": null,
+        "digest_version": 2,
+        "flavor": "narrative",
+        "relations_json": "[]",
+        "summary": "庭园里的树安静生长。",
+        "updated_at": "2026-12-21T15:07:44.574Z"
+      }
+    ],
+    "collections": [
+      {
+        "created_at": "2026-12-21T15:07:44.543Z",
+        "id": "c0110000-0000-4000-8000-000000000001",
+        "name": "Favorites"
+      },
+      {
+        "created_at": "2026-12-21T15:07:44.543Z",
+        "id": "c0110000-0000-4000-8000-000000000002",
+        "name": "To Read"
+      },
+      {
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "id": "c0110000-0000-4000-8000-000000000100",
+        "name": "Made after the backup"
+      }
+    ],
+    "context_bundle_items": [],
+    "context_bundles": [],
+    "entities": [
+      {
+        "canonical_name": "Garden keeper",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "id": "ent-keeper",
+        "kind": "character",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0082"
+      },
+      {
+        "canonical_name": "The gardener",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "id": "ent-gardener",
+        "kind": "character",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0081"
+      }
+    ],
+    "entity_aliases": [
+      {
+        "alias": "Garden keeper",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-keeper"
+      },
+      {
+        "alias": "The gardener",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-gardener"
+      },
+      {
+        "alias": "she",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "entity_id": "ent-gardener"
+      }
+    ],
+    "entity_redirects": [
+      {
+        "keep_id": "ent-gardener",
+        "merged_id": "ent-keeper",
+        "updated_at": "2026-12-21T15:07:44.592Z",
+        "updated_event_id": "fixture-v0-6-event-0083"
+      }
+    ],
+    "memories": [
+      {
+        "content": "Learned after the backup.",
+        "created_at": "2026-12-22T17:46:56.243Z",
+        "evidence_count": 1,
+        "id": "mem-0100",
+        "importance": 0.4,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-22T17:46:56.243Z"
+      },
+      {
+        "content": "Likes short explanations.",
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "evidence_count": 1,
+        "id": "onboarding:1e9cd34604201e4406723b37a102ff8c185461e253a30fe23d821e1f94545235",
+        "importance": 0.7,
+        "kind": "preference",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.599Z"
+      },
+      {
+        "content": "Owns a paper copy of River Songs.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0004",
+        "importance": 0.4,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "global",
+        "status": "superseded",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Prefers quiet, contemplative fiction in the evening.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0001",
+        "importance": 0.7,
+        "kind": "preference",
+        "pinned": 1,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Reader reads the gate as a threshold between noise and patience.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 3,
+        "id": "mem-0002",
+        "importance": 0.5,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "book:6f1d2a4e-0000-4000-8000-00000000a001",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Reads on the train.",
+        "created_at": "2026-12-21T15:07:44.592Z",
+        "evidence_count": 1,
+        "id": "mem-0003",
+        "importance": 0.3,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "forgotten",
+        "updated_at": "2026-12-21T15:07:44.592Z"
+      },
+      {
+        "content": "Studies botany.",
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "evidence_count": 1,
+        "id": "onboarding:a17f515176b73e532ea5e7e979cac146d5b566819372b21250dad67cd7090c35",
+        "importance": 0.7,
+        "kind": "fact",
+        "pinned": 0,
+        "scope": "user",
+        "status": "active",
+        "updated_at": "2026-12-21T15:07:44.599Z"
+      }
+    ],
+    "onboarding_receipts": [
+      {
+        "memory_ids_json": "[\"onboarding:1e9cd34604201e4406723b37a102ff8c185461e253a30fe23d821e1f94545235\",\"onboarding:a17f515176b73e532ea5e7e979cac146d5b566819372b21250dad67cd7090c35\"]",
+        "owner": "user",
+        "request_hash": "c79003006fde55da65da0a50982347d7b9f2ccfd13afc8a0b07811a41fe671b3",
+        "revision": "profile2:91e01a6786c6bacc2d441e935d196bbc092f5d96307fd8f58fcc35c4d7b1de7f",
+        "submission_id": "onboarding-1"
+      }
+    ],
+    "reading_time_daily": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_day": "2026-12-18",
+        "ms": 300000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_day": "2026-12-19",
+        "ms": 420000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "local_day": "2026-12-20",
+        "ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_day": "2026-12-20",
+        "ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_day": "2026-12-22",
+        "ms": 60000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_day": "2026-12-20",
+        "ms": 90000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_day": "2026-12-21",
+        "ms": 120000
+      }
+    ],
+    "reading_time_hourly": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 13,
+        "ms": 240000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 15,
+        "ms": 300000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "local_hour": 3,
+        "ms": 180000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "local_hour": 2,
+        "ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_hour": 17,
+        "ms": 60000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "local_hour": 7,
+        "ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_hour": 14,
+        "ms": 120000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "local_hour": 18,
+        "ms": 90000
+      }
+    ],
+    "reading_time_totals": [
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a001",
+        "first_started_at": 1797606464550,
+        "last_read_at": 1797685664550,
+        "total_ms": 720000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a002",
+        "first_started_at": 1797732464550,
+        "last_read_at": 1797732464550,
+        "total_ms": 600000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a003",
+        "first_started_at": 1797750464550,
+        "last_read_at": 1797750464550,
+        "total_ms": 45000
+      },
+      {
+        "book_id": "6f1d2a4e-0000-4000-8000-00000000a004",
+        "first_started_at": 1797790064550,
+        "last_read_at": 1797865064563,
+        "total_ms": 210000
+      }
+    ],
+    "synced_preferences": [
+      {
+        "key": "read-aware-ai-config",
+        "updated_at": "2026-12-21T15:07:44.602Z",
+        "value_json": "{\"model\":\"gpt-4.1-mini\",\"provider\":\"openai\"}"
+      },
+      {
+        "key": "read-aware-app-settings",
+        "updated_at": "2026-12-21T15:07:44.603Z",
+        "value_json": "{\"language\":\"en\",\"theme\":\"light\"}"
+      }
+    ],
+    "user_profile": [
+      {
+        "created_at": "2026-12-21T15:07:44.599Z",
+        "display_name": null,
+        "id": "local",
+        "summary": "Reads literary fiction slowly; prefers short, concrete explanations.",
+        "traits_json": "{}",
+        "updated_at": "2026-12-21T15:07:44.600Z",
+        "updated_event_id": "fixture-v0-6-event-0086"
+      }
+    ]
+  },
+  "restoreId": "d448c316-3c4d-4366-bdba-dc320e43c2c0",
+  "restoredRows": 62,
+  "schemaVersion": 54,
+  "tag": "v0.6.5"
+}

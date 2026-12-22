@@ -12,6 +12,8 @@ import { AppError, ERR_DB_LOCKED, type BookMetadataRecord, type TagSummary } fro
 import { wait } from "@read-aware/ui/testing";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
+import { LostReply } from "@tests/helpers/native-shell";
 import type { LibraryBook, LibraryBookRow } from "@/features/library";
 import { readingStatsAtom, readingStatsLoadFailureAtom } from "@/state/ui";
 import { BookDetailsDialog } from "./BookDialogs";
@@ -136,6 +138,47 @@ test("a rating the store refuses goes back to the store's, and says why", async 
   // Read again, the stars are the store's: nothing was rated.
   await wait(0);
   expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("3");
+});
+
+test("a rating or tag change that landed although it was reported refused shows once the book is read again", async () => {
+  const store = storeBook(metadata("Ticknor and Fields", { rating: 3 }));
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  const rating = await app.screen.findByRole("slider", { name: "Your rating" });
+  // The commit reaches the store and its reply does not reach the app.
+  const lose = (patch: Partial<BookMetadataRecord>) =>
+    app.native.answer("commit_events", () => {
+      store.record = metadata("Ticknor and Fields", patch);
+      throw new LostReply("the bridge closed");
+    });
+
+  lose({ rating: 5 });
+  rating.focus();
+  await app.user.keyboard("{End}");
+  await eventually(() =>
+    expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("5"),
+  );
+
+  lose({ rating: 5, tags: ["Nature"] });
+  await app.user.type(app.screen.getByRole("combobox", { name: "Tags" }), "Nature{Enter}");
+  expect((await app.screen.findAllByRole("status")).at(-1)!.textContent).toContain("tags");
+  await eventually(() => expect(app.screen.getByText("Nature")).toBeDefined());
+});
+
+test("a tag change commits what was added and what was taken away; the same tags again commit nothing", async () => {
+  const store = storeBook(metadata("Ticknor and Fields", { tags: ["Nature", "Essays"] }));
+  app.native.answer("library_get_book", { ...row, tags: ["Nature", "Essays"] });
+  app.native.answer("commit_events", () => {
+    store.record = metadata("Ticknor and Fields", { tags: ["Nature"] });
+    return { appended: 1, applied: 1 };
+  });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
+  const tags = await app.screen.findByRole("combobox", { name: "Tags" });
+  await app.user.type(tags, "nature{Enter}");
+  expect(committed()).toEqual([]);
+  await app.user.type(tags, "{Backspace}");
+  await eventually(() => expect(committed()).toHaveLength(1));
+  expect(committed()).toMatchObject([["book.tagsChanged", { bookId: "walden", remove: ["Essays"] }]]);
 });
 
 test("a refused rating goes back even when reading the book again fails too", async () => {

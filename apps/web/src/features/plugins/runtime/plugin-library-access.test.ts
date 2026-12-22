@@ -325,6 +325,10 @@ test("what it watches falls silent when the reader leaves the book", () =>
     readingRuntime.begin(THEIRS);
     unbindVirtualBook(MINE);
     await settled(control, 2);
+    // Neither does it learn that reading the book it no longer has fails.
+    native.fail("library_get_book", "db/error", "disk error");
+    bindVirtualBook(MINE, { pluginId: "feeds", providerId: "feed", key: MINE });
+    while (control.at(-1) !== "error") await new Promise((resolve) => setTimeout(resolve, 1));
     expect(heard).toEqual(["ready"]);
   }));
 

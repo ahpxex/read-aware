@@ -53,7 +53,7 @@ fn open(shell: &Shell, id: &str, source: &Path, password: &str) -> Result<Value,
 /// The plaintext snapshots and plans a task still holds.
 fn staged(shell: &Shell) -> usize {
     let staging = shell.app().state::<BackupStaging>();
-    staging.cleanup().unwrap().active as usize
+    staging.cleanup().unwrap().active
 }
 
 #[test]

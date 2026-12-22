@@ -182,7 +182,23 @@ function withDiscriminators<T>(schema: T): T {
         .map(([name]) => name);
     });
     const tag = tags[0]?.find((name) => tags.every((names) => names.includes(name)));
-    if (tag) out.discriminator = { propertyName: tag };
+    if (tag) {
+      out.discriminator = { propertyName: tag };
+      // A struct with the enum flattened into it declares its own fields
+      // beside the `oneOf`. The validator loses track of those once it takes
+      // any variant but the first (they come out as unread), so each variant
+      // states them itself, which is the same schema.
+      const { properties, required = [] } = out as { properties?: object; required?: string[] };
+      if (properties) {
+        out.oneOf = (branches as Array<{ properties?: object; required?: string[] }>).map((branch) => ({
+          ...branch,
+          properties: { ...properties, ...branch.properties },
+          required: [...new Set([...required, ...(branch.required ?? [])])],
+        }));
+        delete out.properties;
+        delete out.required;
+      }
+    }
   }
   return out as T;
 }

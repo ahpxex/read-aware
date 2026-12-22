@@ -177,7 +177,9 @@ export function durableBookSteps(
         if (data.terminal?.status === "completed") return complete(data.terminal);
         if (step.kind === "book.graph") {
           if (data.graph) {
-            if ((await getDigestContentVersion(step.bookId, signal)) !== data.graph.contentVersion)
+            // After a restart nothing has resolved a virtual book's content yet,
+            // so its version is asked of the provider rather than of this session.
+            if ((await getDigestContentVersion(step.bookId, signal, true)) !== data.graph.contentVersion)
               return attention("memory/conflict", !!data.terminal);
             const next = structuredClone(data);
             for (const [index, write] of Object.entries(next.graph!.writes)) {

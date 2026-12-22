@@ -287,6 +287,26 @@ fn export_copies_originals_without_replacing_anything() {
     );
 }
 
+/// The rows of an existing library, for what no `ra` command writes.
+fn edit(library: &Path, sql: &str) {
+    rusqlite::Connection::open(library.join("read-aware.db"))
+        .unwrap()
+        .execute_batch(sql)
+        .unwrap();
+}
+
+/// Import `text` as `name`; the book's id.
+fn import_text(library: &Path, dir: &Path, name: &str, text: &str) -> String {
+    let file = dir.join(name);
+    std::fs::write(&file, text).unwrap();
+    let imported = ra(library, &["--json", "import", file.to_str().unwrap()]);
+    assert!(imported.status.success(), "{}", stdout(&imported));
+    json(&imported)["results"][0]["book"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
 /// `ra` with its stdout (or stderr) connected to a pipe nobody reads any more,
 /// as in `ra books list | head -1`.
 fn ra_into_a_closed_pipe(dir: &Path, args: &[&str], stderr: bool) -> Output {
@@ -420,4 +440,303 @@ fn a_file_name_that_is_not_text_is_reported_like_any_other() {
         assert_eq!(report["results"][0]["status"], "exported");
         assert!(out.join("Good.txt").is_file());
     }
+}
+
+#[test]
+fn a_library_this_build_cannot_read_is_refused_and_left_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let newer = dir.path().join("newer");
+    assert!(ra(&newer, &["init"]).status.success());
+    edit(
+        &newer,
+        "INSERT INTO schema_migrations (version, name, applied_at) VALUES (99999, 'the_future', '2030-01-01T00:00:00Z')",
+    );
+    let damaged = dir.path().join("damaged");
+    std::fs::create_dir(&damaged).unwrap();
+    let junk = b"this is not a database, however long it goes on for".repeat(40);
+    std::fs::write(damaged.join("read-aware.db"), &junk).unwrap();
+
+    for command in [
+        &["books", "list"][..],
+        &["books", "show", "a"],
+        &["books", "export", "--all"],
+        &["import", "anything.txt"],
+        &["init"],
+    ] {
+        let mut args = vec!["--json"];
+        args.extend(command);
+        let output = ra(&newer, &args);
+        assert_eq!(output.status.code(), Some(1), "{command:?}");
+        assert_eq!(json(&output)["error"]["code"], "store/schema-newer");
+        let output = ra(&damaged, &args);
+        assert_eq!(output.status.code(), Some(1), "{command:?}");
+        assert_eq!(json(&output)["error"]["code"], "db/error", "{command:?}");
+    }
+    let output = ra(&newer, &["books", "list"]);
+    assert_eq!(stdout(&output), "");
+    assert!(stderr(&output).starts_with("ra: library schema v99999 is newer"));
+    assert_eq!(std::fs::read(damaged.join("read-aware.db")).unwrap(), junk);
+}
+
+#[test]
+fn an_id_prefix_must_name_one_book() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let ids: Vec<String> = ["one", "two"]
+        .iter()
+        .map(|name| import_text(&library, dir.path(), &format!("{name}.txt"), name))
+        .collect();
+    // Two ids that share their beginning, one of them a prefix of nothing.
+    edit(
+        &library,
+        &format!(
+            "UPDATE books SET id = 'aaaa1' WHERE id = '{}';
+             UPDATE books SET id = 'aaaa2' WHERE id = '{}';",
+            ids[0], ids[1]
+        ),
+    );
+    let out = dir.path().join("out");
+    for command in [
+        &["--json", "books", "show", "aaaa"][..],
+        &[
+            "--json",
+            "books",
+            "export",
+            "aaaa1",
+            "aaaa",
+            "--to",
+            out.to_str().unwrap(),
+        ],
+    ] {
+        let output = ra(&library, command);
+        assert_eq!(output.status.code(), Some(1));
+        let error = &json(&output)["error"];
+        assert_eq!(error["code"], "library/invalid-query");
+        assert_eq!(
+            error["message"],
+            "2 books start with aaaa; give more of the id"
+        );
+    }
+    assert!(!out.exists(), "an ambiguous id must export nothing");
+    let shown = ra(&library, &["--json", "books", "show", "aaaa2"]);
+    assert_eq!(json(&shown)["book"]["id"], "aaaa2");
+}
+
+#[test]
+fn an_export_reports_each_book_and_fails_when_one_has_no_file_here() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let here = import_text(&library, dir.path(), "here.txt", "here");
+    let gone = import_text(&library, dir.path(), "gone.txt", "gone");
+    // As a book synced in without its file is recorded.
+    edit(
+        &library,
+        &format!("UPDATE blob_objects SET storage_uri = NULL WHERE key = 'bookfile:{gone}'"),
+    );
+    let out = dir.path().join("out");
+    let to = out.to_str().unwrap();
+    let output = ra(
+        &library,
+        &["--json", "books", "export", &gone, &here, "--to", to],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report = json(&output);
+    assert_eq!(report["dir"], to);
+    assert_eq!(
+        report["results"][0],
+        serde_json::json!({ "status": "unavailable", "bookId": gone })
+    );
+    assert_eq!(report["results"][1]["status"], "exported");
+    assert_eq!(
+        std::fs::read_to_string(out.join("Here.txt")).unwrap(),
+        "here"
+    );
+
+    let output = ra(&library, &["books", "export", &gone, &here, "--to", to]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("its file is not on this device"));
+    assert!(stdout(&output).contains("1 of 2 books exported to"));
+
+    // `--all` means every book that can be exported.
+    let output = ra(&library, &["books", "export", "--all", "--to", to]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).contains("1 of 1 book exported to"));
+
+    // A destination that is a file is no folder.
+    let file = dir.path().join("here.txt");
+    let output = ra(
+        &library,
+        &[
+            "--json",
+            "books",
+            "export",
+            "--all",
+            "--to",
+            file.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert!(json(&output)["error"]["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("Cannot create"));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "here");
+
+    // A file that disappeared from the library's own folder fails its book.
+    std::fs::remove_dir_all(library.join("blobs")).unwrap();
+    let output = ra(&library, &["--json", "books", "export", &here, "--to", to]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_ne!(json(&output)["results"][0]["status"], "exported");
+}
+
+#[test]
+fn what_is_no_book_file_fails_its_own_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let folder = dir.path().join("folder.epub");
+    std::fs::create_dir(&folder).unwrap();
+    let good = dir.path().join("good.txt");
+    std::fs::write(&good, PROSE).unwrap();
+    let files = [
+        folder.to_str().unwrap(),
+        "absent.pdf",
+        good.to_str().unwrap(),
+    ];
+    let output = ra(&library, &[&["import"][..], &files].concat());
+    assert_eq!(output.status.code(), Some(1));
+    let problems = stderr(&output);
+    assert_eq!(problems.lines().count(), 2, "{problems}");
+    assert!(problems.contains("is not a file"), "{problems}");
+    assert!(problems.contains("Cannot read absent.pdf"), "{problems}");
+    assert_eq!(stdout(&output).lines().count(), 1, "{}", stdout(&output));
+    assert!(stdout(&output).starts_with("imported"));
+
+    let output = ra(&library, &[&["--json", "import"][..], &files].concat());
+    let results = json(&output)["results"].as_array().unwrap().clone();
+    assert_eq!(results[0]["error"]["code"], "fs/not-found");
+    assert_eq!(results[1]["error"]["code"], "fs/not-found");
+    assert_eq!(results[1]["file"], "absent.pdf");
+    assert_eq!(results[2]["status"], "duplicate");
+}
+
+#[test]
+fn the_library_directory_is_the_flag_then_the_environment() {
+    let dir = tempfile::tempdir().unwrap();
+    let (flag, env) = (dir.path().join("flag"), dir.path().join("env"));
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ra"))
+            .args(args)
+            .env("READAWARE_DATA_DIR", &env)
+            .output()
+            .unwrap()
+    };
+    let created = run(&["--json", "init"]);
+    assert_eq!(json(&created)["dir"], env.to_str().unwrap());
+    let created = run(&["--json", "--data-dir", flag.to_str().unwrap(), "init"]);
+    assert_eq!(json(&created)["dir"], flag.to_str().unwrap());
+    assert!(env.join("read-aware.db").is_file() && flag.join("read-aware.db").is_file());
+    // The two flags name different libraries.
+    let both = run(&[
+        "--dev",
+        "--data-dir",
+        flag.to_str().unwrap(),
+        "books",
+        "list",
+    ]);
+    assert_eq!(both.status.code(), Some(2));
+}
+
+/// Windows takes the user's folder from the system, not from a variable a test
+/// can point elsewhere.
+#[cfg(unix)]
+#[test]
+fn without_a_directory_the_apps_own_library_is_used() {
+    let home = tempfile::tempdir().unwrap();
+    let run = |args: &[&str], env: &str| {
+        Command::new(env!("CARGO_BIN_EXE_ra"))
+            .args(args)
+            .env("HOME", home.path())
+            .env("XDG_DATA_HOME", home.path().join("data"))
+            .env("READAWARE_DATA_DIR", env)
+            .output()
+            .unwrap()
+    };
+    let created = run(&["--json", "init"], "");
+    let app = json(&created)["dir"].as_str().unwrap().to_owned();
+    assert!(app.starts_with(home.path().to_str().unwrap()), "{app}");
+    assert!(app.ends_with("/com.readaware.app"), "{app}");
+    // `--dev` asks for the development library whatever the environment says.
+    let created = run(&["--json", "--dev", "init"], "/nowhere");
+    let dev = json(&created)["dir"].as_str().unwrap().to_owned();
+    assert_eq!(dev, format!("{app}.dev"));
+}
+
+#[test]
+fn diagnostics_go_to_stderr_and_leave_the_report_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let book = dir.path().join("book.txt");
+    std::fs::write(&book, PROSE).unwrap();
+    let output = ra(
+        &library,
+        &["-v", "--json", "import", book.to_str().unwrap()],
+    );
+    assert_eq!(json(&output)["results"][0]["status"], "imported");
+    assert!(stderr(&output).contains("[INFO] "), "{}", stderr(&output));
+    let again = ra(&library, &["--json", "import", book.to_str().unwrap()]);
+    assert_eq!(stderr(&again), "", "only warnings without -v");
+}
+
+#[test]
+fn show_prints_what_the_library_knows_of_a_book() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let id = import_text(&library, dir.path(), "emma - jane austen.txt", PROSE);
+    let bare = stdout(&ra(&library, &["books", "show", &id]));
+    for absent in ["opened", "rating", "tags", "folder", "metadata "] {
+        assert!(!bare.contains(&format!("  {absent}")), "{bare}");
+    }
+    edit(
+        &library,
+        &format!(
+            "UPDATE books SET rating = 4.5, last_opened_at = '2026-01-02T03:04:05.000Z',
+               progress_percent = 41.6, reading_status = 'reading',
+               source_path = 'shelf/austen', metadata_status = 'deferred' WHERE id = '{id}';
+             INSERT INTO book_tags (book_id, tag_key, name)
+               VALUES ('{id}', 'novel', 'novel');"
+        ),
+    );
+    let shown = ra(&library, &["books", "show", &id]);
+    let text = stdout(&shown);
+    for line in [
+        "Emma",
+        "  author      Jane Austen",
+        "  format      txt",
+        &format!("  id          {id}"),
+        &format!(
+            "  file        emma - jane austen.txt ({} bytes)",
+            PROSE.len()
+        ),
+        "  folder      shelf/austen",
+        "  status      reading, 42% read",
+        "  metadata    waiting for the ReadAware app to read it",
+        "  opened      2026-01-02T03:04:05.000Z",
+        "  rating      4.5 / 5",
+        "  tags        novel",
+    ] {
+        assert!(
+            text.lines().any(|shown| shown == line),
+            "{line:?} in {text}"
+        );
+    }
+    let listed = stdout(&ra(&library, &["books", "list"]));
+    assert!(
+        listed.starts_with(&format!("{}  Emma — Jane Austen  [txt, 42%]", &id[..8])),
+        "{listed}"
+    );
 }

@@ -403,3 +403,62 @@ fn field_line(field: &MetadataField) -> Option<String> {
         plain(&value)
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn line(field: &str, value: Value, source: &str) -> Option<String> {
+        field_line(&MetadataField {
+            field: field.to_owned(),
+            value,
+            source: source.to_owned(),
+            candidates: Vec::new(),
+        })
+    }
+
+    #[test]
+    fn a_metadata_field_is_one_line_naming_a_source_that_is_not_the_file() {
+        let shown = |field, value, source| line(field, value, source).unwrap();
+        assert_eq!(
+            shown("publisher", json!("Chapman & Hall"), "file"),
+            "publisher   Chapman & Hall"
+        );
+        assert_eq!(
+            shown("publisher", json!("Chapman & Hall"), "user"),
+            "publisher   Chapman & Hall  [user]"
+        );
+        assert_eq!(
+            shown(
+                "contributors",
+                json!([
+                    { "name": "Charles Dickens", "role": "author" },
+                    { "name": "Hablot Browne" },
+                    { "value": "9780141439600", "scheme": "isbn" },
+                    { "unknown": 1 },
+                    "plain",
+                    7,
+                ]),
+                "file"
+            ),
+            "contributors Charles Dickens (author), Hablot Browne, 9780141439600 (isbn), \
+             {\"unknown\":1}, plain, 7"
+        );
+        assert_eq!(shown("seriesIndex", json!(2.5), "file"), "seriesIndex 2.5");
+        // A field the user emptied has nothing to show.
+        assert_eq!(line("publisher", Value::Null, "user"), None);
+        // A long description keeps its first line, cut by characters.
+        let long = format!("{}\nsecond line", "长".repeat(200));
+        assert_eq!(
+            shown("description", json!(long), "file"),
+            format!("description {}", "长".repeat(160))
+        );
+        assert_eq!(shown("description", json!(""), "file"), "description ");
+        // Metadata comes from untrusted files.
+        assert_eq!(
+            shown("publisher", json!("a\u{1b}[2Jb"), "file"),
+            "publisher   a\u{fffd}[2Jb"
+        );
+    }
+}

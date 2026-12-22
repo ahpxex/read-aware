@@ -193,12 +193,20 @@ export const frontendMounted: ReadyCheck = async (app, timeout) => {
   );
 };
 
-export async function run(command: string[], cwd: string, env: Record<string, string> = {}): Promise<void> {
+export async function run(
+  command: string[],
+  cwd: string,
+  env: Record<string, string> = {},
+  /** Ends the command, with everything it started, once it has run this long. */
+  timeout?: number,
+): Promise<void> {
   const child = Bun.spawn(command, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+  const timer = timeout === undefined ? undefined : setTimeout(() => void stopTree(child), timeout);
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
     child.exited,
   ]);
+  clearTimeout(timer);
   if (code !== 0) throw new Error(`${command.join(" ")} failed (${code}):\n${(stdout + stderr).slice(-8_000)}`);
 }

@@ -52,11 +52,19 @@ export class LocalRelay {
     // An empty env file in place of .dev.vars: no secret of the developer's.
     const envFile = join(root, "empty.env");
     writeFileSync(envFile, "");
-    await run(
-      [WRANGLER, "d1", "migrations", "apply", DATABASE, "--local", `--persist-to=${state}`, `--env-file=${envFile}`],
-      RELAY,
-      WRANGLER_ENV,
-    );
+    const migrate = () =>
+      run(
+        [WRANGLER, "d1", "migrations", "apply", DATABASE, "--local", `--persist-to=${state}`, `--env-file=${envFile}`],
+        RELAY,
+        WRANGLER_ENV,
+        30_000,
+      );
+    // On Windows wrangler has been seen to apply every migration and then never
+    // exit. Applying again is safe: it takes only what is still pending.
+    await migrate().catch((error) => {
+      console.warn("applying the relay's migrations again:", error);
+      return migrate();
+    });
     const relay = new LocalRelay(root, origin, origin === E2E_RELAY_ORIGIN ? INSPECTOR_PORT : await freePort());
     await relay.serve();
     return relay;

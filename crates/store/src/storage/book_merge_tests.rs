@@ -307,3 +307,82 @@ fn inherited_cover_and_alias_assets_are_pinned_until_the_keeper_is_removed() {
         .unwrap()
         .is_empty());
 }
+
+/// Books `from..to` of one content each, named by their number.
+fn copies(content: &str, from: i64, to: i64) -> Vec<EventRow> {
+    let sha = format!("{:x}", Sha256::digest(content.as_bytes()));
+    // Each content's events on stamps of their own.
+    let stamps = i64::from(content.as_bytes()[0]) * 10_000;
+    let copy = |at: i64| {
+        let id = format!("{content}-{at:04}");
+        let payload = json!({
+            "bookId": id, "title": id, "format": "epub", "fileName": "book.epub",
+            "sourceBlobKey": format!("bookfile:{id}"), "sourceSha256": sha, "fileSize": 9,
+        });
+        event(
+            &format!("import-{id}"),
+            "book.imported",
+            &id,
+            payload,
+            stamps + at,
+        )
+    };
+    (from..to).map(copy).collect()
+}
+
+#[test]
+fn duplicates_are_listed_by_the_page_until_there_are_no_more() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = db(dir.path());
+    for content in ["d", "e", "f"] {
+        commit_events_inner(&mut conn, &copies(content, 0, 2)).unwrap();
+    }
+    commit_events_inner(&mut conn, &copies("alone", 0, 1)).unwrap();
+    let page = |offset, limit| {
+        let page = duplicate_page(&conn, offset, limit).unwrap();
+        let ids: Vec<_> = page.groups.into_iter().map(|group| group.book_id).collect();
+        (ids.join(" "), page.next_offset, page.total)
+    };
+    assert_eq!(page(0, 3), ("a d-0000 e-0000".into(), Some(3), 4));
+    assert_eq!(page(3, 3), ("f-0000".into(), None, 4));
+    assert_eq!(page(2, 2), ("e-0000 f-0000".into(), None, 4));
+    assert_eq!(page(1_000_000, 50), (String::new(), None, 4));
+    for (offset, limit) in [(0, 0), (0, 51), (1_000_001, 1)] {
+        let refused = duplicate_page(&conn, offset, limit).err().unwrap();
+        assert_eq!(refused.code, "ui/invalid-target", "{offset} {limit}");
+    }
+
+    let preview = |id: &str| merge_preview(&conn, id).map_err(|error| error.code);
+    assert_eq!(preview("d-0001").unwrap().unwrap().merged.len(), 1);
+    assert!(preview("alone-0000").unwrap().is_none());
+    for id in ["", " ", &"x".repeat(257)] {
+        assert_eq!(preview(id).unwrap_err(), "ui/invalid-target");
+    }
+    // The longest an id may be is still looked for.
+    assert_eq!(
+        preview(&"x".repeat(256)).unwrap_err(),
+        "reader/book-not-found"
+    );
+    // A shelf that awaits its rebuild may show what the log does not say.
+    crate::storage::events::set_projections_stale_conn(&conn, true).unwrap();
+    assert_eq!(
+        duplicate_page(&conn, 0, 20).err().unwrap().code,
+        "ui/superseded"
+    );
+    assert_eq!(merge_preview(&conn, "a").unwrap_err().code, "ui/superseded");
+}
+
+#[test]
+fn a_thousand_duplicates_merge_at_once_and_one_more_do_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = db(dir.path());
+    commit_events_inner(&mut conn, &copies("many", 0, 1_001)).unwrap();
+    let preview = merge_preview(&conn, "many-0500").unwrap().unwrap();
+    assert_eq!(preview.keep.id, "many-0000");
+    assert_eq!(preview.merged.len(), 1_000);
+    commit_events_inner(&mut conn, &copies("many", 1_001, 1_002)).unwrap();
+    assert_eq!(
+        merge_preview(&conn, "many-0500").unwrap_err().code,
+        "ui/unavailable"
+    );
+}

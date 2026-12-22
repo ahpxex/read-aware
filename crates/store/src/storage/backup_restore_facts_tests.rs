@@ -107,6 +107,22 @@ fn verify_consistent(conn: Connection) {
 }
 
 #[test]
+fn a_library_that_restored_a_backup_upgrades_to_what_its_release_showed() {
+    let manifest = fixture_manifest();
+    assert!(manifest["chunks"].as_i64().unwrap() > 1);
+    let (dir, _lock, mut conn) = upgraded_fixture();
+    // The boot step after `init_db`: whatever an upgrade left to a replay.
+    super::super::events::finalize_staged_events_inner(&mut conn, dir.path()).unwrap();
+    assert_eq!(
+        all_events(&conn).len() as i64,
+        manifest["eventCount"].as_i64().unwrap()
+    );
+    let mine = in_the_release_columns(&mut conn, &manifest["projections"]);
+    assert_tables(&mine, &expected(&manifest, "projections"), "upgraded");
+    verify_consistent(conn);
+}
+
+#[test]
 fn a_released_restore_replays_to_the_projections_its_release_had() {
     let manifest = fixture_manifest();
     let log = fixture_log();
@@ -1070,4 +1086,18 @@ fn every_column_those_releases_had_is_still_one_a_restore_may_write() {
             }
         }
     }
+}
+
+#[test]
+fn an_upgrade_replays_a_log_that_restored_a_backup() {
+    let staged = |events: &[EventRow]| {
+        let mut conn = test_conn();
+        run_migrations_up_to(&mut conn, 81).unwrap();
+        commit_events_inner(&mut conn, events).unwrap();
+        run_migrations(&mut conn).unwrap();
+        super::super::events::projections_stale_conn(&conn).unwrap()
+    };
+    let (library, restore) = library_and_restore();
+    assert!(!staged(&library), "a log without one is left alone");
+    assert!(staged(&[library, restore].concat()));
 }

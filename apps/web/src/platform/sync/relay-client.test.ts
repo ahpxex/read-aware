@@ -135,7 +135,7 @@ describe("relay request deadlines", () => {
     // The abandoned exchange is aborted, not left to hold the connection.
     expect(seen).toHaveLength(1);
     expect(seen[0].aborted).toBe(true);
-  }, 2_000);
+  });
 
   test("the watch ticket and every small request share the response deadline", async () => {
     const client = createRelayClient({
@@ -146,7 +146,7 @@ describe("relay request deadlines", () => {
     });
     expect(errorCode(await outcome(client.watchTicket()))).toBe(ERR_SYNC_NETWORK);
     expect(errorCode(await outcome(client.headBlob("bookfile:b1")))).toBe(ERR_SYNC_NETWORK);
-  }, 2_000);
+  });
 
   test("a response body that stops arriving fails instead of hanging the cycle", async () => {
     const client = createRelayClient({
@@ -166,7 +166,7 @@ describe("relay request deadlines", () => {
     });
     const error = await outcome(client.getBlobPart("bookfile:b1", 0));
     expect(errorCode(error)).toBe(ERR_SYNC_NETWORK);
-  }, 2_000);
+  });
 
   test("a steady download is not cut off by the stall deadline", async () => {
     const client = createRelayClient({
@@ -191,7 +191,7 @@ describe("relay request deadlines", () => {
     const bytes = await client.getBlobPart("bookfile:b1", 0);
     expect(bytes.byteLength).toBe(64);
     expect(bytes[63]).toBe(7);
-  }, 2_000);
+  });
 
   test("an upload's deadline grows with what it sends", async () => {
     // The relay answers 120 ms after the request: past the bare response
@@ -208,7 +208,7 @@ describe("relay request deadlines", () => {
     });
     expect(await outcome(client.putBlobPart("bookfile:b1", 0, 2, new Uint8Array(256)))).toBe("resolved");
     expect(errorCode(await outcome(client.commitBlob("bookfile:b1", 2)))).toBe(ERR_SYNC_NETWORK);
-  }, 2_000);
+  });
 
   test("an error body and the success path still read as before", async () => {
     const error = await refusal(429, { error: "slow down", code: "relay/rate-limited" }, { "retry-after": "5" });

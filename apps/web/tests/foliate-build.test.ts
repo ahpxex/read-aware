@@ -73,4 +73,4 @@ test("clean Foliate check/build needs no tracked runtime and preserves vendor as
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-}, 30000);
+}, 120_000);

@@ -141,5 +141,5 @@ if (process.env.READER_LANGUAGE_FONTS_CASE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-  }, 30_000);
+  });
 }

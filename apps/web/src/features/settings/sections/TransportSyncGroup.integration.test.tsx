@@ -159,7 +159,7 @@ test("a device connects to an empty folder, chooses the passphrase and is offere
   await app.within(dialog).findByText(/holds no synced data yet/);
   await connectWith("Encryption passphrase", "correct horse battery");
 
-  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" });
   // The folder now holds the key material every later device opens.
   expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
   expect(device.profile.remoteAccountId).toContain("reader@dav.example.com/dav/ReadAware");
@@ -168,7 +168,7 @@ test("a device connects to an empty folder, chooses the passphrase and is offere
   expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/ReadAware")).toBeDefined();
   // Connecting asks for the first sync itself: it has run.
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
-}, 15_000);
+});
 
 test("joining a folder another device set up: a wrong passphrase is refused on the field, the right one brings that device's notes", async () => {
   const phone = server.peer("device-phone", ROOT);
@@ -186,12 +186,10 @@ test("joining a folder another device set up: a wrong passphrase is refused on t
   await app.user.clear(field);
   await connectWith("Encryption passphrase", "correct horse battery");
 
-  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"), {
-    timeout: 5_000,
-  });
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"));
   expect(app.screen.queryByRole("heading", { name: "Save your recovery kit" })).toBeNull();
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
-}, 15_000);
+});
 
 test("the recovery key opens a folder in place of the passphrase; another folder's key is refused", async () => {
   const phone = server.peer("device-phone", ROOT);
@@ -208,10 +206,8 @@ test("the recovery key opens a folder in place of the passphrase; another folder
 
   await app.user.clear(app.within(dialog).getByLabelText("Recovery key"));
   await connectWith("Recovery key", encodeRecoveryKey(key));
-  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"), {
-    timeout: 5_000,
-  });
-}, 15_000);
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"));
+});
 
 test("the folder emptied after it was checked: the recovery key has nothing to open, and the dialog asks for the passphrase to set", async () => {
   const phone = server.peer("device-phone", ROOT);
@@ -236,9 +232,9 @@ test("the folder emptied after it was checked: the recovery key has nothing to o
   expect(device.profile.syncEnabled).toBe(false);
 
   await connectWith("Encryption passphrase", "a new passphrase here");
-  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" });
   expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
-}, 15_000);
+});
 
 /** Batch files in `folder` written by this device: under its id, which is not the phone's. */
 const batchFilesOfThisDevice = (folder: string) =>
@@ -252,7 +248,7 @@ async function connected() {
   await phone.publishKeys("correct horse battery");
   await openConnect();
   await connectWith("Encryption passphrase", "correct horse battery");
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
   return phone;
 }
 
@@ -263,16 +259,13 @@ test("Sync now sends this device's notes to the folder and brings the others'", 
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
-  await eventually(
-    () => {
-      expect(device.pushed.has("note-from-mac")).toBe(true);
-      expect(device.applied.map((event) => event.id)).toContain("note-from-phone");
-    },
-    { timeout: 5_000 },
-  );
+  await eventually(() => {
+    expect(device.pushed.has("note-from-mac")).toBe(true);
+    expect(device.applied.map((event) => event.id)).toContain("note-from-phone");
+  });
   expect(batchFilesOfThisDevice("dav/ReadAware")).not.toEqual([]);
   await app.screen.findByRole("button", { name: "Sync now" });
-}, 15_000);
+});
 
 test("disconnecting stops syncing and keeps the library on this device and on the server", async () => {
   await connected();
@@ -290,7 +283,7 @@ test("disconnecting stops syncing and keeps the library on this device and on th
   expect([...commands].filter((command) => !/^(sync_profile_|secret_|delete_kv$)/.test(command))).toEqual([]);
   // The folder keeps what was synced to it, for the other devices.
   expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
-}, 15_000);
+});
 
 /** A failed action's toast saying `copy` (the destructive toast's title is "Error"). */
 async function toastSaying(copy: string) {
@@ -333,8 +326,8 @@ test("a password the server refuses when connecting: the dialog names it and lea
   const again = await openConnect();
   await app.within(again).findByText(/holds no synced data yet/);
   await connectWith("Encryption passphrase", "correct horse battery");
-  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
-}, 15_000);
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" });
+});
 
 test("a server out of reach when connecting: the dialog says to try again, and Try again goes on once it answers", async () => {
   server.outage("unreachable");
@@ -345,14 +338,14 @@ test("a server out of reach when connecting: the dialog says to try again, and T
   server.outage(null);
   await app.user.click(app.within(dialog).getByRole("button", { name: "Try again" }));
   await app.within(dialog).findByText(/holds no synced data yet/);
-}, 15_000);
+});
 
 test("a server down when connecting: the dialog says to try again in a moment", async () => {
   server.outage(503);
   const dialog = await openConnect();
   await app.within(dialog).findByText("The sync server is temporarily unavailable. Try again in a moment.");
   expect(app.within(dialog).getByRole("button", { name: "Try again" })).toBeDefined();
-}, 15_000);
+});
 
 test("the server lost between the check and Connect: the toast says to try again, and Connect then connects", async () => {
   const phone = server.peer("device-phone", ROOT);
@@ -368,8 +361,8 @@ test("the server lost between the check and Connect: the toast says to try again
   // The dialog keeps what was typed: Connect again once the server answers.
   server.outage(null);
   await app.user.click(app.within(dialog).getByRole("button", { name: "Connect" }));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
-}, 15_000);
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+});
 
 test("the password changed on the server after connecting: Sync now names the credentials, and works again once the settings hold the new one", async () => {
   await connected();
@@ -387,10 +380,10 @@ test("the password changed on the server after connecting: Sync now names the cr
   device.queue(note("note-after-fix", "device-test"));
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
-  await eventually(() => expect(device.pushed.has("note-after-fix")).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(device.pushed.has("note-after-fix")).toBe(true));
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
   expect(statusRowSays(UNAUTHORIZED)).toBe(false);
-}, 15_000);
+});
 
 test("the server down during Sync now: the status says to press Sync now again, which then syncs", async () => {
   await connected();
@@ -404,9 +397,9 @@ test("the server down during Sync now: the status says to press Sync now again, 
 
   server.outage(null);
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true));
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
-}, 15_000);
+});
 
 test("the folder changed after connecting: nothing syncs to the new one until the reader reconnects to it", async () => {
   await connected();
@@ -431,14 +424,14 @@ test("the folder changed after connecting: nothing syncs to the new one until th
   await app.within(dialog).findByText(/holds no synced data yet/);
   await eventually(() => expect(dialog.contains(app.document.activeElement)).toBe(true));
   await connectWith("Encryption passphrase", "correct horse battery");
-  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" });
   await app.user.click(app.screen.getByRole("button", { name: "Later" }));
 
   expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/Elsewhere")).toBeDefined();
-  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true));
   expect(batchFilesOfThisDevice("dav/Elsewhere")).not.toEqual([]);
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
-}, 20_000);
+});
 
 test("the plugin turned off: its page loses the Sync group, the Account page offers the disconnect, and turned back on it syncs again", async () => {
   await connected();
@@ -457,8 +450,8 @@ test("the plugin turned off: its page loses the Sync group, the Account page off
   await app.render(<PluginSettingsSectionPanel plugin={plugin.installed} />);
   device.queue(note("note-from-mac", "device-test"));
   await app.user.click(await app.screen.findByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true), { timeout: 5_000 });
-}, 15_000);
+  await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true));
+});
 
 test("the plugin turned off: disconnecting on the Account page keeps the library", async () => {
   await connected();
@@ -473,7 +466,7 @@ test("the plugin turned off: disconnecting on the Account page keeps the library
   await eventually(() => expect(device.profile.syncEnabled).toBe(false));
   const commands = new Set(app.native.calls.slice(before).map((call) => call.command));
   expect([...commands].filter((command) => !/^(sync_profile_|secret_|delete_kv$)/.test(command))).toEqual([]);
-}, 15_000);
+});
 
 const RATE_LIMITED = "The sync server is limiting requests. Wait a moment, then press Sync now.";
 
@@ -512,11 +505,11 @@ test("the server refusing an upload as too large: the status names the server's 
 
   const tooLarge =
     "A file is larger than the sync server accepts. It stays on this device, and everything else keeps syncing.";
-  await eventually(() => expect(statusRowSays(tooLarge)).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(statusRowSays(tooLarge)).toBe(true));
   expect(app.screen.queryByText(/your plan/)).toBeNull();
   expect(app.screen.getByText(/Larger than the sync server accepts — stays on this device/)).toBeDefined();
   expect(server.network.log.some((exchange) => refusesBodies(exchange) && exchange.outcome === "status")).toBe(true);
-}, 15_000);
+});
 
 test("the server limiting requests from the start: the status says to wait, not that the server is out of reach", async () => {
   await connected();
@@ -524,12 +517,12 @@ test("the server limiting requests from the start: the status says to wait, not 
   device.queue(note("note-from-mac", "device-test"));
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true));
   expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
   // Refused before anything moved: the next window would not lift it by
   // itself, so the sync stops here and the reader decides when to ask again.
   expect(limitWaits.pending).toBe(0);
-}, 15_000);
+});
 
 test("a folder needing more requests than a minute allows: one Sync now finishes it, syncing all the while", async () => {
   // Each batch file is one request; the host allows a plugin 120 a minute.
@@ -539,7 +532,7 @@ test("a folder needing more requests than a minute allows: one Sync now finishes
 
   // The minute's requests run out partway: what arrived is kept, and the
   // sync waits for the window to reopen instead of stopping.
-  await eventually(() => expect(limitWaits.pending).toBe(1), { timeout: 5_000 });
+  await eventually(() => expect(limitWaits.pending).toBe(1));
   const first = device.applied.length;
   expect(first).toBeGreaterThan(0);
   expect(first).toBeLessThan(130);
@@ -550,11 +543,11 @@ test("a folder needing more requests than a minute allows: one Sync now finishes
   // A minute on, the window reopens and the sync carries on by itself.
   plugin.advanceClock(60_000);
   await limitWaits.elapse();
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
   expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
   expect(device.applied.length).toBe(130);
   expect(limitWaits.pending).toBe(0);
-}, 20_000);
+});
 
 const SETTINGS_KEY = "read-aware-plugin.webdav-sync.settings";
 
@@ -602,10 +595,8 @@ test("the server, username and folder stay on each device: another device's chan
     },
   ]);
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("pref-phone-1"), {
-    timeout: 5_000,
-  });
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+  await eventually(() => expect(device.applied.map((event) => event.id)).toContain("pref-phone-1"));
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
 
   // This device's connection is as it was, and still syncs with its folder.
   expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
@@ -613,13 +604,13 @@ test("the server, username and folder stay on each device: another device's chan
   expect((app.screen.getByLabelText("Username") as HTMLInputElement).value).toBe("reader");
   device.queue(note("note-after-phone-moved", "device-test"));
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(device.pushed.has("note-after-phone-moved")).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(device.pushed.has("note-after-phone-moved")).toBe(true));
 
   // Choosing another folder here changes it here only: nothing is sent for it.
   await editSetting(app.screen.getByLabelText("Folder"), "Mine");
   await eventually(() => expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!).basePath).toBe("Mine"));
   expect(publishedSettings()).toEqual([]);
-}, 20_000);
+});
 
 test("two devices reaching one server by different addresses keep their own and sync on, never told to reconnect to the other's", async () => {
   // A home server: this Mac reaches it on the LAN, the phone through its domain.
@@ -649,14 +640,11 @@ test("two devices reaching one server by different addresses keep their own and 
     device.queue(note(id, "device-test"));
     await phone.push([note(`note-from-phone-${cycle}`, "device-phone")]);
     await app.user.click(await app.screen.findByRole("button", { name: "Sync now" }));
-    await eventually(
-      () => {
-        expect(device.pushed.has(id)).toBe(true);
-        expect(device.applied.map((event) => event.id)).toContain(`note-from-phone-${cycle}`);
-      },
-      { timeout: 5_000 },
-    );
-    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/, undefined, { timeout: 5_000 });
+    await eventually(() => {
+      expect(device.pushed.has(id)).toBe(true);
+      expect(device.applied.map((event) => event.id)).toContain(`note-from-phone-${cycle}`);
+    });
+    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
     expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${LAN}/dav`, username: "reader" });
     expect(app.screen.queryByText(/Reconnect to adopt the new server/)).toBeNull();
   }
@@ -664,4 +652,4 @@ test("two devices reaching one server by different addresses keep their own and 
   expect((app.screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(`${LAN}/dav`);
   // Nor does this device send its LAN address for the phone to adopt.
   expect(publishedSettings()).toEqual([]);
-}, 30_000);
+});

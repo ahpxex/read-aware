@@ -265,5 +265,5 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("6 pass");
-  }, 30_000);
+  });
 }

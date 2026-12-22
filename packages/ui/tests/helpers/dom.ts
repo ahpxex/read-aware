@@ -8,11 +8,21 @@
 // it with real event sequences. The React flavour is imported for the act()
 // wrapping it gives every query and event; its `screen` and its automatic
 // cleanup are not used, since each test has its own window (`pure`).
-import { within, type BoundFunctions, type queries } from "@testing-library/react/pure";
+import { configure, within, type BoundFunctions, type queries } from "@testing-library/react/pure";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { JSDOM, type DOMWindow } from "jsdom";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+
+/**
+ * How long a test waits for what the page is about to show or do, in every
+ * `findBy…` query and in the app's `eventually`. A condition that holds ends
+ * the wait at once, so this only bounds how long a wrong page takes to fail:
+ * it is long enough that a loaded machine is never mistaken for one. Suites
+ * run with a test timeout above it, so the failure names the missing element.
+ */
+export const PATIENCE_MS = 15_000;
+configure({ asyncUtilTimeout: PATIENCE_MS });
 
 export type TestDom = {
   window: DOMWindow;

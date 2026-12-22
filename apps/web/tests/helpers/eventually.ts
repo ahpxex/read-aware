@@ -5,8 +5,9 @@
  * Testing Library's `findBy…` queries instead.
  */
 import { act } from "react";
+import { PATIENCE_MS } from "@read-aware/ui/testing";
 
-export async function eventually<T>(check: () => T, { timeout = 1000, interval = 10 } = {}): Promise<T> {
+export async function eventually<T>(check: () => T, { timeout = PATIENCE_MS, interval = 10 } = {}): Promise<T> {
   const deadline = Date.now() + timeout;
   while (true) {
     try {

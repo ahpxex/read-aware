@@ -239,4 +239,4 @@ test("public graph observation can cancel a running task after await and its ter
     await runtime.lifecycle.drainCleanups();
     await Promise.all(owners.map((owner) => owner.drain()));
   }
-}, 15000);
+});

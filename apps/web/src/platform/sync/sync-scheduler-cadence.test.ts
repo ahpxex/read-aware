@@ -674,5 +674,5 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("17 pass");
-  }, 30_000);
+  });
 }

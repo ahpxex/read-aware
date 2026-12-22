@@ -48,5 +48,5 @@ if (process.env.PLUGIN_RECOVERY_BOOT === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("2 pass");
-  }, 30_000);
+  });
 }

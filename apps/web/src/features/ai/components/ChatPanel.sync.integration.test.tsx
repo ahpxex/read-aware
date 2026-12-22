@@ -117,7 +117,7 @@ test("the phone's messages appear in the chat open here once a sync brings them"
   ]);
   relay.ring();
 
-  expect(await app.screen.findByText("Who are the Fremen?", undefined, { timeout: 5_000 })).toBeDefined();
+  expect(await app.screen.findByText("Who are the Fremen?")).toBeDefined();
   expect(app.screen.getByText("The desert people of Arrakis.")).toBeDefined();
 });
 
@@ -147,7 +147,7 @@ test("the phone's messages arriving while a reply streams here wait for it, and 
   await act(async () => finish("The duke's son."));
 
   expect(await app.screen.findByText("The duke's son.")).toBeDefined();
-  expect(await app.screen.findByText("Who are the Fremen?", undefined, { timeout: 5_000 })).toBeDefined();
+  expect(await app.screen.findByText("Who are the Fremen?")).toBeDefined();
   expect(app.screen.getByText("The desert people of Arrakis.")).toBeDefined();
   expect(app.screen.getByText("Who is Paul?")).toBeDefined();
   // Saving this exchange removed nothing the phone wrote.
@@ -158,7 +158,7 @@ test("a transcript that cannot be read again after a sync keeps what the chat sh
   await peer.push([fromThePhone(0, "user", "Who are the Fremen?")]);
   relay.ring();
   await app.render(<ChatPanel bookId="book-dune" bookTitle="Dune" />);
-  expect(await app.screen.findByText("Who are the Fremen?", undefined, { timeout: 5_000 })).toBeDefined();
+  expect(await app.screen.findByText("Who are the Fremen?")).toBeDefined();
 
   // The store is busy when the next pull asks the chat to read it again.
   app.native.fail("ai_chat_load", "db/locked", "database is locked");

@@ -50,7 +50,7 @@ async function uploading(bookId: string) {
     cycleTotals: uploadingBook.cycleTotals,
     progress: { ...uploadingBook.progress!, blobKey: `bookfile:${bookId}`, blobPartsTotal: 0 },
   });
-  return app.screen.findByRole("button", { name: /Uploading/ }, { timeout: 2_000 });
+  return app.screen.findByRole("button", { name: /Uploading/ });
 }
 
 test("a book the shelf did not hold when its file first moved is named once the shelf has it", async () => {
@@ -109,7 +109,7 @@ test("a slow count overtaken by a later one never replaces it", async () => {
 
   // While the cycle runs the popover polls; the next poll answers first.
   app.native.answer("sync_outbox_counts", { events: 1, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 });
-  await app.screen.findByText("Waiting to send: 1 change, 0 files", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Waiting to send: 1 change, 0 files");
   slow.resolve({ events: 40, blobs: 2, unverifiedEvents: 0, unverifiedBlobs: 0 });
   await new Promise((resolve) => setTimeout(resolve, 20));
 

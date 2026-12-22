@@ -151,5 +151,5 @@ if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-  }, 30_000);
+  });
 }

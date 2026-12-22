@@ -104,10 +104,10 @@ test("a first device signs in by email, chooses the passphrase and lands on its 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
   // It set the passphrase: the recovery kit comes next, then the account.
-  await app.screen.findByRole("heading", { name: "Save your recovery kit" }, { timeout: 5_000 });
+  await app.screen.findByRole("heading", { name: "Save your recovery kit" });
   await app.user.click(app.screen.getByRole("button", { name: "Later" }));
 
-  expect(await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 })).toBeDefined();
+  expect(await app.screen.findByText("Signed in on this device")).toBeDefined();
   expect(app.screen.getByText(EMAIL)).toBeDefined();
   expect(app.screen.getByText("Free plan")).toBeDefined();
   // Its own device list holds it, named as this computer names itself.
@@ -117,7 +117,7 @@ test("a first device signs in by email, chooses the passphrase and lands on its 
   // The relay now holds the account's key material this device minted.
   const verify = await relay.peer(EMAIL);
   expect(await verify.devices()).toHaveLength(2);
-}, 15_000);
+});
 
 test("a second device joins with the passphrase, receives the library and hears it is on two devices", async () => {
   const peer = await firstDevice();
@@ -142,13 +142,11 @@ test("a second device joins with the passphrase, receives the library and hears 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
   // Joining an account that has a passphrase offers no kit: the dialog closes.
-  await eventually(() => expect(app.screen.queryByRole("dialog", { name: "Connect account" })).toBeNull(), {
-    timeout: 3_000,
-  });
+  await eventually(() => expect(app.screen.queryByRole("dialog", { name: "Connect account" })).toBeNull());
   expect(app.screen.queryByRole("heading", { name: "Save your recovery kit" })).toBeNull();
-  await eventually(() => expect(device.applied.map((event) => event.id)).toEqual(["evt-shelf"]), { timeout: 3_000 });
-  expect(await app.screen.findByText("Your library is now on 2 devices.", undefined, { timeout: 3_000 })).toBeDefined();
-}, 15_000);
+  await eventually(() => expect(device.applied.map((event) => event.id)).toEqual(["evt-shelf"]));
+  expect(await app.screen.findByText("Your library is now on 2 devices.")).toBeDefined();
+});
 
 test("a device joins with the recovery key in place of the passphrase, and a key from another account is refused", async () => {
   const peer = await firstDevice();
@@ -166,9 +164,9 @@ test("a device joins with the recovery key in place of the passphrase, and a key
   // Typed by hand: lower case, spaces in place of dashes.
   await typeSecretAndConnect("Recovery key", encodeRecoveryKey(peer.masterKey!).toLowerCase().replaceAll("-", " "));
 
-  await eventually(() => expect(device.profile.syncEnabled).toBe(true), { timeout: 3_000 });
+  await eventually(() => expect(device.profile.syncEnabled).toBe(true));
   expect(device.profile.remoteAccountId).toBe(peer.accountId);
-}, 15_000);
+});
 
 test("an account with no passphrase yet asks this device to choose one, with no recovery key to offer", async () => {
   await device.boot();
@@ -186,13 +184,13 @@ test("an account with no passphrase yet asks this device to choose one, with no 
   await typeSecretAndConnect("Encryption passphrase", "short");
   expect(await app.screen.findByText("Use at least 8 characters.")).toBeDefined();
   expect(relay.network.exchanges({ method: "POST", path: "/v1/account/keys" })).toEqual([]);
-}, 15_000);
+});
 
 test("signing out on this device keeps the library and ends the session on the relay", async () => {
   const peer = await firstDevice();
   await bootSignedIn(peer);
   await renderAccount();
-  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Signed in on this device");
 
   await app.user.click(app.screen.getByRole("button", { name: "Sign out" }));
   const confirm = await app.screen.findByRole("dialog", { name: "Sign out on this device?" });
@@ -207,13 +205,13 @@ test("signing out on this device keeps the library and ends the session on the r
   expect(destructive).toEqual([]);
   // The relay no longer honours the session.
   expect((await peer.devices()).map((entry) => entry.name)).toEqual(["Reader's iPhone"]);
-}, 15_000);
+});
 
 test("a device signed out from another device says so, and signing in again resumes syncing", async () => {
   const peer = await firstDevice();
   await bootSignedIn(peer);
   await renderAccount();
-  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Signed in on this device");
   const mac = (await peer.devices()).find((entry) => entry.name === "Reader's MacBook Pro")!;
 
   await peer.signOut(mac.id);
@@ -243,12 +241,12 @@ test("a device signed out from another device says so, and signing in again resu
   await app.screen.findByLabelText("Encryption passphrase");
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
-  expect(await app.screen.findByText("Signed in on this device", undefined, { timeout: 5_000 })).toBeDefined();
+  expect(await app.screen.findByText("Signed in on this device")).toBeDefined();
   await settle();
   expect(new Set((await peer.devices()).map((entry) => entry.name))).toEqual(
     new Set(["Reader's MacBook Pro", "Reader's iPhone"]),
   );
-}, 20_000);
+});
 
 test("an account the relay fails to read says why instead of waiting to be back online", async () => {
   const peer = await firstDevice();
@@ -269,7 +267,7 @@ test("an account the relay fails to read says why instead of waiting to be back 
   restore();
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(await app.screen.findByText("Free plan")).toBeDefined();
-}, 15_000);
+});
 
 test("a device offline says its plan shows once it is back, and shows it when the network returns", async () => {
   const peer = await firstDevice();
@@ -281,7 +279,7 @@ test("a device offline says its plan shows once it is back, and shows it when th
   restore();
   await act(async () => void app.window.dispatchEvent(new app.window.Event("online")));
   expect(await app.screen.findByText("Free plan")).toBeDefined();
-}, 15_000);
+});
 
 /** The destructive toast a refused connect shows, once it is up. */
 async function connectRefusedToast() {
@@ -306,7 +304,7 @@ test("a first device whose passphrase the relay cannot store right now is told t
   // Nothing was kept; the passphrase step stays for another try.
   expect(device.profile.syncEnabled).toBe(false);
   expect(app.screen.getByRole("button", { name: "Connect" })).toBeDefined();
-}, 15_000);
+});
 
 test("a connect refused for too many requests says to wait", async () => {
   await device.boot();
@@ -322,7 +320,7 @@ test("a connect refused for too many requests says to wait", async () => {
   const toast = await connectRefusedToast();
   expect(toast).toContain("Wait a few minutes, then try again.");
   expect(toast).not.toContain("Check your internet connection");
-}, 15_000);
+});
 
 test("a connect that cannot reach the sync server says to check the connection", async () => {
   await device.boot();
@@ -333,7 +331,7 @@ test("a connect that cannot reach the sync server says to check the connection",
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
   expect(await connectRefusedToast()).toContain("Couldn't connect. Check your internet connection and try again.");
-}, 15_000);
+});
 
 test("a sign-in token the sync server is down for is kept, and the server is named as the cause", async () => {
   await device.boot();
@@ -362,13 +360,13 @@ test("a sign-in token the sync server is down for is kept, and the server is nam
   restore();
   await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
   expect(await app.screen.findByText(EMAIL)).toBeDefined();
-}, 15_000);
+});
 
 test("signing another device out from the list ends its session on the relay", async () => {
   const peer = await firstDevice();
   await bootSignedIn(peer);
   await renderAccount();
-  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" }, { timeout: 3_000 });
+  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" });
   expect(app.within(devices).getByRole("listitem", { name: "Reader's iPhone" })).toBeDefined();
 
   await app.user.click(app.screen.getByRole("button", { name: "Sign out Reader's iPhone" }));
@@ -378,13 +376,13 @@ test("signing another device out from the list ends its session on the relay", a
   await eventually(() => expect(app.within(devices).queryByRole("listitem", { name: "Reader's iPhone" })).toBeNull());
   // The phone's next request is turned away: it is signed out.
   await expect(peer.devices()).rejects.toThrow(/401/);
-}, 15_000);
+});
 
 test("a device sign-out the sync server is down for says so and keeps the device listed", async () => {
   const peer = await firstDevice();
   await bootSignedIn(peer);
   await renderAccount();
-  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" }, { timeout: 3_000 });
+  const devices = await app.screen.findByRole("list", { name: "Signed-in devices" });
   relay.network.inject(
     { method: "DELETE", path: "/v1/devices/" },
     { kind: "status", status: 502, error: "bad gateway" },
@@ -399,7 +397,7 @@ test("a device sign-out the sync server is down for says so and keeps the device
   expect(toast.textContent).toContain("The sync server is temporarily unavailable.");
   expect(app.within(devices).getByRole("listitem", { name: "Reader's iPhone" })).toBeDefined();
   expect((await peer.devices()).length).toBe(2);
-}, 15_000);
+});
 
 test("the recovery kit is saved from the account page and the page remembers it", async () => {
   const peer = await firstDevice();
@@ -408,7 +406,7 @@ test("the recovery kit is saved from the account page and the page remembers it"
   await seedLocalKV({ [RECOVERY_KIT_KV_KEY]: null });
   const saved = answerFileSave();
   await renderAccount();
-  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Signed in on this device");
 
   await app.user.click(app.screen.getByRole("button", { name: "Save recovery kit…" }));
 
@@ -420,7 +418,7 @@ test("the recovery kit is saved from the account page and the page remembers it"
   expect(saved.text()).toContain(`Account: ${EMAIL}`);
   expect(saved.text()).toContain(`Recovery key: ${encodeRecoveryKey(peer.masterKey!)}`);
   expect(await app.screen.findByRole("button", { name: "Save again…" })).toBeDefined();
-}, 15_000);
+});
 
 test("a recovery kit the disk refused is not marked saved", async () => {
   const peer = await firstDevice();
@@ -429,7 +427,7 @@ test("a recovery kit the disk refused is not marked saved", async () => {
   answerFileSave();
   app.native.fail("resource_save", "fs/permission", "EACCES: permission denied");
   await renderAccount();
-  await app.screen.findByText("Signed in on this device", undefined, { timeout: 3_000 });
+  await app.screen.findByText("Signed in on this device");
 
   await app.user.click(app.screen.getByRole("button", { name: "Save recovery kit…" }));
 
@@ -438,7 +436,7 @@ test("a recovery kit the disk refused is not marked saved", async () => {
   expect(app.native.callsTo("resource_release")).toHaveLength(1);
   expect(app.screen.getByRole("button", { name: "Save recovery kit…" })).toBeDefined();
   expect(app.screen.getByText(/Not saved yet/)).toBeDefined();
-}, 15_000);
+});
 
 /**
  * Answers the desktop save path a text export takes: the bytes go into a

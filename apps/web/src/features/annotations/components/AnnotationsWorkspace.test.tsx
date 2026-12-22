@@ -10,8 +10,8 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import type { LibraryBook } from "@/features/library";
 import type { Highlight } from "../lib/annotation-types";
 import {
@@ -192,10 +192,7 @@ test("questions the store cannot read are an error above the marks, which still 
 });
 
 /** Lets the page settle until `done` holds, a step at a time. */
-async function waitUntil(done: () => boolean) {
-  for (let step = 0; step < 50 && !done(); step++) await wait(20);
-  expect(done()).toBe(true);
-}
+const waitUntil = (done: () => boolean) => eventually(() => expect(done()).toBe(true));
 
 test("deleting a book's last mark keeps the page on that book, still named as the book", async () => {
   let stored = [highlight("h1", "Simplify, simplify.")];

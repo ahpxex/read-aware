@@ -105,5 +105,5 @@ if (process.env.FULL_IMPORT_PROOF === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("1 pass");
-  }, 30_000);
+  });
 }

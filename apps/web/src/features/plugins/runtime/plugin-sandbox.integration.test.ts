@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { PATIENCE_MS } from "@read-aware/ui/testing";
 import { decodePluginCallbacks, type PluginCallbackWire } from "./plugin-callback-wire";
 
 type Message = {
@@ -31,7 +32,7 @@ function sandbox(scenario: string, fixture = "wire-probe.ts", bootPatch: Record<
       const timeout = setTimeout(() => {
         listeners.delete(check);
         reject(new Error(`No matching sandbox message: ${JSON.stringify(messages)}`));
-      }, 3000);
+      }, PATIENCE_MS);
       const check = () => {
         const failed = messages.find((message) => message.t === "failed");
         if (failed && !predicate(failed)) {

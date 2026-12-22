@@ -262,5 +262,5 @@ if (process.env.DATA_LOCATION_CASE === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("3 pass");
-  }, 30_000);
+  });
 }

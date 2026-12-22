@@ -135,7 +135,7 @@ const FILE = "bookfile:book-dune";
 const fileRequests = () => relay.network.exchanges({ method: "GET", path: `/v1/blobs/${encodeURIComponent(FILE)}` });
 
 async function openFails() {
-  return app.screen.findByRole("region", { name: "Could not open this book" }, { timeout: 5_000 });
+  return app.screen.findByRole("region", { name: "Could not open this book" });
 }
 
 test("a book whose file never reached the sync service asks for the file, not a retry", async () => {
@@ -146,7 +146,7 @@ test("a book whose file never reached the sync service asks for the file, not a 
   expect(failure.textContent).toContain("was not found on the sync service");
   expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
-}, 15_000);
+});
 
 test("a file the sync service could not be reached for is asked for again on Try again", async () => {
   await device.boot();
@@ -164,7 +164,7 @@ test("a file the sync service could not be reached for is asked for again on Try
 
   expect((await openFails()).textContent).toContain("was not found on the sync service");
   expect(fileRequests().length).toBeGreaterThan(asked);
-}, 15_000);
+});
 
 for (const [answered, fault] of [
   ["a network sign-in page", { kind: "sign-in-page" }],
@@ -177,7 +177,7 @@ for (const [answered, fault] of [
 
     expect((await openFails()).textContent).toContain("the sync service could not be reached");
     expect(app.screen.getByRole("button", { name: "Try again" })).toBeDefined();
-  }, 15_000);
+  });
 }
 
 test("a file request another service answers in the relay's place is said so, and the file asked for, not a retry", async () => {
@@ -190,7 +190,7 @@ test("a file request another service answers in the relay's place is said so, an
   expect(failure.textContent).not.toContain("could not be reached");
   expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
-}, 15_000);
+});
 
 test("a device signed out from another one is sent to sign in again, not to retry", async () => {
   await device.boot();
@@ -206,7 +206,7 @@ test("a device signed out from another one is sent to sign in again, not to retr
   await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
   expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
   expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("account");
-}, 15_000);
+});
 
 test("a file sealed under another key is said to be locked with another key, and the file asked for, not a retry", async () => {
   await device.boot();
@@ -221,7 +221,7 @@ test("a file sealed under another key is said to be locked with another key, and
   expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(app.screen.queryByRole("button", { name: "Open settings" })).toBeNull();
-}, 15_000);
+});
 
 test("with sync off the reader asks for the file and never asks the relay", async () => {
   await device.stop();
@@ -232,7 +232,7 @@ test("with sync off the reader asks for the file and never asks the relay", asyn
   expect(failure.textContent).toContain("sync is off");
   expect(app.screen.getByRole("button", { name: "Import the file" })).toBeDefined();
   expect(fileRequests()).toEqual([]);
-}, 15_000);
+});
 
 /**
  * This device's download staging for a chunked file, as storage/blobs.rs
@@ -270,7 +270,7 @@ test("a large file downloading shows in the header, and a download cut off resum
 
   // The first part is in; the second is on its way.
   await secondPart.arrived;
-  await app.user.click(await app.screen.findByRole("button", { name: /Downloading/ }, { timeout: 3_000 }));
+  await app.user.click(await app.screen.findByRole("button", { name: /Downloading/ }));
   expect(await app.screen.findByText("Downloading “Dune” (1/2)")).toBeDefined();
   // The reader, still without its file, says it is opening the book (the
   // engine's view names it by its file).
@@ -297,7 +297,7 @@ test("a large file downloading shows in the header, and a download cut off resum
   relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   retried.release();
   await openFails();
-}, 20_000);
+});
 
 /** Another device's reading of Dune, closed with its place in chapter 3. */
 function readOnAnotherDevice(observedAt: number) {
@@ -377,11 +377,7 @@ test("a newer place read on another device arrives with a sync and is offered, n
   await peer.push([readOnAnotherDevice(openedAt + 3_600_000)]);
   relay.ring();
 
-  const offer = await app.screen.findByRole(
-    "group",
-    { name: "Reading position from another device" },
-    { timeout: 5_000 },
-  );
+  const offer = await app.screen.findByRole("group", { name: "Reading position from another device" });
   expect(offer.textContent).toContain("Another device left off");
   // Staying is the reader's choice, and the offer goes.
   await app.user.click(app.screen.getByRole("button", { name: "Stay here" }));
@@ -390,4 +386,4 @@ test("a newer place read on another device arrives with a sync and is offered, n
   relay.network.inject({ path: "/v1/blobs/" }, { kind: "drop" });
   file.release();
   await openFails();
-}, 20_000);
+});

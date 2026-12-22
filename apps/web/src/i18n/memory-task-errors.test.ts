@@ -26,4 +26,4 @@ else
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("32 expect() calls");
-  }, 30_000);
+  });

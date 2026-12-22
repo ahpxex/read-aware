@@ -438,5 +438,5 @@ if (process.env.SETTINGS_DURABILITY_CASE === "1") {
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
     expect(output).toContain("13 pass");
-  }, 30_000);
+  });
 }

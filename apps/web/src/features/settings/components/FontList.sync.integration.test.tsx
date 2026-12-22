@@ -109,7 +109,7 @@ async function renderFontList() {
 async function phoneImportArrives() {
   await peer.push([importedOnThePhone]);
   relay.ring();
-  return app.screen.findByRole("button", { name: /EB Garamond/ }, { timeout: 5_000 });
+  return app.screen.findByRole("button", { name: /EB Garamond/ });
 }
 
 test("a font imported on another device is listed as syncing until its file arrives", async () => {
@@ -132,9 +132,9 @@ test("a font imported on another device is listed as syncing until its file arri
   ]);
   relay.ring();
 
-  await app.screen.findByText("TTF · 40 KB", undefined, { timeout: 5_000 });
+  await app.screen.findByText("TTF · 40 KB");
   expect(app.screen.queryByText(/Syncing…/)).toBeNull();
-}, 15_000);
+});
 
 test("a font that can't download because this device was signed out says so, and leads to signing in", async () => {
   await device.boot();
@@ -146,12 +146,12 @@ test("a font that can't download because this device was signed out says so, and
   await peer.signOut(here!.id);
   relay.ring();
 
-  await app.screen.findByText("TTF · 40 KB · Sign in to download", undefined, { timeout: 5_000 });
+  await app.screen.findByText("TTF · 40 KB · Sign in to download");
   expect(app.screen.queryByText(/Syncing…/)).toBeNull();
   await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
   expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
   expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("account");
-}, 15_000);
+});
 
 test("a font whose synced file is sealed under another key is said to be undecryptable, not syncing", async () => {
   // Another account's key: this device's passphrase cannot open these bytes.
@@ -161,8 +161,8 @@ test("a font whose synced file is sealed under another key is said to be undecry
   await renderFontList();
   await phoneImportArrives();
 
-  await app.screen.findByText("TTF · 40 KB · Can't be decrypted", undefined, { timeout: 5_000 });
+  await app.screen.findByText("TTF · 40 KB · Can't be decrypted");
   expect(app.screen.queryByText(/Syncing…/)).toBeNull();
   expect(app.screen.getByText(/locked with a different key/)).toBeDefined();
   expect(landed).toBe(false);
-}, 15_000);
+});

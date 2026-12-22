@@ -16,7 +16,7 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
     ]);
     expect({ code, output: out + err }).toMatchObject({ code: 0 });
     expect(out + err).toContain("3 pass");
-  }, 30000);
+  });
 } else {
   const values = new Map<string, string>();
   Object.defineProperty(globalThis, "localStorage", {
@@ -118,7 +118,7 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
         .get(pluginCommandsAtom)
         .filter((command) => command.pluginId.startsWith("service-")),
     ).toEqual([]);
-  }, 15000);
+  });
   test("Agent tools discover a real provider and require per-call approval before dispatch", async () => {
     const { buildPluginServiceTools } = await import("../../../../../../packages/agent/src/tools/plugin-service-tools");
     const { pluginServices } = await import("./plugin-services");
@@ -165,7 +165,7 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
     } finally {
       await provider.terminate();
     }
-  }, 15000);
+  });
   test("caller cancellation and provider stop terminate an in-flight service; malformed results never escape", async () => {
     for (const mode of ["cancel", "stop"] as const) {
       const provider = await startPluginWorker(providerManifest, "1.0.0", [], { moduleUrl });
@@ -208,5 +208,5 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
         await caller.lifecycle.drainCleanups();
       }
     }
-  }, 15000);
+  });
 }

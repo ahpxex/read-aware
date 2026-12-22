@@ -240,7 +240,7 @@ test("a removal another device made while the book is open leaves it open, says 
 
   await removeOnThePhone();
 
-  const removed = await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  const removed = await app.screen.findByRole("group", { name: "Removed on another device" });
   expect(removed.textContent).toContain("Highlights, notes and bookmarks wait until you keep it");
   expect(app.screen.getByRole("button", { name: "Keep on this device" })).toBeDefined();
   // Still the book being read, not the shelf.
@@ -253,13 +253,13 @@ test("a removal another device made while the book is open leaves it open, says 
   expect(app.document.getElementById(bookmark.getAttribute("aria-describedby")!)?.textContent).toBe(
     "Keep this book on this device to add highlights, notes and bookmarks",
   );
-}, 15_000);
+});
 
 test("keeping the book commits book.restored, which reaches the account's other devices, and the reader is whole again", async () => {
   const store = storeOfDune();
   await readDune();
   await removeOnThePhone();
-  await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  await app.screen.findByRole("group", { name: "Removed on another device" });
 
   await app.user.click(app.screen.getByRole("button", { name: "Keep on this device" }));
 
@@ -272,7 +272,7 @@ test("keeping the book commits book.restored, which reaches the account's other 
   expect(kept!.aggregateId).toBe(dune.id);
   expect(kept!.origin).toBe("user");
   // The push takes it to the relay, for the phone and every other device to apply.
-  await eventually(() => expect(device.pushed.has(kept!.id)).toBe(true), { timeout: 5_000 });
+  await eventually(() => expect(device.pushed.has(kept!.id)).toBe(true));
 
   expect(await app.screen.findByText("The book is back in your library, on all your devices.")).toBeDefined();
   await eventually(() => expect(notice()).toBeNull());
@@ -285,13 +285,13 @@ test("keeping the book commits book.restored, which reaches the account's other 
         .map((book) => book.id),
     ).toEqual([dune.id]),
   );
-}, 15_000);
+});
 
 test("closing the book without keeping it leaves it gone: the reader lets it go instead of standing by with it", async () => {
   const store = storeOfDune();
   await readDune();
   await removeOnThePhone();
-  await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  await app.screen.findByRole("group", { name: "Removed on another device" });
 
   await app.user.click(app.screen.getByRole("button", { name: "Back to shelf", hidden: true }));
 
@@ -299,13 +299,13 @@ test("closing the book without keeping it leaves it gone: the reader lets it go 
   expect(app.screen.queryByRole("status", { name: "Opening book-dune.epub" })).toBeNull();
   expect(store.restores).toEqual([]);
   expect(getDefaultStore().get(libraryBooksAtom)).toEqual([]);
-}, 15_000);
+});
 
 test("keeping fails while this device is still catching up: it says so, and Keep stays to try again", async () => {
   storeOfDune();
   await readDune();
   await removeOnThePhone();
-  await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  await app.screen.findByRole("group", { name: "Removed on another device" });
   app.native.fail("library_restore_book", "library/restore-unavailable", "projections are stale");
 
   await app.user.click(app.screen.getByRole("button", { name: "Keep on this device" }));
@@ -314,13 +314,13 @@ test("keeping fails while this device is still catching up: it says so, and Keep
   expect(toast.textContent).toContain("still catching up with your other devices");
   expect(app.screen.queryByText(/projections are stale/)).toBeNull();
   expect(app.screen.getByRole("button", { name: "Keep on this device" })).toBeDefined();
-}, 15_000);
+});
 
 test("keeping fails in a way trying again cannot fix: the notice says why in place of the action", async () => {
   storeOfDune();
   await readDune();
   await removeOnThePhone();
-  await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  await app.screen.findByRole("group", { name: "Removed on another device" });
   app.native.fail("library_restore_book", "db/error", "database disk image is malformed");
 
   await app.user.click(app.screen.getByRole("button", { name: "Keep on this device" }));
@@ -329,7 +329,7 @@ test("keeping fails in a way trying again cannot fix: the notice says why in pla
   await eventually(() => expect(removed.textContent).toContain("The local database ran into a problem"));
   expect(removed.textContent).not.toContain("malformed");
   expect(app.screen.queryByRole("button", { name: "Keep on this device" })).toBeNull();
-}, 15_000);
+});
 
 // ── A note being written when the removal arrives ────────────────────────────
 
@@ -426,7 +426,7 @@ async function noteInterruptedByRemoval() {
   await app.user.type(await app.screen.findByRole("textbox", { name: "Your note" }), "Litany against fear");
 
   await removeOnThePhone();
-  await app.screen.findByRole("group", { name: "Removed on another device" }, { timeout: 5_000 });
+  await app.screen.findByRole("group", { name: "Removed on another device" });
   return app.screen.getByRole("textbox", { name: "Your note" }) as HTMLTextAreaElement;
 }
 
@@ -455,7 +455,7 @@ test("a note being written when the removal arrives is held, with its text, unti
   await app.user.click(app.screen.getByRole("button", { name: "Done" }));
   await eventually(() => expect(app.screen.queryByRole("textbox", { name: "Your note" })).toBeNull());
   expect(JSON.stringify(committedNotes())).toContain("Litany against fear");
-}, 15_000);
+});
 
 test("a held note goes only when the reader discards it", async () => {
   await noteInterruptedByRemoval();
@@ -464,4 +464,4 @@ test("a held note goes only when the reader discards it", async () => {
 
   expect(app.screen.queryByRole("textbox", { name: "Your note" })).toBeNull();
   expect(committedNotes()).toEqual([]);
-}, 15_000);
+});

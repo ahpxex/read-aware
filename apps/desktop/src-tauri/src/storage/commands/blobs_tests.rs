@@ -81,6 +81,11 @@ fn a_large_blob_is_read_in_chunks_of_one_opening() {
     };
     assert_eq!(open("misc:none"), 0);
     assert!(chunk(0, 1).is_err(), "nothing is open");
+    let none = json!({ "key": "misc:none", "offset": 0, "length": 1 });
+    assert!(
+        shell.bytes("blob_read_chunk", none).is_err(),
+        "a key that names nothing opened nothing"
+    );
     assert_eq!(open("misc:one"), 10);
     // A write in between must not splice two versions into one download.
     put(b"abcdefghij");

@@ -147,8 +147,8 @@ describe("the deletion feed", () => {
 
   test("a feed full of pending deletions refuses the next delete and keeps its bytes", async () => {
     const relay = makeRelay();
-    relay.capBlobDeletions(0);
-    const { session } = await login(relay.handle, "reader@example.com");
+    const { session, accountId } = await login(relay.handle, "reader@example.com");
+    relay.fillBlobDeletionFeed(accountId);
     await relay.handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(12), session));
     const refused = await relay.handle(del("/v1/blobs/bookfile%3Ab1", session));
     expect(refused.status).toBe(503);

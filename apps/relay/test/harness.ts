@@ -1,8 +1,9 @@
 /**
  * Test harness: the relay's real storage logic over bun:sqlite. The account
  * store runs the SAME SQL as D1 (through a D1-shaped adapter), each mailbox
- * runs the SAME MailboxCore as the Durable Object, and the D1 migration file
- * is applied verbatim — so the suite exercises production SQL, not a fake.
+ * IS the Durable Object behind its production stub adapter, and the D1
+ * migration file is applied verbatim — so the suite exercises production SQL,
+ * not a fake.
  * Only R2 is substituted with a Map, whose contract is trivial.
  */
 import { Database } from "bun:sqlite";
@@ -11,7 +12,8 @@ import { join } from "node:path";
 import { SqlAccountStore, type D1Like } from "../src/account-store";
 import type { AiModel } from "../src/ai-proxy";
 import { SqlAiUsageStore } from "../src/ai-usage-store";
-import { MailboxCore, type SqlExec, type SqlTransact } from "../src/mailbox-core";
+import { AccountMailbox, stubMailbox } from "../src/do-mailbox";
+import { MAX_BLOB_DELETIONS, MailboxCore, type SqlExec, type SqlTransact } from "../src/mailbox-core";
 import { SqlReportStore } from "../src/report-store";
 import { SqlRateLimitStore } from "../src/rate-limit-store";
 import {
@@ -32,7 +34,13 @@ const MIGRATIONS = await Promise.all(
     .map((name) => Bun.file(join(MIGRATIONS_DIR, name)).text()),
 );
 
-function d1Over(db: Database): D1Like {
+/** Applies the relay's D1 migrations to `db`. */
+export function migrate(db: Database): void {
+  for (const migration of MIGRATIONS) db.exec(migration);
+}
+
+/** A D1 database over bun:sqlite, as the relay's stores bind it. */
+export function d1Over(db: Database): D1Like {
   return {
     prepare: (sql) => ({
       bind: (...values) => ({
@@ -71,19 +79,30 @@ export function newMailboxCore(maxBlobDeletions?: number): MailboxCore {
 }
 
 /**
- * The Durable Object answers `watch` with a WebSocket upgrade (101), which a
- * plain `Response` cannot express outside the Workers runtime. The double
- * records which account's doorbell the router opened, for which session, and
- * which sessions' sockets it was told to close, and answers 200; the router's
- * contract under test is who gets in and who is put out, not the socket itself.
+ * An account's mailbox as production reaches it: the Durable Object itself
+ * (`AccountMailbox`, over its own SQLite) behind the stub adapter the Worker
+ * binds (`stubMailbox`), so every route between the two runs in the suite.
+ *
+ * Only the doorbell is stood in for: the object answers `watch` with a
+ * WebSocket upgrade (101), which a plain `Response` cannot express outside the
+ * Workers runtime. The stand-in records which account's doorbell the router
+ * opened, for which session, and which sessions' sockets it was told to close,
+ * and answers 200; the router's contract under test is who gets in and who is
+ * put out, not the socket itself.
  */
-function coreMailbox(
-  core: MailboxCore,
-  nowIso: () => string,
+function objectMailbox(
+  db: Database,
   onWatch: (sessionId: string | null) => void,
   onDrop: (sessionId: string) => void,
 ): Mailbox {
+  const object = new AccountMailbox({
+    storage: { sql: sqlOver(db), transactionSync: transactOver(db) },
+    blockConcurrencyWhile: (fn) => void fn(),
+    acceptWebSocket: () => {},
+    getWebSockets: () => [],
+  });
   return {
+    ...stubMailbox({ fetch: (input, init) => object.fetch(new Request(input, init)) }),
     watch: async (_req, sessionId) => {
       onWatch(sessionId);
       return new Response(null, { status: 200 });
@@ -91,18 +110,6 @@ function coreMailbox(
     dropWatchers: async (sessionId) => {
       onDrop(sessionId);
     },
-    append: async (events, maxEvents) => {
-      const outcome = core.append(events, nowIso(), maxEvents);
-      return outcome === "full" ? "full" : outcome.seqs;
-    },
-    count: async () => core.count(),
-    listAfter: async (after, limit) => core.listAfter(after, limit),
-    lookup: async (ids) => core.lookup(ids),
-    maxSeq: async () => core.maxSeq(),
-    beginBlobDeletion: async (key) => core.beginBlobDeletion(key, nowIso()),
-    finishBlobDeletion: async (key, begun) => core.finishBlobDeletion(key, begun, nowIso()),
-    blobDeletionsAfter: async (after, limit) => core.blobDeletionsAfter(after, limit),
-    wipe: async () => core.wipe(),
   };
 }
 
@@ -160,13 +167,11 @@ export function makeRelay(
   magicLink: RelayPorts["magicLink"] = null,
 ) {
   const db = new Database(":memory:");
-  for (const migration of MIGRATIONS) db.exec(migration);
+  migrate(db);
   let nowMs = 1_755_000_000_000;
-  const nowIso = () => new Date(nowMs).toISOString();
   const mailboxes = new Map<string, Mailbox>();
-  const mailboxCores = new Map<string, MailboxCore>();
-  /** The deletion-feed cap of mailboxes created from now on. */
-  let blobDeletionCap: number | undefined;
+  /** Each account's Durable Object storage. */
+  const mailboxDbs = new Map<string, Database>();
   /** Account ids whose doorbell socket the router opened, in order. */
   const watchOpens: string[] = [];
   /** The session each of those sockets belongs to, in the same order. */
@@ -202,11 +207,10 @@ export function makeRelay(
     mailboxFor(accountId) {
       let mailbox = mailboxes.get(accountId);
       if (!mailbox) {
-        const core = newMailboxCore(blobDeletionCap);
-        mailboxCores.set(accountId, core);
-        mailbox = coreMailbox(
-          core,
-          nowIso,
+        const mailboxDb = new Database(":memory:");
+        mailboxDbs.set(accountId, mailboxDb);
+        mailbox = objectMailbox(
+          mailboxDb,
           (sessionId) => {
             watchOpens.push(accountId);
             watchSessions.push(sessionId);
@@ -272,13 +276,28 @@ export function makeRelay(
       };
       return Number(row.count);
     },
-    /** Cap the deletion feed of every mailbox created after this call. */
-    capBlobDeletions(rows: number) {
-      blobDeletionCap = rows;
+    /** Fill an account's deletion feed to its cap, with deletions still pending. */
+    fillBlobDeletionFeed(accountId: string) {
+      ports.mailboxFor(accountId);
+      mailboxDbs.get(accountId)!.query(`UPDATE blob_deletions_meta SET row_count = ?1`).run(MAX_BLOB_DELETIONS);
+    },
+    /** The keys of every blob the shelf holds for an account. */
+    async blobKeys(accountId: string): Promise<string[]> {
+      return (await ports.blobs.list(accountId, "")).map((object) => object.key);
+    },
+    /** Events an account's mailbox holds, read from its storage. */
+    mailboxEventRows(accountId: string): number {
+      const row = mailboxDbs.get(accountId)?.query(`SELECT COUNT(*) AS count FROM events`).get() as
+        | { count: number }
+        | undefined;
+      return row?.count ?? 0;
     },
     /** Rows in an account's deletion feed, announced or not. */
     blobDeletionRows(accountId: string): number {
-      return mailboxCores.get(accountId)?.blobDeletionCount() ?? 0;
+      const row = mailboxDbs.get(accountId)?.query(`SELECT COUNT(*) AS count FROM blob_deletions`).get() as
+        | { count: number }
+        | undefined;
+      return row?.count ?? 0;
     },
     /**
      * Put an account back in the shape a relay before the reading-data

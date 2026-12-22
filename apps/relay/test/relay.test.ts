@@ -129,6 +129,34 @@ describe("the numbered mailbox", () => {
     expect(body3.next).toBe(body2.next);
   });
 
+  test("a pull's cursor and page size are held to their bounds", async () => {
+    const { handle } = makeRelay({ maxPullLimit: 2 });
+    const { session } = await login(handle, "reader@example.com");
+    await handle(post("/v1/events", { events: [sealed("e1"), sealed("e2"), sealed("e3")] }, session));
+    const pulled = async (query: string) => {
+      const res = await handle(get(`/v1/events${query}`, session));
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { events: { id: string }[] }).events.map((event) => event.id);
+    };
+    // The deployment's page size caps what a client asks for, and stands in for what it does not.
+    expect(await pulled("?after=0&limit=3")).toEqual(["e1", "e2"]);
+    expect(await pulled("")).toEqual(["e1", "e2"]);
+    expect(await pulled("?limit=1.5")).toEqual(["e1", "e2"]);
+    expect(await pulled("?limit=0")).toEqual(["e1"]);
+    expect(await pulled("?after=2&limit=-4")).toEqual(["e3"]);
+    for (const after of ["-1", "1.5", "x"])
+      expect((await handle(get(`/v1/events?after=${after}`, session))).status).toBe(400);
+  });
+
+  test("one account's mailbox never shows in another's pull", async () => {
+    const { handle } = makeRelay();
+    const a = await login(handle, "a@example.com");
+    const b = await login(handle, "b@example.com");
+    await handle(post("/v1/events", { events: [sealed("mine")] }, a.session));
+    const page = await handle(get("/v1/events?after=0", b.session));
+    expect(await page.json()).toEqual({ events: [], next: 0, seqs: [] });
+  });
+
   test("the envelope crosses the relay byte-identical", async () => {
     const { handle } = makeRelay();
     const { session } = await login(handle, "reader@example.com");
@@ -742,14 +770,17 @@ describe("error bodies", () => {
 
 describe("account deletion", () => {
   test("wipes mailbox, blobs, and sessions; a fresh login starts clean", async () => {
-    const { handle } = makeRelay();
+    const { handle, blobKeys, mailboxEventRows } = makeRelay();
     const first = await login(handle, "reader@example.com");
     await handle(post("/v1/account/keys", KEYS, first.session));
     await handle(post("/v1/events", { events: [sealed("e1")] }, first.session));
     await handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(8), first.session));
+    expect([mailboxEventRows(first.accountId), await blobKeys(first.accountId)]).toEqual([1, ["bookfile:b1"]]);
 
     expect((await handle(del("/v1/account", first.session))).status).toBe(204);
     expect((await handle(get("/v1/account", first.session))).status).toBe(401);
+    // Nothing of the account outlives it in storage no request can reach anymore.
+    expect([mailboxEventRows(first.accountId), await blobKeys(first.accountId)]).toEqual([0, []]);
 
     const rejoined = await login(handle, "reader@example.com");
     expect(rejoined.accountId).not.toBe(first.accountId);

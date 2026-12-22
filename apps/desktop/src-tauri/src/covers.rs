@@ -294,48 +294,11 @@ pub fn serve_blob<R: tauri::Runtime>(
 ) -> tauri::http::Response<Vec<u8>> {
     use tauri::Manager;
 
-    fn respond(status: u16, mime: &str, body: Vec<u8>) -> tauri::http::Response<Vec<u8>> {
-        tauri::http::Response::builder()
-            .status(status)
-            .header("access-control-allow-origin", "*")
-            .header("content-type", mime)
-            .header("cache-control", "public, max-age=31536000, immutable")
-            .body(body)
-            .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
-    }
-    fn not_found() -> tauri::http::Response<Vec<u8>> {
-        tauri::http::Response::builder()
-            .status(404)
-            .header("access-control-allow-origin", "*")
-            .body(Vec::new())
-            .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
-    }
-
-    let path = request.uri().path().trim_start_matches('/');
-    // Two resources share the scheme: `cover/<bookId>` for shelf artwork and
-    // `font/<sha256>` for imported font files (the reader's @font-face src).
-    if let Some(font_id) = path.strip_prefix("font/") {
-        return match crate::fonts::serve_font_blob(app, font_id) {
-            Some((bytes, mime)) => respond(200, &mime, bytes),
-            None => not_found(),
-        };
-    }
-    // `book/<bookId>/<sha256>/<entry>`: one entry of a book's archive, which a
-    // page of the reader loads as its image, stylesheet, font or media.
-    // A book is untrusted content: its resources are typed as given, never
-    // sniffed, and inert if anything opens one as a document.
-    fn book_resource(resource: crate::book_files::Served) -> tauri::http::Response<Vec<u8>> {
-        let (bytes, mime) = match resource {
-            Ok(resource) => resource,
-            // Why it was not served: gone (404) or damaged (422).
-            Err(status) => {
-                return tauri::http::Response::builder()
-                    .status(status)
-                    .header("access-control-allow-origin", "*")
-                    .body(Vec::new())
-                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
-            }
-        };
+    /// Everything behind this scheme comes from a file the app did not write: a
+    /// book's resource, its cover, an imported font. It is typed as given,
+    /// never sniffed, and inert if anything opens it as a document, which an
+    /// SVG cover is.
+    fn found(mime: &str, body: Vec<u8>) -> tauri::http::Response<Vec<u8>> {
         tauri::http::Response::builder()
             .status(200)
             .header("access-control-allow-origin", "*")
@@ -346,9 +309,37 @@ pub fn serve_blob<R: tauri::Runtime>(
                 read_aware_store::book_archive::RESOURCE_CONTENT_POLICY,
             )
             .header("cache-control", "public, max-age=31536000, immutable")
-            .body(bytes)
+            .body(body)
             .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
     }
+    fn refused(status: u16) -> tauri::http::Response<Vec<u8>> {
+        tauri::http::Response::builder()
+            .status(status)
+            .header("access-control-allow-origin", "*")
+            .body(Vec::new())
+            .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+    }
+    fn not_found() -> tauri::http::Response<Vec<u8>> {
+        refused(404)
+    }
+
+    let path = request.uri().path().trim_start_matches('/');
+    // `font/<sha256>`: an imported font file (the reader's @font-face src).
+    if let Some(font_id) = path.strip_prefix("font/") {
+        return match crate::fonts::serve_font_blob(app, font_id) {
+            Some((bytes, mime)) => found(&mime, bytes),
+            None => not_found(),
+        };
+    }
+    fn book_resource(resource: crate::book_files::Served) -> tauri::http::Response<Vec<u8>> {
+        match resource {
+            Ok((bytes, mime)) => found(mime, bytes),
+            // Why it was not served: gone (404) or damaged (422).
+            Err(status) => refused(status),
+        }
+    }
+    // `book/<bookId>/<sha256>/<entry>`: one entry of a book's archive, which a
+    // page of the reader loads as its image, stylesheet, font or media.
     if let Some(resource) = path.strip_prefix("book/") {
         return book_resource(crate::book_archive::serve_book_resource(app, resource));
     }
@@ -406,7 +397,7 @@ pub fn serve_blob<R: tauri::Runtime>(
                 .mime_type
                 .or_else(|| image_mime(&bytes).map(str::to_owned))
                 .unwrap_or_else(|| "application/octet-stream".to_owned());
-            respond(200, &mime, bytes)
+            found(&mime, bytes)
         }
         Err(error) => {
             log::warn!("cover read failed for {key}: {error}");
@@ -414,3 +405,7 @@ pub fn serve_blob<R: tauri::Runtime>(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "covers_tests.rs"]
+mod tests;

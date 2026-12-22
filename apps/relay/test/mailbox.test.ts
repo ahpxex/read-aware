@@ -12,6 +12,7 @@ import {
   DOORBELL_SUPERSEDED,
   MAX_DOORBELL_SOCKETS,
   doorbellEvictions,
+  stubMailbox,
 } from "../src/do-mailbox";
 import { MailboxCore } from "../src/mailbox-core";
 import { newMailboxCore, sealed, sqlOver, transactOver } from "./harness";
@@ -171,5 +172,25 @@ describe("the doorbell", () => {
     expect(phone.sent).toEqual([]);
     expect(mac.sent).toEqual([JSON.stringify({ type: "changed", seq: 1 })]);
     expect(legacy.sent).toHaveLength(1);
+  });
+});
+
+describe("the Worker's end of the object", () => {
+  /** The adapter over an object that answers every call with `status`. */
+  const answering = (status: number) =>
+    stubMailbox({ fetch: async () => new Response("no such mailbox route", { status }) });
+
+  test("a mutation the object did not perform is an error, never a quiet success", async () => {
+    const mailbox = answering(404);
+    // Account deletion drops the account right after the wipe.
+    await expect(mailbox.wipe()).rejects.toThrow(/could not be wiped \(404\)/);
+    await expect(mailbox.beginBlobDeletion("bookfile:b1")).rejects.toThrow(/404/);
+    await expect(mailbox.finishBlobDeletion("bookfile:b1", true)).rejects.toThrow(/404/);
+    await expect(mailbox.dropWatchers!("session")).rejects.toThrow(/404/);
+    await expect(mailbox.append([sealed("a")], 10)).rejects.toThrow();
+  });
+
+  test("a full mailbox is an answer, not an error", async () => {
+    expect(await answering(413).append([sealed("a")], 10)).toBe("full");
   });
 });

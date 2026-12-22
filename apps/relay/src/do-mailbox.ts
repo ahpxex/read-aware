@@ -250,7 +250,10 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
       return (await res.json()) as BlobDeletionsPage;
     },
     async wipe() {
-      await stub.fetch("https://mailbox/wipe", { method: "POST" });
+      const res = await stub.fetch("https://mailbox/wipe", { method: "POST" });
+      // Deleting an account forgets it right after this: a wipe that did not
+      // happen must stop the deletion, or the events outlive their account.
+      if (!res.ok) throw new Error(`mailbox could not be wiped (${res.status})`);
     },
     watch(req, sessionId) {
       // Forward the Upgrade verbatim — the DO owns the socket, and the

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { wait } from "@read-aware/ui/testing";
+import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import * as dialog from "@/platform/native-dialog";
 import * as environment from "@/platform/environment";
 import { useBookImport } from "./useBookImport";
@@ -84,4 +86,81 @@ test("on Android, cancelling the picker unlocks Import so the next tap opens the
   // Leave no pick polling behind this test.
   parked = `${generation}\n`;
   await settle(700);
+});
+
+/** The header's folder import, as the More menu calls it. */
+function FolderImport({ errors }: { errors: unknown[] }) {
+  const { openFolderImportPicker } = useBookImport({ reportError: (error) => errors.push(error) });
+  return (
+    <button type="button" onClick={openFolderImportPicker}>
+      Import folder
+    </button>
+  );
+}
+const pickFolder = () => app.user.click(app.screen.getByRole("button", { name: "Import folder" }));
+
+test("a picked folder without books says so, and gives the folder back", async () => {
+  app.native
+    .answer("book_folder_pick", {
+      rootName: "Taxes",
+      files: [{ path: "/Taxes/2026.xlsx", relativePath: "2026.xlsx", size: 9 }],
+      truncated: false,
+    })
+    .answer("book_folder_release", null);
+  const errors: unknown[] = [];
+  await app.render(<FolderImport errors={errors} />);
+  await pickFolder();
+  expect((await app.screen.findByRole("status")).textContent).toContain("“Taxes” has no books to import.");
+  await eventually(() => expect(app.native.callsTo("book_folder_release")).toHaveLength(1));
+  expect(app.native.callsTo("library_import")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a folder's books keep their place in it and are counted, the folder held until the last is read", async () => {
+  const file = (relativePath: string) => ({ path: `/Classics/${relativePath}`, relativePath, size: 4 });
+  app.native
+    .answer("book_folder_pick", {
+      rootName: "Classics",
+      files: [file("Austen/Persuasion.epub"), file("Austen/Emma.epub"), file("cover.jpg"), file("Walden.epub")],
+      truncated: false,
+    })
+    .answer("library_import", ({ request }: { request: { bookId: string; fileName: string } }) => {
+      expect(app.native.callsTo("book_folder_release")).toEqual([]);
+      const book = libraryBookRow(request.bookId, { title: request.fileName, author: "" });
+      return request.fileName === "Emma.epub"
+        ? { status: "duplicate", book }
+        : { status: "imported", book, cover: "none", metadataDeferred: false, events: [] };
+    })
+    .answer("library_get_book", ({ id }: { id: string }) => libraryBookRow(id, { title: id, author: "" }))
+    .answer("book_folder_release", null);
+  const errors: unknown[] = [];
+  await app.render(<FolderImport errors={errors} />);
+  await pickFolder();
+  const notice = (await app.screen.findByRole("status")).textContent;
+  expect(notice).toContain("Imported “Classics”");
+  expect(notice).toContain("2 new books. 1 was already in your library.");
+  const imports = app.native.callsTo("library_import") as { request: { sourcePath: string } }[];
+  expect(imports.map(({ request }) => request.sourcePath).sort()).toEqual([
+    "Classics/Austen/Emma.epub",
+    "Classics/Austen/Persuasion.epub",
+    "Classics/Walden.epub",
+  ]);
+  await eventually(() => expect(app.native.callsTo("book_folder_release")).toHaveLength(1));
+  expect(errors).toEqual([]);
+});
+
+test("a folder pick backed out of does nothing, and one with too many books is refused and given back", async () => {
+  app.native.answer("book_folder_pick", null).answer("book_folder_release", null);
+  const errors: unknown[] = [];
+  await app.render(<FolderImport errors={errors} />);
+  await pickFolder();
+  await eventually(() => expect(app.native.callsTo("book_folder_pick")).toHaveLength(1));
+  await settle(0);
+  expect(app.screen.queryAllByRole("status")).toHaveLength(0);
+  expect(app.native.callsTo("book_folder_release")).toEqual([]);
+
+  app.native.answer("book_folder_pick", { rootName: "Everything", files: [], truncated: true });
+  await pickFolder();
+  await eventually(() => expect(errors).toMatchObject([{ code: "library/folder-too-large" }]));
+  expect(app.native.callsTo("book_folder_release")).toHaveLength(1);
 });

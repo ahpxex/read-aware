@@ -14,6 +14,7 @@ import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
+import { BOOK_DRAG_TYPE } from "@/features/shelf/lib/book-drag";
 import { useLibraryController } from "../hooks/useLibraryController";
 import type { Collection, LibraryBookRow } from "../lib/library-types";
 import {
@@ -353,4 +354,64 @@ test("a library change during a read is read again, so the shelf never settles o
 
   expect(await app.screen.findByRole("button", { name: "Info about Emma" })).toBeDefined();
   expect(app.native.callsTo("library_load")).toHaveLength(2);
+});
+
+test("opening a collection moves it, and only it, to the front of the shelf; refused, it goes back and says why", async () => {
+  const collection = (name: string, lastOpenedAt: string): Collection => ({
+    id: name.toLowerCase(),
+    name,
+    createdAt: "2026-10-01T10:00:00.000Z",
+    lastOpenedAt,
+  });
+  storeLibrary(
+    [],
+    [collection("Essays", "2026-11-01T10:00:00.000Z"), collection("Philosophy", "2026-11-03T10:00:00.000Z")],
+  );
+  // A shelf with nothing on it is an invitation; one with a book shows its collections.
+  app.native.answer("library_load", [row("emma", "Emma")]);
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: /Philosophy/ });
+  const order = () =>
+    app.screen.getAllByRole("button", { name: /^(Essays|Philosophy)/ }).map((tile) => tile.textContent);
+  const [philosophyTile, essaysTile] = order();
+  expect(philosophyTile).toContain("Philosophy");
+  const commit = Promise.withResolvers<never>();
+  app.native.answer("commit_events", () => commit.promise);
+
+  await app.user.click(app.screen.getByRole("button", { name: /Essays/ }));
+  await app.screen.findByRole("heading", { name: "Essays" });
+  expect(committed()).toEqual([["collection.opened", { collectionId: "essays" }]]);
+  const back = () => act(async () => getDefaultStore().set(activeCollectionAtom, null));
+  await back();
+  expect(order()).toEqual([essaysTile!, philosophyTile!]);
+
+  await act(async () => commit.reject({ code: "db/locked", message: "database is locked" }));
+  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy.");
+  await eventually(() => expect(order()).toEqual([philosophyTile!, essaysTile!]));
+});
+
+test("a selected book drags the whole selection; any other book drags only itself", async () => {
+  storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("persuasion", "Persuasion")]);
+  await app.render(<Shelf />);
+  await app.screen.findByRole("button", { name: "Info about Emma" });
+  const dragged = async (title: string) => {
+    const payload = new Map<string, string>();
+    const transfer = {
+      types: [] as string[],
+      setData: (type: string, data: string) => payload.set(type, data),
+      effectAllowed: "",
+    };
+    const event = new app.window.Event("dragstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", { value: transfer });
+    // The cover is what is dragged: the draggable button around the book's own.
+    const cover = app.screen.getAllByText(title)[0]!.closest('[draggable="true"]')!;
+    await act(async () => void cover.dispatchEvent(event));
+    await act(async () => void cover.dispatchEvent(new app.window.Event("dragend", { bubbles: true })));
+    return JSON.parse(payload.get(BOOK_DRAG_TYPE)!) as string[];
+  };
+  expect(await dragged("Walden")).toEqual(["walden"]);
+
+  await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
+  expect(await dragged("Emma")).toEqual(["walden", "emma"]);
+  expect(await dragged("Persuasion")).toEqual(["persuasion"]);
 });

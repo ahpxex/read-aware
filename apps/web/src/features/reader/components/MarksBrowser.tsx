@@ -2,21 +2,27 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Body, ChoiceGroup, IconButton, InlineError, ScrollArea, SearchField, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { describeErrorCode, formatNumber, useTranslation } from "@/i18n";
-import type { Highlight, Note } from "@/features/annotations";
-import { matchAnnotations } from "../lib/contents-search";
+import { describeErrorCode, formatNumber, useTranslation, type ErrorDescription } from "@/i18n";
+import type { NotesListMark as Mark } from "@/features/annotations";
+import { matchNotesListMarks } from "../lib/contents-search";
 
+/** "note" takes the questions asked about a book too: each is a note on it. */
 export type MarksFilter = "all" | "highlight" | "note";
-type Mark = Highlight | Note;
 
-type MarksBrowserProps = {
+type MarksBrowserProps<TMark extends Mark> = {
   /** Every mark in scope; the counts and the empty state read these. */
-  marks: Mark[];
+  marks: readonly TMark[];
   isLoading: boolean;
   /** The read failed: an error, never "nothing here". */
   loadFailed: boolean;
   loadErrorCode?: string;
   onRetry: () => void;
+  /**
+   * Some of the marks could not be read (the questions asked, beside the
+   * annotations): the list says so above what it does show, and has no
+   * "nothing here" for marks it could not read.
+   */
+  partialFailure?: { description: ErrorDescription; onRetry?: () => void } | null;
   filter: MarksFilter;
   onFilterChange: (filter: MarksFilter) => void;
   query: string;
@@ -24,7 +30,7 @@ type MarksBrowserProps = {
   /** What to say when there are no marks at all. */
   emptyMessage: string;
   /** Lays out the marks the filter and search leave (never called with none). */
-  children: (shown: Mark[]) => ReactNode;
+  children: (shown: TMark[]) => ReactNode;
   className?: string;
   /**
    * The filter row's own class, for a host whose list runs to an edge the
@@ -42,18 +48,19 @@ type MarksBrowserProps = {
 };
 
 /**
- * Highlights and notes, filtered by kind and searched with the reader's own
+ * Highlights and notes, the questions asked among the notes, filtered by kind and searched with the reader's own
  * matcher: the filters on one row, with search behind an icon at its end that
  * opens a quiet field in place (closing it, or Escape, clears the query); the
  * list scrolls below. The host decides how the remaining marks are laid out —
  * by chapter for one book, by book across the library.
  */
-export function MarksBrowser({
+export function MarksBrowser<TMark extends Mark>({
   marks,
   isLoading,
   loadFailed,
   loadErrorCode,
   onRetry,
+  partialFailure,
   filter,
   onFilterChange,
   query,
@@ -64,14 +71,17 @@ export function MarksBrowser({
   filtersClassName,
   listClassName,
   listContentClassName,
-}: MarksBrowserProps) {
+}: MarksBrowserProps<TMark>) {
   const { t } = useTranslation(["reader", "common"]);
   const highlightCount = marks.filter((mark) => mark.type === "highlight").length;
   const noteCount = marks.length - highlightCount;
   const trimmed = query.trim();
   const shown = useMemo(() => {
-    const ofKind = filter === "all" ? marks : marks.filter((mark) => mark.type === filter);
-    return trimmed ? (matchAnnotations(ofKind, trimmed) as Mark[]) : ofKind;
+    const ofKind =
+      filter === "all"
+        ? [...marks]
+        : marks.filter((mark) => (filter === "note" ? mark.type !== "highlight" : mark.type === filter));
+    return trimmed ? matchNotesListMarks(ofKind, trimmed) : ofKind;
   }, [marks, filter, trimmed]);
   const failure = describeErrorCode(loadErrorCode ?? "annotations/observation-failed");
 
@@ -136,6 +146,17 @@ export function MarksBrowser({
       </div>
       <ScrollArea className={cn("min-h-0 flex-1", listClassName)}>
         <div className={listContentClassName}>
+          {partialFailure && !isLoading && !loadFailed && (
+            <div className="px-4 py-3">
+              <InlineError
+                compact
+                onRetry={partialFailure.description.retryable ? partialFailure.onRetry : undefined}
+                retryLabel={t("common:errorBoundary.retry")}
+              >
+                {partialFailure.description.body}
+              </InlineError>
+            </div>
+          )}
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Spinner size="sm" />
@@ -150,7 +171,9 @@ export function MarksBrowser({
               </InlineError>
             </div>
           ) : marks.length === 0 ? (
-            <Body className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</Body>
+            partialFailure ? null : (
+              <Body className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</Body>
+            )
           ) : shown.length === 0 ? (
             <Body className="px-4 py-4 text-sm text-fg-muted">
               {trimmed ? t("marks.noMatches", { query: trimmed }) : t("marks.nothingToShow")}

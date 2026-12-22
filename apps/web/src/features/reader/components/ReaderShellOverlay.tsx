@@ -20,6 +20,8 @@ import { describeError, formatPercent, useLocale, useTranslation } from "@/i18n"
 import { createLogger } from "@/platform/logger";
 import { ChatPanel } from "@/features/ai/components/ChatPanel";
 import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
+import { useQuestionThreads } from "@/features/ai";
+import type { QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
@@ -264,6 +266,12 @@ export function ReaderShellOverlay({
     refresh: refreshAnnotations,
     remove: removeAnnotation,
   } = useBookAnnotations(bookId);
+  // The questions asked about the book, listed among its notes.
+  const questionThreads = useQuestionThreads(bookId ? { kind: "book", bookId } : null);
+  const notesWithQuestions = useMemo(
+    () => [...annotations, ...questionThreads.threads],
+    [annotations, questionThreads.threads],
+  );
   // Kept stable for the same reason as the bookmarks' failure below.
   const marksFailure = useMemo(
     () => (annotationsLoadFailed ? { cause: { code: annotationsLoadErrorCode }, onRetry: refreshAnnotations } : null),
@@ -376,10 +384,10 @@ export function ReaderShellOverlay({
       shown={sideShown(view)}
       view={view}
       notes={{
-        annotations,
+        annotations: notesWithQuestions,
         loadFailed: annotationsLoadFailed,
         loadErrorCode: annotationsLoadErrorCode,
-        isLoading: annotationsLoading,
+        isLoading: annotationsLoading || questionThreads.isLoading,
         onRetryLoad: () => refreshAnnotations(),
         tocEntries,
         onNavigate: (cfiRange) => {
@@ -387,6 +395,12 @@ export function ReaderShellOverlay({
           closeTocSheetOnPhone();
         },
         onDelete: removeAnnotationReporting,
+        questions: {
+          failure: questionThreads.loadFailure,
+          onRetry: questionThreads.retryLoad,
+          onOpen: openQuestionThread,
+          onDelete: questionThreads.remove,
+        },
         bookmarks: {
           ...bookmarkSection,
           onOpen: (bookmark) => {
@@ -752,6 +766,16 @@ export function ReaderShellOverlay({
   // A full-screen sheet would hide the jump it just made.
   const closeTocSheetOnPhone = () => {
     if (isPhone) closeSide();
+  };
+  // A passage's questions open at the passage, whose dashed line holds them; a
+  // chapter's go to the chapter, with the conversation they were asked in.
+  const openQuestionThread = (thread: QuestionThread) => {
+    if (thread.cfiRange) onAnnotationSelect?.(thread.cfiRange);
+    else {
+      if (thread.chapterHref) onChapterSelect?.(thread.chapterHref);
+      setNotesOpen(true);
+    }
+    closeTocSheetOnPhone();
   };
   // A phone sheet ends at the bottom toolbar, which already clears the home
   // indicator, so nothing inside it should pad for that inset again.

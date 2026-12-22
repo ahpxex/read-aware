@@ -280,7 +280,17 @@
     "askedAi": "Вопрос ИИ",
     "deleteExchange": "Удалить вопрос",
     "followUp": "Задать ещё вопрос",
-    "deleteExchangeFailed": "Не удалось удалить вопрос"
+    "deleteExchangeFailed": "Не удалось удалить вопрос",
+    "threadCount_one": "{{count}} вопрос",
+    "threadCount_few": "{{count}} вопроса",
+    "threadCount_many": "{{count}} вопросов",
+    "threadCount_other": "{{count}} вопроса",
+    "deleteThread_one": "Удалить {{count}} вопрос",
+    "deleteThread_few": "Удалить {{count}} вопроса",
+    "deleteThread_many": "Удалить {{count}} вопросов",
+    "deleteThread_other": "Удалить {{count}} вопроса",
+    "deleteThreadFailed": "Не удалось удалить вопросы",
+    "openThreadFailed": "Не удалось открыть вопросы"
   },
   "annotation": {
     "delete": "Удалить"

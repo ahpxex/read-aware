@@ -1,5 +1,5 @@
 /** Story fixtures for the shelf's book dialogs. */
-import type { Highlight, Note } from "@/features/annotations";
+import type { Highlight, Note, QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library";
 import type { ChapterAnchor } from "@/features/reader";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
@@ -99,6 +99,53 @@ export const sampleMarks: (Highlight | Note)[] = [
   note("n2", "commentary.xhtml", "Resembles a Zemblan.", "Kinbote reads himself into every stanza.", 24),
 ];
 
+const thread = (
+  key: string,
+  fields: Pick<QuestionThread, "cfiRange" | "chapterHref" | "text" | "question" | "answer" | "count">,
+  day: number,
+  lastDay: number,
+): QuestionThread => ({
+  type: "question",
+  id: `question:${book.id}:${key}`,
+  bookId: book.id,
+  ...fields,
+  createdAt: at(day),
+  updatedAt: at(lastDay),
+  messageIds: [`${key}-q`, `${key}-a`],
+  searchText: [fields.text, fields.question, fields.answer].join("\n"),
+});
+
+/** Questions asked about the book: one on a passage, followed up; one on a chapter. */
+export const sampleQuestions: QuestionThread[] = [
+  thread(
+    "passage",
+    {
+      cfiRange: "epubcfi(/6/4!/4[q1])",
+      chapterHref: "poem.xhtml",
+      text: "I was the shadow of the waxwing slain",
+      question: "Who is speaking in this opening line?",
+      answer:
+        "John Shade, the poem's author, imagining himself as the bird that died against the window — the false azure of the reflected sky.",
+      count: 3,
+    },
+    6,
+    15,
+  ),
+  thread(
+    "chapter",
+    {
+      cfiRange: null,
+      chapterHref: "commentary.xhtml",
+      text: "",
+      question: "Is Kinbote a reliable narrator?",
+      answer: "No: his notes keep turning the poem toward Zembla and himself, and the poem barely supports any of it.",
+      count: 1,
+    },
+    21,
+    21,
+  ),
+];
+
 /** The marks as the container hands them over, with inert handlers. */
 export function marksState(overrides: Partial<BookDetailsMarks> = {}): BookDetailsMarks {
   return {
@@ -109,6 +156,7 @@ export function marksState(overrides: Partial<BookDetailsMarks> = {}): BookDetai
     retry: () => {},
     openPassage: () => {},
     remove: () => {},
+    questions: { onOpen: () => {}, onDelete: () => {} },
     ...overrides,
   };
 }

@@ -1,14 +1,30 @@
 import { Body, InlineError, Spinner } from "@read-aware/ui";
-import { useTranslation } from "@/i18n";
+import { useTranslation, type ErrorDescription } from "@/i18n";
 import { describeError, describeErrorCode } from "@/i18n/describe-error";
-import { AnnotationRow, type Annotation } from "@/features/annotations";
+import {
+  AnnotationRow,
+  isReaderMark,
+  QuestionThreadRow,
+  type Annotation,
+  type QuestionThread,
+} from "@/features/annotations";
 import { groupMarksByChapter, type ChapterAnchor, type Mark } from "../lib/notes-grouping";
 import { BookmarkRow, type ReaderBookmarks } from "./ReaderBookmarkList";
 
+/** The questions asked about the book, listed among its notes: how they open and go. */
+export type NotesListQuestions = {
+  /** Their read failed: the list says so beside the rest. */
+  failure?: ErrorDescription | null;
+  onRetry?: () => void;
+  onOpen: (thread: QuestionThread) => void;
+  onDelete: (thread: QuestionThread) => void;
+};
+
 /**
  * The notes view of the reader's side panel: the book's bookmarks,
- * highlights and notes in one list, grouped by chapter in reading order and
- * newest first within a chapter. The host scrolls.
+ * highlights, notes and the questions asked about it in one list, grouped by
+ * chapter in reading order and newest first within a chapter. The host
+ * scrolls.
  */
 export function ReaderNotesList({
   annotations,
@@ -20,8 +36,10 @@ export function ReaderNotesList({
   onNavigate,
   onDelete,
   bookmarks,
+  questions,
 }: {
-  annotations: Annotation[];
+  /** The book's annotations and, when `questions` says how they open, its question threads. */
+  annotations: readonly (Annotation | QuestionThread)[];
   /** The read failed — render an error state, never "no annotations yet". */
   loadFailed?: boolean;
   loadErrorCode?: string;
@@ -32,12 +50,23 @@ export function ReaderNotesList({
   onDelete: (id: string) => void;
   /** The book's bookmarks, listed among the annotations. */
   bookmarks?: ReaderBookmarks;
+  questions?: NotesListQuestions;
 }) {
   const { t } = useTranslation(["reader", "common"]);
   const marks: Mark[] = [
     ...(bookmarks?.bookmarks ?? []).map((bookmark) => ({ kind: "bookmark" as const, bookmark })),
-    ...(loadFailed || isLoading ? [] : annotations).map((annotation) => ({ kind: "annotation" as const, annotation })),
+    ...(loadFailed || isLoading ? [] : annotations).flatMap((entry): Mark[] =>
+      entry.type === "question"
+        ? questions
+          ? [{ kind: "question", thread: entry }]
+          : []
+        : // Questions are their threads now, not the traces they once left.
+          isReaderMark(entry)
+          ? [{ kind: "annotation", annotation: entry }]
+          : [],
+    ),
   ];
+  const questionsFailure = questions?.failure;
   const groups = groupMarksByChapter(marks, tocEntries);
   const failure = describeErrorCode(loadErrorCode);
   const bookmarksFailure = bookmarks?.failed
@@ -68,11 +97,22 @@ export function ReaderNotesList({
           </InlineError>
         </div>
       )}
+      {questionsFailure && (
+        <div className="px-1 py-3">
+          <InlineError
+            compact
+            onRetry={questionsFailure.retryable ? questions?.onRetry : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {questionsFailure.body}
+          </InlineError>
+        </div>
+      )}
       {isLoading ? (
         <div className="flex justify-center py-6">
           <Spinner size="sm" />
         </div>
-      ) : marks.length === 0 && !loadFailed && !bookmarks?.failed ? (
+      ) : marks.length === 0 && !loadFailed && !bookmarks?.failed && !questionsFailure ? (
         <Body className="px-2 py-4 text-sm text-fg-muted">{t("emptyNotes")}</Body>
       ) : (
         groups.map((group, index) => (
@@ -92,6 +132,13 @@ export function ReaderNotesList({
                     onOpen={bookmarks!.onOpen}
                     onRename={bookmarks!.onRename}
                     onRemove={bookmarks!.onRemove}
+                  />
+                ) : mark.kind === "question" ? (
+                  <QuestionThreadRow
+                    key={mark.thread.id}
+                    thread={mark.thread}
+                    onOpen={questions!.onOpen}
+                    onDelete={questions!.onDelete}
                   />
                 ) : (
                   <AnnotationRow

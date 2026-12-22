@@ -3,7 +3,12 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { LibraryBook } from "@/features/library";
 import type { MarksFilter } from "@/features/reader";
-import { book as paleFire, chapters, sampleMarks } from "@/features/shelf/components/book-dialogs.fixtures";
+import {
+  book as paleFire,
+  chapters,
+  sampleMarks,
+  sampleQuestions,
+} from "@/features/shelf/components/book-dialogs.fixtures";
 import { groupMarksByBook } from "../lib/marks-by-book";
 import type { Highlight, Note } from "../lib/annotation-types";
 import { AnnotationsWorkspaceView, type AnnotationsWorkspaceViewProps } from "./AnnotationsWorkspaceView";
@@ -72,6 +77,7 @@ function Interactive(props: Partial<AnnotationsWorkspaceViewProps>) {
         chapters={selectedBookId === paleFire.id ? chapters : []}
         onOpenPassage={() => {}}
         onDelete={() => {}}
+        questions={{ onOpen: () => {}, onDelete: () => {} }}
         {...props}
         selectedBookId={selectedBookId}
         onSelectBook={setSelectedBookId}
@@ -144,6 +150,37 @@ export const BookWithNoMarksLeft: Story = {
     await expect(canvas.getByRole("heading", { level: 2 })).toHaveTextContent("Walden");
     const nav = within(canvas.getByRole("navigation"));
     await expect(nav.getByRole("button", { name: /^Walden/ })).toHaveAttribute("aria-current", "true");
+  },
+};
+
+/**
+ * The questions asked about a book are notes on it: a passage's beside its
+ * marks, a chapter's under the chapter, each summed up by its first question
+ * and answer. The notes filter counts them.
+ */
+export const WithQuestions: Story = {
+  args: {
+    books: groupMarksByBook([...sampleMarks, ...sampleQuestions], library),
+    selectedBookId: paleFire.id,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Who is speaking in this opening line?")).toBeVisible();
+    await expect(canvas.getByText("Is Kinbote a reliable narrator?")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^Highlights/ }));
+    await expect(canvas.queryByText("Is Kinbote a reliable narrator?")).toBeNull();
+  },
+};
+
+/** The questions could not be read: the marks still list, under the error. */
+export const QuestionsFailed: Story = {
+  args: {
+    questions: {
+      failure: { body: "The questions couldn't be read.", retryable: true },
+      onRetry: () => {},
+      onOpen: () => {},
+      onDelete: () => {},
+    },
   },
 };
 

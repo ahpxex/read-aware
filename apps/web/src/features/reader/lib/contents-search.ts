@@ -6,7 +6,7 @@
  * so a query that found a chapter there finds the same one here.
  */
 import type { Bookmark, BookLocationHit, BookTocEntry } from "@read-aware/core";
-import { isReaderMark, type Annotation } from "@/features/annotations";
+import { isReaderMark, type Annotation, type NotesListMark } from "@/features/annotations";
 import type { TocEntry } from "./reader-types";
 
 /** Unicode-normalized, case-folded text for substring matching. */
@@ -100,14 +100,20 @@ export function matchBookmarks(bookmarks: readonly Bookmark[], query: string): B
   return bookmarks.filter((bookmark) => matchesQuery(bookmark.name, query));
 }
 
-/** Highlights and notes whose passage or note text matches; questions asked
- * of the agent are not the reader's marks. */
-export function matchAnnotations(annotations: readonly Annotation[], query: string): Annotation[] {
-  return annotations.filter(
-    (annotation) =>
-      isReaderMark(annotation) &&
-      (matchesQuery(annotation.text, query) || (annotation.type === "note" && matchesQuery(annotation.content, query))),
+/** A notes list's marks whose words match: a highlight's or note's passage or
+ * note, or anything a question thread says. */
+export function matchNotesListMarks<TMark extends NotesListMark>(marks: readonly TMark[], query: string): TMark[] {
+  return marks.filter((mark) =>
+    mark.type === "question"
+      ? matchesQuery(mark.searchText, query)
+      : matchesQuery(mark.text, query) || (mark.type === "note" && matchesQuery(mark.content, query)),
   );
+}
+
+/** Highlights and notes whose passage or note text matches; the traces old
+ * questions left are not the reader's marks. */
+export function matchAnnotations(annotations: readonly Annotation[], query: string): Annotation[] {
+  return matchNotesListMarks(annotations.filter(isReaderMark), query);
 }
 
 /** Printed page labels are short tokens ("42", "xiv", "A-3"). */

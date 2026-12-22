@@ -340,6 +340,7 @@ export function BookDetailsPanel({
           backRef={backRef}
           onOpenPassage={marks.openPassage}
           onDelete={marks.remove}
+          questions={marks.questions}
         />
       ) : page.kind === "information" && information ? (
         <BookInformationPage

@@ -1,5 +1,6 @@
 import { Button, Dialog } from "@read-aware/ui";
 import { Trans, useTranslation } from "@/i18n";
+import { useQuestionNotes } from "@/features/ai";
 import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
 import type { BookMetadataPatch, LibraryBook } from "@/features/library/lib/library-types";
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
@@ -33,7 +34,9 @@ export function BookDetailsDialog(props: BookDetailsDialogProps) {
 function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetailsDialogProps) {
   // Only observe annotations while the dialog is open.
   const observed = useBookAnnotations(open ? book.id : null);
-  const marks = useBookDetailsMarks(book.id, open, onClose, observed);
+  // Opening one closes the dialog, as a mark's passage does.
+  const questions = useQuestionNotes(open ? { kind: "book", bookId: book.id } : null, onClose);
+  const marks = useBookDetailsMarks(book.id, open, onClose, observed, questions);
   const providers = useMetadataProviders(book.id);
   const metadata = useBookMetadata(book.id, open, providers.lookUp);
   const cover = useBookCover(book);

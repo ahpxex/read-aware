@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Ask, Highlight, Note } from "../lib/annotation-types";
+import type { Highlight, Note } from "../lib/annotation-types";
 import { AnnotationRow } from "./AnnotationRow";
 
 const base = {
@@ -25,15 +25,6 @@ const note: Note = {
   cfiRange: "epubcfi(/6/8!/4/2/22,/1:12,/1:70)",
   text: "Habits are the compound interest of self-improvement.",
   content: "Compare with Ericsson's deliberate-practice framing — compounding needs feedback, not just repetition.",
-};
-
-// ask = a question trace: `text` is the question itself, rendered unquoted.
-const ask: Ask = {
-  ...base,
-  id: "a1",
-  type: "ask",
-  cfiRange: "epubcfi(/6/8!/4/2/30,/1:0,/1:41)",
-  text: "How does this habit loop differ from Duhigg's cue-routine-reward loop?",
 };
 
 const meta = {
@@ -63,9 +54,4 @@ export const HighlightRow: Story = {};
 /** A note: neutral rule, quoted passage, then the note body with its pencil mark. */
 export const NoteRow: Story = {
   args: { annotation: note },
-};
-
-/** An ask-AI trace: chat mark, and the question rendered without quotes. */
-export const AskRow: Story = {
-  args: { annotation: ask },
 };

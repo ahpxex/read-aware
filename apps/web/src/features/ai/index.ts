@@ -55,6 +55,11 @@ export {
   type ConversationExchange,
   type QuestionPlace,
 } from "./lib/conversation-notes";
+// The notes lists show a book's questions as threads among its marks.
+export { questionThread } from "./lib/question-threads";
+export { useQuestionThreads, type QuestionThreads, type QuestionThreadsScope } from "./hooks/useQuestionThreads";
+// The notes pages outside the reader open a thread where it was asked.
+export { useQuestionNotes, type QuestionNotes } from "./hooks/useQuestionNotes";
 // A passage's note card shows its questions and answers among its notes.
 export { NoteExchange } from "./components/NoteExchange";
 // The Agent page's threads mark their answers as a book's conversation does.

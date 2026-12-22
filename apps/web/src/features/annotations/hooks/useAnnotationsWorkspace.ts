@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
-import { describeError, useTranslation } from "@/i18n";
+import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
+import { useQuestionNotes } from "@/features/ai";
 import type { LibraryBook } from "@/features/library";
 import { chapterAnchorsFromToc, type ChapterAnchor, type MarksFilter } from "@/features/reader";
 import { isReaderMark } from "../lib/annotation-types";
+import type { QuestionThread } from "../lib/question-thread";
 import { groupMarksByBook, type BookMarks } from "../lib/marks-by-book";
 import {
   annotationsWorkspaceBookAtom,
@@ -16,6 +18,7 @@ import {
 import { useAnnotations } from "./useAnnotations";
 
 const log = createLogger("annotations");
+const ALL_BOOKS = { kind: "all" } as const;
 
 export type AnnotationsWorkspaceState = {
   /** Every marked book, most recently marked first. */
@@ -37,19 +40,30 @@ export type AnnotationsWorkspaceState = {
   setQuery: (query: string) => void;
   openPassage: (bookId: string, cfi: string) => void;
   remove: (id: string) => void;
+  /** The questions could not be read; the annotations still list. */
+  questionsFailure: ErrorDescription | null;
+  retryQuestions: () => void;
+  openQuestion: (thread: QuestionThread) => void;
+  removeQuestion: (thread: QuestionThread) => void;
 };
 
 /**
- * The highlights & notes page: every book's highlights and notes (questions
- * asked of the agent are not marks), observed while the page is open, with the
- * selected book's chapter list read once it is chosen. A contents read that
- * fails only costs the chapter headings — the marks still list, newest first.
+ * The highlights & notes page: every book's highlights and notes, and the
+ * questions asked about each (a thread of them is a note on the book; the
+ * traces old questions left are not listed), observed while the page is open,
+ * with the selected book's chapter list read once it is chosen. A contents
+ * read that fails only costs the chapter headings — the marks still list,
+ * newest first.
  */
 export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWorkspaceState {
   const { t } = useTranslation("reader");
   const { toast } = useToast();
   const { annotations, isLoading, loadFailed, loadErrorCode, refresh, remove } = useAnnotations({ kind: "all" });
-  const books = useMemo(() => groupMarksByBook(annotations.filter(isReaderMark), library), [annotations, library]);
+  const questions = useQuestionNotes(ALL_BOOKS);
+  const books = useMemo(
+    () => groupMarksByBook([...annotations.filter(isReaderMark), ...questions.threads], library),
+    [annotations, questions.threads, library],
+  );
   const [selectedBookId, setSelectedBookId] = useAtom(annotationsWorkspaceBookAtom);
   const [filter, setFilter] = useAtom(annotationsWorkspaceFilterAtom);
   const [query, setQuery] = useAtom(annotationsWorkspaceQueryAtom);
@@ -104,7 +118,7 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
     selectedBookId,
     selectedBook,
     selectBook: setSelectedBookId,
-    isLoading,
+    isLoading: isLoading || questions.isLoading,
     loadFailed,
     loadErrorCode,
     retry: refresh,
@@ -115,5 +129,9 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
     setQuery,
     openPassage,
     remove: removeMark,
+    questionsFailure: questions.loadFailure,
+    retryQuestions: questions.retryLoad,
+    openQuestion: questions.open,
+    removeQuestion: questions.remove,
   };
 }

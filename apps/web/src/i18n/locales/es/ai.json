@@ -277,7 +277,15 @@
     "askedAi": "Pregunta a la IA",
     "deleteExchange": "Eliminar pregunta",
     "followUp": "Seguir preguntando",
-    "deleteExchangeFailed": "No se pudo eliminar la pregunta"
+    "deleteExchangeFailed": "No se pudo eliminar la pregunta",
+    "threadCount_one": "{{count}} pregunta",
+    "threadCount_many": "{{count}} de preguntas",
+    "threadCount_other": "{{count}} preguntas",
+    "deleteThread_one": "Eliminar pregunta",
+    "deleteThread_many": "Eliminar {{count}} de preguntas",
+    "deleteThread_other": "Eliminar {{count}} preguntas",
+    "deleteThreadFailed": "No se pudieron eliminar las preguntas",
+    "openThreadFailed": "No se pudieron abrir las preguntas"
   },
   "annotation": {
     "delete": "Eliminar"

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { BookTocEntry, Bookmark } from "@read-aware/core";
-import type { Annotation } from "@/features/annotations";
+import type { Highlight, QuestionThread } from "@/features/annotations";
 import { chapterAnchorsFromToc, groupMarksByChapter, type Mark } from "./notes-grouping";
 import type { TocEntry } from "./reader-types";
 
@@ -33,9 +33,28 @@ const highlight = (id: string, chapterHref: string | null, createdAt: string): M
     text: id,
     createdAt,
     updatedAt: createdAt,
-  } satisfies Annotation,
+  } satisfies Highlight,
 });
-const ids = (marks: Mark[]) => marks.map((m) => (m.kind === "bookmark" ? m.bookmark.id : m.annotation.id));
+const thread = (id: string, chapterHref: string | null, createdAt: string, updatedAt: string): Mark => ({
+  kind: "question",
+  thread: {
+    type: "question",
+    id,
+    bookId: "b",
+    cfiRange: null,
+    chapterHref,
+    text: "",
+    question: id,
+    answer: "",
+    count: 2,
+    createdAt,
+    updatedAt,
+    messageIds: [],
+    searchText: id,
+  } satisfies QuestionThread,
+});
+const ids = (marks: Mark[]) =>
+  marks.map((m) => (m.kind === "bookmark" ? m.bookmark.id : m.kind === "annotation" ? m.annotation.id : m.thread.id));
 
 test("bookmarks and annotations share chapter groups, newest first", () => {
   const groups = groupMarksByChapter(
@@ -95,5 +114,21 @@ test("the library contents tree becomes chapter anchors in reading order", () =>
   expect(groups.map((group) => [group.label, group.items.length])).toEqual([
     ["Part One", 1],
     ["Chapter 2", 1],
+  ]);
+});
+
+test("a chapter's questions sit in its group, by their latest question", () => {
+  const groups = groupMarksByChapter(
+    [
+      highlight("h", "one.xhtml", "2026-02-01T00:00:00Z"),
+      // Asked first in January, followed up in March: it leads the chapter.
+      thread("q", "one.xhtml#part", "2026-01-01T00:00:00Z", "2026-03-01T00:00:00Z"),
+      thread("q-unplaced", null, "2026-01-02T00:00:00Z", "2026-01-02T00:00:00Z"),
+    ],
+    toc,
+  );
+  expect(groups.map((group) => [group.label, ids(group.items)])).toEqual([
+    ["One", ["q", "h"]],
+    [null, ["q-unplaced"]],
   ]);
 });

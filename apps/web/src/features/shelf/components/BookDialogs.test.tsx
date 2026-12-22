@@ -47,6 +47,7 @@ function storeBook(record: BookMetadataRecord, tags: TagSummary[] = []) {
   app.native.answer("library_get_book", row);
   // The details observe the book's highlights and notes; it has none.
   app.native.answer("annotations_list", []);
+  app.native.answer("ai_chat_book_threads", { messages: [], marks: [] });
   return state;
 }
 

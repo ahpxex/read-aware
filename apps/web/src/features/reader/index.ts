@@ -28,8 +28,10 @@ export { formatReadingDuration, getBookReadingStats } from "./lib/reading-stats"
 // A book's details and the highlights & notes page list marks the way the
 // reader's notes view does — grouped by chapter, filtered and searched with
 // the reader's own matcher.
-export { ReaderNotesList } from "./components/ReaderNotesList";
+export { ReaderNotesList, type NotesListQuestions } from "./components/ReaderNotesList";
 export { chapterAnchorsFromToc, type ChapterAnchor } from "./lib/notes-grouping";
 export { MarksBrowser, type MarksFilter } from "./components/MarksBrowser";
+// The notes pages open a book's conversation beside the book for its chapter's questions.
+export { createReaderPanelIntent, readerPanelIntentAtom } from "./state/panel-intent";
 // Library queries read a book's prepared content with the engine's content navigation.
 export { loadContentNavigation } from "./lib/foliate-engine";

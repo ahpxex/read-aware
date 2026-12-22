@@ -274,7 +274,13 @@
     "askedAi": "KI gefragt",
     "deleteExchange": "Frage löschen",
     "followUp": "Nachfragen",
-    "deleteExchangeFailed": "Die Frage konnte nicht gelöscht werden"
+    "deleteExchangeFailed": "Die Frage konnte nicht gelöscht werden",
+    "threadCount_one": "{{count}} Frage",
+    "threadCount_other": "{{count}} Fragen",
+    "deleteThread_one": "Frage löschen",
+    "deleteThread_other": "{{count}} Fragen löschen",
+    "deleteThreadFailed": "Die Fragen konnten nicht gelöscht werden",
+    "openThreadFailed": "Die Fragen konnten nicht geöffnet werden"
   },
   "annotation": {
     "delete": "Löschen"

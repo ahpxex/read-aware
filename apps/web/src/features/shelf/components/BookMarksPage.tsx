@@ -1,13 +1,19 @@
 import type { Ref } from "react";
 import { useTranslation } from "@/i18n";
-import type { Highlight, Note } from "@/features/annotations";
-import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "@/features/reader";
+import type { NotesListMark } from "@/features/annotations";
+import {
+  MarksBrowser,
+  ReaderNotesList,
+  type ChapterAnchor,
+  type MarksFilter,
+  type NotesListQuestions,
+} from "@/features/reader";
 import { BookDetailsPageHeader } from "./BookDetailsPageHeader";
 
 export type BookMarksFilter = MarksFilter;
 
 type BookMarksPageProps = {
-  marks: (Highlight | Note)[];
+  marks: NotesListMark[];
   chapters: readonly ChapterAnchor[];
   isLoading: boolean;
   loadFailed: boolean;
@@ -22,10 +28,13 @@ type BookMarksPageProps = {
   backRef?: Ref<HTMLButtonElement>;
   onOpenPassage: (cfi: string) => void;
   onDelete: (id: string) => void;
+  /** How the book's question threads open and go; their read failure shows above the list. */
+  questions: NotesListQuestions;
 };
 
 /**
- * The book details dialog's second page: the book's highlights and notes,
+ * The book details dialog's second page: the book's highlights and notes, and
+ * the questions asked about it,
  * searchable and filterable, listed the way the reader's notes view lists them
  * (grouped by chapter, newest first within one). A row opens the book there.
  *
@@ -52,6 +61,7 @@ export function BookMarksPage({
   backRef,
   onOpenPassage,
   onDelete,
+  questions,
 }: BookMarksPageProps) {
   const { t } = useTranslation(["shelf", "reader"]);
   return (
@@ -69,6 +79,7 @@ export function BookMarksPage({
         loadFailed={loadFailed}
         loadErrorCode={loadErrorCode}
         onRetry={onRetry}
+        partialFailure={questions.failure ? { description: questions.failure, onRetry: questions.onRetry } : null}
         filter={filter}
         onFilterChange={onFilterChange}
         query={query}
@@ -76,7 +87,14 @@ export function BookMarksPage({
         emptyMessage={t("reader:emptyNotes")}
       >
         {(shown) => (
-          <ReaderNotesList annotations={shown} tocEntries={chapters} onNavigate={onOpenPassage} onDelete={onDelete} />
+          <ReaderNotesList
+            annotations={shown}
+            tocEntries={chapters}
+            onNavigate={onOpenPassage}
+            onDelete={onDelete}
+            // The browser says once that the questions could not be read.
+            questions={{ onOpen: questions.onOpen, onDelete: questions.onDelete }}
+          />
         )}
       </MarksBrowser>
     </div>

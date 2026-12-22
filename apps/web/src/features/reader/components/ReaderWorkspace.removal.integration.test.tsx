@@ -108,6 +108,7 @@ beforeEach(async () => {
     .answer("bookmarks_list", [])
     .answer("ai_chat_load", [])
     .answer("ai_chat_marks", [])
+    .answer("ai_chat_book_threads", { messages: [], marks: [] })
     // What a pull that changed something re-reads besides the library.
     .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     .answer("preferences_load_all", [])

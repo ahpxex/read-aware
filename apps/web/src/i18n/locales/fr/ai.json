@@ -277,7 +277,15 @@
     "askedAi": "Question à l’IA",
     "deleteExchange": "Supprimer la question",
     "followUp": "Poser une autre question",
-    "deleteExchangeFailed": "Impossible de supprimer la question"
+    "deleteExchangeFailed": "Impossible de supprimer la question",
+    "threadCount_one": "{{count}} question",
+    "threadCount_many": "{{count}} de questions",
+    "threadCount_other": "{{count}} questions",
+    "deleteThread_one": "Supprimer {{count}} question",
+    "deleteThread_many": "Supprimer {{count}} de questions",
+    "deleteThread_other": "Supprimer {{count}} questions",
+    "deleteThreadFailed": "Impossible de supprimer ces questions",
+    "openThreadFailed": "Impossible d’ouvrir ces questions"
   },
   "annotation": {
     "delete": "Supprimer"

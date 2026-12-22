@@ -61,6 +61,7 @@ beforeEach(async () => {
     .answer("bookmarks_list", [])
     .answer("ai_chat_load", [])
     .answer("ai_chat_marks", [])
+    .answer("ai_chat_book_threads", { messages: [], marks: [] })
     // Dune stays in the library.
     .answer("library_book_removal", null);
 });

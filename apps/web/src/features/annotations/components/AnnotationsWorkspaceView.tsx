@@ -4,7 +4,8 @@
  * Agent page docks its threads; a phone picks the book from a menu instead.
  * Either way the marks take the shared filters and search (`MarksBrowser`),
  * and list by chapter for one book, by book for all of them. A row opens the
- * book at its passage.
+ * book at its passage; a chapter's questions open with the book's
+ * conversation beside it.
  *
  * Pure presentation: the observation, the contents read, opening and deleting
  * belong to the container (`useAnnotationsWorkspace`).
@@ -16,7 +17,13 @@ import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { formatNumber, useTranslation } from "@/i18n";
 import type { LibraryBook } from "@/features/library";
-import { MarksBrowser, ReaderNotesList, type ChapterAnchor, type MarksFilter } from "@/features/reader";
+import {
+  MarksBrowser,
+  ReaderNotesList,
+  type ChapterAnchor,
+  type MarksFilter,
+  type NotesListQuestions,
+} from "@/features/reader";
 import type { BookMarks, Mark } from "../lib/marks-by-book";
 
 /**
@@ -44,6 +51,8 @@ export type AnnotationsWorkspaceViewProps = {
   onQueryChange: (query: string) => void;
   onOpenPassage: (bookId: string, cfi: string) => void;
   onDelete: (id: string) => void;
+  /** How the questions asked about the books open and go; their read failure shows above the list. */
+  questions: NotesListQuestions;
   /** Opens the import from other reading apps; absent where files cannot be picked. */
   onImport?: () => void;
 };
@@ -64,6 +73,7 @@ export function AnnotationsWorkspaceView({
   onQueryChange,
   onOpenPassage,
   onDelete,
+  questions,
   onImport,
 }: AnnotationsWorkspaceViewProps) {
   const { t } = useTranslation("reader");
@@ -77,6 +87,8 @@ export function AnnotationsWorkspaceView({
   // Its title from the library, so a book whose last mark went keeps its name.
   const selectedTitle = selectedBook?.title ?? (selected ? titleOf(selected) : t("marks.removedBook"));
   const heading = selectedBookId ? selectedTitle : t("marks.allBooks");
+  // The browser says once that the questions could not be read, not each book's list.
+  const listedQuestions: NotesListQuestions = { onOpen: questions.onOpen, onDelete: questions.onDelete };
   const importButton = onImport && (
     <IconButton
       icon={<DownloadSimple size={18} aria-hidden="true" />}
@@ -104,6 +116,7 @@ export function AnnotationsWorkspaceView({
       loadFailed={loadFailed}
       loadErrorCode={loadErrorCode}
       onRetry={onRetry}
+      partialFailure={questions.failure ? { description: questions.failure, onRetry: questions.onRetry } : null}
       filter={filter}
       onFilterChange={onFilterChange}
       query={query}
@@ -117,6 +130,7 @@ export function AnnotationsWorkspaceView({
             tocEntries={chapters}
             onNavigate={(cfi) => onOpenPassage(selectedBookId, cfi)}
             onDelete={onDelete}
+            questions={listedQuestions}
           />
         ) : (
           <MarksByBook
@@ -124,6 +138,7 @@ export function AnnotationsWorkspaceView({
             shown={shown}
             titleOf={titleOf}
             onSelectBook={onSelectBook}
+            questions={listedQuestions}
             {...{ onOpenPassage, onDelete }}
           />
         )
@@ -217,6 +232,7 @@ function MarksByBook({
   onSelectBook,
   onOpenPassage,
   onDelete,
+  questions,
 }: {
   books: BookMarks<LibraryBook>[];
   shown: Mark[];
@@ -224,6 +240,7 @@ function MarksByBook({
   onSelectBook: (bookId: string) => void;
   onOpenPassage: (bookId: string, cfi: string) => void;
   onDelete: (id: string) => void;
+  questions: NotesListQuestions;
 }) {
   const shownIds = new Set(shown.map((mark) => mark.id));
   return (
@@ -252,6 +269,7 @@ function MarksByBook({
               tocEntries={[]}
               onNavigate={(cfi) => onOpenPassage(entry.bookId, cfi)}
               onDelete={onDelete}
+              questions={questions}
             />
           </section>
         );

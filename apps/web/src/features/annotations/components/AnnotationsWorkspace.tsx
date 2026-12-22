@@ -31,6 +31,12 @@ export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
         onQueryChange={state.setQuery}
         onOpenPassage={state.openPassage}
         onDelete={state.remove}
+        questions={{
+          failure: state.questionsFailure,
+          onRetry: state.retryQuestions,
+          onOpen: state.openQuestion,
+          onDelete: state.removeQuestion,
+        }}
         onImport={importer.available ? importer.open : undefined}
       />
       <AnnotationImportDialog

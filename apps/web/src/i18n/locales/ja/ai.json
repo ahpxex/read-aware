@@ -271,7 +271,11 @@
     "askedAi": "AI に質問",
     "deleteExchange": "質問を削除",
     "followUp": "さらに質問する",
-    "deleteExchangeFailed": "質問を削除できませんでした"
+    "deleteExchangeFailed": "質問を削除できませんでした",
+    "threadCount_other": "{{count}} 件の質問",
+    "deleteThread_other": "{{count}} 件の質問を削除",
+    "deleteThreadFailed": "質問を削除できませんでした",
+    "openThreadFailed": "質問を開けませんでした"
   },
   "annotation": {
     "delete": "削除"

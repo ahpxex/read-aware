@@ -2,8 +2,9 @@
  * The highlights & notes page as the desktop app runs it:
  * `AnnotationsWorkspace` with its observation of every book's marks
  * (`useAnnotationsWorkspace` over the annotation observer), the selected book's
- * contents read, deleting a mark through `annotations_commit`, and the
- * import from another app's export files. Only the native side answers
+ * contents read, deleting a mark through `annotations_commit`, the questions
+ * asked about the books (`ai_chat_book_threads`) listed among the marks, and
+ * the import from another app's export files. Only the native side answers
  * (`annotations_list`, `annotations_commit`, the file dialog and the picked
  * files' `resource_*` reads, …).
  */
@@ -28,6 +29,8 @@ beforeEach(async () => {
     configurable: true,
     value: (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }),
   });
+  // No questions asked about any book, unless a test says otherwise.
+  app.native.answer("ai_chat_book_threads", { messages: [], marks: [] });
   const store = getDefaultStore();
   store.set(annotationsWorkspaceBookAtom, null);
   store.set(annotationsWorkspaceFilterAtom, "all");
@@ -104,6 +107,88 @@ test("a deleted mark leaves the page once the store has removed it", async () =>
   expect(app.screen.getByRole("button", { name: /frittered away/ })).toBeDefined();
   // The book list counts what is left.
   expect(app.screen.getByRole("navigation", { name: "Books" }).textContent).toContain("Walden, 1");
+});
+
+/** A saved book-conversation message, as the store reads it. */
+function message(
+  id: string,
+  role: "user" | "assistant",
+  content: string,
+  createdAt: string,
+  extra: { chapterHref?: string; attachmentsJson?: string } = {},
+) {
+  return { id, conversationId: "walden", role, seq: 0, content, createdAt, ...extra };
+}
+
+const askedAboutWalden = {
+  messages: [
+    message("q1", "user", "Why does he call it quiet desperation?", "2026-12-02T10:00:00.000Z", {
+      chapterHref: "chapter-1.xhtml",
+      attachmentsJson: JSON.stringify([
+        {
+          kind: "selection",
+          text: "The mass of men lead lives of quiet desperation.",
+          cfiRange: "epubcfi(/6/2!/4/8,/1:0,/1:48)",
+          chapterHref: "chapter-1.xhtml",
+        },
+      ]),
+    }),
+    message("a1", "assistant", "Because their resignation is **unspoken**.", "2026-12-02T10:00:05.000Z"),
+    message("q2", "user", "What is this chapter arguing?", "2026-12-03T10:00:00.000Z", {
+      chapterHref: "chapter-2.xhtml",
+    }),
+    message("a2", "assistant", "That a simpler life leaves room to think.", "2026-12-03T10:00:05.000Z"),
+  ],
+  marks: [],
+};
+
+test("the questions asked about a book list among its marks, each summed up by its question and answer", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  await app.render(<AnnotationsWorkspace books={books} />);
+
+  const passage = await app.screen.findByRole("button", { name: /Why does he call it quiet desperation/ });
+  // The passage asked about, the question, and the answer's words without their formatting.
+  expect(passage.textContent).toContain("The mass of men lead lives of quiet desperation.");
+  expect(passage.textContent).toContain("Because their resignation is unspoken.");
+  expect(app.screen.getByRole("button", { name: /What is this chapter arguing/ })).toBeDefined();
+  expect(app.screen.getByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
+  // A thread is a note: the book counts it, and so does the notes filter.
+  expect(app.screen.getByRole("navigation", { name: "Books" }).textContent).toContain("Walden, 3");
+  expect(app.screen.getByRole("button", { name: "Notes 2" })).toBeDefined();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Highlights 1" }));
+  expect(app.screen.queryByRole("button", { name: /quiet desperation/ })).toBeNull();
+});
+
+test("searching finds a thread by its answer's words", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /quiet desperation/ });
+
+  await app.user.click(app.screen.getByRole("button", { name: "Search highlights and notes" }));
+  await app.user.type(app.screen.getByRole("searchbox"), "room to think");
+
+  await waitUntil(() => app.screen.queryByRole("button", { name: /Simplify, simplify/ }) === null);
+  expect(app.screen.getByRole("button", { name: /What is this chapter arguing/ })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: /quiet desperation/ })).toBeNull();
+});
+
+test("questions the store cannot read are an error above the marks, which still list", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.fail("ai_chat_book_threads", "db/locked", "database is locked");
+  await app.render(<AnnotationsWorkspace books={books} />);
+
+  expect(await app.screen.findByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
+  const alert = await app.screen.findByRole("alert");
+  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).not.toContain("database is locked");
+
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
+  expect(await app.screen.findByRole("button", { name: /quiet desperation/ })).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
 });
 
 /** Lets the page settle until `done` holds, a step at a time. */

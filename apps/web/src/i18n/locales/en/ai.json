@@ -308,7 +308,13 @@
     "askedAi": "Asked AI",
     "deleteExchange": "Delete question",
     "followUp": "Ask a follow-up",
-    "deleteExchangeFailed": "Couldn’t delete the question"
+    "deleteExchangeFailed": "Couldn’t delete the question",
+    "threadCount_one": "{{count}} question",
+    "threadCount_other": "{{count}} questions",
+    "deleteThread_one": "Delete question",
+    "deleteThread_other": "Delete {{count}} questions",
+    "deleteThreadFailed": "Couldn't delete these questions",
+    "openThreadFailed": "Couldn't open these questions"
   },
   "annotation": {
     "delete": "Delete"

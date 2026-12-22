@@ -305,7 +305,11 @@
     "askedAi": "問過 AI",
     "deleteExchange": "刪除提問",
     "followUp": "繼續追問",
-    "deleteExchangeFailed": "無法刪除這則提問"
+    "deleteExchangeFailed": "無法刪除這則提問",
+    "threadCount_other": "{{count}} 個提問",
+    "deleteThread_other": "刪除 {{count}} 個提問",
+    "deleteThreadFailed": "無法刪除這些提問",
+    "openThreadFailed": "無法開啟這些提問"
   },
   "annotation": {
     "delete": "刪除"

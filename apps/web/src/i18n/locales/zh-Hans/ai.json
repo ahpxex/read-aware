@@ -305,7 +305,11 @@
     "askedAi": "问过 AI",
     "deleteExchange": "删除提问",
     "followUp": "继续追问",
-    "deleteExchangeFailed": "无法删除这条提问"
+    "deleteExchangeFailed": "无法删除这条提问",
+    "threadCount_other": "{{count}} 个提问",
+    "deleteThread_other": "删除 {{count}} 个提问",
+    "deleteThreadFailed": "无法删除这些提问",
+    "openThreadFailed": "无法打开这些提问"
   },
   "annotation": {
     "delete": "删除"

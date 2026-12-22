@@ -32,6 +32,24 @@ test("over many picks every prompt turns up, so the page does not show the same 
   expect([...seen].sort()).toEqual(Object.values(WELCOME_SUGGESTIONS).flat().sort());
 });
 
+test("every order of the themes is as likely as any other", () => {
+  // One draw for each place left to fill: walk every combination of them once.
+  const orders = new Set<string>();
+  for (let a = 0; a < 5; a++)
+    for (let b = 0; b < 4; b++)
+      for (let c = 0; c < 3; c++)
+        for (let d = 0; d < 2; d++) {
+          const draws = [(a + 0.5) / 5, (b + 0.5) / 4, (c + 0.5) / 3, (d + 0.5) / 2];
+          // By theme: a draw the shuffle left over would change the prompt, not the order.
+          orders.add(
+            pickWelcomeSuggestions(5, () => draws.shift() ?? 0)
+              .map(themeOf)
+              .join(),
+          );
+        }
+  expect(orders.size).toBe(5 * 4 * 3 * 2);
+});
+
 test("the edges of the random source stay in range", () => {
   expect(pickWelcomeSuggestions(4, () => 0)).toHaveLength(4);
   expect(pickWelcomeSuggestions(4, () => 0.999_999)).toHaveLength(4);

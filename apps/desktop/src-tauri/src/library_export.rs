@@ -43,7 +43,10 @@ fn unavailable() -> CommandError {
     )
 }
 
-fn resolve(app: &tauri::AppHandle, book_id: &str) -> Result<BookOriginal, CommandError> {
+fn resolve<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    book_id: &str,
+) -> Result<BookOriginal, CommandError> {
     let db = app.state::<Db>();
     let data = app.state::<DataDir>();
     let conn = db.0.lock()?;
@@ -72,8 +75,8 @@ fn without_paths(results: Vec<BookExport>) -> Vec<BookExport> {
 /// the book's file is not on this device.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_export_book(
-    app: tauri::AppHandle,
+pub async fn library_export_book<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     book_id: String,
 ) -> Result<bool, CommandError> {
     let original = {
@@ -146,8 +149,8 @@ pub async fn export_choose_folder(
 /// book is attempted and reported; one failure never stops the rest.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_export_books(
-    app: tauri::AppHandle,
+pub async fn library_export_books<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     book_ids: Vec<String>,
     token: String,
 ) -> Result<BulkExport, CommandError> {
@@ -203,8 +206,8 @@ mod ios {
 
     /// Stage every available book (hard links into the export stage), then
     /// let the export picker place them all in the folder the user picks.
-    pub(super) fn export(
-        app: &tauri::AppHandle,
+    pub(super) fn export<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         book_ids: &[String],
     ) -> Result<BulkExport, CommandError> {
         let cache = app
@@ -257,8 +260,8 @@ mod android {
 
     /// Create a document named `name` in the granted tree; its URI and the
     /// name the provider gave it (it adds " (1)" when the name is taken).
-    async fn create_document(
-        app: &tauri::AppHandle,
+    async fn create_document<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         tree: &str,
         mime: &str,
         name: &str,
@@ -301,7 +304,7 @@ mod android {
         Ok((uri.to_owned(), shown.to_owned()))
     }
 
-    async fn delete_document(app: &tauri::AppHandle, uri: String) {
+    async fn delete_document<R: tauri::Runtime>(app: &tauri::AppHandle<R>, uri: String) {
         let deleted = on_main_thread(app, move || {
             with_activity(|env, activity| {
                 let call = (|| {
@@ -324,8 +327,8 @@ mod android {
         }
     }
 
-    fn write_document(
-        app: &tauri::AppHandle,
+    fn write_document<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         uri: &str,
         original: &BookOriginal,
     ) -> Result<(), CommandError> {
@@ -344,8 +347,8 @@ mod android {
         Ok(())
     }
 
-    async fn export_one(
-        app: &tauri::AppHandle,
+    async fn export_one<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         book_id: &str,
         tree: &str,
     ) -> Result<String, CommandError> {
@@ -371,8 +374,8 @@ mod android {
         }
     }
 
-    pub(super) async fn export(
-        app: &tauri::AppHandle,
+    pub(super) async fn export<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         book_ids: &[String],
         tree: &str,
     ) -> Result<BulkExport, CommandError> {
@@ -400,8 +403,8 @@ mod android {
 
     /// Open the system folder picker for a bulk export; collect the outcome
     /// with `export_folder_pick_poll`.
-    pub(super) async fn pick_start(
-        app: &tauri::AppHandle,
+    pub(super) async fn pick_start<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
         generation: i32,
     ) -> Result<(), CommandError> {
         on_main_thread(app, move || {
@@ -422,7 +425,9 @@ mod android {
     }
 
     /// The parked pick as Kotlin reported it, or `None` while it is open.
-    pub(super) async fn pick_take(app: &tauri::AppHandle) -> Result<Option<String>, CommandError> {
+    pub(super) async fn pick_take<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
+    ) -> Result<Option<String>, CommandError> {
         on_main_thread(app, || {
             with_activity(|env, activity| {
                 let value = env
@@ -454,8 +459,8 @@ mod android {
 /// which choose through `export_choose_folder`.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn export_folder_pick_start(
-    app: tauri::AppHandle,
+pub async fn export_folder_pick_start<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     generation: i32,
 ) -> Result<(), CommandError> {
     #[cfg(target_os = "android")]
@@ -520,8 +525,8 @@ fn grant_parked_pick(parked: &str, targets: &SaveTargets) -> Result<FolderPick, 
 /// while the picker is open. Always `None` elsewhere.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn export_folder_pick_poll(
-    app: tauri::AppHandle,
+pub async fn export_folder_pick_poll<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<FolderPick>, CommandError> {
     #[cfg(target_os = "android")]
     {

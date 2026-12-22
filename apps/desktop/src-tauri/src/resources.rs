@@ -52,7 +52,10 @@ fn missing() -> CommandError {
 }
 
 /// A sealed file lease for native consumers; expiry/release cannot invalidate the cloned descriptor.
-pub(crate) fn reader(app: &tauri::AppHandle, id: &str) -> Result<File, CommandError> {
+pub(crate) fn reader<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    id: &str,
+) -> Result<File, CommandError> {
     let resources = app.state::<ResourceFiles>();
     let mut entries = resources.0.lock()?;
     lease(&mut entries, id)
@@ -84,7 +87,7 @@ fn used(entries: &HashMap<String, Entry>) -> u64 {
 }
 /// Where snapshot files live: the app's private cache, never the platform
 /// default temp directory (see `native_path::private_cache_dir`).
-fn scratch_dir(app: &tauri::AppHandle) -> Result<PathBuf, CommandError> {
+fn scratch_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, CommandError> {
     crate::native_path::private_cache_dir(app, "resources")
 }
 /// Snapshots are anonymous files in `scratch` that never outlive their
@@ -204,8 +207,8 @@ fn save(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_file(
-    app: tauri::AppHandle,
+pub async fn resource_open_file<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     path: String,
 ) -> Result<ResourceInfo, CommandError> {
     crate::storage::blocking("resource_open_file", move || {
@@ -222,8 +225,8 @@ pub async fn resource_open_file(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_book(
-    app: tauri::AppHandle,
+pub async fn resource_open_book<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     book_id: String,
 ) -> Result<Option<ResourceInfo>, CommandError> {
     crate::storage::blocking("resource_open_book", move || {
@@ -245,7 +248,9 @@ pub async fn resource_open_book(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_create(app: tauri::AppHandle) -> Result<ResourceInfo, CommandError> {
+pub async fn resource_create<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<ResourceInfo, CommandError> {
     crate::storage::blocking("resource_create", move || {
         let scratch = scratch_dir(&app)?;
         let resources = app.state::<ResourceFiles>();
@@ -265,8 +270,8 @@ pub struct CoverResourceInfo {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_cover(
-    app: tauri::AppHandle,
+pub async fn resource_open_cover<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     book_id: String,
 ) -> Result<Option<CoverResourceInfo>, CommandError> {
     crate::storage::blocking("resource_open_cover", move || {
@@ -314,8 +319,8 @@ pub async fn resource_open_cover(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_append(
-    app: tauri::AppHandle,
+pub async fn resource_append<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<u64, CommandError> {
     let id = request
@@ -343,7 +348,10 @@ pub async fn resource_append(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_commit(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
+pub async fn resource_commit<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    id: String,
+) -> Result<(), CommandError> {
     crate::storage::blocking("resource_commit", move || {
         let resources = app.state::<ResourceFiles>();
         let mut entries = resources.0.lock()?;
@@ -357,8 +365,8 @@ pub async fn resource_commit(app: tauri::AppHandle, id: String) -> Result<(), Co
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_commit_context(
-    app: tauri::AppHandle,
+pub async fn resource_commit_context<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     expected_read_revision: String,
 ) -> Result<(), CommandError> {
@@ -373,8 +381,8 @@ pub async fn resource_commit_context(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_read(
-    app: tauri::AppHandle,
+pub async fn resource_read<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     offset: u64,
     length: usize,
@@ -391,8 +399,8 @@ pub async fn resource_read(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_save(
-    app: tauri::AppHandle,
+pub async fn resource_save<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     token: String,
 ) -> Result<bool, CommandError> {
@@ -418,7 +426,10 @@ pub async fn resource_save(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_release(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
+pub async fn resource_release<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    id: String,
+) -> Result<(), CommandError> {
     crate::storage::blocking("resource_release", move || {
         app.state::<ResourceFiles>().0.lock()?.remove(&id);
         Ok(())
@@ -528,8 +539,8 @@ mod tests {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_store_plugin_asset(
-    app: tauri::AppHandle,
+pub async fn resource_store_plugin_asset<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     plugin_id: String,
     key: String,
     expected_revision: Option<String>,
@@ -570,8 +581,8 @@ pub struct AssetResourceInfo {
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_plugin_asset(
-    app: tauri::AppHandle,
+pub async fn resource_open_plugin_asset<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     plugin_id: String,
     key: String,
     expected_revision: String,

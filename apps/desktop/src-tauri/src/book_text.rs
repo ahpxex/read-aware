@@ -20,8 +20,8 @@ use crate::error::CommandError;
 #[derive(Default)]
 pub struct Searches(Mutex<HashMap<String, Arc<AtomicBool>>>);
 
-fn with_book<T>(
-    app: &AppHandle,
+fn with_book<R: tauri::Runtime, T>(
+    app: &AppHandle<R>,
     book_id: &str,
     task: impl FnOnce(&mut rusqlite::Connection) -> Result<T, CommandError>,
 ) -> Result<T, CommandError> {
@@ -32,7 +32,7 @@ fn with_book<T>(
 }
 
 /// Published text changed: a context proof taken before it is stale.
-fn text_changed(app: &AppHandle) -> Result<(), CommandError> {
+fn text_changed<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<(), CommandError> {
     let db = app.state::<Db>();
     let conn = db.0.lock()?;
     advance_context_source(&conn)
@@ -40,8 +40,8 @@ fn text_changed(app: &AppHandle) -> Result<(), CommandError> {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_state(
-    app: AppHandle,
+pub async fn book_text_state<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
 ) -> Result<Option<book_text::TextRun>, CommandError> {
     crate::storage::blocking("book_text_state", move || {
@@ -52,8 +52,8 @@ pub async fn book_text_state(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_begin(
-    app: AppHandle,
+pub async fn book_text_begin<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     content_version: String,
     section_count: u32,
@@ -83,8 +83,8 @@ pub async fn book_text_begin(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_put_pieces(
-    app: AppHandle,
+pub async fn book_text_put_pieces<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     items: Vec<book_text::PieceItem>,
@@ -100,8 +100,8 @@ pub async fn book_text_put_pieces(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_put_outcomes(
-    app: AppHandle,
+pub async fn book_text_put_outcomes<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     failures: Vec<book_text::Failure>,
@@ -117,8 +117,8 @@ pub async fn book_text_put_outcomes(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_piece_cuts(
-    app: AppHandle,
+pub async fn book_text_piece_cuts<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     from: u32,
@@ -135,8 +135,8 @@ pub async fn book_text_piece_cuts(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_read_piece(
-    app: AppHandle,
+pub async fn book_text_read_piece<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     section_index: u32,
@@ -153,8 +153,8 @@ pub async fn book_text_read_piece(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_reset_chapters(
-    app: AppHandle,
+pub async fn book_text_reset_chapters<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
 ) -> Result<(), CommandError> {
@@ -168,8 +168,8 @@ pub async fn book_text_reset_chapters(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_put_chapters(
-    app: AppHandle,
+pub async fn book_text_put_chapters<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     items: Vec<book_text::ChapterItem>,
@@ -184,8 +184,8 @@ pub async fn book_text_put_chapters(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_finalize(
-    app: AppHandle,
+pub async fn book_text_finalize<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     chapter_count: u32,
@@ -203,8 +203,8 @@ pub async fn book_text_finalize(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_chapters(
-    app: AppHandle,
+pub async fn book_text_chapters<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     from: u32,
@@ -221,8 +221,8 @@ pub async fn book_text_chapters(
 #[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn book_text_read_chapter(
-    app: AppHandle,
+pub async fn book_text_read_chapter<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     chapter_index: u32,
@@ -247,8 +247,8 @@ pub async fn book_text_read_chapter(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_outline(
-    app: AppHandle,
+pub async fn book_text_outline<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
 ) -> Result<Option<Box<RawValue>>, CommandError> {
@@ -260,7 +260,10 @@ pub async fn book_text_outline(
 
 /// A read-only connection to the book's file, for a scan that runs beside
 /// its writer.
-fn reader(app: &AppHandle, book_id: &str) -> Result<rusqlite::Connection, CommandError> {
+fn reader<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    book_id: &str,
+) -> Result<rusqlite::Connection, CommandError> {
     let data_dir = app.state::<DataDir>();
     book_text::open_reader(&data_dir.0, book_id)?.ok_or_else(|| {
         CommandError::new(
@@ -273,8 +276,8 @@ fn reader(app: &AppHandle, book_id: &str) -> Result<rusqlite::Connection, Comman
 #[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn book_text_search(
-    app: AppHandle,
+pub async fn book_text_search<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     queries: Vec<String>,
@@ -310,8 +313,8 @@ pub async fn book_text_search(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_fold_locales(
-    app: AppHandle,
+pub async fn book_text_fold_locales<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
 ) -> Result<Vec<String>, CommandError> {
@@ -324,8 +327,8 @@ pub async fn book_text_fold_locales(
 #[crate::ipc::contract]
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn book_text_search_candidates(
-    app: AppHandle,
+pub async fn book_text_search_candidates<R: tauri::Runtime>(
+    app: AppHandle<R>,
     book_id: String,
     generation: String,
     needles: Vec<prefilter::Needle>,
@@ -363,7 +366,10 @@ pub async fn book_text_search_candidates(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn book_text_cancel_search(app: AppHandle, search_id: String) -> Result<(), CommandError> {
+pub fn book_text_cancel_search<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    search_id: String,
+) -> Result<(), CommandError> {
     if let Some(flag) = app.state::<Searches>().0.lock()?.get(&search_id) {
         flag.store(true, Ordering::Relaxed);
     }
@@ -372,7 +378,10 @@ pub fn book_text_cancel_search(app: AppHandle, search_id: String) -> Result<(), 
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_text_remove(app: AppHandle, book_id: String) -> Result<(), CommandError> {
+pub async fn book_text_remove<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    book_id: String,
+) -> Result<(), CommandError> {
     crate::storage::blocking("book_text_remove", move || {
         let data_dir = app.state::<DataDir>();
         book_text::remove_files(&data_dir.0, &book_id)?;

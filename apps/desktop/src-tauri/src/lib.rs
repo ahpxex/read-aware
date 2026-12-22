@@ -54,6 +54,8 @@ mod storefront;
 #[cfg(desktop)]
 mod store_watch;
 mod tauri_error;
+#[cfg(test)]
+mod test_shell;
 mod text_services;
 #[cfg(test)]
 mod upgrade_boot_tests;

@@ -419,8 +419,8 @@ pub struct FontStageResult {
 /// write the registry projection (events own it).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn font_import_stage(
-    app: tauri::AppHandle,
+pub async fn font_import_stage<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     path: String,
     file_name: Option<String>,
 ) -> Result<FontStageResult, CommandError> {
@@ -553,7 +553,9 @@ pub(crate) fn list_user_fonts_inner(conn: &Connection) -> Result<Vec<UserFontRow
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn user_fonts_list(app: tauri::AppHandle) -> Result<Vec<UserFontRow>, CommandError> {
+pub async fn user_fonts_list<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Vec<UserFontRow>, CommandError> {
     crate::storage::blocking("user_fonts_list", move || {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
@@ -592,8 +594,8 @@ pub(crate) fn user_font_backlog_inner(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn user_font_blob_backlog(
-    app: tauri::AppHandle,
+pub async fn user_font_blob_backlog<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<FontBlobBacklogEntry>, CommandError> {
     crate::storage::blocking("user_font_blob_backlog", move || {
         let db = app.state::<Db>();
@@ -616,8 +618,8 @@ fn require_current_projections(conn: &Connection) -> Result<(), CommandError> {
 /// Removal intents still owed release (font is gone, blob bytes still held).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn user_fonts_removal_backlog(
-    app: tauri::AppHandle,
+pub async fn user_fonts_removal_backlog<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<String>, CommandError> {
     crate::storage::blocking("user_fonts_removal_backlog", move || {
         let db = app.state::<Db>();
@@ -680,9 +682,9 @@ pub(crate) fn release_user_font_files_inner(
 /// recovery pass).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn user_fonts_release_files(
+pub async fn user_fonts_release_files<R: tauri::Runtime>(
     ids: Vec<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("user_fonts_release_files", move || {
         let db = app.state::<Db>();
@@ -722,7 +724,10 @@ pub fn recover_user_font_removal_cleanup(db: &Db, data_dir: &Path) -> Result<(),
 /// Serve `rablob://localhost/font/<sha256>` — the reader's @font-face src.
 /// Content-addressed: the key pins the bytes, so the response caches forever.
 /// Returns None when the blob is unknown or its bytes never landed.
-pub(crate) fn serve_font_blob(app: &tauri::AppHandle, font_id: &str) -> Option<(Vec<u8>, String)> {
+pub(crate) fn serve_font_blob<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    font_id: &str,
+) -> Option<(Vec<u8>, String)> {
     if font_id.len() != 64 || !font_id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }

@@ -8,8 +8,8 @@ use schemars::JsonSchema;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_cover_backlog(
-    app: tauri::AppHandle,
+pub async fn library_cover_backlog<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<CoverBacklogEntry>, CommandError> {
     crate::storage::blocking("library_cover_backlog", move || {
         let db = tauri::Manager::state::<crate::storage::Db>(&app);
@@ -23,9 +23,9 @@ pub async fn library_cover_backlog(
 /// book's local file. The database lock is not held while the file is parsed.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_restore_local_cover(
+pub async fn library_restore_local_cover<R: tauri::Runtime>(
     book_id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<LocalCoverRestore, CommandError> {
     crate::storage::blocking("library_restore_local_cover", move || {
         let db = tauri::Manager::state::<crate::storage::Db>(&app);
@@ -71,11 +71,11 @@ pub struct CoverChange {
 /// IPC.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_choose_cover(
+pub async fn library_choose_cover<R: tauri::Runtime>(
     book_id: String,
     path: String,
     origin: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<CoverChange, CommandError> {
     crate::storage::blocking("library_choose_cover", move || {
         let source = crate::native_path::materialize(&app, &path)?;
@@ -90,11 +90,11 @@ pub async fn library_choose_cover(
 /// that the resource belongs to the calling plugin.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_choose_cover_resource(
+pub async fn library_choose_cover_resource<R: tauri::Runtime>(
     book_id: String,
     resource_id: String,
     origin: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<CoverChange, CommandError> {
     crate::storage::blocking("library_choose_cover_resource", move || {
         let file = crate::resources::reader(&app, &resource_id)?;
@@ -106,8 +106,8 @@ pub async fn library_choose_cover_resource(
 /// The reader's own cover from an image file: refused when it is too large or
 /// no image, else the image and its `book.coverChosen` event are written in
 /// one transaction.
-fn choose_cover_from(
-    app: &tauri::AppHandle,
+fn choose_cover_from<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     book_id: &str,
     file: std::fs::File,
     origin: Option<String>,
@@ -150,10 +150,10 @@ fn choose_cover_from(
 /// The reader went back to the automatic cover (the file's, or a provider's).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_reset_cover(
+pub async fn library_reset_cover<R: tauri::Runtime>(
     book_id: String,
     origin: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<CoverChange, CommandError> {
     crate::storage::blocking("library_reset_cover", move || {
         let db = tauri::Manager::state::<crate::storage::Db>(&app);
@@ -170,9 +170,9 @@ pub async fn library_reset_cover(
 /// The provider is the plugin the host registered, never what it claims.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_provide_cover(
+pub async fn library_provide_cover<R: tauri::Runtime>(
     request: tauri::ipc::Request<'_>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<CoverChange, CommandError> {
     let header = |name: &str| {
         request
@@ -247,9 +247,9 @@ const MAX_PICKED_COVER_BYTES: u64 = 40 * 1024 * 1024;
 /// caller then records `none` instead of `ready`.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_put_cover(
+pub async fn library_put_cover<R: tauri::Runtime>(
     request: tauri::ipc::Request<'_>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<StoredCover>, CommandError> {
     let book_id = request
         .headers()
@@ -288,8 +288,8 @@ pub async fn library_put_cover(
 /// URL the webview builds carries `?v=<sha256>`, so the response can be
 /// cached forever: a re-extracted cover changes the key, never the bytes
 /// behind an old one.
-pub fn serve_blob(
-    app: &tauri::AppHandle,
+pub fn serve_blob<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     request: tauri::http::Request<Vec<u8>>,
 ) -> tauri::http::Response<Vec<u8>> {
     use tauri::Manager;

@@ -18,8 +18,8 @@ use crate::storage::blocking;
 /// Open the native save dialog. `None` when the user cancels.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn export_choose_target(
-    app: tauri::AppHandle,
+pub async fn export_choose_target<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     filename: String,
     extension: Option<String>,
 ) -> Result<Option<String>, CommandError> {
@@ -38,8 +38,8 @@ pub async fn export_choose_target(
 /// (where the real destination choice happens).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn write_export_file(
-    app: tauri::AppHandle,
+pub async fn write_export_file<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     token: String,
     content: String,
     base64: Option<bool>,

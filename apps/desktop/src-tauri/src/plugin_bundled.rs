@@ -106,7 +106,7 @@ const STAMP: &str = ".fingerprint";
 
 /// Extract the embedded set when it differs from the one on disk, and return
 /// its root.
-fn extract_bundled(app: &tauri::AppHandle) -> Option<PathBuf> {
+fn extract_bundled<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<PathBuf> {
     let base = app.path().app_data_dir().ok()?.join("bundled-plugins");
     match sync_bundled(&base, BUNDLED, &fingerprint(BUNDLED)) {
         Ok(true) => log::info!("[plugins] extracted the bundled plugins"),
@@ -185,7 +185,9 @@ fn extract_tree(dir: &Dir, target: &Path) -> std::io::Result<()> {
 }
 
 /// Resolved once per process — the embedded set cannot change mid-run.
-pub(super) fn bundled_root(app: &tauri::AppHandle) -> Option<&'static BundledRoot> {
+pub(super) fn bundled_root<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> Option<&'static BundledRoot> {
     static ROOT: OnceLock<Option<BundledRoot>> = OnceLock::new();
     ROOT.get_or_init(|| {
         #[cfg(all(debug_assertions, dev))]
@@ -211,7 +213,9 @@ pub(crate) struct BundledPrograms {
 fn incomplete(message: &str) -> CommandError {
     CommandError::new("backup/incomplete", message)
 }
-pub(crate) fn backup_programs(app: &tauri::AppHandle) -> Result<BundledPrograms, CommandError> {
+pub(crate) fn backup_programs<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> Result<BundledPrograms, CommandError> {
     let root =
         bundled_root(app).ok_or_else(|| incomplete("runtime bundled programs are unavailable"))?;
     Ok(BundledPrograms {

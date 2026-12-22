@@ -8,8 +8,8 @@ use tauri::Manager;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn secret_set(
-    app: tauri::AppHandle,
+pub async fn secret_set<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     key: String,
     value: String,
     roam: Option<bool>,
@@ -24,8 +24,8 @@ pub async fn secret_set(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn secret_get(
-    app: tauri::AppHandle,
+pub async fn secret_get<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     key: String,
 ) -> Result<Option<String>, CommandError> {
     tauri::async_runtime::spawn_blocking(move || get_inner(&app, &key))
@@ -35,8 +35,8 @@ pub async fn secret_get(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn secret_delete(
-    app: tauri::AppHandle,
+pub async fn secret_delete<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     key: String,
     roam: Option<bool>,
     source: Option<serde_json::Value>,
@@ -52,8 +52,8 @@ pub async fn secret_delete(
 /// lets hydration discover per-provider slots without a hardcoded roster.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn secret_keys(
-    app: tauri::AppHandle,
+pub async fn secret_keys<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     prefix: String,
 ) -> Result<Vec<String>, CommandError> {
     tauri::async_runtime::spawn_blocking(move || keys_inner(&app, &prefix))
@@ -61,8 +61,8 @@ pub async fn secret_keys(
         .map_err(|e| format!("secret_keys task failed: {e}"))?
 }
 
-fn set_inner(
-    app: &tauri::AppHandle,
+fn set_inner<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     key: &str,
     value: &str,
     roam: bool,
@@ -74,7 +74,10 @@ fn set_inner(
     write_sealed_with_source(&mut conn, key, Some(&sealed), roam, source)
 }
 
-fn get_inner(app: &tauri::AppHandle, key: &str) -> Result<Option<String>, CommandError> {
+fn get_inner<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    key: &str,
+) -> Result<Option<String>, CommandError> {
     let sealed: Option<String> = {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
@@ -91,8 +94,8 @@ fn get_inner(app: &tauri::AppHandle, key: &str) -> Result<Option<String>, Comman
     }
 }
 
-fn delete_inner(
-    app: &tauri::AppHandle,
+fn delete_inner<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     key: &str,
     roam: bool,
     source: Option<&serde_json::Value>,
@@ -102,7 +105,10 @@ fn delete_inner(
     write_sealed_with_source(&mut conn, key, None, roam, source)
 }
 
-fn keys_inner(app: &tauri::AppHandle, prefix: &str) -> Result<Vec<String>, CommandError> {
+fn keys_inner<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    prefix: &str,
+) -> Result<Vec<String>, CommandError> {
     let db = app.state::<Db>();
     let conn = db.0.lock()?;
     let mut stmt = conn.prepare("SELECT key FROM app_kv WHERE key LIKE ?1 ORDER BY key")?;

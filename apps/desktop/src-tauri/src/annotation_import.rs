@@ -9,8 +9,8 @@ use std::fs::File;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotations_read_kobo(
-    app: tauri::AppHandle,
+pub async fn annotations_read_kobo<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     resource_id: String,
 ) -> Result<KoboExport, CommandError> {
     crate::storage::blocking("annotations_read_kobo", move || {

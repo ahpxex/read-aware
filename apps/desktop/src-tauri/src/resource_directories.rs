@@ -180,8 +180,8 @@ fn file(dir: &Dir, relative: &str) -> Result<std::fs::File, CommandError> {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_directory(
-    app: tauri::AppHandle,
+pub async fn resource_open_directory<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     path: String,
 ) -> Result<String, CommandError> {
     crate::storage::blocking("resource_open_directory", move || {
@@ -191,8 +191,8 @@ pub async fn resource_open_directory(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_list_directory(
-    app: tauri::AppHandle,
+pub async fn resource_list_directory<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     query: Query,
 ) -> Result<Page, CommandError> {
@@ -205,8 +205,8 @@ pub async fn resource_list_directory(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_open_directory_file(
-    app: tauri::AppHandle,
+pub async fn resource_open_directory_file<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     relative_path: String,
 ) -> Result<ResourceInfo, CommandError> {
@@ -227,8 +227,8 @@ pub async fn resource_open_directory_file(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_release_directory(
-    app: tauri::AppHandle,
+pub async fn resource_release_directory<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("resource_release_directory", move || {

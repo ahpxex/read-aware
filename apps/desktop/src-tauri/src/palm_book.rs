@@ -31,9 +31,9 @@ pub struct OpenedRecords {
 /// file is not on this device.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_records_open(
+pub async fn book_records_open<R: tauri::Runtime>(
     book_id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<OpenedRecords>, CommandError> {
     crate::storage::blocking("book_records_open", move || {
         let books = app.state::<PalmBooks>();
@@ -87,7 +87,11 @@ fn text_coding(query: &str) -> Option<TextCoding> {
 /// - `text/<first>-<last>?c=…&t=…&h=…&n=…`: those text records decompressed,
 ///   framed;
 /// - `resource/<index>`: one resource record as a page uses it.
-pub fn serve_palm_resource(app: &tauri::AppHandle, path: &str, query: &str) -> Served {
+pub fn serve_palm_resource<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    path: &str,
+    query: &str,
+) -> Served {
     let mut parts = path.splitn(4, '/');
     let (Some(book_id), Some(sha256), Some(kind), Some(target)) =
         (parts.next(), parts.next(), parts.next(), parts.next())

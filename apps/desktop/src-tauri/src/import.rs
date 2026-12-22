@@ -43,8 +43,8 @@ pub struct LibraryImportRequest {
 /// and copying a large book never stall the async runtime or the window thread.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_import(
-    app: AppHandle,
+pub async fn library_import<R: tauri::Runtime>(
+    app: AppHandle<R>,
     request: LibraryImportRequest,
 ) -> Result<ImportBookOutcome, CommandError> {
     crate::storage::blocking("library_import", move || {

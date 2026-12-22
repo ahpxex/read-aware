@@ -30,8 +30,8 @@ fn valid_book_id(book_id: &str) -> bool {
 
 /// The book's file and its content hash, or `None` when the bytes are not on
 /// this device (a book synced in without its file).
-fn book_file(
-    app: &tauri::AppHandle,
+fn book_file<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     book_id: &str,
 ) -> Result<Option<(PathBuf, String)>, CommandError> {
     if !valid_book_id(book_id) {
@@ -74,9 +74,9 @@ impl<T> OpenBooks<T> {
     /// The book's reader and content hash, opened once and shared, or `None`
     /// when its file is not on this device. `expected` pins a request to one
     /// content: a URL minted for an earlier file must not read a newer one.
-    pub fn get(
+    pub fn get<R: tauri::Runtime>(
         &self,
-        app: &tauri::AppHandle,
+        app: &tauri::AppHandle<R>,
         book_id: &str,
         expected: Option<&str>,
         open: impl FnOnce(&Path) -> Result<T, CommandError>,
@@ -161,3 +161,7 @@ pub fn pinned_revision(content_version: &str) -> Result<&str, CommandError> {
         )
     })
 }
+
+#[cfg(test)]
+#[path = "book_files_tests.rs"]
+mod tests;

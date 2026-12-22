@@ -251,8 +251,8 @@ pub(crate) fn recover_at(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_update_begin(
-    app: tauri::AppHandle,
+pub async fn plugins_update_begin<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     plugin_id: String,
     candidate_token: Option<String>,
     update_id: String,
@@ -267,8 +267,8 @@ pub async fn plugins_update_begin(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_update_get(
-    app: tauri::AppHandle,
+pub async fn plugins_update_get<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     update_id: String,
 ) -> Result<Option<storage::PluginUpdateJournal>, CommandError> {
     storage::blocking("plugins_update_get", move || {
@@ -280,8 +280,8 @@ pub async fn plugins_update_get(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_update_accept(
-    app: tauri::AppHandle,
+pub async fn plugins_update_accept<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     update_id: String,
     expected_kv: BTreeMap<String, String>,
     expected_schema: Option<String>,
@@ -296,8 +296,8 @@ pub async fn plugins_update_accept(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_update_rollback(
-    app: tauri::AppHandle,
+pub async fn plugins_update_rollback<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     update_id: String,
 ) -> Result<(), CommandError> {
     storage::blocking("plugins_update_rollback", move || {
@@ -310,8 +310,8 @@ pub async fn plugins_update_rollback(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_update_finish(
-    app: tauri::AppHandle,
+pub async fn plugins_update_finish<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     update_id: String,
 ) -> Result<(), CommandError> {
     storage::blocking("plugins_update_finish", move || {
@@ -326,8 +326,8 @@ pub async fn plugins_update_finish(
 /// reload while old native calls may still be finishing in this process.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_recovery_status(
-    app: tauri::AppHandle,
+pub async fn plugins_recovery_status<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<PluginRecoveryFailure>, CommandError> {
     storage::blocking("plugins_recovery_status", move || {
         let db = app.state::<storage::Db>();

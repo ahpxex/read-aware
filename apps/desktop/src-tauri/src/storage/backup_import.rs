@@ -110,9 +110,9 @@ fn execute_plan(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_apply(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_apply<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     request: backup_archive::RestoreRequest,
     progress: tauri::ipc::Channel<ImportProgress>,
@@ -141,9 +141,9 @@ pub async fn backup_import_apply(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_stage_program(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_stage_program<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     request: backup_archive::ProgramStageRequest,
 ) -> Result<backup_archive::ProgramStageReceipt, CommandError> {
@@ -162,9 +162,9 @@ pub async fn backup_import_stage_program(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_stage_storage(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_stage_storage<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     token: String,
     query: backup_archive::ProgramStageQuery,
@@ -326,9 +326,9 @@ fn build_plan(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_open(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_open<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     source: String,
     password: String,
@@ -351,9 +351,9 @@ pub async fn backup_import_open(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_plan(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_plan<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     progress: tauri::ipc::Channel<ImportProgress>,
 ) -> Result<PlanReceipt, CommandError> {
@@ -380,9 +380,9 @@ pub async fn backup_import_plan(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_cancel(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_cancel<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
 ) -> Result<(), CommandError> {
     let tasks = app.state::<BackupTasks>().inner().clone();
@@ -395,9 +395,9 @@ pub async fn backup_import_cancel(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_import_review(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_import_review<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     query: backup_archive::ReviewQuery,
 ) -> Result<backup_archive::ReviewPage, CommandError> {

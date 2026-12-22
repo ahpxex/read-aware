@@ -53,8 +53,8 @@ pub(crate) struct SaveDialog {
 /// The paths a test chose for this open panel (`None` inside: cancelled);
 /// `None` outside an isolated instance.
 #[cfg(desktop)]
-pub(crate) async fn open(
-    app: &tauri::AppHandle,
+pub(crate) async fn open<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     request: &OpenDialog,
 ) -> Option<Result<Option<Vec<PathBuf>>, CommandError>> {
     answer(app, "dialog.open", request).await
@@ -63,16 +63,16 @@ pub(crate) async fn open(
 /// The path a test chose for this save panel (`None` inside: cancelled);
 /// `None` outside an isolated instance.
 #[cfg(desktop)]
-pub(crate) async fn save(
-    app: &tauri::AppHandle,
+pub(crate) async fn save<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     request: &SaveDialog,
 ) -> Option<Result<Option<PathBuf>, CommandError>> {
     answer(app, "dialog.save", request).await
 }
 
 #[cfg(all(desktop, feature = "understudy"))]
-async fn answer<T: serde::de::DeserializeOwned>(
-    app: &tauri::AppHandle,
+async fn answer<R: tauri::Runtime, T: serde::de::DeserializeOwned>(
+    app: &tauri::AppHandle<R>,
     kind: &str,
     request: &impl Serialize,
 ) -> Option<Result<T, CommandError>> {
@@ -84,8 +84,8 @@ async fn answer<T: serde::de::DeserializeOwned>(
 }
 
 #[cfg(all(desktop, not(feature = "understudy")))]
-async fn answer<T>(
-    _app: &tauri::AppHandle,
+async fn answer<R: tauri::Runtime, T>(
+    _app: &tauri::AppHandle<R>,
     _kind: &str,
     _request: &impl Serialize,
 ) -> Option<Result<T, CommandError>> {

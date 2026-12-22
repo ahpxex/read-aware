@@ -81,7 +81,9 @@ fn missing_sources(
 /// the final write fence. Capture independently rechecks the complete catalog.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_export_sources(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
+pub async fn backup_export_sources<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Vec<String>, CommandError> {
     super::blocking("backup_export_sources", move || {
         let db = app.state::<Db>();
         let conn = db.0.lock()?;
@@ -92,9 +94,9 @@ pub async fn backup_export_sources(app: tauri::AppHandle) -> Result<Vec<String>,
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_export_capture(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_export_capture<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     progress: tauri::ipc::Channel<ExportProgress>,
 ) -> Result<CaptureReceipt, CommandError> {
@@ -157,9 +159,9 @@ pub async fn backup_export_capture(
 /// of a large library can take arbitrarily long; write and cancel consume it.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_export_choose_destination(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_export_choose_destination<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
 ) -> Result<Option<String>, CommandError> {
     uuid::Uuid::parse_str(&task_id)
@@ -232,9 +234,9 @@ fn write(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_export_write(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_export_write<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
     password: String,
 ) -> Result<bool, CommandError> {
@@ -256,9 +258,9 @@ pub async fn backup_export_write(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn backup_export_cancel(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn backup_export_cancel<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     task_id: String,
 ) -> Result<(), CommandError> {
     let tasks = app.state::<BackupTasks>().inner().clone();

@@ -43,8 +43,8 @@ fn with_revision<T>(
     result
 }
 
-pub(super) fn admit<T>(
-    app: &tauri::AppHandle,
+pub(super) fn admit<R: tauri::Runtime, T>(
+    app: &tauri::AppHandle<R>,
     entries: &mut HashMap<String, Entry>,
     id: &str,
     work: impl FnOnce(&mut HashMap<String, Entry>) -> Result<T, CommandError>,

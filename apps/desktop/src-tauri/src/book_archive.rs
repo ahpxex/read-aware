@@ -28,9 +28,9 @@ pub struct OpenedArchive {
 /// when the book's file is not on this device.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_archive_open(
+pub async fn book_archive_open<R: tauri::Runtime>(
     book_id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<OpenedArchive>, CommandError> {
     crate::storage::blocking("book_archive_open", move || {
         let archives = app.state::<BookArchives>();
@@ -51,11 +51,11 @@ pub async fn book_archive_open(
 /// the archive does not have comes back as `null`.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn book_archive_texts(
+pub async fn book_archive_texts<R: tauri::Runtime>(
     book_id: String,
     content_version: String,
     names: Vec<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<Option<String>>, CommandError> {
     crate::storage::blocking("book_archive_texts", move || {
         let expected = pinned_revision(&content_version)?;
@@ -75,7 +75,7 @@ pub async fn book_archive_texts(
 /// `rablob://localhost/book/<bookId>/<sha256>/<entry name, percent-encoded>` —
 /// one entry of a book's archive, as a page resource. The content hash in the
 /// URL makes the response immutable.
-pub fn serve_book_resource(app: &tauri::AppHandle, path: &str) -> Served {
+pub fn serve_book_resource<R: tauri::Runtime>(app: &tauri::AppHandle<R>, path: &str) -> Served {
     let mut parts = path.splitn(3, '/');
     let (Some(book_id), Some(sha256), Some(entry)) = (parts.next(), parts.next(), parts.next())
     else {

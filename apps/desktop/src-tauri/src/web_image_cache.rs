@@ -118,8 +118,8 @@ fn put(root: &Path, key: &str, mime: &str, bytes: &[u8]) -> Result<(), CommandEr
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn web_image_cache_get(
-    app: tauri::AppHandle,
+pub async fn web_image_cache_get<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     key: String,
 ) -> Result<tauri::ipc::Response, CommandError> {
     crate::storage::blocking("web_image_cache_get", move || {
@@ -137,8 +137,8 @@ pub async fn web_image_cache_get(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn web_image_cache_put(
-    app: tauri::AppHandle,
+pub async fn web_image_cache_put<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<(), CommandError> {
     let header = |name| {

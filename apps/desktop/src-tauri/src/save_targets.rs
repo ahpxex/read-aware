@@ -190,8 +190,8 @@ impl SaveTargets {
 }
 
 /// Open the native save dialog. `None` when the user cancels.
-pub(crate) async fn choose(
-    app: &tauri::AppHandle,
+pub(crate) async fn choose<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     filename: String,
     filter: Option<(String, String)>,
 ) -> Result<Option<SaveTarget>, CommandError> {
@@ -398,7 +398,7 @@ fn stage_export(
     }
 }
 
-impl SaveIo for tauri::AppHandle {
+impl<R: tauri::Runtime> SaveIo for tauri::AppHandle<R> {
     fn publish(&self, target: SaveTarget, produce: Produce<'_>) -> Result<Delivery, CommandError> {
         match target {
             SaveTarget::Picked(FilePath::Path(path)) => {

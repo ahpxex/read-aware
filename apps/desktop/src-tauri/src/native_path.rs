@@ -26,7 +26,10 @@ pub(crate) struct MaterializedPath {
     _staged: Option<tempfile::NamedTempFile>,
 }
 
-pub(crate) fn materialize(app: &AppHandle, raw: &str) -> Result<MaterializedPath, CommandError> {
+pub(crate) fn materialize<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    raw: &str,
+) -> Result<MaterializedPath, CommandError> {
     let parsed = raw
         .parse::<FilePath>()
         .map_err(|error| CommandError::internal(format!("Invalid file path: {error}")))?;
@@ -63,7 +66,10 @@ pub(crate) fn materialize(app: &AppHandle, raw: &str) -> Result<MaterializedPath
 /// `tempfile` defaults that read it: before Android 13 the default is
 /// `/data/local/tmp`, which ordinary apps cannot write, so every such file
 /// fails with "Permission denied" (HarmonyOS 4 reports Android 12).
-pub(crate) fn private_cache_dir(app: &AppHandle, name: &str) -> Result<PathBuf, CommandError> {
+pub(crate) fn private_cache_dir<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    name: &str,
+) -> Result<PathBuf, CommandError> {
     Ok(app
         .path()
         .app_cache_dir()
@@ -73,8 +79,8 @@ pub(crate) fn private_cache_dir(app: &AppHandle, name: &str) -> Result<PathBuf, 
         .join(name))
 }
 
-pub(crate) fn materialize_reader(
-    app: &AppHandle,
+pub(crate) fn materialize_reader<R: tauri::Runtime>(
+    app: &AppHandle<R>,
     source: impl Read,
 ) -> Result<MaterializedPath, CommandError> {
     stage_reader(source, &private_cache_dir(app, "book-imports")?)

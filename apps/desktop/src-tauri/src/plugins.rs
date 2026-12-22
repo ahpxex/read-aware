@@ -104,7 +104,9 @@ fn built_in(id: &str, action: &str) -> CommandError {
     )
 }
 
-pub(crate) fn plugins_dir(app: &tauri::AppHandle) -> Result<PathBuf, CommandError> {
+pub(crate) fn plugins_dir<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> Result<PathBuf, CommandError> {
     let dir = app
         .path()
         .app_data_dir()
@@ -264,7 +266,7 @@ fn list_plugin_dirs(dir: &Path, builtin: bool, entries: &mut Vec<PluginEntry>) {
 use read_aware_store::plugin_id::retired_plugin_id;
 pub(crate) use read_aware_store::plugin_id::valid_plugin_id;
 
-fn is_bundled(app: &tauri::AppHandle, id: &str) -> bool {
+fn is_bundled<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str) -> bool {
     is_bundled_at(bundled_root(app), id)
 }
 
@@ -274,7 +276,9 @@ fn is_bundled_at(root: Option<&bundled::BundledRoot>, id: &str) -> bool {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginListEntry>, CommandError> {
+pub async fn plugins_list<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Vec<PluginListEntry>, CommandError> {
     blocking("plugins_list", move || {
         let mut entries: Vec<PluginEntry> = Vec::new();
         let user_plugins = plugins_dir(&app)?;
@@ -320,8 +324,8 @@ pub async fn plugins_list(app: tauri::AppHandle) -> Result<Vec<PluginListEntry>,
 /// under the active `<plugins>/<id>` path is touched here.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_stage_dir(
-    app: tauri::AppHandle,
+pub async fn plugins_stage_dir<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     src_dir: String,
 ) -> Result<PluginCandidate, CommandError> {
     blocking("plugins_stage_dir", move || {
@@ -399,8 +403,8 @@ fn valid_payload_path(path: &str) -> bool {
 /// and Rust writes them to an inert candidate directory.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_stage_files(
-    app: tauri::AppHandle,
+pub async fn plugins_stage_files<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
     files: Vec<PluginFile>,
 ) -> Result<PluginCandidate, CommandError> {
@@ -511,8 +515,8 @@ pub(crate) fn commit_candidate_at(
 /// live Worker stops, so lazy module imports keep resolving for that instance.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_commit_candidate(
-    app: tauri::AppHandle,
+pub async fn plugins_commit_candidate<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     token: String,
     update_id: String,
 ) -> Result<PluginEntry, CommandError> {
@@ -563,8 +567,8 @@ fn commit_journaled_candidate_at(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_discard_candidate(
-    app: tauri::AppHandle,
+pub async fn plugins_discard_candidate<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     token: String,
 ) -> Result<(), CommandError> {
     blocking("plugins_discard_candidate", move || {
@@ -619,8 +623,8 @@ fn rollback_plugin_at(plugins: &Path, id: &str) -> Result<PluginEntry, CommandEr
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_rollback(
-    app: tauri::AppHandle,
+pub async fn plugins_rollback<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     id: String,
 ) -> Result<PluginEntry, CommandError> {
     blocking("plugins_rollback", move || {
@@ -631,7 +635,10 @@ pub async fn plugins_rollback(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_uninstall(app: tauri::AppHandle, id: String) -> Result<(), CommandError> {
+pub async fn plugins_uninstall<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    id: String,
+) -> Result<(), CommandError> {
     blocking("plugins_uninstall", move || {
         let plugins = plugins_dir(&app)?;
         let db = app.state::<crate::storage::Db>();
@@ -653,8 +660,8 @@ pub async fn plugins_uninstall(app: tauri::AppHandle, id: String) -> Result<(), 
     .await
 }
 
-fn uninstall_files_unchecked(
-    app: &tauri::AppHandle,
+fn uninstall_files_unchecked<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     plugins: &Path,
     id: &str,
 ) -> Result<(), CommandError> {
@@ -756,8 +763,8 @@ fn resolve_asset(lookups: Vec<(PathBuf, PathBuf)>) -> Option<PathBuf> {
 /// Windows' `http://raplugin.localhost/<id>/<path>`). Module scripts import
 /// cross-origin, so responses carry a permissive CORS header; the CSP's
 /// `script-src` is what actually scopes which origins may execute them.
-pub fn serve_plugin_asset(
-    app: &tauri::AppHandle,
+pub fn serve_plugin_asset<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     request: tauri::http::Request<Vec<u8>>,
 ) -> tauri::http::Response<Vec<u8>> {
     fn not_found() -> tauri::http::Response<Vec<u8>> {
@@ -857,8 +864,8 @@ fn zip_manifest(path: &Path) -> Result<(String, String), CommandError> {
 /// URI on Android, which is staged into the app cache before it is read.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn plugins_stage_zip(
-    app: tauri::AppHandle,
+pub async fn plugins_stage_zip<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     zip_path: String,
 ) -> Result<PluginCandidate, CommandError> {
     blocking("plugins_stage_zip", move || {

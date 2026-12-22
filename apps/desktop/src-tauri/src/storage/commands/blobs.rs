@@ -5,9 +5,9 @@ use tauri::Manager;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn put_blob(
+pub async fn put_blob<R: tauri::Runtime>(
     request: tauri::ipc::Request<'_>,
-    app: AppHandle,
+    app: AppHandle<R>,
 ) -> Result<BlobPutResult, CommandError> {
     let key = request
         .headers()
@@ -44,9 +44,9 @@ pub async fn put_blob(
 /// zero-length: book files and derivatives are never empty.)
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn get_blob(
+pub async fn get_blob<R: tauri::Runtime>(
     key: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<tauri::ipc::Response, CommandError> {
     crate::storage::blocking("get_blob", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -61,9 +61,9 @@ pub async fn get_blob(
 /// webview without first transferring the whole file.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn get_blob_info(
+pub async fn get_blob_info<R: tauri::Runtime>(
     key: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<BlobInfo>, CommandError> {
     crate::storage::blocking("get_blob_info", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -79,8 +79,8 @@ pub async fn get_blob_info(
 /// source file into WKWebView before the first page can render.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn get_blob_range(
-    app: AppHandle,
+pub async fn get_blob_range<R: tauri::Runtime>(
+    app: AppHandle<R>,
     key: String,
     offset: u64,
     length: u64,
@@ -98,7 +98,10 @@ pub async fn get_blob_range(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn delete_blob(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+pub async fn delete_blob<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<(), CommandError> {
     crate::storage::blocking("delete_blob", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let data_dir = tauri::Manager::state::<DataDir>(&app);
@@ -112,7 +115,10 @@ pub async fn delete_blob(key: String, app: tauri::AppHandle) -> Result<(), Comma
 /// 0 = no such key (same convention as `get_blob`'s empty body).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_read_open(key: String, app: tauri::AppHandle) -> Result<usize, CommandError> {
+pub async fn blob_read_open<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<usize, CommandError> {
     crate::storage::blocking("blob_read_open", move || {
         let sessions = tauri::Manager::state::<BlobReadSessions>(&app);
         let db = tauri::Manager::state::<Db>(&app);
@@ -133,11 +139,11 @@ pub async fn blob_read_open(key: String, app: tauri::AppHandle) -> Result<usize,
 /// Return one chunk of a staged blob as a raw binary response.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_read_chunk(
+pub async fn blob_read_chunk<R: tauri::Runtime>(
     key: String,
     offset: usize,
     length: usize,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<tauri::ipc::Response, CommandError> {
     crate::storage::blocking("blob_read_chunk", move || {
         let sessions = tauri::Manager::state::<BlobReadSessions>(&app);
@@ -155,7 +161,10 @@ pub async fn blob_read_chunk(
 /// Drop a staged download once the webview has pulled every chunk.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_read_close(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+pub async fn blob_read_close<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<(), CommandError> {
     crate::storage::blocking("blob_read_close", move || {
         let sessions = tauri::Manager::state::<BlobReadSessions>(&app);
         sessions.0.lock()?.remove(&key);
@@ -167,7 +176,10 @@ pub async fn blob_read_close(key: String, app: tauri::AppHandle) -> Result<(), C
 /// Open (or reset) an upload buffer for `key`.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_write_open(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+pub async fn blob_write_open<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<(), CommandError> {
     crate::storage::blocking("blob_write_open", move || {
         let sessions = tauri::Manager::state::<BlobWriteSessions>(&app);
         sessions.0.lock()?.insert(key, Vec::new());
@@ -179,10 +191,10 @@ pub async fn blob_write_open(key: String, app: tauri::AppHandle) -> Result<(), C
 /// Append one base64-encoded chunk to an open upload buffer.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_write_chunk(
+pub async fn blob_write_chunk<R: tauri::Runtime>(
     key: String,
     chunk_base64: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("blob_write_chunk", move || {
         let sessions = tauri::Manager::state::<BlobWriteSessions>(&app);
@@ -206,9 +218,9 @@ pub async fn blob_write_chunk(
 /// (the key rides the same header as `put_blob`).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_write_chunk_raw(
+pub async fn blob_write_chunk_raw<R: tauri::Runtime>(
     request: tauri::ipc::Request<'_>,
-    app: AppHandle,
+    app: AppHandle<R>,
 ) -> Result<(), CommandError> {
     let key = request
         .headers()
@@ -236,10 +248,10 @@ pub async fn blob_write_chunk_raw(
 /// Persist an upload buffer through the regular blob store path.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_write_commit(
+pub async fn blob_write_commit<R: tauri::Runtime>(
     key: String,
     mime_type: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<BlobPutResult, CommandError> {
     crate::storage::blocking("blob_write_commit", move || {
         let sessions = tauri::Manager::state::<BlobWriteSessions>(&app);
@@ -259,7 +271,10 @@ pub async fn blob_write_commit(
 /// Discard an upload buffer after a failed transfer.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_write_abort(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+pub async fn blob_write_abort<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<(), CommandError> {
     crate::storage::blocking("blob_write_abort", move || {
         let sessions = tauri::Manager::state::<BlobWriteSessions>(&app);
         sessions.0.lock()?.remove(&key);
@@ -280,11 +295,11 @@ const BLOB_DOWNLOAD_TOKEN_HEADER: &str = "x-blob-download-token";
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_open(
+pub async fn blob_download_open<R: tauri::Runtime>(
     key: String,
     part_count: u32,
     version: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<BlobDownloadStart, CommandError> {
     crate::storage::blocking("blob_download_open", move || {
         let downloads = app.state::<BlobDownloads>();
@@ -297,11 +312,11 @@ pub async fn blob_download_open(
 /// Append one base64-encoded slice of the part in progress (mobile).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_append(
+pub async fn blob_download_append<R: tauri::Runtime>(
     key: String,
     token: String,
     chunk_base64: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("blob_download_append", move || {
         use base64::Engine;
@@ -318,9 +333,9 @@ pub async fn blob_download_append(
 /// Append one raw-body slice of the part in progress (desktop).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_append_raw(
+pub async fn blob_download_append_raw<R: tauri::Runtime>(
     request: tauri::ipc::Request<'_>,
-    app: AppHandle,
+    app: AppHandle<R>,
 ) -> Result<(), CommandError> {
     let header = |name: &str| {
         request
@@ -348,11 +363,11 @@ pub async fn blob_download_append_raw(
 /// Record a part as complete once all of its slices have arrived.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_seal_part(
+pub async fn blob_download_seal_part<R: tauri::Runtime>(
     key: String,
     token: String,
     index: u32,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("blob_download_seal_part", move || {
         let downloads = app.state::<BlobDownloads>();
@@ -365,11 +380,11 @@ pub async fn blob_download_seal_part(
 /// Move a complete download into the blob store through the registry.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_commit(
+pub async fn blob_download_commit<R: tauri::Runtime>(
     key: String,
     token: String,
     mime_type: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<BlobPutResult, CommandError> {
     crate::storage::blocking("blob_download_commit", move || {
         let downloads = app.state::<BlobDownloads>();
@@ -384,7 +399,10 @@ pub async fn blob_download_commit(
 /// Drop a staged download that will not be resumed.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn blob_download_discard(key: String, app: tauri::AppHandle) -> Result<(), CommandError> {
+pub async fn blob_download_discard<R: tauri::Runtime>(
+    key: String,
+    app: tauri::AppHandle<R>,
+) -> Result<(), CommandError> {
     crate::storage::blocking("blob_download_discard", move || {
         let downloads = app.state::<BlobDownloads>();
         let data_dir = app.state::<DataDir>();

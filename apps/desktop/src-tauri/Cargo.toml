@@ -164,6 +164,9 @@ windows = { version = "0.62.2", features = [
 ] }
 
 [dev-dependencies]
+# Tauri's mock runtime: test_shell.rs calls the real commands through Tauri's
+# IPC without a window or a webview.
+tauri = { version = "2", features = ["test"] }
 syn = { version = "2", features = ["full", "visit"] }
 # Prints the command signatures syn reads, to compare platform variants (ipc_tests.rs).
 quote = "1"

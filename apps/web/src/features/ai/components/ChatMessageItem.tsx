@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
-import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
+import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment } from "../lib/chat-types";
 import type { AnswerMark } from "../lib/conversation-store";
-import { ANSWER_MESSAGE_ATTR, ANSWER_PROSE_ATTR } from "../lib/answer-mark-selection";
+import { ANSWER_MESSAGE_ATTR, CHAT_WORDS_ATTR } from "../lib/reply-selection";
 import { groupChatActivity } from "../lib/chat-activity";
 import { AttachmentChip } from "./AttachmentChip";
 import { ChatImageAttachment } from "./ChatImageAttachment";
@@ -24,9 +24,9 @@ import { ReferenceStack } from "./references/ReferenceStack";
  * row on screen; earlier rows appear on hover. A failed turn shows an
  * always-visible error row instead of regenerate, with its retry inline.
  *
- * A saved reply's prose shows the reader's `marks` on it, and its element
- * says which message it is and which blocks are prose, so a selection there
- * can be marked (`answer-mark-selection`).
+ * Words of either side say that they are, so selecting them offers what can be
+ * done with words; a saved reply also says which message it is, so its words
+ * can be marked and quoted (`reply-selection`), and shows the reader's `marks`.
  *
  * Memoized: while a reply streams the transcript re-renders every frame, and
  * settled turns (stable message objects) need not re-render with it.
@@ -40,6 +40,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   onEdit,
   marks,
   continuesPassage = false,
+  onShowQuote,
 }: {
   message: ChatMessage;
   streaming?: boolean;
@@ -53,6 +54,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   marks?: readonly AnswerMark[];
   /** A question about the passage the question before it asked about: its quote is not repeated. */
   continuesPassage?: boolean;
+  /** Show the words of an earlier reply this question answers to. */
+  onShowQuote?: (quote: ChatQuoteAttachment) => void;
 }) {
   if (message.role === "user") {
     return (
@@ -62,11 +65,13 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         onRetry={onRetry}
         onEdit={onEdit}
         continuesPassage={continuesPassage}
+        onShowQuote={onShowQuote}
       />
     );
   }
-  // Only a saved reply is marked: a streaming one is still being written.
-  const markable = !streaming && !!message.id;
+  // Only a saved reply is marked or quoted: a streaming one is still being
+  // written, and one that failed is not kept.
+  const saved = !streaming && !message.error && !!message.id;
 
   // Messages persisted before parts existed carry only `content`; a failed
   // turn that produced nothing carries neither (the error row is its body).
@@ -83,7 +88,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   return (
     <div
       className="group/message flex max-w-full flex-col gap-2"
-      {...(markable ? { [ANSWER_MESSAGE_ATTR]: message.id } : {})}
+      {...(saved ? { [ANSWER_MESSAGE_ATTR]: message.id } : {})}
     >
       {visibleParts.map((part, index) => {
         if (part.type === "activity") {
@@ -104,8 +109,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
           return <ChatInteractionPrompt key={part.id} part={part} />;
         }
         return (
-          <div key={index} className="max-w-full" {...(markable ? { [ANSWER_PROSE_ATTR]: "" } : {})}>
-            <Markdown settled={markable} marks={markable ? marks : undefined}>
+          <div key={index} className="max-w-full" {...{ [CHAT_WORDS_ATTR]: "" }}>
+            <Markdown settled={!streaming} marks={saved ? marks : undefined}>
               {part.text}
             </Markdown>
             {streaming && part === lastPart && <span className="ra-chat-caret" aria-hidden="true" />}
@@ -136,12 +141,14 @@ function UserMessage({
   onRetry,
   onEdit,
   continuesPassage,
+  onShowQuote,
 }: {
   message: ChatMessage;
   latest: boolean;
   onRetry?: () => void;
   onEdit?: (messageId: string, text: string) => boolean;
   continuesPassage: boolean;
+  onShowQuote?: (quote: ChatQuoteAttachment) => void;
 }) {
   const [editing, setEditing] = useState(false);
   if (editing && !onEdit) setEditing(false);
@@ -153,6 +160,13 @@ function UserMessage({
       {message.attachments?.map((attachment, i) =>
         attachment.kind === "image" ? (
           <ChatImageAttachment key={i} attachment={attachment} />
+        ) : attachment.kind === "quote" ? (
+          <AttachmentChip
+            key={i}
+            attachment={attachment}
+            onShow={onShowQuote && (() => onShowQuote(attachment))}
+            className="max-w-[90%]"
+          />
         ) : continuesPassage ? null : (
           <AttachmentChip key={i} attachment={attachment} className="max-w-[90%]" />
         ),
@@ -173,7 +187,10 @@ function UserMessage({
           {/* Your own turn is content too — it sizes with the reply below it,
               not with the chrome. */}
           {hasText && (
-            <div className="ra-content-type max-w-[90%] whitespace-pre-wrap rounded-surface bg-fill-strong px-3 py-2 text-fg">
+            <div
+              {...{ [CHAT_WORDS_ATTR]: "" }}
+              className="ra-content-type max-w-[90%] whitespace-pre-wrap rounded-surface bg-fill-strong px-3 py-2 text-fg"
+            >
               {message.content}
             </div>
           )}

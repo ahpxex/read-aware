@@ -29,7 +29,7 @@ type ChatComposerProps = {
   readerBookId?: string;
   isStreaming: boolean;
   disabled?: boolean;
-  /** Send the draft: its text, then the passage and images it carries. False keeps the draft. */
+  /** Send the draft: its text, then the passage, quote and images it carries. False keeps the draft. */
   onSend: (text: string, attachments: ChatAttachment[]) => boolean | void;
   onStop: () => void;
 };
@@ -41,7 +41,8 @@ const MAX_HEIGHT = 160;
  * send/stop control. Enter sends; Shift+Enter inserts a newline. A turn can be
  * sent with just an attached passage and no typed text. The passage chip stays
  * after sending: what is asked next follows up on the same passage, until the
- * reader removes it or picks another.
+ * reader removes it or picks another. Words of a reply it answers to go with
+ * the one message.
  *
  * What it holds is the target conversation's draft (`useComposerDraft`), not
  * its own state: moving to another thread or book shows that conversation's
@@ -52,7 +53,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   ref,
 ) {
   const { t } = useTranslation("ai");
-  const { draft, setText, removePassage, removeImage, sent, adopt } = useComposerDraft(target);
+  const { draft, setText, removePassage, removeQuote, removeImage, sent, adopt } = useComposerDraft(target);
   const imageInput = useChatImages(target);
   const fileRef = useRef<HTMLInputElement>(null);
   const value = draft.text;
@@ -126,6 +127,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
           </div>
         )}
         {draft.passage && <AttachmentChip attachment={draft.passage} onRemove={removePassage} className="mb-2" />}
+        {draft.quote && <AttachmentChip attachment={draft.quote} onRemove={removeQuote} className="mb-2" />}
         {/* Fully bare — no frame at rest or on focus. The textarea spans the full
               width so its overflow scrollbar sits at the outer right edge instead
               of wedged between the text and an inline button; the send button is
@@ -167,9 +169,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             }}
             aria-label={t("chat.messageLabel")}
             placeholder={
-              draft.passage
-                ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
-                : t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
+              draft.quote
+                ? t("chat.placeholderWithQuote")
+                : draft.passage
+                  ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
+                  : t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
             }
             // Sized with the transcript: what you type should read the same
             // as what comes back.

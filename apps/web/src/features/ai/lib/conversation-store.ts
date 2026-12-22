@@ -1,5 +1,11 @@
 import { actorFromEvent, actorOrigin, causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
-import { AppError, GLOBAL_CONVERSATION_ID, isGlobalConversationId, type HighlightColor } from "@read-aware/core";
+import {
+  AppError,
+  GLOBAL_CONVERSATION_ID,
+  isGlobalConversationId,
+  type HighlightColor,
+  type HighlightStyle,
+} from "@read-aware/core";
 import { emitAppEvent } from "@/platform/app-events";
 import { runDomainWrite } from "@/platform/domain-write-gate";
 import { invoke } from "@/platform/ipc";
@@ -174,13 +180,20 @@ function toAppendedDraft(conversationId: string, message: ChatMessage, seq: numb
               cacheKey: attachment.cacheKey,
               name: attachment.name,
             }
-          : {
-              attachmentId: crypto.randomUUID(),
-              kind: attachment.kind,
-              text: attachment.text,
-              anchor: attachment.cfiRange ?? undefined,
-              chapterHref: attachment.chapterHref ?? undefined,
-            },
+          : attachment.kind === "quote"
+            ? {
+                attachmentId: crypto.randomUUID(),
+                kind: "quote" as const,
+                text: attachment.text,
+                messageId: attachment.messageId,
+              }
+            : {
+                attachmentId: crypto.randomUUID(),
+                kind: "selection" as const,
+                text: attachment.text,
+                anchor: attachment.cfiRange ?? undefined,
+                chapterHref: attachment.chapterHref ?? undefined,
+              },
       ),
     },
     createdAt: message.createdAt,
@@ -426,14 +439,18 @@ export interface AnswerMark {
   /** Where the quote began in the message's text (a hint among repeats). */
   start: number;
   color: HighlightColor;
+  style: HighlightStyle;
   createdAt: string;
 }
 
 /** What marking needs: the words and where they are, in a message of a conversation. */
 export type AnswerMarkInput = Pick<
   AnswerMark,
-  "conversationId" | "messageId" | "quote" | "prefix" | "suffix" | "start" | "color"
+  "conversationId" | "messageId" | "quote" | "prefix" | "suffix" | "start" | "color" | "style"
 >;
+
+/** Which mark of which message: what changing or removing one names. */
+export type AnswerMarkRef = Pick<AnswerMark, "id" | "conversationId" | "messageId">;
 
 const memoryMarks = new Map<string, AnswerMark[]>();
 
@@ -472,10 +489,26 @@ export async function markAnswer(input: AnswerMarkInput, origin: DomainActor = "
   return mark;
 }
 
-export async function unmarkAnswer(
-  mark: Pick<AnswerMark, "id" | "conversationId" | "messageId">,
+/** Recolor a mark, or turn a highlight into an underline or back. A mark that is gone stays gone. */
+export async function changeAnswerMark(
+  { id, conversationId, messageId, color, style }: AnswerMarkRef & Pick<AnswerMark, "color" | "style">,
   origin: DomainActor = "user",
 ): Promise<void> {
+  if (!isTauri()) {
+    const marks = memoryMarks.get(conversationId) ?? [];
+    memoryMarks.set(
+      conversationId,
+      marks.map((mark) => (mark.id === id ? { ...mark, color, style } : mark)),
+    );
+    emitAppEvent("conversations-changed", {}, origin);
+    return;
+  }
+  await commitDomainEventBatch([
+    { type: "aiMessage.markChanged", payload: { markId: id, conversationId, messageId, color, style }, origin },
+  ]);
+}
+
+export async function unmarkAnswer(mark: AnswerMarkRef, origin: DomainActor = "user"): Promise<void> {
   if (!isTauri()) {
     const kept = (memoryMarks.get(mark.conversationId) ?? []).filter((item) => item.id !== mark.id);
     memoryMarks.set(mark.conversationId, kept);

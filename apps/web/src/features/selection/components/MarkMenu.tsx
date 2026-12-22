@@ -5,7 +5,7 @@ import { useTranslation } from "@/i18n";
 import { HIGHLIGHT_COLORS, MARK_COLORS, type Highlight } from "@/features/annotations";
 import { PluginSelectionCluster, type SelectionActionInput } from "@/features/plugins";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import { useCopiedFeedback } from "../hooks/useCopiedFeedback";
+import { useCopiedFeedback, type CopyAction } from "../hooks/useCopiedFeedback";
 import type { SelectionOverlayRect } from "../lib/selection-text";
 import type { SystemTextHandlers } from "../lib/system-text-handlers";
 import { FloatingBar, MenuDivider, menuActionClass } from "./menu-chrome";
@@ -19,7 +19,7 @@ export type MarkMenuProps = {
   passageKey: string;
   activeColor: Highlight["color"];
   onRecolor: (color: Highlight["color"]) => void;
-  onCopy: () => Promise<void> | void;
+  onCopy: CopyAction;
   onAddNote?: () => void;
   ask?: SelectionMenuAsk;
   onRemove: () => void;

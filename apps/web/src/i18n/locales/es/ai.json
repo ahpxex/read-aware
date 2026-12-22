@@ -254,12 +254,15 @@
     "error": {
       "generic": "Algo salió mal al obtener una respuesta."
     },
-    "markAnswer": "Resaltar",
-    "unmarkAnswer": "Quitar el resaltado",
-    "markFailed": "No se pudo resaltar",
-    "unmarkFailed": "No se pudo quitar el resaltado",
-    "marksLoadFailed": "No se pudieron cargar tus resaltados en estas respuestas.",
-    "placeholderFollowUp": "Seguir preguntando sobre este pasaje…"
+    "markFailed": "No se pudo marcar",
+    "unmarkFailed": "No se pudo quitar la marca",
+    "marksLoadFailed": "No se pudieron cargar tus marcas en estas respuestas.",
+    "placeholderFollowUp": "Seguir preguntando sobre este pasaje…",
+    "placeholderWithQuote": "Responde a estas palabras…",
+    "quoteReply": "Responder a esto",
+    "removeQuote": "Quitar la cita",
+    "showQuote": "Mostrar en la conversación",
+    "copyWordsFailed": "No se pudo copiar el texto"
   },
   "note": {
     "bodyLabel": "Tu nota",

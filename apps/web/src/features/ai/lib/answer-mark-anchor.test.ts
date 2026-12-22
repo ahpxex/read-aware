@@ -62,13 +62,14 @@ test("the rehype step wraps the marked words in each text node they cross", () =
     ...answerMarkAnchor(text, from, from + "gate marks".length, 64)!,
     id: "k1",
     color: "yellow",
+    style: "underline",
   };
   rehypeAnswerMarks({ marks: [mark, { ...mark, id: "k2", quote: "elsewhere" }] })(tree as never);
   const p = tree.children[0]!;
   const markEl = (value: string) => ({
     type: "element",
     tagName: "mark",
-    properties: { className: ["ra-answer-mark"], dataAnswerMark: "k1", dataColor: "yellow" },
+    properties: { className: ["ra-answer-mark"], dataAnswerMark: "k1", dataColor: "yellow", dataStyle: "underline" },
     children: [{ type: "text", value }],
   });
   expect(p.children).toEqual([

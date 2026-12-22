@@ -30,7 +30,7 @@ import {
   type SelectionActionInput,
 } from "@/features/plugins";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
-import { useCopiedFeedback } from "../hooks/useCopiedFeedback";
+import { useCopiedFeedback, type CopyAction } from "../hooks/useCopiedFeedback";
 import { useSystemTextMenuItems } from "../hooks/useSystemTextMenuItems";
 import type { SelectionOverlayRect } from "../lib/selection-text";
 import type { SystemTextHandlers } from "../lib/system-text-handlers";
@@ -49,7 +49,7 @@ export type SelectionMenuProps = {
   anchorRect: SelectionOverlayRect | null;
   /** Names the words acted on, so "Copied" never carries over to others. */
   passageKey: string;
-  onCopy: () => Promise<void> | void;
+  onCopy: CopyAction;
   /** One-click highlight (default color) — applied immediately, no extra step. */
   onHighlight?: () => void;
   onUnderline?: () => void;

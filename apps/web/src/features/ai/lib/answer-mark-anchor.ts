@@ -19,6 +19,9 @@ export interface AnswerMarkAnchor {
   start: number;
 }
 
+/** Words of one saved reply, and where they are. */
+export type AnswerSelection = { messageId: string; anchor: AnswerMarkAnchor };
+
 const WHITESPACE = /\s/u;
 
 /** `text` without whitespace, and where each kept character sits in `text`. */
@@ -105,7 +108,7 @@ type HastChild = HastText | HastElement | { type: string; children?: HastChild[]
 type HastParent = { children: HastChild[] };
 
 /** A mark the reply draws: where it is, and what its element says. */
-export type DrawnAnswerMark = AnswerMarkAnchor & { id: string; color: string };
+export type DrawnAnswerMark = AnswerMarkAnchor & { id: string; color: string; style: string };
 
 /** Text nodes in document order, with their parents and offsets in the joined text. */
 function textRuns(tree: HastParent) {
@@ -141,7 +144,12 @@ function wrap(tree: HastParent, from: number, to: number, mark: DrawnAnswerMark)
     pieces.push({
       type: "element",
       tagName: "mark",
-      properties: { className: ["ra-answer-mark"], dataAnswerMark: mark.id, dataColor: mark.color },
+      properties: {
+        className: ["ra-answer-mark"],
+        dataAnswerMark: mark.id,
+        dataColor: mark.color,
+        dataStyle: mark.style,
+      },
       children: [{ type: "text", value: inside }],
     });
     if (stop < value.length) pieces.push({ type: "text", value: value.slice(stop) });

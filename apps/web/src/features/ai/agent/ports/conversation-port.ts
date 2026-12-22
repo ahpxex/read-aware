@@ -21,6 +21,7 @@ import {
   titleConversation,
 } from "@/features/ai/lib/conversation-store";
 import type { ChatMessage } from "@/features/ai/lib/chat-types";
+import { agentTurnContext } from "@/features/ai/lib/message-attachments";
 
 export { GLOBAL_CONVERSATION_ID };
 export { clearStoredConversationInsights } from "@/features/ai/lib/conversation-insights-store";
@@ -44,13 +45,7 @@ function toTurns(messages: ChatMessage[]): TurnRecord[] {
       role: message.role,
       content: message.content,
       createdAt: message.createdAt,
-      attachments: message.attachments
-        ?.filter((attachment) => attachment.kind !== "image")
-        .map((attachment) => ({
-          text: attachment.text,
-          anchor: attachment.cfiRange ?? undefined,
-          chapter: attachment.chapterHref ?? undefined,
-        })),
+      ...agentTurnContext(message.attachments),
     }));
 }
 

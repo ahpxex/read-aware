@@ -64,3 +64,5 @@ export { useQuestionNotes, type QuestionNotes } from "./hooks/useQuestionNotes";
 export { NoteExchange } from "./components/NoteExchange";
 // The Agent page's threads mark their answers as a book's conversation does.
 export { useAnswerMarks } from "./hooks/useAnswerMarks";
+// And answer to words of a reply the same way.
+export { useQuoteReply } from "./hooks/useQuoteReply";

@@ -4,12 +4,14 @@ import { observeConversationInvalidation } from "@/domain/projection-invalidatio
 import type { DomainActor } from "@/platform/domain-actor";
 import { conversationNotes, type ConversationNote } from "./conversation-notes";
 import {
+  changeAnswerMark,
   loadAnswerMarks,
   loadBookConversations,
   markAnswer,
   unmarkAnswer,
   type AnswerMark,
   type AnswerMarkInput,
+  type AnswerMarkRef,
 } from "./conversation-store";
 
 /**
@@ -72,7 +74,8 @@ export function conversationNoteCommands(origin: DomainActor) {
     removeMessages: (bookId: string, messageIds: readonly string[], signal?: AbortSignal) =>
       conversationCommands(origin).removeMessages({ kind: "book", id: bookId }, messageIds, signal),
     mark: (input: AnswerMarkInput) => markAnswer(input, origin),
-    unmark: (mark: Pick<AnswerMark, "id" | "conversationId" | "messageId">) => unmarkAnswer(mark, origin),
+    changeMark: (mark: AnswerMarkRef & Pick<AnswerMark, "color" | "style">) => changeAnswerMark(mark, origin),
+    unmark: (mark: AnswerMarkRef) => unmarkAnswer(mark, origin),
   };
 }
 

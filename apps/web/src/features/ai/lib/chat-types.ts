@@ -30,7 +30,19 @@ export interface ChatImageAttachment {
   cacheKey: string;
   name: string;
 }
-export type ChatAttachment = ChatSelectionAttachment | ChatImageAttachment;
+
+/**
+ * Words of an earlier reply the reader answers to. The question belongs where
+ * that reply does (`conversation-notes`): quoting a reply about a passage goes
+ * on with that passage's thread.
+ */
+export interface ChatQuoteAttachment {
+  kind: "quote";
+  text: string;
+  /** The reply the words are from. */
+  messageId: string;
+}
+export type ChatAttachment = ChatSelectionAttachment | ChatQuoteAttachment | ChatImageAttachment;
 
 /** Live reader viewport sampled when a book-chat message is sent. */
 export interface ChatReadingCursor {

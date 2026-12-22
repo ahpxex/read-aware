@@ -282,12 +282,15 @@
     "attachImage": "添加图片",
     "removeImage": "移除图片",
     "localImageUnavailable": "图片已不在这台设备的缓存中。",
-    "markAnswer": "高亮",
-    "unmarkAnswer": "取消高亮",
-    "markFailed": "无法高亮",
-    "unmarkFailed": "无法取消高亮",
-    "marksLoadFailed": "无法读取回答里的高亮。",
-    "placeholderFollowUp": "继续追问这段文字…"
+    "markFailed": "无法标注",
+    "unmarkFailed": "无法移除标注",
+    "marksLoadFailed": "无法读取你在这些回答里的标注。",
+    "placeholderFollowUp": "继续追问这段文字…",
+    "placeholderWithQuote": "回复引用的这段话…",
+    "quoteReply": "引用并回复",
+    "removeQuote": "移除引用",
+    "showQuote": "在对话中查看",
+    "copyWordsFailed": "无法复制文字"
   },
   "note": {
     "bodyLabel": "你的笔记",

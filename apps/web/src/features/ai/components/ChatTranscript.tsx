@@ -1,16 +1,18 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, InlineError, ScrollArea, Spinner } from "@read-aware/ui";
 import { useTranslation, type ErrorDescription } from "@/i18n";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
-import { useAnswerMarkSelection } from "../hooks/useAnswerMarkSelection";
-import type { AnswerSelection } from "../lib/answer-mark-selection";
-import type { ChatAssistantPart, ChatMessage, ChatSelectionAttachment } from "../lib/chat-types";
-import type { AnswerMark } from "../lib/conversation-store";
-import { AnswerMarkMenu } from "./AnswerMarkMenu";
+import type { SelectionActionInput } from "@/features/plugins";
+import type { AnswerMarks } from "../hooks/useAnswerMarks";
+import { useReplySelection } from "../hooks/useReplySelection";
+import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
+import { passageOf, quoteOf } from "../lib/message-attachments";
+import { quotedRange } from "../lib/reply-selection";
 import { ChatActivityStatus } from "./ChatActivityStatus";
 import { ChatMessageItem } from "./ChatMessageItem";
+import { ReplyMenus } from "./ReplyMenus";
 
 type ChatTranscriptProps = {
   scope?: "book" | "global";
@@ -34,17 +36,13 @@ type ChatTranscriptProps = {
   /** What an empty conversation shows in place of the default prompt (the
    *  Agent page's welcome). */
   emptyState?: ReactNode;
-  /** The reader's marks on the replies, by message; marking is offered with `onMark`. */
-  marks?: ReadonlyMap<string, readonly AnswerMark[]>;
-  onMark?: (selection: AnswerSelection) => void;
-  onUnmark?: (target: { markId: string; messageId: string }) => void;
-  /** The marks could not be read: the replies show without them, and say so. */
-  marksFailure?: ErrorDescription | null;
-  onRetryMarks?: () => void;
+  /** The reader's marks on the replies, and the commands to make them. */
+  marks?: AnswerMarks;
+  /** Answer to words of a reply: they go into the composer. */
+  onQuote?: (quote: ChatQuoteAttachment) => void;
+  /** The conversation's book, for the plugins' actions on selected words. */
+  book?: SelectionActionInput["book"];
 };
-
-const passageOf = (message: ChatMessage) =>
-  message.attachments?.find((item): item is ChatSelectionAttachment => item.kind === "selection");
 
 /** Questions that ask about the same passage as the question before them (the composer kept it). */
 function continuedPassages(messages: readonly ChatMessage[]): Set<string> {
@@ -98,10 +96,8 @@ export function ChatTranscript({
   onEdit,
   emptyState,
   marks,
-  onMark,
-  onUnmark,
-  marksFailure = null,
-  onRetryMarks,
+  onQuote,
+  book,
 }: ChatTranscriptProps) {
   const { t } = useTranslation(["ai", "common"]);
   // Everything below renders the paced reply: prose revealed evenly rather
@@ -118,10 +114,29 @@ export function ChatTranscript({
     isStreaming,
     isLoading,
   });
-  const markTarget = useAnswerMarkSelection(
-    contentRef,
-    !!onMark && !!onUnmark && !isLoading && !loadFailure && messages.length > 0,
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const attachViewport = useCallback(
+    (node: HTMLDivElement | null) => {
+      containerRef(node);
+      setViewport(node);
+    },
+    [containerRef],
   );
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const { target, anchorRect, targetRange, finish, pointAt } = useReplySelection({
+    viewport,
+    contentRef,
+    menuRef,
+    revision: marks?.byMessage,
+  });
+  const showQuote = useCallback(
+    (quote: ChatQuoteAttachment) => {
+      const range = contentRef.current && quotedRange(contentRef.current, quote.messageId, quote.text);
+      if (range) pointAt(range);
+    },
+    [contentRef, pointAt],
+  );
+  const shownIds = useMemo(() => new Set(messages.map((message) => message.id)), [messages]);
   const continued = useMemo(() => continuedPassages(messages), [messages]);
 
   if (loadFailure) {
@@ -203,8 +218,10 @@ export function ChatTranscript({
       latest={!isStreaming && message.id === lastMessageId}
       onRetry={retryFor(message)}
       onEdit={editFor(message)}
-      marks={marks?.get(message.id)}
+      marks={marks?.byMessage.get(message.id)}
       continuesPassage={continued.has(message.id)}
+      // A quoted reply that was deleted has nothing to show.
+      onShowQuote={shownIds.has(quoteOf(message)?.messageId ?? "") ? showQuote : undefined}
     />
   );
 
@@ -230,73 +247,65 @@ export function ChatTranscript({
   );
 
   return (
+    // The menus over selected words float over the scrolling text, in its box.
     // overflow-x-hidden: the transcript must never scroll sideways — wide
     // content (code blocks, tables) scrolls inside its own streamdown frame,
     // and edge-hugging tooltip bubbles must not widen the scroll area.
-    <ScrollArea ref={containerRef} className="min-h-0 flex-1 overflow-x-hidden">
-      {/* ra-chat-selectable opts back into text selection (the app chrome is
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <ScrollArea ref={attachViewport} className="min-h-0 flex-1 overflow-x-hidden">
+        {/* ra-chat-selectable opts back into text selection (the app chrome is
           globally non-selectable) so replies and quoted passages can be copied.
           max-w-2xl caps line length for readability on wide surfaces (the
           Context page); the ScrollArea stays full-width so the scrollbar sits
           at the surface edge. In the reader panel the cap is a no-op. */}
-      <div
-        ref={contentRef}
-        className="ra-chat-selectable relative mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4"
-      >
-        {marksFailure && (
-          <InlineError
-            compact
-            onRetry={marksFailure.retryable ? onRetryMarks : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {t("ai:chat.marksLoadFailed")}
-          </InlineError>
-        )}
-        {settledMessages.map(itemFor)}
+        <div ref={contentRef} className="ra-chat-selectable mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4">
+          {marks?.loadFailure && (
+            <InlineError
+              compact
+              onRetry={marks.loadFailure.retryable ? marks.retryLoad : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {t("ai:chat.marksLoadFailed")}
+            </InlineError>
+          )}
+          {settledMessages.map(itemFor)}
 
-        {liveTurnIndex >= 0 ? (
-          /* The live turn: the pinned question plus the reply streaming under
+          {liveTurnIndex >= 0 ? (
+            /* The live turn: the pinned question plus the reply streaming under
              it. Its min-height (anchored mode) reserves the space the reply
              streams into, so the view never has to chase it. */
-          <div
-            ref={liveTurnRef}
-            className="flex flex-col gap-4"
-            style={liveTurnMinHeight ? { minHeight: liveTurnMinHeight } : undefined}
-          >
-            {liveMessages.map(itemFor)}
-            {streamingBlock}
-          </div>
-        ) : (
-          streamingBlock
-        )}
-        {saveFailure && !isStreaming && (
-          <InlineError
-            title={t("ai:chat.notSaved")}
-            onRetry={saveFailure.retryable ? onRetrySave : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {saveFailure.body}
-          </InlineError>
-        )}
-        {onMark && onUnmark && (
-          <AnswerMarkMenu
-            target={markTarget.target}
-            onMark={() => {
-              const target = markTarget.target;
-              if (target?.kind !== "selection") return;
-              onMark(target.selection);
-              contentRef.current?.ownerDocument.getSelection()?.removeAllRanges();
-              markTarget.dismiss();
-            }}
-            onUnmark={() => {
-              const target = markTarget.target;
-              if (target?.kind !== "mark") return;
-              onUnmark({ markId: target.markId, messageId: target.messageId });
-              markTarget.dismiss();
-            }}
-          />
-        )}
-      </div>
-    </ScrollArea>
+            <div
+              ref={liveTurnRef}
+              className="flex flex-col gap-4"
+              style={liveTurnMinHeight ? { minHeight: liveTurnMinHeight } : undefined}
+            >
+              {liveMessages.map(itemFor)}
+              {streamingBlock}
+            </div>
+          ) : (
+            streamingBlock
+          )}
+          {saveFailure && !isStreaming && (
+            <InlineError
+              title={t("ai:chat.notSaved")}
+              onRetry={saveFailure.retryable ? onRetrySave : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {saveFailure.body}
+            </InlineError>
+          )}
+        </div>
+      </ScrollArea>
+      <ReplyMenus
+        menuRef={menuRef}
+        target={target}
+        anchorRect={anchorRect}
+        targetRange={targetRange}
+        onDone={finish}
+        marks={marks}
+        onQuote={onQuote}
+        book={book}
+      />
+    </div>
   );
 }

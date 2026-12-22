@@ -594,7 +594,7 @@ html[data-tauri="true"][data-os="ios"] #root {
   text-underline-offset: 2px;
   cursor: pointer;
 }
-/* The reader's highlight on words of a reply: the same washes the book's
+/* The reader's mark on words of a reply: the same washes the book's
    highlights use (HIGHLIGHT_COLORS), on the words only. */
 /* Marked words read at full strength, also inside a muted answer (a note
    card's): muted text over a mark's tint falls short of legible contrast. */
@@ -614,6 +614,22 @@ html[data-tauri="true"][data-os="ios"] #root {
 }
 .ra-answer-mark[data-color="pink"] {
   background-color: rgb(251 113 133 / 0.3);
+}
+/* An underline is the same thin rule the book's underlines are (UNDERLINE_STROKE). */
+.ra-answer-mark[data-style="underline"] {
+  background-color: transparent;
+  text-decoration: underline 2px #eab308;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+.ra-answer-mark[data-style="underline"][data-color="green"] {
+  text-decoration-color: #22c55e;
+}
+.ra-answer-mark[data-style="underline"][data-color="blue"] {
+  text-decoration-color: #3b82f6;
+}
+.ra-answer-mark[data-style="underline"][data-color="pink"] {
+  text-decoration-color: #ec4899;
 }
 
 /* Re-enable text selection in the chat transcript — the app chrome is globally

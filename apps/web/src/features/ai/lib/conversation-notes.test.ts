@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import type { ChatMessage } from "./chat-types";
-import { conversationNotes, exchangeAnswerText, noteMessageIds, questionPlace } from "./conversation-notes";
+import {
+  conversationNotes,
+  exchangeAnswerText,
+  noteMessageIds,
+  questionPlace,
+  replyPassage,
+} from "./conversation-notes";
 
 const GATE = "epubcfi(/6/4!/4/2,/1:0,/1:8)";
 const POND = "epubcfi(/6/8!/4/6,/1:0,/1:12)";
@@ -72,4 +78,45 @@ test("the questions on one place, with their replies, read as one note in the or
 
 test("replies before any question belong to no note", () => {
   expect(conversationNotes("walden", [answer("a0", "Welcome back.")])).toEqual([]);
+});
+
+/** A question answering to words of the reply `reply`. */
+function answerTo(reply: string, id: string, content: string, place: Parameters<typeof ask>[2] = {}) {
+  const message = ask(id, content, place);
+  message.attachments = [...(message.attachments ?? []), { kind: "quote", text: "words", messageId: reply }];
+  return message;
+}
+
+test("a question answering to words of a reply goes on where that reply is, however far back", () => {
+  const messages = [
+    ask("q1", "What does the gate mean?", { passage: GATE, chapter: "ch1.xhtml" }),
+    answer("a1", "It marks the threshold."),
+    ask("q2", "Who built the house?", { chapter: "ch1.xhtml" }),
+    answer("a2", "Thoreau did."),
+    // Asked from another chapter by now, with nothing else to place it.
+    answerTo("a1", "q3", "A threshold to what?", { chapter: "ch5.xhtml" }),
+    answer("a3", "To a deliberate life."),
+    // Answering to an answer that was itself placed by its quote.
+    answerTo("a3", "q4", "Deliberate how?", { chapter: "ch5.xhtml" }),
+    answer("a4", "By choosing each day."),
+    answerTo("a2", "q5", "With his own hands?", { chapter: "ch5.xhtml" }),
+    // A passage of its own is what a question asks about, whatever it quotes.
+    answerTo("a1", "q6", "Like this?", { passage: POND, chapter: "ch3.xhtml" }),
+    // The reply was deleted: the question stands on its own.
+    answerTo("gone", "q7", "And this?", { chapter: "ch5.xhtml" }),
+  ];
+  const threads = Object.fromEntries(
+    conversationNotes("walden", messages).map((note) => [note.key, note.exchanges.map((item) => item.question.id)]),
+  );
+  expect(threads).toEqual({
+    [`passage:${GATE}`]: ["q1", "q3", "q4"],
+    "chapter:ch1.xhtml": ["q2", "q5"],
+    [`passage:${POND}`]: ["q6"],
+    "chapter:ch5.xhtml": ["q7"],
+  });
+
+  expect(replyPassage(messages, "a1")?.cfiRange).toBe(GATE);
+  expect(replyPassage(messages, "a4")?.cfiRange).toBe(GATE);
+  expect(replyPassage(messages, "a2")).toBeNull();
+  expect(replyPassage(messages, "gone")).toBeNull();
 });

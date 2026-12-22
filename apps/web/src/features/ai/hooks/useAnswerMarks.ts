@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { conversationNoteCommands, observeAnswerMarks, type AnswerMark } from "../lib/observe-conversation-notes";
-import { getDefaultMarkColor } from "@/features/annotations";
+import type { HighlightColor, HighlightStyle } from "@read-aware/core";
+import { getDefaultMarkColor, setDefaultMarkColor } from "@/features/annotations";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
-import type { AnswerSelection } from "../lib/answer-mark-selection";
+import { compactText, type AnswerSelection } from "../lib/answer-mark-anchor";
 
 const log = createLogger("answer-marks");
 const NO_MARKS: readonly AnswerMark[] = [];
@@ -15,13 +16,16 @@ export type AnswerMarks = {
   /** The marks could not be read: the replies show without them, and say so. */
   loadFailure: ErrorDescription | null;
   retryLoad: () => void;
-  mark: (selection: AnswerSelection) => void;
-  unmark: (target: { markId: string; messageId: string }) => void;
+  /** Mark words in the remembered color. Words marked already take the style instead of a second mark. */
+  mark: (selection: AnswerSelection, style: HighlightStyle) => void;
+  /** Recolor a mark; new marks, here and in books, take the color from then on. */
+  recolor: (mark: AnswerMark, color: HighlightColor) => void;
+  unmark: (mark: AnswerMark) => void;
 };
 
 /**
  * The reader's marks on one conversation's replies, followed while it is
- * shown, and the commands to add and remove them. A failed write says so in
+ * shown, and the commands to add, change and remove them. A failed write says so in
  * a toast; the marks on screen are always the store's.
  */
 export function useAnswerMarks(conversationId: string): AnswerMarks {
@@ -73,21 +77,36 @@ export function useAnswerMarks(conversationId: string): AnswerMarks {
     [toast],
   );
   const mark = useCallback(
-    (selection: AnswerSelection) => {
-      conversationNoteCommands("user")
-        .mark({ conversationId, messageId: selection.messageId, color: getDefaultMarkColor(), ...selection.anchor })
+    ({ messageId, anchor }: AnswerSelection, style: HighlightStyle) => {
+      const commands = conversationNoteCommands("user");
+      const words = compactText(anchor.quote);
+      const marked = byMessage
+        .get(messageId)
+        ?.find((item) => item.start === anchor.start && compactText(item.quote) === words);
+      if (marked?.style === style) return;
+      const write = marked
+        ? commands.changeMark({ ...marked, style })
+        : commands.mark({ conversationId, messageId, color: getDefaultMarkColor(), style, ...anchor });
+      write.catch((error: unknown) => fail(t("chat.markFailed"), error));
+    },
+    [byMessage, conversationId, fail, t],
+  );
+  const recolor = useCallback(
+    (marked: AnswerMark, color: HighlightColor) => {
+      setDefaultMarkColor(color)
+        .then(() => conversationNoteCommands("user").changeMark({ ...marked, color }))
         .catch((error: unknown) => fail(t("chat.markFailed"), error));
     },
-    [conversationId, fail, t],
+    [fail, t],
   );
   const unmark = useCallback(
-    (target: { markId: string; messageId: string }) => {
+    (marked: AnswerMark) => {
       conversationNoteCommands("user")
-        .unmark({ id: target.markId, conversationId, messageId: target.messageId })
+        .unmark(marked)
         .catch((error: unknown) => fail(t("chat.unmarkFailed"), error));
     },
-    [conversationId, fail, t],
+    [fail, t],
   );
 
-  return { byMessage, loadFailure, retryLoad, mark, unmark };
+  return { byMessage, loadFailure, retryLoad, mark, recolor, unmark };
 }

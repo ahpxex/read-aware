@@ -3,6 +3,7 @@
  * follows up on it, until they remove it.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import { createStore, Provider } from "jotai";
 import { ToastProvider } from "@read-aware/ui";
 import { installDom, type TestDom } from "@read-aware/ui/testing";
@@ -69,4 +70,37 @@ test("the passage stays after sending; a follow-up needs words and carries the p
   await dom.user.type(field, "Who was Thoreau?{Enter}");
   expect(sent[2]).toEqual(["Who was Thoreau?", []]);
   expect(store.get(composerDraftsAtom).size).toBe(0);
+});
+
+test("words of a reply go with the one message, after its passage, and can be taken back", async () => {
+  const store = createStore();
+  const quote = { kind: "quote", text: "a threshold", messageId: "a1" } as const;
+  const drafted = { ...EMPTY_COMPOSER_DRAFT, passage: PASSAGE, passageAsked: true, quote };
+  store.set(composerDraftsAtom, new Map([[composerDraftKey(TARGET), drafted]]));
+  const sent: [string, ChatAttachment[]][] = [];
+  await dom.render(
+    <Provider store={store}>
+      <ToastProvider>
+        <ChatComposer
+          target={TARGET}
+          isStreaming={false}
+          onSend={(text, attachments) => {
+            sent.push([text, attachments]);
+          }}
+          onStop={() => {}}
+        />
+      </ToastProvider>
+    </Provider>,
+  );
+  const field = dom.screen.getByRole("textbox", { name: "Message" });
+  expect(field.getAttribute("placeholder")).toBe("Reply to these words…");
+  await dom.user.type(field, "Between what?{Enter}");
+  expect(sent).toEqual([["Between what?", [PASSAGE, quote]]]);
+  expect(dom.screen.queryByText(quote.text)).toBeNull();
+  expect(dom.screen.getByText(PASSAGE.text)).toBeDefined();
+
+  await act(() => store.set(composerDraftsAtom, new Map([[composerDraftKey(TARGET), drafted]])));
+  await dom.user.click(dom.screen.getByRole("button", { name: "Remove quote" }));
+  expect(dom.screen.queryByText(quote.text)).toBeNull();
+  expect(dom.screen.getByText(PASSAGE.text)).toBeDefined();
 });

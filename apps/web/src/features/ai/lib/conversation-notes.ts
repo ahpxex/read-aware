@@ -1,10 +1,12 @@
 import type { ChatMessage, ChatSelectionAttachment } from "./chat-types";
+import { passageOf, quoteOf } from "./message-attachments";
 
 /**
  * A book conversation read as notes on the book. A question and the answer to
  * it are the reader's input on the book as much as a note is, so each
  * belongs where it was asked: on the passage it carries, or — asked with no
- * passage — on the chapter the reader was in. The questions on one place,
+ * passage — on the chapter the reader was in. One that answers to words of a
+ * reply goes on where that reply is. The questions on one place,
  * with their answers, are one note: a thread, oldest first.
  *
  * The conversation stays one transcript (the chat shows it whole); this is a
@@ -41,9 +43,11 @@ export interface ConversationNote {
   updatedAt: string;
 }
 
-const passageOf = (question: ChatMessage): ChatSelectionAttachment | undefined =>
-  question.attachments?.find((item): item is ChatSelectionAttachment => item.kind === "selection");
-
+/**
+ * Where a question was asked, by what it carries itself: its passage, or the
+ * chapter on screen. One that only quotes a reply belongs where that reply
+ * does (`conversationNotes`).
+ */
 export function questionPlace(question: ChatMessage): QuestionPlace {
   const passage = passageOf(question);
   if (passage?.cfiRange)
@@ -84,8 +88,13 @@ export function conversationExchanges(messages: readonly ChatMessage[]): Convers
 /** A book conversation's notes, by the time each was first asked (oldest first). */
 export function conversationNotes(bookId: string, messages: readonly ChatMessage[]): ConversationNote[] {
   const notes = new Map<string, ConversationNote>();
+  /** Where each message so far belongs: a question quoting one goes on there. */
+  const placeOf = new Map<string, QuestionPlace>();
   for (const exchange of conversationExchanges(messages)) {
-    const place = questionPlace(exchange.question);
+    const quoted = quoteOf(exchange.question);
+    const place =
+      (!passageOf(exchange.question) && quoted && placeOf.get(quoted.messageId)) || questionPlace(exchange.question);
+    for (const message of [exchange.question, ...exchange.answers]) placeOf.set(message.id, place);
     const key = placeKey(place);
     const last = exchange.answers.at(-1) ?? exchange.question;
     const note = notes.get(key);
@@ -107,6 +116,20 @@ export function conversationNotes(bookId: string, messages: readonly ChatMessage
       note.place = { ...note.place, quote: place.quote };
   }
   return [...notes.values()];
+}
+
+/**
+ * The passage the reply `messageId` is about: its question's, or, when that
+ * question only quoted an earlier reply, that one's. Quoting the reply asks
+ * about the same passage again.
+ */
+export function replyPassage(messages: readonly ChatMessage[], messageId: string): ChatSelectionAttachment | null {
+  const passages = new Map<string, ChatSelectionAttachment | null>();
+  for (const { question, answers } of conversationExchanges(messages)) {
+    const passage = passageOf(question) ?? passages.get(quoteOf(question)?.messageId ?? "") ?? null;
+    for (const answer of answers) passages.set(answer.id, passage);
+  }
+  return passages.get(messageId) ?? null;
 }
 
 /** Every message of a note's exchanges: what deleting the note removes. */

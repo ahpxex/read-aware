@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useAnswerMarks } from "../hooks/useAnswerMarks";
+import { useQuoteReply } from "../hooks/useQuoteReply";
 import { useBookConversation } from "../hooks/useBookConversation";
 import type { ChatReadingCursor } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
@@ -57,6 +58,10 @@ export function ChatPanel({
   const turnRequests = useConversationTurnRequests({ kind: "book", id: bookId }, conversation, composerRef);
   const [transcriptShown, setTranscriptShown] = useState(revealed);
   if (revealed && !transcriptShown) setTranscriptShown(true);
+
+  const book = useMemo(() => ({ id: bookId, title: bookTitle }), [bookId, bookTitle]);
+
+  const quoteReply = useQuoteReply({ kind: "book", id: bookId }, conversation.messages, composerRef);
 
   // The caret the last opening asked for, until the panel shows: a hidden
   // (`visibility: hidden`, inert) composer cannot take focus, and an opening
@@ -125,11 +130,9 @@ export function ChatPanel({
           status={conversation.status}
           onRetry={conversation.retry}
           onEdit={conversation.edit}
-          marks={answerMarks.byMessage}
-          onMark={answerMarks.mark}
-          onUnmark={answerMarks.unmark}
-          marksFailure={answerMarks.loadFailure}
-          onRetryMarks={answerMarks.retryLoad}
+          marks={answerMarks}
+          onQuote={quoteReply}
+          book={book}
         />
       ) : (
         <div className="min-h-0 flex-1" />

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@read-aware/ui";
 import { appendStreamChunk, finalizeParts, partsText } from "../lib/chat-stream";
+import type { AnswerMarks } from "../hooks/useAnswerMarks";
 import type { ChatAssistantPart, ChatMessage, ChatStreamChunk } from "../lib/chat-types";
+import type { AnswerMark } from "../lib/conversation-store";
 import { ChatTranscript } from "./ChatTranscript";
 
 const askedAt = "2026-07-06T09:00:00.000Z";
@@ -268,6 +270,15 @@ export const LegacyContentOnly: Story = {
   },
 };
 
+const marksOf = (byMessage: [string, AnswerMark[]][]): AnswerMarks => ({
+  byMessage: new Map(byMessage),
+  loadFailure: null,
+  retryLoad: () => {},
+  mark: () => {},
+  recolor: () => {},
+  unmark: () => {},
+});
+
 const markedPassage = {
   kind: "selection" as const,
   text: "You do not rise to the level of your goals. You fall to the level of your systems.",
@@ -277,9 +288,9 @@ const markedPassage = {
 
 /**
  * The reader's marks on a reply, and a follow-up on the same passage: the
- * marked words wear the mark's color (pressing one offers to remove it,
- * selecting other words offers to mark them), and the second question does
- * not quote the passage again.
+ * marked words wear the mark's color, as a wash or a rule (pressing one offers
+ * the reader's mark menu, selecting other words its selection bar), the second
+ * question does not quote the passage again, and shows the words it answers to.
  */
 export const MarkedReplies: Story = {
   args: {
@@ -296,7 +307,10 @@ export const MarkedReplies: Story = {
         id: "u2",
         role: "user",
         content: "Is that true for teams too?",
-        attachments: [markedPassage],
+        attachments: [
+          markedPassage,
+          { kind: "quote", text: "what you actually fall back on under pressure", messageId: "a1" },
+        ],
         createdAt: askedAt,
       },
       {
@@ -306,7 +320,7 @@ export const MarkedReplies: Story = {
         createdAt: askedAt,
       },
     ],
-    marks: new Map([
+    marks: marksOf([
       [
         "a1",
         [
@@ -319,6 +333,7 @@ export const MarkedReplies: Story = {
             suffix: " are what you actually fall back on",
             start: 60,
             color: "yellow" as const,
+            style: "highlight" as const,
             createdAt: askedAt,
           },
         ],
@@ -335,13 +350,14 @@ export const MarkedReplies: Story = {
             suffix: " outlast any one quarter's targets.",
             start: 14,
             color: "green" as const,
+            style: "underline" as const,
             createdAt: askedAt,
           },
         ],
       ],
     ]),
-    onMark: () => {},
-    onUnmark: () => {},
+    onQuote: () => {},
+    book: { id: "atomic-habits", title: "Atomic Habits" },
   },
 };
 

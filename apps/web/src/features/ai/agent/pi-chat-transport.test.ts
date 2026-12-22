@@ -71,6 +71,26 @@ describe("pi chat transport mapping", () => {
     ]);
   });
 
+  test("gives the agent quoted reply words apart from book passages", () => {
+    const input = toAgentTurnInput({
+      bookId: "book-1",
+      bookTitle: "A Book",
+      history: [],
+      message: {
+        id: "message-2",
+        role: "user",
+        content: "Why so?",
+        createdAt: "2026-12-22T00:00:00Z",
+        attachments: [
+          { kind: "selection", text: "The gate", cfiRange: null, chapterHref: "ch1" },
+          { kind: "quote", text: "a threshold", messageId: "a1" },
+        ],
+      },
+    });
+    expect(input.attachments).toEqual([{ text: "The gate", anchor: undefined, chapter: "ch1" }]);
+    expect(input.quotes).toEqual([{ text: "a threshold" }]);
+  });
+
   test("preserves both selection context and the live reader position", () => {
     const request: ChatTurnRequest = {
       bookId: "book-1",

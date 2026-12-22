@@ -169,6 +169,7 @@ export const WithQuestions: Story = {
                       suffix: " rather than the other way round.",
                       start: 0,
                       color: "yellow" as const,
+                      style: "highlight" as const,
                       createdAt: askedFirst.question.createdAt,
                     },
                   ],

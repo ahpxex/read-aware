@@ -5,13 +5,7 @@
  * 归 UI（ChatToolStep），这里不产任何人类可读文案。
  * 未配置 BYOK 时直接抛错 —— 对话 hook 会把消息呈现给用户。
  */
-import {
-  INTERACTIVE_TOOL_NAMES,
-  PRESENT_TOOL_NAMES,
-  type SendTurnInput,
-  type SelectionAttachment,
-  type ThreadScope,
-} from "@read-aware/agent";
+import { INTERACTIVE_TOOL_NAMES, PRESENT_TOOL_NAMES, type SendTurnInput, type ThreadScope } from "@read-aware/agent";
 import type { Id } from "@read-aware/core";
 import { AiNotConfiguredError } from "../lib/ai-errors";
 import { createLogger } from "@/platform/logger";
@@ -22,6 +16,7 @@ import type { ChatTurnRequest } from "../lib/chat-types";
 import { resolveAgentRuntime } from "./agent-runtime";
 import { toChatInteractionRequest } from "./chat-interaction-request";
 import { messageImages } from "../lib/chat-image";
+import { agentTurnContext } from "../lib/message-attachments";
 
 /**
  * present_* 即时执行且卡片就是其可见输出 —— 活动行只会闪一下徒增噪音，
@@ -32,16 +27,9 @@ const SUPPRESSED_TOOLS: ReadonlySet<string> = new Set([...PRESENT_TOOL_NAMES, ..
 const log = createLogger("ai");
 
 export function toAgentTurnInput(request: ChatTurnRequest, signal?: AbortSignal): SendTurnInput {
-  const attachments: SelectionAttachment[] | undefined = request.message.attachments
-    ?.filter((attachment) => attachment.kind !== "image")
-    .map((attachment) => ({
-      text: attachment.text,
-      anchor: attachment.cfiRange ?? undefined,
-      chapter: attachment.chapterHref ?? undefined,
-    }));
   return {
     text: request.message.content,
-    attachments,
+    ...agentTurnContext(request.message.attachments),
     images: messageImages(request.message),
     // Current uploads win, then the latest displayed images before older uploads.
     contextImages: request.history.slice(-2).reverse().flatMap(messageImages),

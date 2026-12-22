@@ -3,6 +3,7 @@ import * as events from "@/platform/domain-events";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import {
   ANSWER_MARK_CONTEXT_CHARS,
+  changeAnswerMark,
   markAnswer,
   removeConversationMessages,
   saveConversation,
@@ -101,6 +102,20 @@ test("a save is one native call: facts ride only in events, presentation carries
   expect(h.observed).toEqual(["aiConversation.started", "aiMessage.appended:u1", "aiMessage.appended:a1"]);
 });
 
+test("a question saves the words of a reply it quotes with the reply they are from", async () => {
+  const h = host();
+  const asked: ChatMessage = {
+    ...user,
+    id: "u2",
+    attachments: [...user.attachments!, { kind: "quote", text: "Because", messageId: "a1" }],
+  };
+  await saveConversation("thread-save-quote", [asked]);
+  expect(h.commits()[0]!.args.events[1].payload.attachments).toMatchObject([
+    { kind: "selection", text: "passage", anchor: "epubcfi(/6/2)" },
+    { kind: "quote", text: "Because", messageId: "a1" },
+  ]);
+});
+
 test("a rejected save broadcasts nothing and keeps its facts pending for the next save", async () => {
   const h = host();
   h.native.fail("ai_chat_commit", "db/locked", "synthetic commit failure");
@@ -193,6 +208,7 @@ test("a mark on an answer is its own event, its context bounded to what the stor
     suffix: " of the woods" + "y".repeat(70),
     start: 76,
     color: "green",
+    style: "underline",
   });
   const [commit] = h.native.callsTo("commit_events") as any[];
   expect(commit.events).toHaveLength(1);
@@ -206,14 +222,27 @@ test("a mark on an answer is its own event, its context bounded to what the stor
     suffix: mark.suffix,
     start: 76,
     color: "green",
+    style: "underline",
   });
   // Code points, as the store counts them.
   expect(Array.from(mark.prefix)).toHaveLength(ANSWER_MARK_CONTEXT_CHARS);
   expect(mark.prefix.endsWith("marks ")).toBe(true);
   expect(mark.suffix.startsWith(" of the woods")).toBe(true);
 
+  await changeAnswerMark({ ...mark, color: "pink", style: "highlight" });
+  const [, change] = h.native.callsTo("commit_events") as any[];
+  expect(change.events[0]).toMatchObject({ type: "aiMessage.markChanged" });
+  // Only what changed and which mark: its words stay the ones marked.
+  expect(change.events[0].payload).toEqual({
+    markId: mark.id,
+    conversationId: "book-marks",
+    messageId: "a1",
+    color: "pink",
+    style: "highlight",
+  });
+
   await unmarkAnswer(mark);
-  const [, removal] = h.native.callsTo("commit_events") as any[];
+  const [, , removal] = h.native.callsTo("commit_events") as any[];
   expect(removal.events[0]).toMatchObject({
     type: "aiMessage.unmarked",
     payload: { markId: mark.id, conversationId: "book-marks", messageId: "a1" },
@@ -227,6 +256,7 @@ test("a mark on an answer is its own event, its context bounded to what the stor
       suffix: "",
       start: 0,
       color: "yellow",
+      style: "highlight",
     }),
   ).rejects.toMatchObject({ code: "ui/invalid-target" });
 });

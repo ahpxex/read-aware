@@ -248,12 +248,15 @@
     "error": {
       "generic": "返信の取得中に問題が発生しました。"
     },
-    "markAnswer": "ハイライト",
-    "unmarkAnswer": "ハイライトを解除",
-    "markFailed": "ハイライトできませんでした",
-    "unmarkFailed": "ハイライトを解除できませんでした",
-    "marksLoadFailed": "回答のハイライトを読み込めませんでした。",
-    "placeholderFollowUp": "この箇所についてさらに質問…"
+    "markFailed": "マークできませんでした",
+    "unmarkFailed": "マークを削除できませんでした",
+    "marksLoadFailed": "回答に付けたマークを読み込めませんでした。",
+    "placeholderFollowUp": "この箇所についてさらに質問…",
+    "placeholderWithQuote": "この部分に返信…",
+    "quoteReply": "この部分に返信",
+    "removeQuote": "引用を削除",
+    "showQuote": "会話内で表示",
+    "copyWordsFailed": "テキストをコピーできませんでした"
   },
   "note": {
     "bodyLabel": "あなたのメモ",

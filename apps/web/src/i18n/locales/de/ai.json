@@ -251,12 +251,15 @@
     "error": {
       "generic": "Beim Abrufen einer Antwort ist etwas schiefgelaufen."
     },
-    "markAnswer": "Markieren",
-    "unmarkAnswer": "Markierung entfernen",
     "markFailed": "Markieren fehlgeschlagen",
     "unmarkFailed": "Markierung konnte nicht entfernt werden",
     "marksLoadFailed": "Deine Markierungen in diesen Antworten konnten nicht geladen werden.",
-    "placeholderFollowUp": "Weiter zu dieser Passage fragen…"
+    "placeholderFollowUp": "Weiter zu dieser Passage fragen…",
+    "placeholderWithQuote": "Auf diese Worte antworten…",
+    "quoteReply": "Darauf antworten",
+    "removeQuote": "Zitat entfernen",
+    "showQuote": "Im Gespräch anzeigen",
+    "copyWordsFailed": "Text konnte nicht kopiert werden"
   },
   "note": {
     "bodyLabel": "Deine Notiz",

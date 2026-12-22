@@ -6,6 +6,7 @@ import {
   EMPTY_COMPOSER_DRAFT,
   sentComposerDraft,
   withComposerPassage,
+  withComposerQuote,
   type ComposerDraft,
 } from "../lib/composer-draft";
 import { adoptComposerDraftAtom, composerDraftsAtom, updateComposerDraftAtom } from "../state/composer-drafts";
@@ -14,8 +15,9 @@ export type ComposerDraftControls = {
   draft: ComposerDraft;
   setText: (text: string) => void;
   removePassage: () => void;
+  removeQuote: () => void;
   removeImage: (index: number) => void;
-  /** The draft was sent: its words and images go, its passage stays for follow-ups. */
+  /** The draft was sent: its words, images and quote go, its passage stays for follow-ups. */
   sent: () => void;
   /** Put `text` in an empty draft; false when the reader has typed something already. */
   adopt: (text: string) => boolean;
@@ -46,6 +48,10 @@ export function useComposerDraft(target: ConversationTarget): ComposerDraftContr
     () => update({ kind, id }, (current) => withComposerPassage(current, null)),
     [update, kind, id],
   );
+  const removeQuote = useCallback(
+    () => update({ kind, id }, (current) => withComposerQuote(current, null)),
+    [update, kind, id],
+  );
   const removeImage = useCallback(
     (index: number) =>
       update({ kind, id }, (current) => ({ ...current, images: current.images.filter((_, i) => i !== index) })),
@@ -54,5 +60,5 @@ export function useComposerDraft(target: ConversationTarget): ComposerDraftContr
   const sent = useCallback(() => update({ kind, id }, sentComposerDraft), [update, kind, id]);
   const adopt = useCallback((text: string) => adoptInto({ kind, id }, text), [adoptInto, kind, id]);
 
-  return { draft, setText, removePassage, removeImage, sent, adopt };
+  return { draft, setText, removePassage, removeQuote, removeImage, sent, adopt };
 }

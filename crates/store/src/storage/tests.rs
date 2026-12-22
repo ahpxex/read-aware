@@ -972,6 +972,12 @@ fn the_boot_theme_is_the_choice_the_reader_saved_or_the_systems() {
     set("read-aware-app-skin", r#"{"ref":"dark","polarity":"dark"}"#);
     set("read-aware-app-settings", r#"{"theme":"light"}"#);
     assert_eq!(read_boot_theme(&conn), Some("light"));
+    set("read-aware-app-settings", r#"{"theme":"system"}"#);
+    set(
+        "read-aware-app-skin",
+        r#"{"ref":"system","polarity":"dark"}"#,
+    );
+    assert_eq!(read_boot_theme(&conn), None, "the system decides");
 }
 
 #[test]

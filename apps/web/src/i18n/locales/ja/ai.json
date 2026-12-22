@@ -267,7 +267,11 @@
     "deleteNote": "メモを削除",
     "edited": "編集済み",
     "held": "この本は削除されました。このデバイスに残すとこのメモを保存できます。メモを破棄することもできます。",
-    "discard": "メモを破棄"
+    "discard": "メモを破棄",
+    "askedAi": "AI に質問",
+    "deleteExchange": "質問を削除",
+    "followUp": "さらに質問する",
+    "deleteExchangeFailed": "質問を削除できませんでした"
   },
   "annotation": {
     "delete": "削除"

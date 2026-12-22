@@ -11,7 +11,7 @@ export { isReaderMark } from "./lib/annotation-types";
 export { AnnotationRow } from "./components/AnnotationRow";
 
 // The reader shows a passage's notes in this card.
-export { NoteCard, type NoteCardProps } from "./components/NoteCard";
+export { NoteCard, type NoteCardExchange, type NoteCardProps } from "./components/NoteCard";
 
 // A passage's mark, set from its note card, starts in the reader's remembered color.
 export { getDefaultMarkColor } from "./lib/annotation-prefs";

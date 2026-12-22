@@ -508,6 +508,10 @@ export function useReaderTextActions({
     handleNavigatorLookUp,
     handleNavigatorAskAI,
     openExistingNote,
+    /** Open the note card on a passage (one with questions asked about it, say). */
+    openPassageNotes: openNotesFor,
+    /** Ask the AI about a passage: it goes into the chat's composer. */
+    askAboutPassage: requestAskAi,
     pluginInputForSource,
     systemTextPassageFor,
     // note editor

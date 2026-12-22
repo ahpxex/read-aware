@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { NoteExchange } from "@/features/ai";
 import type { Note } from "../lib/annotation-types";
 import { NoteCard, type NoteCardProps } from "./NoteCard";
 
@@ -124,5 +125,70 @@ export const HeldByRemoval: Story = {
     );
     await expect(canvas.getByRole("button", { name: "Discard note" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Done" })).toBeNull();
+  },
+};
+
+const asked = (id: string, question: string, answer: string, at: string) => ({
+  question: { id: `${id}-q`, role: "user" as const, content: question, createdAt: at },
+  answers: [{ id: `${id}-a`, role: "assistant" as const, content: answer, createdAt: at }],
+});
+const askedFirst = asked(
+  "x1",
+  "Isn't this just positive thinking?",
+  "No: Clear's point is about **evidence**. Each repetition is a small proof, and beliefs follow the proof rather than the other way round.",
+  "2026-10-15T12:30:00.000Z",
+);
+
+/**
+ * Questions asked about the passage join its notes: one thread, by when each
+ * was written. A question shows the reader's words and the answer, with the
+ * reader's marks on it; deleting one deletes it from the conversation, and
+ * the card offers to ask again.
+ */
+export const WithQuestions: Story = {
+  args: {
+    notes: thread,
+    exchanges: [
+      {
+        id: "x1-q",
+        askedAt: askedFirst.question.createdAt,
+        body: (
+          <NoteExchange
+            exchange={askedFirst}
+            marks={
+              new Map([
+                [
+                  "x1-a",
+                  [
+                    {
+                      id: "m1",
+                      conversationId: "atomic-habits",
+                      messageId: "x1-a",
+                      quote: "beliefs follow the proof",
+                      prefix: "Each repetition is a small proof, and ",
+                      suffix: " rather than the other way round.",
+                      start: 0,
+                      color: "yellow" as const,
+                      createdAt: askedFirst.question.createdAt,
+                    },
+                  ],
+                ],
+              ])
+            }
+          />
+        ),
+        onDelete: () => {},
+      },
+    ],
+    onFollowUp: () => {},
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Between the two notes, by date: the first note, the question, the later note.
+    const items = canvas.getAllByRole("listitem");
+    await expect(items).toHaveLength(3);
+    await expect(items[1]).toHaveTextContent("Isn't this just positive thinking?");
+    await expect(canvas.getByRole("button", { name: "Delete question" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Ask a follow-up" })).toBeVisible();
   },
 };

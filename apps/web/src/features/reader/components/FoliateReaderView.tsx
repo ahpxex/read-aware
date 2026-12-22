@@ -54,7 +54,7 @@ import {
   type FoliateShowAnnotationDetail,
   type FoliateView,
 } from "../lib/foliate-engine";
-import { applyAnnotationMarks, registerHighlightDrawing } from "../lib/highlight-renderer";
+import { applyAnnotationMarks, registerHighlightDrawing, type AskedPassage } from "../lib/highlight-renderer";
 import { useReadAloud } from "../hooks/useReadAloud";
 import { useFinishedToggle } from "../hooks/useFinishedToggle";
 import { createReaderPanelIntent, readerPanelIntentAtom, type ReaderPanelKind } from "../state/panel-intent";
@@ -80,7 +80,12 @@ import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
 import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
 import type { Note, Highlight } from "@/features/annotations/lib/annotation-types";
-import { observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
+import {
+  observeReaderAnnotations,
+  type ReaderAnnotationMarks,
+  type ReaderConversationNotes,
+} from "../lib/observe-reader-annotations";
+import { usePassageQuestions } from "../hooks/usePassageQuestions";
 import { hasCoarsePointer, isIOS, suppressNativeContextMenu } from "@/platform/environment";
 import { localKV } from "@/platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
@@ -324,6 +329,9 @@ function footnoteLabel(type: string | null, t: TFunction<"reader">): string {
   }
 }
 
+/** A book with no questions asked about it, or none read yet. */
+const NO_QUESTIONS: ReaderConversationNotes = { notes: [], marks: [] };
+
 export function FoliateReaderView({
   selectedBook = null,
   initialBook = null,
@@ -404,6 +412,10 @@ export function FoliateReaderView({
   // The same notes and marks as state, for the note card (a passage's notes and its mark).
   const [notes, setNotes] = useState<Note[]>([]);
   const [marks, setMarks] = useState<Highlight[]>([]);
+  // The passages the reader asked the AI about draw the note line too; the
+  // questions themselves, with their answers, join the note card's thread.
+  const askedRef = useRef<AskedPassage[]>([]);
+  const [questions, setQuestions] = useState<ReaderConversationNotes>(NO_QUESTIONS);
   // The open session's stored marks; the reader's own saves are drawn through it.
   const annotationMarksRef = useRef<ReaderAnnotationMarks | null>(null);
   // New one-click marks use this colour; recoloring a mark updates it (persisted).
@@ -1210,6 +1222,8 @@ export function FoliateReaderView({
     handleNavigatorLookUp,
     handleNavigatorAskAI,
     openExistingNote,
+    openPassageNotes,
+    askAboutPassage,
     pluginInputForSource,
     systemTextPassageFor,
     noteEditor,
@@ -1255,6 +1269,7 @@ export function FoliateReaderView({
     if (!cfi) return [];
     return notes.filter((note) => note.cfiRange === cfi).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [notes, noteEditor.target?.cfiRange]);
+  const passageQuestions = usePassageQuestions(selectedBook?.id, questions, noteEditor.target?.cfiRange ?? null);
   const noteDoneShortcut = useMemo(() => chordToTokens({ key: "Enter", mod: true }), []);
   // The passage's mark, as the page draws it: the first mark on its range.
   const passageMark = useMemo(() => {
@@ -2181,6 +2196,14 @@ export function FoliateReaderView({
       setActiveAnnotation(null);
       return;
     }
+    // A passage asked about is noted too: its questions open in the same card.
+    const asked = askedRef.current.find((item) => item.cfiRange === detail.value);
+    if (asked) {
+      openPassageNotes({ text: asked.text, cfiRange: asked.cfiRange, chapterHref: asked.chapterHref }, anchorRect);
+      clearSelection();
+      setActiveAnnotation(null);
+      return;
+    }
     const highlight = highlightsRef.current.find((item) => item.cfiRange === detail.value);
     if (!highlight) {
       setActiveAnnotation(null);
@@ -2238,8 +2261,10 @@ export function FoliateReaderView({
     session.onRelease(() => {
       highlightsRef.current = [];
       notesRef.current = [];
+      askedRef.current = [];
       setNotes([]);
       setMarks([]);
+      setQuestions(NO_QUESTIONS);
     });
 
     clearSelection(openingActor);
@@ -2553,7 +2578,13 @@ export function FoliateReaderView({
         const onCreateOverlay = (event: Event) => {
           if (!view || session.closed) return;
           const detail = (event as CustomEvent<{ index?: number; context?: object } | undefined>).detail;
-          applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view, detail?.index));
+          applyAnnotationMarks(
+            view,
+            highlightsRef.current,
+            notesRef.current,
+            loadedSections(view, detail?.index),
+            askedRef.current,
+          );
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           currentTextUnitNavigator().handleOverlayReady(detail?.index, readingRenderActor(detail ?? {}, "system"));
         };
@@ -2621,6 +2652,8 @@ export function FoliateReaderView({
                 setNotes(observedNotes);
                 setMarks(items);
               },
+              askedRef,
+              setQuestions,
             );
             annotationMarksRef.current = marks;
             defer(() => {
@@ -2642,7 +2675,7 @@ export function FoliateReaderView({
           context: openingContext,
         });
         if (view) {
-          applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view));
+          applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view), askedRef.current);
         }
         // A zoomed fixed-layout page reopens on the passage it was read at,
         // not at its corner; the place is followed from here on.
@@ -3108,6 +3141,18 @@ export function FoliateReaderView({
           anchorRect={noteEditor.anchorRect}
           passage={noteEditor.target?.text ?? ""}
           notes={passageNotes}
+          questions={passageQuestions}
+          onFollowUp={
+            noteEditor.held || !noteEditor.target
+              ? undefined
+              : () => {
+                  const target = noteEditor.target;
+                  // The card closes (saving) and the chat takes the passage for the next question.
+                  void noteEditor.done().then(() => {
+                    if (target) askAboutPassage(target);
+                  });
+                }
+          }
           editingId={noteEditor.editing?.id ?? null}
           text={noteEditor.text}
           onTextChange={noteEditor.setText}

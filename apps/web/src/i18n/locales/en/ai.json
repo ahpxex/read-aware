@@ -304,7 +304,11 @@
     "deleteNote": "Delete note",
     "edited": "edited",
     "held": "The book was removed. Keep it on this device to save this note, or discard the note.",
-    "discard": "Discard note"
+    "discard": "Discard note",
+    "askedAi": "Asked AI",
+    "deleteExchange": "Delete question",
+    "followUp": "Ask a follow-up",
+    "deleteExchangeFailed": "Couldn’t delete the question"
   },
   "annotation": {
     "delete": "Delete"

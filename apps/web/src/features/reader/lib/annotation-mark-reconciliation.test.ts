@@ -142,3 +142,52 @@ test("retirement during an engine operation prevents subsequent painting; a fail
   expect(f.errors).toHaveLength(1);
   expect(f.added[0]!.id).toBe("new");
 });
+test("a passage asked about is noted: its own dashed line, a dashed underline, one line with a note on it", async () => {
+  const f = fixture();
+  const asked = (cfiRange: string) => ({
+    type: "asked" as const,
+    id: `passage:${cfiRange}`,
+    cfiRange,
+    text: "words",
+    chapterHref: null,
+  });
+  await reconcileAnnotationMarks(
+    f.view,
+    [],
+    [
+      asked("plain"),
+      { ...highlight("u", "underlined"), style: "underline" },
+      asked("underlined"),
+      note("n", "both"),
+      asked("both"),
+    ],
+    new AbortController().signal,
+    (error) => f.errors.push(error),
+  );
+  expect(f.added.map((item) => [item.value, item.id, item.style])).toEqual([
+    ["underlined", "u", "noted-underline"],
+    ["plain", "passage:plain", "note"],
+    ["both", "n", "note"],
+  ]);
+
+  // The note goes: the question keeps the line, now its own.
+  f.added.length = 0;
+  await reconcileAnnotationMarks(
+    f.view,
+    [note("n", "both"), asked("both")],
+    [asked("both")],
+    new AbortController().signal,
+    (error) => f.errors.push(error),
+  );
+  expect(f.added.map((item) => [item.value, item.id])).toEqual([["both", "passage:both"]]);
+  expect(f.deleted).toEqual([]);
+  expect(f.errors).toEqual([]);
+});
+test("overlay recreation draws the asked passages too", () => {
+  const f = fixture();
+  applyAnnotationMarks(f.view as FoliateView, [], [], new Set([0]), [
+    { type: "asked", id: "passage:here", cfiRange: "here", text: "here", chapterHref: null },
+    { type: "asked", id: "passage:far", cfiRange: "section-2:far", text: "far", chapterHref: null },
+  ]);
+  expect(f.added.map((item) => [item.id, item.style])).toEqual([["passage:here", "note"]]);
+});

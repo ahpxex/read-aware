@@ -12,6 +12,16 @@ const NOTE_OVERLAY_PREFIX = "read-aware:note:";
  *  a highlight or underline on the same range instead of giving way to it. */
 export const noteOverlayKey = (cfiRange: string) => `${NOTE_OVERLAY_PREFIX}${cfiRange}`;
 
+/**
+ * A passage the reader asked the AI about: the question and its answers are
+ * a note on those words (see `features/ai/lib/conversation-notes.ts`), so the
+ * passage shows the note's dashed line and opens the note card.
+ */
+export type AskedPassage = { type: "asked"; id: string; cfiRange: string; text: string; chapterHref: string | null };
+
+/** Everything the reader draws for a book's stored input: marks, notes, asked passages. */
+export type ReaderMarkItem = Highlight | Note | AskedPassage;
+
 /** A note's marks are neutral stone — quietly distinct from the mark colors. */
 const NOTE_STROKE = "#78716c";
 
@@ -257,8 +267,9 @@ export function applyAnnotationMarks(
   highlights: Highlight[],
   notes: Note[],
   sections: ReadonlySet<number>,
+  asked: readonly AskedPassage[] = [],
 ): void {
-  for (const mark of marksFor([...highlights, ...notes]).values()) {
+  for (const mark of marksFor([...highlights, ...notes, ...asked]).values()) {
     const index = sectionOfMark(view, mark.value);
     if (index === null || !sections.has(index)) continue;
     void view.addAnnotation(mark).catch(() => {
@@ -274,7 +285,7 @@ export function removeHighlight(view: FoliateView, cfiRange: string): void {
 }
 
 /** A note's dashed line, on its own layer beside whatever marks the same words. */
-function noteMark(note: Note): FoliateAnnotation | null {
+function noteMark(note: Note | AskedPassage): FoliateAnnotation | null {
   if (!note.cfiRange) return null;
   return {
     value: note.cfiRange,
@@ -285,15 +296,16 @@ function noteMark(note: Note): FoliateAnnotation | null {
   };
 }
 
+const isNoted = (item: ReaderMarkItem): item is Note | AskedPassage => item.type === "note" || item.type === "asked";
+
 /** The marks each anchored range shows for a set of stored annotations, keyed
- *  by overlay: a highlight or underline owns its range's mark. A noted range
- *  shows its notes in that mark when it is an underline — the underline turns
- *  dashed — and otherwise with a dashed line of its own, on its own layer (a
- *  highlight's fill has no line to dash). */
-function marksFor(items: ReadonlyArray<Highlight | Note>): Map<string, FoliateAnnotation> {
-  const noted = new Set(
-    items.filter((item) => item.type === "note" && item.cfiRange).map((item) => item.cfiRange as string),
-  );
+ *  by overlay: a highlight or underline owns its range's mark. A noted range —
+ *  a note on it, or a question asked about it — shows that in the mark when it
+ *  is an underline — the underline turns dashed — and otherwise with a dashed
+ *  line of its own, on its own layer (a highlight's fill has no line to dash).
+ *  Notes and questions on the same words share the one line. */
+function marksFor(items: ReadonlyArray<ReaderMarkItem>): Map<string, FoliateAnnotation> {
+  const noted = new Set(items.filter((item) => isNoted(item) && item.cfiRange).map((item) => item.cfiRange as string));
   const marks = new Map<string, FoliateAnnotation>();
   for (const item of items) {
     if (item.type !== "highlight") continue;
@@ -305,7 +317,7 @@ function marksFor(items: ReadonlyArray<Highlight | Note>): Map<string, FoliateAn
     );
   }
   for (const item of items) {
-    if (item.type !== "note" || !item.cfiRange) continue;
+    if (!isNoted(item) || !item.cfiRange) continue;
     if (marks.get(item.cfiRange)?.style === "noted-underline") continue;
     const mark = noteMark(item);
     if (mark && !marks.has(mark.overlayKey!)) marks.set(mark.overlayKey!, mark);
@@ -328,8 +340,8 @@ const sameMark = (a: FoliateAnnotation | undefined, b: FoliateAnnotation) =>
  *  load later receive every mark through overlay recreation instead. */
 export async function reconcileAnnotationMarks(
   view: Pick<FoliateView, "addAnnotation" | "deleteAnnotation">,
-  previous: Array<Highlight | Note>,
-  next: Array<Highlight | Note>,
+  previous: ReadonlyArray<ReaderMarkItem>,
+  next: ReadonlyArray<ReaderMarkItem>,
   signal: AbortSignal,
   report: (error: unknown) => void,
 ): Promise<void> {

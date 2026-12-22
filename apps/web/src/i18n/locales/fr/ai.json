@@ -273,7 +273,11 @@
     "deleteNote": "Supprimer la note",
     "edited": "modifiée",
     "held": "Le livre a été supprimé. Gardez-le sur cet appareil pour enregistrer cette note, ou abandonnez la note.",
-    "discard": "Abandonner la note"
+    "discard": "Abandonner la note",
+    "askedAi": "Question à l’IA",
+    "deleteExchange": "Supprimer la question",
+    "followUp": "Poser une autre question",
+    "deleteExchangeFailed": "Impossible de supprimer la question"
   },
   "annotation": {
     "delete": "Supprimer"

@@ -1,13 +1,30 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
-import { PencilSimple, Trash } from "@phosphor-icons/react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { ChatCircleText, PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Kbd, TextArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatDate, useTranslation } from "@/i18n";
 import type { Note } from "../lib/annotation-types";
 
+/**
+ * A question the reader asked the AI about the passage, with its answer: a
+ * note on the passage like any other, which the card shows in its thread.
+ * The asking surface renders it (`body`); the card dates it and offers its
+ * deletion.
+ */
+export type NoteCardExchange = {
+  id: string;
+  askedAt: string;
+  body: ReactNode;
+  onDelete: () => void;
+};
+
 export type NoteCardProps = {
   /** The passage's notes, oldest first — a dated thread the draft adds to. */
   notes: Note[];
+  /** The questions asked about the passage, shown in the thread by when they were asked. */
+  exchanges?: readonly NoteCardExchange[];
+  /** Ask the AI about the passage again; the question joins the thread. */
+  onFollowUp?: () => void;
   /** The note being edited in place; null when the draft is a new note. */
   editingId: string | null;
   text: string;
@@ -61,6 +78,8 @@ const wasEdited = (note: Note) => Date.parse(note.updatedAt) - Date.parse(note.c
  */
 export function NoteCard({
   notes,
+  exchanges = [],
+  onFollowUp,
   editingId,
   text,
   onTextChange,
@@ -77,6 +96,11 @@ export function NoteCard({
   const { t } = useTranslation("ai");
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const now = Date.now();
+  // Notes and questions are one thread, by when each was written.
+  const thread = [
+    ...notes.map((note) => ({ kind: "note" as const, at: note.createdAt, note })),
+    ...exchanges.map((exchange) => ({ kind: "exchange" as const, at: exchange.askedAt, exchange })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
 
   // The field takes focus whenever the draft moves (opening, editing another
   // note), with the caret after the text so writing continues it.
@@ -108,7 +132,7 @@ export function NoteCard({
       rows={3}
       value={text}
       onChange={(event) => onTextChange(event.target.value)}
-      placeholder={notes.length > 0 ? t("note.placeholderMore") : t("note.placeholder")}
+      placeholder={thread.length > 0 ? t("note.placeholderMore") : t("note.placeholder")}
       helperText={held ? t("note.held") : undefined}
     />
   );
@@ -125,10 +149,40 @@ export function NoteCard({
           &ldquo;{passage}&rdquo;
         </p>
       )}
-      {notes.length > 0 && (
-        <ul className="-mx-1 mb-2 flex max-h-56 flex-col gap-1 overflow-y-auto">
-          {notes.map((note) =>
-            note.id === editingId ? (
+      {thread.length > 0 && (
+        <ul
+          className={cn(
+            "-mx-1 mb-2 flex flex-col gap-1 overflow-y-auto",
+            // Answers run longer than notes; the thread takes more room for them.
+            exchanges.length > 0 ? "max-h-[min(24rem,50vh)]" : "max-h-56",
+          )}
+        >
+          {thread.map((item) => {
+            if (item.kind === "exchange") {
+              const { exchange } = item;
+              return (
+                <li key={`exchange:${exchange.id}`} className="group rounded-control px-1 py-1 hover:bg-fg/5">
+                  <div className="flex h-6 items-center justify-between gap-2">
+                    <p className="flex items-center gap-1 text-[11px] text-fg-subtle">
+                      <ChatCircleText size={11} aria-hidden="true" />
+                      {stamp(exchange.askedAt, now)} · {t("note.askedAi")}
+                    </p>
+                    <div className="flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                      <IconButton
+                        size="sm"
+                        label={t("note.deleteExchange")}
+                        onClick={exchange.onDelete}
+                        className="text-fg-subtle hover:text-danger"
+                        icon={<Trash size={13} />}
+                      />
+                    </div>
+                  </div>
+                  {exchange.body}
+                </li>
+              );
+            }
+            const { note } = item;
+            return note.id === editingId ? (
               <li key={note.id} className="px-1 py-1">
                 <p className="mb-1 text-[11px] text-fg-subtle">{stamp(note.createdAt, now)}</p>
                 {field}
@@ -161,13 +215,13 @@ export function NoteCard({
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{note.content}</p>
               </li>
-            ),
-          )}
+            );
+          })}
         </ul>
       )}
       {editingId === null ? (
         // Under a thread, a hairline sets the new note apart from the written ones.
-        <div className={cn(notes.length > 0 && "border-t border-border pt-2")}>{field}</div>
+        <div className={cn(thread.length > 0 && "border-t border-border pt-2")}>{field}</div>
       ) : (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => onEdit(null)}>
           {t("note.addAnother")}
@@ -188,10 +242,17 @@ export function NoteCard({
             ))}
             <span className="ml-0.5">{t("note.doneHint")}</span>
           </span>
-          {/* Quiet: closing the card any way saves, so Done is one way among several, not a commit. */}
-          <Button variant="ghost" size="sm" onClick={onDone} disabled={isSaving} aria-busy={isSaving}>
-            {t("note.done")}
-          </Button>
+          <div className="flex items-center gap-1">
+            {onFollowUp && (
+              <Button variant="ghost" size="sm" onClick={onFollowUp} disabled={isSaving}>
+                {t("note.followUp")}
+              </Button>
+            )}
+            {/* Quiet: closing the card any way saves, so Done is one way among several, not a commit. */}
+            <Button variant="ghost" size="sm" onClick={onDone} disabled={isSaving} aria-busy={isSaving}>
+              {t("note.done")}
+            </Button>
+          </div>
         </div>
       )}
     </div>

@@ -273,7 +273,11 @@
     "deleteNote": "Eliminar nota",
     "edited": "editada",
     "held": "El libro se eliminó. Consérvalo en este dispositivo para guardar esta nota, o descarta la nota.",
-    "discard": "Descartar nota"
+    "discard": "Descartar nota",
+    "askedAi": "Pregunta a la IA",
+    "deleteExchange": "Eliminar pregunta",
+    "followUp": "Seguir preguntando",
+    "deleteExchangeFailed": "No se pudo eliminar la pregunta"
   },
   "annotation": {
     "delete": "Eliminar"

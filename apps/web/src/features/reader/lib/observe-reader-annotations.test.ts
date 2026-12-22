@@ -74,3 +74,15 @@ test("adopting replaces a row by id and ignores other books and retired sessions
   expect(f.highlights.current.map((item) => item.id)).toEqual(["h"]);
   expect(f.added).toEqual(["a", "a"]);
 });
+
+test("asked passages and annotations repaint one after another, each from what the last drew", async () => {
+  const f = fixture();
+  const asked = { type: "asked" as const, id: "passage:q", cfiRange: "q", text: "q", chapterHref: null };
+  // Both sources change at once: the second repaint starts from the first's result.
+  await Promise.all([f.marks.show([highlight("h", "a")]), f.marks.showAsked([asked])]);
+  expect(f.added).toEqual(["a", "q"]);
+  await f.marks.showAsked([]);
+  expect(f.deleted).toEqual(["q"]);
+  await f.marks.show([highlight("h", "a")]);
+  expect(f.added).toEqual(["a", "q"]);
+});

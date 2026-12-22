@@ -60,9 +60,12 @@ export function questionPlace(question: ChatMessage): QuestionPlace {
   return chapterHref ? { kind: "chapter", chapterHref, quote } : { kind: "unplaced", quote };
 }
 
+/** The key of the note on a passage. */
+export const passageNoteKey = (cfiRange: string) => `passage:${cfiRange}`;
+
 export function placeKey(place: QuestionPlace): string {
   return place.kind === "passage"
-    ? `passage:${place.cfiRange}`
+    ? passageNoteKey(place.cfiRange)
     : place.kind === "chapter"
       ? `chapter:${place.chapterHref}`
       : "unplaced";

@@ -572,6 +572,17 @@ html[data-tauri="true"][data-os="ios"] #root {
 .ra-chat-markdown.ra-chat-thought > :not(:last-child) {
   margin-block-end: 0.625em;
 }
+/* An answer in a passage's note card: the card's sans, a step below its
+   notes, so the reader's own words lead and the answer follows them. */
+.ra-chat-markdown.ra-chat-note {
+  --ra-content-font-family: var(--font-sans);
+  --ra-content-font-size: 0.8125rem;
+  --ra-content-line-height: 1.6;
+  color: var(--color-fg-muted);
+}
+.ra-chat-markdown.ra-chat-note > :not(:last-child) {
+  margin-block-end: 0.625em;
+}
 .ra-chat-markdown > :first-child {
   margin-top: 0;
 }
@@ -585,8 +596,10 @@ html[data-tauri="true"][data-os="ios"] #root {
 }
 /* The reader's highlight on words of a reply: the same washes the book's
    highlights use (HIGHLIGHT_COLORS), on the words only. */
+/* Marked words read at full strength, also inside a muted answer (a note
+   card's): muted text over a mark's tint falls short of legible contrast. */
 .ra-answer-mark {
-  color: inherit;
+  color: var(--color-fg);
   background-color: rgb(250 204 21 / 0.35);
   border-radius: 2px;
   box-decoration-break: clone;

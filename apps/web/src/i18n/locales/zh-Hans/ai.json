@@ -301,7 +301,11 @@
     "deleteNote": "删除笔记",
     "edited": "已编辑",
     "held": "这本书已被移除。在此设备上保留它即可保存这条笔记，也可以舍弃这条笔记。",
-    "discard": "舍弃笔记"
+    "discard": "舍弃笔记",
+    "askedAi": "问过 AI",
+    "deleteExchange": "删除提问",
+    "followUp": "继续追问",
+    "deleteExchangeFailed": "无法删除这条提问"
   },
   "annotation": {
     "delete": "删除"

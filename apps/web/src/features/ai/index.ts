@@ -48,6 +48,14 @@ export {
   type ConversationNote,
   type ConversationNotesObservation,
 } from "./lib/observe-conversation-notes";
-export { exchangeAnswerText, noteMessageIds, type QuestionPlace } from "./lib/conversation-notes";
+export {
+  exchangeAnswerText,
+  noteMessageIds,
+  passageNoteKey,
+  type ConversationExchange,
+  type QuestionPlace,
+} from "./lib/conversation-notes";
+// A passage's note card shows its questions and answers among its notes.
+export { NoteExchange } from "./components/NoteExchange";
 // The Agent page's threads mark their answers as a book's conversation does.
 export { useAnswerMarks } from "./hooks/useAnswerMarks";

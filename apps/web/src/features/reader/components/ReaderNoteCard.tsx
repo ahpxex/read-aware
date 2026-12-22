@@ -1,13 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import { NoteCard, type Highlight, type NoteCardProps } from "@/features/annotations";
+import { NoteCard, type Highlight, type NoteCardExchange, type NoteCardProps } from "@/features/annotations";
+import { NoteExchange } from "@/features/ai";
+import type { PassageQuestions } from "../hooks/usePassageQuestions";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import type { SelectionOverlayRect } from "../lib/selection-overlay";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
 import { ReaderSheet } from "./ReaderSheet";
 
-type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className"> & {
+type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchanges"> & {
+  /** The questions asked about the passage: they join its notes in the card's thread. */
+  questions?: PassageQuestions;
   open: boolean;
   /** The passage's rect in reader-root coordinates; null centers the card. */
   anchorRect: SelectionOverlayRect | null;
@@ -30,8 +34,30 @@ type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className"> & {
  * saves and closes it (a tap on the page is handled by the reader, which owns
  * the book's frames). On a phone it is a sheet from the bottom edge.
  */
-export function ReaderNoteCard({ open, anchorRect, passage, phone, marks, ...card }: ReaderNoteCardProps) {
+const NO_QUESTIONS: PassageQuestions = { exchanges: [], marks: new Map(), remove: () => {} };
+
+export function ReaderNoteCard({
+  open,
+  anchorRect,
+  passage,
+  phone,
+  marks,
+  questions = NO_QUESTIONS,
+  ...rest
+}: ReaderNoteCardProps) {
   const { t } = useTranslation("ai");
+  const { exchanges: asked, marks: answerMarks, remove } = questions;
+  const exchanges = useMemo(
+    (): NoteCardExchange[] =>
+      asked.map((exchange) => ({
+        id: exchange.question.id,
+        askedAt: exchange.question.createdAt,
+        body: <NoteExchange exchange={exchange} marks={answerMarks} />,
+        onDelete: () => remove(exchange),
+      })),
+    [asked, answerMarks, remove],
+  );
+  const card = { ...rest, exchanges };
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect, { prefer: "below" });
   const { onDone } = card;
   // The passage's mark sits above its notes: one card for everything on these words.

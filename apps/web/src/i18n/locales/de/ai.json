@@ -270,7 +270,11 @@
     "deleteNote": "Notiz löschen",
     "edited": "bearbeitet",
     "held": "Das Buch wurde entfernt. Behalte es auf diesem Gerät, um diese Notiz zu speichern, oder verwirf die Notiz.",
-    "discard": "Notiz verwerfen"
+    "discard": "Notiz verwerfen",
+    "askedAi": "KI gefragt",
+    "deleteExchange": "Frage löschen",
+    "followUp": "Nachfragen",
+    "deleteExchangeFailed": "Die Frage konnte nicht gelöscht werden"
   },
   "annotation": {
     "delete": "Löschen"

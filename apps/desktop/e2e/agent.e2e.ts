@@ -236,7 +236,8 @@ describe("the agent, with a model connected", () => {
     await chat.getByRole("button", { name: "Send" }).click();
     await expect(chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." })).toBeVisible();
     await expect(chat.getByRole("button", { name: "1 tool call" })).toBeVisible();
-    await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(0);
+    // The passage stays in the composer: what is asked next follows up on it.
+    await expect(chat.getByRole("button", { name: "Remove passage" })).toBeVisible();
 
     const answered = model.requests.filter(asks).at(-1);
     assert(answered).toBeDefined();
@@ -247,6 +248,49 @@ describe("the agent, with a model connected", () => {
     assert(toolResult(answered as ChatRequest, "read_chapter")).toContain(
       "Grandma Beck, discussing child-rearing philosophy",
     );
+  });
+
+  test("follows up on the passage, keeps the questions in the passage's note card, and marks words of an answer", async () => {
+    const passage = "“If it stinks, change it.”";
+    const followUp = "Whose grandmother was she?";
+    model.respond(turn(isCompanion, followUp), { text: "Kent Beck's grandmother." });
+    const chat = app.getByRole("region", { name: "AI chat" });
+    await chat.getByRole("textbox", { name: "Message" }).fill(followUp);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat.getByRole("paragraph").filter({ hasText: "Kent Beck's grandmother." })).toBeVisible();
+    // The follow-up carried the passage; the transcript quotes it once.
+    assert(lastUserText(model.requests.filter(turn(isCompanion, followUp)).at(-1) as ChatRequest)).toContain(passage);
+    await expect(chat.getByText(passage)).toHaveCount(2); // the first question's quote, and the composer's chip
+    await chat.getByRole("button", { name: "Remove passage" }).click();
+    await expect(chat.getByText(passage)).toHaveCount(1);
+
+    // Words of an answer can be marked, in the chat only.
+    await chat.getByText("Grandma Beck, on child-rearing.").selectText({ text: "child-rearing" });
+    await chat.getByRole("button", { name: "Highlight" }).click();
+    await expect(chat.locator("mark", { hasText: "child-rearing" })).toBeVisible();
+
+    // The passage asked about opens its note card: both questions, with their answers.
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    await bookPage(app)
+      .getByText(/^“If it stinks, change it\.”/)
+      .selectText({ text: passage });
+    const card = app.getByRole("group", { name: "Notes on this passage" });
+    await expect(card.getByText("Who said this?")).toBeVisible();
+    await expect(card.getByText("Grandma Beck, on child-rearing.")).toBeVisible();
+    await expect(card.locator("mark", { hasText: "child-rearing" })).toBeVisible();
+    await expect(card.getByText(followUp)).toBeVisible();
+
+    // Deleting a question there deletes it from the conversation.
+    await card.getByRole("button", { name: "Delete question" }).nth(1).click();
+    await expect(card.getByText(followUp)).toHaveCount(0);
+    await expect(card.getByText("Who said this?")).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(chat.getByText("Who said this?")).toBeVisible();
+    await expect(chat.getByText(followUp)).toHaveCount(0);
+    await expect(chat.getByText("Kent Beck's grandmother.")).toHaveCount(0);
   });
 
   test("keeps the book's conversation with the book", async () => {
@@ -260,6 +304,8 @@ describe("the agent, with a model connected", () => {
     await expect(chat.getByRole("textbox", { name: "Message" })).toBeFocused();
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." })).toBeVisible();
+    // The reader's mark on the answer is the conversation's, and stays with it.
+    await expect(chat.locator("mark", { hasText: "child-rearing" })).toBeVisible();
   });
 
   test("does not bring back a passage already asked about when the book is reopened", async () => {

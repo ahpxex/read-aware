@@ -29,8 +29,9 @@ export function Markdown({
   className,
 }: {
   children: string;
-  /** `thought`: the model's reasoning — smaller, muted, in the interface's sans. */
-  variant?: "reply" | "thought";
+  /** `thought`: the model's reasoning — smaller, muted, in the interface's sans.
+   *  `note`: an answer in a passage's note card, in the card's sans. */
+  variant?: "reply" | "thought" | "note";
   /**
    * The text is complete (a saved reply): it renders in one pass rather than
    * block by block as a stream does, so a mark can cross its paragraphs.
@@ -63,7 +64,12 @@ export function Markdown({
       // reply (MarkdownLink). Retrieved images use source-backed reference
       // cards; prose must not invent remote image requests (even mid-stream).
       components={components}
-      className={cn(MARKDOWN_REPLY_CLASS, variant === "thought" && "ra-chat-thought", className)}
+      className={cn(
+        MARKDOWN_REPLY_CLASS,
+        variant === "thought" && "ra-chat-thought",
+        variant === "note" && "ra-chat-note",
+        className,
+      )}
     >
       {children}
     </Streamdown>

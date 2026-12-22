@@ -281,7 +281,13 @@
     },
     "attachImage": "添加图片",
     "removeImage": "移除图片",
-    "localImageUnavailable": "图片已不在这台设备的缓存中。"
+    "localImageUnavailable": "图片已不在这台设备的缓存中。",
+    "markAnswer": "高亮",
+    "unmarkAnswer": "取消高亮",
+    "markFailed": "无法高亮",
+    "unmarkFailed": "无法取消高亮",
+    "marksLoadFailed": "无法读取回答里的高亮。",
+    "placeholderFollowUp": "继续追问这段文字…"
   },
   "note": {
     "bodyLabel": "你的笔记",

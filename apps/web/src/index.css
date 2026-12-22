@@ -583,6 +583,25 @@ html[data-tauri="true"][data-os="ios"] #root {
   text-underline-offset: 2px;
   cursor: pointer;
 }
+/* The reader's highlight on words of a reply: the same washes the book's
+   highlights use (HIGHLIGHT_COLORS), on the words only. */
+.ra-answer-mark {
+  color: inherit;
+  background-color: rgb(250 204 21 / 0.35);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+.ra-answer-mark[data-color="green"] {
+  background-color: rgb(74 222 128 / 0.3);
+}
+.ra-answer-mark[data-color="blue"] {
+  background-color: rgb(96 165 250 / 0.3);
+}
+.ra-answer-mark[data-color="pink"] {
+  background-color: rgb(251 113 133 / 0.3);
+}
 
 /* Re-enable text selection in the chat transcript — the app chrome is globally
    non-selectable, and WebKit honors -webkit-user-select, so set both prefixes

@@ -284,7 +284,13 @@
     },
     "attachImage": "Attach image",
     "removeImage": "Remove image",
-    "localImageUnavailable": "Image is no longer cached on this device."
+    "localImageUnavailable": "Image is no longer cached on this device.",
+    "markAnswer": "Highlight",
+    "unmarkAnswer": "Remove highlight",
+    "markFailed": "Couldn’t highlight this",
+    "unmarkFailed": "Couldn’t remove the highlight",
+    "marksLoadFailed": "Your highlights in these replies couldn’t be loaded.",
+    "placeholderFollowUp": "Follow up on this passage…"
   },
   "note": {
     "bodyLabel": "Your note",

@@ -32,6 +32,8 @@ const original = getChatTransport();
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
+  // The reader's marks on replies are read with every conversation shown; none here.
+  app.native.answer("ai_chat_marks", []);
   // jsdom lays nothing out and has no element scrolling; the transcript's
   // scroll policy is covered by its own hook tests and stories.
   app.window.HTMLElement.prototype.scrollTo = () => {};

@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Streamdown, type PluginConfig } from "streamdown";
 import { cjk } from "@streamdown/cjk";
 import { cn } from "@read-aware/ui/cn";
 import { MARKDOWN_REPLY_CLASS, replyRehypePlugins } from "../lib/markdown-fragment";
+import { rehypeAnswerMarks, type DrawnAnswerMark } from "../lib/answer-mark-anchor";
 import { MarkdownLink } from "./MarkdownLink";
 
 const components = {
@@ -22,20 +24,35 @@ const plugins: PluginConfig = { cjk };
 export function Markdown({
   children,
   variant = "reply",
+  settled = false,
+  marks,
   className,
 }: {
   children: string;
   /** `thought`: the model's reasoning — smaller, muted, in the interface's sans. */
   variant?: "reply" | "thought";
+  /**
+   * The text is complete (a saved reply): it renders in one pass rather than
+   * block by block as a stream does, so a mark can cross its paragraphs.
+   */
+  settled?: boolean;
+  /** The reader's marks on this reply, drawn where their words are found. */
+  marks?: readonly DrawnAnswerMark[];
   className?: string;
 }) {
+  const rehypePlugins = useMemo(
+    () => (marks?.length ? [...replyRehypePlugins, [rehypeAnswerMarks, { marks }]] : replyRehypePlugins),
+    [marks],
+  );
   return (
     <Streamdown
+      mode={settled ? "static" : "streaming"}
       controls={false}
       lineNumbers={false}
       plugins={plugins}
-      // Model-written HTML ids and names stay clobber-prefixed (markdown-fragment).
-      rehypePlugins={replyRehypePlugins}
+      // Model-written HTML ids and names stay clobber-prefixed (markdown-fragment);
+      // marks are drawn after sanitizing, which would otherwise drop them.
+      rehypePlugins={rehypePlugins as typeof replyRehypePlugins}
       // Links confirm before leaving the app and footnotes jump within the
       // reply (MarkdownLink). Retrieved images use source-backed reference
       // cards; prose must not invent remote image requests (even mid-stream).

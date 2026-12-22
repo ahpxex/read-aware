@@ -20,6 +20,8 @@ const original = getChatTransport();
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
+  // The reader's marks on replies are read with every conversation shown; none here.
+  app.native.answer("ai_chat_marks", []);
   app.window.HTMLElement.prototype.scrollTo = () => {};
   getDefaultStore().set(askAiRequestAtom, null);
   getDefaultStore().set(askAiAdoptedIdAtom, null);

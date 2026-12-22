@@ -253,7 +253,13 @@
     },
     "error": {
       "generic": "Algo salió mal al obtener una respuesta."
-    }
+    },
+    "markAnswer": "Resaltar",
+    "unmarkAnswer": "Quitar el resaltado",
+    "markFailed": "No se pudo resaltar",
+    "unmarkFailed": "No se pudo quitar el resaltado",
+    "marksLoadFailed": "No se pudieron cargar tus resaltados en estas respuestas.",
+    "placeholderFollowUp": "Seguir preguntando sobre este pasaje…"
   },
   "note": {
     "bodyLabel": "Tu nota",

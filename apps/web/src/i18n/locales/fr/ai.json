@@ -253,7 +253,13 @@
     },
     "error": {
       "generic": "Une erreur s’est produite lors de l’obtention d’une réponse."
-    }
+    },
+    "markAnswer": "Surligner",
+    "unmarkAnswer": "Retirer le surlignage",
+    "markFailed": "Impossible de surligner ce passage",
+    "unmarkFailed": "Impossible de retirer le surlignage",
+    "marksLoadFailed": "Impossible de charger vos surlignages dans ces réponses.",
+    "placeholderFollowUp": "Poursuivre sur ce passage…"
   },
   "note": {
     "bodyLabel": "Votre note",

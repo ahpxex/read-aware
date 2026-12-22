@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAnswerMarks } from "../hooks/useAnswerMarks";
 import { useBookConversation } from "../hooks/useBookConversation";
 import type { ChatReadingCursor } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
+import { withComposerPassage } from "../lib/composer-draft";
 import { updateComposerDraftAtom } from "../state/composer-drafts";
 import { ChatComposer, type ChatComposerHandle } from "./ChatComposer";
 import { ChatTranscript } from "./ChatTranscript";
@@ -46,6 +48,7 @@ export function ChatPanel({
   readingCursor?: ChatReadingCursor | null;
 }) {
   const conversation = useBookConversation(bookId, bookTitle, "book", readingCursor);
+  const answerMarks = useAnswerMarks(bookId);
   useReadingAiSurface(bookId, conversation);
   const askAiRequest = useAtomValue(askAiRequestAtom);
   const store = useStore();
@@ -80,7 +83,7 @@ export function ChatPanel({
       store.set(askAiAdoptedIdAtom, askAiRequest.id);
       adoptedHereRef.current = askAiRequest.id;
       const passage = askAiRequest.attachment ?? null;
-      updateDraft({ kind: "book", id: bookId }, (draft) => ({ ...draft, passage }));
+      updateDraft({ kind: "book", id: bookId }, (draft) => withComposerPassage(draft, passage));
     }
     // Only the panel that took the passage up focuses for it (again when a
     // development double run of this effect cancelled the first frame).
@@ -107,6 +110,11 @@ export function ChatPanel({
           status={conversation.status}
           onRetry={conversation.retry}
           onEdit={conversation.edit}
+          marks={answerMarks.byMessage}
+          onMark={answerMarks.mark}
+          onUnmark={answerMarks.unmark}
+          marksFailure={answerMarks.loadFailure}
+          onRetryMarks={answerMarks.retryLoad}
         />
       ) : (
         <div className="min-h-0 flex-1" />

@@ -1,21 +1,22 @@
 import { useCallback, useMemo } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import type { ConversationTarget } from "@read-aware/core";
-import { composerDraftKey, EMPTY_COMPOSER_DRAFT, type ComposerDraft } from "../lib/composer-draft";
 import {
-  adoptComposerDraftAtom,
-  composerDraftsAtom,
-  discardComposerDraftAtom,
-  updateComposerDraftAtom,
-} from "../state/composer-drafts";
+  composerDraftKey,
+  EMPTY_COMPOSER_DRAFT,
+  sentComposerDraft,
+  withComposerPassage,
+  type ComposerDraft,
+} from "../lib/composer-draft";
+import { adoptComposerDraftAtom, composerDraftsAtom, updateComposerDraftAtom } from "../state/composer-drafts";
 
 export type ComposerDraftControls = {
   draft: ComposerDraft;
   setText: (text: string) => void;
   removePassage: () => void;
   removeImage: (index: number) => void;
-  /** Empty this conversation's draft, and only this one's. */
-  clear: () => void;
+  /** The draft was sent: its words and images go, its passage stays for follow-ups. */
+  sent: () => void;
   /** Put `text` in an empty draft; false when the reader has typed something already. */
   adopt: (text: string) => boolean;
 };
@@ -35,7 +36,6 @@ export function useComposerDraft(target: ConversationTarget): ComposerDraftContr
   );
   const draft = useAtomValue(draftAtom);
   const update = useSetAtom(updateComposerDraftAtom);
-  const discard = useSetAtom(discardComposerDraftAtom);
   const adoptInto = useSetAtom(adoptComposerDraftAtom);
 
   const setText = useCallback(
@@ -43,7 +43,7 @@ export function useComposerDraft(target: ConversationTarget): ComposerDraftContr
     [update, kind, id],
   );
   const removePassage = useCallback(
-    () => update({ kind, id }, (current) => ({ ...current, passage: null })),
+    () => update({ kind, id }, (current) => withComposerPassage(current, null)),
     [update, kind, id],
   );
   const removeImage = useCallback(
@@ -51,8 +51,8 @@ export function useComposerDraft(target: ConversationTarget): ComposerDraftContr
       update({ kind, id }, (current) => ({ ...current, images: current.images.filter((_, i) => i !== index) })),
     [update, kind, id],
   );
-  const clear = useCallback(() => discard({ kind, id }), [discard, kind, id]);
+  const sent = useCallback(() => update({ kind, id }, sentComposerDraft), [update, kind, id]);
   const adopt = useCallback((text: string) => adoptInto({ kind, id }, text), [adoptInto, kind, id]);
 
-  return { draft, setText, removePassage, removeImage, clear, adopt };
+  return { draft, setText, removePassage, removeImage, sent, adopt };
 }

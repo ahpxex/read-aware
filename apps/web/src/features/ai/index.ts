@@ -38,3 +38,16 @@ export { activeGlobalThreadAtom } from "./state/global-thread";
 export { newGlobalThreadId } from "./lib/conversation-store";
 // Deleting a thread drops the unsent draft its composer kept.
 export { discardComposerDraftAtom } from "./state/composer-drafts";
+
+// A book's conversation reads as notes on the book: the reader's notes show
+// its questions where they were asked, and the reader's marks on its answers.
+export {
+  conversationNoteCommands,
+  observeConversationNotes,
+  type AnswerMark,
+  type ConversationNote,
+  type ConversationNotesObservation,
+} from "./lib/observe-conversation-notes";
+export { exchangeAnswerText, noteMessageIds, type QuestionPlace } from "./lib/conversation-notes";
+// The Agent page's threads mark their answers as a book's conversation does.
+export { useAnswerMarks } from "./hooks/useAnswerMarks";

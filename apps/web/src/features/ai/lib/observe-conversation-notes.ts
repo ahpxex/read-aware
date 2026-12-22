@@ -1,5 +1,8 @@
 import { AppError } from "@read-aware/core";
-import { conversationNotes, type ConversationNote } from "../features/ai/lib/conversation-notes";
+import { conversationCommands } from "@/domain/conversation-control";
+import { observeConversationInvalidation } from "@/domain/projection-invalidation";
+import type { DomainActor } from "@/platform/domain-actor";
+import { conversationNotes, type ConversationNote } from "./conversation-notes";
 import {
   loadAnswerMarks,
   loadBookConversations,
@@ -7,14 +10,11 @@ import {
   unmarkAnswer,
   type AnswerMark,
   type AnswerMarkInput,
-} from "../features/ai/lib/conversation-store";
-import type { DomainActor } from "../platform/domain-actor";
-import { conversationCommands } from "./conversation-control";
-import { observeConversationInvalidation } from "./projection-invalidation";
+} from "./conversation-store";
 
 /**
  * Book conversations read as notes on their books (see
- * `features/ai/lib/conversation-notes.ts`), and the reader's marks on the
+ * `conversation-notes.ts`), and the reader's marks on the
  * answers. Reads follow every change to the conversations — a turn saved, a
  * sync merge, an exchange deleted — and a failed read is reported as such,
  * never as no notes.

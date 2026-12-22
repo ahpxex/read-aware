@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef } from "react";
 import { useAtomValue } from "jotai";
+import { useAnswerMarks } from "@/features/ai";
 import { ChatComposer, type ChatComposerHandle } from "@/features/ai/components/ChatComposer";
 import { ChatTranscript } from "@/features/ai/components/ChatTranscript";
 import { useGlobalConversation } from "@/features/ai/hooks/useGlobalConversation";
@@ -23,6 +24,7 @@ import { ThreadsPalette } from "./ThreadsPalette";
 export function AgentWorkspace() {
   const activeThreadId = useAtomValue(activeGlobalThreadAtom);
   const conversation = useGlobalConversation(activeThreadId);
+  const answerMarks = useAnswerMarks(activeThreadId);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const turnRequests = useConversationTurnRequests({ kind: "global", id: activeThreadId }, conversation, composerRef);
   const bindings = useAtomValue(shortcutBindingsAtom);
@@ -55,6 +57,11 @@ export function AgentWorkspace() {
         status={conversation.status}
         onRetry={conversation.retry}
         onEdit={conversation.edit}
+        marks={answerMarks.byMessage}
+        onMark={answerMarks.mark}
+        onUnmark={answerMarks.unmark}
+        marksFailure={answerMarks.loadFailure}
+        onRetryMarks={answerMarks.retryLoad}
         emptyState={
           <AgentWelcome
             greeting={welcome.greeting}

@@ -5,7 +5,7 @@ import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import type { ConversationTarget } from "@read-aware/core";
 import type { ChatAttachment } from "../lib/chat-types";
-import { composerDraftAttachments } from "../lib/composer-draft";
+import { composerDraftAttachments, composerDraftSends } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
 import { useComposerDraft } from "../hooks/useComposerDraft";
@@ -34,7 +34,9 @@ const MAX_HEIGHT = 160;
 /**
  * The message input: an auto-growing textarea, the pending passage chip, and a
  * send/stop control. Enter sends; Shift+Enter inserts a newline. A turn can be
- * sent with just an attached passage and no typed text.
+ * sent with just an attached passage and no typed text. The passage chip stays
+ * after sending: what is asked next follows up on the same passage, until the
+ * reader removes it or picks another.
  *
  * What it holds is the target conversation's draft (`useComposerDraft`), not
  * its own state: moving to another thread or book shows that conversation's
@@ -45,7 +47,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   ref,
 ) {
   const { t } = useTranslation("ai");
-  const { draft, setText, removePassage, removeImage, clear, adopt } = useComposerDraft(target);
+  const { draft, setText, removePassage, removeImage, sent, adopt } = useComposerDraft(target);
   const imageInput = useChatImages(target);
   const fileRef = useRef<HTMLInputElement>(null);
   const value = draft.text;
@@ -72,16 +74,12 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
 
   useTextareaAutoGrow(textareaRef, value, MAX_HEIGHT);
 
-  const canSend =
-    (value.trim().length > 0 || !!draft.passage || draft.images.length > 0) &&
-    !isStreaming &&
-    !disabled &&
-    !imageInput.loading;
+  const canSend = composerDraftSends(draft) && !isStreaming && !disabled && !imageInput.loading;
 
   function submit() {
     if (!canSend) return;
     if (onSend(value, composerDraftAttachments(draft)) === false) return;
-    clear();
+    sent();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -161,7 +159,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             aria-label={t("chat.messageLabel")}
             placeholder={
               draft.passage
-                ? t("chat.placeholderWithPassage")
+                ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
                 : t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
             }
             // Sized with the transcript: what you type should read the same

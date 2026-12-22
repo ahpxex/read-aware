@@ -1,10 +1,14 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, InlineError, ScrollArea, Spinner } from "@read-aware/ui";
 import { useTranslation, type ErrorDescription } from "@/i18n";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
-import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
+import { useAnswerMarkSelection } from "../hooks/useAnswerMarkSelection";
+import type { AnswerSelection } from "../lib/answer-mark-selection";
+import type { ChatAssistantPart, ChatMessage, ChatSelectionAttachment } from "../lib/chat-types";
+import type { AnswerMark } from "../lib/conversation-store";
+import { AnswerMarkMenu } from "./AnswerMarkMenu";
 import { ChatActivityStatus } from "./ChatActivityStatus";
 import { ChatMessageItem } from "./ChatMessageItem";
 
@@ -30,7 +34,31 @@ type ChatTranscriptProps = {
   /** What an empty conversation shows in place of the default prompt (the
    *  Agent page's welcome). */
   emptyState?: ReactNode;
+  /** The reader's marks on the replies, by message; marking is offered with `onMark`. */
+  marks?: ReadonlyMap<string, readonly AnswerMark[]>;
+  onMark?: (selection: AnswerSelection) => void;
+  onUnmark?: (target: { markId: string; messageId: string }) => void;
+  /** The marks could not be read: the replies show without them, and say so. */
+  marksFailure?: ErrorDescription | null;
+  onRetryMarks?: () => void;
 };
+
+const passageOf = (message: ChatMessage) =>
+  message.attachments?.find((item): item is ChatSelectionAttachment => item.kind === "selection");
+
+/** Questions that ask about the same passage as the question before them (the composer kept it). */
+function continuedPassages(messages: readonly ChatMessage[]): Set<string> {
+  const continued = new Set<string>();
+  let previous: ChatSelectionAttachment | undefined;
+  for (const message of messages) {
+    if (message.role !== "user") continue;
+    const passage = passageOf(message);
+    if (passage && previous && passage.text === previous.text && passage.cfiRange === previous.cfiRange)
+      continued.add(message.id);
+    previous = passage;
+  }
+  return continued;
+}
 
 /**
  * The quiet activity row shown while the model is between visible outputs and
@@ -69,6 +97,11 @@ export function ChatTranscript({
   onRetry,
   onEdit,
   emptyState,
+  marks,
+  onMark,
+  onUnmark,
+  marksFailure = null,
+  onRetryMarks,
 }: ChatTranscriptProps) {
   const { t } = useTranslation(["ai", "common"]);
   // Everything below renders the paced reply: prose revealed evenly rather
@@ -85,6 +118,11 @@ export function ChatTranscript({
     isStreaming,
     isLoading,
   });
+  const markTarget = useAnswerMarkSelection(
+    contentRef,
+    !!onMark && !!onUnmark && !isLoading && !loadFailure && messages.length > 0,
+  );
+  const continued = useMemo(() => continuedPassages(messages), [messages]);
 
   if (loadFailure) {
     return (
@@ -165,6 +203,8 @@ export function ChatTranscript({
       latest={!isStreaming && message.id === lastMessageId}
       onRetry={retryFor(message)}
       onEdit={editFor(message)}
+      marks={marks?.get(message.id)}
+      continuesPassage={continued.has(message.id)}
     />
   );
 
@@ -199,7 +239,19 @@ export function ChatTranscript({
           max-w-2xl caps line length for readability on wide surfaces (the
           Context page); the ScrollArea stays full-width so the scrollbar sits
           at the surface edge. In the reader panel the cap is a no-op. */}
-      <div ref={contentRef} className="ra-chat-selectable mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4">
+      <div
+        ref={contentRef}
+        className="ra-chat-selectable relative mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4"
+      >
+        {marksFailure && (
+          <InlineError
+            compact
+            onRetry={marksFailure.retryable ? onRetryMarks : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {t("ai:chat.marksLoadFailed")}
+          </InlineError>
+        )}
         {settledMessages.map(itemFor)}
 
         {liveTurnIndex >= 0 ? (
@@ -225,6 +277,24 @@ export function ChatTranscript({
           >
             {saveFailure.body}
           </InlineError>
+        )}
+        {onMark && onUnmark && (
+          <AnswerMarkMenu
+            target={markTarget.target}
+            onMark={() => {
+              const target = markTarget.target;
+              if (target?.kind !== "selection") return;
+              onMark(target.selection);
+              contentRef.current?.ownerDocument.getSelection()?.removeAllRanges();
+              markTarget.dismiss();
+            }}
+            onUnmark={() => {
+              const target = markTarget.target;
+              if (target?.kind !== "mark") return;
+              onUnmark({ markId: target.markId, messageId: target.messageId });
+              markTarget.dismiss();
+            }}
+          />
         )}
       </div>
     </ScrollArea>

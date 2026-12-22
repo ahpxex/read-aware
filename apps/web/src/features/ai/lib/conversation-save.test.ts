@@ -181,7 +181,10 @@ test("messages removed beside the chat leave as events, and a stale view's save 
 
 test("a mark on an answer is its own event, its context bounded to what the store keeps", async () => {
   const h = host();
-  h.native.answer("commit_events", async (args: any) => ({ appended: args.events.length, applied: args.events.length }));
+  h.native.answer("commit_events", async (args: any) => ({
+    appended: args.events.length,
+    applied: args.events.length,
+  }));
   const mark = await markAnswer({
     conversationId: "book-marks",
     messageId: "a1",
@@ -204,7 +207,8 @@ test("a mark on an answer is its own event, its context bounded to what the stor
     start: 76,
     color: "green",
   });
-  expect([...mark.prefix]).toHaveLength(ANSWER_MARK_CONTEXT_CHARS);
+  // Code points, as the store counts them.
+  expect(Array.from(mark.prefix)).toHaveLength(ANSWER_MARK_CONTEXT_CHARS);
   expect(mark.prefix.endsWith("marks ")).toBe(true);
   expect(mark.suffix.startsWith(" of the woods")).toBe(true);
 
@@ -215,6 +219,14 @@ test("a mark on an answer is its own event, its context bounded to what the stor
     payload: { markId: mark.id, conversationId: "book-marks", messageId: "a1" },
   });
   await expect(
-    markAnswer({ conversationId: "book-marks", messageId: "a1", quote: "  ", prefix: "", suffix: "", start: 0, color: "yellow" }),
+    markAnswer({
+      conversationId: "book-marks",
+      messageId: "a1",
+      quote: "  ",
+      prefix: "",
+      suffix: "",
+      start: 0,
+      color: "yellow",
+    }),
   ).rejects.toMatchObject({ code: "ui/invalid-target" });
 });

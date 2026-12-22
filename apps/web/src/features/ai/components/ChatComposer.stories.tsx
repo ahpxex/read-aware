@@ -23,10 +23,10 @@ const LONG_PASSAGE: ChatSelectionAttachment = {
   chapterHref: "chapter-2.xhtml",
 };
 
-/** The book's conversation with `passage` already pending in its draft. */
-function withPassage(passage: ChatSelectionAttachment) {
+/** The book's conversation with `passage` already pending in its draft (`asked` once sent). */
+function withPassage(passage: ChatSelectionAttachment, passageAsked = false) {
   return withAtoms(
-    seed(composerDraftsAtom, new Map([[composerDraftKey(TARGET), { ...EMPTY_COMPOSER_DRAFT, passage }]])),
+    seed(composerDraftsAtom, new Map([[composerDraftKey(TARGET), { ...EMPTY_COMPOSER_DRAFT, passage, passageAsked }]])),
   );
 }
 
@@ -81,4 +81,12 @@ export const WithPendingAttachment: Story = {
  */
 export const WithLongAttachment: Story = {
   decorators: [withPassage(LONG_PASSAGE)],
+};
+
+/**
+ * After asking about a passage: the chip stays so the next question follows up
+ * on the same passage, and sending waits for words of its own.
+ */
+export const FollowingUpOnPassage: Story = {
+  decorators: [withPassage(PASSAGE, true)],
 };

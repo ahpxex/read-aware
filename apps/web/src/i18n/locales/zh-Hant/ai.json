@@ -281,7 +281,13 @@
     },
     "attachImage": "加入圖片",
     "removeImage": "移除圖片",
-    "localImageUnavailable": "圖片已不在這台裝置的快取中。"
+    "localImageUnavailable": "圖片已不在這台裝置的快取中。",
+    "markAnswer": "螢光標示",
+    "unmarkAnswer": "取消螢光標示",
+    "markFailed": "無法標示",
+    "unmarkFailed": "無法取消標示",
+    "marksLoadFailed": "無法讀取回答中的螢光標示。",
+    "placeholderFollowUp": "繼續追問這段文字…"
   },
   "note": {
     "bodyLabel": "你的筆記",

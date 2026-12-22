@@ -268,6 +268,77 @@ export const LegacyContentOnly: Story = {
   },
 };
 
+const markedPassage = {
+  kind: "selection" as const,
+  text: "You do not rise to the level of your goals. You fall to the level of your systems.",
+  cfiRange: "epubcfi(/6/8!/4/2/16,/1:0,/1:83)",
+  chapterHref: "chapter-1.xhtml",
+};
+
+/**
+ * The reader's marks on a reply, and a follow-up on the same passage: the
+ * marked words wear the mark's color (pressing one offers to remove it,
+ * selecting other words offers to mark them), and the second question does
+ * not quote the passage again.
+ */
+export const MarkedReplies: Story = {
+  args: {
+    messages: [
+      { id: "u1", role: "user", content: "What does he mean here?", attachments: [markedPassage], createdAt: askedAt },
+      {
+        id: "a1",
+        role: "assistant",
+        content:
+          "Goals set the direction, but **systems** decide the outcome: the daily processes you repeat are what you actually fall back on under pressure.",
+        createdAt: askedAt,
+      },
+      { id: "u2", role: "user", content: "Is that true for teams too?", attachments: [markedPassage], createdAt: askedAt },
+      {
+        id: "a2",
+        role: "assistant",
+        content: "Yes. A team's rituals and review habits outlast any one quarter's targets.",
+        createdAt: askedAt,
+      },
+    ],
+    marks: new Map([
+      [
+        "a1",
+        [
+          {
+            id: "m1",
+            conversationId: "atomic-habits",
+            messageId: "a1",
+            quote: "the daily processes you repeat",
+            prefix: "systems decide the outcome: ",
+            suffix: " are what you actually fall back on",
+            start: 60,
+            color: "yellow" as const,
+            createdAt: askedAt,
+          },
+        ],
+      ],
+      [
+        "a2",
+        [
+          {
+            id: "m2",
+            conversationId: "atomic-habits",
+            messageId: "a2",
+            quote: "rituals and review habits",
+            prefix: "Yes. A team's ",
+            suffix: " outlast any one quarter's targets.",
+            start: 14,
+            color: "green" as const,
+            createdAt: askedAt,
+          },
+        ],
+      ],
+    ]),
+    onMark: () => {},
+    onUnmark: () => {},
+  },
+};
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**

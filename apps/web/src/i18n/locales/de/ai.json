@@ -250,7 +250,13 @@
     },
     "error": {
       "generic": "Beim Abrufen einer Antwort ist etwas schiefgelaufen."
-    }
+    },
+    "markAnswer": "Markieren",
+    "unmarkAnswer": "Markierung entfernen",
+    "markFailed": "Markieren fehlgeschlagen",
+    "unmarkFailed": "Markierung konnte nicht entfernt werden",
+    "marksLoadFailed": "Deine Markierungen in diesen Antworten konnten nicht geladen werden.",
+    "placeholderFollowUp": "Weiter zu dieser Passage fragen…"
   },
   "note": {
     "bodyLabel": "Deine Notiz",

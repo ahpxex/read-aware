@@ -83,6 +83,7 @@ beforeEach(async () => {
   committed = [];
   app.native
     .answer("ai_chat_load", ({ conversationId }: { conversationId: string }) => transcript(conversationId))
+    .answer("ai_chat_marks", [])
     .answer("ai_chat_commit", (args: Commit) => {
       committed.push(...args.events);
       return { appended: args.events.length, applied: args.events.length };

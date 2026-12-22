@@ -1,5 +1,7 @@
 import { memo, useState } from "react";
 import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
+import type { AnswerMark } from "../lib/conversation-store";
+import { ANSWER_MESSAGE_ATTR, ANSWER_PROSE_ATTR } from "../lib/answer-mark-selection";
 import { groupChatActivity } from "../lib/chat-activity";
 import { AttachmentChip } from "./AttachmentChip";
 import { ChatImageAttachment } from "./ChatImageAttachment";
@@ -22,6 +24,10 @@ import { ReferenceStack } from "./references/ReferenceStack";
  * row on screen; earlier rows appear on hover. A failed turn shows an
  * always-visible error row instead of regenerate, with its retry inline.
  *
+ * A saved reply's prose shows the reader's `marks` on it, and its element
+ * says which message it is and which blocks are prose, so a selection there
+ * can be marked (`answer-mark-selection`).
+ *
  * Memoized: while a reply streams the transcript re-renders every frame, and
  * settled turns (stable message objects) need not re-render with it.
  */
@@ -32,6 +38,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   latest = false,
   onRetry,
   onEdit,
+  marks,
+  continuesPassage = false,
 }: {
   message: ChatMessage;
   streaming?: boolean;
@@ -41,10 +49,24 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   onRetry?: () => void;
   /** Answer this question afresh with new text; returns false when refused. */
   onEdit?: (messageId: string, text: string) => boolean;
+  /** The reader's marks on this reply. */
+  marks?: readonly AnswerMark[];
+  /** A question about the passage the question before it asked about: its quote is not repeated. */
+  continuesPassage?: boolean;
 }) {
   if (message.role === "user") {
-    return <UserMessage message={message} latest={latest} onRetry={onRetry} onEdit={onEdit} />;
+    return (
+      <UserMessage
+        message={message}
+        latest={latest}
+        onRetry={onRetry}
+        onEdit={onEdit}
+        continuesPassage={continuesPassage}
+      />
+    );
   }
+  // Only a saved reply is marked: a streaming one is still being written.
+  const markable = !streaming && !!message.id;
 
   // Messages persisted before parts existed carry only `content`; a failed
   // turn that produced nothing carries neither (the error row is its body).
@@ -59,7 +81,10 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const visibleParts = groupChatActivity(rawParts, { dedupeThought: !streaming });
 
   return (
-    <div className="group/message flex max-w-full flex-col gap-2">
+    <div
+      className="group/message flex max-w-full flex-col gap-2"
+      {...(markable ? { [ANSWER_MESSAGE_ATTR]: message.id } : {})}
+    >
       {visibleParts.map((part, index) => {
         if (part.type === "activity") {
           return (
@@ -79,8 +104,10 @@ export const ChatMessageItem = memo(function ChatMessageItem({
           return <ChatInteractionPrompt key={part.id} part={part} />;
         }
         return (
-          <div key={index} className="max-w-full">
-            <Markdown>{part.text}</Markdown>
+          <div key={index} className="max-w-full" {...(markable ? { [ANSWER_PROSE_ATTR]: "" } : {})}>
+            <Markdown settled={markable} marks={markable ? marks : undefined}>
+              {part.text}
+            </Markdown>
             {streaming && part === lastPart && <span className="ra-chat-caret" aria-hidden="true" />}
           </div>
         );
@@ -108,11 +135,13 @@ function UserMessage({
   latest,
   onRetry,
   onEdit,
+  continuesPassage,
 }: {
   message: ChatMessage;
   latest: boolean;
   onRetry?: () => void;
   onEdit?: (messageId: string, text: string) => boolean;
+  continuesPassage: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   if (editing && !onEdit) setEditing(false);
@@ -124,7 +153,7 @@ function UserMessage({
       {message.attachments?.map((attachment, i) =>
         attachment.kind === "image" ? (
           <ChatImageAttachment key={i} attachment={attachment} />
-        ) : (
+        ) : continuesPassage ? null : (
           <AttachmentChip key={i} attachment={attachment} className="max-w-[90%]" />
         ),
       )}

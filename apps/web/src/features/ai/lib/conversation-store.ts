@@ -300,7 +300,11 @@ export async function removeConversationMessages(
     const kept = (memoryStore.get(conversationId) ?? []).filter((message) => !removed.has(message.id));
     memoryStore.set(conversationId, kept);
     const marks = memoryMarks.get(conversationId);
-    if (marks) memoryMarks.set(conversationId, marks.filter((mark) => !removed.has(mark.messageId)));
+    if (marks)
+      memoryMarks.set(
+        conversationId,
+        marks.filter((mark) => !removed.has(mark.messageId)),
+      );
     return;
   }
   return runDomainWrite(async () => {
@@ -312,7 +316,8 @@ export async function removeConversationMessages(
     const drafts = (await conversationEventDrafts(conversationId, kept)).map((draft) => ({ ...draft, origin }));
     const { presentation, errorStubs } = presentationRows(conversationId, kept);
     await commitDomainEventBatch(drafts, {
-      dispatch: (events) => invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
+      dispatch: (events) =>
+        invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
     });
     wrote(conversationId, new Set(eventable(kept).map((message) => message.id)));
     for (const id of removed) retired.add(id);
@@ -508,9 +513,7 @@ export async function loadBookConversations(bookId?: string): Promise<BookConver
       const saved = list.filter((message) => !message.error).map(({ parts: _parts, ...message }) => message);
       if (saved.length) messages.set(id, saved);
     }
-    const marks = [...memoryMarks.entries()]
-      .filter(([id]) => messages.has(id))
-      .flatMap(([, list]) => list);
+    const marks = [...memoryMarks.entries()].filter(([id]) => messages.has(id)).flatMap(([, list]) => list);
     return { messages, marks };
   }
   const read = await invoke<{ messages: AiMessageRow[]; marks: AnswerMark[] }>("ai_chat_book_threads", {

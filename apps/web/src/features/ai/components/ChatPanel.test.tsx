@@ -20,6 +20,8 @@ const original = getChatTransport();
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
+  // The reader's marks on replies are read with every conversation shown; none here.
+  app.native.answer("ai_chat_marks", []);
   app.window.HTMLElement.prototype.scrollTo = () => {};
   getDefaultStore().set(askAiRequestAtom, null);
   getDefaultStore().set(askAiAdoptedIdAtom, null);
@@ -150,7 +152,7 @@ test("each book's chat keeps its own unsent question and passage when the reader
   expect((await composer()).value).toBe("What is the spice");
 });
 
-test("sending from a book's chat clears that book's draft and passage only", async () => {
+test("sending from a book's chat clears that book's draft only, and keeps its passage for a follow-up", async () => {
   const requests = model(() => "A cabin.");
   app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
   const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
@@ -171,8 +173,9 @@ test("sending from a book's chat clears that book's draft and passage only", asy
   expect(await app.screen.findByText("A cabin.")).toBeDefined();
   expect(requests[0]!.message.attachments).toMatchObject([{ kind: "selection", text: "I went to the woods" }]);
   expect((await composer()).value).toBe("");
-  // The passage went with the message: the composer no longer holds it.
-  expect(app.screen.queryByRole("button", { name: "Remove passage" })).toBeNull();
+  // The passage went with the message and stays: what is asked next follows up on it.
+  expect(app.screen.getByRole("button", { name: "Remove passage" })).toBeDefined();
+  expect((await composer()).placeholder).toBe("Follow up on this passage…");
 
   await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
   expect((await composer()).value).toBe("What is the spice");

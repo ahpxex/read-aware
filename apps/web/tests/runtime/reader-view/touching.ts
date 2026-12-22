@@ -41,7 +41,7 @@ async function clickMark(reader: Reader) {
   await until(() => assert(markMenu(reader), "No mark's menu opened"));
 }
 
-const tapZones = async (settings: Partial<PageTurnSettings>, test: () => Promise<void>) => {
+export const tapZones = async (settings: Partial<PageTurnSettings>, test: () => Promise<void>) => {
   const store = getDefaultStore();
   const before = getPageTurnSettings();
   store.set(pageTurnSettingsAtom, { ...before, ...settings });

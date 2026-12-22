@@ -1,6 +1,7 @@
 import type { NativeShell } from "@tests/helpers/native-shell";
 import { completionTests } from "./completion";
 import { openingTests } from "./opening";
+import { pageTests } from "./pages";
 import { clickTests, markTests, selectionTests } from "./touching";
 import { turningTests } from "./turning";
 import { unitTests } from "./units";
@@ -9,5 +10,14 @@ export type TestCase = { name: string; run: (native: NativeShell) => Promise<voi
 
 /** The tests by the device they need the page to be. */
 export const CASES: Record<string, TestCase[]> = {
-  desktop: [...openingTests, ...turningTests, ...clickTests, ...selectionTests, ...markTests, ...completionTests, ...unitTests],
+  desktop: [
+    ...openingTests,
+    ...turningTests,
+    ...clickTests,
+    ...selectionTests,
+    ...markTests,
+    ...completionTests,
+    ...unitTests,
+    ...pageTests,
+  ],
 };

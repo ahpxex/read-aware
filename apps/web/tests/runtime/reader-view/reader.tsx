@@ -71,6 +71,8 @@ export type Reader = {
 };
 
 export type OpenOptions = {
+  /** The book opened before under this id, with what the reader keeps for it. */
+  bookId?: string;
   book?: Partial<LibraryBook>;
   file?: File;
   /** Instead of a file: the content itself, for books that fail or take long to open. */
@@ -101,7 +103,7 @@ export function answerReader(native: NativeShell): void {
 
 export async function openReader(options: OpenOptions = {}): Promise<Reader> {
   if (mounted) throw new Error("A reader is still mounted");
-  const bookId = `book-${++count}`;
+  const bookId = options.bookId ?? `book-${++count}`;
   const selectedBook: LibraryBook = {
     ...libraryBookRow(bookId, { title: "Moby-Dick", author: "Herman Melville" }),
     coverUrl: null,

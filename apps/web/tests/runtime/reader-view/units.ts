@@ -76,8 +76,7 @@ async function goTo(reader: Reader, at: number) {
 /** "Call me Ishmael." is the second sentence, after the chapter's title. */
 const ISHMAEL = 2;
 
-const sentenceMenu = (reader: Reader) =>
-  reader.screen.queryByRole("toolbar", { name: "Actions for the selection" });
+const sentenceMenu = (reader: Reader) => reader.screen.queryByRole("toolbar", { name: "Actions for the selection" });
 
 export const unitTests: TestCase[] = [
   {
@@ -230,7 +229,10 @@ export const unitTests: TestCase[] = [
       await mouse.click(at);
       await until(() => assert(sentenceMenu(reader), "No menu opened on the sentence"));
       const box = sentenceMenu(reader)!.getBoundingClientRect();
-      assert(Math.abs(box.left + box.width / 2 - at.x) < 250 && Math.abs(box.top - at.y) < 120, "The menu is elsewhere");
+      assert(
+        Math.abs(box.left + box.width / 2 - at.x) < 250 && Math.abs(box.top - at.y) < 120,
+        "The menu is elsewhere",
+      );
       equal(unit(reader), ISHMAEL, "sentence");
       await mouse.click(at);
       await until(() => assert(!sentenceMenu(reader), "The menu stays after a second click"));

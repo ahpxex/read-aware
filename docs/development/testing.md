@@ -12,7 +12,11 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
 | 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
 
-根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。CI 的 `ci` workflow 跑除混合版本以外的全部这些层（端到端在 macOS）；混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
+根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。每个 workspace 的 `test` 脚本都是 `bun test --parallel --timeout=30000`：每个测试文件在自己的全局对象和模块表里跑，文件之间互不影响，也比逐个跑快。直接敲 `bun test`（不带 `--parallel`）时所有文件共用一个进程，可能看到别的文件留下的状态，只适合跑一个文件。
+
+文件内的测试也不能依赖顺序：每个测试自己设好它依赖的模块状态（默认 Jotai store、会话内的缓存）。`test-order` workflow 每晚用随机顺序把全部测试跑几遍；本机用 `bun run test -- --randomize`，失败时照输出的种子加 `--seed=<n>` 重现。一个模块在一次会话里只初始化一次、测试又需要它「第一次」的状态时，给这个测试单独一个文件（例如 `curated-font-loader.refused-open.test.ts`）。
+
+CI 的 `ci` workflow 跑除混合版本以外的全部这些层（端到端在 macOS）；混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
 
 ## 组件测试：按角色和名称找，用真实的事件操作
 
@@ -27,6 +31,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 
 - 用角色和可访问名称找元素：`dom.screen.getByRole("option", { name: /Sort the novels/ })`。断言「某个东西叫 X」就按名称 X 找它，不读 `aria-label`。只有无障碍查询表达不了的东西（纯视觉的包裹层、定位用的外层）才用 `querySelector`，并注释原因。
 - 用户操作用 `dom.user`，它发出浏览器真实的事件序列并移动焦点。只有断言事件本身（例如 `defaultPrevented`）才用 `press`、`click` 这类单事件辅助函数。
+- 等待用 `findBy…` 或 `tests/helpers/eventually.ts` 的 `eventually(() => expect(…))`，不要睡一段固定的时间再断言。两者的耐心是同一个 `PATIENCE_MS`（15 秒）：条件一成立就往下走，所以它只决定页面真的错了时多久报错，机器忙的时候不会误报。不要给单个等待写更短的 `timeout`。确实要证明「某事没有发生」时才等固定的帧数或毫秒数。
 - 不要用 Testing Library 全局的 `screen` 和 `userEvent`：每个测试有自己的窗口，全局版本绑的是加载时的 document。
 - 出现「not wrapped in act(...)」警告时，让测试等到界面稳定（`wait(ms)`、`findBy…`），不要压掉警告。
 

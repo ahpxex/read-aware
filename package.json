@@ -23,7 +23,7 @@
     "ci": "bun install --frozen-lockfile && bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build && bun run lint:deps && bun run check:docs && git diff --exit-code",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "test": "turbo run test && bun run test:repo",
-    "test:repo": "bun test ./scripts",
+    "test:repo": "bun test --parallel --timeout=30000 ./scripts",
     "test:e2e": "bun run --cwd apps/desktop test:e2e",
     "understudy": "bun run --cwd apps/desktop understudy",
     "typecheck": "turbo run typecheck && bun run typecheck:repo",

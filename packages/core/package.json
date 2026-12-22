@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "bun test",
+    "test": "bun test --parallel --timeout=30000",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

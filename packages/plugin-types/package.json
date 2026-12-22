@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test --parallel --timeout=30000"
   },
   "dependencies": {
     "@read-aware/core": "workspace:*"

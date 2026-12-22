@@ -11,7 +11,7 @@
     "preview:worker": "bun run build && wrangler dev",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p scripts && tsc --noEmit -p tests",
     "test": "bun run test:static",
-    "test:static": "bun test tests",
+    "test:static": "bun test --parallel --timeout=30000 tests",
     "docs:generate": "bun scripts/plugin-reference.ts",
     "docs:check": "bun scripts/plugin-reference.ts --check && bun test tests/plugin-docs.test.ts"
   },

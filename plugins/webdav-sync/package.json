@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "bun run ../../scripts/build-plugin.ts",
-    "test": "bun test",
+    "test": "bun test --parallel --timeout=30000",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

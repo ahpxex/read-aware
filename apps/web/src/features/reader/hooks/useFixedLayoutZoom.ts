@@ -22,6 +22,7 @@ import { fixedLayoutViewsAtom } from "@/state/ui";
 import type { DomainActor } from "@/platform/domain-actor";
 import { createLogger } from "@/platform/logger";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
+import { framePointToRoot, measureSectionToRoot, type ReaderRootLike } from "../lib/frame-geometry";
 import { readingRenderContext } from "../lib/reading-render-context";
 import { createZoomFeedback, type ZoomFeedback } from "../lib/zoom-feedback";
 import { saveFixedLayoutFocus, saveFixedLayoutLock, saveFixedLayoutZoom } from "@/domain/reading-zoom";
@@ -262,7 +263,7 @@ export function useFixedLayoutZoom({
         pinch.current = {
           kind: "touch",
           startFactor: renderer.zoom.factor,
-          startDistance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+          startDistance: fingerDistance(a, b),
         };
       });
       on<TouchEvent>("touchmove", (event) => {
@@ -273,7 +274,7 @@ export function useFixedLayoutZoom({
         if (event.cancelable) event.preventDefault();
         if (state.startDistance <= 0) return;
         const [a, b] = [event.touches[0]!, event.touches[1]!];
-        const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        const distance = fingerDistance(a, b);
         const middle = topLevelPoint({
           clientX: (a.clientX + b.clientX) / 2,
           clientY: (a.clientY + b.clientY) / 2,
@@ -452,16 +453,27 @@ export function useFixedLayoutZoom({
 }
 
 /**
+ * How far apart two fingers are. On the screen, not in the page: the page
+ * grows under them as they pinch, so a distance measured in it would shrink
+ * by every step it has already zoomed.
+ */
+const fingerDistance = (a: Touch, b: Touch) => Math.hypot(a.screenX - b.screenX, a.screenY - b.screenY);
+
+/** The reader window's own viewport, for measuring a page's frame against. */
+const WINDOW_VIEWPORT: ReaderRootLike = {
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }),
+};
+
+/**
  * An event's point in the reader window's coordinates. Section documents live
- * in iframes, whose events report points in the frame's own viewport; the
- * renderer anchors zooms in the window's.
+ * in iframes drawn at the page's scale, whose events report points in the
+ * frame's own viewport; the renderer anchors zooms in the window's.
  */
 function topLevelPoint(event: { clientX: number; clientY: number; target: EventTarget | null }): ZoomAnchor {
   // By node type, not `instanceof`: a frame's nodes come from its own realm.
   const node = event.target as Node | null;
   const doc = node ? (node.nodeType === Node.DOCUMENT_NODE ? (node as Document) : node.ownerDocument) : null;
-  const frame = doc && doc !== document ? doc.defaultView?.frameElement : null;
-  if (!frame) return { x: event.clientX, y: event.clientY };
-  const rect = frame.getBoundingClientRect();
-  return { x: rect.left + event.clientX, y: rect.top + event.clientY };
+  const point = { x: event.clientX, y: event.clientY };
+  const mapping = doc && doc !== document ? measureSectionToRoot(doc, WINDOW_VIEWPORT) : null;
+  return mapping ? framePointToRoot(point, mapping) : point;
 }

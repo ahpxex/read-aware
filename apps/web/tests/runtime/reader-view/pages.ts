@@ -123,6 +123,19 @@ export const pageTests: TestCase[] = [
     },
   },
   {
+    name: "a pinch zooms around the point under it",
+    async run() {
+      const reader = await openComic();
+      const fit = sheet(reader);
+      const at = { x: 500, y: 500 };
+      const under = () => (at.y - sheet(reader).top) / sheet(reader).height;
+      const before = under();
+      for (let step = 0; step < 5; step++) await mouse.wheel(at, { y: -15, ctrl: true });
+      await until(() => assert(sheet(reader).width > fit.width * 1.9, "The pinch did not zoom the page"));
+      assert(Math.abs(under() - before) < 0.01, `From ${before.toFixed(3)} down the page to ${under().toFixed(3)}`);
+    },
+  },
+  {
     name: "a pinch beside the page zooms it too",
     async run() {
       const reader = await openComic();

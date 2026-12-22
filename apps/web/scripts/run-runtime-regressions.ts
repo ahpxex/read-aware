@@ -118,7 +118,12 @@ async function main(): Promise<number> {
       if (report?.done) break;
       await Bun.sleep(500);
     }
-    if (!report?.done) throw new Error(`Runtime regressions did not finish within ${TIMEOUT_MS} ms`);
+    if (!report?.done) {
+      // What finished, and what was running, tell a test that hangs from a machine that is slow.
+      if (report) printResults(report);
+      const where = report?.running ? ` (still running the ${report.running} suite)` : "";
+      throw new Error(`Runtime regressions did not finish within ${TIMEOUT_MS} ms${where}`);
+    }
     const failed = printResults(report);
     if (report.error) console.error(`Harness failed: ${report.error}`);
     return failed === 0 && !report.error && report.results.length > 0 ? 0 : 1;

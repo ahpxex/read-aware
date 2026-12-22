@@ -2,9 +2,11 @@ import { AppError } from "@read-aware/core";
 import { actorCause, type DomainActor } from "./domain-actor";
 import {
   broadcastDomainEvents,
-  prepareAtomicEventRows,
+  mintEventRows,
+  retryStampConflicts,
   type DomainEventDraft,
   type CommitReport,
+  type EventRowWire,
 } from "./domain-events";
 import { commitLocalKVTransaction, localKVEventDrafts } from "./local-store";
 import { withPluginDataWrites } from "./plugin-data-access";
@@ -48,11 +50,11 @@ export type AtomicHostPlan = {
  * once, so a lost native reply can be retried with byte-identical input. */
 export type FrozenAtomicHostPlan = {
   plan: AtomicHostPlan;
-  events: Awaited<ReturnType<typeof prepareAtomicEventRows>>;
+  events: EventRowWire[];
 };
 export async function freezeAtomicHostPlan(plan: AtomicHostPlan, actor: DomainActor): Promise<FrozenAtomicHostPlan> {
   const frozen = structuredClone({ ...plan, events: plan.events.map(({ origin: _, ...event }) => event) });
-  return { plan: frozen, events: await prepareAtomicEventRows(atomicEventDrafts(frozen, actor)) };
+  return { plan: frozen, events: await mintEventRows(atomicEventDrafts(frozen, actor)) };
 }
 
 /** Plan events plus the `preference.changed` events its roaming settings must
@@ -100,15 +102,21 @@ export async function commitAtomicHostPlan(
   return withPluginDataWrites(owners, () =>
     runDomainWrite(async () => {
       await options.assertAuthorized();
-      const events = options.frozenEvents
-        ? structuredClone(options.frozenEvents)
-        : await prepareAtomicEventRows(drafts);
+      let prepared = options.frozenEvents ? structuredClone(options.frozenEvents) : undefined;
       let receipt: AtomicCommitReceipt | undefined;
       const persist = async () => {
-        options.signal?.throwIfAborted();
-        await options.assertAuthorized();
-        options.signal?.throwIfAborted();
-        const result = await invoke<NativeResult>("atomic_commit", { input: { ...frozen, events } });
+        // Prepared rows go out once as they are. When another ReadAware process
+        // on this device took one of their stamps, nothing was written and their
+        // identities were never used, so the retry mints fresh ones under the
+        // same journal identity; its receipt still answers for the whole plan.
+        const result = await retryStampConflicts(async () => {
+          const events = prepared ?? (await mintEventRows(drafts));
+          prepared = undefined;
+          options.signal?.throwIfAborted();
+          await options.assertAuthorized();
+          options.signal?.throwIfAborted();
+          return invoke<NativeResult>("atomic_commit", { input: { ...frozen, events } });
+        });
         if (result.status === "conflict")
           throw new AppError("transaction/conflict", `Preview changed: ${result.domain}/${result.index}`);
         receipt = result;

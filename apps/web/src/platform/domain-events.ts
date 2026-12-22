@@ -449,9 +449,3 @@ export async function listEventAggregateIds(types: DomainEventType[]): Promise<S
   const ids = await invoke<string[]>("list_event_aggregate_ids", { types });
   return new Set(ids);
 }
-
-/** Host transaction compiler; callers never supply event IDs or HLC stamps. */
-export async function prepareAtomicEventRows(drafts: DomainEventDraft[]) {
-  const { deviceId } = await getDeviceInfo();
-  return drafts.map((draft) => toEventRow(draft, deviceId));
-}

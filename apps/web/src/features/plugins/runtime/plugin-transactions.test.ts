@@ -4,6 +4,7 @@
  * mirror are the real ones; the store answers over IPC (`atomic-ipc.ts`).
  */
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { getDefaultStore } from "jotai";
 import type { AtomicOperation, SettingsAccessPolicy } from "@read-aware/core";
 import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { createSettingsDomain } from "@/domain/settings/domain";
@@ -14,6 +15,7 @@ import { localKV } from "@/platform/local-store";
 import { answerAtomicStore, type AtomicStore } from "@tests/helpers/atomic-ipc";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
+import { installedPluginsAtom } from "../state/plugin-store";
 import { buildPluginContext } from "./plugin-context";
 
 const id = "editor";
@@ -451,4 +453,39 @@ test("after a lost reply the receipt says the transaction happened", async () =>
   store.controls.loseReply = true;
   await expect(transactions.commit(preview.id)).rejects.toMatchObject({ code: "ipc/unknown" });
   expect(await transactions.receipt(preview.id)).toEqual({ id: preview.id, committed: true });
+});
+
+test("stamps another ReadAware process took are minted again, under the same transaction", async () => {
+  const { transactions } = plugin();
+  const preview = await transactions.preview([retitle(), theme("dark")]);
+  store.controls.stampsTaken = 2;
+  expect(await transactions.commit(preview.id)).toEqual({ id: preview.id, committed: true });
+  expect(store.commits).toHaveLength(3);
+  // Every attempt is the same journal entry with event identities of its own.
+  expect(new Set(store.commits.map((commit) => commit.journal.id)).size).toBe(1);
+  const events = store.commits.flatMap((commit) => commit.events);
+  expect(new Set(events.map((event) => event.id)).size).toBe(events.length);
+  expect(heard.filter((event) => event.type === "book.metadataEdited")).toHaveLength(1);
+
+  // A device that keeps losing the race reports it, with nothing applied.
+  const again = await transactions.preview([retitle("book", "Third title")]);
+  store.controls.stampsTaken = 99;
+  await expect(transactions.commit(again.id)).rejects.toMatchObject({ code: "event/hlc-conflict" });
+  expect(store.books.get("book")!.title).toBe("New title");
+});
+
+test("settings whose owners change while the write is sent again are looked at anew", async () => {
+  const { transactions } = plugin();
+  const preview = await transactions.preview([theme("dark")]);
+  // Another process takes the stamp; meanwhile a plugin that adds settings of its own is installed.
+  store.controls.stampsTaken = 1;
+  const installed = getDefaultStore().get(installedPluginsAtom);
+  stops.push(async () => getDefaultStore().set(installedPluginsAtom, installed));
+  store.controls.arriving = () => {
+    const manifest = { id: "newcomer", name: "Newcomer", version: "1", schemaVersion: 1, requires: {} };
+    getDefaultStore().set(installedPluginsAtom, [...installed, { manifest, enabled: true }]);
+  };
+  await expect(transactions.commit(preview.id)).rejects.toMatchObject({ code: "transaction/conflict" });
+  expect(store.commits).toHaveLength(1);
+  expect(localKV.getItem(THEME)).toBeNull();
 });

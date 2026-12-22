@@ -1,0 +1,89 @@
+/** Where a passage's note card shows, and the presses that save and close it. */
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import type { Note } from "@/features/annotations";
+import { ReaderNoteCard } from "./ReaderNoteCard";
+
+let app: AppDom;
+beforeEach(async () => {
+  app = await installAppDom();
+});
+afterEach(() => app.cleanup());
+
+const note: Note = {
+  id: "n1",
+  bookId: "b1",
+  type: "note",
+  cfiRange: "epubcfi(/6/4!/4/2)",
+  chapterHref: "one.xhtml",
+  text: "The hollow road",
+  content: "Compare with the first chapter",
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: "2026-12-20T10:00:00.000Z",
+};
+async function show(props: Partial<Parameters<typeof ReaderNoteCard>[0]> = {}) {
+  const asked: unknown[] = [];
+  await app.render(
+    <>
+      <button type="button">The page</button>
+      <ReaderNoteCard
+        open
+        phone={false}
+        anchorRect={null}
+        passage="The hollow road"
+        notes={[note]}
+        editingId={null}
+        text="A draft"
+        onTextChange={() => {}}
+        onEdit={(edited) => asked.push(["edit", edited?.id ?? null])}
+        onDelete={(deleted) => asked.push(["delete", deleted.id])}
+        onDone={() => asked.push("done")}
+        doneShortcut={["⌘", "↩"]}
+        marks={{
+          mark: null,
+          defaultColor: "yellow",
+          onMark: (style, color) => asked.push([style, color]),
+          onRemove: () => asked.push("unmark"),
+        }}
+        {...props}
+      />
+    </>,
+  );
+  return asked;
+}
+const card = () => app.screen.getByRole("group", { name: "Notes on this passage" });
+
+test("a press beside the card saves and closes it; one inside it does not", async () => {
+  const asked = await show();
+  await app.user.click(app.screen.getByRole("textbox", { name: "Your note" }));
+  await app.user.click(app.within(card()).getByText("Compare with the first chapter"));
+  expect(asked).toEqual([]);
+  await app.user.click(app.screen.getByRole("button", { name: "The page" }));
+  expect(asked).toEqual(["done"]);
+});
+
+test("a closed card is gone, and presses on the page are the page's again", async () => {
+  const asked = await show({ open: false });
+  expect(app.screen.queryByRole("group", { name: "Notes on this passage" }) === null).toBe(true);
+  await app.user.click(app.screen.getByRole("button", { name: "The page" }));
+  expect(asked).toEqual([]);
+});
+
+test("the card marks the passage above its notes, where the passage can be marked", async () => {
+  const asked = await show();
+  await app.user.click(app.screen.getByRole("button", { name: "Underline" }));
+  expect(asked).toEqual([["underline", "yellow"]]);
+  await show({ marks: null });
+  expect(app.screen.queryByRole("button", { name: "Underline" }) === null).toBe(true);
+});
+
+test("on a phone the card is a sheet that quotes the passage it covers", async () => {
+  const asked = await show({ phone: true });
+  const sheet = app.screen.getByRole("dialog", { name: "Notes on this passage" });
+  expect(app.within(sheet).getByText(/The hollow road/)).toBeDefined();
+  // The sheet covers the page: only its own ways out close it.
+  await app.user.click(app.screen.getByRole("button", { name: "The page" }));
+  expect(asked).toEqual([]);
+  await app.user.click(app.within(sheet).getByRole("button", { name: "Done" }));
+  expect(asked).toEqual(["done"]);
+});

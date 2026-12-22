@@ -6,13 +6,14 @@ import { localKV } from "@/platform/local-store";
 export const SHORTCUT_BINDINGS_KEY = "read-aware-shortcuts";
 const STORAGE_KEY = SHORTCUT_BINDINGS_KEY;
 
-const LEGACY_IDS: Record<string, ShortcutId> = {
-  "navigator-next-sentence": "reader-mode-next-unit",
-  "navigator-prev-sentence": "reader-mode-prev-unit",
+/** A map, not an object: stored ids are looked up in it, and "constructor" is on every object. */
+const LEGACY_IDS = new Map<string, ShortcutId>([
+  ["navigator-next-sentence", "reader-mode-next-unit"],
+  ["navigator-prev-sentence", "reader-mode-prev-unit"],
   // History moved from the Jumper plugin's commands into the reader.
-  "plugin:jumper:back": "history-back",
-  "plugin:jumper:forward": "history-forward",
-};
+  ["plugin:jumper:back", "history-back"],
+  ["plugin:jumper:forward", "history-forward"],
+]);
 
 function isChord(value: unknown): value is KeyChord {
   return !!value && typeof value === "object" && typeof (value as KeyChord).key === "string";
@@ -36,11 +37,12 @@ export function normalizeShortcutBindings(parsed: unknown): ShortcutBindings {
   if (!parsed || typeof parsed !== "object") return {};
   const result: ShortcutBindings = {};
   for (const [storedId, chord] of Object.entries(parsed)) {
-    const id = LEGACY_IDS[storedId] ?? (storedId as ShortcutId);
+    const legacyId = LEGACY_IDS.get(storedId);
+    const id = legacyId ?? (storedId as ShortcutId);
     if (!EDITABLE_SHORTCUTS.some((shortcut) => shortcut.id === id) && !(id.startsWith("plugin:") && id.length > 7))
       continue;
     if (!isChord(chord)) continue;
-    if (LEGACY_IDS[storedId]) {
+    if (legacyId) {
       if (result[id] === undefined) result[id] = chord;
     } else {
       result[id] = chord;

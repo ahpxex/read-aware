@@ -4460,6 +4460,41 @@ fn reading_time_genesis_runs_once_per_device_until_an_import_reopens_it() {
 }
 
 #[test]
+fn every_reading_time_genesis_pass_continues_the_stamps_of_the_one_before() {
+    // All read at one recorded moment, so every event of both passes shares a
+    // wall time and only the counters keep them apart.
+    let at = (Some(5_000), Some(5_000));
+    let days = [("2026-07-01", 60_000), ("2026-07-02", 60_000)];
+    let mut conn = read_before_the_log(&days, &[(9, 60_000), (22, 60_000)], at);
+    let mut passes = reading_time_genesis_inner(&mut conn).unwrap();
+    assert!(passes >= 2);
+    let more = days.map(|(day, ms)| (day, ms * 3));
+    let imported = read_before_the_log(&more, &[(9, 180_000), (22, 180_000)], at);
+    let wire = reading_time_load_conn(&imported, None).unwrap();
+    reading_time_import_inner(&mut conn, &wire).unwrap();
+    passes += reading_time_genesis_inner(&mut conn).unwrap();
+
+    let mut stmt = conn
+        .prepare(
+            "SELECT hlc_counter, json_extract(payload_json, '$.ms') FROM domain_events
+              WHERE type='book.timeRecorded' AND hlc_wall_ms=5000 ORDER BY hlc_counter",
+        )
+        .unwrap();
+    let events: Vec<(i64, i64)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    drop(stmt);
+    let counters: Vec<i64> = events.iter().map(|(counter, _)| *counter).collect();
+    assert_eq!(counters, (0..passes as i64).collect::<Vec<_>>());
+    // No event says a book was read for no time.
+    assert!(events.iter().all(|(_, ms)| *ms > 0), "{events:?}");
+    rebuild_projections_inner(&mut conn).unwrap();
+    assert_eq!(reading_time_rows(&conn), reading_time_rows(&imported));
+}
+
+#[test]
 fn wipe_all_data_removes_checkpoints_with_everything_else() {
     let (mut conn, dir) = conn_with_dir();
     commit_events_inner(&mut conn, &[imported("e1", 1_000, "b1", "沙丘")]).unwrap();

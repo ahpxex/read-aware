@@ -216,6 +216,31 @@ fn the_token_is_made_once_kept_and_shown_only_while_the_api_is_on() {
 }
 
 #[test]
+fn an_api_left_on_is_still_on_with_its_token_at_the_next_start() {
+    let shell = Shell::new();
+    let token = "0a".repeat(32);
+    let kept = json!({ "enabled": true, "token": token }).to_string();
+    shell
+        .call("secret_set", json!({ "key": SECRET, "value": kept }))
+        .unwrap();
+    assert_eq!(
+        shell.call("local_api_status", json!({})).unwrap(),
+        json!({
+            "enabled": true,
+            // Nothing answers before the page says it is there.
+            "running": false,
+            // The address users wrote into their scripts.
+            "baseUrl": "http://127.0.0.1:19280",
+            "errorCode": null,
+        })
+    );
+    assert_eq!(
+        shell.call("local_api_token", json!({})).unwrap(),
+        json!(token)
+    );
+}
+
+#[test]
 fn damaged_credentials_turn_the_api_off_rather_than_open_it() {
     for stored in [
         json!({ "enabled": true, "token": "" }),

@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import type { AtomicOperation } from "@read-aware/core";
 import type { ThreadScope } from "@read-aware/agent";
+import { READER_OVERRIDES_KEY } from "@/features/settings/lib/reader-overrides";
+import { READER_PREFERENCES_KEY } from "@/features/settings/lib/reader-settings";
 import { answerAtomicStore, type AtomicStore } from "@tests/helpers/atomic-ipc";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
@@ -45,7 +47,7 @@ beforeEach(async () => {
   store = answerAtomicStore(native);
   store.addBook("book", { title: "Old" });
   store.addBook("other", { title: "Other" });
-  await seedLocalKV({});
+  await seedLocalKV({ [READER_PREFERENCES_KEY]: null, [READER_OVERRIDES_KEY]: null });
   transactions = createAgentTransactions();
   silent = spyOn(console, "warn").mockImplementation(() => {});
 });

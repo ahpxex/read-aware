@@ -1,0 +1,37 @@
+# Every unit, component and integration suite in random order, nightly.
+#
+# ci.yml runs the tests in the order they are written, so a test that only
+# passes because an earlier one left something behind stays green there until
+# an unrelated change moves it. Random orders find such a test; run on every
+# change they would fail whichever pull request drew the unlucky one, so they
+# run here. A failure prints its seed: `bun test <file> --randomize --seed=<n>`
+# in that workspace repeats it (docs/development/testing.md).
+name: test-order
+
+on:
+  schedule:
+    - cron: "11 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-order-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  random:
+    name: every suite in random order (${{ matrix.round }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bunx turbo run test --continue -- --randomize

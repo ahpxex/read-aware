@@ -20,7 +20,17 @@ import {
   toolResult,
 } from "./fake-model";
 import { launchReadAware } from "./readaware";
-import { BOOKS, backToShelf, bookPage, goTo, goToChapter3, openBook, openReaderPanel, showReaderControls } from "./ui";
+import {
+  BOOKS,
+  backToShelf,
+  bookPage,
+  closeReaderPanel,
+  goTo,
+  goToChapter3,
+  openBook,
+  openReaderPanel,
+  showReaderControls,
+} from "./ui";
 
 /** The books a `list_books` result names. */
 function listedBooks(request: ChatRequest): { id: string; title: string; author?: string }[] {
@@ -379,6 +389,91 @@ describe("the agent, with a model connected", () => {
     const notes = await openReaderPanel(app, "Notes");
     await expect(notes.getByRole("button", { name: /Summarize this chapter in one line\./ })).toBeVisible();
     await notes.getByRole("button", { name: /Who said this\?/ }).click();
+    await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
+    await showReaderControls(app);
+    await closeReaderPanel(app, "Notes");
+    await backToShelf(app);
+  });
+
+  test("keeps a passage's note when the book is reopened: its card asks a follow-up, and a mark on an answer can be taken back", async () => {
+    const passage = "“If it stinks, change it.”";
+    const followUp = "Did Kent Beck coin the term?";
+    const asks = turn(isCompanion, followUp);
+    model.respond(asks, { text: "He and Fowler named it together." });
+
+    // The book was last opened from the notes page; open it from the shelf this time.
+    await goTo(app, "Library");
+    await openBook(app, BOOKS.refactoring.title);
+    await bookPage(app)
+      .getByText(/^“If it stinks, change it\.”/)
+      .selectText({ text: passage });
+    const card = app.getByRole("group", { name: "Notes on this passage" });
+    await expect(card.getByText("Who said this?")).toBeVisible();
+
+    // The card's follow-up opens the chat on the passage, ready to type.
+    await card.getByRole("button", { name: "Ask a follow-up" }).click();
+    await expect(card).toHaveCount(0);
+    const chat = app.getByRole("region", { name: "AI chat" });
+    const message = chat.getByRole("textbox", { name: "Message" });
+    await expect(chat.getByRole("button", { name: "Remove passage" })).toBeVisible();
+    await expect(message).toBeFocused();
+    await message.fill(followUp);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat.getByRole("paragraph").filter({ hasText: "He and Fowler named it together." })).toBeVisible();
+    assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain(passage);
+
+    // Pressing a mark on an answer offers to take it back.
+    await chat.locator("mark").filter({ hasText: "child-rearing" }).click();
+    await chat.getByRole("button", { name: "Remove highlight" }).click();
+    await expect(chat.locator("mark")).toHaveCount(0);
+  });
+
+  test("starts a new note for a new passage, and deletes a note's questions from the notes list", async () => {
+    const byline = "Kent Beck and Martin Fowler";
+    const question = "Who are they?";
+    model.respond(turn(isCompanion, question), { text: "The book's two authors." });
+    const chat = app.getByRole("region", { name: "AI chat" });
+
+    // Another passage replaces the one the composer held: what is asked now is about it.
+    await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: byline });
+    await app.getByRole("button", { name: "Ask AI about this" }).click();
+    await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(1);
+    await chat.getByRole("textbox", { name: "Message" }).fill(question);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat.getByRole("paragraph").filter({ hasText: "The book's two authors." })).toBeVisible();
+
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByRole("button", { name: /Who said this\?/ })).toContainText("2 questions");
+    const onByline = notes.getByRole("button", { name: /Who are they\?/ });
+    await expect(onByline).toContainText(byline);
+
+    // Deleting it there deletes its question and answer from the conversation.
+    await onByline.hover();
+    // The chapter lists the newest first: the byline's note leads, then the
+    // first passage's (two questions), then the chapter's own single question.
+    await notes.getByRole("button", { name: "Delete question" }).nth(0).click();
+    await expect(onByline).toHaveCount(0);
+    await expect(notes.getByRole("button", { name: /Who said this\?/ })).toBeVisible();
+    await showReaderControls(app);
+    await closeReaderPanel(app, "Notes");
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(chat.getByText("Who said this?")).toBeVisible();
+    await expect(chat.getByText(question)).toHaveCount(0);
+    await expect(chat.getByText("The book's two authors.")).toHaveCount(0);
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    await backToShelf(app);
+  });
+
+  test("lists the book's questions in its details, and opens one at its passage", async () => {
+    await goTo(app, "Library");
+    await app.getByRole("button", { name: `Info about ${BOOKS.refactoring.title}`, exact: true }).click();
+    const details = app.getByRole("dialog", { name: "Book details" });
+    // Two notes: the passage's questions and the chapter's.
+    await details.getByRole("button", { name: /^Notes\s*2$/ }).click();
+    await expect(details.getByRole("button", { name: /Summarize this chapter in one line\./ })).toBeVisible();
+    await details.getByRole("button", { name: /Who said this\?/ }).click();
+    await expect(details).toHaveCount(0);
     await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
     await backToShelf(app);
   });

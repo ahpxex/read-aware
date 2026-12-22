@@ -7,7 +7,16 @@ describe("formatDuration", () => {
     expect(formatDuration(0)).toBe("0m");
     expect(formatDuration(-5)).toBe("0m");
     expect(formatDuration(20_000)).toBe("under 1m");
+    // To the nearest minute, on both sides of the half.
+    expect(formatDuration(1)).toBe("under 1m");
+    expect(formatDuration(29_999)).toBe("under 1m");
+    expect(formatDuration(30_000)).toBe("1m");
     expect(formatDuration(60_000)).toBe("1m");
+    expect(formatDuration(59.5 * 60_000 - 1)).toBe("59m");
+    expect(formatDuration(59.5 * 60_000)).toBe("1h");
+    expect(formatDuration(61 * 60_000)).toBe("1h 1m");
+    expect(formatDuration(Number.NaN)).toBe("0m");
+    expect(formatDuration(Number.POSITIVE_INFINITY)).toBe("0m");
     expect(formatDuration(59 * 60_000)).toBe("59m");
     expect(formatDuration(60 * 60_000)).toBe("1h");
     expect(formatDuration(3 * 3_600_000 + 5 * 60_000)).toBe("3h 5m");
@@ -50,6 +59,12 @@ describe("presentBookStats", () => {
     });
     expect(JSON.stringify(presented)).not.toContain("Ms");
     expect(JSON.stringify(presented)).not.toContain("epubcfi");
+  });
+
+  test("says where the book stands only when the location and the total are known", () => {
+    expect(presentBookStats({ ...stats, currentLocation: 0 }).location).toBe("0 of 320");
+    expect(presentBookStats({ ...stats, totalLocations: 0 })).not.toHaveProperty("location");
+    expect(presentBookStats({ ...stats, currentLocation: undefined })).not.toHaveProperty("location");
   });
 
   test("keeps only the most recent active days", () => {

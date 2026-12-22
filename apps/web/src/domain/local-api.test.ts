@@ -156,4 +156,74 @@ describe("external agent read API", () => {
     };
     expect((await f.get("/v1/memories", "scope=user")).status).toBe(409);
   });
+
+  test("every parameter is taken up to its limit and refused past it", async () => {
+    const f = fixture();
+    const id = "b".repeat(256);
+    f.reads.library.books.get = (async (bookId: string) => ({ id: bookId, title: "Long id" })) as never;
+    const accepted: Array<[string, string]> = [
+      [`/v1/books/${id}`, ""],
+      ["/v1/books", "limit=100&offset=1000000"],
+      ["/v1/books", `q=${"q".repeat(500)}`],
+      ["/v1/search", `q=${"q".repeat(1024)}&bookId=${id}&throughChapterIndex=1000000&limit=100`],
+      [`/v1/books/b/chapters/0`, "limit=32000"],
+      ["/v1/annotations", `bookId=${id}&limit=100&cursor=${"c".repeat(8192)}`],
+      ["/v1/reading", "limit=100&offset=1000000"],
+      ["/v1/memories", `scope=book:${id}&q=${"q".repeat(2000)}&limit=100&revision=${"r".repeat(128)}`],
+    ];
+    for (const [route, query] of accepted) expect([route, (await f.get(route, query)).status]).toEqual([route, 200]);
+    const refused: Array<[string, string]> = [
+      [`/v1/books/${id}b`, ""],
+      ["/v1/books/%20", ""],
+      ["/v1/books", "offset=1000001"],
+      ["/v1/books", `q=${"q".repeat(501)}`],
+      ["/v1/search", `q=${"q".repeat(1025)}`],
+      ["/v1/search", `q=x&bookId=${id}b`],
+      ["/v1/search", "q=x&bookId=b&throughChapterIndex=1000001"],
+      ["/v1/search", "q=x&limit=101"],
+      ["/v1/search", ""],
+      ["/v1/books/b/chapters/0", "limit=32001"],
+      ["/v1/books/b/chapters/0", "limit=0"],
+      ["/v1/books/b/chapters/1000001", ""],
+      ["/v1/books/b", "limit=1"],
+      ["/v1/annotations", `bookId=${id}b`],
+      ["/v1/annotations", `cursor=${"c".repeat(8193)}`],
+      ["/v1/annotations", "limit=101"],
+      ["/v1/reading", "limit=101"],
+      ["/v1/memories", `scope=book:${id}b`],
+      ["/v1/memories", "scope=book:"],
+      ["/v1/memories", "scope=user&limit=101"],
+      ["/v1/memories", `scope=user&revision=${"r".repeat(129)}`],
+      ["/v1/memories", `scope=user&q=${"q".repeat(2001)}`],
+      ["/v1/books", "q=a%00b"],
+    ];
+    for (const [route, query] of refused)
+      expect([route, query, (await f.get(route, query)).status]).toEqual([route, query, 400]);
+  });
+
+  test("pages follow each other without a gap, an overlap or a continuation past the end", async () => {
+    const f = fixture();
+    f.reads.library.books.list = (async () => ["d", "b", "a", "c"].map((id) => ({ id, title: id }))) as never;
+    const pages: string[][] = [];
+    for (let offset: number | null = 0; offset !== null; ) {
+      const { data } = (await f.get("/v1/books", `limit=2&offset=${offset}`)).body as {
+        data: { items: { id: string }[]; total: number; nextOffset: number | null };
+      };
+      expect(data.total).toBe(4);
+      pages.push(data.items.map((book) => book.id));
+      offset = data.nextOffset;
+    }
+    // Two full pages end the list: no third, empty one is announced.
+    expect(pages).toEqual([
+      ["a", "b"],
+      ["c", "d"],
+    ]);
+  });
+
+  test("a request whose caller is gone reads nothing", async () => {
+    const f = fixture();
+    const reply = await queryLocalApi(f.reads, "/v1/books", "", () => {}, AbortSignal.abort());
+    expect(reply.status).toBe(503);
+    expect(f.calls).toEqual([]);
+  });
 });

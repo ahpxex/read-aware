@@ -143,3 +143,29 @@ test("profile context observation detects source invalidation, reports errors an
   }
   expect(tasks).toHaveLength(0);
 });
+
+test("only an unreadable consolidated profile is worth a warning; an absent or outdated one is ordinary", async () => {
+  const host = identityHost();
+  const derivedFrom = (revision: string) => ({
+    version: 1,
+    summary: "Derived",
+    sources: [{ memoryId: "a", revision }],
+    entityEvidence: [],
+  });
+  const inspected = async (derived: unknown) => {
+    host.controls.snapshot.derived = derived as never;
+    const inspection = await host.service.inspect();
+    expect((await host.service.context()).derivedStatus).toBe(inspection.derivedStatus);
+    return inspection.derivedStatus;
+  };
+  expect(await inspected(null)).toBe("absent");
+  expect(await inspected(derivedFrom(`mem1:${"a".repeat(64)}`))).toBe("current");
+  expect(await inspected(derivedFrom(`mem1:${"b".repeat(64)}`))).toBe("stale");
+  expect(host.warnings).toEqual([]);
+  expect(await inspected({ version: 999, summary: "PRIVATE" })).toBe("invalid");
+  // The log line reaches a file the reader may share: it never quotes the profile.
+  expect(host.warnings).toEqual([
+    "Invalid consolidated profile omitted from inspection",
+    "Invalid consolidated profile omitted from context",
+  ]);
+});

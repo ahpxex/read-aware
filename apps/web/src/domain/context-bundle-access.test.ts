@@ -382,3 +382,60 @@ test("an export that fails before resource admission also releases its book auth
   ).rejects.toMatchObject({ code: "fs/not-found" });
   expect(releases).toBe(1);
 });
+
+test.each([
+  ["initialize", "initialize"],
+  ["context_bundle_source_revision", "context_bundle_source_revision"],
+  // The disclosure check carries the caller's signal itself.
+  ["read:book_memory_context", "disclose:book_memory_context"],
+  ["disclose:book_memory_context", "disclose:book_memory_context"],
+])("an export cancelled during %s goes no further", async (during, last) => {
+  const f = fixture(),
+    caller = new AbortController(),
+    book = await artifact("book_memory_context");
+  f.archive(book);
+  f.controls.before = async (step) => {
+    if (step.startsWith(during)) caller.abort(new AppError("memory/cancelled", "reader left"));
+  };
+  await expect(
+    f.access.export(
+      { kind: "book_memory_context", scope: { kind: "book", id: "book-one" }, version: book.version },
+      f.owner,
+      caller.signal,
+    ),
+  ).rejects.toMatchObject({ code: "memory/cancelled" });
+  expect(f.calls.at(-1)).toStartWith(last);
+  expect(f.observing()).toBe(0);
+  expect(f.lease()).toBeUndefined();
+});
+
+test("a read cancelled while the book's text is disclosed delivers nothing", async () => {
+  const f = fixture(),
+    caller = new AbortController(),
+    book = await artifact("book_memory_context");
+  f.archive(book);
+  f.controls.before = async (step) => {
+    if (step.startsWith("disclose")) caller.abort(new AppError("memory/cancelled", "reader left"));
+  };
+  await expect(
+    f.access.read(
+      { kind: "book_memory_context", scope: { kind: "book", id: "book-one" }, version: book.version },
+      caller.signal,
+    ),
+  ).rejects.toMatchObject({ code: "memory/cancelled" });
+});
+
+test("an export whose book authority was already withdrawn reads nothing", async () => {
+  const f = fixture();
+  let releases = 0;
+  await expect(
+    f.access.export(
+      { kind: "reading_intent_context", scope: { kind: "book", id: "a" }, version: `cb1:${"a".repeat(64)}` },
+      f.owner,
+      undefined,
+      { signal: new AbortController().signal, isAllowed: () => false, dispose: () => void releases++ },
+    ),
+  ).rejects.toMatchObject({ code: "plugin/object-access-denied" });
+  expect(f.calls).toEqual([]);
+  expect(releases).toBe(1);
+});

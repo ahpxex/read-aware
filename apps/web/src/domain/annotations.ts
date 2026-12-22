@@ -3,8 +3,9 @@ import { actorOrigin, type DomainActor } from "../platform/domain-actor";
  * Annotations domain — highlights, notes, and asks over annotation-db.
  * Commands enforce the verb's invariants once, for every actor: kind checks
  * before mutation, list invalidation after, origin threading throughout.
- * `createAsk` is actor-guarded: asks are the agent runtime's passive traces,
- * so only the "agent" origin may record them.
+ * Asks are passive traces of book questions that earlier versions recorded;
+ * nothing records them now (a question's place lives in its conversation),
+ * but they are still read, listed and removable.
  */
 import { AppError } from "@read-aware/core";
 import type {
@@ -16,7 +17,6 @@ import type {
   AnnotationPageQuery,
   AnnotationObservation,
   AnnotationObservationQuery,
-  AskItem,
   HighlightColor,
   HighlightItem,
   HighlightStyle,
@@ -24,7 +24,6 @@ import type {
 } from "@read-aware/core";
 import {
   countAnnotationsByBook,
-  createAsk,
   createHighlight,
   createNote,
   listAnnotations,
@@ -166,13 +165,6 @@ export type AnnotationCommands = {
     },
     signal?: AbortSignal,
   ): Promise<NoteItem>;
-  /** Agent-only verb: record a passive trace of a book-thread question. */
-  createAsk(input: {
-    bookId: string;
-    text: string;
-    anchor?: string | null;
-    chapterHref?: string | null;
-  }): Promise<AskItem>;
 };
 
 export type AnnotationsDomain = {
@@ -256,18 +248,6 @@ export function createAnnotationsDomain(origin: DomainActor, lifetime?: AbortSig
         source ?? (signal ? { signal } : undefined),
       );
       return toAnnotationItem(note) as NoteItem;
-    },
-    createAsk: async (input) => {
-      if (actorOrigin(origin) !== "agent") {
-        throw new AppError("annotations/forbidden", "ask.recorded is an agent-only verb");
-      }
-      const ask = await createAsk(
-        String(input.bookId),
-        input.anchor ?? null,
-        input.chapterHref ?? null,
-        String(input.text),
-      );
-      return toAnnotationItem(ask) as AskItem;
     },
   };
 

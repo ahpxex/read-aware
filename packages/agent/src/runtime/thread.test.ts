@@ -469,7 +469,6 @@ describe("AgentThread", () => {
     await collect(hostTurn(stores.turns, thread, { text: "New question" }));
     await thread.flushBackgroundWork();
     expect(stores.turns.get("book:b1")).toHaveLength(4);
-    expect(stores.asks).toHaveLength(1);
     expect(stores.insights.size).toBe(0);
     expect(stores.memories).toHaveLength(0);
     expect(modelCalls).toBe(0);

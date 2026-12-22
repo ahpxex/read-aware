@@ -133,11 +133,8 @@ test("only annotation writers receive conditional mutation; no plugin receives a
   expect(apply).toHaveBeenCalledTimes(1);
 });
 
-test("plugins cannot create fabricated traces or invalid highlight styles", async () => {
+test("plugins cannot create invalid highlight styles", async () => {
   const domain = createAnnotationsDomain("plugin:annotation-test");
-  await expect(domain.commands.createAsk({ bookId: "book", text: "Fabricated" })).rejects.toMatchObject({
-    code: "annotations/forbidden",
-  });
   await expect(
     domain.commands.createHighlight({ bookId: "book", text: "Text", style: "invalid" as "underline" }),
   ).rejects.toMatchObject({ code: "annotations/invalid-input" });

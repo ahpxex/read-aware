@@ -16,7 +16,6 @@ import type { ThreadScope } from "../thread-scope";
 import { AgentThread } from "./thread";
 
 const BOOK: ThreadScope = { kind: "book", bookId: "b1" as Id };
-const GLOBAL: ThreadScope = { kind: "global", threadId: "t1" };
 
 describe("memory write path", () => {
   let faux: FauxProviderRegistration;
@@ -73,29 +72,6 @@ describe("memory write path", () => {
     ]);
     const reinforced = stores.memories.find((m) => m.id === "mem-1");
     expect(reinforced?.evidenceCount).toBe(2);
-  });
-
-  test("ask-notes anchor at the selection, else the reading position; global thread leaves none", async () => {
-    const model = makeFaux();
-    faux.setResponses([fauxAssistantMessage("回答一"), fauxAssistantMessage("回答二"), fauxAssistantMessage("回答三")]);
-    const { deps, stores } = createInMemoryDeps();
-    const noop: CompleteFn = async () => fauxAssistantMessage('{"new": [], "reinforced": []}');
-    const bookThread = makeThread(BOOK, deps, model, noop);
-    const globalThread = makeThread(GLOBAL, deps, model, noop);
-
-    await drain(bookThread, "这段怎么理解？", {
-      attachments: [{ text: "原文", anchor: "epubcfi(/6/4!/2)", chapter: "第二章" }],
-      readingCursor: { anchor: "epubcfi(/6/8!/1)" },
-    });
-    await drain(bookThread, "换个角度呢？", {
-      readingCursor: { anchor: "epubcfi(/6/8!/1)" },
-    });
-    await drain(globalThread, "书架总览？");
-
-    expect(stores.asks).toEqual([
-      { bookId: "b1", question: "这段怎么理解？", anchor: "epubcfi(/6/4!/2)", chapter: "第二章" },
-      { bookId: "b1", question: "换个角度呢？", anchor: "epubcfi(/6/8!/1)", chapter: undefined },
-    ]);
   });
 
   test("stored memories are injected into the system prompt", async () => {

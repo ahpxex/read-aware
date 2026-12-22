@@ -72,13 +72,6 @@ export interface ChapterSeed {
   layout?: import("@read-aware/core").ChapterLayout;
 }
 
-export interface AskRecord {
-  bookId: Id;
-  question: string;
-  anchor?: string;
-  chapter?: string;
-}
-
 export interface InMemoryStores {
   books: BookOverview[];
   annotations: AnnotationItem[];
@@ -89,7 +82,6 @@ export interface InMemoryStores {
   insights: Map<string, string>;
   /** Global threads' titles, by thread key (the product keeps them in its projection). */
   titles: Map<string, string>;
-  asks: AskRecord[];
   memories: MemoryRecord[];
   savedMemoryInputs: NewMemoryInput[];
   profile: { summary: string | undefined };
@@ -405,7 +397,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     turns: new Map(Object.entries(structuredClone(seed.turns ?? {})).map(([key, list]) => [key, [...list]])),
     insights: new Map(Object.entries(structuredClone(seed.insights ?? {}))),
     titles: new Map(),
-    asks: [],
     memories: structuredClone(seed.memories ?? []),
     savedMemoryInputs: [],
     profile: { summary: seed.profile },
@@ -989,9 +980,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
         annotations.push(note);
         annotationMutations.touch(note.id);
         return note;
-      },
-      recordAsk: async (input) => {
-        stores.asks.push(input);
       },
     },
     // Through the port, so a host that reads the book for real gives the reader its version too.

@@ -264,11 +264,6 @@ export interface AnnotationsPort {
     },
     signal?: AbortSignal,
   ): Promise<NoteItem>;
-  /**
-   * 记录一条 ask-note（doc §7：书线程每个提问留痕；§10 第 5 步，轮末同步落）。
-   * 产品实现走共享领域层的 agent-only 动词 createAsk（origin "agent"）。
-   */
-  recordAsk(input: { bookId: Id; question: string; anchor?: string; chapter?: string }): Promise<void>;
 }
 
 /** Ambient capability metadata only; no text, locations or provider labels. */

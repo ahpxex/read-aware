@@ -1,8 +1,7 @@
 /**
  * AnnotationsPort — a thin adapter over the shared domain layer (origin
- * "agent"). Reads return the canonical AnnotationItem union unchanged;
- * recordAsk goes through the domain's agent-only createAsk verb, which owns
- * the origin stamp and the list invalidation.
+ * "agent"). Reads return the canonical AnnotationItem union unchanged,
+ * asks recorded by earlier versions included.
  */
 import type { AnnotationsPort } from "@read-aware/agent";
 import { createDomainApi } from "@/domain";
@@ -45,13 +44,5 @@ export function createAnnotationsPort(): AnnotationsPort {
         },
         signal,
       ),
-    recordAsk: async ({ bookId, question, anchor, chapter }) => {
-      await annotations.commands.createAsk({
-        bookId: String(bookId),
-        text: question,
-        anchor: anchor ?? null,
-        chapterHref: chapter ?? null,
-      });
-    },
   };
 }

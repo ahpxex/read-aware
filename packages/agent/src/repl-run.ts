@@ -10,7 +10,6 @@
  *   :sys                打印当前 scope 下一轮将使用的 system prompt
  *   :memories           长期记忆 store
  *   :turns              各线程已持久化的轮数
- *   :asks               ask-note 留痕
  *   :flush              等待轮后管道（记忆提炼 + 滚动摘要）排空
  *   :consolidate        跑一次巩固批处理并打印报告
  *   :quit               退出
@@ -237,7 +236,7 @@ function printMemories(): void {
   }
 }
 
-const HELP = `commands: :books, :book <id>, :global, :sys, :memories, :turns, :asks, :flush, :consolidate, :quit`;
+const HELP = `commands: :books, :book <id>, :global, :sys, :memories, :turns, :flush, :consolidate, :quit`;
 
 // ── REPL 主循环 ──
 
@@ -296,10 +295,6 @@ for (;;) {
       case ":turns":
         for (const [key, list] of stores.turns) console.log(`- ${key}: ${list.length} turns`);
         if (!stores.turns.size) console.log("(no persisted turns)");
-        break;
-      case ":asks":
-        for (const ask of stores.asks) console.log(`- [${ask.anchor ?? "no-anchor"}] ${ask.question}`);
-        if (!stores.asks.length) console.log("(no ask-notes)");
         break;
       case ":flush":
         await runtime.flushBackgroundWork();

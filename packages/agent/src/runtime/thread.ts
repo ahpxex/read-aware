@@ -896,16 +896,9 @@ export class AgentThread {
       // The transcript is the host's to persist (ConversationPort): it saved the
       // user message before this turn and saves the streamed reply after it.
 
-      // ask-note：书线程每个提问留痕（doc §7）；选区锚优先，退而锚当前阅读位置
-      if (this.scope.kind === "book") {
-        const firstAttachment = localInput.attachments?.[0];
-        await this.deps.annotations.recordAsk({
-          bookId: this.scope.bookId,
-          question: input.text,
-          anchor: firstAttachment?.anchor ?? localInput.readingCursor?.anchor,
-          chapter: firstAttachment?.chapter ?? localInput.readingCursor?.chapter,
-        });
-      }
+      // A book question needs no trace of its own: the saved transcript keeps
+      // where it was asked (its passage, or the chapter), and the reader's notes
+      // read their questions from there.
 
       // 轮后管道：记忆提炼 + 滚动摘要 + 图谱节拍。异步、不阻塞、失败静默
       // （doc §10 第 6 步）

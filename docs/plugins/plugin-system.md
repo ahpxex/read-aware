@@ -601,6 +601,11 @@ book's marks: they never appear among annotations, and a mark goes with its
 message (`aiMessage.removed`) or a clear. Plugins observe both events through
 `events.subscribe` under the usual grant check; there is no mark-write API.
 
+[代码] With a question's place in its conversation, the app no longer records an
+`ask.recorded` trace at the end of a book turn. Asks recorded earlier stay in the
+Annotations domain: listed, observed and removable as before, and `ask.recorded`
+remains a valid event for replay and sync from older versions.
+
 ### Stored Conversation Summaries (Conversations 1.4)
 
 [代码] `queries.getInsights({kind:"book"|"global",id})` returns the stored

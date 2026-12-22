@@ -9,9 +9,9 @@ import type { DomainActor } from "@/platform/domain-actor";
 
 import { invoke } from "@/platform/ipc";
 import { normalizeAnnotationPageQuery, type AnnotationPageQuery, type BookTextRange } from "@read-aware/core";
-import type { Annotation, AnnotationFilters, Ask, Highlight, Note } from "./annotation-types";
+import type { Annotation, AnnotationFilters, Highlight, Note } from "./annotation-types";
 import { isTauri } from "@/platform/environment";
-import { commitDomainEventBatch, commitDomainEvents, type DomainEventDraft } from "@/platform/domain-events";
+import { commitDomainEventBatch, type DomainEventDraft } from "@/platform/domain-events";
 
 type CreationSource = { range?: BookTextRange; signal?: AbortSignal; beforeDispatch?: () => Promise<void> };
 async function commitCreation(draft: DomainEventDraft, source?: CreationSource): Promise<void> {
@@ -242,25 +242,3 @@ export async function listNotes(bookId?: string): Promise<Note[]> {
   return annotations as Note[];
 }
 
-// Ask operations (passive traces of the book thread; written by the agent runtime)
-export async function createAsk(
-  bookId: string,
-  cfiRange: string | null,
-  chapterHref: string | null,
-  text: string,
-): Promise<Ask> {
-  const askId = crypto.randomUUID();
-  await commitDomainEvents({
-    type: "ask.recorded",
-    payload: {
-      askId,
-      bookId,
-      anchor: cfiRange ?? undefined,
-      chapterHref: chapterHref ?? undefined,
-      text,
-    },
-    // Asks are the agent runtime's passive traces — never a direct user write.
-    origin: "agent",
-  });
-  return requireStored(askId) as Promise<Ask>;
-}

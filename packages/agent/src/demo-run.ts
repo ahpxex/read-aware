@@ -96,8 +96,6 @@ console.log("\n⏳ waiting for background memory extraction …");
 await runtime.flushBackgroundWork();
 
 console.log(`\n=== persisted turns: ${[...stores.turns.entries()].map(([k, v]) => `${k}=${v.length}`).join(", ")}`);
-console.log(`=== ask-notes (${stores.asks.length}):`);
-for (const ask of stores.asks) console.log(`  · [${ask.anchor ?? "no-anchor"}] ${ask.question}`);
 console.log(`=== extracted memories (${stores.memories.length}):`);
 for (const memory of stores.memories) {
   console.log(

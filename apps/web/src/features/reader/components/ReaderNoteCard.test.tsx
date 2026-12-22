@@ -77,6 +77,13 @@ test("the card marks the passage above its notes, where the passage can be marke
   expect(app.screen.queryByRole("button", { name: "Underline" }) === null).toBe(true);
 });
 
+test("Escape closes the card from the passage's colors as from its field", async () => {
+  const asked = await show();
+  await app.user.click(app.screen.getByRole("button", { name: "Recolor green" }));
+  await app.user.keyboard("{Escape}");
+  expect(asked).toEqual([["highlight", "green"], "done"]);
+});
+
 test("on a phone the card is a sheet that quotes the passage it covers", async () => {
   const asked = await show({ phone: true });
   const sheet = app.screen.getByRole("dialog", { name: "Notes on this passage" });

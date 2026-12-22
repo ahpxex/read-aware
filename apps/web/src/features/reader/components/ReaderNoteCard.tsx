@@ -9,7 +9,7 @@ import type { SelectionOverlayRect } from "@/features/selection";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
 import { ReaderSheet } from "./ReaderSheet";
 
-type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchanges"> & {
+type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchanges" | "lead"> & {
   /** The questions asked about the passage: they join its notes in the card's thread. */
   questions?: PassageQuestions;
   open: boolean;
@@ -57,11 +57,11 @@ export function ReaderNoteCard({
       })),
     [asked, answerMarks, remove],
   );
-  const card = { ...rest, exchanges };
+  // The passage's mark sits above its notes: one card for everything on these words.
+  const lead = marks && <ReaderPassageMarks {...marks} className="mb-2 border-b border-border pb-2" />;
+  const card = { ...rest, exchanges, lead };
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect, { prefer: "below" });
   const { onDone } = card;
-  // The passage's mark sits above its notes: one card for everything on these words.
-  const markRow = marks && <ReaderPassageMarks {...marks} className="mb-2 border-b border-border pb-2" />;
 
   // Pressing outside the card — the reader's own chrome, say — closes it, saving.
   useEffect(() => {
@@ -84,7 +84,6 @@ export function ReaderNoteCard({
           title: t("note.cardLabel"),
           body: (
             <div className="overflow-y-auto px-4 pt-1 pb-4">
-              {markRow}
               <NoteCard {...card} passage={passage} />
             </div>
           ),
@@ -105,7 +104,6 @@ export function ReaderNoteCard({
         )}
         style={anchorRect ? position : undefined}
       >
-        {markRow}
         <NoteCard {...card} />
       </div>
     </div>

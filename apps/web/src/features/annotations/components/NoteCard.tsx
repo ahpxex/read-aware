@@ -35,6 +35,8 @@ export type NoteCardProps = {
   /** Save and close. Escape and the shortcut do the same: closing is saving. */
   onDone: () => void;
   isSaving?: boolean;
+  /** Controls for the passage above its notes. Part of the card: its keys work from them too. */
+  lead?: ReactNode;
   /** The passage itself, for a surface that covers it (the phone sheet). */
   passage?: string;
   /** Keys of the save-and-close shortcut, e.g. `["⌘", "Enter"]`. */
@@ -87,6 +89,7 @@ export function NoteCard({
   onDelete,
   onDone,
   isSaving = false,
+  lead,
   passage,
   doneShortcut,
   held = null,
@@ -144,6 +147,7 @@ export function NoteCard({
       onKeyDown={onKeyDown}
       className={cn("flex flex-col font-sans", className)}
     >
+      {lead}
       {passage && (
         <p className="mb-3 line-clamp-2 border-l-2 border-border-strong pl-2.5 text-[13px] leading-relaxed text-fg-muted">
           &ldquo;{passage}&rdquo;

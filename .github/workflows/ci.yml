@@ -116,6 +116,8 @@ jobs:
         run: cargo clippy -p read-aware-desktop --features read-aware-desktop/understudy --lib --tests --locked -- -D warnings
       - name: Native transactions and platform contracts (no desktop launch)
         run: cargo test --locked --lib -p read-aware-store -p read-aware-desktop
+      - name: The store opens every released library
+        run: cargo test --locked -p read-aware-store --test upgrade_fixtures
       - name: The ra CLI against a temporary library
         run: cargo test --locked -p read-aware-cli
       - name: Vendored auto-launch patch (resolved through patch.crates-io)
@@ -261,6 +263,8 @@ jobs:
         run: bun run --filter @read-aware/desktop prepare:plugins
       - name: Native transactions and platform contracts (no desktop launch)
         run: cargo test --locked --lib -p read-aware-store -p read-aware-desktop
+      - name: The store opens every released library
+        run: cargo test --locked -p read-aware-store --test upgrade_fixtures
       - name: The ra CLI against a temporary library
         run: cargo test --locked -p read-aware-cli
       - name: Vendored auto-launch patch (resolved through patch.crates-io)

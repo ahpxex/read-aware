@@ -18,3 +18,17 @@ export const isInlineFootnote = (element: Element): boolean => element.matches(M
 /** The note an inline footnote marker carries. */
 export const inlineFootnoteText = (element: Element): string =>
   (element.getAttribute("zy-footnote") ?? element.getAttribute("alt") ?? "").trim();
+
+/**
+ * The inline footnote marker at a click in a book document and the note it
+ * carries, or null. The target belongs to the section iframe's realm, where
+ * this realm's `instanceof Element` is always false, so it is recognized by
+ * what it can do.
+ */
+export function inlineFootnoteAt(target: EventTarget | null): { marker: Element; text: string } | null {
+  if (!target || typeof (target as Element).closest !== "function") return null;
+  const marker = (target as Element).closest(INLINE_FOOTNOTE_SELECTOR);
+  if (!marker) return null;
+  const text = inlineFootnoteText(marker);
+  return text ? { marker, text } : null;
+}

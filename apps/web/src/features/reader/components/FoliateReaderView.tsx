@@ -158,7 +158,7 @@ import type { ReadingModeSupport } from "../hooks/useReadingModeSupport";
 import type { ReaderEngineSession } from "../lib/reader-engine-session";
 import type { ActiveReadingClock } from "../lib/reading-session-policy";
 import { useReaderEngineSession } from "../hooks/useReaderEngineSession";
-import { INLINE_FOOTNOTE_SELECTOR, inlineFootnoteText } from "@/services/inline-footnote";
+import { inlineFootnoteAt } from "@/services/inline-footnote";
 
 type FoliateReaderViewProps = {
   selectedBook?: LibraryBook | null;
@@ -1986,18 +1986,15 @@ export function FoliateReaderView({
     doc.addEventListener(
       "click",
       (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const marker = target?.closest?.(INLINE_FOOTNOTE_SELECTOR);
-        if (!marker) return;
-        const text = inlineFootnoteText(marker);
-        if (!text) return;
+        const note = inlineFootnoteAt(event.target);
+        if (!note) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         cancelPendingShellToggle();
         setFootnote({
-          anchorRect: anchorRectForElement(marker),
+          anchorRect: anchorRectForElement(note.marker),
           label: footnoteLabel("footnote", tRef.current),
-          text,
+          text: note.text,
         });
       },
       true,

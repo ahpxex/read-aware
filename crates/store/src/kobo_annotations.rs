@@ -117,22 +117,17 @@ fn open(path: &Path) -> Result<Connection, CommandError> {
     Ok(conn)
 }
 
-/// `file:` URI of a path, percent-encoding what a URI would read as syntax.
+/// `file:` URI of a path. Everything a URI could read as syntax is
+/// percent-encoded, separators and drive colons included, so SQLite decodes
+/// exactly this path: `//` would begin an authority, which a Windows path that
+/// starts with `\\` (a share, or `\\?\C:\…`) does not have.
 fn url_path(path: &Path) -> String {
     let mut uri = String::from("file:");
-    let text = path.to_string_lossy();
-    // A Windows drive path (`C:\\...`) needs the root slash a URI path has.
-    if !text.starts_with(['/', '\\']) {
-        uri.push('/');
-    }
-    for byte in text.bytes() {
+    for &byte in path.as_os_str().as_encoded_bytes() {
         match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
                 uri.push(byte as char)
             }
-            // Windows drive paths read as `file:/C:/...`.
-            b'\\' => uri.push('/'),
-            b':' => uri.push(':'),
             _ => uri.push_str(&format!("%{byte:02X}")),
         }
     }
@@ -394,6 +389,24 @@ mod tests {
     }
 
     #[test]
+    fn a_database_is_read_wherever_it_is_stored() {
+        let dir = tempfile::tempdir().unwrap();
+        // On Windows the canonical path is the verbatim one, `\\?\C:\…`.
+        let root = dir.path().canonicalize().unwrap();
+        let odd = if cfg!(windows) {
+            "100% of #1 & 阅读"
+        } else {
+            "100% of #1 & 阅读? a\\b: c"
+        };
+        for name in ["plain", odd] {
+            let folder = root.join(name);
+            std::fs::create_dir(&folder).unwrap();
+            let export = read_kobo_annotations(&device(&folder, false)).unwrap();
+            assert_eq!(export.books.len(), 1, "{}", folder.display());
+        }
+    }
+
+    #[test]
     fn other_files_are_refused_as_unrecognized() {
         let dir = tempfile::tempdir().unwrap();
         let text = dir.path().join("notes.sqlite");
@@ -431,14 +444,13 @@ mod tests {
     }
 
     #[test]
-    fn uri_paths_escape_query_and_fragment_syntax() {
-        assert_eq!(
-            url_path(Path::new("/tmp/a b?#.sqlite")),
-            "file:/tmp/a%20b%3F%23.sqlite"
-        );
-        assert_eq!(
-            url_path(Path::new("C:\\data\\k.sqlite")),
-            "file:/C:/data/k.sqlite"
-        );
+    fn a_uri_holds_no_syntax_from_the_path() {
+        for (path, uri) in [
+            ("/tmp/a b?#.sqlite", "file:%2Ftmp%2Fa%20b%3F%23.sqlite"),
+            (r"C:\data\k.sqlite", "file:C%3A%5Cdata%5Ck.sqlite"),
+            (r"\\?\C:\k.sqlite", "file:%5C%5C%3F%5CC%3A%5Ck.sqlite"),
+        ] {
+            assert_eq!(url_path(Path::new(path)), uri);
+        }
     }
 }

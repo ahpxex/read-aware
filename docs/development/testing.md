@@ -8,6 +8,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 组件 | 一个控件或视图渲染出的语义、键盘和指针交互 | `bun test` + 每个测试自己的 jsdom 窗口 + Testing Library | `bun run test` | 与组件同目录 `*.test.tsx` |
 | Story | 每个 story 能渲染、play 函数通过、axe 无障碍检查零问题，浅色深色各一遍 | Vitest 浏览器模式 + 无头 Chromium | `bun run --cwd apps/web test:stories` | `*.stories.tsx` |
 | 集成 | 一条功能流：真实的组件、hook、domain、存储代码和 IPC 层，只有原生端是替身 | `bun test` + jsdom + `installAppDom` | `bun run test` | 与容器组件或 hook 同目录 `*.test.tsx` |
+| 桌面命令 | 一个 Tauri 命令自己的规则：参数、错误码、文件和授权的边界、`rablob` / `raplugin` 的回答 | Rust 测试 + Tauri 的 mock runtime + 临时目录里真实的库，不开窗口 | `cargo test -p read-aware-desktop --lib` | `apps/desktop/src-tauri/src/`，见下文「桌面命令」 |
 | 阅读器运行时 | foliate 引擎和整个阅读界面在真实浏览器里的分页、选区、点按和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
 | 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
@@ -152,6 +153,17 @@ bun run test:runtime reader-view --only=highlight  # 名称里含这个词的测
 ```
 
 页面上方的控件（目录、外观、更多、注释卡、图片查看器）不依赖引擎的布局，用组件或集成测试；例子见 `ReaderShellOverlay.controls.integration.test.tsx`。
+
+## 桌面命令：真实的 IPC 和库，没有窗口
+
+`apps/desktop/src-tauri/src/test_shell.rs` 的 `Shell` 在 Tauri 的 mock runtime 上启动桌面壳：同样的 managed state，数据目录是测试自己的临时目录，库由 `init_db` 打开。命令经 Tauri 自己的 IPC 调用，所以测试看到的就是 webview 看到的：参数名、请求头、原始字节，失败是 `{ code, message }`。它不打开窗口、系统对话框，也不碰用户的目录。
+
+- `shell.call(command, args)` 回答 JSON，`shell.bytes(…)` 回答原始字节，`shell.refused(…)` 回答错误码。
+- 请求体是字节的命令用 `shell.send(carrier, …)`，对 `CARRIERS` 里的两种都跑：桌面传原始字节，Android 的 WebView 拿不到 POST body，Tauri 在那里改传 JSON 数字数组。命令用 `ipc::body_bytes` 读请求体，两种都收。
+- `shell.get(path)` 是 `rablob://localhost/<path>` 的回答；`shell.import(name, bytes)` 导入一本书；`shell.user_file(name, bytes)` 是应用目录之外的用户文件。
+- 命令要对 runtime 泛型（`app: tauri::AppHandle<R>`）才能登记进 `Shell` 的 handler。只有窗口系统能回答的（托盘、系统对话框、退出进程）留给端到端测试，把其中的规则提成不碰窗口的函数来测。
+
+只转发给 `crates/store` 函数的薄命令不需要这样的测试：规则在 store 里测，命令的参数和类型由 IPC 契约检查。
 
 ## 升级测试：发布过的版本写的库
 
@@ -322,6 +334,7 @@ SYNC_MODEL_CASES=3000 SYNC_MODEL_SEED=7 SYNC_MODEL_MAX_COMMANDS=200 bun test src
 - 视觉状态、主题、对比度、布局：story（Story 测试会检查它）。
 - 一条功能流跨过 hook、domain 和 IPC 的行为，包括失败时界面怎么说：集成测试。
 - 阅读界面里要有书页布局才看得到的行为（翻页、选区、点按、标注、缩放）：阅读器运行时的 `reader-view` 套件。
+- 一个桌面命令自己的规则（路径、授权、凭据、插件文件、备份任务的归属、错误码）：桌面命令测试。
 - 原生端的真实行为（SQLite、导入、同步、文件、插件运行时）：端到端测试。
 - 迁移、投影规则或存储格式的改动：升级测试（每个发布版写的库都要升上来）。
 - 事件格式、同步协议或中继的改动：混合版本测试（发布过的存储和同步客户端要能和它一起工作）。

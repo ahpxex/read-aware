@@ -31,6 +31,17 @@ test("startup resume waits for readiness, opens the last read book once and yiel
       failures.push(error);
     },
   };
+  // The window's own input listeners, by type, for as long as each is attached.
+  const watching: string[] = [];
+  const { addEventListener, removeEventListener } = dom.window;
+  dom.window.addEventListener = ((type: string, ...rest: [EventListener, boolean]) => {
+    if (type === "keydown" || type === "pointerdown") watching.push(type);
+    addEventListener.call(dom.window, type, ...rest);
+  }) as typeof addEventListener;
+  dom.window.removeEventListener = ((type: string, ...rest: [EventListener, boolean]) => {
+    if (watching.includes(type)) watching.splice(watching.indexOf(type), 1);
+    removeEventListener.call(dom.window, type, ...rest);
+  }) as typeof removeEventListener;
   let root: ReturnType<typeof createRoot> | undefined;
   let props = base;
   function Harness() {
@@ -61,6 +72,13 @@ test("startup resume waits for readiness, opens the last read book once and yiel
   try {
     await reset();
     expect(opened).toEqual([]);
+    // Waiting, it watches for the reader's input; once settled it watches nothing.
+    expect(watching.sort()).toEqual(["keydown", "pointerdown"]);
+    await render({ ready: true });
+    await act(async () => root!.unmount());
+    expect(watching).toEqual([]);
+    root = undefined;
+    await reset();
     await render({ ready: true });
     expect(opened).toEqual(["last-read"]);
     await render({ books: [...books], idle: false });

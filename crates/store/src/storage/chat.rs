@@ -307,6 +307,22 @@ pub fn add_question_chapters(tx: &Transaction<'_>) -> Result<(), CommandError> {
     Ok(())
 }
 
+/// v81: `ai_message_marks.style`. Marks from before it are highlights. Adding
+/// the column only when it is missing keeps the step safe to run again.
+pub fn add_answer_mark_style(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    let present: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('ai_message_marks') WHERE name = 'style')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !present {
+        tx.execute_batch(
+            "ALTER TABLE ai_message_marks ADD COLUMN style TEXT NOT NULL DEFAULT 'highlight';",
+        )?;
+    }
+    Ok(())
+}
+
 /// The reader's mark on an answer's text (`aiMessage.marked`): the marked
 /// words, anchored by the text around them, never by the answer's markup.
 #[derive(Debug, Serialize, Deserialize, JsonSchema, PartialEq)]
@@ -320,6 +336,8 @@ pub struct AiMessageMark {
     pub suffix: String,
     pub start: i64,
     pub color: String,
+    /// `highlight` or `underline`.
+    pub style: String,
     pub created_at: String,
 }
 
@@ -333,6 +351,7 @@ fn row_to_ai_message_mark(row: &rusqlite::Row) -> rusqlite::Result<AiMessageMark
         suffix: row.get("suffix")?,
         start: row.get("start")?,
         color: row.get("color")?,
+        style: row.get("style")?,
         created_at: row.get("created_at")?,
     })
 }

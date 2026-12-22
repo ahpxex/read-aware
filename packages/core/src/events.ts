@@ -490,6 +490,8 @@ export type DomainEvent =
               chapterHref?: string;
             }
           | { attachmentId: Id; kind: "image"; cacheKey: string; name: string }
+          /** Words of the reply `messageId` the question quotes (Conversations 1.8). */
+          | { attachmentId: Id; kind: "quote"; text: string; messageId: Id }
         >;
       }
     >
@@ -504,8 +506,8 @@ export type DomainEvent =
    * own emphasis inside the conversation, never one of the book's marks.
    * `quote` is the marked text, `prefix` and `suffix` the text either side
    * (at most 64 characters each), and `start` where the quote began in the
-   * message's text, a hint when the same words occur more than once. The
-   * mark goes with its message (`aiMessage.removed`) or a clear.
+   * message's text, a hint when the same words occur more than once.
+   * `style` is absent for a highlight. The mark goes with its message (`aiMessage.removed`) or a clear.
    */
   | DomainEventEnvelope<
       "aiMessage.marked",
@@ -518,7 +520,13 @@ export type DomainEvent =
         suffix: string;
         start: number;
         color: HighlightColor;
+        style?: HighlightStyle;
       }
+    >
+  /** The reader recolored a mark, or turned it from a highlight to an underline or back (Conversations 1.8). */
+  | DomainEventEnvelope<
+      "aiMessage.markChanged",
+      { markId: Id; conversationId: Id; messageId: Id; color: HighlightColor; style: HighlightStyle }
     >
   | DomainEventEnvelope<"aiMessage.unmarked", { markId: Id; conversationId: Id; messageId: Id }>
   /**

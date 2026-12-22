@@ -56,6 +56,7 @@ export const CONVERSATION_EVENTS = [
   "aiConversation.cleared",
   "aiConversation.titled",
   "aiMessage.marked",
+  "aiMessage.markChanged",
   "aiMessage.unmarked",
 ] as const;
 

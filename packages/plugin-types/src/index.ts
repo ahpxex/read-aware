@@ -1309,8 +1309,10 @@ export type PluginViewResult =
 
 // ─── UI contributions ────────────────────────────────────────────────────────
 
-/** Where a selection action was triggered from. */
-export type SelectionActionSource = "selection" | "annotation" | "navigator";
+/** Where a selection action was triggered from. `conversation` (since
+ * selectionActions 1.3) is words of the book's AI conversation: they are not
+ * the book's text, so `cfiRange`, `range` and `chapterHref` are null. */
+export type SelectionActionSource = "selection" | "annotation" | "navigator" | "conversation";
 
 export type SelectionActionInput = {
   /** The whole selected text with whitespace runs collapsed — never truncated. For the
@@ -1341,7 +1343,7 @@ export type PluginActionRegistration = PluginDisposable & {
 };
 
 /** Selection/annotation menu entry. May run silently, report a toast or open a view.
- * It appears on every source (selection, annotation, navigator); branch on
+ * It appears on every source (selection, annotation, navigator, conversation); branch on
  * `input.source` inside `run` when an action only makes sense on some. */
 export type PluginSelectionAction = {
   state?: PluginActionState;
@@ -1674,8 +1676,9 @@ export type ConversationDomainEventType =
   | "aiConversation.cleared"
   /** Conversations 1.7: a global thread was given its generated title. */
   | "aiConversation.titled"
-  /** Conversations 1.8: the reader marked, or unmarked, words of a message. */
+  /** Conversations 1.8: the reader marked words of a message, changed the mark, or took it back. */
   | "aiMessage.marked"
+  | "aiMessage.markChanged"
   | "aiMessage.unmarked";
 
 // ─── Read models (projections as plugins see them) ───────────────────────────

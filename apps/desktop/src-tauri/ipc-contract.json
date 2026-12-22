@@ -2478,6 +2478,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "style": {
+            "type": "string"
+          },
           "suffix": {
             "type": "string"
           }
@@ -2491,6 +2494,7 @@
           "suffix",
           "start",
           "color",
+          "style",
           "createdAt"
         ],
         "type": "object"

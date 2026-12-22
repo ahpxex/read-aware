@@ -595,11 +595,17 @@ turns (absent on earlier ones and on global threads). The reader may mark words
 of a message: `aiMessage.marked` `{markId, conversationId, messageId, quote,
 prefix, suffix, start, color}` anchors the marked `quote` by the text either side
 (at most 64 characters each) and `start`, its offset in the message's text, never
-by the reply's markup; `aiMessage.unmarked` `{markId, conversationId, messageId}`
+by the reply's markup, and `style` is `underline` or absent for a highlight;
+`aiMessage.markChanged` `{markId, conversationId, messageId, color, style}` recolors
+or restyles a mark, and `aiMessage.unmarked` `{markId, conversationId, messageId}`
 takes one back. These are the reader's emphasis inside the conversation, not the
 book's marks: they never appear among annotations, and a mark goes with its
-message (`aiMessage.removed`) or a clear. Plugins observe both events through
+message (`aiMessage.removed`) or a clear. Plugins observe these events through
 `events.subscribe` under the usual grant check; there is no mark-write API.
+
+[代码] A question may quote words of an earlier reply: an `aiMessage.appended`
+attachment `{kind: "quote", text, messageId}`. It belongs to the place of the reply
+it quotes, unless it carries a passage of its own.
 
 [代码] With a question's place in its conversation, the app no longer records an
 `ask.recorded` trace at the end of a book turn. Asks recorded earlier stay in the
@@ -2784,7 +2790,7 @@ MORE05 remains partial, not closed by live views alone.
 ### <a id="interactive-contribution-state"></a>Interactive Contribution State
 
 [代码] `commands` is at contribution version 1.1 and `agentTools` at 1.3;
-`selectionActions` and `headerActions` are at 1.2, and `contextActions` at 1.0.
+`selectionActions` is at 1.3, `headerActions` at 1.2, and `contextActions` at 1.0.
 All five support optional initial `state` and returned
 `PluginActionRegistration.updateState(state)` share a full snapshot:
 `{ revision, visible, enabled, checked? }`. Omission at registration means
@@ -3125,6 +3131,11 @@ uses its already versioned `position.location` only while book/CFI match the
 current unit. Legacy annotation targets return null: attaching today's version
 to their old CFI would fabricate provenance. The existing `cfiRange` and
 `context` fields remain for local presentation/lookup; neither is new authority.
+
+[代码] `selectionActions` 1.3 adds the source `conversation`: words selected in the
+book's AI conversation. `text` and `context` are the reply's (or the question's),
+not the book's, and `cfiRange`, `range` and `chapterHref` are null. Conversations
+that belong to no book offer no selection actions, since `input.book` is required.
 
 [代码] Agent `get_reading_session` returns this snapshot under the existing
 active-book and reading-context policies. Either selection/surrounding sharing

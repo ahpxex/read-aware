@@ -123,6 +123,14 @@ fn message_attachments_json(p: &Value) -> Option<String> {
                 if a.get("kind").and_then(Value::as_str) == Some("image") {
                     return serde_json::json!({ "kind": "image", "cacheKey": a.get("cacheKey"), "name": a.get("name") });
                 }
+                // Words of a reply the reader quoted to answer them (since v81).
+                if a.get("kind").and_then(Value::as_str) == Some("quote") {
+                    return serde_json::json!({
+                        "kind": "quote",
+                        "text": a.get("text").and_then(Value::as_str).unwrap_or_default(),
+                        "messageId": a.get("messageId").cloned().unwrap_or(Value::Null),
+                    });
+                }
                 serde_json::json!({
                     "kind": "selection",
                     "text": a.get("text").and_then(Value::as_str).unwrap_or_default(),
@@ -142,6 +150,26 @@ pub const MAX_ANSWER_MARK_CHARS: usize = 20_000;
 pub const ANSWER_MARK_CONTEXT_CHARS: usize = 64;
 /// The mark colors a reader picks from (`HighlightColor` in core).
 const HIGHLIGHT_COLORS: &[&str] = &["yellow", "green", "blue", "pink"];
+/// How a mark is drawn (`HighlightStyle` in core); an event without one, from
+/// before underlines, is a highlight.
+const MARK_STYLES: &[&str] = &["highlight", "underline"];
+
+/// The color and style an answer-mark event carries, checked.
+fn answer_mark_look(p: &Value, t: &str) -> Result<(String, String), CommandError> {
+    let color = require(p, "color", t)?;
+    if !HIGHLIGHT_COLORS.contains(&color.as_str()) {
+        return Err(CommandError::internal(format!(
+            "event {t}: unknown mark color"
+        )));
+    }
+    let style = str_of(p, "style").unwrap_or_else(|| "highlight".into());
+    if !MARK_STYLES.contains(&style.as_str()) {
+        return Err(CommandError::internal(format!(
+            "event {t}: unknown mark style"
+        )));
+    }
+    Ok((color, style))
+}
 
 /// A marked quote's context on one side, bounded: a longer one is cut to the
 /// characters nearest the quote.
@@ -1047,18 +1075,14 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                         "event {t}: start must be a non-negative integer"
                     ))
                 })?;
-            let color = require(p, "color", t)?;
-            if !HIGHLIGHT_COLORS.contains(&color.as_str()) {
-                return Err(CommandError::internal(format!(
-                    "event {t}: unknown mark color"
-                )));
-            }
+            let (color, style) = answer_mark_look(p, t)?;
             // A mark lands only on a message still in its conversation: one
             // made on a message a peer removed, or cleared away, marks nothing.
             tx.execute(
                 "INSERT INTO ai_message_marks
-                    (id, conversation_id, message_id, quote, prefix, suffix, start, color, created_at)
-                 SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9
+                    (id, conversation_id, message_id, quote, prefix, suffix, start, color, style,
+                     created_at)
+                 SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10
                   WHERE EXISTS (SELECT 1 FROM ai_messages
                                  WHERE id = ?3 AND conversation_id = ?2 AND error IS NULL)
                  ON CONFLICT(id) DO NOTHING",
@@ -1071,8 +1095,17 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                     bounded_context(p, "suffix"),
                     start,
                     color,
+                    style,
                     at,
                 ],
+            )?;
+        }
+        "aiMessage.markChanged" => {
+            // Only a mark still there changes: one a peer took back stays gone.
+            let (color, style) = answer_mark_look(p, t)?;
+            tx.execute(
+                "UPDATE ai_message_marks SET color = ?2, style = ?3 WHERE id = ?1",
+                params![require(p, "markId", t)?, color, style],
             )?;
         }
         "aiMessage.unmarked" => {

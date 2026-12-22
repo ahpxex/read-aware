@@ -3,6 +3,7 @@
 //! event-owned column outside `apply_event`.
 use super::*;
 use chat::{ai_chat_commit_inner, AiMessage, AiMessagePresentation};
+use events::projections_stale_conn;
 use serde_json::json;
 
 const CONVERSATION: &str = "b1";
@@ -767,6 +768,7 @@ fn a_malformed_mark_is_rejected() {
         ("quote", json!("   ")),
         ("start", json!(-1)),
         ("color", json!("purple")),
+        ("style", json!("wavy")),
     ] {
         let mut payload = base.clone();
         payload[key] = value;
@@ -881,4 +883,99 @@ fn an_upgrade_gives_questions_the_chapters_their_logged_appends_carry() {
     let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
     assert_eq!(loaded[0].chapter_href.as_deref(), Some("ch3.xhtml"));
     assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn a_mark_changes_its_color_and_style_and_one_taken_back_stays_gone() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let changed = |id: &str, wall: i64, color: &str, style: &str| {
+        ev(
+            id,
+            wall,
+            "aiMessage.markChanged",
+            json!({ "markId": "k1", "conversationId": CONVERSATION, "messageId": "a1",
+                    "color": color, "style": style }),
+        )
+    };
+    let look = |conn: &Connection| {
+        chat::ai_chat_marks_inner(conn, CONVERSATION)
+            .unwrap()
+            .into_iter()
+            .map(|mark| (mark.color, mark.style))
+            .collect::<Vec<_>>()
+    };
+    // An event from before underlines carries no style: a highlight.
+    commit_events_inner(&mut conn, &[marked("m1", 2_000, "k1", "a1", "answer")]).unwrap();
+    assert_eq!(look(&conn), vec![("yellow".into(), "highlight".into())]);
+    commit_events_inner(&mut conn, &[changed("m2", 2_001, "blue", "underline")]).unwrap();
+    assert_eq!(look(&conn), vec![("blue".into(), "underline".into())]);
+    assert_replay_matches_live(&mut conn);
+    assert!(commit_events_inner(&mut conn, &[changed("m3", 2_002, "blue", "wavy")]).is_err());
+
+    // A peer took the mark back; this device's change arrives after it.
+    commit_events_inner(
+        &mut conn,
+        &[
+            ev(
+                "m4",
+                2_003,
+                "aiMessage.unmarked",
+                json!({ "markId": "k1", "conversationId": CONVERSATION, "messageId": "a1" }),
+            ),
+            changed("m5", 2_004, "green", "highlight"),
+        ],
+    )
+    .unwrap();
+    assert!(look(&conn).is_empty());
+    assert_replay_matches_live(&mut conn);
+}
+
+fn quoting(id: &str, wall: i64, message: &str, seq: i64) -> EventRow {
+    ev(
+        id,
+        wall,
+        "aiMessage.appended",
+        json!({ "messageId": message, "conversationId": CONVERSATION, "role": "user", "seq": seq,
+                "content": "why so?", "attachments": [
+                    { "attachmentId": "q", "kind": "quote", "text": "the answer", "messageId": "a1" }] }),
+    )
+}
+
+#[test]
+fn a_question_keeps_the_words_of_the_reply_it_quotes() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    commit_events_inner(&mut conn, &[quoting("q1", 2_000, "u2", 2)]).unwrap();
+    let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
+    let attachments: serde_json::Value =
+        serde_json::from_str(loaded[2].attachments_json.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        attachments,
+        json!([{ "kind": "quote", "text": "the answer", "messageId": "a1" }])
+    );
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn an_upgrade_adds_the_mark_style_and_replays_what_an_older_build_could_not_apply() {
+    // Nothing logged that the older build did not know: no rebuild.
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let downgrade = |conn: &Connection| {
+        conn.execute_batch(
+            "ALTER TABLE ai_message_marks DROP COLUMN style;
+             DELETE FROM schema_migrations WHERE version >= 81;",
+        )
+        .unwrap();
+    };
+    let stale = |conn: &Connection| projections_stale_conn(conn).unwrap();
+    downgrade(&conn);
+    run_migrations(&mut conn).unwrap();
+    assert!(!stale(&conn));
+
+    commit_events_inner(&mut conn, &[quoting("q1", 2_000, "u2", 2)]).unwrap();
+    downgrade(&conn);
+    run_migrations(&mut conn).unwrap();
+    assert!(stale(&conn));
 }

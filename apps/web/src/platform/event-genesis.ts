@@ -124,13 +124,20 @@ function conversationDrafts(conversationId: string, rows: AiMessageRow[]): Domai
                       cacheKey: attachment.cacheKey,
                       name: attachment.name,
                     }
-                  : {
-                      attachmentId: crypto.randomUUID(),
-                      kind: "selection" as const,
-                      text: attachment.text,
-                      anchor: attachment.cfiRange ?? undefined,
-                      chapterHref: attachment.chapterHref ?? undefined,
-                    },
+                  : attachment.kind === "quote"
+                    ? {
+                        attachmentId: crypto.randomUUID(),
+                        kind: "quote" as const,
+                        text: attachment.text,
+                        messageId: attachment.messageId,
+                      }
+                    : {
+                        attachmentId: crypto.randomUUID(),
+                        kind: "selection" as const,
+                        text: attachment.text,
+                        anchor: attachment.cfiRange ?? undefined,
+                        chapterHref: attachment.chapterHref ?? undefined,
+                      },
               )
             : undefined,
       },

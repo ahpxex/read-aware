@@ -1283,6 +1283,18 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
          CREATE INDEX IF NOT EXISTS ix_ai_message_marks_conversation
             ON ai_message_marks (conversation_id, message_id);",
     ),
+    (
+        81,
+        "answer_mark_styles_and_quotes",
+        // The reader underlines words of an answer as well as highlighting
+        // them (`aiMessage.marked.style`, `aiMessage.markChanged`), and a
+        // question may quote words of a reply (`aiMessage.appended`, an
+        // attachment of kind `quote`). The column is added by
+        // `chat::add_answer_mark_style` (the hook below); where the log holds
+        // marks or quotes an older build received and could not apply, the
+        // projections are rebuilt at boot.
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1301,7 +1313,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 80;
+pub const SCHEMA_VERSION: i64 = 81;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1373,6 +1385,21 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             }
             if *version == 80 {
                 super::chat::add_question_chapters(&tx)?;
+            }
+            if *version == 81 {
+                super::chat::add_answer_mark_style(&tx)?;
+                let unapplied: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM domain_events
+                      WHERE type IN ('aiMessage.marked', 'aiMessage.markChanged')
+                         OR (type = 'aiMessage.appended' AND EXISTS (
+                                SELECT 1 FROM json_each(payload_json, '$.attachments')
+                                 WHERE json_extract(value, '$.kind') = 'quote')))",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if unapplied {
+                    super::events::set_projections_stale_conn(&tx, true)?;
+                }
             }
             if *version == 36 {
                 super::context_bundle_publication::install_source_clock(&tx)?;

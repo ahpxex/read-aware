@@ -197,6 +197,14 @@ test("a new book comes in as its best format with Calibre's metadata and cover",
   expect(f.open.size).toBe(0);
 });
 
+test("a book one tag short of the host's limit gains one tag, and the rest are reported", async () => {
+  const held = Array.from({ length: 63 }, (_, index) => `tag-${index}`);
+  const f = fakePort({ importStatus: "duplicate", existingBook: { title: "Dune", tags: held } });
+  const { final } = await run(f.port);
+  expect(f.calls.filter((call) => call[0] === "tags")).toEqual([["tags", "rb-1", ["sf"]]]);
+  expect(final).toMatchObject({ incomplete: [{ title: "Dune" }] });
+});
+
 test("a book already on the shelf only gains what it lacks", async () => {
   const f = fakePort({
     importStatus: "duplicate",
@@ -315,6 +323,9 @@ test("fields stay within the host's limits; a bad ISBN or oversized tag is left 
     kept: ["ok", " spaced  out "],
     dropped: 1,
   });
+  // The host counts characters after collapsing spaces, not UTF-16 units: 64 is the longest tag it takes.
+  const longest = ["y".repeat(64), "書".repeat(64), "🐉".repeat(64), ` ${"y".repeat(31)}   ${"y".repeat(32)} `];
+  expect(acceptableTags([...longest, "🐉".repeat(65), "  "], 64)).toEqual({ kept: longest, dropped: 2 });
   expect(acceptableTags(["a", "b", "c"], 2)).toEqual({ kept: ["a", "b"], dropped: 1 });
   // An added book takes every differing value; nothing is rewritten that already matches.
   expect(

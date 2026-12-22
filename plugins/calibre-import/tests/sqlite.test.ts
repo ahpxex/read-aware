@@ -130,6 +130,63 @@ test("a WAL-mode database and files that are no database are refused", () => {
   expect(() => openSqlite(new Uint8Array(10))).toThrow();
 });
 
+test("payloads of every size around the page's local limit read back whole", () => {
+  // 512-byte pages keep at most 477 bytes of a cell local: the rows below cross
+  // that limit, the shorter prefix a spilling cell keeps, and one and two overflow pages.
+  const lengths = Array.from({ length: 1100 }, (_, i) => i + 1);
+  const text = (length: number) => "abcdefghijklmnopqrstuvwxyz".repeat(43).slice(0, length);
+  const bytes = build(
+    (db) => {
+      db.run("CREATE TABLE t (body TEXT)");
+      const insert = db.prepare("INSERT INTO t VALUES (?)");
+      db.transaction(() => {
+        for (const length of lengths) insert.run(text(length));
+      })();
+    },
+    ["PRAGMA page_size = 512"],
+  );
+  const wrong = openSqlite(bytes)
+    .rows("t")
+    .flatMap((row, index) => (row.body === text(lengths[index]!) ? [] : [lengths[index]]));
+  expect(wrong).toEqual([]);
+});
+
+test("names SQLite itself accepts, quotes inside them included, name the row's fields", () => {
+  const bytes = build((db) => {
+    db.run(`CREATE TABLE "odd table" ("say ""hi""" TEXT, \`tick\`\`ed\` TEXT, 'it''s' TEXT, [a "b" c] TEXT)`);
+    db.run(`INSERT INTO "odd table" VALUES ('double', 'backtick', 'single', 'bracket')`);
+  });
+  const db = openSqlite(bytes);
+  expect(db.columns("odd table")).toEqual(['say "hi"', "tick`ed", "it's", 'a "b" c']);
+  expect(db.rows("odd table")).toEqual([
+    { 'say "hi"': "double", "tick`ed": "backtick", "it's": "single", 'a "b" c': "bracket" },
+  ]);
+});
+
+test("a file cut short or damaged fails as unreadable, never as fewer or wrong rows", () => {
+  const bytes = build(
+    (db) => {
+      db.run("CREATE TABLE t (body TEXT)");
+      for (let i = 0; i < 40; i++) db.run("INSERT INTO t VALUES (?)", [`${i}`.repeat(700)]);
+    },
+    ["PRAGMA page_size = 512"],
+  );
+  const unreadable = expect.objectContaining({ code: "calibre/unreadable-database" });
+  expect(() => openSqlite(bytes.slice(0, 99))).toThrow(unreadable);
+  // Its last page gone, as an interrupted copy leaves it.
+  expect(() => openSqlite(bytes.slice(0, bytes.length - 512)).rows("t")).toThrow(unreadable);
+  const invalid = (offset: number, value: number) => {
+    const copy = bytes.slice();
+    copy[offset] = value;
+    return copy;
+  };
+  // Page size 511, a reserved space that leaves too little of the page, a future format.
+  expect(() => openSqlite(invalid(17, 0xff))).toThrow(unreadable);
+  expect(() => openSqlite(invalid(20, 33))).toThrow(unreadable);
+  expect(() => openSqlite(invalid(19, 3))).toThrow(unreadable);
+  expect(() => openSqlite(bytes).rows("missing")).toThrow(unreadable);
+});
+
 test("column declarations: quoting, table constraints and the rowid alias", () => {
   expect(
     columnsOf(`CREATE TABLE books ( id      INTEGER PRIMARY KEY AUTOINCREMENT,

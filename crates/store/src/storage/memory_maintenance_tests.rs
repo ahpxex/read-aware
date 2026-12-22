@@ -711,3 +711,68 @@ fn copy_of(conn: &Connection) -> Connection {
     register_sql_functions(&copy).unwrap();
     copy
 }
+
+#[test]
+fn a_snapshot_page_reaches_its_limits_and_not_past_them() {
+    let mut conn = db();
+    let mut page = |after: Option<String>, scopes: Option<Vec<String>>, limit: Option<usize>| {
+        snapshot_page_inner(
+            &mut conn,
+            MemorySnapshotPageQuery {
+                after,
+                scopes,
+                limit,
+            },
+        )
+        .map(|page| (page.items.len(), page.next_after))
+        .map_err(|error| error.code)
+    };
+    let scopes = |n: usize| {
+        let mut scopes = vec!["user".to_owned()];
+        scopes.extend((1..n).map(|i| format!("book:{i}")));
+        Some(scopes)
+    };
+    // Exactly as many rows as the page holds: nothing to come back for.
+    assert_eq!(page(None, None, Some(2)), Ok((2, None)));
+    assert_eq!(page(None, None, Some(1000)), Ok((2, None)));
+    assert_eq!(page(None, scopes(64), None), Ok((2, None)));
+    assert_eq!(page(Some("z".repeat(1024)), None, None), Ok((0, None)));
+    let refused = Err("memory/invalid-input".to_owned());
+    assert_eq!(page(None, scopes(65), None), refused);
+    assert_eq!(page(Some("z".repeat(1025)), None, None), refused);
+    assert_eq!(page(Some(String::new()), None, None), refused);
+
+    // Rows of exactly the byte budget share a page; one byte more and the last
+    // waits for the next. A row alone may not be that long, so there are 41.
+    conn.execute(
+        "WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<39)
+         INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at)
+         SELECT printf('c-%02d',n),'global','fact',?1,0.2,1,'now','now' FROM ids",
+        ["x".repeat(100 * 1024)],
+    )
+    .unwrap();
+    let pad = |conn: &Connection, bytes: usize| {
+        for (id, bytes) in [("a", bytes / 2), ("b", bytes - bytes / 2)] {
+            conn.execute(
+                "UPDATE memories SET content=?2 WHERE id=?1",
+                rusqlite::params![id, "x".repeat(bytes)],
+            )
+            .unwrap();
+        }
+    };
+    pad(&conn, 0);
+    let used: usize = snapshots_inner(&mut conn)
+        .unwrap()
+        .iter()
+        .map(|snapshot| serde_json::to_vec(snapshot).unwrap().len())
+        .sum();
+    let room = 4 * 1024 * 1024 - used;
+    for (bytes, items, next) in [(room, 41, None), (room + 1, 40, Some("c-38"))] {
+        pad(&conn, bytes);
+        let page = snapshot_page_inner(&mut conn, MemorySnapshotPageQuery::default()).unwrap();
+        assert_eq!(
+            (page.items.len(), page.next_after.as_deref()),
+            (items, next)
+        );
+    }
+}

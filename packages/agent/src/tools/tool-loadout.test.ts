@@ -43,6 +43,17 @@ test("a call refreshes recency without the reply boundary", () => {
   expect(loadTools(loadout, ["b0"]).unloaded).toEqual(["a1"]);
 });
 
+test("asking for a loaded tool again makes it the most recently needed", () => {
+  const loadout = createToolLoadout();
+  loadTools(loadout, names("a", MAX_LOADED_TOOLS));
+  expect(loadTools(loadout, ["a0"])).toEqual({
+    loaded: [...names("a", MAX_LOADED_TOOLS).slice(1), "a0"],
+    unloaded: [],
+  });
+  expect(loadTools(loadout, ["b0", "b1"]).unloaded).toEqual(["a1", "a2"]);
+  expect(loadout.loaded.has("a0")).toBe(true);
+});
+
 test("a reply that calls more tools than the budget keeps them until it ends", () => {
   const loadout = createToolLoadout();
   loadTools(loadout, names("a", 12));

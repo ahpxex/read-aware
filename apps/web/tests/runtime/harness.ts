@@ -35,6 +35,7 @@ import { runVisibleRangeRegressions } from "./foliate-visible-range-regressions"
 import { runDocumentLayoutRegressions } from "./reader-document-layout-regressions";
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
 import { runSectionCspRegressions } from "./reader-section-csp-regressions";
+import { runReaderViewRegressions } from "./reader-view-regressions";
 import { runEvalBookParityRegressions } from "./eval-book-parity-regressions";
 
 export type RuntimeResult = { suite: string; name: string; passed: boolean; details?: string };
@@ -61,6 +62,8 @@ function engine<T>(name: string): Promise<T> {
 }
 
 async function run(report: RuntimeReport): Promise<void> {
+  // `?suite=pdf,zoom` runs those suites alone; `?only=` narrows the reader view's tests by name.
+  const query = new URLSearchParams(location.search);
   if (!("__TAURI_INTERNALS__" in window))
     Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
   const [
@@ -116,8 +119,13 @@ async function run(report: RuntimeReport): Promise<void> {
     ["open-layout", () => runOpenLayoutRegressions(view.View)],
     ["eval-book-parity", () => runEvalBookParityRegressions({ view })],
     ["app-header-layout", () => runAppHeaderLayoutRegressions()],
+    ["reader-view", () => runReaderViewRegressions(query.get("only"))],
   ];
+  const wanted = query.get("suite")?.split(",");
+  const unknown = wanted?.filter((name) => !suites.some(([suite]) => suite === name)) ?? [];
+  if (unknown.length > 0) throw new Error(`No such suite: ${unknown.join(", ")}`);
   for (const [suite, execute] of suites) {
+    if (wanted && !wanted.includes(suite)) continue;
     report.running = suite;
     setStatus(`Running ${suite}…`);
     try {

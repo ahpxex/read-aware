@@ -14,8 +14,9 @@
  * Commands of Tauri's own plugins (`plugin:…|…`) are not the app's and are
  * outside the contract.
  */
-import { readFileSync } from "node:fs";
 import Ajv2020, { type ErrorObject, type ValidateFunction } from "ajv/dist/2020";
+// Imported, not read from disk: the reader runtime suites run this in a browser too.
+import contractFile from "../../../desktop/src-tauri/ipc-contract.json";
 
 type Schema = Record<string, unknown> | boolean;
 
@@ -42,9 +43,7 @@ type IpcContract = {
 
 const CONTRACT_FILE = "apps/desktop/src-tauri/ipc-contract.json";
 
-const contract: IpcContract = JSON.parse(
-  readFileSync(new URL("../../../desktop/src-tauri/ipc-contract.json", import.meta.url), "utf8"),
-);
+const contract = contractFile as unknown as IpcContract;
 const errorCodes = new Set(contract.errorCodes);
 
 /** A command of one of Tauri's plugins (events, log, dialog, http, …): not in the app's contract. */

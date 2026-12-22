@@ -2,6 +2,8 @@
  * Run the reader runtime regression suites (tests/runtime) in headless Chrome.
  *
  *   bun run test:runtime            # from apps/web
+ *   bun run test:runtime reader-view zoom          # those suites alone
+ *   bun run test:runtime reader-view --only=note   # reader view tests whose name contains it
  *   CHROME_PATH=/path/to/chrome bun run test:runtime
  *
  * Starts the web dev server on a free port, opens tests/runtime/index.html in a fresh
@@ -15,6 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import type { RuntimeReport } from "@tests/runtime/harness";
+import { serveChromeInput } from "./chrome-input";
 import { launchHeadlessChrome, settlesWithin, type HeadlessChrome } from "./headless-chrome";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -78,7 +81,13 @@ async function main(): Promise<number> {
     // unfocused, and focus() inside it then fires no focus events at all; the
     // emulation keeps every Chrome the suites run on (CHROME_PATH) focused.
     await devtools.send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
-    await devtools.send("Page.navigate", { url: new URL("tests/runtime/index.html", origin).href }, sessionId);
+    await serveChromeInput(devtools, sessionId);
+    const page = new URL("tests/runtime/index.html", origin);
+    const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length);
+    const suites = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
+    if (suites.length > 0) page.searchParams.set("suite", suites.join(","));
+    if (only) page.searchParams.set("only", only);
+    await devtools.send("Page.navigate", { url: page.href }, sessionId);
 
     const deadline = Date.now() + TIMEOUT_MS;
     let report: RuntimeReport | undefined;

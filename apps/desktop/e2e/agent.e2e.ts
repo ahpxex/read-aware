@@ -30,6 +30,7 @@ import {
   openBook,
   openReaderPanel,
   showReaderControls,
+  clickWords,
 } from "./ui";
 
 /** The books a `list_books` result names. */
@@ -283,9 +284,7 @@ describe("the agent, with a model connected", () => {
 
     // The passage asked about opens its note card: both questions, with their answers.
     await chat.getByRole("button", { name: "Close chat" }).click();
-    await bookPage(app)
-      .getByText(/^“If it stinks, change it\.”/)
-      .selectText({ text: passage });
+    await clickWords(bookPage(app).getByText(/^“If it stinks, change it\.”/), passage);
     const card = app.getByRole("group", { name: "Notes on this passage" });
     await expect(card.getByText("Who said this?")).toBeVisible();
     await expect(card.getByText("Grandma Beck, on child-rearing.")).toBeVisible();
@@ -344,9 +343,7 @@ describe("the agent, with a model connected", () => {
 
     // It joined the passage's note, under the words it answers to.
     await chat.getByRole("button", { name: "Close chat" }).click();
-    await bookPage(app)
-      .getByText(/^“If it stinks, change it\.”/)
-      .selectText({ text: passage });
+    await clickWords(bookPage(app).getByText(/^“If it stinks, change it\.”/), passage);
     const card = app.getByRole("group", { name: "Notes on this passage" });
     await expect(card.getByText(question)).toBeVisible();
     await expect(card.getByText("Grandma Beck", { exact: true })).toBeVisible();
@@ -460,9 +457,7 @@ describe("the agent, with a model connected", () => {
     // The book was last opened from the notes page; open it from the shelf this time.
     await goTo(app, "Library");
     await openBook(app, BOOKS.refactoring.title);
-    await bookPage(app)
-      .getByText(/^“If it stinks, change it\.”/)
-      .selectText({ text: passage });
+    await clickWords(bookPage(app).getByText(/^“If it stinks, change it\.”/), passage);
     const card = app.getByRole("group", { name: "Notes on this passage" });
     await expect(card.getByText("Who said this?")).toBeVisible();
 

@@ -24,6 +24,7 @@ import {
   goToChapter3,
   openBook,
   openDetails,
+  clickWords,
 } from "./ui";
 
 /** Syncs through WebDAV until nothing waits to send; it syncs only when asked to. */
@@ -39,10 +40,7 @@ async function renameBook(app: App, from: string, to: string): Promise<void> {
   await closeDetails(app);
 }
 
-/** Selects a passage of chapter 3's byline, which opens what the reader has marked there. */
-async function selectInByline(app: App, text: string): Promise<void> {
-  await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text });
-}
+const byline = (app: App) => bookPage(app).getByText("by Kent Beck and Martin Fowler");
 
 /** The marks of every book on the Notes page. */
 function allMarks(app: App): Locator {
@@ -91,7 +89,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
   test("a highlight made on one device reaches the other", async () => {
     await openBook(first, BOOKS.refactoring.title);
     await goToChapter3(first);
-    await bookPage(first).getByText("by Kent Beck and Martin Fowler").selectText({ text: "Kent Beck" });
+    await byline(first).selectText({ text: "Kent Beck" });
     await first.getByRole("button", { name: "Highlight", exact: true }).click();
     await backToShelf(first);
     await syncNow(first);
@@ -125,7 +123,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     await expect(bookPage(first).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport({
       timeout: 20_000,
     });
-    await selectInByline(first, "Martin Fowler");
+    await byline(first).selectText({ text: "Martin Fowler" });
     await first.getByRole("button", { name: "Add a note" }).click();
     const note = first
       .getByRole("group", { name: "Notes on this passage" })
@@ -143,7 +141,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
 
     // Before either syncs again, the first device deletes the note and the
     // second, later, edits it.
-    await selectInByline(first, "Martin Fowler");
+    await clickWords(byline(first), "Martin Fowler");
     const onFirst = first.getByRole("group", { name: "Notes on this passage" });
     await onFirst.getByRole("button", { name: "Delete note" }).click();
     await expect(onFirst.getByRole("button", { name: "Delete note" })).toHaveCount(0);
@@ -152,7 +150,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
 
     await openBook(second, BOOKS.refactoring.title);
     await goToChapter3(second);
-    await selectInByline(second, "Martin Fowler");
+    await clickWords(byline(second), "Martin Fowler");
     const onSecond = second.getByRole("group", { name: "Notes on this passage" });
     await onSecond.getByRole("button", { name: "Edit note" }).click();
     const edit = onSecond.getByRole("textbox", { name: "Your note" });

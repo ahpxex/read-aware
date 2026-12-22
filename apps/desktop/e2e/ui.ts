@@ -56,6 +56,32 @@ export function bookPage(app: App): Locator {
   return app.locator("iframe").frame();
 }
 
+/** Clicks the middle of some words of a paragraph, as a reader presses a passage they marked to open what it holds. */
+export async function clickWords(paragraph: Locator, words: string): Promise<void> {
+  const position = await paragraph.evaluate((element, wanted) => {
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const nodes: Array<{ node: Node; start: number }> = [];
+    let text = "";
+    while (walker.nextNode()) {
+      nodes.push({ node: walker.currentNode, start: text.length });
+      text += walker.currentNode.textContent ?? "";
+    }
+    const at = text.indexOf(wanted);
+    if (at < 0) return null;
+    const middle = at + Math.floor(wanted.length / 2);
+    const holder = nodes.findLast(({ start }) => start <= middle);
+    if (!holder) return null;
+    const range = element.ownerDocument.createRange();
+    range.setStart(holder.node, middle - holder.start);
+    range.setEnd(holder.node, middle - holder.start + 1);
+    const letter = range.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    return { x: letter.left + letter.width / 2 - box.left, y: letter.top + letter.height / 2 - box.top };
+  }, words);
+  if (!position) throw new Error(`The paragraph has no “${words}”.`);
+  await paragraph.click({ position });
+}
+
 /**
  * Opens a book from the shelf, by its title or its located cover, and waits
  * until the reader has replaced the shelf (it fades out while the book loads)

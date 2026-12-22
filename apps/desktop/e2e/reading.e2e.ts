@@ -11,6 +11,7 @@ import {
   openReaderPanel,
   readerPosition,
   showReaderControls,
+  clickWords,
 } from "./ui";
 
 const CHAPTER_3 = /^Chapter 3\s*Bad Smells in Code$/;
@@ -120,6 +121,21 @@ describe("reading, annotating and coming back", () => {
     const notes = await openReaderPanel(app, "Notes");
     await expect(notes.getByRole("button", { name: /^“Kent Beck”/ })).toBeVisible();
     await closeReaderPanel(app, "Notes");
+  });
+
+  test("a press on the highlight opens its menu, and a drag over it selects its words", async () => {
+    const byline = bookPage(app).getByText("by Kent Beck and Martin Fowler");
+    const mark = app.getByRole("toolbar", { name: "Actions for the mark" });
+    const selection = app.getByRole("toolbar", { name: "Actions for the selection" });
+    await clickWords(byline, "Kent Beck");
+    await expect(mark).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(mark).toHaveCount(0);
+    await byline.selectText({ text: "Beck" });
+    await expect(selection).toBeVisible();
+    await expect(mark).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await expect(selection).toHaveCount(0);
   });
 
   test("makes the text larger from the appearance settings", async () => {

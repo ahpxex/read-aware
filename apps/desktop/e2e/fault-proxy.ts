@@ -302,9 +302,7 @@ export class ProxyLane {
 
   /** @internal Which fault, if any, this request meets. */
   draw(method: string, path: string): { fault: Fault; injection: Injection | null } | null {
-    const injection = this.injections.find(
-      (candidate) => candidate.remaining > 0 && applies(candidate, method, path),
-    );
+    const injection = this.injections.find((candidate) => candidate.remaining > 0 && applies(candidate, method, path));
     if (injection) {
       injection.recordHit();
       if (injection.remaining <= 0 && injection.fault.kind !== "hold") {

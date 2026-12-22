@@ -392,12 +392,8 @@ fn a_folder_is_read_through_its_grant_alone() {
     assert_eq!(list(json!({})).unwrap_err(), "fs/not-found");
     assert_eq!(open("a.txt").unwrap_err(), "fs/not-found");
 
-    assert!(!shell
-        .refused(
-            "resource_open_directory",
-            json!({ "path": folder.join("a.txt") })
-        )
-        .is_empty());
+    let file = json!({ "path": folder.join("a.txt") });
+    assert!(shell.call("resource_open_directory", file).is_err());
     // Grants are few: one a plugin forgets must not pile up.
     for _ in 0..16 {
         shell

@@ -198,6 +198,16 @@ describe("buildReaderContentCss custom typography", () => {
     expect(buildIndent({ textIndent: "two", typographyMode: "preset" })).toContain("text-indent: 2em !important");
   });
 
+  test("an indent or alignment the reader chose is layered, so no publisher selector out-ranks it", () => {
+    const css = build({ ...CUSTOM, textAlign: "start" });
+    const layered = [...css.matchAll(/@layer readaware-reader-choice \{([\s\S]*?\})\s*\}/g)].map((match) => match[1]);
+    expect(layered).toHaveLength(2);
+    expect(layered.join("")).toContain("text-align: start !important");
+    expect(layered.join("")).toContain("text-indent: 2em !important");
+    // Following the book claims nothing, so nothing is layered.
+    expect(build(DEFAULT_READER_SETTINGS)).not.toContain("@layer");
+  });
+
   test("preset defaults produce the same stylesheet as before the seam", () => {
     const css = build(DEFAULT_READER_SETTINGS);
     expect(css).toContain("font-size: 1.0625rem !important");

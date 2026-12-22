@@ -289,6 +289,23 @@ export function computeReaderMaxInlineSize(
 }
 
 /**
+ * Wraps rules that carry a choice the reader made against the book.
+ *
+ * `!important` alone does not settle those: publishers ship
+ * `#content * { text-indent: 0 !important }` (every O'Reilly export does), and
+ * an ID out-ranks any selector used here, so the control would move and the
+ * page would not. Among `!important` declarations a layered one beats an
+ * unlayered one whatever their specificity, which is exactly the claim an
+ * explicit choice has. The rest of this sheet stays unlayered on purpose: its
+ * own exceptions win by source order, which a layer would overrule.
+ */
+function readerChoiceCss(rules: string): string {
+  return `
+    @layer readaware-reader-choice {${rules}    }
+`;
+}
+
+/**
  * Alignment rules for a preset.
  *
  * `book` emits nothing at all. Every other declaration in this sheet exists
@@ -311,12 +328,12 @@ export function computeReaderMaxInlineSize(
  */
 function textAlignCss(align: ReaderTextAlign): string {
   if (align === "book") return "";
-  return `
-    body,
-    body :where(p, li, dd, blockquote) {
-      text-align: ${align} !important;
-    }
-`;
+  return readerChoiceCss(`
+      body,
+      body :where(p, li, dd, blockquote) {
+        text-align: ${align} !important;
+      }
+`);
 }
 
 /**
@@ -331,11 +348,11 @@ function textAlignCss(align: ReaderTextAlign): string {
  */
 function textIndentCss(indent: string | null): string {
   if (indent === null) return "";
-  return `
-    body :where(p) {
-      text-indent: ${indent} !important;
-    }
-`;
+  return readerChoiceCss(`
+      body :where(p) {
+        text-indent: ${indent} !important;
+      }
+`);
 }
 
 /**

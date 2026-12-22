@@ -163,39 +163,71 @@ function frontendOrigin(): string {
   return new URL(config.build.devUrl).origin;
 }
 
-async function frontendAnswers(origin: string): Promise<boolean> {
+/** The response header in which an e2e frontend names its checkout (apps/web/vite.config.ts). */
+const CHECKOUT_HEADER = "x-readaware-checkout";
+
+/** How long a run waits for another checkout's run to free the fixed frontend port. */
+const FOREIGN_FRONTEND_PATIENCE_MS = 10 * 60_000;
+
+/** Whose frontend answers on `origin`: this checkout's, another one's, or nobody's. */
+async function frontendOn(origin: string): Promise<{ checkout: string | null; ours: boolean } | null> {
   try {
     const response = await fetch(origin, { signal: AbortSignal.timeout(2_000) });
-    return response.ok && (await response.text()).includes("ra-splash");
+    if (!response.ok || !(await response.text()).includes("ra-splash")) return null;
+    const header = response.headers.get(CHECKOUT_HEADER);
+    const checkout = header === null ? null : decodeURI(header);
+    return { checkout, ours: checkout === REPO_ROOT };
   } catch {
-    return false;
+    return null;
   }
 }
 
 /**
- * Serves apps/web on the e2e dev URL unless something already does. The
+ * Waits until no other checkout serves its frontend on the port the e2e app
+ * loads. The port is compiled into the app, so two checkouts cannot be tested
+ * at once, and using the server that is there would test the other one's code
+ * under this one's name.
+ */
+async function awaitForeignFrontend(origin: string, log: (line: string) => void): Promise<void> {
+  const deadline = Date.now() + FOREIGN_FRONTEND_PATIENCE_MS;
+  for (let announced = false; ; announced = true) {
+    const served = await frontendOn(origin);
+    if (!served || served.ours) return;
+    const owner = served.checkout ?? "an unknown checkout";
+    if (Date.now() > deadline) {
+      throw new Error(`${origin} still serves the frontend of ${owner}; stop that run and try again.`);
+    }
+    if (!announced) log(`Waiting for the end-to-end run of ${owner} to free ${origin}…`);
+    await Bun.sleep(1_000);
+  }
+}
+
+/**
+ * Serves apps/web on the e2e dev URL unless this checkout already does. The
  * result stops the server only if this process started it.
  */
 async function serveFrontend(log: (line: string) => void): Promise<Prepared> {
   const origin = frontendOrigin();
-  if (await frontendAnswers(origin)) return {};
+  await awaitForeignFrontend(origin, log);
+  if (await frontendOn(origin)) return {};
   log(`Serving the frontend on ${origin}…`);
   const vite = join(WEB, "node_modules/.bin/vite");
   const child = Bun.spawn([vite, "dev", "--port", new URL(origin).port, "--strictPort"], {
     cwd: WEB,
-    // Takes precedence over apps/web/.env.development, which points at the
-    // relay of `bun run dev`.
-    env: { ...process.env, VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN },
+    // The relay takes precedence over apps/web/.env.development, which points
+    // at the relay of `bun run dev`.
+    env: { ...process.env, VITE_READAWARE_RELAY_URL: E2E_RELAY_ORIGIN, READAWARE_E2E_CHECKOUT: REPO_ROOT },
     stdout: "ignore",
     stderr: "pipe",
   });
   const stderr = new Response(child.stderr).text();
   process.once("exit", () => child.kill());
   const deadline = Date.now() + 60_000;
-  while (!(await frontendAnswers(origin))) {
+  while (!(await frontendOn(origin))?.ours) {
     if (child.exitCode !== null) {
-      // Another process may have taken the port first; its server works as well.
-      if (await frontendAnswers(origin)) return {};
+      // Another run took the port first: wait for its turn to end, or use it
+      // when it serves this checkout too.
+      if (await frontendOn(origin)) return serveFrontend(log);
       throw new Error(`The frontend server exited (${child.exitCode}):\n${await stderr}`);
     }
     if (Date.now() > deadline) {

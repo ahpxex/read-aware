@@ -207,6 +207,8 @@ describe("the agent, with a model connected", () => {
     const openThread = async (search: string, shows: string) => {
       await app.getByRole("button", { name: "Threads" }).click();
       await app.getByRole("combobox", { name: "Search conversations" }).fill(search);
+      // The list is read when the palette opens; Enter takes the match it shows.
+      await expect(app.getByRole("option")).toHaveCount(1);
       await app.keyboard.press("Enter");
       await expect(app.getByRole("paragraph").filter({ hasText: shows })).toBeVisible();
     };

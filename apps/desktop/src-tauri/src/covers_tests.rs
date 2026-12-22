@@ -6,6 +6,18 @@ use serde_json::{json, Value};
 
 const INVALID: &str = "library/invalid-cover";
 
+/// A bitmap that is `size` bytes long and needs its last one: the header says
+/// where the pixels start, and what lies before them is padding.
+fn bitmap(size: usize) -> Vec<u8> {
+    let small = image(ImageFormat::Bmp);
+    let offset = u32::from_le_bytes(small[10..14].try_into().unwrap()) as usize;
+    let mut bytes = small[..offset].to_vec();
+    bytes[10..14].copy_from_slice(&((offset + size - small.len()) as u32).to_le_bytes());
+    bytes.resize(offset + size - small.len(), 0);
+    bytes.extend(&small[offset..]);
+    bytes
+}
+
 /// What the shelf shows for the book: its media type and bytes.
 fn shown(shell: &Shell, book: &str) -> Option<(String, Vec<u8>)> {
     let response = shell.get(&format!("cover/{book}?v=1"));
@@ -105,6 +117,15 @@ fn a_picked_file_that_is_no_usable_image_changes_nothing() {
     );
     assert_eq!(events(), before);
     assert_eq!(shown(&shell, &book), own);
+    // The largest file allowed is read to its last byte.
+    let largest = shell.user_file("largest.bmp", &bitmap(MAX_PICKED_COVER_BYTES as usize));
+    shell
+        .call(
+            "library_choose_cover",
+            json!({ "bookId": book, "path": largest }),
+        )
+        .unwrap();
+    assert_ne!(shown(&shell, &book), own);
 }
 
 #[test]
@@ -182,6 +203,16 @@ fn a_providers_cover_shows_until_it_finds_none() {
     assert!(send(&[("x-book-id", "b")], b"")
         .message
         .contains("x-provider-id"));
+    let book = shell.import("bare.txt", b"A book without a cover of its own.");
+    shell
+        .send(
+            Carrier::Desktop,
+            "library_provide_cover",
+            &[("x-book-id", &book), ("x-provider-id", "p")],
+            &bitmap(MAX_PROVIDED_COVER_BYTES as usize),
+        )
+        .unwrap();
+    assert!(shown(&shell, &book).is_some());
     let over = vec![0; MAX_PROVIDED_COVER_BYTES as usize + 1];
     let failure = send(&[("x-book-id", "b"), ("x-provider-id", "p")], &over);
     assert_eq!(failure.code, INVALID);

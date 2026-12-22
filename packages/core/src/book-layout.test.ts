@@ -138,3 +138,115 @@ test("a block starts at any offset inside the text, in whatever order the starts
   expect(buildChapterLayout("abcdef", [5, 1, 3]).paragraphs).toEqual([0, 1, 3, 5]);
   expect(buildChapterLayout("abcdef", [6, 7, -1, 2.5]).paragraphs).toEqual([0]);
 });
+
+test("a stored layout is used only when it describes this text", () => {
+  // "One. Two." and "Three.": two blocks, three sentences.
+  const words = "One. Two.Three.";
+  const stored = { unit: "paragraph", paragraphs: [0, 9], sentences: [0, 5, 9] };
+  const parse = (patch: object, length = words.length) => parseChapterLayout({ ...stored, ...patch }, length);
+  expect(parse({})).toEqual(stored as never);
+  expect(parse({ headings: [] })).toEqual(stored as never);
+  expect(parse({ unit: "page" })!.unit).toBe("page");
+  expect(parseChapterLayout({ unit: "page", paragraphs: [0], sentences: [0] }, 0)).not.toBeNull();
+  // The last start may be the last character, never past it.
+  expect(parse({ sentences: [0, 5, 9, 14] })).not.toBeNull();
+  expect(parse({ sentences: [0, 5, 9, 15] })).toBeNull();
+  for (const paragraphs of [
+    undefined,
+    null,
+    {},
+    "09",
+    [],
+    [1, 9],
+    [0, 9, 9],
+    [0, 9, 5],
+    [0, "9"],
+    [0, 9.5],
+    [0, Number.NaN],
+  ])
+    expect(parse({ paragraphs }), JSON.stringify(paragraphs)).toBeNull();
+  for (const sentences of [undefined, [], [5, 9], [0, 5], [0, 9, 9], [0, 9, 5], [0, null, 9]])
+    expect(parse({ sentences }), JSON.stringify(sentences)).toBeNull();
+  for (const junk of [null, undefined, "layout", 3, [stored]])
+    expect(parseChapterLayout(junk, words.length)).toBeNull();
+});
+
+test("a stored heading names a block of the text and one of six levels", () => {
+  const parse = (heading: unknown) =>
+    parseChapterLayout({ unit: "paragraph", paragraphs: [0, 3], sentences: [0, 3], headings: [heading] }, 6)?.headings;
+  for (const heading of [
+    { paragraph: 0, level: 1 },
+    { paragraph: 1, level: 6 },
+  ])
+    expect(parse(heading)).toEqual([heading]);
+  for (const heading of [
+    null,
+    "Title",
+    {},
+    { paragraph: -1, level: 1 },
+    { paragraph: 2, level: 1 },
+    { paragraph: 0.5, level: 1 },
+    { paragraph: "0", level: 1 },
+    { paragraph: 0, level: 0 },
+    { paragraph: 0, level: 7 },
+    { paragraph: 0, level: 1.5 },
+    { paragraph: 0, level: "1" },
+  ])
+    expect(parse(heading), JSON.stringify(heading)).toBeUndefined();
+  expect(parseChapterLayout({ unit: "paragraph", paragraphs: [0], sentences: [0], headings: "none" }, 6)).toBeNull();
+});
+
+test("a heading is kept when it opens a block, at levels 1 to 6, in reading order", () => {
+  const headings = (...given: [offset: number, level: number][]) =>
+    buildChapterLayout("abcdef", [0, 2, 4], { headings: given.map(([offset, level]) => ({ offset, level })) }).headings;
+  expect(headings([4, 6], [0, 1])).toEqual([
+    { paragraph: 0, level: 1 },
+    { paragraph: 2, level: 6 },
+  ]);
+  expect(headings([1, 1], [0, 0], [2, 7], [4, 1.5])).toBeUndefined();
+});
+
+test("an address outside the chapter is its nearest edge", () => {
+  const words = "One. Two.Three.";
+  const small = buildChapterLayout(words, [0, 9]);
+  expect(sentenceCount(small, -1)).toBe(0);
+  expect(sentenceCount(small, 2)).toBe(0);
+  expect(addressAt(small, -5)).toEqual({ paragraph: 0, sentence: 0 });
+  expect(offsetOf(small, words.length, { paragraph: -1, sentence: -1 })).toBe(0);
+  expect(offsetOf(small, words.length, { paragraph: 1, sentence: 1 })).toBe(words.length);
+  expect(offsetOf(small, words.length, { paragraph: 2, sentence: 0 })).toBe(words.length);
+  expect(sentenceEndAt(small, words.length, -5)).toBe(5);
+  expect(sentenceEndAt(small, words.length, 500)).toBe(words.length);
+});
+
+test("a bounded read stops on the last sentence its budget holds, to the character", () => {
+  const words = "One. Two.Three.";
+  const small = buildChapterLayout(words, [0, 9]);
+  const read = (from: number, budget: number, to?: number) => {
+    const { start, end, next } = readWindow(small, words.length, { from, to, budget });
+    return [words.slice(start, end), next];
+  };
+  expect(read(0, 8)).toEqual(["One. ", 5]);
+  expect(read(0, 9)).toEqual(["One. Two.", 9]);
+  expect(read(0, 14)).toEqual(["One. Two.", 9]);
+  expect(read(0, 15)).toEqual([words, null]);
+  // Never nothing: a sentence longer than the budget is read whole.
+  expect(read(6, 0)).toEqual(["Two.", 9]);
+  expect(read(-3, 1)).toEqual(["One. ", 5]);
+  // A range ends with the sentence holding its last character.
+  expect(read(0, 100, 5)).toEqual(["One. ", null]);
+  expect(read(0, 100, 6)).toEqual(["One. Two.", null]);
+  expect(read(0, 100, 0)).toEqual(["", null]);
+  expect(read(9, 100, 9)).toEqual(["", null]);
+});
+
+test("the blocks of a range are the ones it touches, cut to it", () => {
+  const small = buildChapterLayout("One. Two.Three.", [0, 9]);
+  expect(blocksIn(small, 2, 9)).toEqual([{ paragraph: 0, start: 2, end: 9 }]);
+  expect(blocksIn(small, 2, 10)).toEqual([
+    { paragraph: 0, start: 2, end: 9 },
+    { paragraph: 1, start: 9, end: 10 },
+  ]);
+  expect(blocksIn(small, 9, 15)).toEqual([{ paragraph: 1, start: 9, end: 15 }]);
+  expect(blocksIn(small, 4, 4)).toEqual([]);
+});

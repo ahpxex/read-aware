@@ -93,3 +93,38 @@ test("intersection keeps exactly the destinations both grants allow", () => {
   expect(intersectPluginOrigins(["https://*.a.test"], ["https://*.b.test", "http://x.a.test"])).toEqual([]);
   expect(intersectPluginOrigins(["https://a.test"], ["https://a.test"])).toEqual(["https://a.test"]);
 });
+
+test("a declaration is a list of at most 32 origins of at most 2048 characters", () => {
+  const list = (length: number) => Array.from({ length }, (_, index) => `https://host${index}.test`);
+  expect(parsePluginNetworkAccess(undefined)).toEqual({ origins: [] });
+  expect(parsePluginNetworkAccess({ origins: [] })).toEqual({ origins: [] });
+  expect(parsePluginNetworkAccess({ origins: ["*"] })).toEqual({ origins: ["*"] });
+  expect(parsePluginNetworkAccess({ origins: list(32) }).origins).toHaveLength(32);
+  expect(() => parsePluginNetworkAccess({ origins: list(33) })).toThrow("at most 32");
+  for (const junk of [null, [], "https://a.test", { origins: "https://a.test" }, { origins: [4] }, {}])
+    expect(() => parsePluginNetworkAccess(junk), JSON.stringify(junk)).toThrow(/networkAccess/);
+  expect(() => parsePluginNetworkAccess({ origins: [], hosts: [] })).toThrow("must contain only origins");
+  // The length check comes before the grammar's.
+  expect(() => parsePluginNetworkAccess({ origins: ["x".repeat(2049)] })).toThrow("at most 32");
+  expect(() => parsePluginNetworkAccess({ origins: ["x".repeat(2048)] })).toThrow("canonical origins");
+});
+
+test("an exact origin is scheme, host and port, and nothing more", () => {
+  expect(parsePluginNetworkAccess({ origins: ["http://a.test:8080", "https://a.test/"] }).origins).toEqual([
+    "http://a.test:8080",
+    "https://a.test",
+  ]);
+  for (const origin of [
+    "ftp://a.test",
+    "https://user@a.test",
+    "https://:secret@a.test",
+    "https://a.test/path",
+    "https://a.test?q",
+    "https://a.test#top",
+    "https://A.test",
+    "https://a.test:443",
+    "a.test",
+    "",
+  ])
+    expect(() => parsePluginNetworkAccess({ origins: [origin] }), origin).toThrow("canonical origins");
+});

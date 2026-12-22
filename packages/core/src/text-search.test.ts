@@ -132,3 +132,68 @@ describe("shared search vectors", () => {
       expect(searchChapters(chapters, vector.queries, vector.limit)).toEqual(vector.expected as never);
     });
 });
+
+describe("the words around a hit", () => {
+  const hit = (text: string, query = "needle") => searchChapters([{ text }], [query])[0]!;
+
+  test("are 160 characters on each side, with an ellipsis only where text was left out", () => {
+    expect(hit(`${"a".repeat(160)}needle${"b".repeat(160)}`).snippet).toBe(
+      `${"a".repeat(160)}needle${"b".repeat(160)}`,
+    );
+    expect(hit(`${"a".repeat(161)}needle${"b".repeat(161)}`).snippet).toBe(
+      `…${"a".repeat(160)}needle${"b".repeat(160)}…`,
+    );
+    expect(hit("needle").snippet).toBe("needle");
+  });
+
+  test("never begin or end with half a character", () => {
+    // One odd character next to the match puts both cuts between two halves.
+    const around = "😀".repeat(200);
+    const { snippet } = hit(`${around}xneedlex${around}`);
+    expect(snippet).toBe(`…${"😀".repeat(80)}xneedlex${"😀".repeat(80)}…`);
+    for (const pair of ["\u{10000}", "\u{10ffff}"])
+      expect(hit(`${pair.repeat(200)}xneedlex${pair.repeat(200)}`).snippet).toBe(
+        `…${pair.repeat(80)}xneedlex${pair.repeat(80)}…`,
+      );
+  });
+});
+
+describe("where a chapter search stops", () => {
+  const offsets = (text: string, queries: string[], limit?: number) =>
+    searchChapters([{ text }], queries, limit).map((found) => found.offset);
+
+  test("at three places a chapter, no two in the same 200 characters", () => {
+    const spaced = (gap: number, count: number) => Array.from({ length: count }, () => "x".padEnd(gap, ".")).join("");
+    expect(offsets(spaced(200, 5), ["x"])).toEqual([0, 200, 400]);
+    // The places are counted before the near ones are dropped.
+    expect(offsets(spaced(100, 5), ["x"])).toEqual([0, 200]);
+    expect(offsets(spaced(199, 2), ["x"])).toEqual([0]);
+    // The next search starts after the match, not inside it.
+    expect(offsets(`${"a".repeat(400)}`, ["aa"])).toEqual([0]);
+  });
+
+  test("at 16 hits unless asked for another number", async () => {
+    const chapters = Array.from({ length: 20 }, () => ({ text: "needle" }));
+    expect(searchChapters(chapters, ["needle"])).toHaveLength(16);
+    expect(await searchChaptersAsync(chapters, ["needle"])).toHaveLength(16);
+    expect(searchChapters(chapters, ["needle"], 17)).toHaveLength(17);
+  });
+
+  test("at the very end of the text", () => {
+    expect(offsets("x".repeat(32768 - 6) + "needle", ["needle"])).toEqual([32762]);
+    expect(offsets("x".repeat(32768 - 5) + "needle", ["needle"])).toEqual([32763]);
+    expect(offsets("needl", ["needle"])).toEqual([]);
+  });
+});
+
+test("a chapter without the phrase is found by its words, all of three or half of four", () => {
+  const match = (query: string) => searchChapters([{ text: "Ivan spoke of harmony and of the world" }], [query]).length;
+  expect(match("harmony Ivan world")).toBe(1);
+  expect(match("harmony Ivan Dmitri")).toBe(0);
+  expect(match("harmony Ivan Dmitri Zosima")).toBe(1);
+  expect(match("harmony Zosima Dmitri Grushenka")).toBe(0);
+  expect(match("harmony Ivan Dmitri Zosima Grushenka")).toBe(0);
+  // One word, or words of a single letter, have nothing to fall back to.
+  expect(match("Harmony")).toBe(0);
+  expect(match("harmony x")).toBe(0);
+});

@@ -48,3 +48,27 @@ describe("which ledger a blob counts against", () => {
     }
   });
 });
+
+// The relay enforces these and the landing page's pricing copy states them in
+// words, in eight languages: a number changed here has to be changed there.
+test("each plan sells the numbers the pricing copy states", () => {
+  const MiB = 1024 ** 2,
+    GiB = 1024 ** 3;
+  const offered = SYNC_PLANS.map(({ tier, priceCentsMonthly, limits }) => [
+    tier,
+    priceCentsMonthly / 100,
+    limits.maxBlobBytes! / MiB,
+    limits.maxAccountBlobBytes! / GiB,
+    limits.maxAccountRecordBytes! / GiB,
+    limits.maxAccountEvents,
+    limits.aiMonthlyCredits,
+  ]);
+  expect(offered).toEqual([
+    ["free", 0, 50, 50 / 1024, 1, 2_500_000, 0],
+    ["sync", 5, 100, 10, 10, 2_500_000, 0],
+    ["pro", 20, 100, 10, 10, 2_500_000, 5_000],
+    ["max", 50, 100, 100, 100, 25_000_000, 30_000],
+  ]);
+  expect(STAFF_LIMITS.maxBlobBytes).toBe(100 * MiB);
+  expect(() => syncPlan("staff" as never)).toThrow("staff");
+});

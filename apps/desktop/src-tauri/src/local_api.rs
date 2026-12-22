@@ -19,7 +19,7 @@ use std::{
     },
     time::Duration,
 };
-use tauri::{Emitter, Manager};
+use tauri::{Emitter, Manager, Runtime};
 use tokio::sync::{oneshot, Mutex as AsyncMutex, Semaphore};
 
 const SECRET: &str = "local-api.connection";
@@ -31,21 +31,29 @@ struct Config {
     enabled: bool,
     token: String,
 }
-#[derive(Default)]
-struct Inner {
+struct Inner<R: Runtime> {
     config: Option<Config>,
     session: String,
-    server: Option<Server>,
+    server: Option<Server<R>>,
     error: Option<String>,
 }
-#[derive(Default)]
-pub struct LocalApi(AsyncMutex<Inner>);
-struct Server {
-    task: tauri::async_runtime::JoinHandle<()>,
-    bridge: Arc<Bridge>,
+pub struct LocalApi<R: Runtime = tauri::Wry>(AsyncMutex<Inner<R>>);
+impl<R: Runtime> Default for LocalApi<R> {
+    fn default() -> Self {
+        Self(AsyncMutex::new(Inner {
+            config: None,
+            session: String::new(),
+            server: None,
+            error: None,
+        }))
+    }
 }
-struct Bridge {
-    app: tauri::AppHandle,
+struct Server<R: Runtime> {
+    task: tauri::async_runtime::JoinHandle<()>,
+    bridge: Arc<Bridge<R>>,
+}
+struct Bridge<R: Runtime> {
+    app: tauri::AppHandle<R>,
     port: u16,
     token_hash: [u8; 32],
     active: AtomicBool,
@@ -78,14 +86,14 @@ pub struct Reply {
     body: Value,
 }
 
-fn port(app: &tauri::AppHandle) -> u16 {
+fn port<R: Runtime>(app: &tauri::AppHandle<R>) -> u16 {
     if app.config().identifier.ends_with(".dev") {
         19281
     } else {
         19280
     }
 }
-fn status(app: &tauri::AppHandle, inner: &Inner) -> ApiStatus {
+fn status<R: Runtime>(app: &tauri::AppHandle<R>, inner: &Inner<R>) -> ApiStatus {
     ApiStatus {
         enabled: inner.config.as_ref().is_some_and(|config| config.enabled),
         running: inner
@@ -103,7 +111,10 @@ fn new_token() -> String {
         uuid::Uuid::new_v4().simple()
     )
 }
-async fn load(app: &tauri::AppHandle, inner: &mut Inner) -> Result<(), CommandError> {
+async fn load<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    inner: &mut Inner<R>,
+) -> Result<(), CommandError> {
     if inner.config.is_none() {
         inner.config = Some(
             match crate::secrets::secret_get(app.clone(), SECRET.into()).await? {
@@ -125,7 +136,7 @@ async fn load(app: &tauri::AppHandle, inner: &mut Inner) -> Result<(), CommandEr
     }
     Ok(())
 }
-async fn save(app: &tauri::AppHandle, config: &Config) -> Result<(), CommandError> {
+async fn save<R: Runtime>(app: &tauri::AppHandle<R>, config: &Config) -> Result<(), CommandError> {
     crate::secrets::secret_set(
         app.clone(),
         SECRET.into(),
@@ -135,7 +146,7 @@ async fn save(app: &tauri::AppHandle, config: &Config) -> Result<(), CommandErro
     )
     .await
 }
-async fn stop(inner: &mut Inner) {
+async fn stop<R: Runtime>(inner: &mut Inner<R>) {
     if let Some(server) = inner.server.take() {
         server.bridge.active.store(false, Ordering::SeqCst);
         if let Ok(mut requests) = server.bridge.requests.lock() {
@@ -145,7 +156,11 @@ async fn stop(inner: &mut Inner) {
         let _ = server.task.await;
     }
 }
-async fn start(app: &tauri::AppHandle, inner: &mut Inner, token: &str) -> Result<(), CommandError> {
+async fn start<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    inner: &mut Inner<R>,
+    token: &str,
+) -> Result<(), CommandError> {
     if inner
         .server
         .as_ref()
@@ -176,7 +191,9 @@ async fn start(app: &tauri::AppHandle, inner: &mut Inner, token: &str) -> Result
         }),
         slots: Semaphore::new(8),
     });
-    let router = Router::new().fallback(handle).with_state(bridge.clone());
+    let router = Router::new()
+        .fallback(handle::<R>)
+        .with_state(bridge.clone());
     let active = bridge.clone();
     let task = tauri::async_runtime::spawn(async move {
         if let Err(error) = axum::serve(listener, router).await {
@@ -188,7 +205,7 @@ async fn start(app: &tauri::AppHandle, inner: &mut Inner, token: &str) -> Result
     inner.error = None;
     Ok(())
 }
-fn main_window(window: &tauri::WebviewWindow) -> Result<(), CommandError> {
+fn main_window<R: Runtime>(window: &tauri::WebviewWindow<R>) -> Result<(), CommandError> {
     if window.label() == "main" {
         Ok(())
     } else {
@@ -201,21 +218,21 @@ fn main_window(window: &tauri::WebviewWindow) -> Result<(), CommandError> {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_status(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_status<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
 ) -> Result<ApiStatus, CommandError> {
     main_window(&window)?;
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let mut inner = state.0.lock().await;
     load(&app, &mut inner).await?;
     Ok(status(&app, &inner))
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_attach(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_attach<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     session: String,
 ) -> Result<ApiStatus, CommandError> {
     main_window(&window)?;
@@ -225,7 +242,7 @@ pub async fn local_api_attach(
             "Invalid bridge session",
         ));
     }
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let mut inner = state.0.lock().await;
     load(&app, &mut inner).await?;
     inner.session = session.clone();
@@ -246,13 +263,13 @@ pub async fn local_api_attach(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_set_enabled(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_set_enabled<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     enabled: bool,
 ) -> Result<ApiStatus, CommandError> {
     main_window(&window)?;
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let mut inner = state.0.lock().await;
     load(&app, &mut inner).await?;
     let old = inner.config.as_ref().unwrap();
@@ -286,12 +303,12 @@ pub async fn local_api_set_enabled(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_token(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_token<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
 ) -> Result<String, CommandError> {
     main_window(&window)?;
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let mut inner = state.0.lock().await;
     load(&app, &mut inner).await?;
     let config = inner.config.as_ref().unwrap();
@@ -305,12 +322,12 @@ pub async fn local_api_token(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_rotate_token(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_rotate_token<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
 ) -> Result<ApiStatus, CommandError> {
     main_window(&window)?;
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let mut inner = state.0.lock().await;
     load(&app, &mut inner).await?;
     let next = Config {
@@ -332,15 +349,15 @@ pub async fn local_api_rotate_token(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn local_api_complete(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub async fn local_api_complete<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    window: tauri::WebviewWindow<R>,
     session: String,
     id: String,
     reply: Reply,
 ) -> Result<(), CommandError> {
     main_window(&window)?;
-    let state = app.state::<LocalApi>();
+    let state = app.state::<LocalApi<R>>();
     let inner = state.0.lock().await;
     if let Some(server) = &inner.server {
         let mut requests = server.bridge.requests.lock()?;
@@ -417,18 +434,18 @@ fn authorize(request: &Request, port: u16, token_hash: &[u8; 32]) -> Result<(), 
     }
     Ok(())
 }
-struct PendingRequest {
-    bridge: Arc<Bridge>,
+struct PendingRequest<R: Runtime> {
+    bridge: Arc<Bridge<R>>,
     id: String,
 }
-impl Drop for PendingRequest {
+impl<R: Runtime> Drop for PendingRequest<R> {
     fn drop(&mut self) {
         if let Ok(mut requests) = self.bridge.requests.lock() {
             requests.pending.remove(&self.id);
         }
     }
 }
-async fn handle(State(bridge): State<Arc<Bridge>>, request: Request) -> Response {
+async fn handle<R: Runtime>(State(bridge): State<Arc<Bridge<R>>>, request: Request) -> Response {
     if let Err(reply) = authorize(&request, bridge.port, &bridge.token_hash) {
         return response(reply);
     }
@@ -504,6 +521,10 @@ async fn handle(State(bridge): State<Arc<Bridge>>, request: Request) -> Response
     }
     response(reply)
 }
+
+#[cfg(test)]
+#[path = "local_api_tests.rs"]
+mod bridge_tests;
 
 #[cfg(test)]
 mod tests {

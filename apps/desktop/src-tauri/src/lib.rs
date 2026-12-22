@@ -79,7 +79,10 @@ use storage::blocking;
 use storage::on_main_thread;
 
 /// Open a picked book through the fs plugin (Android `content://` URIs too).
-fn open_picked_book(app: &tauri::AppHandle, path: &str) -> Result<std::fs::File, CommandError> {
+fn open_picked_book<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    path: &str,
+) -> Result<std::fs::File, CommandError> {
     use tauri_plugin_fs::{FsExt, OpenOptions};
     let file_path = path
         .parse::<tauri_plugin_fs::FilePath>()
@@ -98,7 +101,10 @@ fn open_picked_book(app: &tauri::AppHandle, path: &str) -> Result<std::fs::File,
 /// the shelf tolerates — Android normally supplies sizes from the picker).
 #[crate::ipc::contract]
 #[tauri::command]
-async fn book_file_size(app: tauri::AppHandle, path: String) -> Result<u64, CommandError> {
+async fn book_file_size<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    path: String,
+) -> Result<u64, CommandError> {
     blocking("book_file_size", move || {
         let file = open_picked_book(&app, &path)?;
         file.metadata()
@@ -118,8 +124,8 @@ const BOOK_HEAD_MAX_BYTES: usize = 1024 * 1024;
 /// so pipe-backed content providers work too.
 #[crate::ipc::contract]
 #[tauri::command]
-async fn read_book_head(
-    app: tauri::AppHandle,
+async fn read_book_head<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     path: String,
     length: usize,
 ) -> Result<tauri::ipc::Response, CommandError> {
@@ -1422,7 +1428,7 @@ pub fn run() {
         .manage(android_update::AndroidUpdateState::default())
         .manage(desktop_update::DesktopUpdateState::default())
         .manage(exit_coordination::ExitCoordination::default())
-        .manage(local_api::LocalApi::default())
+        .manage(local_api::LocalApi::<tauri::Wry>::default())
         .manage(external_open::ExternalOpenQueue::new(launch_open_paths))
         .manage(save_targets::SaveTargets::default())
         .manage(storage::BlobReadSessions::default())

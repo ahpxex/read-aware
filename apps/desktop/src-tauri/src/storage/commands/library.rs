@@ -4,7 +4,9 @@ use crate::storage::*;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_load(app: tauri::AppHandle) -> Result<Vec<LibraryBook>, CommandError> {
+pub async fn library_load<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Vec<LibraryBook>, CommandError> {
     crate::storage::blocking("library_load", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
@@ -15,9 +17,9 @@ pub async fn library_load(app: tauri::AppHandle) -> Result<Vec<LibraryBook>, Com
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_get_book(
+pub async fn library_get_book<R: tauri::Runtime>(
     id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<LibraryBook>, CommandError> {
     crate::storage::blocking("library_get_book", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -30,9 +32,9 @@ pub async fn library_get_book(
 /// The books with these ids; ids with no book are left out.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_get_books(
+pub async fn library_get_books<R: tauri::Runtime>(
     ids: Vec<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<LibraryBook>, CommandError> {
     crate::storage::blocking("library_get_books", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -54,9 +56,9 @@ pub async fn library_get_books(
 /// else starts 'unchecked' and the engine job re-extracts from the book file.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_put_book(
+pub async fn library_put_book<R: tauri::Runtime>(
     book: LibraryBook,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("library_put_book", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -131,8 +133,8 @@ pub async fn library_put_book(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_list_collections(
-    app: tauri::AppHandle,
+pub async fn library_list_collections<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<Collection>, CommandError> {
     crate::storage::blocking("library_list_collections", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -165,9 +167,9 @@ pub async fn library_list_collections(
 /// Upserts a collection; on conflict the original `created_at` is preserved.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn library_put_collection(
+pub async fn library_put_collection<R: tauri::Runtime>(
     collection: Collection,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("library_put_collection", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -181,3 +183,7 @@ pub async fn library_put_collection(
     })
     .await
 }
+
+#[cfg(test)]
+#[path = "library_tests.rs"]
+mod tests;

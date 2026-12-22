@@ -33,7 +33,7 @@ pub struct LogFileTail {
     pub truncated: bool,
 }
 
-fn log_dir(app: &tauri::AppHandle) -> Result<PathBuf, CommandError> {
+fn log_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, CommandError> {
     app.path()
         .app_log_dir()
         .map_err(|error| CommandError::context("log directory unavailable", tauri_error(error)))
@@ -42,7 +42,9 @@ fn log_dir(app: &tauri::AppHandle) -> Result<PathBuf, CommandError> {
 /// The log directory path, for the settings surface ("open log folder").
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn diagnostics_log_dir(app: tauri::AppHandle) -> Result<String, CommandError> {
+pub fn diagnostics_log_dir<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<String, CommandError> {
     Ok(log_dir(&app)?.to_string_lossy().into_owned())
 }
 
@@ -59,8 +61,8 @@ pub async fn diagnostics_environment() -> Result<crate::os_facts::OsFacts, Comma
 /// its budget on the most recent history.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn diagnostics_read_logs(
-    app: tauri::AppHandle,
+pub async fn diagnostics_read_logs<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<LogFileTail>, CommandError> {
     crate::storage::blocking("diagnostics_read_logs", move || {
         read_log_tails(&log_dir(&app)?)

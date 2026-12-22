@@ -4,9 +4,9 @@ use crate::storage::*;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotations_list(
+pub async fn annotations_list<R: tauri::Runtime>(
     book_id: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<ObservedAnnotation>, CommandError> {
     crate::storage::blocking("annotations_list", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -19,8 +19,8 @@ pub async fn annotations_list(
 /// Per-book note/highlight tallies for the stats page (host-only).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotation_counts(
-    app: tauri::AppHandle,
+pub async fn annotation_counts<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<BookAnnotationCounts>, CommandError> {
     crate::storage::blocking("annotation_counts", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -32,9 +32,9 @@ pub async fn annotation_counts(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotation_get(
+pub async fn annotation_get<R: tauri::Runtime>(
     id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<Annotation>, CommandError> {
     crate::storage::blocking("annotation_get", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -59,9 +59,9 @@ pub async fn annotation_get(
 /// Every other write goes through `commit_events` — do not add callers.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotation_put(
+pub async fn annotation_put<R: tauri::Runtime>(
     annotation: Annotation,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("annotation_put", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -105,11 +105,11 @@ pub async fn annotation_put(
 /// 2-char Chinese words match exactly and English words match by prefix.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotations_search(
+pub async fn annotations_search<R: tauri::Runtime>(
     query: String,
     book_id: Option<String>,
     kind: Option<String>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<Annotation>, CommandError> {
     crate::storage::blocking("annotations_search", move || {
         let db = tauri::Manager::state::<Db>(&app);

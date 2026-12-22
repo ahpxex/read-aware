@@ -3,10 +3,10 @@ use crate::storage::*;
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn durable_job_get(
+pub async fn durable_job_get<R: tauri::Runtime>(
     owner: String,
     id: String,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Option<DurableJobRecord>, CommandError> {
     crate::storage::blocking("durable_job_get", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -18,12 +18,12 @@ pub async fn durable_job_get(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn durable_job_create(
+pub async fn durable_job_create<R: tauri::Runtime>(
     owner: String,
     id: String,
     plan: Value,
     source: Option<Value>,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<DurableJobRecord, CommandError> {
     crate::storage::blocking("durable_job_create", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -35,12 +35,12 @@ pub async fn durable_job_create(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn durable_job_checkpoint(
+pub async fn durable_job_checkpoint<R: tauri::Runtime>(
     owner: String,
     id: String,
     expected_revision: String,
     state: Value,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<DurableJobRecord, CommandError> {
     crate::storage::blocking("durable_job_checkpoint", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -52,11 +52,11 @@ pub async fn durable_job_checkpoint(
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn durable_job_list(
+pub async fn durable_job_list<R: tauri::Runtime>(
     owner: String,
     offset: usize,
     limit: usize,
-    app: tauri::AppHandle,
+    app: tauri::AppHandle<R>,
 ) -> Result<Vec<DurableJobRecord>, CommandError> {
     crate::storage::blocking("durable_job_list", move || {
         let db = tauri::Manager::state::<Db>(&app);
@@ -69,7 +69,9 @@ pub async fn durable_job_list(
 /// Startup discovery is host-only and reveals no plans or plugin owners.
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn durable_agent_job_owners(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
+pub async fn durable_agent_job_owners<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Vec<String>, CommandError> {
     crate::storage::blocking("durable_agent_job_owners", move || {
         let db = tauri::Manager::state::<Db>(&app); let conn = db.0.lock()?;
         let mut stmt = conn.prepare("SELECT DISTINCT owner FROM durable_jobs WHERE owner LIKE 'agent:%' AND json_extract(state_json,'$.status') IN ('queued','running') ORDER BY owner LIMIT 256")?;

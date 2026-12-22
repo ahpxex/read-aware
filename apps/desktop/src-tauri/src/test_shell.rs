@@ -52,12 +52,27 @@ impl Shell {
             .manage(book_archive::BookArchives::default())
             .manage(book_text::Searches::default())
             .manage(palm_book::PalmBooks::default())
+            .manage(crate::local_api::LocalApi::<MockRuntime>::default())
+            .manage(crate::exit_coordination::ExitCoordination::default())
             .manage(resources::ResourceFiles::default())
             .manage(resources::directories::DirectoryGrants::default())
             .manage(storage::backup_tasks::BackupTasks::default())
             .manage(storage::backup_staging::BackupStaging::for_app(&data))
             .invoke_handler(tauri::generate_handler![
                 crate::annotation_import::annotations_read_kobo,
+                crate::background::background_hide_main,
+                crate::book_file_size,
+                crate::exit_coordination::app_exit_confirm,
+                crate::local_api::local_api_attach,
+                crate::local_api::local_api_complete,
+                crate::local_api::local_api_rotate_token,
+                crate::local_api::local_api_set_enabled,
+                crate::local_api::local_api_status,
+                crate::local_api::local_api_token,
+                crate::read_book_head,
+                crate::reminders::reminders_alarm_stop,
+                crate::reminders::reminders_ringing,
+                crate::reminders::reminders_take_opened,
                 book_archive::book_archive_open,
                 book_archive::book_archive_texts,
                 book_text::book_text_begin,
@@ -112,6 +127,8 @@ impl Shell {
                 secrets::secret_get,
                 secrets::secret_keys,
                 secrets::secret_set,
+                storage::annotation_put,
+                storage::annotations_list,
                 storage::blob_download_append,
                 storage::blob_download_append_raw,
                 storage::blob_download_commit,
@@ -127,9 +144,14 @@ impl Shell {
                 storage::blob_write_commit,
                 storage::blob_write_open,
                 storage::delete_blob,
+                storage::durable_agent_job_owners,
                 storage::get_blob,
                 storage::get_blob_info,
                 storage::get_blob_range,
+                storage::library_get_book,
+                storage::library_list_collections,
+                storage::library_put_book,
+                storage::library_put_collection,
                 storage::put_blob,
                 storage::backup_export::backup_export_cancel,
                 storage::backup_export::backup_export_capture,

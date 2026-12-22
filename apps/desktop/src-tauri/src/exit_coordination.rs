@@ -16,7 +16,7 @@ pub const FALLBACK: Duration = Duration::from_secs(10);
 
 /// Returns whether the exit may proceed now. `code` is `Some` only for programmatic `app.exit`,
 /// which is how the confirmed (or timed-out) coordination re-enters this hook.
-pub fn on_exit_requested(app: &AppHandle, code: Option<i32>) -> bool {
+pub fn on_exit_requested<R: tauri::Runtime>(app: &AppHandle<R>, code: Option<i32>) -> bool {
     let Some(state) = app.try_state::<ExitCoordination>() else {
         return true;
     };
@@ -52,7 +52,7 @@ pub fn on_exit_requested(app: &AppHandle, code: Option<i32>) -> bool {
 
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn app_exit_confirm(app: AppHandle) -> Result<(), CommandError> {
+pub fn app_exit_confirm<R: tauri::Runtime>(app: AppHandle<R>) -> Result<(), CommandError> {
     let state = app.state::<ExitCoordination>();
     if !state.requested.load(Ordering::SeqCst) {
         return Err(CommandError::new(
@@ -69,6 +69,34 @@ pub fn app_exit_confirm(app: AppHandle) -> Result<(), CommandError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_shell::Shell;
+
+    #[test]
+    fn a_quit_waits_for_the_page_once_and_only_when_there_is_one() {
+        let shell = Shell::new();
+        let app = shell.app();
+        // The page answers a quit that is under way, never starts one.
+        assert_eq!(
+            shell.refused("app_exit_confirm", serde_json::json!({})),
+            "ui/invalid-target"
+        );
+        assert!(on_exit_requested(app, Some(0)), "the app's own exit");
+        let (sender, asked) = std::sync::mpsc::channel();
+        tauri::Listener::listen(app, "app-exit-requested", move |_| {
+            let _ = sender.send(());
+        });
+        assert!(!on_exit_requested(app, None));
+        assert!(!on_exit_requested(app, None), "asked again while waiting");
+        assert_eq!(asked.try_iter().count(), 1);
+        app.state::<ExitCoordination>()
+            .confirmed
+            .store(true, Ordering::SeqCst);
+        assert!(on_exit_requested(app, None));
+
+        let app = tauri::test::mock_app();
+        app.manage(ExitCoordination::default());
+        assert!(on_exit_requested(app.handle(), None), "no page to wait for");
+    }
 
     #[test]
     fn coordination_flags_are_single_shot() {

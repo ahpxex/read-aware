@@ -301,7 +301,7 @@ pub(crate) fn opened_from_extra(
 
 /// Hand a tapped notification to the webview: parked until taken, so a tap
 /// that launched the app waits for the page to load.
-pub(crate) fn park_opened(app: &AppHandle, opened: OpenedNotification) {
+pub(crate) fn park_opened<R: tauri::Runtime>(app: &AppHandle<R>, opened: OpenedNotification) {
     let Some(delivery) = app.try_state::<ReminderDelivery>() else {
         return;
     };
@@ -312,7 +312,7 @@ pub(crate) fn park_opened(app: &AppHandle, opened: OpenedNotification) {
     }
 }
 
-pub(crate) fn show_main_window(app: &AppHandle) {
+pub(crate) fn show_main_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     #[cfg(desktop)]
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -659,7 +659,7 @@ pub async fn reminders_snooze(
     .await
 }
 
-fn stop_ringing(app: &AppHandle, reminder_id: &str) {
+fn stop_ringing<R: tauri::Runtime>(app: &AppHandle<R>, reminder_id: &str) {
     if let Some(delivery) = app.try_state::<ReminderDelivery>() {
         delivery
             .ringing()
@@ -670,7 +670,7 @@ fn stop_ringing(app: &AppHandle, reminder_id: &str) {
 /// The alarms ringing on this device, earliest first, until stopped or snoozed.
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn reminders_ringing(app: AppHandle) -> Vec<RingingAlarm> {
+pub fn reminders_ringing<R: tauri::Runtime>(app: AppHandle<R>) -> Vec<RingingAlarm> {
     let mut ringing = app
         .try_state::<ReminderDelivery>()
         .map(|delivery| delivery.ringing().clone())
@@ -682,14 +682,14 @@ pub fn reminders_ringing(app: AppHandle) -> Vec<RingingAlarm> {
 /// Stop this reminder's ringing alarm.
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn reminders_alarm_stop(app: AppHandle, reminder_id: String) {
+pub fn reminders_alarm_stop<R: tauri::Runtime>(app: AppHandle<R>, reminder_id: String) {
     stop_ringing(&app, &reminder_id);
 }
 
 /// The notification the app was opened from, once.
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn reminders_take_opened(app: AppHandle) -> Option<OpenedNotification> {
+pub fn reminders_take_opened<R: tauri::Runtime>(app: AppHandle<R>) -> Option<OpenedNotification> {
     app.try_state::<ReminderDelivery>().and_then(|delivery| {
         delivery
             .opened
@@ -719,15 +719,10 @@ pub struct PluginNotification {
 const NOTIFICATION_TITLE_MAX: usize = 240;
 const NOTIFICATION_BODY_MAX: usize = 1000;
 
-/// Posts a plugin's notification: `sent`, or `not-permitted` when this device
-/// does not allow the app's notifications.
-#[crate::ipc::contract]
-#[tauri::command]
-pub async fn notifications_send(
-    app: AppHandle,
-    notification: PluginNotification,
-) -> Result<String, CommandError> {
-    use tauri_plugin_notification::PermissionState;
+/// The title and body to post, trimmed; an absent or blank body is none.
+fn checked_notification(
+    notification: &PluginNotification,
+) -> Result<(String, Option<String>), CommandError> {
     let invalid =
         |detail: &str| CommandError::new("plugin/notification-invalid", detail.to_owned());
     let title = notification.title.trim();
@@ -746,8 +741,19 @@ pub async fn notifications_send(
     if body.is_some_and(|body| utf16(body) > NOTIFICATION_BODY_MAX) {
         return Err(invalid("A notification body is at most 1000 characters"));
     }
-    let title = title.to_owned();
-    let body = body.map(str::to_owned);
+    Ok((title.to_owned(), body.map(str::to_owned)))
+}
+
+/// Posts a plugin's notification: `sent`, or `not-permitted` when this device
+/// does not allow the app's notifications.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn notifications_send(
+    app: AppHandle,
+    notification: PluginNotification,
+) -> Result<String, CommandError> {
+    use tauri_plugin_notification::PermissionState;
+    let (title, body) = checked_notification(&notification)?;
     // The plugin's calls block: on mobile they wait for the main thread's
     // answer, so they run on the pool.
     crate::storage::blocking("notifications_send", move || {
@@ -872,5 +878,96 @@ mod tests {
         assert_eq!(missed_titles(&some, ", "), "Read, Walk");
         let many: Vec<_> = ["a", "b", "c", "d", "e"].into_iter().map(missed).collect();
         assert_eq!(missed_titles(&many, "、"), "a、b、c、d、…");
+    }
+
+    #[test]
+    fn a_plugin_posts_a_short_titled_notification_or_none() {
+        let posted = |plugin: &str, title: &str, body: Option<&str>| {
+            checked_notification(&PluginNotification {
+                plugin_id: plugin.into(),
+                title: title.into(),
+                body: body.map(str::to_owned),
+                book_id: None,
+            })
+            .map_err(|error| error.code)
+        };
+        assert_eq!(
+            posted("tts", "  Done ", Some(" All read \n")),
+            Ok(("Done".into(), Some("All read".into())))
+        );
+        assert_eq!(posted("tts", "Done", Some(" ")), Ok(("Done".into(), None)));
+        // Counted as the page counts them, in UTF-16 units.
+        assert!(posted("tts", &"📖".repeat(120), Some(&"字".repeat(1000))).is_ok());
+        for (plugin, title, body) in [
+            (" ", "Done", None),
+            ("tts", " ", None),
+            ("tts", &*("📖".repeat(120) + "."), None),
+            ("tts", "Done", Some(&*"字".repeat(1001))),
+        ] {
+            assert_eq!(
+                posted(plugin, title, body),
+                Err("plugin/notification-invalid".into())
+            );
+        }
+    }
+
+    #[test]
+    fn a_tap_opens_only_what_the_app_posted_and_waits_for_the_page_once() {
+        use crate::test_shell::Shell;
+        use serde_json::json;
+        let opened =
+            |extra: serde_json::Value| opened_from_extra(&serde_json::from_value(extra).unwrap());
+        for foreign in [
+            json!({}),
+            json!({ "bookId": "b" }),
+            json!({ "missed": false }),
+        ] {
+            assert_eq!(opened(foreign), None);
+        }
+        assert!(opened(json!({ "missed": true })).unwrap().missed);
+        assert!(opened(json!({ "reading": "stats" })).is_some());
+        assert!(opened(json!({ "pluginId": "tts" })).is_some());
+        let tap = opened(json!({ "reminderId": "r", "bookId": "b", "missed": "yes" })).unwrap();
+        assert!(!tap.missed);
+
+        let shell = Shell::new();
+        let take = || shell.call("reminders_take_opened", json!({})).unwrap();
+        assert_eq!(take(), json!(null), "delivery has not started");
+        park_opened(shell.app(), tap.clone());
+        assert_eq!(take(), json!(null));
+        shell.app().manage(ReminderDelivery {
+            wake: Default::default(),
+            opened: Default::default(),
+            ringing: Default::default(),
+        });
+        park_opened(shell.app(), tap);
+        assert_eq!(
+            take(),
+            json!({ "reminderId": "r", "bookId": "b", "missed": false })
+        );
+        assert_eq!(take(), json!(null));
+
+        let delivery = shell.app().state::<ReminderDelivery>();
+        for (id, at) in [("late", "2030-01-02"), ("early", "2030-01-01")] {
+            delivery.ringing().push(RingingAlarm {
+                reminder_id: id.into(),
+                title: id.into(),
+                note: None,
+                book_id: None,
+                at: at.into(),
+            });
+        }
+        let ringing = || {
+            let alarms = shell.call("reminders_ringing", json!({})).unwrap();
+            let alarms = alarms.as_array().unwrap().iter();
+            alarms
+                .map(|alarm| alarm["reminderId"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ringing(), ["early", "late"]);
+        shell
+            .call("reminders_alarm_stop", json!({ "reminderId": "early" }))
+            .unwrap();
+        assert_eq!(ringing(), ["late"]);
     }
 }

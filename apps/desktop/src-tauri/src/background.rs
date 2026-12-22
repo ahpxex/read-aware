@@ -55,10 +55,31 @@ mod desktop {
                 .unwrap_or_else(|p| p.into_inner())
                 .clone()
         }
+
+        /// Take in written settings; whether the tray has to follow.
+        fn absorb(&self, entries: &[(String, Option<String>)]) -> bool {
+            let mut changed = false;
+            for (key, value) in entries {
+                if key == GENERAL_KEY {
+                    let enabled = parse_preferences(value.as_deref())
+                        .map(|preferences| preferences.keep_running_in_background)
+                        .unwrap_or(false);
+                    changed |= self.enabled.swap(enabled, Ordering::SeqCst) != enabled;
+                } else if key == SHELL_STRINGS_KEY {
+                    let labels = TrayLabels::from(&ShellStrings::parse(value.as_deref()));
+                    let mut current = self.labels.lock().unwrap_or_else(|p| p.into_inner());
+                    if *current != labels {
+                        *current = labels;
+                        changed = true;
+                    }
+                }
+            }
+            changed
+        }
     }
 
     /// At boot, from the stored preferences and strings (a malformed record reads as off).
-    pub fn initialize(app: &AppHandle, conn: &Connection) {
+    pub fn initialize<R: tauri::Runtime>(app: &AppHandle<R>, conn: &Connection) {
         let enabled = read_kv(conn, GENERAL_KEY)
             .map(|value| match parse_preferences(value.as_deref()) {
                 Ok(preferences) => preferences.keep_running_in_background,
@@ -89,27 +110,14 @@ mod desktop {
     /// After a committed preferences write. The caller holds the database, so
     /// this reads only the written values and hands the tray work to the main
     /// thread without waiting for it.
-    pub fn after_commit(app: &AppHandle, entries: &[(String, Option<String>)]) {
+    pub fn after_commit<R: tauri::Runtime>(
+        app: &AppHandle<R>,
+        entries: &[(String, Option<String>)],
+    ) {
         let Some(state) = app.try_state::<Background>() else {
             return;
         };
-        let mut changed = false;
-        for (key, value) in entries {
-            if key == GENERAL_KEY {
-                let enabled = parse_preferences(value.as_deref())
-                    .map(|preferences| preferences.keep_running_in_background)
-                    .unwrap_or(false);
-                changed |= state.enabled.swap(enabled, Ordering::SeqCst) != enabled;
-            } else if key == SHELL_STRINGS_KEY {
-                let labels = TrayLabels::from(&ShellStrings::parse(value.as_deref()));
-                let mut current = state.labels.lock().unwrap_or_else(|p| p.into_inner());
-                if *current != labels {
-                    *current = labels;
-                    changed = true;
-                }
-            }
-        }
-        if changed {
+        if state.absorb(entries) {
             let handle = app.clone();
             if let Err(error) = app.run_on_main_thread(move || apply(&handle)) {
                 log::warn!("background mode change could not reach the main thread: {error}");
@@ -117,13 +125,13 @@ mod desktop {
         }
     }
 
-    fn enabled(app: &AppHandle) -> bool {
+    fn enabled<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
         app.try_state::<Background>()
             .is_some_and(|state| state.enabled.load(Ordering::SeqCst))
     }
 
     /// Show, relabel or remove the tray icon to match the setting.
-    fn apply(app: &AppHandle) {
+    fn apply<R: tauri::Runtime>(app: &AppHandle<R>) {
         let Some(state) = app.try_state::<Background>() else {
             return;
         };
@@ -175,14 +183,17 @@ mod desktop {
         }
     }
 
-    fn tray_menu(app: &AppHandle, labels: &TrayLabels) -> tauri::Result<Menu<tauri::Wry>> {
+    fn tray_menu<R: tauri::Runtime>(
+        app: &AppHandle<R>,
+        labels: &TrayLabels,
+    ) -> tauri::Result<Menu<R>> {
         let open = MenuItem::with_id(app, OPEN_ID, &labels.open, true, None::<&str>)?;
         let quit = MenuItem::with_id(app, QUIT_ID, &labels.quit, true, None::<&str>)?;
         Menu::with_items(app, &[&open, &quit])
     }
 
     /// Quit as Cmd+Q does: the page flushes first, or the fallback timer quits.
-    fn quit(app: &AppHandle) {
+    fn quit<R: tauri::Runtime>(app: &AppHandle<R>) {
         if crate::exit_coordination::on_exit_requested(app, None) {
             app.exit(0);
         }
@@ -190,7 +201,7 @@ mod desktop {
 
     /// macOS: clicking the Dock icon with no visible window brings the hidden window back.
     #[cfg(target_os = "macos")]
-    pub fn on_reopen(app: &AppHandle, has_visible_windows: bool) {
+    pub fn on_reopen<R: tauri::Runtime>(app: &AppHandle<R>, has_visible_windows: bool) {
         if !has_visible_windows && enabled(app) {
             show_main_window(app);
         }
@@ -198,7 +209,7 @@ mod desktop {
 
     /// The close button in background mode: hide the main window and answer true;
     /// false when the mode is off, so the page closes and quits as usual.
-    pub fn hide_main(app: &AppHandle) -> bool {
+    pub fn hide_main<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
         if !enabled(app) {
             return false;
         }
@@ -213,6 +224,58 @@ mod desktop {
             }
         }
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::test_shell::Shell;
+        use serde_json::json;
+
+        #[test]
+        fn closing_hides_the_window_only_while_background_mode_is_on() {
+            let shell = Shell::new();
+            let app = shell.app();
+            let hides = || shell.call("background_hide_main", json!({})).unwrap();
+            assert_eq!(hides(), false, "before the setting is known");
+            shell.db(|conn| {
+                conn.execute(
+                    "INSERT INTO app_kv VALUES (?1, '{ damaged', 'now')",
+                    [GENERAL_KEY],
+                )
+                .unwrap();
+                initialize(app, conn);
+            });
+            assert_eq!(hides(), false, "an unreadable setting is off");
+
+            // Only the state: the tray itself needs the main thread.
+            let background = app.state::<Background>();
+            let write = |key: &str, value: Option<&str>| {
+                background.absorb(&[(key.to_owned(), value.map(str::to_owned))])
+            };
+            let on = Some(r#"{"keepRunningInBackground":true}"#);
+            assert!(write(GENERAL_KEY, on));
+            assert_eq!(hides(), true);
+            assert!(!write(GENERAL_KEY, on), "nothing to redraw");
+            assert!(!write("another-setting", Some("{}")));
+            assert_eq!(hides(), true);
+            let english = background.labels();
+            let german = Some(r#"{"trayOpen":"Öffnen","trayQuit":"Beenden"}"#);
+            assert!(write(SHELL_STRINGS_KEY, german));
+            assert!(!write(SHELL_STRINGS_KEY, german));
+            let labels = background.labels();
+            assert_eq!(
+                (labels.open.as_str(), labels.quit.as_str()),
+                ("Öffnen", "Beenden")
+            );
+            assert!(write(SHELL_STRINGS_KEY, None));
+            assert_eq!(background.labels(), english);
+            assert!(write(GENERAL_KEY, Some("{ damaged")));
+            assert_eq!(hides(), false);
+            assert!(write(GENERAL_KEY, on));
+            assert!(write(GENERAL_KEY, None));
+            assert_eq!(hides(), false, "the setting was cleared");
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -224,7 +287,7 @@ pub use desktop::{after_commit, initialize};
 /// (desktop), false when the page should close and quit as usual.
 #[crate::ipc::contract]
 #[tauri::command]
-pub fn background_hide_main(app: tauri::AppHandle) -> bool {
+pub fn background_hide_main<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> bool {
     #[cfg(desktop)]
     {
         desktop::hide_main(&app)

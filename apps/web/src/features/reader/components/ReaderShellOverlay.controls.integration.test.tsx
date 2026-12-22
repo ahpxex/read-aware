@@ -10,6 +10,7 @@ import { getDefaultStore } from "jotai";
 import { act, useLayoutEffect, type ComponentProps } from "react";
 import type { ReadingLocation, ReadingModeSnapshot, ReadingTarget } from "@read-aware/core";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
+import { sentenceMode } from "@tests/fixtures/sentence-mode";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
@@ -18,7 +19,6 @@ import type { LibraryBook } from "@/features/library";
 import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
 import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/reader-toolbar-placement";
 import { pluginDialogAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
-import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
 import { useReaderControls } from "../hooks/useReaderControls";
 import { DEFAULT_PANEL_LAYOUT, updateReaderPanelLayout } from "../lib/reader-panel-layout";
@@ -240,7 +240,7 @@ test("actions arranged into More run from it, plugins' own ones too", async () =
     surface: "reader",
     view: (input) => {
       opened.push(input.book);
-      return { sections: [] };
+      return { kind: "markdown", markdown: "298 pages" };
     },
   });
   try {
@@ -332,29 +332,6 @@ test("a phone's bookmark waits in More, and says when it is added", async () => 
 });
 
 const units = [{ id: "sentence", label: "By sentence" }];
-const text = (value: string) => ({ default: value });
-const sentenceMode: RegisteredReaderMode = {
-  id: "sentence",
-  pluginId: "sentence-reader",
-  pluginName: "Sentence Reader",
-  key: "sentence-reader:sentence",
-  kind: "text-unit-navigator",
-  icon: "paragraph",
-  units: [{ id: "sentence", label: text("By sentence"), previousLabel: text("Previous"), nextLabel: text("Next") }],
-  defaultUnitId: "sentence",
-  copy: {
-    title: text("Read by sentence"),
-    enable: text("Start reading by sentence"),
-    exit: text("Exit reading by sentence"),
-    returnToCurrent: text("Back to current sentence"),
-    showToolbars: text("Show toolbars"),
-    moreActions: text("More actions"),
-    collapseActions: text("Collapse actions"),
-    menuLabel: text("Sentence navigator"),
-    shortcuts: { description: text("Active while reading by sentence."), volumeKeys: text("Step with volume keys") },
-  },
-  segmentText: ({ text: source }) => [{ start: 0, end: source.length }],
-};
 const twoModes: ReadingModeSnapshot = {
   status: "inactive",
   unavailableReason: null,

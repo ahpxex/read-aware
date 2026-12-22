@@ -74,7 +74,29 @@ env:
   NDK_VERSION: 28.2.13676358
 
 jobs:
+  # Every job that builds or publishes waits for marketplace-contract, and that
+  # for this: a tag is released only once ci has passed on its commit. A
+  # dispatched repair rebuilds artifacts of a tag already released.
+  tested:
+    name: ci passed on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Wait for ci on the tagged commit
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/require-green-ci.ts "$(git rev-parse HEAD)"
+
   marketplace-contract:
+    needs: tested
     outputs:
       desktop-matrix: ${{ steps.targets.outputs.matrix }}
     runs-on: ubuntu-latest

@@ -11,8 +11,11 @@ on:
 permissions:
   contents: read
 
+# A pull request only needs its latest commit checked. Every commit pushed to
+# main gets its own verdict: a release waits for the one on its commit
+# (release.yml, `tested`), which a later push must not cancel.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:

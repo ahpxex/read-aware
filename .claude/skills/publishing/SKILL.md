@@ -115,6 +115,11 @@ tag，而 `git tag vX.Y.Z` 建的是 lightweight tag，两者一组合 tag 根�
 git ls-remote --tags origin | grep 'vX.Y.Z$'   # 没输出就是没推上去
 ```
 
+**ci 不绿就不发。** `release.yml` 的 `tested` job 等 `ci` workflow 在 tag 指向的那个
+commit 上跑完，通过才开始构建，失败就整个停下（`scripts/require-green-ci.ts`）。所以先推
+commit、再推 tag；ci 红了就修好、推新 commit、把 tag 挪过去重推，或者（确属 runner 故障时）
+重跑那次 ci，绿了之后重跑 release 的失败 job。不要绕过它。
+
 （想用 `--follow-tags` 的话，tag 得建成 annotated：`git tag -a vX.Y.Z -m "..."`。
 此处保留 lightweight + 显式推，与既往 tag 的形态一致。）
 
